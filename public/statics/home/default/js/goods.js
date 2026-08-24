@@ -512,7 +512,7 @@ $(".addCart").click(function (e) {
                         html +='<td class="item-sku">'+item.sku+'</td>';
                         html +='<td class="item-price">¥'+item.price+'</td>';
                         html +='<td class="item-quantity">'+item.goods_num+'</td>';
-                        html +='<td class="item-remove" data-id="'+item.id+'"><i class="layui-icon"></i>删除</td>';
+                        html +='<td class="item-remove" data-id="'+item.id+'"><i class="layui-icon">&#xe640;</i></td>';
 
                         html +='</tr>';
                     })
@@ -521,8 +521,6 @@ $(".addCart").click(function (e) {
                         '<div className="fj">合计：<span class="zj">'+formattedTotal+'元</span></div></div>';
 
                     $(".cart-preview").html(html);
-                    ensureCartPreviewStyle();
-                    addPreviewRemoveBind();
                 }else{
                     $('#cartType2Count').text(res.data.cartNum);
                 }
@@ -538,54 +536,26 @@ $(".addCart").click(function (e) {
     return false;
 });
 
-function ensureCartPreviewStyle() {
-    if ($('#cart-preview-style').length) { return; }
-    $('head').append('<style id="cart-preview-style">' +
-        '.cart-preview .cart-items{max-height:300px;overflow-y:auto;}' +
-        '.cart-preview .cart-items-table{width:100%;border-collapse:collapse;font-size:13px;}' +
-        '.cart-preview .cart-items-table th,.cart-preview .cart-items-table td{border:1px solid #e2e2e2;padding:8px 6px;text-align:center;vertical-align:middle;}' +
-        '.cart-preview .cart-items-table th{background:#f7f7f7;font-weight:600;}' +
-        '.cart-preview .item-namebox{max-width:180px;text-align:left;}' +
-        '.cart-preview .item-remove{cursor:pointer;color:#e93323;white-space:nowrap;}' +
-        '.cart-preview .item-remove:hover{text-decoration:underline;}' +
-        '.cart-preview .cart-summary{padding:12px 0 4px;border-top:1px dashed #e2e2e2;}' +
-        '.cart-preview .cart-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;}' +
-        '.cart-preview .cart-actions .zs{color:#e93323;border:1px solid #e93323;padding:6px 16px;border-radius:3px;}' +
-        '.cart-preview .empty-cart{padding:30px 0;text-align:center;color:#999;}' +
-        '</style>');
-}
-
-function addPreviewRemoveBind() {
-    if (!$('.cart-preview .cart-items-table').length) { return; }
-    $('.cart-preview .item-remove').off('click').on('click', function () {
-        var cartId = $(this).attr('data-id');
-        if (!cartId) { return; }
-        if (!confirm('确定要移除该商品吗')) { return; }
-        $.getJSON('/index/cart/remove', {id: cartId}, function (res) {
+$(document).on('click', '.cart-preview .item-remove', function () {
+    var cartId = $(this).attr('data-id');
+    if (!cartId) { return; }
+    var id = cartId;
+    layui.use('layer', function () {
+        var layer = layui.layer;
+        var index = layer.load(0, {shade: false});
+        $.getJSON('/index/cart/remove', {id: id}, function (res) {
+            layer.close(index);
             if (res.code == 0) {
-                notify.success(res.msg || '已移除');
-                var $row = $(this).closest('tr');
-                $row.remove();
-                var $table = $('.cart-preview .cart-items-table tbody');
-                var total = 0;
-                $table.find('tr').each(function () {
-                    total += parseFloat($(this).find('.item-price').text().replace('¥', '')) || 0;
-                });
-                $('.cart-preview .cart-summary .zj').text('¥' + total.toFixed(2));
-                var $cnt = $('#cartType1Count');
-                if ($cnt.length) {
-                    var cur = parseInt($cnt.text()) || 0;
-                    $cnt.text(Math.max(0, cur - 1));
-                }
-                if (!$table.find('tr').length) {
-                    $('.cart-preview .cart-items').html('<div class="empty-cart"><div class="empty-cart-box"><i class="layui-icon"></i><br><span>购物车中还没有商品，快去选购吧！</span></div></div>');
-                }
+                if (typeof notify !== 'undefined') { notify.success(res.msg); }
+                setTimeout(function () {
+                    window.location.reload();
+                }, 800);
             } else {
-                notify.error(res.msg || '移除失败');
+                if (typeof notify !== 'undefined') { notify.error(res.msg); }
             }
-        }.bind(this));
+        });
     });
-}
+});
 
 $(".slide_page li").click(function () {
     $(this).addClass('is-active').siblings().removeClass('is-active');
