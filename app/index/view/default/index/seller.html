@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>商家入驻-{$title}</title>
+    <meta name="description" content=""/>
+    <meta name="keywords" content="">
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="{__CSS__}/join.css">
+    <script src="{__JS__}/jquery.min.js"></script>
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+<div class="replace">
+    <div class="rep-ban">
+        <div class="container rep"><span class="txt1">诚邀优秀供应商合作入驻</span> <span class="txt2"></span></div>
+    </div>
+    <div class="container rep">
+
+        <div class="join-box ">
+            <div class="header">入驻申请</div>
+            <div style="padding: 40px">
+                <form class="layui-form" action="">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 公司名称</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="seller_name" lay-verify="required" placeholder="商户名称" autocomplete="off" class="layui-input">
+                        </div>
+                    </div>
+                    <div class="layui-form-item" style="margin-top: 30px">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 联系人名</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="contacts" lay-verify="required" placeholder="联系人名" autocomplete="off" class="layui-input">
+                        </div>
+                    </div>
+                    <div class="layui-form-item" style="margin-top: 30px">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 手机号</label>
+                        <div class="layui-input-block">
+                            <input type="text" name="phone" lay-verify="required" placeholder="手机号" autocomplete="off" class="layui-input">
+                        </div>
+                    </div>
+                    <div class="layui-form-item" style="margin-top: 30px">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 经营类型</label>
+                        <div class="layui-input-block">
+                            <input type="radio" name="apply_type" value="2" title="企业" checked lay-filter="radio-filter">
+                            <input type="radio" name="apply_type" value="1" title="个人" lay-filter="radio-filter">
+                        </div>
+                    </div>
+
+
+
+                    <div class="layui-form-item" style="margin-top: 30px">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 经营类目</label>
+                        <div class="layui-input-block">
+                            <select name="cate_id" lay-verify="required" >
+                                <option value=""></option>
+                                {foreach name="cate" item="vo"}
+                                <option value="{$vo['id']}">{$vo['name']}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="layui-form-item" style="margin-top: 30px">
+
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 供应商类型</label>
+                        <div class="layui-input-block">
+
+
+                            {foreach name="type" item="vo"}
+
+                            <input type="radio" name="supplier_type" value="{$vo['id']}" title="{$vo['name']}" checked><div class="layui-unselect layui-form-radio"><i class="layui-anim layui-icon"></i><div>{$vo['name']}</div></div>
+                            {/foreach}
+
+
+                        </div>
+                    </div>
+                    <div class="layui-form-item type-2" style="margin-top: 30px">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 营业执照</label>
+                        <input type="hidden" name="business_pic" id="business_pic">
+                        <div class="layui-input-block">
+                            <button type="button" class="layui-btn" id="company-upload">
+                                <i class="layui-icon layui-icon-upload"></i> 上传
+                            </button>
+                        </div>
+                        <div style="width: 132px;margin-left: 150px">
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img" id="company-img" style="width: 100%; height: 92px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item type-1" style="margin-top: 30px;display: none;">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 身份证人像面</label>
+                        <input type="hidden" name="id_card_front" id="id_card_front">
+                        <div class="layui-input-block">
+                            <button type="button" class="layui-btn" id="card-front-upload">
+                                <i class="layui-icon layui-icon-upload"></i> 上传
+                            </button>
+                        </div>
+                        <div style="width: 132px;margin-left: 150px">
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img" id="card-front-img" style="width: 100%; height: 92px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item type-1" style="margin-top: 30px;display: none;">
+                        <label class="layui-form-label" style="width: 150px"><em style="color: red">*</em> 身份证国徽面</label>
+                        <input type="hidden" name="id_card_back" id="id_card_back">
+                        <div class="layui-input-block">
+                            <button type="button" class="layui-btn" id="card-backend-upload">
+                                <i class="layui-icon layui-icon-upload"></i> 上传
+                            </button>
+                        </div>
+                        <div style="width: 132px;margin-left: 150px">
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img" id="card-backend-img" style="width: 100%; height: 92px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-form-item" style="margin-top: 50px">
+                        <div class="layui-input-block">
+                            <button type="submit" class="layui-btn" lay-submit lay-filter="apply">提交申请</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="/statics/js/layui/layui.js"></script>
+<script src="{__JS__}/custom.js"></script>
+<script>
+    layui.use(function() {
+        var upload = layui.upload;
+        var layer = layui.layer;
+        var form = layui.form;
+        var loadIndex;
+
+        form.on('radio(radio-filter)', function(data) {
+            var elem = data.elem;
+            var value = elem.value; // 获得 radio 值
+
+
+            if (value == 1) {
+                $('.type-1').show()
+                $('.type-2').hide()
+            } else {
+                $('.type-1').hide()
+                $('.type-2').show()
+            }
+        });
+
+        upload.render({
+            elem: '#company-upload',
+            url: '/index/upload/img',
+            before: function(obj) {
+                loadIndex = layer.load(0);
+            },
+            done: function(res){
+                layer.close(loadIndex)
+                if (res.code == 0) {
+                    layer.msg(res.msg)
+                    $('#company-img').attr('src', res.data.url)
+                    $('#business_pic').val(res.data.url)
+                } else {
+                    layer.msg(res.msg)
+                }
+            },
+        })
+
+        upload.render({
+            elem: '#card-front-upload',
+            url: '/index/upload/img',
+            before: function(obj) {
+                loadIndex = layer.load(0);
+            },
+            done: function(res){
+                layer.close(loadIndex)
+                if (res.code == 0) {
+                    layer.msg(res.msg)
+                    $('#card-front-img').attr('src', res.data.url)
+                    $('#id_card_front').val(res.data.url)
+                } else {
+                    layer.msg(res.msg)
+                }
+            },
+        })
+
+        upload.render({
+            elem: '#card-backend-upload',
+            url: '/index/upload/img',
+            before: function(obj) {
+                loadIndex = layer.load(0);
+            },
+            done: function(res){
+                layer.close(loadIndex)
+                if (res.code == 0) {
+                    layer.msg(res.msg)
+                    $('#card-backend-img').attr('src', res.data.url)
+                    $('#id_card_back').val(res.data.url)
+                } else {
+                    layer.msg(res.msg)
+                }
+            },
+        })
+
+        form.on('submit(apply)', function(data) {
+            var field = data.field;
+            loadIndex = layer.load(0);
+            $.post('/index/index/apply', field, function (res) {
+                layer.close(loadIndex)
+                if (res.code == 0) {
+                    layer.msg(res.msg)
+                    setTimeout(() => {
+                        window.location.href = '/index/user/apply'
+                    }, 1000)
+                } else {
+                    layer.msg(res.msg)
+                }
+            }, 'json');
+
+            return false; // 阻止默认 form 跳转
+        });
+    })
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<link href="{__CSS__}/iconfont1.css" rel="stylesheet">
+
+
+
+{if $info.view == 1   }
+<!-- 主头部 -->
+<header class="main-header">
+    <div class="container header-container">
+        <div class="logo">
+
+            {if $info.shop_logo}
+            <a href="{:url('/index/page/detail/',['id'=>$info.id])}"
+               title="{$info.name}">
+
+                <img style="height: 77px" src="{if $info.shop_logo}{$info.shop_logo}{else}{__IMG__}/store-logo.png{/if}" />
+
+            </a>
+            {/if}
+
+
+            <div class="logo-text">
+
+                <h1>{$info.name}</h1>
+                <span>{$info.ys}</span>
+
+            </div>
+        </div>
+
+        <div class="search-cart">
+            <div class="search-box">
+                <input type="text" id="wd" placeholder="搜索产品型号、产品名称...">
+                <button id="bnt" data-id="{$info.id}">搜索</button>
+            </div>
+
+        </div>
+    </div>
+</header>
+<!-- 主导航 -->
+<nav class="main-nav">
+    <div class="container nav-container">
+        <a class="{if $nav eq 1}shop-nav-first active{/if}"  href="{:url('/index/page/detail/',['id'=>$info.id])}" rel="nofollow">首页</a>
+        <a class="{if $nav eq 2}shop-nav-first active{/if}"  href="{:url('/index/page/product/',['id'=>$info.id])}" rel="nofollow">产品中心</a>
+        <a class="{if $nav eq 6}shop-nav-first active{/if}"  href="{:url('/index/page/about/',['id'=>$info.id])}" rel="nofollow">公司介绍</a>
+        <a class="{if $nav eq 3}shop-nav-first active{/if}" style="display: none"  href="{:url('/index/page/photos/',['id'=>$info.id])}" rel="nofollow">相册</a>
+        <a class="{if $nav eq 5}shop-nav-first active{/if}"  href="{:url('/index/page/journal/',['id'=>$info.id])}" rel="nofollow">期刊</a>
+        <a class="{if $nav eq 4}shop-nav-first active{/if}"  href="{:url('/index/page/news/',['id'=>$info.id])}" rel="nofollow">新闻资讯</a>
+        <a class="{if $nav eq 7}shop-nav-first active{/if}"  href="{:url('/index/page/contact/',['id'=>$info.id])}" rel="nofollow">联系我们</a>
+        <a class="{if $nav eq 8}shop-nav-first active{/if}"  href="{:url('/index/page/message/',['id'=>$info.id])}" rel="nofollow">发站内信</a>
+
+        {if isset($info.web) && $info.web}
+        <a class="{if $nav eq 9}shop-nav-first active{/if}" target="_blank"  href="{:webUrl($info.web)}" rel="nofollow">官网</a>
+        {/if}
+
+
+    </div>
+</nav>
+{/if}
+
+
+{if  $info.view == 5 || $info.view == 2 }
+<!-- 主头部 -->
+<header class="main-header">
+    <div class="container header-container">
+        <div class="logo">
+            {if $info.shop_logo}
+            <a href="{:url('/index/page/detail/',['id'=>$info.id])}"
+               title="{$info.name}"><img style="height: 77px" src="{if $info.shop_logo}{$info.shop_logo}{else}{__IMG__}/store-logo.png{/if}" /> </a>
+{/if}
+
+            <div class="logo-text">
+
+                <h1>{$info.name}</h1>
+                <span>{$info.ys}</span>
+
+            </div>
+        </div>
+       <div class="rtopl">
+           <span><i class="fas fa-phone"></i>  {$info.phone}</span>
+       </div>
+    </div>
+</header>
+<!-- 主导航 -->
+<nav class="main-nav">
+    <div class="container nav-container">
+        <a class="{if $nav eq 1}shop-nav-first active{/if}"  href="{:url('/index/page/detail/',['id'=>$info.id])}" rel="nofollow">首页</a>
+        <a class="{if $nav eq 2}shop-nav-first active{/if}"  href="{:url('/index/page/product/',['id'=>$info.id])}" rel="nofollow">产品中心</a>
+        <a class="{if $nav eq 6}shop-nav-first active{/if}"  href="{:url('/index/page/about/',['id'=>$info.id])}" rel="nofollow">公司介绍</a>
+        <a class="{if $nav eq 3}shop-nav-first active{/if}" style="display: none"  href="{:url('/index/page/photos/',['id'=>$info.id])}" rel="nofollow">相册</a>
+        <a class="{if $nav eq 5}shop-nav-first active{/if}"  href="{:url('/index/page/journal/',['id'=>$info.id])}" rel="nofollow">期刊</a>
+        <a class="{if $nav eq 4}shop-nav-first active{/if}"  href="{:url('/index/page/news/',['id'=>$info.id])}" rel="nofollow">新闻资讯</a>
+        <a class="{if $nav eq 7}shop-nav-first active{/if}"  href="{:url('/index/page/contact/',['id'=>$info.id])}" rel="nofollow">联系我们</a>
+        {if $info.view != 2 }
+        <a class="{if $nav eq 8}shop-nav-first active{/if}"  href="{:url('/index/page/message/',['id'=>$info.id])}" rel="nofollow">发站内信</a>
+        {/if}
+        {if isset($info.web) && $info.web}
+        <a class="{if $nav eq 9}shop-nav-first active{/if}" target="_blank"  href="{:webUrl($info.web)}" rel="nofollow">官网</a>
+        {/if}
+    </div>
+</nav>
+{/if}
+
+
+
+
+
+
+{if $info.view == 4 }
+<!-- 主头部 -->
+<header class="main-header">
+    <div class="container header-container">
+        <div class="logo">
+            {if $info.shop_logo}
+            <a href="{:url('/index/page/detail/',['id'=>$info.id])}"
+               title="{$info.name}"><img style="height: 77px" src="{if $info.shop_logo}{$info.shop_logo}{else}{__IMG__}/store-logo.png{/if}" /> </a>
+{/if}
+
+            <div class="logo-text">
+
+                <h1>{$info.name}</h1>
+                <span>{$info.ys}</span>
+
+            </div>
+        </div>
+
+        <nav class="main-nav">
+            <div class="container nav-container">
+                <a class="{if $nav eq 1}shop-nav-first active{/if}"  href="{:url('/index/page/detail/',['id'=>$info.id])}" rel="nofollow">首页</a>
+                <a class="{if $nav eq 2}shop-nav-first active{/if}"  href="{:url('/index/page/product/',['id'=>$info.id])}" rel="nofollow">产品中心</a>
+                <a class="{if $nav eq 6}shop-nav-first active{/if}"  href="{:url('/index/page/about/',['id'=>$info.id])}" rel="nofollow">公司介绍</a>
+                <a class="{if $nav eq 3}shop-nav-first active{/if}" style="display: none"  href="{:url('/index/page/photos/',['id'=>$info.id])}" rel="nofollow">相册</a>
+                <a class="{if $nav eq 5}shop-nav-first active{/if}"  href="{:url('/index/page/journal/',['id'=>$info.id])}" rel="nofollow">期刊</a>
+                <a class="{if $nav eq 4}shop-nav-first active{/if}"  href="{:url('/index/page/news/',['id'=>$info.id])}" rel="nofollow">新闻资讯</a>
+                <a class="{if $nav eq 7}shop-nav-first active{/if}"  style="padding-right: 0" href="{:url('/index/page/contact/',['id'=>$info.id])}" rel="nofollow">联系我们</a>
+                {if isset($info.web) && $info.web}
+                <a class="{if $nav eq 9}shop-nav-first active{/if}" target="_blank"  href="{:webUrl($info.web)}" rel="nofollow">官网</a>
+                {/if}
+            </div>
+        </nav>
+    </div>
+</header>
+<!-- 主导航 -->
+
+{/if}
+
+
+{if $info.view == 3}
+
+<!-- 主导航 -->
+<nav class="navbar navbar-expand-lg navbar-main">
+    <div class="container">
+        {if $info.shop_logo}
+            <a class="navbar-brand" href="{:url('/index/page/detail/',['id'=>$info.id])}"  title="{$info.name}">
+                <img style="height: 77px" src="{if $info.shop_logo}{$info.shop_logo}{else}{__IMG__}/store-logo.png{/if}" />
+            </a>
+        {/if}
+
+          
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <ul class="navbar-nav me-auto">
+                 <a class="nav-item {if $nav eq 1} active{/if}"  href="{:url('/index/page/detail/',['id'=>$info.id])}" rel="nofollow">首页</a>
+
+                <a class="nav-item {if $nav eq 2} active{/if}"  href="{:url('/index/page/product/',['id'=>$info.id])}" rel="nofollow">产品中心</a>
+                <a class="nav-item {if $nav eq 6}  active{/if}"  href="{:url('/index/page/about/',['id'=>$info.id])}" rel="nofollow">公司介绍</a>
+                <a class="nav-item {if $nav eq 3} active{/if}" style="display: none"  href="{:url('/index/page/photos/',['id'=>$info.id])}" rel="nofollow">相册</a>
+                <a class="nav-item {if $nav eq 5} active{/if}"  href="{:url('/index/page/journal/',['id'=>$info.id])}" rel="nofollow">期刊</a>
+                <a class="nav-item {if $nav eq 4} active{/if}"  href="{:url('/index/page/news/',['id'=>$info.id])}" rel="nofollow">动态</a>
+                <a class="nav-item {if $nav eq 7}  active{/if}"  href="{:url('/index/page/contact/',['id'=>$info.id])}" rel="nofollow">联系我们</a>
+                {if isset($info.web) && $info.web}
+                <a class="{if $nav eq 9}shop-nav-first active{/if}" target="_blank"  href="{:webUrl($info.web)}" rel="nofollow">官网</a>
+                {/if}
+
+   </ul>
+            <div class="search-box">
+                <input type="text" class="form-control" placeholder="搜索产品...">
+                <button class="btn"><i class="fa fa-search"></i></button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+{/if}

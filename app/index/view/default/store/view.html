@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>{$info.name}-{$title}</title>
+    <meta content="{$info.name},{$vinfo.name}-{$title}" name="keywords">
+    <meta content="{$info.name},{$vinfo.name}-{$title}" name="description"/>
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__STORE__}/model{$info.view}/css/style.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/jquery.SuperSlide.2.1.3.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/pdfobject.js"></script>
+
+    <style>
+        #seller-star .layui-rate li i.layui-icon {
+            font-size: 12px !important;
+        }
+        .section-title1 .tab{ margin-right: 10px; cursor: pointer}
+        .section-title1 .tab.hov{color: #d70000;}
+        .section-title1 .tab:hover{color: #d70000;}
+
+        .detailMedia>table{width:100%}
+        .detailMedia>table>tbody>tr>th{vertical-align:middle;padding:0 10px;font-weight:500;text-align: left;white-space:nowrap;font-size: 12px;}
+        .detailMedia>table>tbody>tr{
+            border-bottom: 1px solid #f9e9e9;
+        }
+        .detailMedia>table>tbody>tr>td{padding: 5px 0px;}
+        .detailMedia>table>tbody>tr>td a{
+            background: #0094e8;
+            color: #fff;
+            cursor: pointer;
+            padding: 3px 25px;
+            font-size: 12px;
+            /* border-radius: 5px; */
+        }
+        .detailMedia>table>tbody>tr>td a:hover{
+            background: #005280;
+            color: #fff;
+            box-shadow: 1px 2px 7px 0px #cfcbcb;
+        }
+        .detailMedia>table>tbody>tr:last-child>td,.detailMedia>table>tbody>tr:last-child>th{border-bottom:0!important}
+        .jsonpin {    display: none;}
+        .pinbox ul li {    float: left;    width: 77px;    text-align: center;    border: 1px solid #dfdfdf;    border-radius: 3px;    margin-right: 10px;    padding: 6px 18px;    cursor: pointer;    background: #f0f2f7;}
+        .pinbox ul li.act {            background: #0094e8;            border: 1px solid #0094e8;        }
+        .pinbox ul li.act a {            color: #fff;        }
+        .detailPri{padding-bottom:10px;width:150px;margin-left:0}
+        .detailPri>table{width:100%;color:#000}
+        .detailPri>table a:hover{color:#0b75be;text-decoration:underline}
+        .detailPri>table th{padding-top:5px;line-height:30px;font-weight:400}
+        .detailPri>table td,.detailPri>table th{white-space:nowrap;text-align:left;padding-left:30px;font-size:13px}
+        .detailPri>table td{line-height:24px}
+        .detailPri>table .td-num{padding-left:0;padding-right:30px;text-align:right;color:#69788a}
+        .detailPri>table .td-num1{padding-left:30px;text-align:left;color:#69788a}
+        .detailPri>table .td-num22{color:#69788a;width:110px}
+        .detailPri>table .td-num2{padding-left:30px;text-align:right;color:#69788a;width:110px}
+        .detailPri>table .td-num3{padding-left:60px;text-align:left}
+        .detailPri>table .td-center{text-align:center;padding:0}
+    </style>
+</head>
+<body class="product-view">
+{include file="public/header_store_nav"}
+
+
+<div class="container">
+
+
+    <!-- 面包屑导航 -->
+    <div class="breadcrumb">
+        <a href="{:url('/index/store/detail/',['id'=>$info.id])}">首页</a> &gt;
+        <a href="{:url('/index/store/product/',['id'=>$info.id])}">产品列表</a> &gt;
+        <a href="{:url('/index/store/product/',['id'=>$info.id,'cate_id'=>$cinfo.id])}"> {$cinfo.name} </a>  &gt;
+        {$vinfo.name}
+    </div>
+
+    <!-- 产品详情区域 -->
+    <div class="product-detail">
+
+        <div class="product-gallery">
+            <div class="main-image" id="mainImage">
+                {if !empty($vinfo['slider_image'])}
+                <img   src="{$vinfo['slider_image'][0]}"  alt="{$vinfo.name}" id="productImage">
+                {else}
+                <img   src="{__IMG__}/no1.jpg"  alt="{$vinfo.name}" id="productImage">
+                {/if}
+                <div class="zoom-lens" id="zoomLens"></div>
+                <div class="zoom-result" id="zoomResult">
+                    {if !empty($vinfo['slider_image'])}
+                    <img   src="{$vinfo['slider_image'][0]}"  id="zoomImage">
+                    {/if}
+                </div>
+            </div>
+            <div class="thumbnails" id="thumbnails">
+                <!-- 缩略图区域 -->
+                {foreach name="vinfo['slider_image']" item="vo" key="in"}
+
+                <div class="thumbnail {if $in eq 0 }active{/if}" data-image="{$vo}" data-zoom="{$vo}">
+                    <img src="{$vo}" >
+                </div>
+
+
+                {/foreach}
+            </div>
+
+        </div>
+
+        <div class="product-info">
+            <h1 class="product-title">{$vinfo.name}<font id="name{$vinfo['id']}"></font></h1>
+
+
+            <div class="price-section" >
+                {if 1== 2}
+                {if !$vinfo['listprice']}
+                <div class="price">¥<font id="prices{$vinfo['id']}">{$vinfo.price}</font></div>
+                {else}
+                <div class="detailPri" id="detailPri{$vinfo.id}">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th class="td-num">价格梯度</th>
+
+                            <th class="td-num1"> 单价 </th>
+
+
+                        </tr>
+                        </thead>
+                        <tbody id="price{$vinfo.id}" class="kprice">
+
+                        {volist id="price" name="$vinfo['listprice']" }
+
+                        <tr  data-id="{$vinfo['id']}" data-price="{$price.price}"  >
+                            <td class="td-num"> {$price.num}                            </td>
+                            <td>{if $price.price > 0}￥{$price.price}{else}面议{/if}</td>
+
+                        </tr>
+
+                        {/volist}
+
+                        </tbody>
+                    </table>
+                </div>
+                {/if}
+                {/if}
+
+
+
+                <div>{$vinfo['bzs']}个/{$vinfo['bzdw']}</div>
+
+            </div>
+
+
+            <table class="spec-table">
+                <tr>
+                    <th>商品料号:</th>
+                    <td><span id="sku{$vinfo['id']}">{$vinfo.sku}</span></td>
+                    <th>包装方式：</th>
+                    <td> {if $vinfo['bzdw']} {$vinfo['bzdw']} {else} {if $vinfo['bzfs']}{$vinfo['bzfs']}{else}--{/if}{/if}</td>
+                </tr>
+                <tr>
+                    <th>产能：</th>
+                    <td> {if $vinfo['cost_price']} {$vinfo['cost_price']}  {else} ---{/if}</td>
+                    <th>生产起订量：</th>
+                    <td>{if $vinfo['scmoq']} {$vinfo['scmoq']}  {else} ---{/if}</td>
+                </tr>
+                <tr>
+                    <th>交期：</th>
+                    <td>{if $vinfo['original_price']} {$vinfo['original_price']}  {else} ---{/if}</td>
+                    <th>商品重量：</th>
+                    <td>{if $vinfo['weight']} {$vinfo['weight']}克 {else} ---{/if}</td>
+                </tr>
+
+            </table>
+
+
+
+            <div class="contact-section" style="display: none">
+                <div class="contact-title">
+                    <i class="fas fa-phone-alt"></i>
+                    <span>联系电话</span>
+                </div>
+                <div class="contact-person">李守博 先生</div>
+                <div class="contact-phone" id="phoneNumber" style="display: none;">131-****-8138</div>
+                <button class="view-phone-btn" id="viewPhoneBtn">查看电话号码</button>
+            </div>
+        </div>
+    </div>
+    {include file="public/store_left"}
+
+    {if $vinfo['pin']}
+    <div class="related-products1">
+
+        <div class="section-title1">按Pin位/脚位分类</div>
+        <div class="pinbox">
+            <ul style="padding: 0">
+                <div class="jsonpin" id="jsonpin{$vinfo['id']}">{$vinfo['jsonpin']}</div>
+                {volist id="pin" name="$vinfo['pin']" }
+
+                <li class="addpin" data-name="{$pin.name}" data-id="{$vinfo['id']}" data-no="{$pin.no}"  ><a  href="javascript:;" class="">{$pin.name}</a> </li>
+                {/volist}
+            </ul>
+        </div>
+
+        <div class="clear"></div>
+    </div>
+    <script>
+        $(".addpin").click(function () {
+            $(this).addClass('act').siblings().removeClass('act');
+
+            var prices= {};
+            var name=$(this).attr('data-name');
+            var price = 0;
+
+
+            var id=$(this).attr('data-id');
+            $("#buyNow"+id).attr('data-pin',name);
+            $("#addCart"+id).attr('data-pin',name);
+            $("#name"+id).html(" "+name);
+            var minOrder = $("#minOrder"+id).val();
+            var no=$(this).attr('data-no');
+            $('.slide_page img').each(function() {
+                var imgSrc = $(this).attr('src');
+                var fileName = extractFileName(imgSrc);
+                if(no == fileName){
+                    $(this).click();
+                }
+            })
+
+
+
+
+            $("#sku"+id).html(no);
+            var json =  JSON.parse($("#jsonpin"+id).html()) ;
+            var num = $("#productNum"+id).val();
+            var pinnum = 0;
+
+            json.forEach(function (item,index) {
+                if(item.name == name){
+                    prices = item.attr;
+                }
+            })
+            var html=';'
+            var xprice =0;
+            prices.forEach(function (it) {
+                var cl ='';
+                var  price = it.price*1;
+                var nnum = it.num.replace('+','')   ;
+
+                if(nnum <= num ){
+                    cl = 'class="text-warning"';
+                    price = it.price*1;
+                    xprice =  it.price*1;
+                }
+
+                html +='<tr data-id="'+id+'" data-step="'+it.num+'" data-price="'+price+'" '+cl+' >' ;
+                html +='<td class="td-num">'+it.num ;
+                html +='</td>' ;
+                html +='<td>￥'+price+'</td>' ;
+                html +='</tr>' ;
+
+            })
+
+
+
+
+
+
+            $("#price"+id).html(html);
+
+        })
+    </script>
+    {/if}
+
+    <!-- 相关产品 -->
+    <div class="related-products1">
+        <h2 class="section-title1">相关产品推荐</h2>
+        <div class="related-slider">
+            <div class="related-items" id="relatedItems">
+                {foreach name="gd" id="vo" }
+                <div class="related-item">
+                    <a href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.goods_id])}">
+                        {if $vo.img}
+                        <img src="{$vo.img}" alt="{$vo.name}">
+                        {else}
+                        <img src="{__IMG__}/no1.jpg" alt="{$vo.name}">
+                        {/if}
+                    </a>
+                    <div class="related-item-name">    <a href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.id])}"> {$vo.name}</a></div>
+                    {if 1 == 2 }
+                    <div class="related-item-price">¥{$vo.price}</div>
+                    {/if}
+                </div>
+
+                {/foreach}
+
+
+            </div>
+            <div class="slider-controls">
+                <div class="slider-btn" id="prevBtn"><i class="fas fa-chevron-left"></i></div>
+                <div class="slider-btn" id="nextBtn"><i class="fas fa-chevron-right"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 产品描述 -->
+    <div class="product-description1">
+        <h2 class="section-title1">
+
+            <span class="tab hov" data-type="1">产品详情</span>
+            <span class="tab" data-type="2">资料下载</span>
+        </h2>
+        <div class="description-content" id="p1">
+            {if $vinfo['ext']  == 'pdf' }
+            <div style="height:900px; display:block" id="pdfshows{$vinfo['id']}"></div>
+            <script type="text/javascript">
+                new PDFObject({ url: "{$vinfo['ppdf']}" }).embed("pdfshows{$vinfo['id']}");
+            </script>
+            {else}
+            <a href="{$vinfo['ppdf']}" target="_blank"><img src="{$vinfo['epdf']}"/></a>
+            {/if}
+        </div>
+
+        <div class="description-content" style="display: none" id="p2">
+            <div class="detailMedia">
+                <table>
+                    <tbody id="detail_media">
+                    {if $vinfo['ppdf']}
+                    <tr>
+                        <th width="70">
+                            PDF工程图
+                        </th>
+                        <td>
+                            <a    href="{$vinfo.ppdf}"  target="_blank" >下载</a>
+                        </td>
+                    </tr>
+                    {/if}
+                    {if $vinfo['img2d']}
+                    <tr>
+                        <th width="70">
+                            2D图
+                        </th>
+                        <td>
+                            <a   href="{$vinfo['img2d']}"    target="_blank"   >下载</a>
+                        </td>
+                    </tr>
+                    {/if}
+                    {if $vinfo['img3d']}
+                    <tr>
+                        <th width="70">
+                            3D图
+                        </th>
+                        <td>
+                            <a  href="{$vinfo['img3d']}"  target="_blank"  >下载</a>
+                        </td>
+                    </tr>
+
+                    {/if}
+                    {if $vinfo['sgsimg']}
+                    <tr>
+                        <th width="70">
+                            完整SGS
+                        </th>
+                        <td>
+                            <a  href="{$vinfo['sgsimg']}"    target="_blank" >下载</a>
+                        </td>
+                    </tr>
+                    {/if}
+                    {if $vinfo['comimg']}
+                    <tr>
+                        <th width="70">
+                            完整承认书
+                        </th>
+                        <td>
+                            <a   href="{$vinfo['comimg']}"   target="_blank"  >下载</a>
+                        </td>
+                    </tr>
+                    {/if}
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+
+
+    </div>
+    <div class="clear"></div>
+
+
+
+
+
+
+
+
+</div>
+
+
+</div>
+
+<div class="clear"></div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script src="{__JS__}/custom.js"></script>
+<script src="{__STORE__}/model{$info.view}/js/store.js"></script>
+
+
+<script>
+    $(document).ready(function() {
+        // 电话号码查看功能
+        $('#viewPhoneBtn').click(function() {
+            $('#phoneNumber').show();
+            $(this).hide();
+        });
+
+        // 缩略图点击切换功能
+        $('.thumbnail').click(function() {
+            // 移除所有缩略图的active类
+            $('.thumbnail').removeClass('active');
+            // 为当前点击的缩略图添加active类
+            $(this).addClass('active');
+
+            // 获取图片路径
+            const imageUrl = $(this).data('image');
+            const zoomImageUrl = $(this).data('zoom');
+
+            // 更新主图和放大图
+            $('#productImage').attr('src', imageUrl);
+            $('#zoomImage').attr('src', zoomImageUrl);
+        });
+
+        // 图片放大镜功能
+        let isZoomActive = false;
+
+        $('#mainImage').on('mousemove', function(e) {
+            if (!isZoomActive) return;
+
+            const lens = $('#zoomLens');
+            const result = $('#zoomResult');
+            const img = $('#productImage');
+
+            // 计算鼠标在图片中的位置
+            const offset = $(this).offset();
+            const x = e.pageX - offset.left;
+            const y = e.pageY - offset.top;
+
+            // 计算放大镜位置
+            const lensX = x - lens.width() / 2;
+            const lensY = y - lens.height() / 2;
+
+            // 限制放大镜不超出图片范围
+            const maxX = $(this).width() - lens.width();
+            const maxY = $(this).height() - lens.height();
+
+            const finalLensX = Math.max(0, Math.min(lensX, maxX));
+            const finalLensY = Math.max(0, Math.min(lensY, maxY));
+
+            // 设置放大镜位置
+            lens.css({
+                left: finalLensX + 'px',
+                top: finalLensY + 'px'
+            });
+
+            // 计算放大图片位置
+            const zoomImg = $('#zoomImage');
+            const ratioX = (zoomImg.width() - result.width()) / maxX;
+            const ratioY = (zoomImg.height() - result.height()) / maxY;
+
+            const bgX = -finalLensX * ratioX;
+            const bgY = -finalLensY * ratioY;
+
+            zoomImg.css({
+                left: bgX + 'px',
+                top: bgY + 'px'
+            });
+        });
+
+        $('#mainImage').hover(
+            function() {
+                isZoomActive = true;
+                $('#zoomLens').show();
+                $('#zoomResult').show();
+            },
+            function() {
+                isZoomActive = false;
+                $('#zoomLens').hide();
+                $('#zoomResult').hide();
+            }
+        );
+
+        // 相关产品轮播
+        let currentSlide = 0;
+        let itemsPerSlide = 4;
+
+        function updateSlider() {
+            const translateX = -currentSlide * (100 / itemsPerSlide);
+            $('#relatedItems').css('transform', `translateX(${translateX}%)`);
+        }
+
+        $('#nextBtn').click(function() {
+            const slideCount = $('#relatedItems .related-item').length;
+            if (currentSlide < Math.ceil(slideCount / itemsPerSlide) - 1) {
+                currentSlide++;
+                updateSlider();
+            }
+        });
+
+        $('#prevBtn').click(function() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlider();
+            }
+        });
+
+        // 响应式调整每屏显示数量
+        function adjustItemsPerSlide() {
+            if ($(window).width() < 768) {
+                itemsPerSlide = 2;
+            } else if ($(window).width() < 992) {
+                itemsPerSlide = 3;
+            } else {
+                itemsPerSlide = 4;
+            }
+            updateSlider();
+        }
+
+        $(window).resize(adjustItemsPerSlide);
+        adjustItemsPerSlide();
+    });
+
+    $(".tab").click(function () {
+        var id = $(this).attr('data-type');
+        $(".tab").removeClass('hov');
+        $(this).addClass('hov');
+        $(".description-content").hide();
+        $("#p"+id).show();
+
+    })
+</script>
+
+</body>
+</html>

@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>用户中心</title>
+  <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+  <link rel="stylesheet" href="{__CSS__}/style.css">
+  <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+  <link rel="stylesheet" href="{__CSS__}/user.css">
+  <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+  <script src="{__JS__}/jquery.min.js"></script>
+  <script src="{__JS__}/captcha.js"></script>
+  <script src="/statics/js/layui/layui.js"></script>
+  <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+  <script src="{__JS__}/meanmenu.min.js"></script>
+  <script src="{__JS__}/notify_stand.js"></script>
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+<div class="user_container">
+  <div style="color: #757575">
+    <a href="/">首页</a> > 用户中心
+  </div>
+  <div class="user_content">
+    {include file="public/user_menu"}
+    <!-- 报价单编辑页 -->
+    <div class="quotation-container" id="quotation-edit" style="width: 958px; margin: 0 auto;  float: right">
+      <div class="quotation-header">
+        <h2><i class="layui-icon layui-icon-form"></i> 编辑报价单</h2>
+        <div class="header-actions">
+          <a href="quotation-list.html" class="layui-btn layui-btn-primary layui-btn-sm">
+            <i class="layui-icon layui-icon-return"></i> 返回列表
+          </a>
+        </div>
+      </div>
+
+      <form class="layui-form quotation-form">
+        <!-- 基本信息 -->
+        <div class="quotation-basic layui-card">
+          <div class="layui-card-header">基本信息</div>
+          <div class="layui-card-body">
+            <div class="layui-form-item">
+              <label class="layui-form-label">报价单号</label>
+              <div class="layui-input-block">
+                <input type="text" name="quotation_no" value="QT202306001" readonly class="layui-input layui-disabled">
+              </div>
+            </div>
+
+            <div class="layui-row layui-col-space15">
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="required">*</span>公司名称</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="supplier_name" lay-verify="required" placeholder="请输入公司名称" class="layui-input" value="XX科技有限公司">
+                  </div>
+                </div>
+              </div>
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="required">*</span>联系人</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="supplier_contact" lay-verify="required" placeholder="请输入联系人" class="layui-input" value="张经理">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="layui-row layui-col-space15">
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="required">*</span>联系电话</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="supplier_phone" lay-verify="required|phone" placeholder="请输入联系电话" class="layui-input" value="13800138000">
+                  </div>
+                </div>
+              </div>
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label"><span class="required">*</span>电子邮箱</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="supplier_email" lay-verify="required|email" placeholder="请输入电子邮箱" class="layui-input" value="contact@xxtech.com">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 产品明细 -->
+        <div class="quotation-products layui-card">
+          <div class="layui-card-header">
+            <div class="header-left">产品明细</div>
+            <div class="header-right">
+              <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="add-product">
+                <i class="layui-icon layui-icon-add-1"></i> 添加产品
+              </button>
+            </div>
+          </div>
+          <div class="layui-card-body">
+            <table class="layui-table" id="product-table">
+              <colgroup>
+                <col width="50">
+                <col width="200">
+                <col width="120">
+                <col width="80">
+                <col width="100">
+                <col width="120">
+                <col width="120">
+                <col width="150">
+                <col width="80">
+              </colgroup>
+              <thead>
+              <tr>
+                <th>序号</th>
+                <th>产品名称</th>
+                <th>类目</th>
+                <th>单位</th>
+                <th>数量</th>
+                <th>单价(元)</th>
+                <th>金额(元)</th>
+                <th>备注</th>
+                <th>操作</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr class="product-row">
+                <td>1</td>
+                <td>
+                  <input type="text" name="products[0][product_name]" lay-verify="required" placeholder="请输入产品名称" class="layui-input" value="高性能服务器主机">
+                </td>
+                <td>
+                  <input type="text" name="products[0][category_name]" placeholder="请输入类目" class="layui-input" value="服务器">
+                </td>
+                <td>
+                  <select name="products[0][unit]" class="layui-input">
+                    <option value="个">个</option>
+                    <option value="台" selected>台</option>
+                    <option value="套">套</option>
+                    <option value="箱">箱</option>
+                    <option value="件">件</option>
+                    <option value="千克">千克</option>
+                  </select>
+                </td>
+                <td>
+                  <div class="quantity-control">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs minus-num">-</button>
+                    <input type="text" name="products[0][quantity]" value="2" lay-verify="required|number" class="layui-input">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs plus-num">+</button>
+                  </div>
+                </td>
+                <td>
+                  <div class="quantity-control">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs minus-price">-</button>
+                    <input type="text" name="products[0][unit_price]" value="5600.00" lay-verify="required|number" class="layui-input price-input">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs plus-price">+</button>
+                  </div>
+                </td>
+                <td class="amount-cell">11,200.00</td>
+                <td>
+                  <input type="text" name="products[0][remarks]" placeholder="备注" class="layui-input" value="32核64G内存">
+                </td>
+                <td>
+                  <button type="button" class="layui-btn layui-btn-danger layui-btn-xs delete-product">
+                    <i class="layui-icon layui-icon-delete"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr class="product-row">
+                <td>2</td>
+                <td>
+                  <input type="text" name="products[1][product_name]" lay-verify="required" placeholder="请输入产品名称" class="layui-input" value="企业级固态硬盘">
+                </td>
+                <td>
+                  <input type="text" name="products[1][category_name]" placeholder="请输入类目" class="layui-input" value="存储设备">
+                </td>
+                <td>
+                  <select name="products[1][unit]" class="layui-input">
+                    <option value="个" selected>个</option>
+                    <option value="台">台</option>
+                    <option value="套">套</option>
+                    <option value="箱">箱</option>
+                    <option value="件">件</option>
+                    <option value="千克">千克</option>
+                  </select>
+                </td>
+                <td>
+                  <div class="quantity-control">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs minus-num">-</button>
+                    <input type="text" name="products[1][quantity]" value="5" lay-verify="required|number" class="layui-input">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs plus-num">+</button>
+                  </div>
+                </td>
+                <td>
+                  <div class="quantity-control">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs minus-price">-</button>
+                    <input type="text" name="products[1][unit_price]" value="1200.00" lay-verify="required|number" class="layui-input price-input">
+                    <button type="button" class="layui-btn layui-btn-primary layui-btn-xs plus-price">+</button>
+                  </div>
+                </td>
+                <td class="amount-cell">6,000.00</td>
+                <td>
+                  <input type="text" name="products[1][remarks]" placeholder="备注" class="layui-input" value="1TB容量">
+                </td>
+                <td>
+                  <button type="button" class="layui-btn layui-btn-danger layui-btn-xs delete-product">
+                    <i class="layui-icon layui-icon-delete"></i>
+                  </button>
+                </td>
+              </tr>
+              </tbody>
+              <tfoot>
+              <tr>
+                <td colspan="5" style="text-align: right; font-weight: bold;">合计金额：</td>
+                <td colspan="4" style="font-weight: bold; color: #FF5722;" id="total-amount">¥17,200.00</td>
+              </tr>
+              <tr>
+                <td colspan="9" style="text-align: right; color: #888;" id="amount-in-words">大写：人民币壹万柒仟贰佰元整</td>
+              </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 条款信息 -->
+        <div class="quotation-terms layui-card">
+          <div class="layui-card-header">条款信息</div>
+          <div class="layui-card-body">
+            <div class="layui-row layui-col-space15">
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label">报价含税</label>
+                  <div class="layui-input-block">
+                    <input type="radio" name="tax" value="1" title="是 (13%增值税)" checked>
+                    <input type="radio" name="tax" value="0" title="否">
+                  </div>
+                </div>
+              </div>
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label">报价含运费</label>
+                  <div class="layui-input-block">
+                    <input type="radio" name="freight" value="1" title="是" checked>
+                    <input type="radio" name="freight" value="0" title="否">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="layui-row layui-col-space15">
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label">付款方式</label>
+                  <div class="layui-input-block">
+                    <select name="payment_terms" lay-verify="required" class="layui-input">
+                      <option value="银行转账">银行转账</option>
+                      <option value="支付宝">支付宝</option>
+                      <option value="微信支付">微信支付</option>
+                      <option value="30%订金，70%货到付款" selected>30%订金，70%货到付款</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label">报价有效期</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="valid_until" lay-verify="required" class="layui-input" id="valid-until" value="2023-07-15">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="layui-row layui-col-space15">
+              <div class="layui-col-md6">
+                <div class="layui-form-item">
+                  <label class="layui-form-label">交货周期</label>
+                  <div class="layui-input-block">
+                    <div class="layui-input-inline" style="width: 100px;">
+                      <input type="text" name="delivery_days" lay-verify="required|number" value="15" class="layui-input">
+                    </div>
+                    <div class="layui-form-mid">天</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="layui-form-item">
+              <label class="layui-form-label">补充说明</label>
+              <div class="layui-input-block">
+                <textarea name="remarks" placeholder="可在此填写特殊要求、优惠条件或其他说明信息..." class="layui-textarea">本报价单有效期至2023年7月15日，如需修改请联系客户经理。</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 附件信息 -->
+        <div class="quotation-attachments layui-card">
+          <div class="layui-card-header">附件信息</div>
+          <div class="layui-card-body">
+            <div class="layui-upload">
+              <div class="layui-upload-drag" id="upload-area">
+                <i class="layui-icon layui-icon-upload"></i>
+                <p>点击上传，或将文件拖拽到此处</p>
+                <p class="upload-support">支持PDF、Word、Excel、图片等格式</p>
+              </div>
+              <div class="layui-upload-list" id="file-list">
+                <table class="layui-table">
+                  <thead>
+                  <tr>
+                    <th>文件名</th>
+                    <th>大小</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                  </thead>
+                  <tbody>
+                  <tr>
+                    <td>产品规格说明书.pdf</td>
+                    <td>2.4MB</td>
+                    <td><span class="layui-badge layui-bg-green">已上传</span></td>
+                    <td>
+                      <a href="javascript:;" class="layui-btn layui-btn-xs layui-btn-danger delete-file">
+                        <i class="layui-icon layui-icon-delete"></i> 删除
+                      </a>
+                    </td>
+                  </tr>
+                  </tbody>
+                </table>
+              </div>
+              <button type="button" class="layui-btn layui-btn-normal" id="upload-btn" style="margin-top: 15px;">开始上传</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 表单操作 -->
+        <div class="form-actions">
+          <button type="button" class="layui-btn layui-btn-primary" id="cancel-btn">取消</button>
+          <button type="button" class="layui-btn" id="save-draft-btn">保存草稿</button>
+          <button type="submit" class="layui-btn layui-btn-normal" lay-submit lay-filter="submit">提交报价单</button>
+        </div>
+      </form>
+    </div>
+  </div></div>
+    {include file="public/footer"}
+
+
+<div class="go-top">
+  <i class="iconfont icon-yooxi"></i>
+  <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+<script src="{__JS__}/user-opu.js"></script>
+
+</body>
+</html>

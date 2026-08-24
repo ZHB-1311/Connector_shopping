@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>品牌合作伙伴</title>
+    <meta content="" name="keywords">
+    <meta content="" name="description">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+</head>
+<body style="background: #f9f9f9;" class="uunnk">
+{include file="public/header_nav"}
+<div class="container box-height goods_cate">
+
+
+
+    <div class="index-huoban uindex-huoban"  >
+        <div class="container">
+            <div class="huoban">
+                <div class="title">
+                    <h2>
+                        <b {if $type == 1} class="cur" {/if} data-id="1">热门品牌</b>
+                        <b {if $type == 2} class="cur" {/if} data-id="2">合作伙伴</b>
+                    </h2>
+                </div>
+
+                <div class="list-pic cur" id="ll1">
+                    <ul>
+                        {volist id="bs" name="hotbrand['list']"  key="k"}
+                        <li   style="{if $k%6 == 0} margin-right: 0; {/if}  ">
+                            <a href="{$bs.url}" target="_blank" > <img src="{$bs.pic}" />
+                                <span>{$bs.name}</span></a>
+                        </li>
+                        {/volist}
+
+                    </ul>
+                    <div class="huo-pager">{$hotbrand['pager']|raw}</div>
+
+                </div>
+
+                <div class="list-pic" id="ll2">
+                    <ul>
+                        {volist id="bs" name="huoban['list']" key="k"}
+                        <li  style="{if $k%6 == 0}  margin-right: 0; {/if}  width:182px ">
+                            <a href="{$bs.url}" target="_blank" > <img src="{$bs.pic}" />
+                                <span>{$bs.name}</span></a>
+                        </li>
+                        {/volist}
+
+                    </ul>
+                    <div class="huo-pager">{$huoban['pager']|raw}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+</div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script>
+    $(".huoban .title h2 b").click(function (){
+        $(this).addClass('cur').siblings().removeClass('cur');
+        var id = $(this).attr('data-id');
+        // $("#ll"+id).addClass('cur').siblings().removeClass('cur');
+        window.location.href = "{:url('/index/index/partner')}?type="+id;
+    })
+
+</script>
+
+
+<script src="{__JS__}/custom.js"></script>
+<script>
+
+</script>
+
+
+</body>
+</html>

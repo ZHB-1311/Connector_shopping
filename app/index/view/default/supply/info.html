@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>{$info.title}</title>
+    <meta name="description" content="{$info.seo_desc}"/>
+    <meta name="keywords" content="{$info.seo_keywords}">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="{__CSS__}/index.css">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/gong.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script>
+        function showPriceModal() {
+        $('#priceModalOverlay').fadeIn();
+        $('#priceModalContainer').fadeIn();
+    }
+    </script>
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+
+
+<div class="product-page">
+    <nav class="product-breadcrumb">
+        <a href="/">首页</a><i class="layui-icon">&#xe602;</i>
+        <a href="{:url('/index/supply/',['cate_id'=>$info.cate_id])}">{$info.catename}</a><i class="layui-icon">&#xe602;</i>
+        <span>{$info.title}</span>
+    </nav>
+
+    <section class="product-display">
+        <div class="product-images">
+            <figure class="featured-image">
+                <img src="{$info.pic}" alt="{$info.title}">
+            </figure>
+            <div class="image-thumbnails">
+                {volist name="$info.pics" id="pic" key="key"}
+                <div class="thumbnail {if $key == 1}active{/if}">
+                    <img src="{if $pic}{$pic}{else}{__IMG__}/no-pic.jpg{/if}" alt="{$info.title}">
+                </div>
+                {/volist}
+            </div>
+        </div>
+
+        <div class="product-summary">
+            <header class="product-header">
+                <h1>{$info.title}</h1>
+                <p class="product-subtitle">{$info.title}</p>
+            </header>
+
+            <div class="product-pricing">
+                <div class="price-info">
+                    <span class="price-label">价格</span>
+                    <span class="price-amount">{if $info.price > 0}￥{$info.price}{else}面议{/if}</span>
+                </div>
+                <div class="inventory-info">
+                    <span class="inventory-label">供货量</span>
+                    <span class="inventory-amount">{$info.num}{$info.unit}</span>
+                </div>
+            </div>
+
+            <ul class="product-attributes">
+                <li>
+                    <span class="attribute-name">发货地:</span>
+                    <span class="attribute-value">{if $info.province}{$info.province}{else}--{/if} {if $info.city} {$info.city}{else} --{/if}</span>
+                </li>
+                <li>
+                    <span class="attribute-name">发货期限:</span>
+                    <span class="attribute-value">1天内发货</span>
+                </li>
+                <li>
+                    <span class="attribute-name">供货总量:</span>
+                    <span class="attribute-value">{$info.num}{$info.unit}</span>
+                </li>
+            </ul>
+
+            <div class="product-overview">
+                {:nl2br($info.miaoshu)}
+            </div>
+            <div class="product-bnt2">
+                <div class="addnum">
+                    <spam class="nump">数量:</spam>
+                    <button    type="button" class="detailAdd_minus">-</button>
+                <input id="productNum" name="currentNum" value="1" type="text" data-max="{$info.num}"   class="detailAdd_num">
+                    <button   type="button" class="detailAdd_add">+</button>
+
+
+                </div>
+                {if $info.price > 0}   <a href="javascript:;" id="buy" data-id="{$info.id}">直接购买</a> {/if}
+                <a  href="javascript:;" id="openConsultBtn2"  class="top-online-contact">在线留言</a>
+                <a onclick="showPriceModal()" style="cursor: pointer" herf="javascript:;" class="top-n-p">获取最低报价</a>
+
+            </div>
+        </div>
+    </section>
+    <div class="leftm">
+        <div class="fl-clr mt_20">
+            <div class="column_left">
+                <!--店铺及www 左侧联系人信息-->
+                <div class="business-card">
+
+                    <div class="title-level xmt">
+                       <span>{if $sinfo.type_id == 2 }企业用户{else}个人用户{/if}</span>
+                    </div>
+                    <div class="company-info">
+
+                        <span class="company-name">{$sinfo.name}</span>
+
+                        <span class="company-cert">注册时间 第<i>1</i>年</span>
+
+
+                        <ul>
+                            <li class="zizhi"> {if $sinfo.type_id == 2 } 已核验企业营业执照 {else} 已实名认证 {/if} </li><!--营业执照(已核验企业营业执照)-->
+
+                        </ul>
+                    </div>
+                    <div class="company-contact">
+                        <ul>
+
+                            <li class="fl-clr">
+                                <label>联系人：</label>
+                                <span><em>{if isset($uinfo.contacts)}{$uinfo.contacts}{else}{$sinfo.contacts}{/if}</em>   </span>
+                            </li>
+
+                            <li class="fl-clr"><label>所在地区：</label><span>{$sinfo.address}</span></li>
+
+                            <li class="fl-clr"><label>简介：</label>
+                                <span>
+                                        {$sinfo.desc}                              </span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="btn-box">
+                        <a onclick="showPriceModal()" style="cursor: pointer; color: #fff" herf="javascript:;">获取最低报价</a>
+                        <a  href="javascript:;" id="openConsultBtn"  class="online-contact">在线留言</a>
+
+                    </div>
+                </div>
+                <div class="column_box mt_10">
+                    <div class="column_title">产品分类</div>
+                    <ul class="supply_ul">
+                      {volist name="slist" id="s"}
+                        <li>
+                            <div class="t hover">
+                                <span></span>
+                                <a rel="Nofollow" href="{:url('/index/supply/cates/',['cid'=>$s.id])} " title="进口件" data-scode="60638">{$s.name}</a>
+                            </div>
+                        </li>
+                        {/volist}
+
+                    </ul>
+
+                </div>
+
+                <div class="column_box mt_10">
+                    <div class="column_title">产品推荐</div>
+                    <ul class="recommend_ul">
+
+
+
+
+                        {volist name="lists" id="p"}
+
+
+                        <li>
+                            <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank" title="{$p.title}" data-scode="60639">
+                                <img src="{if $p.pic}{$p.pic}{else}{__IMG__}/no-pic.jpg{/if}"   class="img lazy-load" alt="{$p.title}" style="display: inline;">
+                                <i class="video-icon"></i>
+                            </a>
+                            <p class="jg"> {if $info.price > 0} ￥<span>{$p.price}</span> {else} 面议{/if}   </p>
+                            <p class="wz">
+                                <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank" title="{$p.title} " >{$p.title}</a>
+                            </p>
+                        </li>
+
+                        {/volist}
+
+                    </ul>
+                </div>
+
+                <div class="column_box mt_10">
+                    <div class="column_txt">本页信息为{$sinfo.name}为您提供的"<a href="#" target="_blank" title="{$info.title}">{$info.title}可提供报关单</a>"产品信息，如您想了解更多关于"<span class="f-bold"><a href="#" target="_blank" title="{$info.title}">{$info.title}可提供报关单</a></span>"价格、型号、厂家请联系厂家，或给厂家留言。</div>
+                </div>
+
+            </div>
+
+            <div class="column_right pt_60">
+
+                <div class="product_nav fl-clr float_nav">
+
+                    <div class="sign_left xmt_big"><i></i></div>
+
+                    <div class="nav_box" id="menu">
+                        <a href="#a1" name="a1" class="menu_a hover" title="产品信息">产品信息<span></span></a>
+                        <a href="#a2" name="a2" class="menu_a" title="供应商信息">供应商信息<span></span></a>
+                        <a href="#a3" name="a3" class="menu_a" title="联系方式">联系方式<span></span></a>
+
+                    </div>
+
+
+
+                    <span class="Update_time">更新时间 :  {$info.up_time|date='Y-m-d H:i:s'} </span>
+
+
+                </div>
+                <div class="column_r_box" id="content_a">
+                    <div class="category_an">
+                        <a id="a1" class="name_a"></a>
+                        <div class="specifications">
+                            <table class="spec-table">
+                                <tr>
+                                    <td class="spec-item">
+                                        <span class="spec-title">是否进口：</span>
+                                        <span class="spec-desc">否</span>
+                                    </td>
+                                    <td class="spec-item">
+                                        <span class="spec-title">产地：</span>
+                                        <span class="spec-desc">{if $info.chandi}{$info.chandi}{else}---{/if}</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="spec-item">
+                                        <span class="spec-title">型号：</span>
+                                        <span class="spec-desc">{if $info.sku}{$info.sku}{else}---{/if}</span>
+                                    </td>
+                                    <td class="spec-item">
+                                        <span class="spec-title">品牌：</span>
+                                        <span class="spec-desc">{if $info.brand}{$info.brand}{else}---{/if}</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="spec-item">
+                                        <span class="spec-title">订货号：</span>
+                                        <span class="spec-desc">{if $info.dhh}{$info.dhh}{else}---{/if}</span>
+                                    </td>
+                                    <td class="spec-item">
+                                        <span class="spec-title">货号：</span>
+                                        <span class="spec-desc">{if $info.hh}{$info.hh}{else}---{/if}</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div class="intro fl-clr">
+                            {$info.content|raw}
+                        </div>
+                    </div>
+                    <div class="category_title"><span>供应商信息<em></em></span><i></i></div>
+                    <div class="category_an">
+                        <a id="a2" class="name_a"></a>
+                        <div class="vendor_show">
+                            <img src="{if $sinfo.shop_logo}{$sinfo.shop_logo}{else}{__IMG__}/cs4.jpg{/if}"  class="ing lazy-load-other">
+                            <div class="vendor_title">
+                                <span><a href="javaacript:;" target="_blank" title="{$sinfo.name}" data-scode="60630">{$sinfo.name}</a></span>
+
+                            </div>
+                            <div class="vendor_txt">
+                                <h3>{$sinfo.desc}</h3>
+                            </div>
+                            <a href="#" class="more_a" style="display: none" title="查看更多">查看更多 &gt;</a>
+                        </div>
+
+                    </div>
+
+
+                    <div class="category_title"><span>联系方式<em></em></span><i></i></div>
+                    <div class="category_an fl-clr">
+                        <a id="a3" class="name_a"></a>
+                        <div class="contact_left">
+                            <div class="personal_xx">
+                                <div class="txx_img"><img src="{$sinfo.shop_logo}"   class="lazy-load-other">
+                                </div>
+                                <div class="personal_top">
+                                    <div class="tinfo">
+                                        <span><p>联系人：</p>{if isset($uinfo.contacts)}{$uinfo.contacts}{else}{$sinfo.contacts}{/if}</span><br>
+                                        <span><p>电话：</p>{if isset($uinfo.phone)}{$uinfo.phone}{else}{$sinfo.phone}{/if}</span><br>
+                                        <span><p>地址：</p>{$sinfo.address}</span>
+                                    </div>
+                                </div>
+                              <i></i>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+                <div class="product_tj product_tjright mt_20">
+                    <div class="t">产品推荐</div>
+                    <ul class="ul fl-clr">
+                     {volist name="lists" id="p"}
+                        <li>
+                            <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank" title="{$p.title}" data-scode="60635">
+                                <img src="{if $p.pic}{$p.pic}{else}{__IMG__}/no-pic.jpg{/if}"  class="img lazy-load" alt="{$p.title}">
+                                <i class="video-icon"></i>
+                            </a>
+                            <p class="jg">￥<span>{$p.price}</span>                                    </p>
+                            <p class="wz">
+                                <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank"  title="{$p.title}">{$p.title}</a>
+                            </p>
+                        </li>
+                       {/volist}
+                         </ul>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="warn_wrap mt_10">
+        <div class="warn fl-clr">
+            <div class="warn-pic fl-left"></div>
+            <div class="warn-detail-rig fl-right fl-clr">
+                <dl class="fl-clr">
+                    <dt>免责声明：</dt>
+                    <dd>本页面所展现的 <a href="#" target="_blank" title="{$info.title}">{$info.title}可提供报关单</a> 信息及其他相关推荐信息，均来源于其对应的商铺，信息的真实性、准确性和合法性由该信息的来源商铺所属企业完全负责。供应商网对此不承担任何保证责任。
+                    </dd>
+                </dl>
+                <dl class="fl-clr">
+                    <dt>友情提醒：</dt>
+                    <dd>建议您在购买相关产品前务必确认供应商资质及产品质量，过低的价格有可能是虚假信息，请谨慎对待，谨防欺诈行为。</dd>
+                 </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 获取最低报价-->
+<div class="price-modal-overlay" id="priceModalOverlay"></div>
+<div class="price-modal-container" id="priceModalContainer">
+    <div class="price-modal-content">
+        <div class="price-modal-header">
+            <p class="price-modal-title">获取最低报价</p>
+            <span class="price-modal-closer" id="priceModalCloser">&times;</span>
+        </div>
+        <div class="price-modal-body">
+            <form name="getPrice_form" id="getPrice_form" method="post" action="">
+                <input type="hidden" id="entityId" name="entityId" value="{$info.id}">
+
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 15px;">
+                        <label>采购产品</label>
+                        <input type="text" id="proname" name="title" class="txt" placeholder="请输入产品标题" value="{$info.title}" validation-group="default">
+
+                        <span class="error-message hide" id="proname_error"></span>
+                    </li>
+                    <li style="margin-bottom: 15px;">
+                        <label>采购数量</label>
+                        <input type="text" id="proamount" name="buyamount" class="txt" placeholder="请选择采购产品数" validation-group="default">
+
+                        <span class="error-message hide" id="proamount_error"></span>
+                    </li>
+                    <li style="margin-bottom: 15px;">
+                        <label>联系电话</label>
+                        <input type="text" id="phonenum" name="phone" class="txt" placeholder="请填写联系电话方便商家联系您" validation-group="default">
+
+                        <span class="error-message hide" id="phonenum_error"></span>
+                    </li>
+                </ul>
+            </form>
+        </div>
+        <div class="price-modal-footer">
+            <div>
+                <button type="button" class="price-modal-btn price-modal-btn-default" id="cancelBtn">暂不需要</button>
+                <button type="button" class="price-modal-btn price-modal-btn-primary" id="submitBtn">获取报价</button>
+            </div>
+            <div class="terms-wrap">
+                <div>
+                    <label class="check-box checked">
+                        <input type="checkbox" id="termsCheckbox" checked="">&nbsp;&nbsp;同意
+                    </label>
+                    <a class="terms-link" href="/index/article/help/id/72" target="_blank">《服务条款》</a>并允许推荐更多供应商为您服务
+                </div>
+                <p class="terms-tips hide" id="termsError">请阅读并同意《服务条款》</p>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 在线留言 -->
+
+<!-- 蒙层 -->
+<div class="consult-overlay" id="consultOverlay"></div>
+
+<!-- 弹窗容器 -->
+<div class="consult-container" id="consultContainer">
+    <div class="consult-content">
+        <div class="consult-header">
+            <div class="consult-title">在线留言咨询</div>
+            <div class="consult-close" id="consultClose">&times;</div>
+            <input type="hidden" id="entityId2" name="entityId" value="{$info.id}">
+        </div>
+
+        <form id="consultForm">
+            <div class="form-group">
+                <label class="form-label">您的姓名</label>
+                <input type="text" class="form-input" id="userName">
+                <div class="error-msg" id="nameError">请输入姓名</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">联系电话</label>
+                <input type="text" class="form-input" id="userPhone">
+                <div class="error-msg" id="phoneError">请输入有效的手机号码</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">留言内容</label>
+                <textarea class="form-input" id="message"></textarea>
+                <div class="error-msg" id="messageError">请输入留言内容</div>
+            </div>
+
+
+
+            <div class="button-group">
+                <button type="button" class="btn btn-default" id="cancelBtn2">取消</button>
+                <button type="button" class="btn btn-primary" id="submitBtn2">提交留言</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div style="display: none">
+    <form method="post" action="/index/order">
+        <input type="hidden" name="order_data" id="order_data"/>
+        <button type="submit" id="buy_goods"></button>
+    </form>
+</div>
+
+
+<div class="clear"></div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script src="{__JS__}/custom.js"></script>
+<script src="{__JS__}/supply.js"></script>
+<script>
+
+</script>
+</body>
+</html>

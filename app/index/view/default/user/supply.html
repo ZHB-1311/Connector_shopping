@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>供应信息</title>
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/user.css" rel="stylesheet">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/purchase.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="/statics/js/layui/layui.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/notify_stand.js"></script>
+    <style>
+        .layui-tab-brief > .layui-tab-title .layui-this {
+            color: #e93323 !important
+        }
+
+        .layui-tab-brief > .layui-tab-more li.layui-this:after, .layui-tab-brief > .layui-tab-title .layui-this:after {
+            border-bottom: 2px solid #e93323;
+        }
+    </style>
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_user_nav"}
+<div class="user_container">
+
+    <div class="user_content">
+        {include file="public/user_menu"}
+        {include file="public/user_menu_nav"}
+        <div class="content_detail" style="padding: 20px 20px;">
+
+            <div class="cgd">供应单</div>
+
+
+            <form class="layui-form"> <!-- 提示：如果你不想用form，你可以换成div等任何一个普通元素 -->
+
+                <blockquote class="layui-elem-quote menuP"><span class="xh">*</span> 供应标题</blockquote>
+
+                <div class="layui-form-item">
+
+
+                    <input autocomplete="off" class="layui-input w50f" id="title" lay-verify="required" name="title"
+                           placeholder="请输入供应的主要内容"
+                           type="text" style="width: 800px">
+
+                </div>
+
+                <blockquote class="layui-elem-quote menuP">供应产品</blockquote>
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160"><span class="xh">*</span> 产品分类</label>
+                    <div class="layui-input-block  ml140">
+                        <div class="layui-input-inline" style="width: 200px;">
+                            <select class="w160" id="cid" lay-verify="required"  lay-filter="cateid-1" name="cateid" >
+
+                                <option value="0">请选择</option>
+                                {volist name="glists" id="g"}
+                                <option value="{$g.id}">{$g.name}</option>
+                                {/volist}
+                            </select>
+                        </div>
+                        <div class="layui-input-inline" style="width: 200px;">
+                            <select class="sle2" name="category_id" id="category_id"  lay-filter="category_id-1"  required >
+                                <option value="">请先选择一级分类</option>
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160"><span class="xh">*</span>单价(元)：</label>
+
+                    <input autocomplete="off" class="layui-input  w120" id="price" placeholder="填0则为面议" lay-verify="required" name="price"  type="text">
+
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160"><span class="xh">*</span>供应数量：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="num" lay-verify="required" name="num"  type="text">
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">单位：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="unit"   name="unit"  type="text">
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">是否进口</label>
+                    <div class="layui-input-block ml140">
+                        <input checked name="jinkou" title="不是" type="radio" value="0">
+                        <input name="jinkou" title="是" type="radio" value="1">
+                    </div>
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">产地：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="chandi"   name="chandi"  type="text">
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160"> 型号：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="sku"  name="sku"  type="text">
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">品牌：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="brand"   name="brand"  type="text">
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160"> 订货号：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="dhh"  name="dhh"  type="text">
+                </div>
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160"> 货号：</label>
+                    <input autocomplete="off" class="layui-input  w120" id="hh"  name="hh"  type="text">
+                </div>
+
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">右侧简描：</label>
+                    <textarea name="miaoshu" placeholder="请输入内容" class="layui-textarea" style="width: 700px;"></textarea>
+                </div>
+
+
+
+
+
+                <div class="layui-col-md12">
+                    <div class="layui-card">
+
+                        <label class="layui-form-label w160">上传产品图</label>
+                        <div class="layui-card-body">
+                            <div class="layui-upload">
+                                <button type="button" class="layui-btn" id="test-upload-more">多图片上传</button>
+                                <blockquote class="layui-elem-quote layui-quote-nm" style="margin-top: 10px;">
+                                    预览图：
+                                    <div class="layui-upload-list" id="test-upload-more-list"></div>
+                                </blockquote>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">产品详情：</label>
+                    <div class="layui-form-item">
+
+                        <textarea id="content" name="content" ></textarea>
+                    </div>
+                </div>
+                <blockquote class="layui-elem-quote menuP">供应需求</blockquote>
+
+
+                <div class="layui-form-item" style="display: none">
+                    <label class="layui-form-label w160"><span class="xh">*</span> 报价截止日期</label>
+                    <div class="layui-input-block ml140"><input class="layui-input w160" id="test1" lay-verify="date" autocomplete="off"
+                                                                name="ctime" type="text"></div>
+                </div>
+
+
+                <div class="layui-form-item">
+                    <label class="layui-form-label w160">供应类型</label>
+                    <div class="layui-input-block ml140">
+                        <input checked name="type" title="全新" type="radio" value="0">
+                        <input name="type" title="二手" type="radio" value="1">
+                    </div>
+                </div>
+
+                <div class="layui-form-item" id="area-picker">
+                    <label class="layui-form-label w160">供应地</label>
+                    <div class="layui-input-block ml140">
+
+
+                        <div class="layui-input-inline" style="width: 200px;">
+                            <select class="province-selector" data-value="" lay-filter="province-1" name="province">
+                                <option value="">请选择省</option>
+                            </select>
+                        </div>
+                        <div class="layui-input-inline" style="width: 200px;">
+                            <select class="city-selector" data-value="" lay-filter="city-1" name="city">
+                                <option value="">请选择市</option>
+                            </select>
+                        </div>
+                        <div class="layui-input-inline" style="width: 200px;">
+                            <select class="county-selector" data-value="" lay-filter="county-1" name="county">
+                                <option value="">请选择区</option>
+                            </select>
+                        </div>
+                        <input id="address" name="address" type="hidden" value="">
+                    </div>
+                </div>
+
+
+                <div class="layui-form-item layui-form-text">
+                    <label class="layui-form-label w160">补充说明</label>
+                    <div class="layui-input-block ml160">
+                        <textarea class="layui-textarea" name="note" placeholder="请输入内容"></textarea>
+                    </div>
+                </div>
+
+                <blockquote class="layui-elem-quote menuP">联系人</blockquote>
+
+
+                <div class="layui-form-item">
+
+                    <label class="layui-form-label w160"> <span class="xh">*</span> 您的姓名 </label>
+
+                    <div class="layui-input-block ml160">
+                        <input autocomplete="off" class="layui-input w120 left mr20" lay-verify="required" name="name" placeholder="姓名"
+                               type="text">
+                        <input checked name="sex" title="先生" type="radio" value="0">
+                        <input name="sex" title="女士" type="radio" value="1">
+                    </div>
+                </div>
+
+
+                <div class="layui-form-item">
+
+                    <label class="layui-form-label w160"> <span class="xh">*</span> 联系电话 </label>
+
+                    <div class="layui-input-block ml160">
+                        <input autocomplete="off" class="layui-input w160 left mr20" lay-verify="phone" name="tel" placeholder="手机号"
+                               type="text">
+
+                    </div>
+                </div>
+
+
+                <div class="layui-form-item">
+
+                    <label class="layui-form-label w160"> QQ或微信 </label>
+
+                    <div class="layui-input-block ml160">
+                        <input autocomplete="off" class="layui-input w160 left mr20" name="qq" placeholder="QQ"
+                               type="text">
+                        <div class="layui-form-mid layui-word-aux">或</div>
+                        <input autocomplete="off" class="layui-input w160 left mr20" name="wechat" placeholder="微信号"
+                               type="text">
+                        <div class="layui-form-mid layui-word-aux">二者填一即可</div>
+
+                    </div>
+                </div>
+
+
+                <div class="layui-form-item">
+
+                    <label class="layui-form-label w160"> 验证码 </label>
+
+                    <div class="layui-input-block ml160">
+                        <input autocomplete="off" class="layui-input w160 left mr20" name="captcha" placeholder="请输入验证码"
+                               type="text">
+                        <div class="layui-form-mid layui-word-aux"><img alt="验证码" onclick="this.src='/index/verify?'+Math.random()"
+                                                                        src="/index/verify"
+                                                                        style="width: 130px">
+                        </div>
+
+
+                    </div>
+                </div>
+
+
+                <div class="layui-form-item">
+                    <div class="layui-input-block">
+                        <button class="layui-btn" lay-filter="formDemo" lay-submit>立即提交</button>
+                        <button class="layui-btn layui-btn-primary" type="reset">重置</button>
+                    </div>
+                </div>
+                <!-- 更多表单结构排版请移步文档左侧【页面元素-表单】一项阅览 -->
+            </form>
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+</div>
+
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+
+<script src="{__JS__}/custom.js"></script>
+
+<script src="{__JS__}/purchase.js"></script>
+
+<script>
+    layui.config({
+        base: '/statics/mods/',
+        version: '1.0'
+    });
+    let imgs = [];
+
+    layui.use(['laydate', 'form', 'layer', 'layedit', 'upload', 'layarea'], function() {
+        var laydate = layui.laydate;
+        var form = layui.form;
+        var layer = layui.layer;
+        var layedit = layui.layedit;
+        var upload = layui.upload;
+        var layarea = layui.layarea;
+
+        // Initialize date picker
+        laydate.render({
+            elem: '#test1'
+        });
+
+        // Initialize area picker
+        layarea.render({
+            elem: '#area-picker',
+            data: {
+                province: '{$province}',
+                city: '{$city}',
+                county: '{$county}',
+            }
+        });
+
+        // Initialize editor with upload config
+        var editorIndex = layedit.build('content', {
+            uploadImage: {
+                url: '/index/Upload/img?lay=1',
+                type: 'post',
+                done: function(res) {
+                    console.log(res);
+                }
+            }
+        });
+
+        // Category level linkage
+        form.on('select(cateid-1)', function(data) {
+            var parentId = data.value;
+            var $subCategory = $('#category_id');
+
+            if (parentId) {
+                $subCategory.html('<option value="">加载中...</option>');
+                form.render('select');
+
+                $.get('{:url("index/supply/getsubcategories")}', { parent_id: parentId }, function(data) {
+                    if (data.code == 1) {
+                        var options = '<option value="">请选择二级分类...</option>';
+                        $.each(data.data, function(key, val) {
+                            options += '<option value="' + val.id + '">' + val.name + '</option>';
+                        });
+                        $subCategory.html(options);
+                    } else {
+                        $subCategory.html('<option value="">' + data.msg + '</option>');
+                    }
+                    form.render('select');
+                }, 'json');
+            } else {
+                $subCategory.html('<option value="">请先选择一级分类</option>');
+                form.render('select');
+            }
+        });
+
+        // Form submission
+        form.on('submit(formDemo)', function(data) {
+            // Get the latest content from the editor before submission
+            data.field.content = layedit.getContent(editorIndex);
+            data.field.imgs = imgs;
+
+            $.post('/index/user/supplySave', data.field, function(res) {
+                if (res.code == 0) {
+                    notify.success(res.msg);
+                    setTimeout(function() {
+                        location.reload();
+                    }, 3000);
+                } else {
+                    notify.error(res.msg);
+                }
+            }, 'json');
+            return false;
+        });
+
+        // Multiple image upload
+        upload.render({
+            elem: '#test-upload-more',
+            url: '/index/Upload/img/',
+            multiple: true,
+            before: function(obj) {
+                obj.preview(function(index, file, result) {
+                    $('#test-upload-more-list').append('<img src="' + result + '" alt="' + file.name + '" class="layui-upload-img">');
+                });
+            },
+            done: function(res) {
+                imgs.push(res.data.url);
+            }
+        });
+    });
+
+
+
+</script>
+</body>
+</html>

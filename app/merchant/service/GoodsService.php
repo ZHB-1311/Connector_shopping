@@ -1,0 +1,1401 @@
+<?php
+// +----------------------------------------------------------------------
+// | SparkShop 坚持做优秀的商城系统
+// +----------------------------------------------------------------------
+// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
+// +----------------------------------------------------------------------
+// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
+// +----------------------------------------------------------------------
+// | Author: NickBai  <1902822973@qq.com>
+// +----------------------------------------------------------------------
+namespace app\merchant\service;
+
+use addons\vip\model\VipGoods;
+use app\model\goods\Goods;
+use app\model\goods\Goods as GoodsModel;
+use app\model\goods\GoodsAttr;
+use app\model\goods\GoodsAttrTpl;
+use app\model\goods\GoodsCard;
+use app\model\goods\GoodsCate;
+use app\model\goods\GoodsBrands;
+use app\model\goods\GoodsCateRelation;
+use app\model\goods\GoodsContent;
+use app\model\goods\GoodsEnsure;
+use app\model\goods\GoodsEnsureRelation;
+use app\model\goods\GoodsRule;
+use app\model\goods\GoodsRuleExtend;
+use app\model\goods\GoodsRuleTpl;
+use app\model\goods\GoodsRuleItem;
+use app\model\goods\GoodsRuleValue;
+use app\model\goods\GoodsRuleValues;
+use app\model\goods\SellerGoodsAttrTpl;
+use app\model\goods\SellerGoodsCate;
+use app\model\goods\SellerGoodsCateRelation;
+use app\model\system\ShippingTemplates;
+use app\model\user\UserLabel;
+use think\db\exception\DbException;
+use think\facade\Db;
+use app\model\seller\Seller;
+use think\Model;
+use app\model\seller\SellerLog;
+
+class GoodsService
+{
+    protected $goodsModel;
+    protected $sellerBase = [];
+
+    public function __construct()
+    {
+        $this->sellerBase = getUserInfo(config('shop.jwt_mer_key'));
+
+        $this->goodsModel = new Goods();
+    }
+
+    /**
+     * 商品列表
+     * @param array $param
+     * @return array
+     * @throws DbException
+     */
+    public function getList(array $param): array
+    {
+
+
+
+        $limit = $param['limit'];
+        $name = $param['name'];
+        $sku = $param['sku'];
+        $cateId = $param['cate_id'];
+        $type = $param['tab_type'];
+        $goodsType = $param['type'];
+        $goodsCateRelation = new GoodsCateRelation();
+
+
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['is_copy', '=', 0];
+        if (!empty($name)) {
+            $where[] = ['name', 'like', '%' . $name . '%'];
+        }
+        if (!empty($sku)) {
+            $where[] = ['sku', 'like', '%' . $sku . '%'];
+        }
+
+        if (!empty($goodsType)) {
+            $where[] = ['type', '=', $goodsType];
+        }
+
+        if (!empty($cateId)) {
+
+            $goodsIdsList = $goodsCateRelation->getAllList(['cate_id' => $cateId])['data'];
+            if (!empty($goodsIdsList)) {
+                $goodsIds = [];
+                foreach ($goodsIdsList as $vo) {
+                    $goodsIds[] = $vo['goods_id'];
+                }
+
+                $where[] = ['id', 'in', array_unique($goodsIds)];
+            }
+        }
+
+        if ($type == 2) {
+            $where[] = ['is_show', '=', 1];
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['status', '=', 2];
+        } else if ($type == 3) {
+            $where[] = ['is_show', '=', 2];
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['status', '=', 2];
+        } else if ($type == 4) {
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['is_show', '=', 1];
+            $where[] = ['stock', '<', 10]; // todo 预警动态
+            $where[] = ['status', '=', 2];
+        } else if ($type == 5) {
+            $where[] = ['is_del', '=', 1];
+        } else if ($type == 6) {
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['status', '=', 1];
+        } else if ($type == 7) {
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['status', '=', 3];
+        }
+
+
+
+        $goodsModel = new Goods();
+        $goodsCateModel = new GoodsCate();
+        $goodsBrandsModel = new goodsBrands();
+        $hasVip = hasInstalled('vip');
+        $list = $this->goodsModel->where($where)->order('id desc')->paginate($limit)->each(function ($item) use ($goodsCateRelation, $goodsCateModel, $hasVip) {
+
+            $cateList = $goodsCateRelation->where('goods_id', $item->id)->select();
+            $cateIds = [];
+            foreach ($cateList as $vo) {
+                $cateIds[] = $vo['cate_id'];
+            }
+            $cateInfo = $goodsCateModel->whereIn('id', $cateIds)->column('name');
+            $item->cate = implode(',', $cateInfo);
+
+            // 是否设置了付费会员价
+            $item->vip = 2;
+            if ($hasVip) {
+                $has = (new VipGoods())->where('goods_id', $item->id)->count('id');
+                $item->vip = $has > 0 ? 1 : 2;
+            }
+
+            return $item;
+        });
+
+        //  $orderNum = $this->calcGoodsNum();
+        //  return dataReturn(0, $orderNum, $list);
+
+
+
+        return dataReturn(0, 'success', [
+            'list' => $list,
+            'goodsNum' => $this->censusNum($goodsModel),
+            'seller_id'=>$this->sellerBase['seller_id']
+        ]);
+    }
+
+    /**
+     * 添加商品
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+    public function addGoods(array $param, string $mode): array
+    {
+        $res = $this->checkParam($param, $mode);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        Db::startTrans();
+        try {
+            $open = 1;
+            $seller_id =  $this->sellerBase['seller_id']??0;
+            if($seller_id>0) {
+
+                $seller = new Seller();
+                $open = $seller->where('id', $seller_id)->value('is_con');  //半控制
+
+                if ($open == 0) {
+                    $open = 5;
+                }
+
+
+            }
+
+
+
+            if($open == 5){
+                $param['is_open'] =1;
+            }
+            $res = $this->goodsTemplate($param, $mode);
+            if ($res['code'] != 0) {
+                Db::rollback();
+                return $res;
+            }
+
+
+            if($open == 5){
+
+                $param['is_open'] =0;
+                $param['is_copy'] =1;
+                $param['is_edit']=0;
+                $param['is_show']=2;
+                $param['osku']=$param['sku'];
+                $res1 = $this->goodsTemplate($param, $mode);
+                if ($res1['code'] != 0) {
+                    Db::rollback();
+                    return $res;
+                }
+            }
+
+
+            Db::commit();
+        } catch (\Exception $e) {
+            Db::rollback();
+            return dataReturn(-1, $e->getMessage());
+        }
+
+        return dataReturn(0, '添加成功');
+    }
+
+    /**
+     * 编辑商品
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+    public function editGoods(array $param, string $mode): array
+    {
+        $res = $this->checkParam($param, $mode);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+
+        Db::startTrans();
+        try {
+
+            $res = $this->goodsTemplate($param, $mode);
+
+            if ($res['code'] != 0) {
+                Db::rollback();
+                return $res;
+            }
+
+            Db::commit();
+        } catch (\Exception $e) {
+
+            Db::rollback();
+            return dataReturn(-1, formatError($e));
+        }
+
+        return dataReturn(0, '编辑成功');
+    }
+
+    /**
+     * 返回编辑参数
+     * @param int $id
+     * @return array
+     */
+
+
+    public function getEditParam(int $id): array
+    {
+        $goodsModel = new GoodsModel();
+        $goodsRuleModel = new GoodsRule();
+        $goodsRuleTplModel = new GoodsRuleTpl();
+        $goodsContentModel = new GoodsContent();
+        $goodsAttrModel = new GoodsAttr();
+        $value = new GoodsRuleValue();
+        $values =  $value->where('goods_id',$id)->select()->toArray();
+        $array = [];
+        $ids =[];
+        foreach ($values as $k=> $v){
+            $array[$v['item_id']][] = $v['val_name'];
+            $ids[$k]['id'] = $v['val_id'];
+            $ids[$k]['name'] = $v['val_name'];
+        }
+        $goodsCateList = (new goodsCateRelation())->getAllList(['goods_id' => $id])['data'];
+        $goodsCate = [];
+        $cate_id=0;
+        $xcate_id=0;
+        foreach ($goodsCateList as $vo) {
+
+            if ($vo['cate_pid'] == 0) {  //同类目
+                $goodsCate[] = [$vo['cate_id']];
+                $cate_id = $vo['cate_id']??0;
+            } else {
+                $goodsCate[] = [$vo['cate_pid'], $vo['cate_id']];
+                $xcate_id = $vo['cate_id']??0;
+
+            }
+
+
+        }
+
+        $info = $goodsModel->findOne([
+            'id' => $id
+        ])['data'];
+        $unk = $info['rsku'];
+
+
+        if (substr_count($unk, '|') >= 2) {
+            $unk = substr($unk, 1);
+            $unk = substr($unk, 0, -1);
+            $info['rsku'] = str_replace('|', "\n", $unk);
+        }
+
+        $ruleData = $goodsRuleModel->findOne([
+            'goods_id' => $id
+        ])['data'];
+
+
+        $gid = 0;
+        if($info['gid']>0){
+            $gid = $info['gid'];
+        }else{
+            if($cate_id>0)
+                $gid =  $goodsRuleTplModel->where('cid',$cate_id)->value('id');
+        }
+
+
+
+
+        $info['gid']=$gid;
+
+
+
+        $ruleTpl = GoodsRuleTpl::where('id',$gid)->find();
+
+        if ($ruleTpl) {
+            // 获取规格项和规格值
+            $items = GoodsRuleItem::with(['values' => function($query) {
+                $query->order('sort_order asc, id asc');
+            }])
+                ->where('rule_tpl_id',  $ruleTpl['id'])
+                ->order('sort_order asc, id asc')
+                ->select();
+
+            // 格式化数据
+            $ruleData = $ruleTpl->toArray();
+            $ruleData['items'] = $items->toArray();
+            $ruleData['cid_arr'] = json_decode($ruleData['cid'], true) ?? [];
+        }else{
+            $ruleData = [];
+        }
+
+
+        if($xcate_id>0){
+
+
+            $ruleTpl1 =  GoodsRuleTpl::where('cid',$xcate_id)->find();   // 子类参数
+
+
+
+            if ($ruleTpl1) {
+                // 获取规格项和规格值
+                $items1 = GoodsRuleItem::with(['values' => function($query) {
+                    $query->order('sort_order asc, id asc');
+                }])
+                    ->where('rule_tpl_id', $ruleTpl1['id'])
+                    ->order('sort_order asc, id asc')
+                    ->select();
+
+                // 格式化数据
+                $ruleData1 = $ruleTpl1->toArray();
+                $ruleData1['items'] = $items1->toArray();
+                // $ruleData1['cid_arr'] = json_decode($ruleData['cid'], true) ?? [];
+            }else{
+                $ruleData1 = [];
+            }
+        }
+
+
+
+
+
+
+        $base = [
+            'info' => $info,
+            'ruleData' => $ruleData??[],
+            'ruleData1' => $ruleData1??[],
+            'pid'=>$cate_id??0,
+            'xid'=>$xcate_id??0,
+            'checkarray'=>$array,
+            'ids'=>$ids,
+            'content' => $goodsContentModel->findOne([
+                'goods_id' => $id
+            ])['data'],
+            'attrData' => $goodsAttrModel->getAllList([
+                'goods_id' => $id
+            ], '*', 'id asc')['data'],
+            'goods_cate' => $goodsCate,
+
+        ];
+
+        $return = array_merge($base, $this->getBaseParam());
+
+        return dataReturn(0, 'success', $return);
+    }
+
+
+
+
+    /**
+     * 获取卡密详情
+     * @param array $param
+     * @return array
+     */
+    public function getCardList(array $param) : array
+    {
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['goods_id', '=', $param['goods_id']];
+        if (!empty($param['status'])) {
+            $where[] = ['status', '=', $param['status']];
+        }
+
+        return (new GoodsCard())->getPageList($param['limit'], $where);
+    }
+
+    /**
+     * 处理业务逻辑
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+    private function goodsTemplate(array $param, string $mode ): array
+    {
+        $res = $this->dealBase($param, $mode );
+
+
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        if ($mode == 'edit') {
+            $param['goods_id'] = $param['id'];
+        } else {
+            $param['goods_id'] = $res['data'];
+        }
+
+        // 处理规格
+        $res = $this->dealRule($param, $mode);
+
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        // 处理内容
+        $res = $this->dealContent($param, $mode);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        // 处理物流
+        $res = $this->dealExpress($param);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        // 处理其他
+        $res = $this->dealOther($param, $mode);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        return dataReturn(0, "添加成功");
+    }
+
+    /**
+     * 构建基础信息
+     * @return array
+     */
+
+
+    public function getBaseParam(): array
+    {
+        $goodsRuleModel = new GoodsRuleTpl();
+        $rule = $goodsRuleModel->getAllList([], '*', 'id asc')['data'];
+        foreach ($rule as $vo) {
+            $vo->value = json_decode($vo->value, true);
+        }
+
+        $goodsBrandsModel = new goodsBrands();
+        $brands = $goodsBrandsModel->getAllList([
+            'status' => 1,
+
+        ], 'id,name,enname', 'isz desc,id asc', '1000')['data']->toArray();
+
+
+        $goodsCateModel = new goodsCate();
+        $wh = [
+            'status' => 1,
+        ];
+
+        $cate = $goodsCateModel->getAllList($wh, 'id,pid,name', 'id asc')['data']->toArray();
+
+
+
+        //
+
+        $goodsAttrModel = new GoodsAttrTpl();
+        $attr = $goodsAttrModel->getAllList([], '*', 'id asc')['data'];
+        foreach ($attr as $vo) {
+            $vo->value = json_decode($vo->value, true);
+        }
+
+        $labelModel = new UserLabel();
+        $labelList = $labelModel->getAllList([], 'id value,name', 'id asc')['data'];
+
+        $shippingTemplatesModel = new ShippingTemplates();
+        $list = $shippingTemplatesModel->getAllList([
+            'is_del' => 1
+        ], 'id,name', 'id asc')['data'];
+
+        return [
+            'rule' => $rule,
+            'cate' => makeTree($cate),
+            'brands' => $brands,
+            'attr' => $attr,
+            'label' => $labelList,
+            'tpl' => $list
+        ];
+    }
+
+
+    /**
+     * 删除商品
+     * @param string $id
+     * @return array
+     */
+    public function delGoods(string $id): array
+    {
+        $res = $this->goodsModel->updateByWhere([
+            'is_show' => 2,
+            'is_del' => 1
+        ], [
+            ['seller_id', '=', $this->sellerBase['seller_id']],
+            ['id', 'in', $id]
+        ]);
+
+        add_seller_log($this->sellerBase['seller_id'], $id, 13 );
+
+        $res['msg'] = '操作成功';
+        return $res;
+    }
+
+    /**
+     * 恢复商品
+     * @param string $id
+     * @return array
+     */
+    public function recover(string $id) : array
+    {
+        $res = $this->goodsModel->updateByWhere([
+            'is_del' => 2
+        ], [
+            ['seller_id', '=', $this->sellerBase['seller_id']],
+            ['id', 'in', $id]
+        ]);
+
+        $res['msg'] = '操作成功';
+        return $res;
+    }
+
+    /**
+     * 重新提审商品
+     * @param int $id
+     * @return array
+     */
+    public function submitGoods(int $id): array
+    {
+        $res = $this->goodsModel->updateByWhere([
+            'is_del' => 2
+        ], [
+            ['seller_id', '=', $this->sellerBase['seller_id']],
+            ['id', 'in', $id]
+        ]);
+
+        $res['msg'] = '操作成功';
+        return $res;
+    }
+
+    /**
+     * 检测资源的合法性
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+    private function checkParam(array $param, string $mode): array
+    {
+        if (empty($param['cate_id'])) {
+            return dataReturn(-1, "请选择商品分类", 1);
+        }
+
+        if (empty($param['name'])) {
+            return dataReturn(-2, "请输入商品名称", 1);
+        }
+
+
+        if (empty($param['slider_image'])) {
+            return dataReturn(-4, "请选择商品图", 1);
+        }
+
+
+
+        if ($param['freight'] == 1 && trim($param['postage']) == '') {
+            return dataReturn(-8, "请输入有效的邮费", 4);
+        }
+
+        // 商品参数校验
+        /*   if (!empty($param['attr_tpl_id']) || (isset($param['attr_item']) && !empty(array_filter($param['attr_item'])))) {
+
+               if (count($param['attr_item']) != count(array_filter($param['attr_item']))) {
+                   return dataReturn(-9, "商品参数名存在空值，请认真检查", 5);
+               }
+
+               if (count($param['attr_value']) != count(array_filter($param['attr_value']))) {
+                   return dataReturn(-10, "商品参数值存在空值，请认真检查", 5);
+               }
+           }
+           */
+
+
+
+        return dataReturn(0);
+    }
+
+    /**
+     * 处理基础信息
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+
+    private function dealBase(array $param, string $mode ): array
+    {
+        $goodsModel = new Goods();
+
+
+        if (isset($param['sku'])) {
+            $param['code'] = getEnFirstChars($param['sku']);
+        } else {
+            $param['code'] = '';
+        }
+
+
+        if (isset($param['rsku'])) {
+            $rsku = '|' . str_replace("\n", '|', $param['rsku']) . '|';
+        } else {
+            $rsku = '';
+        }
+
+
+
+
+        $baseParam = [
+            'type' => $param['type'],
+            'name' => $param['name'],
+            'sub_name' => $param['sub_name'],
+            'sku' => $param['sku'] ?? '',
+            'bzfs' => $param['bzfs'] ?? '',
+            'bzdw' => $param['bzdw'] ?? '',
+            'caizhi' => $param['caizhi'] ?? '',
+            'osku' => $param['osku'] ?? '',
+            'cate_id' => 0, // 新版本启用
+            'brand_id' => $param['brand_id'],
+            'unit' => 'PCS',
+            'slider_image' => json_encode($param['slider_image']),
+            'img3dlist' => json_encode($param['img3dlist'], JSON_UNESCAPED_SLASHES),
+            'video_src' => $param['video_src'],
+            'is_show' => $param['is_show'],
+            'gid' => isset($param['gid']) ? $param['gid'] : 0,
+            'rsku' => $rsku,
+            'logoimg' => $param['logoimg'] ?? '',
+            'epdf' => $param['epdf'] ?? '',
+            'ppdf' => $param['ppdf'] ?? '',
+            'img2d' => $param['img2d'] ?? '',
+            'img3d' => $param['img3d'] ?? '',
+            'sgsimg' => $param['sgsimg'] ?? '',
+            'comimg' => $param['comimg'] ?? '',
+            'seller_id' => $this->sellerBase['seller_id'],
+            'status' => 2,
+            'create_time' => now(),
+            'update_time' =>now(),
+            'listprice' => json_encode($param['listprice']),
+            'pin' => json_encode($param['pin']),
+            'isxian' => $isxian ?? 0,
+            'isbrand' => $isbrand ?? 0,
+            'bzs' => $param['bzs'] ?? '',
+            'bzdw' => $param['bzdw'] ?? '',
+            'glm' => $param['glm'] ?? '',
+            'is_copy'=>$param['is_copy']??0,
+            'is_edit'=>$param['is_edit']??0,
+            'is_open'=>$param['is_open']??0,
+            'shudi' => $param['shudi'] ?? 0,
+            'zhekou' => $param['zhekou'] ?? 1,
+            'stock' => $param['stock'],
+            'price' =>  $param['price'],
+            'moq' =>  $param['moq']??0,
+            'original_price'=>$param['original_price'],
+            'cost_price' => $param['cost_price'],
+
+            'spu' => $param['spu']??0,
+            'weight' => $param['weight']??0,
+            'volume' => $param['volume']??0,
+            'scmoq' => $param['scmoq']??0,
+
+
+        ];
+
+
+        if ($mode == 'edit') {
+
+            (new goodsCateRelation())->where('goods_id', $param['id'])->delete();
+
+            unset($baseParam['create_time']);
+
+            $oldData = Db::name('goods')->where('id', $param['id'])->find();
+
+
+
+            $baseParam['update_time'] = now();
+            $res = $goodsModel->updateById($baseParam, $param['id']);
+            $goodsId = $param['id'];
+            if( $oldData ){
+                $changes = $this->compareGoodsChanges($oldData, $baseParam);
+                if (!empty($changes)) {
+                    foreach ($changes as $change) {
+                        add_seller_log(
+                            $this->sellerBase['seller_id'],
+                            $goodsId,
+                            $change['type'],
+                            $change['content']
+                        );
+                    }
+                }
+            }
+
+
+        } else {
+            $res = $goodsModel->insertOne($baseParam);
+
+            $goodsId = $res['data'];
+
+
+        }
+
+        // 处理商品关联的分类
+        $cateMap = [];
+        foreach ($param['cate_id'] as $vo) {
+
+            if (count($vo) < 2) {
+                //return dataReturn(-11, '商品必须添加在二级分类下');
+                $vo[1] = $vo[0];
+                $vo[0] = 0;
+            }
+
+            $seller_id = $param['seller_id'] ?? 0;
+
+            $cateMap[] = [
+                'goods_id' => $goodsId,
+                'cate_id' => $vo[1],
+                'cate_pid' => $vo[0],
+                'create_time' => now(),
+                'seller_id' => $seller_id,
+            ];
+
+        }
+
+        (new goodsCateRelation())->insertAll($cateMap);
+        return $res;
+    }
+
+
+    /**
+     * 处理规则数据
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+
+    private function dealRule(array $param, string $mode): array
+    {
+
+
+        $value = new GoodsRuleValue();
+        $values = new GoodsRuleValues();
+        $tpl = new GoodsRuleTpl();
+
+
+
+        $ids = $param['rule_ids'];
+        $goodsId = $param['goods_id'] ?? $param['id'];
+
+        if (!empty($ids)) {
+            // 获取所有val_id对应的rule_tpl_id
+            $valIds = array_column($ids, 'id');
+            $valInfos = $values->field('id, rule_tpl_id, rule_item_id')
+                ->whereIn('id', $valIds)
+                ->select()
+                ->toArray();
+
+            $valInfoMap = array_column($valInfos, null, 'id');
+
+
+            // 准备要插入的数据
+            $addData = [];
+            foreach ($ids as $v) {
+                if (isset($valInfoMap[$v['id']])) {
+                    $val = $valInfoMap[$v['id']];
+                    $cid =  $tpl->where('id',$val['rule_tpl_id'])->value('cid');
+                    $addData[] = [
+                        'seller_id' =>  $this->sellerBase['seller_id'],
+                        'brand_id' => $param['brand_id'],
+                        'category_id' => $cid?$cid:$param['cate_id'][0][0],
+                        'goods_id' => $goodsId,
+                        'tpl_id' => $val['rule_tpl_id'],
+                        'item_id' => $val['rule_item_id'],
+                        'val_id' => $v['id'],
+                        'val_name' => $v['name']
+                    ];
+                }
+            }
+
+            if ($mode == 'add') {
+                // 初次添加，直接插入所有数据
+                if (!empty($addData)) {
+                    $res =  $value->insertAll($addData);
+                }
+            } elseif ($mode == 'edit') {
+                // 编辑模式，先删除再插入
+                // 获取当前商品已有的所有val_id
+                $existingValIds = $value->where(['goods_id' => $goodsId])->column('val_id');
+                $newValIds = array_column($ids, 'id');
+                $tplid = $value->where(['goods_id'=>$goodsId])->value('tpl_id');
+                if($tplid !== $param['gid']){
+                    $value->where(['goods_id' =>$goodsId,'tpl_id'=>$tplid])->delete();
+
+                }
+
+                // 删除不再需要的数据
+                $valIdsToDelete = array_diff($existingValIds, $newValIds);
+                if (!empty($valIdsToDelete)) {
+                    $value->where(['goods_id' => $goodsId])
+                        ->whereIn('val_id', $valIdsToDelete)
+                        ->delete();
+                }
+
+                // 插入新数据（只插入不存在的）
+                if (!empty($addData)) {
+                    // 过滤掉已存在的数据
+                    $existingValIds = $value->where(['goods_id' => $goodsId])->column('val_id');
+                    $filteredAddData = array_filter($addData, function($item) use ($existingValIds) {
+                        return !in_array($item['val_id'], $existingValIds);
+                    });
+
+                    if (!empty($filteredAddData)) {
+                        $value->insertAll($filteredAddData);
+
+                    }
+                }
+
+            }
+
+        }
+
+
+
+        return dataReturn(0);
+    }
+
+
+
+    /**
+     * 处理商品详情
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+    private function dealContent(array $param, string $mode): array
+    {
+        $contentMap = [
+            'seller_id' => $this->sellerBase['seller_id'],
+            'goods_id' => $param['goods_id'],
+            'content' => $param['content']
+        ];
+
+        $goodsContentModel = new GoodsContent();
+
+        if ($mode == 'edit') {
+            $has = $goodsContentModel->findOne(['goods_id' => $param['goods_id']],'id')['data'];
+
+            if(empty($has)){
+                $res= $goodsContentModel->insertOne($contentMap);
+            } else{
+                $res = $goodsContentModel->updateById($contentMap, $param['id'], 'goods_id');
+            }
+        } else {
+            $res = $goodsContentModel->insertOne($contentMap);
+        }
+
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        return dataReturn(0);
+    }
+
+    /**
+     * 处理物流信息
+     * @param array $param
+     * @return array
+     */
+    private function dealExpress(array $param): array
+    {
+        $freightMap = [
+            'freight' => $param['freight'],
+            'postage' => $param['postage'],
+            'shipping_tpl_id' => $param['shipping_tpl_id']
+        ];
+
+        $res = $this->goodsModel->updateById($freightMap, $param['goods_id']);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        return dataReturn(0);
+    }
+
+    /**
+     * 处理其他数据
+     * @param array $param
+     * @param string $mode
+     * @return array
+     */
+    private function dealOther(array $param, string $mode): array
+    {
+        $otherMap = [
+            'seo_title' => $param['seo_title'],
+            'seo_keywords' => $param['seo_keywords'],
+            'seo_desc' => $param['seo_desc'],
+            'is_hot' => $param['is_hot'],
+            'is_recommend' => $param['is_recommend'],
+            'is_new' => $param['is_new'],
+            'user_label' => $param['label_id']
+        ];
+
+        $res = $this->goodsModel->updateById($otherMap, $param['goods_id']);
+        if ($res['code'] != 0) {
+            return $res;
+        }
+
+        if (!empty($param['attr_tpl_id']) || (isset($param['attr_item']) && !empty(array_filter($param['attr_item'])))) {
+
+            $goodsAttrModel = new GoodsAttr();
+            $attrMap = [];
+
+            foreach ($param['attr_item'] as $key => $vo) {
+                $attrMap[] = [
+                    'seller_id' => $this->sellerBase['seller_id'],
+                    'goods_id' => $param['goods_id'],
+                    'name' => $vo,
+                    'value' => $param['attr_value'][$key],
+                    'create_time' => now()
+                ];
+            }
+
+            if ($mode == 'edit') {
+                $goodsAttrModel->delById($param['id'], 'goods_id');
+            }
+
+            $res = $goodsAttrModel->insertBatch($attrMap);
+            if ($res['code'] != 0) {
+                return $res;
+            }
+        }
+
+        // 维护服务
+        if (!empty($param['ensure'])) {
+            $goodsEnsureModel = new GoodsEnsureRelation();
+            $goodsEnsureModel->where('seller_id', $this->sellerBase['seller_id'])->where('goods_id', $param['goods_id'])->delete();
+
+            $ensureParam = [];
+            foreach ($param['ensure'] as $vo) {
+                $ensureParam[] = [
+                    'seller_id' => $this->sellerBase['seller_id'],
+                    'ensure_id' => $vo,
+                    'goods_id' => $param['goods_id'],
+                    'create_time' => now()
+                ];
+            }
+
+            $goodsEnsureModel->insertBatch($ensureParam);
+        }
+
+        return dataReturn(0);
+    }
+
+    /**
+     * 生成卡密
+     * @param array $cardForm
+     * @param int $goodsId
+     * @param string $mode
+     * @return array
+     */
+    protected function makeCardSecret(array $cardForm, int $goodsId, string $mode) : array
+    {
+        $goodsCardModel = new GoodsCard();
+        if ($mode == 'add') {
+
+            $goodsCard = [];
+            // 固定卡密
+            if ($cardForm['type'] == 1) {
+                for ($i = 0; $i < $cardForm['num']; $i++) {
+                    $goodsCard[] = [
+                        'goods_id' => $goodsId,
+                        'card_no' => $cardForm['card_no'],
+                        'card_secret' => $cardForm['card_secret'],
+                        'status' => 1,
+                        'create_time' => now()
+                    ];
+                }
+            } else { // 一次一密
+
+                $data = array_filter(explode(PHP_EOL, $cardForm['card_no_list']));
+                foreach ($data as $vo) {
+                    $arr = explode(',', $vo);
+                    $goodsCard[] = [
+                        'goods_id' => $goodsId,
+                        'card_no' => (count($arr) == 2) ? $arr[0] : '',
+                        'card_secret' => (count($arr) == 2) ? $arr[1] : $arr[0],
+                        'status' => 1,
+                        'create_time' => now()
+                    ];
+                }
+            }
+
+            $goodsCardModel->insertAll($goodsCard);
+        }
+
+        return dataReturn(0);
+    }
+
+    /**
+     * 统计各类商品的数量
+     * @return array
+     * @throws DbException
+     */
+    private function calcGoodsNum()
+    {
+        // 正在销售的数量
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['is_show', '=', 1];
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['status', '=', 2];
+
+        $sellNum = $this->goodsModel->where($where)->count('id');
+
+        // 库存中的数量
+        $where = [];
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['is_show', '=', 2];
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['status', '=', 2];
+        $storeNum = $this->goodsModel->where($where)->count('id');
+
+        // 警告的数量
+        $where = [];
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['is_show', '=', 1];
+        $where[] = ['stock', '<', 10]; // todo 预警动态
+        $where[] = ['status', '=', 2];
+        $warningNum = $this->goodsModel->where($where)->count('id');
+
+        // 回收站中的数量
+        $where = [];
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['is_del', '=', 1];
+        $delNum = $this->goodsModel->where($where)->count('id');
+
+        // 审核中的数量
+        $where = [];
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['status', '=', 1];
+        $where[] = ['is_del', '=', 2];
+        $checkNum = $this->goodsModel->where($where)->count('id');
+
+        // 审核拒绝的数量
+        $where = [];
+        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
+        $where[] = ['status', '=', 3];
+        $where[] = ['is_del', '=', 2];
+        $denyNum = $this->goodsModel->where($where)->count('id');
+
+        return compact('sellNum', 'storeNum', 'warningNum', 'delNum', 'checkNum', 'denyNum');
+    }
+
+    private function censusNum(Goods $goodsModel)
+    {
+        /* return [
+             'selling' => $goodsModel->where([
+                 ['is_show', '=', 1],
+                 ['is_del', '=', 2]
+             ])->count('id'),
+             'store' => $goodsModel->where([
+                 ['is_show', '=', 2],
+                 ['is_del', '=', 2],
+                 ['status', '=', 2]
+             ])->count('id'),
+             'check' => $goodsModel->where([
+                 ['is_show', '=', 2],
+                 ['is_del', '=', 2],
+                 ['status', '=', 1]
+             ])->count('id'),
+             'refuse' => $goodsModel->where([
+                 ['is_show', '=', 2],
+                 ['is_del', '=', 2],
+                 ['status', '=', 3]
+             ])->count('id')
+         ];*/
+
+        $goodsModel = new Goods();
+        // 正在销售的数量
+
+        $where[] = ['is_show', '=', 1];
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['status', '=', 2];
+
+        $where[]=['seller_id','=',$this->sellerBase['seller_id']];
+
+        $sellNum = $goodsModel->where($where)->count('id');
+
+        // 库存中的数量
+        $where = [];
+
+        $where[] = ['is_show', '=', 2];
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['status', '=', 2];
+        $where[] = ['is_copy', '=', 0];
+        $where[]=['seller_id','=',$this->sellerBase['seller_id']];
+        $storeNum = $goodsModel->where($where)->count('id');
+
+        // 警告的数量
+        $where = [];
+
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['is_show', '=', 1];
+        $where[] = ['stock', '<', 10]; // todo 预警动态
+        $where[] = ['status', '=', 2];
+        $where[]=['seller_id','=',$this->sellerBase['seller_id']];
+        $warningNum = $goodsModel->where($where)->count('id');
+
+        // 回收站中的数量
+        $where = [];
+
+        $where[] = ['is_del', '=', 1];
+        $where[]=['seller_id','=',$this->sellerBase['seller_id']];
+        $delNum =$goodsModel->where($where)->count('id');
+
+        // 审核中的数量
+        $where = [];
+
+        $where[] = ['status', '=', 1];
+        $where[] = ['is_del', '=', 2];
+        $where[]=['seller_id','=',$this->sellerBase['seller_id']];
+        $checkNum = $goodsModel->where($where)->count('id');
+
+        // 审核拒绝的数量
+        $where = [];
+
+        $where[] = ['status', '=', 3];
+        $where[] = ['is_del', '=', 2];
+        $where[]=['seller_id','=',$this->sellerBase['seller_id']];
+        $denyNum = $goodsModel->where($where)->count('id');
+
+        return compact('sellNum', 'storeNum', 'warningNum', 'delNum', 'checkNum', 'denyNum');
+
+
+    }
+    /**
+     * 选择产品生成海报
+     * @param $id
+     */
+    public  function getPoster($id){
+
+
+        $goodsModel = new Goods();
+        $str = implode(',',$id);
+
+        $goodslist = $goodsModel->whereIn('id',$str)->order('id desc')->limit(63)->select()->each(function ($item) {
+            $item->slider_image = json_decode($item->slider_image, true)['0'];
+            //  $item->listprice = json_decode($item->listprice, true);
+        });
+        ;
+        return dataReturn(0, 'success',[
+            'list'=>$goodslist->toArray()
+        ]);
+
+    }
+
+    /**
+     * 彻底删除商品
+     * @param string $id
+     * @return array
+     */
+    public function delRealGoods($id): array
+    {
+
+        $goodsModel = new GoodsModel();
+        $rl = new GoodsCateRelation();
+        $val = new GoodsRuleValue();
+        $sku = $goodsModel->where('id',$id)->value('sku');
+        $res = $goodsModel->delBywhere(['id'=>$id,'seller_id'=>$this->sellerBase['seller_id'] ]);
+        if($res){
+            $rl->delByWhere(['goods_id'=>$id]);
+            $val->delByWhere(['goods_id'=>$id]);
+        }
+        Db::name('seller_log')->where('goods_id',$id)->delete();
+
+        add_seller_log($this->sellerBase['seller_id'], $id, 16,'',$sku );
+
+        $res['msg'] = '操作成功';
+        return $res;
+    }
+
+    public function clearGoods($id){
+
+        $rl = new GoodsCateRelation();
+        $val = new GoodsRuleValue();
+        $goodsModel = new GoodsModel();
+
+        foreach ($id as $ids){
+            $res = $goodsModel->delBywhere(['id'=>$ids,'seller_id'=>$this->sellerBase['seller_id'] ]);
+            if($res){
+                $rl->delByWhere(['goods_id'=>$ids]);
+                $val->delByWhere(['goods_id'=>$ids]);
+            }
+        }
+
+
+        $res['msg'] = '操作成功';
+        return $res;
+
+    }
+
+    /**
+     * 比对商品数据变动
+     * @param array $oldData 原始数据
+     * @param array $newData 新数据
+     * @return array
+     */
+    private function compareGoodsChanges(array $oldData, array $newData): array
+    {
+        $changes = [];
+
+        // 字段与操作类型的映射
+        $fieldTypeMap = [
+            'price' => 1,        // 修改价格
+            'ppdf' => 2,         // 修改工程图
+            'slider_image' => 3,         // 修改商品图
+            'img2d' => 4,        // 修改2D图
+            'img3d' => 5,        // 修改3D图
+            'sgsimg' => 6,       // 修改完整sgs
+            'comimg' => 7,       // 修改承诺书
+            'stock' => 8,        // 修改库存
+            'bzdw' => 9,         // 修改包装方式
+            'bzs' => 10,         // 修改最小包装数
+            'original_price' => 11, // 修改交期
+            'moq' => 12,         // 修改最小起订量
+            'is_show' => [14, 15], // 下架产品/上架产品
+        ];
+
+        // 调试信息：记录所有变动的字段
+        $changedFields = [];
+
+        foreach ($fieldTypeMap as $field => $type) {
+            if (array_key_exists($field, $newData)) {
+                $oldValue = $oldData[$field] ?? '';
+                $newValue = $newData[$field] ?? '';
+
+                // 处理上下架状态
+                if ($field === 'is_show') {
+                    if ($oldValue != $newValue) {
+                        $logType = ($newValue == 2) ? 14 : 15; // 2:下架, 其他:上架
+                        $content = $newValue == 2 ? '商品下架' : '商品上架';
+                        $changes[] = [
+                            'type' => $logType,
+                            'content' => $content,
+                            'field' => $field
+                        ];
+                        $changedFields[] = $field;
+                    }
+                    continue;
+                }
+
+                // 普通字段比对 - 严格比较值的变化
+                if ($this->isValueChanged($oldValue, $newValue)) {
+                    $changes[] = [
+                        'type' => is_array($type) ? $type[0] : $type,
+                        'content' => $this->generateChangeContent($field, $oldValue, $newValue),
+                        'field' => $field
+                    ];
+                    $changedFields[] = $field;
+                }
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * 判断值是否真正发生变化
+     * @param mixed $oldValue
+     * @param mixed $newValue
+     * @return bool
+     */
+    private function isValueChanged($oldValue, $newValue): bool
+    {
+        // 处理空值情况
+        $oldValue = $oldValue === null ? '' : $oldValue;
+        $newValue = $newValue === null ? '' : $newValue;
+
+        // 处理数字和字符串的对比
+        if (is_numeric($oldValue) && is_numeric($newValue)) {
+            return floatval($oldValue) != floatval($newValue);
+        }
+
+        // 字符串对比
+        return strval($oldValue) !== strval($newValue);
+    }
+
+    /**
+     * 生成变动内容描述
+     * @param string $field 字段名
+     * @param mixed $oldValue 旧值
+     * @param mixed $newValue 新值
+     * @return string
+     */
+    private function generateChangeContent(string $field, $oldValue, $newValue): string
+    {
+        $fieldNames = [
+            'price' => '价格',
+            'ppdf' => '工程图',
+            'slider_image' => '商品图',
+            'img2d' => '2D图',
+            'img3d' => '3D图',
+            'sgsimg' => 'SGS证书',
+            'comimg' => '承诺书',
+            'stock' => '库存',
+            'bzdw' => '包装方式',
+            'bzs' => '最小包装数',
+            'original_price' => '交期',
+            'moq' => '最小起订量',
+        ];
+
+        $fieldName = $fieldNames[$field] ?? $field;
+
+        // 处理空值显示
+        $oldValueDisplay = $this->formatValueForDisplay($oldValue);
+        $newValueDisplay = $this->formatValueForDisplay($newValue);
+
+        // 处理文件类型的变动
+        if (in_array($field, ['epdf', 'ppdf', 'img2d', 'img3d', 'sgsimg', 'comimg'])) {
+            if (empty($oldValue) && !empty($newValue)) {
+                return "上传{$fieldName}";
+            } elseif (!empty($oldValue) && empty($newValue)) {
+                return "删除{$fieldName}";
+            } else {
+                return "修改{$fieldName}";
+            }
+        }
+
+        // 处理数值类型的变动
+        if (in_array($field, ['price', 'stock', 'bzs', 'moq'])) {
+            return "{$fieldName}从 {$oldValueDisplay} 修改为 {$newValueDisplay}";
+        }
+
+        // 处理文本类型的变动
+        return "{$fieldName}从 '{$oldValueDisplay}' 修改为 '{$newValueDisplay}'";
+    }
+
+    /**
+     * 格式化值用于显示
+     * @param mixed $value
+     * @return string
+     */
+    private function formatValueForDisplay($value): string
+    {
+        if ($value === null || $value === '') {
+            return '空';
+        }
+        return (string)$value;
+    }
+
+}

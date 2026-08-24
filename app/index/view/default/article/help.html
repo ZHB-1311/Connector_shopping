@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>{if !empty($info['seo_title'])}{$info['seo_title']}{else/}{$info['title']}{/if} - {$title}</title>
+    <meta content="{if !empty($info['seo_keywords'])}{$info['seo_keywords']}{else/}{$info['title']}{/if}"
+          name="keywords">
+    <meta content="{if !empty($info['seo_desc'])}{$info['seo_desc']}{else/}{$info['title']}{/if}" name="description">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <link href="{__CSS__}/news.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+
+<div class="container help">
+
+
+    <div class="goods-cate-menu" style="margin-top:10px;position: relative; margin-bottom: 20px">
+        <a href="/">首页</a>
+        >
+         {$cateinfo.name}     >
+        {$info['title']}
+
+    </div>
+
+
+    <div class="_clearfix">
+
+
+
+        <div class="l-article_sd">
+
+
+            <div class="article_sec">
+                 <div class="help-title">帮助中心</div>
+                {foreach name="footlist" id="ft" key="key"}
+                   <div class="helpbox {if $info['id'] == input('id') }act{/if}">
+
+                        <div class="help-name">{$ft.name}</div>
+                        <ul>
+                            {foreach name="ft.list" id="fts"}
+                            <li>
+                                
+                                <a href="{:url('/index/article/help',['id'=>$fts.id])}" title="{$fts.title}" >{$fts.title}</a>
+                            </li>
+                            {/foreach}
+                        </ul>
+
+                </div>
+                {/foreach}
+
+
+            </div>
+
+
+
+
+
+        </div>
+
+
+
+
+
+        <div class="l-article_mn">
+            <div class="article_main">
+                <article class="article">
+                    <header>
+                        <h1>{$info['title']}</h1>
+
+
+                    </header>
+
+
+                    <div class="article_content">
+                        {$info['content']|raw}
+                    </div>
+                    <div class="clearfix" style="clear: both;"></div>
+                </article>
+            </div>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+<!-- 底部 -->
+{include file="public/footer"}
+<script>
+$(".helpbox").click(function () {
+
+ if($(this).hasClass('act')){
+
+     $(this).removeClass('act');
+ }else{
+     $(".helpbox").removeClass('act');
+     $(this).addClass('act');
+ }
+})
+</script>
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+</body>
+</html>

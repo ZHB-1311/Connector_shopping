@@ -1,0 +1,2188 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>{if  !empty($goodsDetail[0]['seo_title'])}{$goodsDetail[0]['seo_title']}{else/}{$goodsDetail[0]['name']}{/if}-{$title}</title>
+    <meta name="description" {if !empty($goodsDetail[0]['seo_desc'])}content="{$goodsDetail[0]['seo_desc']}"{else/}content="{$goodsDetail[0]['name']}"{/if}/>
+    <meta name="keywords" {if !empty($goodsDetail['seo_keywords'][0])}content="{if $goodsDetail[0]['rskus']}{volist id="p" name="$goodsDetail[0]['rskus']" }{$p},{/volist}{/if}{$goodsDetail[0]['sku']}, {$goodsDetail['seo_keywords'][0]}"{else/}content="{if $goodsDetail[0]['rskus']}{volist id="p" name="$goodsDetail[0]['rskus']" }{$p},{/volist}{/if}{$goodsDetail[0]['sku']},{$goodsDetail[0]['name']}"{/if} />
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/goods.css">
+    <link rel="stylesheet" href="{__STATIC__}/swiper/swiper-bundle.min.css">
+    <script src="{__JS__}/notify_stand.js"></script>
+    <script src="{__STATIC__}/swiper/swiper-bundle.min.js"></script>
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/clipboard.min.js"></script>
+    <script src="{__JS__}/pdfobject.js"></script>
+    <link href="{__CSS__}/viewer.css" rel="stylesheet">
+    <script src="{__JS__}/jquery-viewer.js"></script>
+    <script src="/statics/js/layui/layui.js"></script>
+    <script src="{__JS__}/jquery.SuperSlide.2.1.3.js"></script>
+
+    <style >
+        .footer-area .col-lg-1.col-sm-6.nopadding.center{ display: none}
+    </style>
+
+    <script>
+        var detailPrice = function (pid){
+            $('.kprice  tr').each(function(item,index){
+                var num =  $(this).attr('data-step')*1;
+                var price = $(this).attr('data-price')*1;
+                var id = $(this).attr('data-id')*1;
+                var minOrder=$("#minOrder"+pid).val()*1;
+                if(num <= minOrder){
+                    if(price){
+                        $(this).addClass('text-warning').siblings().removeClass('text-warning');
+                        $("#productPrice"+id).html(price)
+                        $("#orderTotal"+id).html((minOrder*price).toFixed(2));
+
+                    }else{
+                        $("#productPrice"+id).html('面议')
+                        $("#orderTotal"+id).html((minOrder*price).toFixed(2));
+                    }
+
+
+                }
+
+            })
+
+        }
+    </script>
+
+
+
+</head>
+<body>
+{include file="public/header_nav"}
+<div class="bar">
+    <div class="container bar-div">首页 > <a href="/index/cate/cates"> 分类目录</a> >
+
+        {volist name="$cinfo" id="c" key="key"}
+        <a target="_blank" href="/index/cate/{$c.id}{if $key==20}/2{/if}"> {$c.name} </a> >
+        {/volist}
+
+
+        {$goodsDetail[0]['name']}</div>
+</div>
+
+
+{volist name="$goodsDetail" id="goodsDetail" key="index" }
+
+
+<div class="container box-height products {if $index eq 1} pro-active {/if} " id="p{$index}" data-gid="{$goodsDetail['id']}">
+    <div class="detail clearfix">
+
+        <div class="pro-left" id="lh{$index}">
+            <div class="detailMn">
+                <div class="detailSec">
+
+                    <div class="detailInfo">
+                        <div class="detailInfo_l is-multiImg">
+                            <div class="detailImg">
+                                <div class="slide">
+                                    <ul class="slide_imgs">
+                                        {if !empty($goodsDetail['slider_image'])}
+                                        <li style="display: list-item;">
+                                            {if   $goodsDetail['is_discount'] == 1}
+                                            <div class="tagimg">促销</div>
+                                            {/if}
+                                            <img data-index="0" class="js-img js-v{$goodsDetail['id']}" src="{if $uid > 0}{$goodsDetail['slider_image'][0]}{else}{$goodsDetail['logoimg']}{/if}">
+                                        </li>
+                                        {else}
+                                        <li style="display: list-item;">
+                                            <img data-index="0" class="js-img js-v{$goodsDetail['id']}" src="{__IMG__}/no1.jpg">
+                                        </li>
+                                        {/if}
+                                    </ul>
+                                    <div class="slide_ftr">
+
+                                        <a class="prev"><i class="slide_prev layui-icon ">&#xe603;</i></a>
+                                        <i class="slide_next layui-icon next">&#xe602;</i>
+
+
+
+                                        <div class="slide_page">
+                                            <ul  class="page-box">
+                                                {if $uid > 0}
+                                                {foreach name="goodsDetail['slider_image']" item="vo" key="key"}
+                                                <li data-id="{$goodsDetail['id']}" data-index="{$key}"{if $in eq 1 }class="is-active" {/if}>
+                                                <div><img src="{$vo}"></div>
+                                                </li>
+                                                {/foreach}
+                                                {else}
+                                                <li data-id="{$goodsDetail['id']}" data-index="{$key}" {if $in eq 1 }class="is-active" {/if}>
+                                                <div><img  src="{$goodsDetail['logoimg']}"></div>
+                                                </li>
+                                                {/if}
+                                            </ul>
+                                        </div>
+
+                                        <div class="picts">温馨提醒：图片仅供参考，商品以实物为准</div>
+
+                                    </div>
+
+                                    <script type="text/javascript">
+                                        jQuery(".slide_page").slide({ mainCell:".slide_page ul", effect:"left", vis:6,trigger:"click"});
+                                    </script>
+
+
+                                    <div class="left-bnt" >
+
+
+                                        <button style="float: left"     data-id="{$goodsDetail['id']}" data-name="{$goodsDetail['name']}" data-price="{$goodsDetail['price']*$vprice1}" data-pic="{$goodsDetail['slider_image'][0]}" title="收藏商品"     type="button" class="btn btn-primary bjdbnt  coll"><i class="fas fa-star"></i> 收藏</button>
+                                        {if $countl >1 }
+
+                                   
+                                        <script>
+                                            $(function () {
+                                            $(".replace-bnt").click();
+                                            })
+                                        </script>
+                                       
+
+                                        <button style="float: left"    title="替代品叠层"     type="button" class="btn btn-primary bjdbnt  replace-bnt"> <i class="fas fa-deaf"></i> 替代品叠层 </button> {/if}
+
+
+                                    </div>
+
+
+                                </div>
+                            </div>
+
+
+                        </div>
+                        <ul id="viewer{$goodsDetail['id']}" class="vt" >
+                            {if $uid > 0}
+                            {volist name="goodsDetail.slider_image" id="vo"}
+                            <li> <img width="1" height="1"   src="{$vo}"/> </li>
+                            {/volist}
+                            {else}
+                            <li> <img width="1" height="1"   src="{$goodsDetail['logoimg']}"/> </li>
+
+                            {/if}
+                        </ul>
+
+
+
+
+                        <script>
+
+                            $(".js-v{$goodsDetail['id']}").click(function () {
+
+                                var src = $(this).attr('src');
+                                var index = $(this).attr('data-index');
+
+
+
+                                // var domain = window.location.hostname;
+                                // var urld = 'https://'+domain;
+                                // if( !src.includes(urld)){
+                                //     src = urld + src;
+                                // }
+
+
+                                var obj =  $("#viewer{$goodsDetail['id']} li img");
+
+
+
+                                obj[index].click()
+
+                                $(".viewer-footer .viewer-title").html('料号：{$goodsDetail["sku"]}');
+                                $(".vps").remove();
+                                $(".viewer-container").append('<span class="vps"> 料号：{$goodsDetail["sku"]}  </span>');
+                            })
+                            $("#viewer{$goodsDetail['id']}").viewer({
+                                transition: false,
+                                url: 'data-original',
+                            });
+                            function fclose() {
+                                $(".viewer-canvas").click(function (){
+
+                                })
+                            }
+                            var i = 0;
+                            var imgs = [];
+                            imgs=[{volist name="goodsDetail.slider_image" id="vo"}'{$vo}',{/volist}];
+                                $(".imgbox .next").click(function(){
+                                    if(i == imgs.length){
+                                        i=0;
+                                    }else{
+                                        i++;
+                                    }
+                                    $("#img img").attr('src',imgs[i]);
+                                })
+                                $(".imgbox .prev").click(function(){
+                                    if(i == 0 ){
+                                        i=imgs.length;
+                                    }else{
+                                        i--;
+                                    }
+                                    $("#img img").attr('src',imgs[i]);
+                                })
+
+                        </script>
+
+
+
+
+
+                        <div class="detailKys">
+
+                            <h1 class="detailHd" style="  padding: 0;">
+                                <span class="detailHd_cap" id="cp{$goodsDetail['id']}"  data-clipboard-text="{$goodsDetail['name']}" >{$goodsDetail['name']} <font id="name{$goodsDetail['id']}"></font></span>
+                                <span class="copytxt">点击复制</span>
+                            </h1>
+
+                            <table id="detail_kyTab"  >
+                                <tbody>
+                                <tr>
+                                    <th width="80">商品料号</th>
+                                    <td class="ty"> <span id="sku{$goodsDetail['id']}"  data-clipboard-text="{$goodsDetail['sku']}" >{$goodsDetail['sku']}</span>
+                                        {if $uid>0}
+                                        <i title="点击复制" style="margin: 0 5px;cursor:pointer;"    data-clipboard-target="#copytxt{$goodsDetail['id']}" class="layui-icon copy{$goodsDetail['id']}"   style="font-size: 30px; color: #1E9FFF;">&#xe630;</i>
+                                        {/if}
+                                    </td>
+                                </tr>
+                                {if $group_id == 1}
+                                <tr style="display: none">
+                                    <th width="80">商品品牌</th>
+                                    <td>
+                                        <a  href="{:url('/index/store/desc/',['id'=>$goodsDetail['seller_id']])}"   class="bicon">
+
+                                            {$goodsDetail['bname']}
+
+
+
+                                        </a>
+
+                                    </td>
+                                </tr>
+                                {/if}
+
+                                <script>
+
+                                    // 初始化
+                                    var clipboard{$goodsDetail['id']} = new ClipboardJS("#cp{$goodsDetail['id']}");
+
+                                    // 成功回调
+                                    clipboard{$goodsDetail['id']}.on('success', function(e) {
+                                        layer.msg('复制成功',{time: 500});
+                                        e.clearSelection();
+                                    });
+
+                                    var clipboar1d{$goodsDetail['id']} = new ClipboardJS("#sku{$goodsDetail['id']}");
+
+                                    // 成功回调
+                                    clipboar1d{$goodsDetail['id']}.on('success', function(e) {
+                                        layer.msg('复制成功',{time: 500});
+                                        e.clearSelection();
+                                    });
+
+
+                                    var clipboard =  new ClipboardJS('.copy'+{$goodsDetail['id']});
+                                    clipboard.on('success', function(e) {
+                                        // notify.success('复制成功')
+
+                                    });
+                                </script>
+                                {if $group_id == 1}
+                                <tr>
+                                    <th width="80">样品代码</th>
+                                    <td>
+                                        <a  href="{:url('/index/store/desc/',['id'=>$goodsDetail['seller_id']])}" >{$goodsDetail['code']}</a>
+
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th width="80">盖楼码</th>
+                                    <td>
+                                        {$goodsDetail['glm']}
+
+                                    </td>
+                                </tr>
+                                {/if}
+
+                                {if $goodsDetail['is_open']==1 && $goodsDetail['is_copy']  != 1  }
+                                <tr>
+                                    <th width="80">品牌名称</th>
+                                    <td>
+                                        <a  href="{:url('/index/store/detail/',['id'=>$goodsDetail['seller_id']])}" target="_blank" >{$goodsDetail['sellername']}</a>
+
+                                    </td>
+                                </tr>
+                                {/if}
+
+
+                                <tr>
+                                    <th width="80">商品编号</th>
+                                    <td>
+                                        {$goodsDetail['pcode']}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th width="80">包装方式</th>
+                                    <td>
+                                        {if $goodsDetail['bzdw']} {if $goodsDetail['bzs']}{$goodsDetail['bzs']}PCS/{/if}{$goodsDetail['bzdw']} {else} {if $goodsDetail['bzfs']}{$goodsDetail['bzfs']}{else}--{/if}{/if}
+
+                                    </td>
+                                </tr>
+
+                                <tr style="display:none" >
+                                    <th width="80">产能</th>
+                                    <td>
+
+                                        {if $goodsDetail['cost_price']} {$goodsDetail['cost_price']}  {else} ---{/if}
+
+                                    </td>
+                                </tr>
+
+
+
+                                <tr style="display:none">
+                                    <th width="80">生产起订量</th>
+                                    <td>
+
+                                        {if $goodsDetail['scmoq']} {$goodsDetail['scmoq']}  {else} ---{/if}
+
+                                    </td>
+                                </tr>
+
+                                <tr style="display:none">
+                                    <th width="80">交期</th>
+                                    <td>
+
+                                        {if $goodsDetail['original_price']} {$goodsDetail['original_price']}  {else} ---{/if}
+
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <th width="80">商品重量</th>
+                                    <td >
+                                        {if $goodsDetail['weight']} {$goodsDetail['weight']}克 {else} ---{/if}
+
+                                    </td>
+                                </tr>
+                                {if $group_id == 1}
+                                <tr>
+                                    <th width="80">浏览次数</th>
+                                    <td >
+                                        {if $goodsDetail['views']} {$goodsDetail['views']}  {else} ---{/if}
+
+                                    </td>
+                                </tr>
+                                {/if}
+
+                                </tbody>
+                            </table>
+
+                            <textarea id="copytxt{$goodsDetail['id']}"  style="width: 1px;height: 1px">
+名称: {$goodsDetail['name']}
+
+料号: {$goodsDetail['sku']}
+
+最小起订：{$goodsDetail['moq']}
+
+交期：{$goodsDetail['original_price']}
+
+包装方式：{if $goodsDetail['bzs']}{$goodsDetail['bzs']}PCS/{/if}{$goodsDetail['bzdw']}
+
+含税价格: {$goodsDetail['price']*$vprice1}
+ </textarea>
+                            <div class="pdf2">
+                                {if $uid > 0}
+                                <a  target="_blank" class="pdf" href="{$goodsDetail['ppdf']}"   ><i class="fas fa-file-pdf"></i>数据手册</a>
+                                {else}
+                                <a target="_blank" class="pdf" href="{$goodsDetail['epdf']}"   ><i class="fas fa-file-pdf"></i>数据手册</a>
+                                {/if}
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!--                    <div class="row coupon-wrapper" style="display: none" id="coupon-list">-->
+                    <!--                        <div class="row">-->
+                    <!--                            <div class="col-md-2"><label class="label">优惠券</label></div>-->
+                    <!--                            <div class="col-md-10">-->
+                    <!--                                <ul class="quan">-->
+
+                    <!--                                </ul>-->
+                    <!--                            </div>-->
+                    <!--                        </div>-->
+                    <!--                    </div>-->
+
+                    <div class="kefu" style="display: none">
+                        <a href="/addons/chat/index.index/index?goods_id={$goodsId}" target="_blank">
+                            <i class="layui-icon layui-icon-login-wechat" style="cursor: pointer;font-size: 13px;color: #e93323"> 联系客服</i>
+                        </a>
+                    </div>
+
+
+
+
+
+
+
+
+                </div>
+            </div>
+
+
+
+
+
+
+
+
+            {if $goodsDetail['pin']}
+            <div class="detailSec2"  >
+
+                <div class="pintitle">按Pin位/脚位分类</div>
+                <div class="pinbox">
+                    <ul>
+                        <div class="jsonpin" id="jsonpin{$goodsDetail['id']}">{$goodsDetail['jsonpin']}</div>
+                        {volist id="pin" name="$goodsDetail['pin']" }
+
+                        <li class="addpin" data-name="{$pin.name}" data-id="{$goodsDetail['id']}" data-no="{$pin.no}"  ><a  href="javascript:;" class="">{$pin.name}</a> </li>
+                        {/volist}
+                    </ul>
+                </div>
+
+                <div class="clear"></div>
+            </div>
+            {/if}
+
+
+            <div class="detailSec2"  >
+
+                <div class="pintitle">参数信息</div>
+
+
+
+                <div class="picsbx">
+
+                    {if $goodsDetail['goodsAttr']}
+
+
+                    <table class="mt10 picbx1" {if count($goodsDetail['goodsAttr']) <= 6 } style="width:92%"{/if} >
+                    <thead>
+                    <tr>
+                        <th width="240" class="is-1">参数</th>
+                        <th class="is-2">参数值</th>
+
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {foreach name="$goodsDetail['goodsAttr']" item="vo"}
+                    {if $key <= 6}
+                    <tr>
+                        <th class="is-1">{$vo['name']}</th>
+                        <td class="is-2">{$vo['value']}</td>
+
+                    </tr>
+                    {/if}
+                    {/foreach}
+                    </tbody>
+                    </table>
+
+
+                    {if count($goodsDetail['goodsAttr']) > 6 }
+                    <table class="mt10 picbx1">
+                        <thead>
+
+                        <tr>
+                            <th width="240" class="is-1">参数</th>
+                            <th class="is-2">参数值</th>
+
+                        </tr>
+                        </thead>
+                        <tbody>
+
+                        {foreach name="$goodsDetail['goodsAttr']" item="vo"}
+                        {if $key > 6}
+                        <tr>
+                            <th class="is-1">{$vo['name']}</th>
+                            <td class="is-2">{$vo['value']}</td>
+
+                        </tr>
+                        {/if}
+                        {/foreach}
+                        </tbody>
+                    </table>
+                    {/if}
+
+
+                    {else}
+                    <div class="noarr">
+
+                        <div class="txt"> <i class="fas fa-gift"></i> <span>参数完善中</span></div>
+                    </div>
+
+                    {/if}
+
+                </div>
+
+                <div class="clear"></div>
+            </div>
+
+
+
+        </div>
+        <script>
+            $(function () {
+                var hhh = $("#lh{$index}").height()-20;
+                var ppp =  $("#ph{$index}").height()-20;
+
+
+                if( (hhh - ppp) > 0 ){
+                    $("#ph{$index}").css({'height' :  hhh + 'px'});
+
+                }else{
+                    var hh =   ppp+31 - ($("#lh{$index} .detailMn" ).height());
+
+                    $("#lh{$index} .detailSec2").css({'height' :  hh + 'px' });
+
+                    $("#ph{$index}").css({'margin-bottom' :  '20px'});
+                }
+
+
+
+
+            })
+
+        </script>
+        <div class="detailSide" id="ph{$index}">
+            {if $countl > 1 }
+            <div class="loug">  {$index}F </div>
+            {/if}
+            <div class="detailSec">
+                <div class="mintitle">最新价格
+                    {if $group_id == 1 }
+                    <i class="layui-icon jinprice">&#xe60b;</i> <span class="jinpricex">￥{$goodsDetail.price}</span>
+
+                    {/if}
+                </div>
+                <div class="detailPri" id="detailPri{$goodsDetail.id}">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th class="td-num">价格梯度</th>
+
+                            <th class="td-num1">{if $goodsDetail['zhekou']>1}折扣价{else}单价{/if}</th>
+                            {if $goodsDetail['zhekou']>1 || $goodsDetail['is_discount'] == 1}  <th class="td-num22">原价</th> {/if}
+
+                        </tr>
+                        </thead>
+                        <tbody id="price{$goodsDetail.id}" class="kprice">
+
+                        {volist id="price" name="$goodsDetail['listprice']" }
+
+                        <tr data-step="{$price.number}" data-id="{$goodsDetail['id']}" data-price="{$price.price}"  >
+                            <td class="td-num"><a href="javascript:void(0);" class="text-bold"   data-pristep="{$price.number}">{$price.num}</a>
+                            </td>
+                            <td>{if $price.price > 0}￥{$price.price}{else}面议{/if}</td>
+                            {if $goodsDetail['zhekou']>1} <td style="text-decoration: line-through;
+    color: #888;">{if $price.price > 0}{$goodsDetail['zhekou']*$price.price}{/if}</td>
+                            {elseif $goodsDetail['is_discount'] == 1}
+                            <td style="text-decoration: line-through;
+    color: #888;">{if $price.price > 0}￥{:$price.price * 1.5}{/if} </td>
+                            {/if}
+                        </tr>
+
+                        {/volist}
+
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mintitle mt20">优惠活动</div>
+                <!-- 价格列表end -->
+                <div class="g-i-0">
+                    <span class="g-i-0-1" style="display: none"> 优惠活动 </span>
+                    {foreach name="coulist" item="vo"}
+                    <div class="g-i-0-1-2">
+
+                        {if $vo['type'] == 1}
+
+                        {if $vo['is_threshold'] == 1}
+                        <span class="man001">
+                            <p class="man002">劵</p>
+                            满{$vo['threshold_amount']}-{$vo['amount']}
+  {if $vo.received == 1}
+                            <div class="revce">已领取</div>
+                            {else}
+                          <div onclick="receive({$vo.id})" class="revce"  >
+                            领取
+                          </div>
+                            {/if}
+                        </span>
+                        {else/}
+                        <span class="jian001">
+                            <p class="jian002">劵</p>
+                            减{$vo['amount']}
+                            {if $vo.received == 1}
+                            <div class="revce">已领取</div>
+                            {else}
+                          <div onclick="receive({$vo.id})" class="revce"  >
+                            领取
+                          </div>
+                            {/if}
+
+                        </span>
+                        {/if}
+                        {else/}
+                        <span class="zhe001">    <p class="zhe002">劵</p>  {$vo['discount'] * 10}折
+                          {if $vo.received == 1}
+                            <div class="revce">已领取</div>
+                            {else}
+                          <div onclick="receive({$vo.id})" class="revce"  >
+                            领取
+                          </div>
+                            {/if}</span>
+                        {/if}
+
+                    </div>
+                    {/foreach}
+
+                </div>
+
+
+                <div class="mintitle"  >库存数量</div>
+                <div class="detailPri" >
+                    <table>
+                        <thead>
+                        <tr>
+                            <th  class="td-num2">信息</th>
+                            <th class="td-num3" style=" color: #69788a;">数值（个）</th>
+                        </tr>
+                        </thead>
+                        <tbody >
+
+
+                        <tr>
+                            <td  class="text-right td-num2" > 广东仓  </td>
+                            <td  class="td-num3" >     {if $goodsDetail['stock']}{$goodsDetail['stock']}{else}0{/if} </td>
+                        </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+
+
+
+
+                <div class="mintitle mt20">购买数量<span>({if $goodsDetail['bzs']}{$goodsDetail['bzs']}个/{$goodsDetail['bzdw']},{/if}最小购买起订量{$goodsDetail['moq']}个)</span></div>
+
+                <!-- 不支持订货 且库存不足 -->
+                <div class="detailAdd" id="detailAdd_hasPrice" style="display: block">
+                    <p id="detailCartCount" style="display: none;" data-num="0" class="fs-12">您已有 <span
+                            class="text-warning fs-14"></span> 在购物车里</p>
+                    <table>
+                        <tbody>
+                        <tr>
+                            <td>
+                                <div class="detailAdd_box">
+                                    <div id="detailNumTip" class="c-toolTip" style="display: none">
+
+                                    </div>
+                                    <input type="hidden" id="minOrder{$goodsDetail['id']}" value="{$goodsDetail['moq']}">
+                                    <input type="hidden" id="stock{$goodsDetail['id']}" value="{$goodsDetail['stock']}">
+                                    <input id="productNum{$goodsDetail['id']}" name="currentNum" value="{$goodsDetail['moq']}" type="text"   class="detailAdd_num">
+                                    <button  data-id="{$goodsDetail['id']}"  type="button" class="detailAdd_add">+</button>
+                                    <button  data-id="{$goodsDetail['id']}"  type="button" class="detailAdd_minus">-</button>
+                                </div>
+                            </td>
+                            <td style="width: 100%;">
+                                <div class="detailAdd_ky">
+                                    <p><em class="text-muted">单价：</em><span class="text-bold text-warning">￥<em
+                                            id="productPrice{$goodsDetail['id']}">面议</em></span></p>
+                                    <p><em class="text-muted">总价：</em><span>￥<em id="orderTotal{$goodsDetail['id']}">面议</em></span></p>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="numikx">
+                        <span class="bb1">购买起订量:{$goodsDetail['moq']}个</span>
+                        <span class="bb2">{if $goodsDetail['bzs']}{$goodsDetail['bzs']}个/{$goodsDetail['bzdw']}{/if}</span>
+
+                    </div>
+                    {if $goodsDetail['price'] > 0}
+                    <div class="detailAdd_op clearfix">
+                        <button  id="addCart{$goodsDetail['id']}"  data-id="{$goodsDetail['id']}" data-type=1  data-pin="" type="button" class="btn btn-primary is-add addCart">加入购物车</button>
+                        <button  id="buyNow{$goodsDetail['id']}" data-id="{$goodsDetail['id']}" type="button" data-pin="" class="btn btn-primary-bd is-buy">立即购买</button>
+                    </div>
+                    {else}
+                    <div class="detailAdd_op clearfix">
+                        <button    type="button" class="btn btn-primary is-add" onclick="window.location.href='/addons/chat/index.index/index'">在线咨询</button>
+                        <button    type="button"  class="btn btn-primary-bd is-buy" onclick="window.location.href='/addons/chat/index.index/index'">在线咨询</button>
+                    </div>
+                    {/if}
+                </div>
+                <script>    detailPrice({$goodsDetail['id']}); </script>
+                <!-- 特殊提示 -->
+                <div class="right-note">
+
+                    <i class="fas fa-volume-up"></i> 近期成交  <span>{if $goodsDetail['sales']} {$goodsDetail['sales']} {else}0{/if}</span> 单
+                </div>
+
+                <div class="viewbnt">
+                    {if $group_id == 1}
+                    <button  id="pinCar2t{$goodsDetail['id']}"   data-id="{$goodsDetail['id']}" data-type=2  data-pin=""     type="button" class="btn btn-primary bjdbnt  addCart"><i class="fas fa-qrcode"></i> 加入信息单</button>
+
+                    <button    data-id="{$goodsDetail['id']}"    type="button"  data-pin="" class="btn btn-primary bjdbnt  addPoster"><i class="fas fa-plus-circle"></i>加入海报</button>
+                    {/if}
+
+                </div>
+
+
+            </div>
+
+
+
+
+            {if $goodsDetail['rskus']}
+            <div class="detailSec2"  >
+
+                <div class="pintitle2">替换型号</div>
+                <div class="pinbox" style="padding: 10px 0 0 10px">
+                    <div class="tag-cloud">
+                        <ul>
+
+                            {volist id="p" name="$goodsDetail['rskus']" }
+
+                            <li class="rlist"  title=" {$p} "  >
+                                {$p}   </li>
+                            {/volist}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="clear"></div>
+            </div>
+            {/if}
+
+
+
+        </div>
+
+
+
+
+
+
+
+    </div>
+
+
+
+    <div id="detail_tabSec{$goodsDetail['id']}" class="detailSec" style="width: 100%; float: left" >
+        <h1 class="detailHd-tab">
+            <a data-index="5"   data-id="{$goodsDetail['id']}" href="javascript:;" class="is-active detailHd_cap">PDF工程图</a>
+            <a data-index="1"   data-id="{$goodsDetail['id']}" href="javascript:;" class=" detailHd_cap">资料下载</a>
+
+            <a data-index="2"   data-id="{$goodsDetail['id']}" href="javascript:;" class="detailHd_cap">产品详情</a>
+
+            <a data-index="3"   data-id="{$goodsDetail['id']}" href="javascript:;" class="detailHd_cap" style="display: none">累计评价</a>
+            {if $group_id == 1}
+            <a data-index="4"   data-id="{$goodsDetail['id']}" href="javascript:;" class=" fr unk"><i class="layui-icon">&#xe642;</i></a>
+            {/if}
+
+
+            {if $uid > 0 }
+            {if $goodsDetail['ppdf']}
+            <div  class="bnt-pdf">
+                <a href="{$goodsDetail['ppdf']}" target="_blank"  >
+                    放大查看
+                </a>
+            </div>
+            {/if}
+
+            {else}
+
+            {if $goodsDetail['ext']  == 'pdf' }
+            <div  class="bnt-pdf">
+                <a href="{$goodsDetail['epdf']}" target="_blank"  >
+                    放大查看
+                </a>
+            </div>
+
+            {/if}
+
+            {/if}
+
+
+
+            {if $group_id == 1}
+            <a    data-id="{$goodsDetail['id']}" href="javascript:;" class="editcont ishide"><i class="layui-icon">&#xe642;</i></a>
+            {/if}
+        </h1>
+        <div class="detailTab" id="similar">
+            <div data-section="5" id="arr{$goodsDetail['id']}5" class="detailQues detailTab_itm is-active" style="min-height: 300px;">
+
+                {if $uid > 0 }
+
+                <div style="height:900px; display:block" id="pdfshows{$goodsDetail['id']}"></div>
+                <script type="text/javascript">
+                    new PDFObject({ url: "{$goodsDetail['ppdf']}" }).embed("pdfshows{$goodsDetail['id']}");
+                </script>
+
+
+                {else}
+
+                {if $goodsDetail['ext']  == 'pdf' }
+
+                <div style="height:900px; display:block" id="pdfshows{$goodsDetail['id']}"></div>
+                <script type="text/javascript">
+                    new PDFObject({ url: "{$goodsDetail['epdf']}" }).embed("pdfshows{$goodsDetail['id']}");
+                </script>
+                {else}
+                <a href="{$goodsDetail['epdf']}" target="_blank"><img src="{$goodsDetail['epdf']}"/></a>
+                {/if}
+
+
+
+                {/if}
+
+
+
+            </div>
+
+            <div data-section="1" id="arr{$goodsDetail['id']}1" class="detailQues detailTab_itm  ">
+                <div class="detailMedia">
+                    <table>
+                        <tbody id="detail_media">
+                        {if $goodsDetail['ppdf']}
+                        <tr>
+                            <th width="70">
+                                PDF产品图
+                            </th>
+                            <td>
+                                <a  {if $uid > 0}  href="{:url('/index/goods/down/',['id'=>$goodsDetail.id,'type'=>'ppdf'] )}"   {else}class="onLogin" {/if}   >下载</a>
+                            </td>
+                        </tr>
+                        {/if}
+                        {if $goodsDetail['img2d']}
+                        <tr>
+                            <th width="70">
+                                2D图
+                            </th>
+                            <td>
+                                <a {if $uid > 0}  href="{:url('/index/goods/down/',['id'=>$goodsDetail.id,'type'=>'2d'] )}"   {else}class="onLogin" {/if}   >下载</a>
+                            </td>
+                        </tr>
+                        {/if}
+                        {if $goodsDetail['img3d']}
+                        <tr>
+                            <th width="70">
+                                3D图
+                            </th>
+                            <td>
+                                <a {if $uid > 0}  href="{:url('/index/goods/down/',['id'=>$goodsDetail.id,'type'=>'3d'] )}"   {else}class="onLogin" {/if}   >下载</a>
+                            </td>
+                        </tr>
+
+                        {/if}
+
+                        {if $goodsDetail['img3dlist']}
+
+                        <tr>
+                            <th width="70">
+                                3D多图
+                            </th>
+                            <td>
+                                {volist name="$goodsDetail['img3dlist']" id="li"}
+                                {php}$fileInfo = pathinfo($li);{/php}
+
+                                <a   {if $uid > 0} style="float: left;
+                                    margin-bottom: 2px;
+                                    margin-right: 3px;" target="_blank"  href="{$li}"   download   {else}class="onLogin" {/if}   >{$fileInfo.basename}</a>
+                                {/volist}
+
+                            </td>
+                        </tr>
+
+                        {/if}
+
+
+                        {if $goodsDetail['sgsimg']}
+                        <tr>
+                            <th width="70">
+                                完整SGS
+                            </th>
+                            <td>
+                                <a {if $uid > 0}  href="{:url('/index/goods/down/',['id'=>$goodsDetail.id,'type'=>'sgs'] )}"   {else}class="onLogin" {/if}   >下载</a>
+                            </td>
+                        </tr>
+                        {/if}
+                        {if $goodsDetail['comimg']}
+                        <tr>
+                            <th width="70">
+                                完整承认书
+                            </th>
+                            <td>
+                                <a {if $uid > 0}  href="{:url('/index/goods/down/',['id'=>$goodsDetail.id,'type'=>'comimg'] )}"   {else}class="onLogin" {/if}   >下载</a>
+                            </td>
+                        </tr>
+                        {/if}
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div data-section="2" id="arr{$goodsDetail['id']}2" class="detailSpec detailTab_itm">
+
+                {$goodsDetail['goodsContent']['content']|raw}
+                {if $group_id == 1}
+                <div id="pshow{$goodsDetail['id']}" style="display: none">
+                    <textarea    class="layedit-editor" data-id="editor_{$goodsDetail['id']}"   >{$goodsDetail['goodsContent']['content']|raw}</textarea>
+                    <p  class="w100p" style="text-align: center">
+
+
+                        <input style="margin-top: 10px" type="button" data-goodsid="{$goodsDetail.id}" class="mess_sub editor-submit" value="确定修改">
+
+
+                    </p>
+
+                </div>
+
+                {/if}
+
+            </div>
+            <div data-section="3" id="arr{$goodsDetail['id']}3" class="detailSpec detailTab_itm"  style="display: none">
+                <div class="comment-info J-comment-info">
+                    <div class="comment-percent">
+                        <strong class="percent-tit">好评度</strong>
+                        <div class="percent-con">{$goodsDetail['goodsPercent']}<span>%</span></div>
+                    </div>
+                </div>
+                <div class="comments-list ETab">
+                    <ul class="tab-main comments">
+                        <li class="current" data-type="0">全部<span>()</span></li>
+                        <li data-type="1">好评<span>({$goodsDetail['commentsMap']['1']})</span></li>
+                        <li data-type="2">中评<span>({$goodsDetail['commentsMap']['2']})</span></li>
+                        <li data-type="3">差评<span>({$goodsDetail['commentsMap']['3']})</span></li>
+                    </ul>
+                    <div style="margin-top: 30px"></div>
+                    <div id="user-comments-div">
+
+                    </div>
+                    <p class="more-comment" onclick="getMore(this)" data-page="1" id="moreComment">加载更多</p>
+                </div>
+
+            </div>
+            {if $group_id == 1 }
+            <div data-section="4" id="arr{$goodsDetail['id']}4" class="detailSpec detailTab_itm editBox">
+                <form  name="ckeckform{$goodsDetail['id']}" id="ckeckform{$goodsDetail['id']}" method="post" style="padding-top:10px; padding-bottom:60px;">
+
+                    <table class="ta1" >
+                        <tbody>
+                        <tr>
+                            <td class="tname">
+                                <label class="check_label fl">公司名称</label>
+                            </td>
+                            <td class="iname"><input type="text"   name="company" value="{$goodsDetail['sellerInfo']['name']}"></td>
+                        </tr>
+                        <tr>
+                            <td class="tname">
+                                <label class="check_label fl">公司名称二</label>
+                            </td>
+                            <td class="iname"><input type="text"   name="company1" value="{$goodsDetail['sellerInfo']['name1']}"></td>
+                        </tr>
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">公司地址</label>
+                            </td>
+                            <td class="iname"><input type="text"   name="address" value="{$goodsDetail['sellerInfo']['address']}"></td>
+                        </tr>
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">公司网址</label>
+                            </td>
+                            <td class="iname"><input type="text"   name="web" value="{$goodsDetail['sellerInfo']['web']}"></td>
+                        </tr>
+
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">简码</label>
+                            </td>
+                            <td class="iname"><input type="text"   name="code" value="{$goodsDetail['sellerInfo']['code']}"></td>
+                        </tr>
+
+
+
+                        <tr >
+                            <td class="sname" style="width: 160px">
+                                <label class="check_label fl">1)联系人</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail['sellerInfo']['contacts']}" name="contacts"></td>
+
+
+                            <td class="sname">
+                                <label class="check_label fl">1)手机</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail['sellerInfo']['phone']}" name="phone"></td>
+
+
+                        </tr>
+
+                        <tr >
+                            <td class="sname" style="width: 160px">
+                                <label class="check_label fl">2)联系人</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail['sellerInfo']['contacts1']}" name="contacts1"></td>
+
+
+                            <td class="sname">
+                                <label class="check_label fl">2)手机</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail['sellerInfo']['phone1']}" name="phone1"></td>
+
+
+                        </tr>
+
+
+
+
+
+
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">电话</label>
+                            </td>
+                            <td class="iname">
+
+                                <input type="text"  value="{$goodsDetail['sellerInfo']['tel']}" name="tel">
+                            </td>
+                        </tr>
+
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">传真</label>
+                            </td>
+                            <td class="iname">
+                                <input type="text"   value="{$goodsDetail['sellerInfo']['fax']}" name="fax">
+                            </td>
+                        </tr>
+
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">QQ</label>
+                            </td>
+                            <td class="iname"><input type="text"  value="{$goodsDetail['sellerInfo']['qq']}" name="qq"></td>
+                        </tr>
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">邮箱</label>
+                            </td>
+                            <td class="iname"><input type="text"  value="{$goodsDetail['sellerInfo']['email']}" name="email"></td>
+                        </tr>
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">备注</label>
+                            </td>
+                            <td class="iname">
+                                <textarea  class="beizhu" name="beizhu" >{$goodsDetail.beizhu} </textarea>
+
+
+
+
+                            </td>
+                        </tr>
+
+                        </tbody></table>
+
+
+                    <table  class="ta2"  >
+                        <tbody>
+
+
+
+
+
+
+
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">产品规格/名称</label>
+                            </td>
+                            <td class="kname" colspan="3"><input type="text" value="{$goodsDetail.name}" name="name"></td>
+                        </tr>
+                        <tr >
+                            <td class="tname">
+                                <label class="check_label fl">产品料号</label>
+                            </td>
+                            <td class="kname" colspan="3"><input type="text" value="{$goodsDetail.sku}" name="sku"></td>
+                        </tr>
+                        
+                         <tr >
+                            <td class="tname">
+                                <label class="check_label fl">原厂料号</label>
+                            </td>
+                            <td class="kname" colspan="3"><input type="text" value="{$goodsDetail.osku}" name="osku"></td>
+                        </tr>
+
+ <tr>
+
+    <td class="sname">
+                                <label class="check_label fl">价格</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.price}" name="price">
+                            </td>
+
+                            <td class="sname">
+                                <label class="check_label fl">交 期</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.original_price}" name="original_price"></td>
+                        
+
+                        </tr>
+
+
+                        <tr>
+                            <td class="sname">
+                                <label class="check_label fl">最小包装数</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.bzs}" name="bzs">
+                            </td>
+                            <td class="sname">
+                                <label class="check_label fl">包装方式</label>
+                            </td>
+ 
+<td class="cname">
+    <select name="bzdw" style="width: auto; min-width: 120px; padding: 5px 8px; border-radius: 4px; border: 1px solid #dcdfe6; background-color: #fff;">
+        <option value="袋装" {if $goodsDetail.bzdw == '袋装'}selected{/if}>袋装</option>
+        <option value="托盘" {if $goodsDetail.bzdw == '托盘'}selected{/if}>托盘</option>
+        <option value="管装" {if $goodsDetail.bzdw == '管装'}selected{/if}>管装</option>
+        <option value="卷装" {if $goodsDetail.bzdw == '卷装'}selected{/if}>卷装</option>
+        <option value="盒装" {if $goodsDetail.bzdw == '盒装'}selected{/if}>盒装</option>
+        <option value="箱装" {if $goodsDetail.bzdw == '箱装'}selected{/if}>箱装</option>
+        <option value="--" {if $goodsDetail.bzdw == '--'}selected{/if}>--</option>
+        <option value="捆" {if $goodsDetail.bzdw == '捆'}selected{/if}>捆</option>
+        <option value="卷" {if $goodsDetail.bzdw == '卷'}selected{/if}>卷</option>
+        <option value="本" {if $goodsDetail.bzdw == '本'}selected{/if}>本</option>
+    </select>
+</td>
+                            
+                            
+                            
+                  
+
+                        </tr>
+                        
+                        
+                          <tr >
+                            <td class="sname">
+                                <label class="check_label fl">产品库存</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.stock}" name="stock"></td>
+                            <td class="sname">
+                                <label class="check_label fl">最小起订量</label>
+                            </td>
+                            <td class="cname"><input type="text" value="{$goodsDetail.moq}" name="moq"></td>
+
+                        </tr>
+
+                        <tr >
+
+                            <td class="sname">
+                                <label class="check_label fl">产能</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.cost_price}" name="cost_price"></td>
+                            
+                            
+                            <td class="sname">
+                                <label class="check_label fl">生产起订量</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.scmoq}" name="scmoq"></td>
+
+                         
+
+                        </tr>
+
+
+                        <tr >
+                            <td class="sname">
+                                <label class="check_label fl">配件材质</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.caizhi}" name="caizhi"></td>
+
+
+                               <td class="sname">
+                                <label class="check_label fl">产品重量</label>
+                            </td>
+                            <td class="cname"><input type="text"  value="{$goodsDetail.weight}" name="weight"></td>
+
+                        </tr>
+
+
+                       
+                      
+                        <tr >
+
+                            <td class="sname">
+                                <label class="check_label fl">已出货数量</label>
+                            </td>
+                            <td class="cname"><input  type="text"  value="{$goodsDetail.sales}" name="sales"></td>
+
+                           
+                        </tr>
+                        <tr class="rlc" >
+                            <td class="tname">
+                                <label class="check_label fl">替代品牌料号
+                                    {if $index == 1 &&   $countl >1 }
+                                    全部替换 <input checked type="checkbox" name="is_rsku" value="1">
+                                    {/if}</label>
+                                </label>
+                            </td>
+                            <td class="kname" colspan="3">
+                                <textarea  class="rname" name="rsku">{$goodsDetail.rsku}</textarea>
+
+                            </td>
+                        </tr>
+                        <tr height="55">
+                            <td class="tname">
+                                <label class="check_label fl">商品推荐</label>
+                            </td>
+                            <td class="iname"   colspan="3" style="width: 390px"  >
+
+                                <input type="checkbox"  name="is_hot" value="1" {if $goodsDetail['is_hot'] == 1}checked {/if}>    热卖
+                                <input type="checkbox" name="is_recommend" value="1" {if $goodsDetail['is_recommend'] == 1}checked{/if}>     推荐
+                                <input type="checkbox" name="is_new" value="1" {if $goodsDetail['is_new'] == 1}checked {/if}>    新品
+                                <input type="checkbox" name="is_free" value="1" {if $goodsDetail['is_free'] == 1}checked {/if}>     免费赠送
+                                <input type="checkbox" name="is_discount" value="1" {if $goodsDetail['is_discount'] == 1}checked {/if}>     促销打折
+
+                            </td>
+                        </tr>
+                        <tr height="55">
+                            <td class="tname">
+                                <label class="check_label fl">最新更新时间</label>
+                            </td>
+                            <td class="iname"   colspan="3" style="width: 140px">{if $goodsDetail.update_time > 0}{$goodsDetail.update_time}{else}{$goodsDetail.create_time}{/if}</td>
+                        </tr>
+
+
+
+
+                        </tbody></table>
+                    <div class="clear"></div>
+                    <table class="layui-table">
+
+                        <thead>
+                        <tr >
+                            <th>多图上传 </th>
+
+                        </tr>
+                        </thead>
+                        <tbody >
+                        <tr>
+                            <td>
+                                <div class="layui-upload" data-id="{$goodsDetail.id}"> <button type="button" class="layui-btn" id="upload{$goodsDetail.id}">多图片上传</button>
+                                    <blockquote class="layui-elem-quote layui-quote-nm" style="margin-top: 10px;">
+
+                                        {if $goodsDetail.imglist}
+                                        {volist name="$goodsDetail.imglist" id="im" key="key"}
+                                        <div class="img-item" id="img-item-{$goodsDetail.id}-{$key}">
+                                            <a href="{$im}" target="_blank">
+                                                <img src="{$im}" width="100" height="100">
+                                            </a>
+                                            <span class="delete-img" data-id="{$goodsDetail.id}-{$key}">删除</span>
+                                            <input type="hidden" name="imglist[]" value="{$im}">
+                                        </div>
+                                        <script>
+                                            $(document).ready(function() {
+                                                $("#img-item-{$goodsDetail.id}-{$key} .delete-img").click(function () {
+                                                    var itemId = $(this).data('id');
+
+                                                    // 1. 删除整个包含图片、按钮和隐藏字段的容器
+                                                    $("#img-item-" + itemId).remove();
+
+                                                    // 2. 或者只删除隐藏字段和按钮，保留图片（可选）
+                                                    // $(this).prev().remove(); // 删除隐藏字段
+                                                    // $(this).remove(); // 删除删除按钮
+                                                });
+                                            });
+                                        </script>
+                                        {/volist}
+                                        {/if}
+                                        <div class="layui-upload-list" id="upimg{$goodsDetail.id}"></div>
+
+                                    </blockquote>
+                                    <div id="imgbx{$goodsDetail.id}"></div>
+                                </div>
+
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+
+                    <div class="clear"></div>
+                    <div class="winpro">
+                        <select name="gid" class="winprost" id="gp{$goodsDetail.id}" style="display: none"   >
+                            <option value="0"  >请选择规格</option>
+                            {foreach name="$goodsDetail.rules" id="r"}
+                            <option value="{$r.id}" {if $r.id == $goodsDetail.gid } selected {/if} >{$r.name}</option>
+                            {/foreach}
+                        </select>
+
+
+                        {if $goodsDetail.ruleData}
+                        <table class="layui-table">
+                            <colgroup>
+                                <col style="width: 150px">
+                                <col>
+                            </colgroup>
+                            <thead>
+                            <tr >
+                                <th style="font-size: 16px;color: #ff0000;">大类规格名</th>
+                                <th style="font-size: 16px;color: #ff0000;">大类规格值
+                                    <span  class="xkst is_c" id="xrule{$goodsDetail.id}" data-id="{$goodsDetail.id}" >展开</span>
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody class="xrulec" id="rulec{$goodsDetail.id}">
+                            {volist name="$goodsDetail.ruleData.items" id="r"}
+                            <tr>
+                                <td>{$r.title}</td>
+                                <td>
+                                    {volist name="$r.values" id="v"}
+                                    <span class="chkspan">
+                    <!-- 检查该规格值是否在当前规格类别的选中数组中 -->
+                    {php}
+                        $isChecked = false;
+                        if (isset($goodsDetail['checkarray'][$r['id']])) {
+                            $isChecked = in_array($v['value'], $goodsDetail['checkarray'][$r['id']]);
+                        }
+                        $checkedAttr = $isChecked ? 'checked="checked"' : '';
+                    {/php}
+
+                    <input
+                            type="checkbox"
+                            name="rule[{$v.id}]"
+                            value="{$v.value}"
+                            {$checkedAttr}
+                            data-spec-id="{$r.id}"
+                    />
+                    {$v.value}
+                </span>
+                                    {/volist}
+                                </td>
+                            </tr>
+                            {/volist}
+                            </tbody>
+                        </table>
+                        {/if}
+
+
+
+                        {if $goodsDetail.ruleData1}
+                        <table class="layui-table">
+                            <colgroup>
+                                <col style="width: 150px">
+                                <col>
+                            </colgroup>
+                            <thead >
+                            <tr>
+                                <th style="font-size: 15px;color: #0e01bf;">子类规格名</th>
+                                <th style="font-size: 15px;color: #0e01bf;">子类规格值
+                                    <span  class="xkst is_c" id="xrul1e{$goodsDetail.id}" data-id="{$goodsDetail.id}" >展开</span>
+
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody  class="xrule1c" id="rule1c{$goodsDetail.id}" >
+                            {volist name="$goodsDetail.ruleData1.items" id="r"}
+                            <tr>
+                                <td>{$r.title}</td>
+                                <td>
+                                    {volist name="$r.values" id="v"}
+                                    <span class="chkspan">
+                    <!-- 检查该规格值是否在当前规格类别的选中数组中 -->
+                    {php}
+                        $isChecked = false;
+                        if (isset($goodsDetail['checkarray'][$r['id']])) {
+                            $isChecked = in_array($v['value'], $goodsDetail['checkarray'][$r['id']]);
+                        }
+                        $checkedAttr = $isChecked ? 'checked="checked"' : '';
+                    {/php}
+
+                    <input
+                            type="checkbox"
+                            name="rule[{$v.id}]"
+                            value="{$v.value}"
+                            {$checkedAttr}
+                            data-spec-id="{$r.id}"
+                    />
+                    {$v.value}
+                </span>
+                                    {/volist}
+                                </td>
+                            </tr>
+                            {/volist}
+                            </tbody>
+                        </table>
+                        {/if}
+
+                    </div>
+
+
+
+                    <div class="clearfix"></div>
+                    <p  class="w100p">
+                        <input type="hidden" name="seller_id" value="{$goodsDetail['sellerInfo']['id']}">
+                        <input type="hidden" name="id" value="{$goodsDetail.id}">
+                        <input type="hidden" name="brand_id" value="{$goodsDetail.brand_id}">
+                        <input type="hidden" name="cate_id" value="{$goodsDetail.brand_id}">
+                        <input type="button" id="sss{$goodsDetail.id}" class="mess_sub" value="确定修改">
+
+                    </p>
+                </form>
+            </div>
+
+            <!--            <tr style="display: none">-->
+
+            <!--                <td class="sname">-->
+            <!--                    <label class="check_label fl">一级分类</label>-->
+            <!--                </td>-->
+            <!--                <td class="cname">-->
+            <!--                    <select class="sle2" name="parent_id" id="parent_id" required>-->
+            <!--                        <option value="">请选择一级分类...</option>-->
+            <!--                        {volist name="parentCategories" id="category"}-->
+            <!--                        <option value="{$category.id}"  >{$category.name}</option>-->
+            <!--                        {/volist}-->
+            <!--                    </select>-->
+            <!--                </td>-->
+            <!--                <td class="sname">-->
+            <!--                    <label class="check_label fl">二级分类</label>-->
+            <!--                </td>-->
+            <!--                <td class="cname">  <select class="sle2" name="category_id" id="category_id" required disabled>-->
+            <!--                    <option value="">请先选择一级分类</option>-->
+            <!--                </select>-->
+            <!--                </td>-->
+
+            <!--            </tr>-->
+            <script>
+
+                $("#xrule{$goodsDetail.id}").click(function () {
+                    var id = $(this).attr('data-id');
+                    if($(this).hasClass('is_c')){
+                        $(this).html('折叠')
+                        $(this).removeClass('is_c');
+                    }else{
+                        $(this).html('展开')
+                        $(this).addClass('is_c')
+                    }
+
+
+                    $("#rulec"+id).toggle();
+                })
+
+                $("#xrul1e{$goodsDetail.id}").click(function () {
+
+
+                    var id = $(this).attr('data-id');
+                    if($(this).hasClass('is_c')){
+
+                        $(this).removeClass('is_c');
+                        $(this).html('折叠')
+                    }else{
+
+                        $(this).addClass('is_c')
+                        $(this).html('展开')
+                    }
+                    $("#rule1c"+id).toggle();
+                })
+
+
+                $("#sss{$goodsDetail.id}").click(function () {
+                    var data = $("#ckeckform{$goodsDetail['id']}").serialize();
+
+                    var url = "/index/goods/ajaxsubmit";
+                    $.post(url,data,function (res) {
+                        if(res.code == 0){
+
+                            layer.msg(res.msg, {
+                                icon: 1,
+                                time: 1000 //2秒关闭（如果不配置，默认是3秒）
+                            }, function(){
+                                location.href = location.href;
+                            });
+
+
+                        }
+                    })
+                })
+
+
+
+                $("#gp{$goodsDetail.id}").change(function () {
+                    var id =$(this).val();
+                    var url = "/index/goods/getRule";
+                    var data = {'id':id}
+                    var rlist ='';
+                    $.post(url,data,function (res) {
+                        $.each(res,function (i,t) {
+
+                            rlist +=' <tr> ';
+                            rlist +='<td>'+t.title+'</td> ';
+                            rlist +='<td> ';
+                            $.each(t.values,function (s,x) {
+                                rlist +='<span class="chkspan"><input  name="rule['+x.id+']"  type="checkbox" value="'+x.value+'" />'+x.value+'</span>';
+                            })
+                            rlist +='</td> ';
+                            rlist +='</tr>';
+
+                        })
+                        $("#rlist{$goodsDetail.id}").html(rlist);
+
+
+                    })
+                })
+
+                {if $goodsDetail.gid > 0}
+                function chk(id,goods_id){
+                    var url = "/index/goods/getRule";
+                    var data = {'id':id,'goods_id':goods_id}
+                    var rlist ='';
+                    $.post(url,data,function (res) {
+
+
+                        $.each(res,function (i,t) {
+
+
+                            rlist +=' <tr> ';
+                            rlist +='<td>'+t.title+'</td> ';
+                            rlist +='<td> ';
+                            $.each(t.values,function (s,x) {
+
+                                if(x.is_check == 1){
+                                    rlist +='<span class="chkspan">    <input checked name="rule['+x.id+']"  type="checkbox" value="'+x.value+'" />'+x.value+'</span>';
+                                }else{
+                                    rlist +='<span class="chkspan">    <input   name="rule['+x.id+']" type="checkbox" value="'+x.value+'" />'+x.value+'</span>';
+                                }
+
+
+                            })
+                            rlist +='</td> ';
+                            rlist +='</tr>';
+
+
+                        })
+                        $("#rlist{$goodsDetail.id}").html(rlist);
+
+
+                    })
+                }
+                chk({$goodsDetail.gid},{$goodsDetail.id});
+                {/if}
+
+            </script>
+
+            {/if}
+
+
+
+        </div>
+    </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</div>
+
+
+<div style="display: none">
+    <form method="post" action="/index/order">
+        <input type="hidden" name="order_data" id="order_data{$goodsDetail['id']}"/>
+        <button type="submit" id="buy_goods{$goodsDetail['id']}"></button>
+    </form>
+</div>
+
+
+{/volist}
+
+<script>
+
+
+
+    $(function(){
+
+
+
+        $(".ftop").click(function () {
+            $(".von").removeClass('on');
+            $(this).find('li').addClass('on');
+
+            var id =  $(this).attr('data-id');
+            var top = $("#p"+id).offset().top;
+            if(id== 1){
+                $('html, body').animate({
+                    scrollTop: top-80
+                }, 1);
+            }else if(id == 2 ){
+                $('html, body').animate({
+                    scrollTop: top+650
+                }, 1);
+            }else{
+                $('html, body').animate({
+                    scrollTop: top+900
+                }, 1);
+            }
+
+
+        })
+        
+        
+        function scrollToGid(gid) {
+    $("[id^='p'][data-gid='" + gid + "']").each(function() {
+        var top = $(this).offset().top;
+        var id = $(this).attr('id').replace('p', '');
+        
+        if(id == 1){
+            $('html, body').animate({ scrollTop: top - 80 }, 1);
+        }else if(id == 2){
+            $('html, body').animate({ scrollTop: top + 650 }, 1);
+        }else{
+            $('html, body').animate({ scrollTop: top + 900 }, 1);
+        }
+    });
+}
+
+ scrollToGid({$g_id}) ;
+
+
+
+
+
+        $(window).scroll(function() {
+            var ttop = $(this).scrollTop();
+
+            $(".products").each(function (i) {
+                var sl = i+1;
+                var btop = $("#p"+sl).offset().top  ;
+
+                if(ttop >= btop){
+                    $(".von").removeClass('on');
+                    $("#t"+sl).find('li').addClass('on');
+                }
+            })
+        });
+
+
+
+
+
+
+    });
+
+</script>
+
+<!-- 盖楼-->
+{if $countl >1 }
+<ul class="leftFs">
+    <span class="left-col">X</span>
+    {for start="1" end="$countl+1" step="1"}
+    <a href="javascript:;" class="ftop" id="t{$i}" data-id="{$i}"> <li {if $i == $countl} style="margin-bottom: 0" {/if} class="{if $i == 1}on{/if} von">{$i}F</li></a>
+    {/for}
+</ul>
+<script>
+    $(".replace-bnt").click(function () {
+        $(".products").show();
+        $(".leftFs").show();
+        $(".loug").show(1000);
+    })
+    $(".left-col").click(function () {
+        $(".products").hide();
+        $(".leftFs").hide();
+        $(".loug").hide(1000);
+    })
+</script>
+{/if}
+
+
+<div class="c-tlBox_list c-sp" id="c-tlBox_his2">
+    <h2>
+        <i  id="icon-arr2" class="iconfont icon-arr-dr  layui-icon">&#xe65a;</i>
+        <span>供应产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="supplylist" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/index/supply/info',['id'=>$r.id])}">{$r.title}</a></p>
+
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+<div class="c-tlBox_list  c-sp" id="c-tlBox_his3">
+    <h2>
+        <i  id="icon-arr3" class="iconfont icon-arr-dr  layui-icon">&#xe65a;</i>
+        <span>求购产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="purchaselist" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/index/purchase/info',['id'=>$r.id])}">{$r.title}</a></p>
+
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+
+<div class="c-tlBox_list " id="c-tlBox_his">
+    <h2>
+        <i  id="icon-arr" class="iconfont icon-arr-dr  layui-icon">&#xe65a;</i>
+        <span>推荐产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="rec" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+                <div class="c-tlBox_proImg">
+                    <img src="{$r.img}">
+                </div>
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/index/goods/detail',['id'=>$r.goods_id])}">{$r.sku}</a></p>
+                    <p><span class="text-muted">库存：</span><span class="text-danger">{$r.stock}</span></p>
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+
+
+<div class="c-tlBox_list " id="c-tlBox_his1">
+    <h2>
+        <i  id="icon-arr1"   class="iconfont icon-arr-dr  layui-icon">&#xe65a;</i>
+        <span>热销产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="hotSale" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+                <div class="c-tlBox_proImg">
+                    <img src="{$r.img}">
+                </div>
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/index/goods/detail',['id'=>$r.id])}">{$r.sku}</a></p>
+
+                    <p><span class="text-muted">库存：</span><span class="text-danger">{$r.stock}</span></p>
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+
+
+
+
+
+<div class="toolbox-unfold">
+    <span class="js-hideIcn toolbox_hideIcn"><i class="layui-icon">&#x1006;</i></span>
+
+    <div class="toolbox-funs">
+        <a href="/index/cart/detail/type/1" class="toolbox-funsItm" rel="nofollow">
+
+            <i class="iconfont icon-cart_simple layui-icon c1">&#xe657;</i>
+            <p>购物车</p>
+        </a>
+        <a href="/index/user" class="toolbox-funsItm" rel="nofollow">
+            <em c-unlogin-tip="" class="c-tipPnt"></em>
+            <i class="iconfont icon-user-ln layui-icon c2">&#xe612;</i>
+            <p>会员中心</p>
+        </a>
+
+
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm"  id="s_pro" rel="nofollow">
+            <i class="iconfont icon-history layui-icon c3">&#xe705;</i>
+            <p>供应信息</p>
+        </a>
+
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" id="p_pro" rel="nofollow">
+            <i class="iconfont icon-history layui-icon c4">&#xe62a;</i>
+            <p>求购信息</p>
+        </a>
+
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" id="r_pro" rel="nofollow">
+            <i class="iconfont icon-history layui-icon c5">&#xe857;</i>
+            <p>推荐产品</p>
+        </a>
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" id="h_pro" rel="nofollow">
+            <i class="iconfont icon-history layui-icon c5">&#xe756;</i>
+            <p>热卖产品</p>
+        </a>
+
+
+
+
+    </div>
+
+</div>
+<script>
+    $(".js-hideIcn").click(function () {
+        $(".toolbox-unfold").hide();
+    })
+    $("#icon-arr").click(function () {
+        $("#c-tlBox_his").removeClass('is-show');
+        $("#c-tlBox_his").animate({'left':'-265px'},"slow")
+
+    })
+    $("#r_pro").click(function () {
+        $("#c-tlBox_his").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his").addClass('is-show');
+    })
+
+    $("#icon-arr1").click(function () {
+        $("#c-tlBox_his1").removeClass('is-show');
+        $("#c-tlBox_his1").animate({'left':'-265px'},"slow")
+
+    })
+    $("#h_pro").click(function () {
+        $("#c-tlBox_his1").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his1").addClass('is-show');
+    })
+
+    $("#icon-arr2").click(function () {
+        $("#c-tlBox_his2").removeClass('is-show');
+        $("#c-tlBox_his2").animate({'left':'-265px'},"slow")
+
+    })
+    $("#s_pro").click(function () {
+        $("#c-tlBox_his2").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his2").addClass('is-show');
+    })
+
+    $("#icon-arr3").click(function () {
+        $("#c-tlBox_his3").removeClass('is-show');
+        $("#c-tlBox_his3").animate({'left':'-265px'},"slow")
+
+    })
+    $("#p_pro").click(function () {
+        $("#c-tlBox_his3").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his3").addClass('is-show');
+    })
+
+
+
+</script>
+
+
+
+
+<!--- 快速登录 --->
+
+
+<div class="login-form">
+    <div class="login_tab">
+        <div class="login_label label_active">登录</div>
+
+    </div>
+    <div class="login_form_box">
+        <div id="phone_login">
+            <div class="form_input_div">
+                <input class="form_input login_phone" name="phone" placeholder="请输入手机号" type="text"/>
+            </div>
+            <div class="form_input_div" style="margin-top: 20px">
+                <input class="form_input login_pwd" name="password" placeholder="请输入密码" type="password"/>
+            </div>
+        </div>
+
+        <button class="user_login_submit login_btn">登 录</button>
+        <div class="login-tool">
+            <div style="margin-left: 26px">
+                <a href="/index/login/forget">忘记密码？</a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+<!-- 快登结束 -->
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script id="comments" type="text/html">
+    {{#  layui.each(d.data, function(index, item){ }}
+    <div class="comment-item">
+        <div class="user-column">
+            <div class="user-info">
+                <img src="{{ item.user_avatar }}" width="25" height="25" alt="{{ item.user_name }}" class="avatar">
+                {{ item.user_name }}
+            </div>
+            <div class="user-level">
+                <span style="color: rgb(136, 136, 136);"></span>
+            </div>
+        </div>
+        <div class="comment-column">
+            <div class="comment-star star{{ item.desc_match }}"></div>
+            <p class="comment-con">{{# if (item.content == '') { }} 无评论内容 {{# } else { }}{{ item.content }}{{# } }}</p>
+            <div class="pic-list">
+                {{# layui.each(item.pictures, function(key, val){ }}
+                <a onclick="showBigPic('{{ val }}')">
+                    <img src="{{ val }}" width="48" height="48" alt="{{ val }}">
+                </a>
+                {{# }); }}
+            </div>
+            <div class="comment-message">
+                <div class="order-info">
+                    {{# if (item.sku) { }}<span>{{ item.sku }}</span>{{# } }} <span>{{ item.create_time }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{#  }); }}
+</script>
+
+{if $group_id == 1 }
+
+<script>
+    $(".jinprice").click(function (){
+        $(this).next('.jinpricex').toggle();
+    })
+
+</script>
+{/if}
+<script src="{__JS__}/custom.js"></script>
+
+<script src="{__JS__}/message/message.js"></script>
+<script src="{__JS__}/goods.js"></script>
+<div class="pdfshow" id="showpdf"></div>
+
+<script>
+
+    {if $group_id == 1}
+    layui.config({
+        base: '/statics/mods/',
+        version: '1.0'
+    });
+    layui.use(['layedit','upload'], function(){
+        var layedit = layui.layedit;
+        var upload = layui.upload;
+        var $ = layui.$;
+
+        $('.layui-upload').each(function(index) {
+            var id = $(this).data('id') ;
+            //多图片上传
+            upload.render({
+                elem: '#upload'+id
+                , url: '/index/Upload/img' //此处配置你自己的上传接口即可
+                , multiple: true
+                , before: function (obj) {
+                    //预读本地文件示例，不支持ie8
+                    obj.preview(function (index, file, result) {
+                        $('#upimg'+id).append('<img src="' + result + '" alt="' + file.name + '" class="layui-upload-img">')
+                    });
+                }
+                , done: function (res) {
+
+
+                    // var st ='<index type="hidden" name="imglist" value="'+res.data.url+'" >' ;
+                    //   $("#imgbx"+id).append(st);
+
+                    var hiddenInput = '<input type="hidden" name="imglist[]" value="' + res.data.url + '">';
+                    $("#ckeckform"+id).append(hiddenInput);
+
+                    //上传完毕
+                }
+            });
+        })
+
+
+        // 存储所有编辑器实例
+        window.editorInstances = {};
+
+        // 循环初始化所有编辑器
+        $('.layedit-editor').each(function(index) {
+            var editorId = $(this).data('id') || 'editor_' + index;
+            var textareaId = editorId + '_textarea';
+
+
+            // 设置唯一ID
+            $(this).attr('id', textareaId);
+
+            // 初始化编辑器
+            var editorIndex = layedit.build(textareaId, {
+                height: 180
+            });
+
+            // 存储实例
+            window.editorInstances[editorId] = editorIndex;
+        });
+
+
+        $(document).on('click', '.editor-submit', function() {
+            var goodsId = $(this).data('goodsid');
+            var editorId = "editor_" + goodsId;
+
+            if (window.editorInstances && window.editorInstances[editorId]) {
+                var cont = layedit.getContent(window.editorInstances[editorId]);
+
+                var data = {'cont': cont, 'id': goodsId};
+                var url = "/index/goods/ajaxsubmitcont";
+                $.post(url, data, function (res) {
+                    // 处理响应
+                    if(res.code == 0){
+                        layer.msg(res.msg, {
+                            icon: 1,
+                            time: 1000
+                        }, function(){
+                            location.reload();
+                        });
+                    }
+                });
+            } else {
+                console.error('编辑器实例未找到:', editorId);
+            }
+        });
+
+
+
+    });
+    {/if}
+
+
+        $(".detailHd_cap").click(function () {
+
+            var pid =  $(this).attr('data-id');
+            var id = $(this).attr('data-index');
+            if(id == 5){
+                $(".bnt-pdf").show();
+            }else{
+                $(".bnt-pdf").hide();
+            }
+
+
+            $("#detail_tabSec"+pid+" .detailHd_cap").removeClass('is-active');
+            $(this).addClass('is-active');
+            $("#detail_tabSec"+pid+" .detailTab_itm").removeClass('is-active');
+            $("#arr"+pid + id).addClass('is-active');
+
+        })
+
+        $(".unk").click(function () {
+
+            var pid =  $(this).attr('data-id');
+            var id = $(this).attr('data-index');
+            if(id == 5){
+                $(".bnt-pdf").show();
+            }else{
+                $(".bnt-pdf").hide();
+            }
+
+            $("#arr"+pid + '1').removeClass('is-active');
+            $("#arr"+pid + '2').removeClass('is-active');
+            $("#arr"+pid + '3').removeClass('is-active');
+            $("#arr"+pid + '5').removeClass('is-active');
+
+            if($("#arr"+pid + id).hasClass('is-active')){
+
+                $("#arr"+pid + '4').removeClass('is-active');
+                $("#arr"+pid + '5').addClass('is-active');
+                $(this).removeClass('is-active-bnt');
+
+            }else{
+                $("#arr"+pid + id).addClass('is-active');
+                $(this).addClass('is-active-bnt');
+            }
+
+
+
+        })
+
+
+        $(".editcont").click(function () {
+
+            var pid =  $(this).attr('data-id');
+            var id = 2;
+
+            $("#arr"+pid + '1').removeClass('is-active');
+            $("#arr"+pid + '4').removeClass('is-active');
+            $("#arr"+pid + '3').removeClass('is-active');
+            $("#arr"+pid + '5').removeClass('is-active');
+
+
+            $("#arr"+pid + '2').addClass('is-active');
+            if($(this).hasClass('ishide')){
+                $("#pshow"+pid).show();
+                $(this).removeClass('ishide')
+
+            }else{
+                $("#pshow"+pid).hide();
+                $(this).addClass('ishide')
+
+            }
+        })
+</script>
+
+<script>
+    var goods_id = 0;
+    let stock = {$goodsDetail['stock']};
+    let orderType = '{$type}';
+    let minOrder = {$goodsDetail['moq']};
+    let nowLoginType=1;
+    let loginUrl = '/index/login/index';
+    let collurl = '/index/goods/addcoll';
+
+    layui.use(['rate'], function () {
+        var rate = layui.rate;
+
+        rate.render({
+            elem: '#seller-star',
+            theme: '#fff',
+            //  value: {$sellerInfo['score']},
+            half: true
+        });
+    })
+
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>店铺详情-{$title}</title>
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__STORE__}/model{$info.view}/css/style.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/jquery.SuperSlide.2.1.3.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+    <style>
+        #seller-star .layui-rate li i.layui-icon {
+            font-size: 12px !important;
+        }
+    </style>
+</head>
+<body>
+{include file="public/header_page_nav"}
+{if $info.view == 1 || $info.view == 5}
+<div class="container">
+    {include file="public/store_page_left"}
+
+    <div class="right-index">
+
+        <section class="featured-section66">
+
+            <div class="section-title66">
+                <h2>联系我们</h2>
+            </div>
+
+            <div class="company-card">
+                <div class="card-header">
+                    <div class="company-logo">
+                        <img src="{if $info.shop_logo}{$info.shop_logo}{else}{__IMG__}/store-logo.png{/if}" alt="{$info.name}">
+                    </div>
+                    <div class="company-info">
+                        <h2 class="company-name">{$info.name}</h2>
+                        <div class="company-badge">
+                             {if $info.type_id == 2 }<i class="fas fa-address-card"></i> 已核验企业营业执照 {else} <i class="fas fa-address-card"></i> 已实名认证 {/if}
+                        </div>
+                        <p class="company-desc">{$info.ys}</p>
+                        <div class="company-links">
+                            <a href="{:url('/index/page/about/',['id'=>$info.id])}" target="_blank">
+                                <i class="fas fa-building"></i> 查看公司介绍
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-content">
+                    <div class="contact-info1">
+                        <h3 class="contact-name">{$info.contacts}</h3>
+
+                        <div class="info-item">
+                        <div class="info-icon1">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div class="info-content">
+                              {if $info.phone}{$info.phone}{else}--{/if}
+                        </div>
+                    </div>
+
+                        <div class="info-item">
+                            <div class="info-icon1">
+                                <i class="fas fa-fax"></i>
+                            </div>
+                            <div class="info-content">
+                                {if $info.tel} {$info.tel}{else}--{/if}
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <div class="info-icon1">
+                                <i class="fas fa-envelope"></i>
+                            </div>
+                            <div class="info-content">
+                                {if $info.email} {$info.email}{else}--{/if}
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-icon1">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div class="info-content">
+                                {if $info.address}{$info.address}{else}--{/if}
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <div class="info-icon1">
+                                <i class="fas fa-globe"></i>
+                            </div>
+                            <div class="info-content">
+                                <a href="{:url('/index/page/detail/',['id'=>$info.id])}" target="_blank">http://store.szsmld.com{:url('/index/page/detail/',['id'=>$info.id])}</a>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <a href="{:url('/index/page/message/',['id'=>$info.id])}" target="_blank" class="btn btn-primary">
+                                <i class="fas fa-envelope"></i> 发联系信
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+   </section>
+
+
+
+    </div>
+</div>
+
+{else}
+
+
+
+{if $info.view == 4}
+<header class="corp-intro__header">
+    <div class="corp-intro__header-content corp-intro__container">
+        <h1 class="corp-intro__title">联系我们</h1>
+        <p class="corp-intro__subtitle">{$info.ys}</p>
+    </div>
+</header>
+{/if}
+{if $info.view == 3}
+<header class="corp-intro__header">
+    <div class="corp-intro__header-content corp-intro__container">
+        <h1 class="corp-intro__title">{$info.name}</h1>
+        <p class="corp-intro__subtitle">{$info.ys}</p>
+    </div>
+</header>
+{/if}
+<div class="contact-container container bgfff mb25  pb20 ">
+    {if $info.view == 2}
+    <header class="corp-intro__header">
+        <div class="corp-intro__header-content corp-intro__container">
+            <h1 class="corp-intro__title">联系我们</h1>
+            <p class="corp-intro__subtitle">{$info.ys}</p>
+        </div>
+    </header>
+    {/if}
+
+    <div class="contact-content">
+        <div class="contact-info22">
+            <h2>联系方式</h2>
+
+            <div class="info-item">
+                <div class="info-icon">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="info-text">
+                    <h3>地址</h3>
+                    <p>{$info.address}</p>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-icon">
+                    <i class="fas fa-phone-alt"></i>
+                </div>
+                <div class="info-text">
+                    <h3>电话</h3>
+                    <p><a href="tel:+8610123456789">{$info.phone}</a></p>
+                </div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-icon">
+                    <i class="fas fa-envelope"></i>
+                </div>
+                <div class="info-text">
+                    <h3>电子邮件</h3>
+                    <p><a href="mailto:{$info.email}">{$info.email}</a></p>
+                </div>
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+
+    <div class="map-box">
+
+    <div class="page-header">
+        <h1>我们的位置</h1>
+        <p>欢迎来访我们的办公室，以下是我们的详细地址和交通指南</p>
+    </div>
+
+    <!-- 地图容器 -->
+    <div class="map-container" id="map"></div>
+    </div>
+
+
+
+</div>
+{/if}
+
+<div class="clear"></div>
+<!-- 底部 -->
+{include file="public/page_footer"}
+
+<script type="text/javascript" src="https://api.map.baidu.com/api?v=3.0&ak=7zuaQT6G7ZOdMCBEYY3ZTzUK"></script>
+<script>
+    // 初始化地图函数
+    function initMap() {
+        // 创建地图实例
+        var map = new BMap.Map("map");
+
+        // 创建地址解析器实例
+        var myGeo = new BMap.Geocoder();
+
+        // 公司地址
+        var companyAddress = "{$info.address}";
+
+        // 通过地址解析获取坐标
+        myGeo.getPoint(companyAddress, function(point) {
+            if (point) {
+                // 设置地图中心点和缩放级别
+                map.centerAndZoom(point, 18);
+
+                // 启用滚轮缩放和平移
+                map.enableScrollWheelZoom();
+                map.enableDragging();
+
+                // 添加标记
+                var marker = new BMap.Marker(point);
+                map.addOverlay(marker);
+
+                // 添加信息窗口
+                var infoWindow = new BMap.InfoWindow(`
+                        <div style="margin:10px;">
+                            <h4 style="margin:0 0 5px 0;color:#333;">{$info.name}</h4>
+                            <p style="margin:0;color:#666;">{$info.address}</p>
+
+                            </p>
+                        </div>
+                    `);
+
+                // 点击标记打开信息窗口
+                marker.addEventListener("click", function() {
+                    this.openInfoWindow(infoWindow);
+                });
+
+                // 立即打开信息窗口
+                marker.openInfoWindow(infoWindow);
+
+                // 添加地图控件
+                map.addControl(new BMap.NavigationControl());
+                map.addControl(new BMap.ScaleControl());
+
+
+            }
+        }, "");
+    }
+
+    // 页面加载完成后初始化地图
+    window.onload = initMap;
+</script>
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script src="{__JS__}/custom.js"></script>
+<script src="{__STORE__}/model{$info.view}/js/store.js"></script>
+
+</body>
+</html>

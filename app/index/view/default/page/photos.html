@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>店铺详情-{$title}</title>
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="{__STORE__}/model{$info.view}/css/style.css">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/jquery.SuperSlide.2.1.3.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+    <style>
+        #seller-star .layui-rate li i.layui-icon {
+            font-size: 12px !important;
+        }
+    </style>
+</head>
+<body  class="photoBox">
+{include file="public/header_page_nav"}
+
+
+<div class="container mb-20">
+
+    <div class="sidebar">
+        <!-- 公司信息[[ -->
+        <div class="sidebar-shop-info">
+            <div class="sidebar-shop-info-bd">
+                <div class="sidebar-tit"><span>公司介绍</span></div>
+
+                <div class="sidebar-banner">
+                    <div id="slideBox" class="slideBox">
+
+
+                        <div class="bd">
+                            <ul>
+                                {if isset($info.shop_pic)}
+                                {foreach name="info.shop_pic" id="img" }
+                                <li><a href="#" target="_blank"><img src="{$img}"/></a></li>
+                                {/foreach}
+                                {else}
+                                <li><a href="#" target="_blank"><img src="{__IMG__}/no-pic.jpg"/></a></li>
+                                {/if}
+
+
+                            </ul>
+                        </div>
+
+
+                        <!-- 下面是前/后按钮代码，如果不需要删除即可 -->
+                        <a class="prev" href="javascript:void(0)"></a>
+                        <a class="next" href="javascript:void(0)"></a>
+
+                    </div>
+
+                    <script type="text/javascript">
+                        jQuery(".slideBox").slide({mainCell: ".bd ul", autoPlay: true});
+                    </script>
+
+                </div>
+
+
+
+
+                <div class="sidebar-new-info">
+                    <h3 class="mt-0" title="{$info.name}">{$info.name}</h3>
+
+                </div>
+            </div>
+        </div>
+        <!-- 公司信息]] -->
+        <!-- 联系方式[[ -->
+        <div class="panel sidebar-contact">
+            <div class="sidebar-tit"><span>联系方式</span></div>
+            <div class="panel-bd pr-0">
+                <ul>
+                    <li>
+                        <span class="contact-tit">电 话：</span>
+                        <div>
+                            <div class="text-truncate">
+                                {$info.tel}
+                                <span>&nbsp; {$info.contacts}</span>
+                            </div>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="contact-tit">手 机：</span>
+                        <div class="fz-12">{$info.phone}</div>
+                    </li>
+                    <li>
+                        <span class="contact-tit">Q&nbsp;&nbsp;Q：</span>
+                        <div class="fz-12">
+                            {$info.qq}<span class="icon-qds"></span>{$info.contacts}</a>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="contact-tit">地 址：</span>
+                        <div title="{$info.address}">{$info.address}</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="main">
+        <div class="panel radius-5 mb-20">
+            <div class=" mb-20">
+                <div class="panel-tit">
+                    <span>公司</span>
+
+                </div>
+                <div class="panel-bd pt-0">
+                    <ul class="photo-list clearfix" id="photoList">
+
+
+                        {foreach name="info.shop_pic" id="img" }
+
+
+                        <li data="">
+                            <div class="imgbox"><img src="{$img}"></div>
+
+                        </li>
+                        {/foreach}
+
+                    </ul>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- 资历证书]] -->
+    <!-- 友情链接[[ -->
+
+    <!-- 友情链接]] -->
+
+</div>
+<div class="clear"></div>
+<!-- 底部 -->
+{include file="public/page_footer"}
+
+<script id="subcate" type="text/html">
+    {{#  layui.each(d, function(index, item){ }}
+    <div class="goods_cate_item">
+        <div onclick="getGoods({{ item.id }})" class="second_cate" data-id="{{ item.id }}">{{ item.name }}</div>
+    </div>
+    {{#  }); }}
+</script>
+
+<script id="goods" type="text/html">
+    {{# if (d.length) { }}
+    {{#  layui.each(d, function(index, item){ }}
+    <div class="item">
+        <a href="/index/goods/{{ item.id }}">
+            <div class="pictrue">
+                <img src="{{ item.image }}">
+            </div>
+            <div class="money">
+                <div><span class="font-color">¥{{ item.price }}</span></div>
+            </div>
+            <div class="name line2">
+                <a href="/index/goods/{{ item.id }}" style="color:#282828">{{ item.name }}</a>
+            </div>
+            <div class="bottom">
+                <div class="seller_num">{{ item.sales }}人付款</div>
+                <div class="score">{{ item.collects }}收藏</div>
+            </div>
+        </a>
+    </div>
+    {{#  }); }}
+    {{# } else { }}
+    <div style="font-size: 14px;margin-top: 200px;margin-left: 40%;color:#555555;width: 131px">
+        <img src="{__IMG__}/search.png"/>
+        <p style="margin-top: 10px;margin-left: 10px">暂无相关商品</p>
+    </div>
+    {{# } }}
+</script>
+<script src="/statics/js/layui/layui.js"></script>
+<script>
+    let score = {$info['score']};
+    let cateMap = {
+
+    }
+    ;
+    let sellerId = {$info['id']};
+    let param = {
+        page: 1,
+        seller_id: sellerId,
+        cate_id: 0,
+        limit: 12
+    }
+
+    layui.use(['rate'], function () {
+        var rate = layui.rate;
+
+        rate.render({
+            elem: '#seller-star',
+            theme: '#fff',
+            value: score,
+            half: true,
+            readonly: true
+
+        });
+    })
+
+    init();
+
+    // 初始化
+    function init() {
+        if (cateMap.length) {
+            getSub(cateMap[0].id, 1)
+        }
+    }
+
+    // 点击一级分类
+    function getSub(id, type) {
+        $('.first_cate').each(function () {
+            let dataId = $(this).attr('data-id')
+            if (dataId == id) {
+                $(this).addClass('item_active').siblings().removeClass('item_active')
+            }
+        })
+
+        cateMap.forEach(item => {
+            if (item.id == id) {
+                layui.use(['laytpl'], function () {
+                    var laytpl = layui.laytpl;
+
+                    var getTpl = subcate.innerHTML;
+                    laytpl(getTpl).render(item.children, function (html) {
+                        $('#sub-list').html(html)
+
+                        if (type && item.children.length) {
+                            getGoods(item.children[0].id)
+                        }
+                    });
+                })
+            }
+        })
+    }
+
+    // 点击二级分类
+    function getGoods(cateId) {
+        $('.second_cate').each(function () {
+            let dataId = $(this).attr('data-id')
+            if (dataId == cateId) {
+                $(this).addClass('item_active').parent().siblings().find('.second_cate').removeClass('item_active')
+            }
+        })
+
+        param.cate_id = cateId
+        $.getJSON('/index/store/goodsList', param, function (res) {
+            let data = []
+            res.data.data.forEach(item => {
+                item.image = JSON.parse(item.slider_image)[0]
+                delete item.slider_image
+                data.push(item)
+            })
+
+            layui.use(['laytpl'], function () {
+                let laytpl = layui.laytpl;
+                let laypage = layui.laypage
+
+                var getTpl = goods.innerHTML;
+                laytpl(getTpl).render(data, function (html) {
+                    $('#goods-list').html(html)
+
+                    laypage.render({
+                        elem: 'pc-more-goods'
+                        , limit: param.limit
+                        , curr: res.data.current_page
+                        , count: res.data.total
+                        , theme: '#e93323'
+                        , jump: function (obj, first) {
+                            if (!first) {
+                                param.page = obj.curr
+                                getGoods(cateId)
+                            }
+                        }
+                    });
+                });
+            })
+        })
+    }
+
+    function goCoupon() {
+        window.location.href = '/index/coupon'
+    }
+
+    function chat() {
+        window.location.href = '/addons/chat/index.index/index?goods_id=0'
+    }
+
+    // 收藏
+    function collection(type) {
+        layui.use(['layer'], function () {
+            let layer = layui.layer
+            $.post('/index/store/follow', {type: type, seller_id: sellerId}, function (res) {
+                if (res.code == 0) {
+                    layer.msg(res.msg)
+                    setTimeout(() => {
+                        window.location.reload()
+                    }, 1000)
+                } else if (res.code == 403) {
+                    layer.msg(res.msg)
+                    setTimeout(function () {
+                        window.location.href = '/index/login'
+                    }, 1000)
+                } else {
+                    layer.msg(res.msg)
+                }
+            }, 'json')
+        })
+
+    }
+</script>
+<script src="{__JS__}/custom.js"></script>
+<script src="{__STORE__}/model{$info.view}/js/store.js"></script>
+
+</body>
+</html>
