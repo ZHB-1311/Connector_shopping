@@ -98,7 +98,7 @@ $(document).ready(function() {
             // 设置延迟隐藏，以便用户能够移动到预览框
             setTimeout(function() {
                 if (window._cartPreviewLocked) { return; }
-                if (!$('.cart-preview').is(':hover')) {
+                if (!$('.cartbox').is(':hover') && !$('.cart-preview').is(':hover')) {
                     $('.cart-preview').removeClass('active');
                 }
             }, 200);
@@ -111,7 +111,12 @@ $(document).ready(function() {
             $(this).addClass('active');
         },
         function() {
-            $(this).removeClass('active');
+            setTimeout(function() {
+                if (window._cartPreviewLocked) { return; }
+                if (!$('.cartbox').is(':hover') && !$('.cart-preview').is(':hover')) {
+                    $('.cart-preview').removeClass('active');
+                }
+            }, 200);
         }
     );
 
