@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>{$activity['name']}</title>
+
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="{__CSS__}/goods.css">
+    <link rel="stylesheet" href="{__STATIC__}/swiper/swiper-bundle.min.css">
+    <!-- 添加自定义CSS -->
+    <link rel="stylesheet" href="{__CSS__}/seckill-detail.css">
+
+    <script src="{__JS__}/notify_stand.js"></script>
+    <script src="{__STATIC__}/swiper/swiper-bundle.min.js"></script>
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/pdfobject.js"></script>
+</head>
+<body class="seckill-detail-page">
+{include file="public/header_nav"}
+<div class="breadcrumb-bar">
+    <div class="container breadcrumb-bar-div">
+        <span class="breadcrumb-home">首页</span>
+        <span class="breadcrumb-separator">>></span>
+        <span class="breadcrumb-current">{$activity['name']}</span>
+    </div>
+</div>
+<div class="container main-content-wrapper">
+    <div class="row content-row">
+        <div class="col-md-12 main-content">
+            <div class="row product-display-area" style="min-height: 530px; ">
+                <div class="col-md-5 product-images-section">
+                    <div class="main-image-carousel">
+                        {if !empty($goodsRuleMap)}
+                        <img src="{$goodsRuleMap[0]['image']}" class="main-product-image" width="380px" height="380px"/>
+                        {/if}
+                    </div>
+                    <div class="thumbnail-images-wrapper">
+                        <div class="swiper thumbnail-swiper" style="height: 100%;width: 100%">
+                            <div class="swiper-wrapper">
+                                {foreach name="$goodsRuleMap" item="vo"}
+                                <div class="swiper-slide thumbnail-slide">
+                                    <img src="{$vo['image']}" class="thumbnail-image"/>
+                                </div>
+                                {/foreach}
+                            </div>
+                            <div class="swiper-button-next thumbnail-next"></div>
+                            <div class="swiper-button-prev thumbnail-prev"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-7 product-info-section">
+                    <div class="product-title">{$activity['name']}</div>
+                    <div class="row price-section" style="width: 98%">
+                        <div class="col-md-8 price-wrapper">
+                            <span class="original-price-label">原价：</span>
+                            <del class="original-price" id="del-price">￥{$goodsRuleMap[0]['goods_price']}</del>
+                            <div class="current-price">
+                                ￥ <span class="price-amount" id="price">{$goodsRuleMap[0]['seckill_price']}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 stock-info">
+                            <span class="stock-label">库存：</span>
+                            <span class="stock-count" id="stock-count">{$goodsRuleMap[0]['stock']}</span>件
+                        </div>
+                    </div>
+
+                    <div class="purchase-quantity-section">
+                        <div class="quantity-control-item">
+                            <ul class="quantity-control-wrapper">
+                                <li><span class="quantity-label">数量</span></li>
+                                <li>
+                                    <ul class="quantity-input-group">
+                                        <li><span id="num-jian" class="quantity-decrease">-</span></li>
+                                        <li><input type="number" class="quantity-input" id="input-num" value="1" min="1"/></li>
+                                        <li><span id="num-jia" class="quantity-increase">+</span></li>
+                                    </ul>
+                                </li>
+                                <li><span class="stock-display">（库存:<span id="stock">{$goodsRuleMap[0]['stock']}</span>）</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="action-buttons-section" style="margin-top: 50px;position: relative;">
+                        <button class="primary-action-btn btn-buy-now" style="margin-left: 10px" id="buyNow">立即抢购</button>
+                        <button class="secondary-action-btn btn-sold-out" style="margin-left: 10px;display: none;" id="cannot">已售罄</button>
+                    </div>
+                </div>
+            </div>
+            <div class="product-detail-section" style="margin-bottom: 80px;">
+                <div class="detail-tab-header">
+                    <div class="tab-active-item"> 产品详情</div>
+                </div>
+
+                <div class="detail-content tab-content" id="tab-0">
+                    {if $ext  == 'pdf' }
+                    <div class="pdf-viewer-container" id="pdfshows"></div>
+                    <script type="text/javascript">
+                        new PDFObject({ url: "{$pdf}" }).embed("pdfshows");
+                    </script>
+                    {else}
+                    <a href="{$pdf}" target="_blank" class="product-image-link">
+                        <img src="{$pdf}" class="detail-image"/>
+                    </a>
+                    {/if}
+
+                    <div class="product-description">
+                        {$content|raw}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 sidebar-section" style=" border: 1px solid #efefef; display: none">
+            <div class="sidebar-title"><span>热销推荐</span></div>
+            <div class="recommendation-list">
+                {foreach name="hotSale" item="vo"}
+                <div class="recommendation-item">
+                    <div class="recommendation-image">
+                        <img src="{$vo['img']}" class="hot-product-image">
+                    </div>
+                    <div class="recommendation-content">
+                        <div class="product-name">
+                            <a href="/index/goods/{$vo['id']}" class="hot-product-link">{$vo['name']}</a>
+                        </div>
+                        <div class="recommendation-footer">
+                            <div class="hot-price">
+                                ￥<span class="price-value">{if $vo['price'] > 1000}{$vo['price']|number_format=###}{else/}{$vo['price']}{/if}</span>
+                            </div>
+                            <div class="sales-count">销量 {$vo['sales']}</div>
+                        </div>
+                    </div>
+                </div>
+                {/foreach}
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 底部 -->
+{include file="public/footer"}
+<div class="hidden-form-container">
+    <form method="post" action="/index/seckill/goodsInfo" class="hidden-order-form">
+        <input type="hidden" name="order_data" id="order_data"/>
+        <button type="submit" id="buy_goods" class="hidden-submit-btn"></button>
+    </form>
+</div>
+<div class="go-top-button">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+<script>
+    // ... 原有的JavaScript代码保持不变 ...
+    let seckillParam = [{
+        id: {$seckill_id},
+        num: 1,
+        rule: '{$goodsRuleMap[0]["sku"]}'
+    }];
+    let buyLimit = {$activity['once_buy_num']};
+    let goodsMap = {:json_encode($goodsRuleMap)};
+    var stock = {$goodsRuleMap[0]['stock']};
+
+    var mySwiper = new Swiper('.thumbnail-swiper', {
+        loop: false,
+        slidesPerView: 4,
+        spaceBetween: 12,
+        navigation: {
+            nextEl: ".thumbnail-next",
+            prevEl: ".thumbnail-prev",
+        },
+    });
+
+    $(function () {
+        $('.thumbnail-slide').hover(function () {
+            $(this).addClass('thumbnail-active').siblings().removeClass('thumbnail-active');
+            var imageUrl = $(this).find('.thumbnail-image').attr('src');
+            $('.main-product-image').attr('src', imageUrl);
+        });
+
+        // 数量控制
+        $('#num-jia').click(function () {
+            let num = parseInt($('#input-num').val());
+            num += 1;
+            if (num > buyLimit) {
+                notify.error('每人最多购买' + buyLimit + '件');
+                return false;
+            }
+            $('#input-num').val(num);
+            seckillParam[0].num = num;
+            updateQuantityUI(num);
+        });
+
+        $('#num-jian').click(function () {
+            let num = parseInt($('#input-num').val());
+            if (num == 1) {
+                num = 1;
+            } else {
+                num -= 1;
+            }
+            $('#input-num').val(num);
+            seckillParam[0].num = num;
+            updateQuantityUI(num);
+        });
+
+        function updateQuantityUI(num) {
+            if (num > buyLimit) {
+                notify.error('每人最多购买' + buyLimit + '件');
+                $('#input-num').val(buyLimit);
+            }
+        }
+
+        // 购买按钮点击
+        $('#buyNow').click(function () {
+            var quantity = parseInt($('#input-num').val());
+
+            if (quantity <= 0 || quantity === '' || isNaN(quantity)) {
+                notify.error('请选择正确的数量！');
+                return false;
+            }
+
+            if (quantity > stock) {
+                notify.error('您要购买的数量大于该商品的库存数量，请重新选择！');
+                return false;
+            }
+
+            if (quantity > buyLimit) {
+                notify.error('每人最多购买' + buyLimit + '件');
+                return false;
+            }
+
+            $('#order_data').val(JSON.stringify(seckillParam));
+            $('#buy_goods').click();
+        });
+
+        // 输入框变化事件
+        $('#input-num').on('change', function() {
+            var quantity = parseInt($(this).val());
+            if (isNaN(quantity) || quantity < 1) {
+                $(this).val(1);
+                quantity = 1;
+            }
+            seckillParam[0].num = quantity;
+        });
+    });
+</script>
+</body>
+</html>

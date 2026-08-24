@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>供应商品</title>
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/index.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <!--    <link rel="stylesheet" href="{__CSS__}/supply.css">-->
+    <link rel="stylesheet" href="{__CSS__}/gong.css">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/jquery.SuperSlide.2.1.3.js"></script>
+    <style>
+
+    </style>
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+
+<div class="supply-container">
+    <div class="supply-main">
+        <!-- 分类导航 -->
+        <div class="floating-categories">
+            <div class="floating-header">
+                <h3>产品分类 <a href="{:url('supply/cates/')}" style="float: right">全部分类</a></h3>
+                <div class="floating-nav">
+                    {volist name="clist" id="c"}
+                    <a href="{:url('/index/supply/cates/',['cid'=>$c.id,'category_id'=>$c.pid])}" class="floating-tab">
+                        <div class="tab-content">
+
+                            <span>{$c.name}</span>
+                        </div>
+                    </a>
+                    {/volist}
+                </div>
+            </div>
+        </div>
+
+        <!-- 视图切换 -->
+        <div class="view-toggle">
+            <a href="javascript:;" class="view-btn active" data-view="grid"><i class="icon-grid"></i> 网格视图</a>
+            <a href="javascript:;" class="view-btn" data-view="list"><i class="icon-list"></i> 列表视图</a>
+        </div>
+
+        <!-- 产品网格视图 -->
+        <div class="product-grid">
+            {volist name="$list" id="p"}
+            <div class="product-card">
+                <div class="product-badge">{if $p.jinkou}进口{else}国产{/if}</div>
+                <div class="product-image">
+                    <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank">
+                        <img class="lazy" src="{if $p.pic}{$p.pic}{else}{__IMG__}/no-pic.jpg{/if}" alt="{$p.title}" width="240" height="240">
+                    </a>
+                </div>
+                <div class="product-info">
+                    <h3 class="product-title">
+                        <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank">{$p.title}</a>
+                    </h3>
+                    <div class="product-meta">
+                        <span style="display: none"><i class="icon-location"></i> {$p.province} {$p.city}</span>
+                        <span><i class="layui-icon">&#xe60e;</i> {$p.ctime|date="Y-m-d H:i"}</span>
+                    </div>
+                    <div class="product-specs">
+                        <span><strong>品牌:</strong> {if $p.brand}{$p.brand}{else}---{/if}</span>
+                        <span><strong>型号:</strong> {if $p.sku}{$p.sku}{else}---{/if}</span>
+                    </div>
+                    <div class="product-footer">
+                        <div class="product-price">
+                            {if $p.price > 0}
+                            <span class="price">{$p.price}</span>
+                            <span class="unit">/{$p.unit}</span>
+
+                            {else}
+                            <span class="price">面议</span>
+                            {/if}
+
+                        </div>
+                        <a href="{:url('/index/supply/info',['id'=>$p.id])}" class="detail-btn">查看详情</a>
+                    </div>
+                </div>
+            </div>
+            {/volist}
+        </div>
+
+        <!-- 产品列表视图 (默认隐藏) -->
+        <div class="product-list" style="display:none;">
+            {volist name="$list" id="p"}
+            <div class="list-item">
+                <div class="list-image">
+                    <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank">
+                        <img class="lazy" src="{if $p.pic}{$p.pic}{else}{__IMG__}/no-pic.jpg{/if}" alt="{$p.title}" width="120" height="120">
+                    </a>
+                </div>
+                <div class="list-details">
+                    <h3 class="list-title">
+                        <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank">{$p.title}</a>
+                    </h3>
+                    <div class="list-specs">
+                        <div><strong>品牌:</strong> {if $p.brand}{$p.brand}{else}---{/if}</div>
+                        <div><strong>型号:</strong> {if $p.sku}{$p.sku}{else}---{/if}</div>
+                        <div><strong>产地:</strong> {if $p.chandi}{$p.chandi}{else}---{/if}</div>
+                        <div><strong>货号:</strong> {if $p.hh}{$p.hh}{else}---{/if}</div>
+                    </div>
+                    <div class="list-meta">
+                        <span><i class="icon-location"></i> {$p.province} {$p.city}</span>
+                        <span><i class="icon-time"></i> {$p.ctime|date="Y-m-d H:i"}</span>
+                        <span><i class="icon-stock"></i> {if $p.num}{$p.num}{else}---{/if}</span>
+                    </div>
+                </div>
+                <div class="list-action">
+                    <div class="list-price">
+
+
+                        {if $p.price > 0}
+                        <span class="price">{$p.price}</span>
+                        <span class="unit">/{$p.unit}</span>
+
+                        {else}
+                        <span class="price">面议</span>
+                        {/if}
+
+
+                    </div>
+                    <a href="{:url('/index/supply/info',['id'=>$p.id])}" class="detail-btn">查看详情</a>
+                </div>
+            </div>
+            {/volist}
+        </div>
+
+        <!-- 分页 -->
+        <div class="pagination-wrapper">
+            {$pages|raw}
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="supply-sidebar">
+        <!-- 推荐产品 -->
+        <div class="sidebar-block">
+            <h3 class="sidebar-title"><i class="icon-recommend"></i> 产品推荐</h3>
+            <div class="recommend-products">
+                {volist name="tsupply" id="d"}
+                <div class="recommend-item">
+                    <a href="{:url('/index/supply/info',['id'=>$d.id])}" target="_blank" class="recommend-image">
+                        <img src="{if $d.pic}{$d.pic}{else}{__IMG__}/no-pic.jpg{/if}" alt="{$d.title}" class="lazy">
+                    </a>
+                    <div class="recommend-info">
+                        <h4><a href="{:url('/index/supply/info',['id'=>$d.id])}" target="_blank">{$d.title}</a></h4>
+                        <div class="recommend-price">￥{$d.price}<span>/{$d.unit}</span></div>
+                    </div>
+                </div>
+                {/volist}
+            </div>
+        </div>
+
+        <!-- 最新产品 -->
+        {if $cinfo}
+        <div class="sidebar-block">
+            <h3 class="sidebar-title"><i class="icon-new"></i> 最新{$cinfo.name}产品</h3>
+            <ul class="latest-products">
+                {volist name="tsupply" id="d"}
+                <li>
+                    <a href="{:url('/index/supply/info',['id'=>$d.id])}" target="_blank" class="latest-link">
+                        <span class="latest-bullet">•</span>
+                        <span class="latest-title">{$d.title}</span>
+                        <span class="latest-date">{$d.ctime|raw}</span>
+                    </a>
+                </li>
+                {/volist}
+            </ul>
+        </div>
+        {/if}
+
+
+
+
+
+
+        <div class="hot-tags-box">
+            <h2 class="tags-title"><i class="icon-hot"></i> 热门需求关键词</h2>
+            <div class="tags-cloud">
+                {foreach name="$scate" item="s" key="k"}
+                {php}$colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F06292', '#7986CB', '#9575CD', '#4DB6AC', '#FF8A65']{/php}
+                <a href="/index/supply/cates?cid={$s['id']}" target="_blank" class="tag-bubble" style="--tag-color: {$colors[$k%count($colors)]}">{$s['name']}</a>
+                {/foreach}
+            </div>
+        </div>
+
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+</div>
+
+
+<div class="container supplyinfo" style="display: none">
+
+
+    <div class="content_box  fl-clr" >
+        <div class="content_left">
+            <div class="screen_box">
+                <div class="screen_li">
+                    <ul class="screen_ul fl-clr">
+                        {volist name="clist" id="c"}
+                        <li><a href="{:url('/index/supply/',['cid'=>$c.id])}" title="{$c.name}" >{$c.name}</a></li>
+                        {/volist}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="vlist">
+                <a href="javascript:;" data-id="glist" class="cur">详情</a>
+                <a href="javascript:;" data-id="plist" >列表</a>
+            </div>
+
+            <ul class="extension_ul glist">
+                {volist name="$list" id="p" }
+                <li class="special">
+
+                    <div class="img">
+                        <a href="{:url('/index/supply/info',['id'=>$p.id])}" target="_blank" data-scode="60440" title="{$p.title}">
+                            <img class="lazy-load" width="162" height="162" alt="{$p.title}" src="{$p.pic}" style="display: block;">
+                        </a>
+                    </div>
+                    <h3 class="title">
+                        <a href="{:url('/index/supply/info',['id'=>$p.id])}" data-scode="60441" title="{$p.title}" target="_blank">{$p.title}</a>
+                    </h3>
+
+                    <dl class="extension_dl">
+                        <dt>是否进口</dt><dd>{if $p.jinkou}是{else}否{/if}</dd>
+                        <dt>产地</dt><dd>{if $p.chandi}{$p.chandi}{else}---{/if}</dd>
+                        <dt>型号</dt><dd>{if $p.sku}{$p.sku}{else}---{/if}</dd>
+                        <dt>品牌</dt><dd>{if $p.brand}{$p.brand}{else}---{/if}</dd>
+                        <dt>订货号</dt><dd>{if $p.dhh}{$p.dhh}{else}---{/if}</dd>
+                        <dt>货号</dt><dd>{if $p.hh}{$p.hh}{else}---{/if}</dd>
+                        <dt>发布时间</dt><dd>{if $p.ctime}{$p.ctime|raw}{else}---{/if}</dd>
+                        <dt>供应总量</dt><dd>{if $p.num}{$p.num}({$p.unit}){else}---{/if}</dd>
+                    </dl>
+
+                    <div class="extension_right">
+                        <span class="su-price "><font class="redpc">￥</font>{$p.price} /{$p.unit}</span></font></span>
+                        <p>{$p.name}**     </p>
+                        <p>所在地：{if $p.province}{$p.province}{else}--{/if} {if $p.city} {$p.city}{else} --{/if}                                                </p>
+
+                        <a href="{:url('/index/supply/info',['id'=>$p.id])}" class="inquiry_a open  slsj_bnt "  >详情</a>
+                    </div>
+                    <div class="price"><font class="redpc">￥</font>{$p.price} /{$p.unit}</span></div>
+                    <div class="ctime">{if $p.ctime}{$p.ctime|raw}{else}---{/if}</div>
+                </li>
+                {/volist}
+
+
+            </ul>
+
+            <div class="pc-more-goods">{$pages|raw}</div>
+        </div>
+
+
+    </div>
+
+
+
+    <div class="content_right">
+
+
+
+
+        <div class="right_box">
+            <div class="gg_title">产品推荐</div>
+            <ul class="recommend_ul">
+                {volist name="tsupply" id="d"}
+                <li>
+                    <a href="{:url('/index/supply/info',['id'=>$d.id])}" target="_blank" title="{$d.title}" >
+                        <img src="{$d.pic}"  class="img lazy-load-other" alt="{$d.title}" style="display: block;">
+                    </a>
+                    <p class="jg">￥<span>{$d.price}</span></p>
+
+                    <p class="wz">
+                        <a href="{:url('/index/supply/info',['id'=>$d.id])}" target="_blank" title="{$d.title}" >{$d.title}</a>
+                    </p>
+                </li>
+                {/volist}
+
+            </ul>
+        </div>
+        {if $cinfo}
+        <div class="right_box">
+            <div class="gg_title">最新{$cinfo.name}产品</div>
+            <ul class="newest_ul">
+                {volist name="tsupply" id="d"}
+                <li>  <a target="_blank" title="{$d.title} " href="{:url('/index/supply/info',['id'=>$d.id])}"><span>·</span> {$d.title}</a></li>
+                {/volist}
+            </ul>
+        </div>
+        {/if}
+
+
+    </div>
+
+
+
+</div>
+
+</div>
+
+
+
+<div class="clear"></div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script src="{__JS__}/custom.js"></script>
+<script>
+
+
+    $(document).ready(function() {
+        // 视图切换
+        $('.view-btn').click(function() {
+            var view = $(this).data('view');
+            $('.view-btn').removeClass('active');
+            $(this).addClass('active');
+
+            if (view === 'grid') {
+                $('.product-list').hide();
+                $('.product-grid').fadeIn(300);
+            } else {
+                $('.product-grid').hide();
+                $('.product-list').fadeIn(300);
+            }
+        });
+
+        // 图片懒加载
+        $('img.lazy').lazy({
+            effect: 'fadeIn',
+            effectTime: 300,
+            threshold: 100
+        });
+
+        // 分类链接悬停效果
+        $('.category-link').hover(
+            function() {
+                $(this).css('color', '#3498db');
+            },
+            function() {
+                if (!$(this).hasClass('active')) {
+                    $(this).css('color', '#333');
+                }
+            }
+        );
+
+        // 产品卡片悬停效果
+        $('.product-card').hover(
+            function() {
+                $(this).find('.product-title a').css('color', '#3498db');
+            },
+            function() {
+                $(this).find('.product-title a').css('color', '#333');
+            }
+        );
+
+        // 列表项悬停效果
+        $('.list-item').hover(
+            function() {
+                $(this).find('.list-title a').css('color', '#3498db');
+            },
+            function() {
+                $(this).find('.list-title a').css('color', '#333');
+            }
+        );
+
+        // 推荐产品悬停效果
+        $('.recommend-item').hover(
+            function() {
+                $(this).find('h4 a').css('color', '#3498db');
+            },
+            function() {
+                $(this).find('h4 a').css('color', '#333');
+            }
+        );
+
+        // 最新产品悬停效果
+        $('.latest-link').hover(
+            function() {
+                $(this).css('color', '#3498db');
+            },
+            function() {
+                $(this).css('color', '#333');
+            }
+        );
+
+        // 分页样式
+        $('.pagination-wrapper a, .pagination-wrapper span').addClass('page-link');
+        $('.pagination-wrapper .current').addClass('active');
+    });
+
+
+
+
+
+
+    $(".vlist a").click(function () {
+        var id = $(this).attr('data-id');
+        $(this).addClass('cur').siblings().removeClass('cur');
+        if(id == 'glist'){
+            $(".extension_ul").addClass(id);
+            $(".extension_ul").removeClass('plist');
+        }
+
+        if(id == 'plist'){
+            $(".extension_ul").addClass(id);
+            $(".extension_ul").removeClass('glist');
+        }
+
+
+    })
+    $(function () {
+
+        $(".more").click(function () {
+            var id = $(this).attr('data-id');
+            if(id == 1){
+                $(this).attr('data-id',2);
+                $(".screen_ul").css({'height':'auto'})
+                $(".more").html('关闭<i class="layui-icon">&#xe619;</i>');
+            }else{
+                $(".screen_ul").css({'height':'30px'})
+                $(this).attr('data-id',1);
+                $(".more").html('展开<i class="layui-icon">&#xe61a;</i>');
+            }
+
+
+
+        })
+
+    })
+
+    $(".category_index li").click(function(){
+        var id = $(this).attr('data-id');
+
+        if(id == 'all'){
+            $(".goods_one_cate_detail").show();
+            $(".category_index li").removeClass("is-active");
+            $(this).addClass("is-active");
+            catid =0;
+            var data = {'id': 0, 'level': level,'limit':limit };
+            htmlPostAjax(data);
+        }else{
+            $(".goods_one_cate_detail").show();
+            $(".goods_one_cate_detail:not('#p"+id+"')").hide();
+            $(".category_index li").removeClass("is-active");
+            $(this).addClass("is-active");
+            catid =id;
+            var data = {'id': id, 'level': level,'limit':limit };
+            htmlPostAjax(data);
+        }
+
+
+    })
+</script>
+</body>
+</html>

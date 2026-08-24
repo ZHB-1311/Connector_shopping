@@ -1,0 +1,1736 @@
+<?php
+// 应用公共文件
+use app\model\system\SysSetting;
+use think\facade\App;
+use think\facade\Event;
+use think\facade\Route;
+use think\facade\View;
+use think\helper\{Str};
+use think\session\driver\File;
+use think\facade\Filesystem;
+use think\Image;
+
+
+
+
+if (!function_exists('add_watermark')) {
+    /**
+     * 图片加水印功能
+     * @param string $imagePath 原图路径（支持相对和绝对路径）
+     * @param array $options 配置选项
+     * @return string|bool 返回处理后的图片路径，失败返回false
+     * $result = add_watermark('storage/image/product.jpg', [
+    'watermark_text' => '版权所有 © 2023',
+    'text_color' => '#FF0000',
+    'position' => 'bottom-right'
+    ]);
+
+    // 保存为新文件
+    $result = add_watermark('storage/image/product.jpg', [
+    'watermark_text' => '样品图',
+    'text_size' => 30,
+    'save_path' => 'storage/image/product_watermarked.jpg'
+    ]);
+     */
+    function add_watermark($imagePath, $options = [])
+    {
+        try {
+            // 默认配置
+            $defaultOptions = [
+                'watermark_type' => 'text',       // 水印类型：text/text_img/image
+                'watermark_text' => '© MySite',  // 文字水印内容
+                'text_color' => '#FF0000',       // 文字颜色
+                'text_size' => 20,               // 文字大小
+                'text_angle' => 0,               // 文字角度
+                'text_font' => '',               // 字体文件路径
+                'watermark_image' => '',         // 图片水印路径
+                'position' => 'bottom-right',    // 水印位置：top-left/top-center/top-right/center-left/center/center-right/bottom-left/bottom-center/bottom-right
+                'opacity' => 80,                 // 透明度 0-100
+                'offset_x' => 10,                // X轴偏移量
+                'offset_y' => 10,                // Y轴偏移量
+                'save_path' => '',               // 自定义保存路径，为空则覆盖原图
+                'quality' => 90                  // 图片质量 0-100
+            ];
+
+            // 合并配置
+            $options = array_merge($defaultOptions, $options);
+
+            // 检查原图是否存在
+            if (!file_exists($imagePath)) {
+                $imagePath = Filesystem::disk('public')->path($imagePath);
+                if (!file_exists($imagePath)) {
+                    throw new \Exception("原图不存在: {$imagePath}");
+                }
+            }
+
+            // 初始化图像处理
+            $image = Image::open($imagePath);
+
+            // 处理不同类型水印
+            switch ($options['watermark_type']) {
+                case 'text':
+                    // 文字水印
+                    if (empty($options['text_font'])) {
+                        // 默认使用系统字体（需要确保服务器有中文字体）
+                        $options['text_font'] ='/www/wwwroot/test.dzyjzj.com/public/statics/font/simhei.ttf';
+                    }
+
+
+                    $image->text(
+                        $options['watermark_text'],
+                        $options['text_font'],
+                        $options['text_size'],
+                        $options['text_color'],
+                        getTextPosition($image, $options),
+                        $options['text_angle'],
+                        $options['offset_x'],
+                        $options['offset_y']
+                    );
+
+
+
+
+                    break;
+
+                case 'image':
+                    // 图片水印
+                    if (empty($options['watermark_image'])) {
+                        throw new \Exception("图片水印需要指定watermark_image路径");
+                    }
+
+                    $watermarkPath = $options['watermark_image'];
+                    if (!file_exists($watermarkPath)) {
+                        $watermarkPath = Filesystem::disk('public')->path($watermarkPath);
+                        if (!file_exists($watermarkPath)) {
+                            throw new \Exception("水印图片不存在: {$options['watermark_image']}");
+                        }
+                    }
+
+                    $image->water(
+                        $watermarkPath,
+                        getPosition($image, $options),
+                        $options['opacity']
+                    );
+                    break;
+
+                case 'text_img':
+                    // 先文字后图片水印
+                    add_watermark($imagePath, array_merge($options, ['watermark_type' => 'text']));
+                    add_watermark($imagePath, array_merge($options, ['watermark_type' => 'image']));
+                    break;
+
+                default:
+                    throw new \Exception("不支持的水印类型: {$options['watermark_type']}");
+            }
+
+            // 确定保存路径
+            $savePath = $options['save_path'] ?: $imagePath;
+            if ($options['save_path'] && !is_dir(dirname($savePath))) {
+                mkdir(dirname($savePath), 0755, true);
+            }
+
+            // 保存图片
+            $image->save($savePath, null, $options['quality']);
+
+            return $savePath;
+
+        } catch (\Exception $e) {
+            // 记录错误日志
+            \think\facade\Log::error('图片加水印失败: ' . $e->getMessage(), [
+                'image' => $imagePath,
+                'options' => $options
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * 获取水印位置坐标
+     * @param Image $image 图像对象
+     * @param array $options 配置选项
+     * @return array [x, y] 坐标
+     */
+    function getPosition($image, $options)
+    {
+        $imageWidth = $image->width();
+        $imageHeight = $image->height();
+
+        switch ($options['position']) {
+            case 'top-left':
+                return [$options['offset_x'], $options['offset_y']];
+            case 'top-center':
+                return [($imageWidth / 2), $options['offset_y']];
+            case 'top-right':
+                return [$imageWidth - $options['offset_x'], $options['offset_y']];
+            case 'center-left':
+                return [$options['offset_x'], ($imageHeight / 2)];
+            case 'center':
+                return [($imageWidth / 2), ($imageHeight / 2)];
+            case 'center-right':
+                return [$imageWidth - $options['offset_x'], ($imageHeight / 2)];
+            case 'bottom-left':
+                return [$options['offset_x'], $imageHeight - $options['offset_y']];
+            case 'bottom-center':
+                return [($imageWidth / 2), $imageHeight - $options['offset_y']];
+            case 'bottom-right':
+                return [$imageWidth - $options['offset_x'], $imageHeight - $options['offset_y']];
+            default:
+                return [$options['offset_x'], $options['offset_y']];
+        }
+    }
+
+    function getTextPosition($image, $options)
+    {
+        $width = $image->width();
+        $height = $image->height();
+        $offsetX = $options['offset_x'];
+        $offsetY = $options['offset_y'];
+
+        // 计算文字高度（近似值）
+        $textHeight = $options['text_size'] * 1.2;
+
+        switch ($options['position']) {
+            case 'top-left':
+                return [Image::WATER_NORTHWEST, $offsetX, $offsetY + $textHeight];
+            case 'top-center':
+                return [Image::WATER_NORTH, $offsetX, $offsetY + $textHeight];
+            case 'top-right':
+                return [Image::WATER_NORTHEAST, $offsetX, $offsetY + $textHeight];
+            case 'center-left':
+                return [Image::WATER_WEST, $offsetX, $offsetY];
+            case 'center':
+                return [Image::WATER_CENTER, $offsetX, $offsetY];
+            case 'center-right':
+                return [Image::WATER_EAST, $offsetX, $offsetY];
+            case 'bottom-left':
+                return [Image::WATER_SOUTHWEST, $offsetX, $offsetY];
+            case 'bottom-center':
+                return [Image::WATER_SOUTH, $offsetX, $offsetY];
+            case 'bottom-right':
+                return [Image::WATER_SOUTHEAST, $offsetX, $offsetY];
+            default:
+                return [Image::WATER_SOUTHEAST, $offsetX, $offsetY];
+        }
+    }
+
+
+}
+
+
+function formatDate($datetime) {
+    // 当前时间
+    $now = new DateTime();
+    // 输入的时间
+    $date = new DateTime($datetime);
+
+    // 获取今天的 00:00:00
+    $todayStart = new DateTime('today');
+    // 获取昨天的 00:00:00
+    $yesterdayStart = new DateTime('yesterday');
+    // 获取前天的 00:00:00（用于边界判断）
+    $dayBeforeYesterday = new DateTime('yesterday -1 day');
+
+    // 今天
+    if ($date >= $todayStart) {
+        return '今天 ' . $date->format('H:i');
+    }
+    // 昨天
+    elseif ($date >= $yesterdayStart && $date < $todayStart) {
+        return '昨天 ' . $date->format('H:i');
+    }
+    // 其他情况返回原格式
+    else {
+        return $datetime;
+    }
+}
+
+/**
+ * 将字节大小转换为易读的格式（KB, MB, GB等）
+ *
+ * @param int $bytes 字节大小
+ * @param int $precision 保留的小数位数，默认为2
+ * @return string 格式化后的字符串
+ */
+function formatBytes($bytes, $precision = 2) {
+    $units = array('B', 'KB', 'M', 'G');
+
+    $bytes = max($bytes, 0);
+    $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+    $pow = min($pow, count($units) - 1);
+
+    // 计算转换后的大小
+    $bytes /= (1 << (10 * $pow));
+
+    // 或者可以使用 pow(1024, $pow)
+    // $bytes /= pow(1024, $pow);
+
+    return round($bytes, $precision) . ' ' . $units[$pow];
+}
+
+
+/**
+ * 去除HTML标签并截取指定长度的中文字符
+ *
+ * @param string $str 原始字符串
+ * @param int $length 要截取的中文字符长度
+ * @param string $suffix 截取后添加的后缀，默认为'...'
+ * @return string 处理后的字符串
+ */
+function stripHtmlAndSubstr($str, $length, $suffix = '...') {
+    // 去除HTML标签
+    $str = strip_tags($str);
+
+    // 去除HTML实体字符
+    $str = html_entity_decode($str, ENT_QUOTES, 'UTF-8');
+
+    // 使用正则表达式匹配中文字符
+    preg_match_all('/[\x{4e00}-\x{9fa5}]/u', $str, $matches);
+    $chineseChars = implode('', $matches[0]);
+
+    // 截取指定长度的中文字符
+    $substr = mb_substr($chineseChars, 0, $length, 'UTF-8');
+
+    // 如果原始字符串长度大于截取长度，添加后缀
+    if (mb_strlen($chineseChars, 'UTF-8') > $length) {
+        $substr .= $suffix;
+    }
+
+    return $substr;
+}
+
+
+function dataComName($str) {
+    $len = mb_strlen($str, 'UTF-8');
+
+    if ($len > 1 && $len <= 3) {
+
+        return mb_substr($str, 0, 1, 'UTF-8') . '**' . mb_substr($str, -1, 1, 'UTF-8');
+    } elseif ($len >= 4 && $len <= 6) {
+        return mb_substr($str, 0, 2, 'UTF-8') . '**' . mb_substr($str, -2, 2, 'UTF-8');
+    } elseif ($len > 6) {
+        $hidden = str_repeat('*', min(6, $len - 2));
+        return mb_substr($str, 0, 2, 'UTF-8') . $hidden . mb_substr($str, -4, 4, 'UTF-8');
+    }
+    return $str; // 处理长度<=1的情况
+}
+
+
+/**
+ * @param $goodsDetail
+ * @return array
+ */
+function dataPrice($goodsDetail){
+    $base =  getConfByType('base');
+    $listprice=[];
+    $listprice[0]['num'] = '10+';
+    $listprice[0]['number'] = 10;
+
+    $listprice[0]['price'] =    rtrim( sprintf("%.3f", $goodsDetail['price']*$base['price1']),'0.');;
+    $listprice[1]['num'] = '100+';
+    $listprice[1]['number'] = 100;
+    $listprice[1]['price'] =  rtrim( sprintf("%.3f",$goodsDetail['price']*$base['price100']),'0.');;
+    $listprice[2]['num'] = '1000+';
+    $listprice[2]['number'] = 1000;
+    $listprice[2]['price'] =  rtrim( sprintf("%.3f",$goodsDetail['price']*$base['price1000']),'0.');;
+    $listprice[3]['num'] = '10000+';
+    $listprice[3]['number'] = 10000;
+    $listprice[3]['price'] =  rtrim( sprintf("%.3f",$goodsDetail['price']*$base['price10000']),'0.');;
+    return $listprice;
+}
+
+function dataPriceType($num,$price){
+    $base =  getConfByType('base');
+    if($num <= 10){
+        $price = rtrim( sprintf("%.3f", $price*$base['price1'] ),'0.');;
+    }else if($num <= 100){
+        $price = rtrim( sprintf("%.3f", $price*$base['price100'] ),'0.');;
+    }else if($num <= 1000){
+        $price = rtrim( sprintf("%.3f", $price*$base['price1000'] ),'0.');;
+    }else if($num <= 10000){
+        $price = rtrim( sprintf("%.3f", $price*$base['price10000'] ),'0.');;
+    }
+
+    return $price;
+
+}
+
+
+/**
+ * 根据数量获取对应的价格
+ * @param int $quantity 要查询的数量
+ * @param array $priceTiers 价格阶梯数组（动态）
+ * @return float 匹配到的价格
+ */
+function getPriceByQuantity($quantity, $priceTiers) {
+    // 1. 预处理：提取每个阶梯的最小数量并排序（降序）
+    $processedTiers = array_map(function($tier) {
+        return [
+            'minQty' => intval(rtrim($tier['num'], '+')), // 去掉"+"并转整数
+            'price'  => floatval($tier['price'])          // 确保价格为浮点数
+        ];
+    }, $priceTiers);
+
+    // 2. 按最小数量降序排序（方便后续从高到低匹配）
+    usort($processedTiers, function($a, $b) {
+        return $b['minQty'] <=> $a['minQty']; // 太空船运算符简化比较
+    });
+
+    // 3. 匹配第一个满足条件的价格阶梯
+    foreach ($processedTiers as $tier) {
+        if ($quantity >= $tier['minQty']) {
+            return $tier['price'];
+        }
+    }
+
+    // 4. 默认返回最后一个（最低）价格（如果数量小于所有阶梯）
+    return end($processedTiers)['price'];
+}
+
+/**
+ * @param $file_path
+ */
+function download1($file_path)
+{
+
+    // 获取要下载的文件路径
+
+
+    // 检查文件是否存在
+    if (!file_exists($file_path)) {
+        // 文件不存在，抛出异常
+        // abort(404, 'File not found.');
+    }
+
+    // 设置响应头，告诉浏览器下载文件
+    header('Content-Type: application/octet-stream');
+    header('Content-Disposition: attachment; filename="'.basename($file_path).'"');
+    header('Content-Length: '.filesize($file_path));
+
+    // 读取文件内容并发送到客户端
+    readfile($file_path);
+
+
+}
+
+/**
+ * 格式化产品
+ */
+function forDate($goodslist){
+    foreach ($goodslist as $k => $v) {
+        if(isset($v['slider_image'])){
+
+
+            $goodslist[$k]['slider_image'] = @json_decode($v['slider_image'], true)['0'];
+        }else{
+
+        }
+        $listprice = json_decode($v['listprice'], true);
+
+        $listp = [];
+
+        if (isset($listprice)) {
+            foreach ($listprice as $ks => $vs) {
+
+                if ($vs['price'] > 0) {
+                    $listp[$ks] = $vs;
+                }
+
+            }
+
+        }
+
+        $goodslist[$k]['listprice'] = $listp;
+
+
+    }
+    return $goodslist;
+}
+/**
+ * @param $array
+ * @return array
+ */
+function flattenArray($array) {
+    $result = [];
+    array_walk_recursive($array, function($value) use (&$result) {
+        $result[] = $value;
+    });
+    return $result;
+}
+/**
+ * @param $string
+ * @param $char
+ * @return false|mixed|string
+ */
+function removeAfterChar($string, $char) {
+    $pos = strrpos($string, $char); // 获取特定字符最后出现的位置
+    if ($pos !== false) {
+        return substr($string, 0, $pos ); // 返回特定字符及其前面的所有字符
+    }
+    return $string; // 如果字符不存在，返回原字符串
+}
+/**
+ * @param $categories
+ * @param $parentId
+ * @param $id
+ * @param $pid
+ * @return array
+ */
+function buildCategoryTree($categories, $parentId,$id='id',$pid='pid')
+{
+    $branch = [];
+
+    foreach ($categories as $category) {
+        if ($category[$pid] == $parentId) {
+            $children =  buildCategoryTree($categories, $category[$id],$id,$pid);
+            if ($children) {
+                $category['children'] = $children;
+            }
+            $branch[] = $category;
+        }
+    }
+
+    return $branch;
+}
+/**
+ * @param $array
+ * @return string
+ */
+function arrayReturnString($array )
+{
+
+    $str = is_array($array)?implode(',', $array):$array;
+
+
+    return $str;
+
+}
+
+/**
+ * @param $date
+ * @param $type
+ * @return false|string
+ */
+function dateReturn($date, $type = 'time')
+{
+    if ($type == 'date') {
+        $stime = "Y-m-d";
+    }
+    if ($type == 'time') {
+        $stime = "Y-m-d H:i:s";
+    }
+    $timestamp = strtotime(substr($date, 0, 19)); // 截取日期时间字符串的前19个字符进行转换
+    $chinaTime = date($stime, $timestamp + 8 * 3600); // 加上8小时的时差，得到中国正常时间
+    return $chinaTime;
+
+}
+
+
+
+function shudi($val){
+    $name ='';
+    switch ($val){
+        case $val == 1:
+            $name = '国际';
+        case $val == 2:
+            $name = '中国大陆';
+        case $val == 3:
+            $name = '中国台湾';
+        default:
+            $name='中国大陆';
+    }
+    return $name;
+}
+
+/**
+ * 获取中文首字母
+ * @param $str
+ * @return string|null
+ */
+function getFirstCharter($str)
+{
+    if (empty($str)) {
+        return '';
+    }
+    $fChar = mb_substr($str, 0, 1, 'utf-8');
+    if (ord($fChar) >= ord('A') && ord($fChar) <= ord('z')) return strtoupper($fChar);
+    $s1 = iconv('UTF-8', 'gb2312', $fChar);
+    $s2 = iconv('gb2312', 'UTF-8', $s1);
+    if ($s2 == $fChar) {
+        $s = $s1;
+    } else {
+        $s = $fChar;
+    }
+    $asc = ord($s[0]) * 256 + ord($s[1]) - 65536;
+    if ($asc >= -20319 && $asc <= -20284) return 'A';
+    if ($asc >= -20283 && $asc <= -19776) return 'B';
+    if ($asc >= -19775 && $asc <= -19219) return 'C';
+    if ($asc >= -19218 && $asc <= -18711) return 'D';
+    if ($asc >= -18710 && $asc <= -18527) return 'E';
+    if ($asc >= -18526 && $asc <= -18240) return 'F';
+    if ($asc >= -18239 && $asc <= -17923) return 'G';
+    if ($asc >= -17922 && $asc <= -17418) return 'H';
+    if ($asc >= -17417 && $asc <= -16475) return 'J';
+    if ($asc >= -16474 && $asc <= -16213) return 'K';
+    if ($asc >= -16212 && $asc <= -15641) return 'L';
+    if ($asc >= -15640 && $asc <= -15166) return 'M';
+    if ($asc >= -15165 && $asc <= -14923) return 'N';
+    if ($asc >= -14922 && $asc <= -14915) return 'O';
+    if ($asc >= -14914 && $asc <= -14631) return 'P';
+    if ($asc >= -14630 && $asc <= -14150) return 'Q';
+    if ($asc >= -14149 && $asc <= -14091) return 'R';
+    if ($asc >= -14090 && $asc <= -13319) return 'S';
+    if ($asc >= -13318 && $asc <= -12839) return 'T';
+    if ($asc >= -12838 && $asc <= -12557) return 'W';
+    if ($asc >= -12556 && $asc <= -11848) return 'X';
+    if ($asc >= -11847 && $asc <= -11056) return 'Y';
+    if ($asc >= -11055 && $asc <= -10247) return 'Z';
+    return null;
+}
+
+/**
+ * 获取英文首字母
+ * @param $string
+ * @return string
+ */
+function getEnFirstChars($string)
+{
+    $firstChar = mb_substr($string, 0, 1, 'utf-8');
+    if(ord($firstChar) >=0 &&  ord($firstChar) <= 9 ){
+        return strtoupper($firstChar);
+    }elseif (ord($firstChar) >= ord('A') && ord($firstChar) <= ord('Z')) {
+        return strtoupper($firstChar);
+    } elseif (ord($firstChar) >= ord('a') && ord($firstChar) <= ord('z')) {
+        return strtolower($firstChar);
+    } else {
+        return $firstChar;
+    }
+}
+
+
+/**
+ * @param $str
+ * @return string
+ */
+function procode($str)
+{
+    return 'HYC' . str_pad($str, 6, "0", STR_PAD_LEFT);
+}
+
+if (!function_exists('dataReturn')) {
+
+    function dataReturn($code, $msg = 'success', $data = [])
+    {
+        return ['code' => $code, 'data' => $data, 'msg' => $msg];
+    }
+}
+
+/**
+ * 统一返回json数据
+ * @param $code
+ * @param string $msg
+ * @param array $data
+ * @return \think\response\Json
+ */
+if (!function_exists('jsonReturn')) {
+
+    function jsonReturn($code, $msg = 'success', $data = [])
+    {
+        return json(['code' => $code, 'data' => $data, 'msg' => $msg]);
+    }
+}
+
+/**
+ * 统一分页返回
+ * @param $list
+ * @return array
+ */
+if (!function_exists('pageReturn')) {
+
+    function pageReturn($list)
+    {
+        if (0 == $list['code']) {
+            return ['code' => 0, 'msg' => 'success', 'data' => [
+                'total' => $list['data']->total(),
+                'rows' => $list['data']->all()
+            ]];
+        }
+
+        return ['code' => 0, 'msg' => 'success', [
+            'total' => 0,
+            'rows' => []
+        ]];
+    }
+}
+
+/**
+ * 生成密码
+ * @param $password
+ * @param $salt
+ * @return string
+ */
+function makePassword($password, $salt = '')
+{
+
+    if (empty($salt)) {
+        $salt = config('shop.salt');
+    }
+
+    return sha1(md5(md5($password . $salt)));
+}
+
+/**
+ * 生成子孙树
+ * @param $data
+ * @return array
+ */
+function makeTree($data)
+{
+
+    $res = [];
+    $tree = [];
+
+    // 整理数组
+    foreach ($data as $key => $vo) {
+        $res[$vo['id']] = $vo;
+    }
+    unset($data);
+
+
+    // 查询子孙
+    foreach ($res as $key => $vo) {
+        if ($vo['pid'] != 0) {
+            $res[$vo['pid']]['children'][] = &$res[$key];
+        }
+    }
+
+    // 去除杂质
+    foreach ($res as $key => $vo) {
+
+        if (isset($vo['pid'])) {
+            if ($vo['pid'] == 0) {
+                $tree[] = $vo;
+            }
+
+        }
+
+    }
+
+    unset($res);
+
+
+    return $tree;
+}
+
+function now()
+{
+    return date('Y-m-d H:i:s');
+}
+
+function platform()
+{
+    $platform = 'h5';
+    $agent = strtolower($_SERVER['HTTP_USER_AGENT']);
+    if (strpos($agent, "micromessenger")) { // 公众号MicroMessenger
+        if (strpos($agent, "miniprogram")) { // 小程序
+            $platform = 'mpapp';
+        } else
+            $platform = 'wxapp';
+
+    } elseif (strpos($agent, "uni-app") || strpos($agent, "Html5Plus")) { // app
+        $platform = 'app';
+    }
+
+    return $platform;
+}
+
+/**
+ * array_get php的实现
+ * @param $array
+ * @param $key
+ * @param null $default
+ * @return mixed
+ */
+function arrayGet($array, $key, $default = null)
+{
+    if (is_null($key)) {
+        return $array;
+    }
+
+    if (isset($array[$key])) {
+        return $array[$key];
+    }
+
+    foreach (explode('.', $key) as $segment) {
+        if (!is_array($array) || !array_key_exists($segment, $array)) {
+            return value($default);
+        }
+
+        $array = $array[$segment];
+    }
+    return $array;
+}
+
+/**
+ * 生成订单号
+ * @param $business
+ * @return string
+ */
+function makeOrderNo($business)
+{
+    return $business . date('YmdHis') . GetNumberCode(6);
+}
+
+/**
+ * 随机数生成生成
+ * @param int $length
+ * @return string
+ */
+function GetNumberCode($length = 6)
+{
+    $code = '';
+    for ($i = 0; $i < intval($length); $i++) {
+        $code .= rand(0, 9);
+    }
+
+    return $code;
+}
+
+/**
+ * 生成随机验证码
+ * @param $len
+ * @return int
+ */
+function makeRandNumber($len)
+{
+    $start = pow(10, $len - 1);
+    $end = pow(10, $len) - 1;
+
+    return rand($start, $end);
+}
+
+/**
+ * 格式化短信数据
+ * @param $param
+ * @return array
+ */
+/**
+ * 格式化短信数据
+ * @param $param
+ * @return array
+ */
+function formatSmsData($param)
+{
+         
+    $code = makeRandNumber(6);
+
+    if($param['type'] == 'tencent'){
+        // 解析template_code，它可能是"2591633,30"格式
+        $templateCode = $param['template_code'];
+
+        // 分离模板ID和有效期
+        if (strpos($templateCode, ',') !== false) {
+            $parts = explode(',', $templateCode);
+            $templateId = trim($parts[0]);  // 模板ID: "2591633"
+            $validMinutes = trim($parts[1] ?? '30'); // 有效期: "30"
+            // 构建正确的参数数组
+            $templateParams = [$code, $validMinutes]; // 两个参数
+        } else {
+            $templateId = trim($templateCode);
+            $validMinutes = '30'; // 默认30分钟
+            // 构建正确的参数数组
+            $templateParams = [$code ]; // 两个参数
+        }
+
+
+
+        return [
+            'secretId' => $param['access_key_id'],
+            'secretKey' => $param['access_key_secret'],
+            'signName' => $param['sign_name'],
+            'templateCode' => $templateId, // 只传模板ID
+            'phone' => $param['phone'],
+            'code' => json_encode($templateParams), // 完整的参数数组
+            'smsSdkAppId' => $param['tencent_sms_app_id'] ?? '',
+            'region' => $param['tencent_region'] ?? 'ap-guangzhou',
+        ];
+    } else {
+        // 阿里云部分保持不变
+        return [
+            'accessKeyId' => $param['access_key_id'],
+            'accessKeySecret' => $param['access_key_secret'],
+            'signName' => $param['sign_name'],
+            'templateCode' => $param['templateCode'],
+            'phone' => $param['phone'],
+            'code' => json_encode(['code' => $code])
+        ];
+    }
+}
+
+/**
+ * 根据ip定位
+ * @param $ip
+ * @param $type
+ * @return string | array
+ * @throws Exception
+ */
+function getLocationByIp($ip, $type = 1)
+{
+    $ip2region = new \Ip2Region();
+    $info = $ip2region->btreeSearch($ip);
+
+    $info = explode('|', $info['region']);
+
+    $address = '';
+    foreach ($info as $vo) {
+        if ('0' !== $vo) {
+            $address .= $vo . '-';
+        }
+    }
+
+    if (2 == $type) {
+        return ['province' => $info['2'], 'city' => $info['3']];
+    }
+
+    return rtrim($address, '-');
+}
+
+/**
+ * 获取配置
+ * @param $type
+ * @return array
+ */
+function getConfByType($type)
+{
+    try {
+
+        $configModel = new SysSetting();
+        $config = $configModel->where('type', $type)->select();
+        $formatConfig = [];
+        foreach ($config as $vo) {
+            $formatConfig[$vo['key']] = $vo['value'];
+        }
+
+        return $formatConfig;
+    } catch (\Exception $e) {
+        return [];
+    }
+}
+
+/**
+ * 名字加密
+ * @param $name
+ * @return string
+ */
+function encryptName($name)
+{
+    $encryptName = '';
+    // 判断是否包含中文字符
+    if (preg_match("/[\x{4e00}-\x{9fa5}]+/u", $name)) {
+        // 按照中文字符计算长度
+        $len = mb_strlen($name, 'UTF-8');
+        // echo '中文';
+        if ($len >= 3) {
+            // 三个字符或三个字符以上掐头取尾，中间用*代替
+            $encryptName = mb_substr($name, 0, 1, 'UTF-8') . str_repeat('*', $len - 2) . mb_substr($name, -1, 1, 'UTF-8');
+        } elseif ($len === 2) {
+            //两个字符
+            $encryptName = mb_substr($name, 0, 1, 'UTF-8') . '*';
+        }
+    } else {
+        // 按照英文字串计算长度
+        $len = strlen($name);
+        // echo 'English';
+        if ($len >= 3) {
+            // 三个字符或三个字符以上掐头取尾，中间用*代替
+            $encryptName = substr($name, 0, 1) . str_repeat('*', $len - 2) . substr($name, -1);
+        } elseif ($len === 2) {
+            // 两个字符
+            $encryptName = substr($name, 0, 1) . '*';
+        }
+    }
+
+    return $encryptName;
+}
+
+/**
+ * 删除空目录
+ * @param string $path
+ */
+function removeEmptyDir(string $path)
+{
+    $path_handle = opendir($path);
+    readdir($path_handle);
+    readdir($path_handle); //读取目录两个自带的隐藏目录'.'和'..'
+
+    if (!(bool)readdir($path_handle)) {
+        rmdir($path);
+    }
+}
+
+/**
+ * 获取redis对象
+ * @return Redis
+ */
+function getRedisHandler()
+{
+    $redis = new \Redis();
+    $redis->connect(env('redis.host', ''), env('redis.port', ''), 60);
+    if (!empty(env('redis.password', ''))) {
+        $redis->auth(env('redis.password', ''));
+    }
+
+    return $redis;
+}
+
+/**
+ * 构建 404访问页面
+ * @param $res
+ * @return string
+ */
+function build404($res)
+{
+    return View::fetch('/404', [
+        'error' => $res['msg'],
+        'url' => isset(request()->header()['referer']) ? request()->header()['referer'] : '/'
+    ]);
+}
+
+/**
+ * 设置jwt
+ * @param $data
+ * @param $config
+ * @return string
+ */
+function setJWT($data, $config = '')
+{
+    if (empty($config)) {
+        $config = \config('shop.jwt_key');
+    }
+
+    $jwt = new Firebase\JWT\JWT();
+    $token = [
+        // "iss"  => "http://example.org", // 签发者
+        // "aud"  => "http://example.com", // 认证者
+        'iat' => time(), // 签发时间
+        'nbf' => time(), // 生效时间
+        'exp' => (time() + 60 * 60 * 24 * 7), // 过期时间  7天后的时间戳
+        'data' => $data
+    ];
+
+    return $jwt::encode($token, $config, 'HS256');
+}
+
+/**
+ * 获取token中的信息
+ * @param $token
+ * @param $config
+ * @return array|null
+ */
+function getJWT($token, $config = '')
+{
+    if (empty($config)) {
+        $config = \config('shop.jwt_key');
+    }
+
+    if (empty($token)) {
+        return [];
+    }
+
+
+    $jwt = new Firebase\JWT\JWT();
+
+    try {
+        $jwtData = $jwt::decode($token, new Firebase\JWT\Key($config, 'HS256'));
+        $data = (array)($jwtData->data);
+    } catch (\Exception $e) {
+        return null;
+    }
+
+    return $data;
+}
+
+/**
+ * 从头部获取token
+ * @return bool|string
+ */
+function getHeaderToken()
+{
+    $header = request()->header();
+
+
+    if (isset($header['authorization'])) {
+        return substr($header['authorization'], 7);
+    }
+
+
+
+    return '';
+}
+
+/**
+ * 跨域配置
+ */
+function crossDomain()
+{
+    header("access-control-allow-headers: X-CSRF-TOKEN, Authorization, Content-Type, If-Match, If-Modified-Since, If-None-Match, If-Unmodified-Since, X-Requested-With");
+    header("access-control-allow-methods: OPTIONS, GET, POST, PATCH, PUT, DELETE");
+    header("access-control-allow-origin: *");
+}
+
+/**
+ * 插件中渲染模板
+ * @param string $tpl
+ * @param array $data
+ * @return string
+ */
+function fetch($tpl = '', $data = [])
+{
+
+    $pathInfo = explode('/', request()->pathinfo());
+    if (empty($tpl)) {
+        if (strstr($pathInfo[3], '.html')) {
+            $tpl = substr($pathInfo[3], -5);
+        } else {
+            $tpl = $pathInfo[3];
+        }
+    }
+
+    $view = View::engine('Think');
+    $view->config([
+        'view_path' => App::getRootPath() . $pathInfo[0] . '/' . $pathInfo[1] . '/view/'
+    ]);
+
+    return $view->fetch($tpl, $data);
+}
+
+// 插件类库自动载入
+spl_autoload_register(function ($class) {
+
+    $class = ltrim($class, '\\');
+
+    $dir = app()->getRootPath();
+    $namespace = 'addons';
+
+    if (strpos($class, $namespace) === 0) {
+        $class = substr($class, strlen($namespace));
+        $path = '';
+        if (($pos = strripos($class, '\\')) !== false) {
+            $path = str_replace('\\', '/', substr($class, 0, $pos)) . '/';
+            $class = substr($class, $pos + 1);
+        }
+        $path .= str_replace('_', '/', $class) . '.php';
+        $dir .= $namespace . $path;
+
+        if (file_exists($dir)) {
+            include $dir;
+            return true;
+        }
+
+        return false;
+    }
+
+    return false;
+
+});
+
+if (!function_exists('hook')) {
+    /**
+     * 处理插件钩子
+     * @param string $event 钩子名称
+     * @param array|null $params 传入参数
+     * @param bool $once 是否只返回一个结果
+     * @return mixed
+     */
+    function hook($event, $params = null, bool $once = false)
+    {
+        $result = Event::trigger($event, $params, $once);
+
+        return join('', $result);
+    }
+}
+
+if (!function_exists('get_addons_class')) {
+    /**
+     * 获取插件类的类名
+     * @param string $name 插件名
+     * @param string $type 返回命名空间类型
+     * @param string $class 当前类名
+     * @return string
+     */
+    function get_addons_class($name, $type = 'hook', $class = null)
+    {
+        $name = trim($name);
+        // 处理多级控制器情况
+        if (!is_null($class) && strpos($class, '.')) {
+            $class = explode('.', $class);
+            $class[count($class) - 1] = Str::studly(end($class));
+            $class = implode('\\', $class);
+
+        } else {
+            $class = Str::studly(is_null($class) ? $name : $class);
+        }
+
+        switch ($type) {
+            case 'controller':
+                $namespace = '\\addons\\' . $name . '\\controller\\' . $class;
+                break;
+            default:
+                $namespace = '\\addons\\' . $name . '\\event\\' . $class;
+        }
+
+        return class_exists($namespace) ? $namespace : '';
+    }
+}
+
+if (!function_exists('addons_url')) {
+    /**
+     * 插件显示内容里生成访问插件的url
+     * @param $url
+     * @param array $param
+     * @param bool|string $suffix 生成的URL后缀
+     * @param bool|string $domain 域名
+     * @return bool|string
+     */
+    function addons_url($url = '', $param = [], $suffix = true, $domain = false)
+    {
+        $request = app('request');
+        if (empty($url)) {
+            // 生成 url 模板变量
+            $addons = $request->addon;
+            $controller = $request->controller();
+            $controller = str_replace('/', '.', $controller);
+            $action = $request->action();
+        } else {
+            $url = Str::studly($url);
+            $url = parse_url($url);
+            if (isset($url['scheme'])) {
+                $addons = strtolower($url['scheme']);
+                $controller = $url['host'];
+                $action = trim($url['path'], '/');
+            } else {
+                $route = explode('/', $url['path']);
+                $addons = $request->addon;
+                $action = array_pop($route);
+                $controller = array_pop($route) ?: $request->controller();
+            }
+            $controller = Str::snake(Str::lower((string)$controller));
+
+            /* 解析URL带的参数 */
+            if (isset($url['query'])) {
+                parse_str($url['query'], $query);
+                $param = array_merge($query, $param);
+            }
+        }
+
+        return Route::buildUrl("@addons/{$addons}/{$controller}/{$action}", $param)->suffix($suffix)->domain($domain);
+    }
+}
+
+/**
+ * 获取当前用户
+ * @param $config
+ * @return array|null
+ */
+function getUserInfo($config = '')
+{
+    return getJWT(getHeaderToken(), $config);
+}
+
+/**
+ * pc端获取用户
+ * @return array
+ */
+function getFrontUserInfo()
+{
+    if (!empty(session('home_user_id'))) {
+        return [
+            'id' => session('home_user_id'),
+            'name' => session('home_user_name'),
+            'avatar' => session('home_user_avatar')
+        ];
+    } else {
+        $sessionConfig = include App()->getRootPath() . 'app' . DS . 'index' . DS . 'config' . DS . 'session.php';
+        $sessionConfig['path'] = App()->getRuntimePath() . 'index' . DS . 'session' . DS;
+        if (!isset(request()->header()['cookie'])) {
+            return [];
+        }
+
+        preg_match('/sparkShop=[0-9a-z]{0,32}/', request()->header()['cookie'], $matches);
+        if (empty($matches)) {
+            return [];
+        }
+
+        $sessionId = str_replace($sessionConfig['name'] . '=', '', str_replace('sparkShop=', '', $matches[0]));
+        $content = (new File(App(), $sessionConfig))->read($sessionId);
+        $userInfo = unserialize($content);
+
+        if (empty($userInfo)) {
+            return [];
+        }
+
+        return [
+            'id' => $userInfo['home_user_id'],
+            'name' => $userInfo['home_user_name'],
+            'avatar' => $userInfo['home_user_avatar']??''
+        ];
+    }
+}
+
+/**
+ * 插件中获取用户信息
+ * @return array
+ */
+function getUserInfoInPlugin()
+{
+    return getFrontUserInfo();
+}
+
+/**
+ * 检测是否安装了某个插件
+ * @param $flag
+ * @return bool
+ */
+function hasInstalled($flag)
+{
+    return true;
+    /*$info = (new Plugins())->where(['name' => $flag, 'status' => 2])->cache(true, 60)->find();
+    return !empty($info);*/
+}
+
+/**
+ * 删除目录
+ * @param $dir
+ * @return bool
+ */
+function delDir($dir)
+{
+    // 先删除目录下的文件：
+    $dh = opendir($dir);
+    while ($file = readdir($dh)) {
+        if ($file != "." && $file != "..") {
+
+            $fullPath = $dir . "/" . $file;
+            if (!is_dir($fullPath)) {
+                unlink($fullPath);
+            } else {
+                delDir($fullPath);
+            }
+        }
+    }
+
+    closedir($dh);
+    // 删除当前文件夹：
+    if (rmdir($dir)) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+/**
+ * 创建目录
+ * @param $path
+ * @return void
+ */
+function mk_dir($path)
+{
+    // 第1种情况，该目录已经存在
+    if (is_dir($path)) {
+        return;
+    }
+
+    // 第2种情况，父目录存在，本身不存在
+    if (is_dir(dirname($path))) {
+        mkdir($path);
+    }
+
+    // 第3种情况，父目录不存在
+    if (!is_dir(dirname($path))) {
+        mk_dir(dirname($path)); // 创建父目录
+        mkdir($path);
+    }
+}
+
+/**
+ * zip解压方法
+ * @param string $filePath 压缩包所在地址 【绝对文件地址】d:/test/123.zip
+ * @param string $path 解压路径 【绝对文件目录路径】d:/test
+ * @return bool
+ */
+function unzip($filePath, $path)
+{
+    if (empty($path) || empty($filePath)) {
+        return false;
+    }
+
+    $zip = new ZipArchive();
+
+    if ($zip->open($filePath) === true) {
+        $zip->extractTo($path);
+        $zip->close();
+        return true;
+    } else {
+        return false;
+    }
+}
+
+/**
+ * post提交
+ * @param $url
+ * @param $data
+ * @return bool|string
+ */
+function curlPost($url, $data)
+{
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_POST, 1);
+    curl_setopt($ch, CURLOPT_HEADER, 0);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0); // 对认证证书来源的检查
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0); // 从证书中检查SSL加密算法是否存在
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+    $output = curl_exec($ch);
+    curl_close($ch);
+
+    return json_decode($output, true);
+}
+
+/**
+ * get 提交
+ * @param $url
+ * @param $data
+ * @return mixed
+ */
+function curlGet($url, $data)
+{
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url . '?' . http_build_query($data));
+    curl_setopt($ch, CURLOPT_HEADER, 0);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);;
+    $output = curl_exec($ch);
+    curl_close($ch);
+
+    return json_decode($output, true);
+}
+
+/**
+ * 构建菜单项目
+ * @param $pid
+ * @param $type
+ * @param $name
+ * @param $path
+ * @param $icon
+ * @param $isMenu
+ * @param $sort
+ * @param $status
+ * @return array
+ */
+function makeMenuItem($pid, $type, $name, $path, $icon = '', $isMenu = 1, $sort = 0, $status = 1)
+{
+    return [
+        'pid' => $pid,
+        'type' => $type,
+        'name' => $name,
+        'path' => $path,
+        'icon' => $icon,
+        'is_menu' => $isMenu,
+        'sort' => $sort,
+        'status' => $status,
+        'create_time' => now()
+    ];
+}
+
+/**
+ * 检测登陆
+ * @return void
+ */
+function pcLoginCheck()
+{
+    if (empty(session('home_user_id'))) {
+
+        if (request()->isAjax()) {
+            exit(json_encode(['code' => 403, 'data' => [], 'msg' => '请先登录']));
+        } else {
+            exit(header(("location:/index/login/index")));
+        }
+    }
+}
+
+/**
+ * 检测是否有店铺
+ * @param $array
+ */
+function isSellerCheck($array){
+
+    if($array['seller_id']){
+
+        exit(header(("location:/merchant/#/login")));
+
+    }
+
+}
+
+/**
+ * 金额转换
+ * @param $num
+ * @return mixed|string
+ */
+function convert($num)
+{
+    if ($num >= 100000000) {
+        $num = round($num / 100000000, 1) . '亿+';
+    } else if ($num >= 10000000) {
+        $num = round($num / 10000000, 1) . '万+';
+    } else if ($num >= 10000) {
+        $num = round($num / 10000, 1) . '万+';
+    } else if ($num >= 1000) {
+        $num = round($num / 1000, 1) . '千+';
+    }
+    return $num;
+}
+
+/**
+ * 重新组装数组
+ * @param $input
+ * @param $num
+ * @return array
+ */
+function changeArray($input, $num = 2)
+{
+    $rows = array_chunk($input, $num); // 将输入数组按照$num个元素一组分组
+
+    $result = [];
+    foreach ($rows as $row) {
+        $result[] = array_merge($row); // 将每组元素合并为二维数组
+    }
+
+    return $result;
+}
+
+/**
+ * 生成范围日期
+ * @param $startDate
+ * @param $endDate
+ * @return array
+ */
+function generateDateRange($startDate, $endDate)
+{
+    $currentDate = clone $startDate;
+    $dateArray = [];
+
+    while ($currentDate <= $endDate) {
+        $dateArray[] = $currentDate->format('Y-m-d');
+        $currentDate->add(new DateInterval('P1D')); // 添加一天
+    }
+
+    return $dateArray;
+}
+
+/**
+ * 计算时长
+ * @param $seconds
+ * @return string
+ */
+function changeTimeType($seconds)
+{
+    if ($seconds > 3600) {
+        $hours = intval($seconds / 3600);
+        $minutes = $seconds % 3600;
+        $time = $hours . ":" . gmstrftime('%M:%S', $minutes);
+    } else {
+        $time = gmstrftime('%H:%M:%S', $seconds);
+    }
+
+    return $time;
+}
+
+/**
+ * 格式化时间距离
+ * @param $givenTime
+ * @return array
+ */
+function getFormatTime($givenTime)
+{
+    $currentTime = time();
+    // 计算时间差（以秒为单位）
+    $timeDifference = $givenTime - $currentTime;
+    // 计算天数
+    $days = floor($timeDifference / (60 * 60 * 24));
+    // 计算剩余小时数
+    $hours = floor(($timeDifference % (60 * 60 * 24)) / (60 * 60));
+    // 计算剩余分钟数
+    $minutes = floor(($timeDifference % (60 * 60)) / 60);
+    // 计算剩余秒数
+    $seconds = $timeDifference % 60;
+
+    return compact('days', 'hours', 'minutes', 'seconds');
+}
+
+/**
+ * 格式化错误
+ * @param $e
+ * @return string
+ */
+function formatError($e)
+{
+    return $e->getFile() . '|' . $e->getLine() . '|' . $e->getMessage();
+}
+
+/**
+ * 验证手机号
+ * @param $phoneNumber
+ * @return bool
+ */
+function isValidPhoneNumber($phoneNumber)
+{
+    // 中国大陆手机号码的正则表达式
+    $pattern = '/^1[3-9]\d{9}$/';
+
+    // 使用 preg_match 函数进行匹配
+    if (preg_match($pattern, $phoneNumber)) {
+        return true; // 匹配成功，返回 true
+    } else {
+        return false; // 匹配失败，返回 false
+    }
+}
+
+/**
+ * 格式化人数
+ * @param $population
+ * @return mixed|string
+ */
+function formatPopulation($population)
+{
+    if ($population >= 10000) {
+        return round($population / 10000, 1) . "万";
+    } else {
+        return $population;
+    }
+}
+
+/**
+ * 检测上传图片是否包含有非法代码
+ * @param $image
+ * @return bool
+ */
+function checkIllegal($image)
+{
+    if (file_exists($image)) {
+        $resource = fopen($image, 'rb');
+        $fileSize = filesize($image);
+        fseek($resource, 0);
+
+        if ($fileSize > 512) { // 取头和尾
+            $hexCode = bin2hex(fread($resource, 512));
+            fseek($resource, $fileSize - 512);
+            $hexCode .= bin2hex(fread($resource, 512));
+        } else { // 取全部
+            $hexCode = bin2hex(fread($resource, $fileSize));
+        }
+
+        fclose($resource);
+        /* 匹配16进制中的 <% ( ) %> */
+        /* 匹配16进制中的 <? ( ) ?> */
+        /* 匹配16进制中的 <script | /script> 大小写亦可*/
+        if (preg_match("/(3c25)|(3c3f.*?706870)|(3C534352495054)|(2F5343524950543E)|(3C736372697074)|(2F7363726970743E)/is", $hexCode)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+function write_log($filename, $content) {
+    $log_dir = '/www/wwwroot/test.dzyjzj.com/';
+    $full_path = $log_dir . $filename;
+
+    // 检查目录是否可写
+    if (!is_writable($log_dir)) {
+        error_log("日志目录不可写: " . $log_dir);
+        return false;
+    }
+
+    // 添加时间戳
+    $content = "[" . date('Y-m-d H:i:s') . "] " . $content . PHP_EOL;
+
+    // 写入文件
+    return file_put_contents($full_path, $content, FILE_APPEND);
+}
+
+
+if (!function_exists('add_seller_log')) {
+    /**
+     * 记录商家操作日志
+     * @param int $seller_id 商户ID
+     * @param int $goods_id 商品ID
+     * @param int $type 操作类型
+     * @param string $content 操作内容
+     * @return bool
+     */
+    function add_seller_log($seller_id, $goods_id,  $type, $content = '', $sku='')
+    {
+        try {
+            // 从配置文件获取操作类型映射
+            $typeMap = config('logtype.type', []);
+
+            // 如果没有传入内容，使用配置中的操作类型描述
+            if (empty($content) && isset($typeMap[$type])) {
+                $content = $typeMap[$type];
+            }
+
+            $data = [
+                'seller_id' => $seller_id,
+                'goods_id' => $goods_id,
+                'sku' => $sku,
+                'type' => $type,
+                'content' => $content,
+                'ctime' => date('Y-m-d H:i:s'),
+                'is_new' => 1 // 默认未读取
+            ];
+
+            $ison = \think\facade\Db::name('seller')->where('id',$seller_id)->value('is_con');
+
+            // 使用Db类插入数据
+            if($ison == 0 ){
+                return \think\facade\Db::name('seller_log')->insert($data) !== false;
+            }else{
+                return false;
+            }
+
+
+        } catch (\Exception $e) {
+            // 记录错误日志，但不影响主流程
+            \think\facade\Log::error('记录商家操作日志失败：' . $e->getMessage());
+            return false;
+        }
+    }
+}
+
+if (!function_exists('get_seller_log_type')) {
+    /**
+     * 获取操作类型映射数组
+     * @return array
+     */
+    function get_seller_log_type()
+    {
+        return config('logtype.type', []);
+    }
+}
+if (!function_exists("webUrl")) {
+    /**
+     * 规范化网址，自动补全协议前缀，保证可直接复制访问
+     */
+    function webUrl($url)
+    {
+        $url = trim($url);
+        if ($url === "") {
+            return "";
+        }
+        if (preg_match("#^(https?://|[a-zA-Z][a-zA-Z0-9+.\\-]*://)#i", $url)) {
+            return $url;
+        }
+        return "http://" . $url;
+    }
+}

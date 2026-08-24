@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>用户中心</title>
+  <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+  <link rel="stylesheet" href="{__CSS__}/style.css">
+  <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+  <link rel="stylesheet" href="{__CSS__}/user.css">
+  <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+  <script src="{__JS__}/jquery.min.js"></script>
+  <script src="{__JS__}/captcha.js"></script>
+  <script src="/statics/js/layui/layui.js"></script>
+  <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+  <script src="{__JS__}/meanmenu.min.js"></script>
+  <script src="{__JS__}/notify_stand.js"></script>
+</head>
+<body>
+{include file="public/header_user_nav"}
+<div class="user_container">
+
+  <div class="user_content">
+      {include file="public/user_menu"}
+        {include file="public/user_menu_nav"}
+
+    <!-- 报价单列表页 -->
+    <div class="quotation-container" id="quotation-list" >
+      <div class="quotation-header">
+        <h2><i class="layui-icon layui-icon-form"></i> 收到的报价单</h2>
+
+      </div>
+
+      <!-- 筛选条件 -->
+      <div class="quotation-filter layui-card" style="display: none">
+        <div class="layui-card-header">筛选条件</div>
+        <div class="layui-card-body">
+          <form class="layui-form">
+            <div class="layui-form-item">
+              <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline">
+                  <select name="status">
+                    <option value="">全部状态</option>
+                    <option value="0">草稿</option>
+                    <option value="1">已提交</option>
+                    <option value="2">已确认</option>
+                    <option value="3">已拒绝</option>
+                  </select>
+                </div>
+              </div>
+              <div class="layui-inline">
+                <label class="layui-form-label" style="width: 90px">日期范围</label>
+                <div class="layui-input-inline" style="width: 220px;">
+                  <input type="text" class="layui-input" id="date-range" placeholder="请选择日期范围">
+                </div>
+              </div>
+              <div class="layui-inline">
+                <button class="layui-btn layui-btn-normal" lay-submit lay-filter="search">
+                  <i class="layui-icon layui-icon-search"></i> 搜索
+                </button>
+                <button type="reset" class="layui-btn layui-btn-primary">
+                  <i class="layui-icon layui-icon-refresh"></i> 重置
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 报价单列表 -->
+      <div class="quotation-list layui-card">
+        <div class="layui-card-body">
+          <table class="layui-table">
+            <colgroup>
+              <col width="120">
+              <col width="120">
+              <col width="120">
+              <col width="100">
+              <col width="80">
+              <col width="100">
+              <col width="80">
+              <col width="160">
+            </colgroup>
+            <thead>
+            <tr>
+              <th width="10%">报价单号</th>
+              <th width="10%">求购单</th>
+              <th width="20%">创建时间</th>
+              <th width="10%">总金额</th>
+              <th width="10%">状态</th>
+              <th width="10%">有效期</th>
+
+              <th width="30%">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            {if isset($list[0]) }
+            {volist name="$list" id="p"}
+            <tr>
+              <td>{$p.quotation_no}</td>
+              <td><a target="_blank" href="/index/purchase/info.html?id={$p.qid}">查看</a> </td>
+              <td>{$p.created_at}</td>
+              <td>¥{$p.total_amount}</td>
+              <td>
+                {if $p.status == 1}
+                <span class="layui-badge layui-bg-green">待确认</span>
+                {elseif $p.status == 2}
+                <span class="layui-badge layui-bg-blue">已确认</span>
+                {elseif $p.status == 3}
+                <span class="layui-badge layui-bg-blue">已拒绝</span>
+                {else}
+                <span class="layui-badge">草稿</span>
+                {/if}
+
+              </td>
+              <td>{$p.valid_until}</td>
+
+              <td>
+                <a class="layui-btn-xs layui-btn-primary"   href="/index/quotation/view/id/{$p.id}">
+                  <i class="layui-icon layui-icon-about"></i> 查看
+                </a>
+
+
+                <button class="layui-btn layui-btn-xs" onclick="confirmQuotation({$p.id})">
+                  <i class="layui-icon layui-icon-ok"></i> 确认
+                </button>
+                <button class="layui-btn layui-btn-danger layui-btn-xs" onclick="rejectQuotation({$p.id})">
+                  <i class="layui-icon layui-icon-close"></i> 拒绝
+                </button>
+
+
+              </td>
+            </tr>
+            {/volist}
+            {else}
+            <tr><td colspan="7">
+              <div class="no-res">
+                暂无结果
+              </div>
+            </td> </tr>
+            {/if}
+
+            </tbody>
+          </table>
+
+          <!-- 分页 -->
+          {$pager|raw}
+        </div>
+      </div>
+    </div>
+
+
+
+  </div></div>
+{include file="public/footer"}
+
+
+<div class="go-top">
+  <i class="iconfont icon-yooxi"></i>
+  <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+<script src="{__JS__}/user-opu.js"></script>
+
+
+</body>
+</html>

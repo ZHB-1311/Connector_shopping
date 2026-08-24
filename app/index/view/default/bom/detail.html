@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>商品分类</title>
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="{__CSS__}/index.css">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/bom.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_no_nav"}
+
+
+<div class="bomRes">
+
+    <div class="bomHdPos">
+
+
+        <div    class="bomHd" {if $uid < 1} style=" background:#c9c9c9" {/if}>
+        <div class=" container bomHdCon"><h1 class="bomHdCap"><span>{$bomData.name}</span> <input
+                style="display: none;" type="text">
+            <i class="iconfont icon-bianji2"></i> <i class="iconfont icon-save" style="display: none;"></i></h1>
+
+
+            <div class="progress-bar is-show">
+                BOM编号：<span id="bom">{$bomData.bh}</span>
+            </div>
+
+
+            <button class="fr btn btn-default ft" id="bom_export"><i class="layui-icon">&#xe61e;</i>导出报价结果
+            </button>
+            <button class="fr btn btn-default ft" id="reuplaod"><i class="layui-icon">&#xe681;</i> 重新上传BOM
+            </button>
+
+            {if $uid >0}
+
+            {else}
+            <div class="noLogin onLogin">
+                登陆后，查看所有
+            </div>
+            {/if}
+
+        </div>
+    </div>
+</div>
+<div class="bomLst">
+    {if $uid < 1}
+    <div class="ovfHide"></div>
+    {/if}
+    <div class="bomLst_hd" style="width: 100%;">
+        <table>
+            <tbody>
+            <tr>
+                <td class="filtrate-td" style="display: none"><label class="m-radio is-checked"><input name="matching" type="radio" value="0">
+                    <span>&nbsp;库存优先匹配</span></label> <label class="m-radio"><input name="matching" type="radio"  value="1">
+                    <span>&nbsp;价格优先匹配</span></label>
+
+                    <button class="btn btn-default" type="button">重新匹配 </button>
+                </td>
+                <td></td>
+                <td class="is-nbr" style="text-align: right;">
+                    已选择<span class="text-warning" id="onum">0</span>件
+                    &nbsp;&nbsp;
+                    总价：<span class="text-danger">￥<em class="fs-18 text-bold" id="oprice">0</em></span>
+
+
+
+                    &nbsp;&nbsp;
+                    <button class="btn btn-warning bomRes_add {if $uid >0}{else}onLogin{/if}" id="{if $uid >0}bom_add_to_cart{/if}">
+                        加入购物车
+                    </button>
+
+
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="table-tab">
+        <table>
+            <tbody>
+            <tr>
+                <td>
+                    <ul class="bomTabs">
+                        <li class="is-active">
+                            全部元件(<em>{$count}</em>)
+                        </li>
+                        <li class="" style="cursor: text; display: none">推荐商品(<em>{$tcount}</em>)
+                        </li>
+                        <li class="" style="cursor: text; display: none">无法匹配(<em>{$nocount}</em>)
+                        </li>
+                        <li class="" style="cursor: text; display: none">库存不足(<em>0</em>)
+                        </li>
+                        <li class="" style="cursor: text; display: none">起订量限制(<em>0</em>)
+                        </li>
+                    </ul>
+                </td>
+                <td style="text-align: right; float:right;    margin-top: 10px; font-size: 14px;">
+                    <a class="operation-btn editNum" href="javascript:" style="display: none">
+                        <i class="layui-icon">&#xe6b2;</i>修改采购数量<span> </span></a>
+                    <a class="operation-btn" href="javascript:"><i class="layui-icon">&#xe654;</i>新增物料</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <table cellpadding="0" cellspacing="0" class="bomLstTab">
+        <thead>
+        <tr>
+            <th width="60">#</th>
+            <th width="300">
+                <div class="bomLstTab_th is-chk" style="max-width: 280px;"><h2>需求型号/参数</h2></div>
+            </th>
+            <th width="75">需求品牌</th>
+            <th width="80">
+                <div class="bomLstTab_th" style="width: 80px;"><h2>需求数量</h2></div>
+            </th>
+            <th class="orange-th orange-left" width="180">推荐商品</th>
+            <th class="orange-th" width="360">参数</th>
+            <th class="orange-th" width="100">购买数量</th>
+            <th class="orange-th" width="80">起订量</th>
+            <th class="orange-th" width="110">单价</th>
+            <th class="orange-th">小计</th>
+            <th class="orange-th" width="180">操作</th>
+            <th class="orange-th" width="80">结果</th>
+        </tr>
+        </thead>
+        <tbody id="bomLstTbody">
+
+
+        {volist name="list" id="c" key="key" }
+
+        <tr id="o{$key}" >
+
+
+            <td class="v1">  {$c.keys} {if isset($c.list.id)} <input type="checkbox" id="che{$key}" data-key="{$key}"  data-match="{if $c.match !=1}0{else}1{/if}"   class="ckOrder" data-id="{$c.list.id}" > {/if}
+               </td>
+            <td class="v2"   style="position: relative;">
+
+                <div class="bomLst_ky">
+                   <span>{$c.cont.sku} {$c.cont.arr}</span>
+                     <br>
+                    <i class="layui-icon icon-xiugai" data-id="{$key}" title="修改需求">&#xe642; </i>
+                </div>
+
+
+                <div class="bomRes_edit" data-id="{$key}" id="bom_editParams_dia{$key}" style="display: none;">
+                    <span class="tit tit-model">需求型号</span>
+                    <span class="tit tit-parmas">需求参数</span>
+                    <span class="tit tit-brand">数量</span>
+
+                    <div class="bomRes_editInps clearfix">
+                        <input id="sku{$key}" style="width: 152px; text-align: left;" value="{$c.cont.sku}"/>
+                        <input id="arr{$key}" style="width: 70px;" id=""  value="{$c.cont.arr}" />
+                        <input style="width: 70px;" id="num{$key}"  value="{$c.cont.num}" />
+                     </div>
+
+                    <div class="bomRes_editOp">
+                        <a class="qx" data-id="{$key}" href="javascript:">取消</a>
+                        <a class="text-primary ajaxbom" data-id="{$key}" href="javascript:">保存</a>
+                    </div>
+                </div>
+
+            </td>
+            <td class="v3">
+                <div style="word-break: break-all;">
+                    {$c.cont.brand}
+
+                </div>
+            </td>
+            <td class="not-match v4"><p class="request-number" style="word-break: break-all;">{$c.cont.num}</p> </td>
+
+            {if $c.isn == 1}
+
+
+            <td class="orange-left" style="position: relative;"><!---->
+                <div class="bomLstTd_pro" style="width: 150px;">
+
+                     <a class="sname" href="javascript:void(0);"><span {if $c.match !=1}class="rednote"{/if}>{$c.list.sku}
+
+                     </span></a>
+          <br>       <p class="text-ellipsis sbrand"><span>{$c.list.brandname}</span> </p>
+
+
+                </div>
+
+            </td>
+            <td>
+                <div class="bomLstTd_attr">
+                    <div  {if $c.match !=1}class="rednote"{/if} >{$c.list.rule}</div> <!----></div>
+            </td>
+            <td class="lstock">
+                <div style="width: 100px;">
+
+                    <input id="cnum{$key}" data-price="{$c.list.cprice}" data-key="{$key}" class="form-control input-sm text-center count-input" type="text" value="{$c.list.goods_num}">
+
+                    <span class="stock">库存: <em class="">{$c.list.stock}</em></span><br>
+                     <span class="rnote"> {if $c.list.stocknote}{$c.list.stocknote}{/if}</span>
+                    </div>
+            </td>
+
+            <td>
+                <div style="width: 80px;">
+
+
+                    <span class="moqs">  <em class="">{$c.list.moq}</em></span> <br>
+                    <span class="rnote"> {if $c.list.moqnote}{$c.list.moqnote}{/if}</span>
+                    <!----></div>
+            </td>
+            <td class="cprice">
+                <div style="width: auto; white-space: nowrap;"><span class="text-warning">￥{$c.list.cprice}</span>
+
+                    <div class="proTriTable--hide">
+                        <i class="layui-icon">&#xe65e;</i>
+                        <div class="_priCon"><span class="caret--top is-empty"></span>
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>阶梯</th>
+                                    <th>单价</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+
+                                {volist name="c.list.listprice" id="pr" key=kj}
+                                <tr>
+                                    <td>{$pr.num}：</td>
+                                    <td><span class="text-warning">￥{$pr.price}</span></td> <!----></tr>
+                                {/volist}
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </td>
+            <td class="zprice"><span class="text-warning" style="white-space: nowrap;">￥<i id="price{$c.keys}">{$c.list.zprice}</i></span></td>
+            <td class="moq">
+
+               <div class="bomLst_opbox" style="white-space: nowrap;">
+
+
+                    <a class="iconfont icon-replace" data-brand="{$c.cont.brand}" data-arr="{$c.cont.arr}" data-id="{$c.keys}" data-sku="{$c.cont.sku}" data-num="{$c.cont.num}" href="javascript:">
+
+                        替换产品 </a>
+                    <button class="iconfont icon-delete" href="javascript:void(0);">
+
+                        <i class="layui-icon">&#xe640;</i>
+
+
+                    </button>
+
+                </div>
+            </td>
+            <td class="matchres"> {if $c.match !=1}
+                <i class="layui-icon color-red">&#x1007;</i>
+                {else}
+                <i class="layui-icon color-green">&#x1005;</i>
+                {/if}</td>
+
+            {else}
+            <td class="orange-left" colspan="6">
+                <div class="clearfix"><p style="line-height: 54px;"><span class="fl text-danger">无法匹配型号，</span> <a
+                        class="fl" href="javascript:">请修改需求型号/参数</a></p>
+
+                </div>
+            </td>
+
+
+            <td class="moq">
+
+                <div class="bomLst_opbox" style="white-space: nowrap;">
+
+                    <button class="iconfont icon-delete" href="javascript:void(0);">
+
+                        <i class="layui-icon">&#xe640;</i>
+
+
+                    </button>
+
+                </div>
+            </td>
+            {/if}
+
+
+        </tr>
+        {/volist}
+
+
+        </tbody>
+    </table>
+</div>
+
+
+
+
+<div class="com-diaBg" style="">
+    <div class="bomProDia"><a class="com-diaClose icon-x iconfont" href="javascript:void(0);"><i class="layui-icon"  >&#x1006;</i>  </a>
+        <h1>替换商品</h1>
+        <div class="bomProDia_con">
+            <div class="text-center">
+                <div class="bomProDia_srh"><input  value="" id="searchKey" placeholder="请输入产品型号或相关信息" type="text">
+                    <button type="button" id="searchBnt">搜索</button>
+                </div>
+            </div>
+            <div class="fs-16 text-center" style="padding: 50px 0px; line-height: 30px; display: none;">
+                请输入产品型号或相关信息，点击按钮搜索
+            </div>
+            <div class="fs-16 text-center" style="padding: 50px 0px; line-height: 30px; display: none;">抱歉，没有找到<span
+                    class="text-primary">“”</span>的搜索结果
+            </div>
+
+
+
+            <div class="fs-16 text-center" style="padding: 50px 0px; line-height: 30px; display: none;">正在加载中...</div>
+            <div class="bomProDia_wrp" style="">
+                <table class="c-table-pro is-dia">
+                    <thead>
+                    <tr>
+                        <th style="text-align: center;" width="216">推荐商品</th>
+                        <th style="text-align: center;" width="336">参数</th>
+                        <th style="text-align: center;">库存</th>
+                        <th style="text-align: center;">单价</th>
+                        <th style="text-align: center;">起订量</th>
+                        <th style="text-align: center;">结果</th>
+                        <th style="text-align: center;">操作</th>
+
+                    </tr>
+                    </thead>
+                    <tbody id="searchBody">
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="m-dialog" id="check_item_tip" style="width: 562px;display: none;">
+    <p class="nomatchnote"> <i class="layui-icon" >&#x1007;</i> 红色字为未完全匹配，请谨慎选择！</p>
+
+    <div class=txtCon>
+        <div class="ask">
+            <span class="t1"> 您的需求：</span>
+             <span class="t2">   </span>
+
+        </div>
+
+<div class="txtCon2">
+        <span class="t3">推荐商品： <i>F31S-1A7H1-11015</i></span>
+        <span class="t4">         15 0.5mm</span>
+        <p>购买数量：<i>1</i></p>
+
+</div>
+    </div>
+
+</div>
+
+
+<!--- 快速登录 --->
+
+
+<div class="login-form">
+    <div class="login_tab">
+        <div class="login_label label_active">登录</div>
+
+    </div>
+    <div class="login_form_box">
+        <div id="phone_login">
+            <div class="form_input_div">
+                <input class="form_input login_phone" name="phone" placeholder="请输入手机号" type="text"/>
+            </div>
+            <div class="form_input_div" style="margin-top: 20px">
+                <input class="form_input login_pwd" name="password" placeholder="请输入密码" type="password"/>
+            </div>
+        </div>
+        <div id="phone_code_login" style="display: none">
+            <div class="form_input_div">
+                <input class="form_input login_code_phone" name="phone" placeholder="请输入手机号" type="text"/>
+            </div>
+            <div class="form_input_code_div">
+                <input class="form_input login_code" name="code" placeholder="请输入验证码" style="width: 255px"
+                       type="text"/>
+                <button class="code" style="height: 60px;width: 96px">获取验证码</button>
+            </div>
+        </div>
+        <button class="user_login_submit login_btn">登 录</button>
+        <div class="login-tool">
+            <div style="margin-left: 26px">
+                <a href="/index/login/forget">忘记密码？</a>
+            </div>
+            <div style="float: right;margin-right: 26px">
+                <a href="javascript:" id="login_type">快速登录</a>
+            </div>
+        </div>
+    </div>
+    <div class="reg_form_box" style="display: none">
+        <div class="form_input_div">
+            <input class="form_input reg_phone" name="phone" placeholder="请输入手机号" type="text"/>
+        </div>
+        <div class="form_input_div" style="margin-top: 20px">
+            <input class="form_input reg_pwd" name="password" placeholder="请输入密码" type="password"/>
+        </div>
+        <div class="form_input_code_div">
+            <input class="form_input reg_code" name="code" placeholder="请输入验证码" style="width: 255px" type="text"/>
+            <button class="code" style="height: 60px;width: 96px">获取验证码</button>
+        </div>
+        <div class="user_word">
+            <span><input class="agree" style="height: 20px;width: 20px" type="checkbox"/></span>
+            <span style="margin-left: 20px">已阅读并同意
+                        <a href="/index/agreement?type=1" rel="noopener noreferrer" target="_blank">用户协议</a> 和
+                        <a href="/index/agreement?type=2" rel="noopener noreferrer" target="_blank">隐私政策</a>
+                    </span>
+        </div>
+        <button class="user_login_submit reg_btn">注 册</button>
+    </div>
+</div>
+<!-- 快登结束 -->
+
+
+</div>
+
+
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="/statics/js/layui/layui.js"></script>
+<script src="{__JS__}/message/message.js"></script>
+<script src="{__JS__}/bom.js"></script>
+<script src="{__JS__}/custom.js"></script>
+<script>
+    let nowLoginType = 1;
+    let nowFormType = 1;
+    let loginUrl = '/index/login/index';
+    let regUrl = '/index/login/reg';
+    let bom = '{$bom}';
+    let bomurl = '/index/bom/setBom'
+    var layer = layui.layer;
+    layui.use(function () {
+        var upload = layui.upload;
+
+
+        upload.render({
+            elem: '#reuplaod'
+            , accept: 'file'
+            , url: "{:url('/index/upload/fileexcel/')}"
+            , done: function (res) {
+                if (res.code == 0) {
+                    window.location.href = "/index/bom/detail/bom/" + res.data.url;
+                } else {
+                    layer.msg(res.msg);
+                }
+
+            }
+        });
+
+    });
+
+</script>
+</body>
+</html>

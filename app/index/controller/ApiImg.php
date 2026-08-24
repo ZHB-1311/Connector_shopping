@@ -1,0 +1,277 @@
+<?php
+namespace app\index\controller;
+
+class ApiImg extends Base
+{
+    // 配置项
+    private $baseCacheDir = 'img_cache/'; // 缓存基础目录
+    private $defaultWidth = 200;          // 默认缩略图宽度
+    private $defaultQuality = 80;         // 默认图片质量
+
+    public function img()
+    {
+        try {
+            // 获取并验证参数
+            $imageUrl = urldecode(input('url', ''));
+            $width = intval(input('width', $this->defaultWidth));
+            
+            // 从URL中提取文件名（不带扩展名）
+            $fileName = $this->extractFileName($imageUrl);
+            
+            // 确定缓存目录和路径
+            $cacheDir = $this->baseCacheDir . $width . '/';
+            $cacheFile = $cacheDir . $fileName . '.webp'; // 统一使用webp格式
+            
+    
+            
+            // 检查缓存是否存在
+            if (file_exists($cacheFile)) {
+                return $this->outputImage($cacheFile);
+            }
+      
+ 
+            // 确保缓存目录存在
+            if (!is_dir($cacheDir)) {
+                mkdir($cacheDir, 0755, true);
+            }
+            
+            // 获取原始图片
+            $imageContent = $this->fetchImage($imageUrl);
+            
+            // 生成缩略图
+            $processed = $this->processImage($imageContent, [
+                'width' => $width,
+                'quality' => $this->defaultQuality,
+                'format' => 'webp'
+            ]);
+            
+            // 保存缩略图
+            file_put_contents($cacheFile, $processed['content']);
+            
+            // 输出图片
+            return $this->outputImage($cacheFile);
+            
+        } catch (\Exception $e) {
+          
+            return $this->handleError($e);
+        }
+    }
+
+    /**
+     * 从URL中提取文件名（不带扩展名）
+     */
+    private function extractFileName($url)
+    {
+        // 解析URL路径
+        $path = parse_url($url, PHP_URL_PATH);
+        
+        // 获取文件名部分
+        $baseName = basename($path);
+        
+        // 去除扩展名
+        $fileName = pathinfo($baseName, PATHINFO_FILENAME);
+        
+        // 验证文件名格式（确保安全）
+        if (!preg_match('/^[a-f0-9]{32}$/i', $fileName)) {
+            throw new \Exception('Invalid file name format');
+        }
+        
+        return $fileName;
+    }
+
+    /**
+     * 获取远程图片内容
+     */
+private function fetchImage($url) {
+    // 验证是否允许的域名
+    $domain = parse_url($url, PHP_URL_HOST);
+    if (!in_array($domain, $this->allowedDomains)) {
+        throw new \Exception('Domain not allowed');
+    }
+    
+    $context = stream_context_create([
+        'http' => [
+            'timeout' => 10,  // 10秒超时
+            'header' => "User-Agent: Mozilla/5.0\r\n"
+        ],
+        'ssl' => [
+            'verify_peer' => false,
+            'verify_peer_name' => false
+        ]
+    ]);
+    
+    $content = @file_get_contents($url, false, $context);
+    if ($content === false) {
+        $error = error_get_last();
+        throw new \Exception('Download failed: ' . ($error['message'] ?? 'Unknown error'));
+    }
+    
+    // 验证图片内容
+    if (strlen($content) > $this->maxFileSize) {
+        throw new \Exception('File size exceeds limit');
+    }
+    
+    if (!@getimagesizefromstring($content)) {
+        throw new \Exception('Invalid image data');
+    }
+    
+    return $content;
+}
+
+    /**
+     * 处理图片生成缩略图
+     */
+    private function processImage($content, $params)
+    {
+        
+     //   $src = imagecreatefromstring($content);
+ 
+        // 尝试用GD打开
+        $src = @imagecreatefromstring($content);
+        if (!$src) {
+            // 尝试用Imagick作为备用方案
+            if (extension_loaded('imagick')) {
+                return $this->processWithImagick($content, $params);
+            }
+            throw new \Exception('Failed to create image resource');
+        }
+      //  if (!$src) throw new \Exception('Failed to create image from string');
+        
+        // 获取原始尺寸
+        $origWidth = imagesx($src);
+        $origHeight = imagesy($src);
+        
+        // 计算新高度保持比例
+        $newWidth = $params['width'];
+        $newHeight = (int)($origHeight * ($newWidth / $origWidth));
+        
+        // 创建目标图像
+        $dst = imagecreatetruecolor($newWidth, $newHeight);
+        
+        // 处理透明度（如果是PNG/GIF）
+        if ($params['format'] !== 'jpeg') {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            $transparent = imagecolorallocatealpha($dst, 255, 255, 255, 127);
+            imagefill($dst, 0, 0, $transparent);
+        }
+        
+        // 高质量缩放
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $origWidth, $origHeight);
+        
+        // 输出图像
+        ob_start();
+        switch ($params['format']) {
+            case 'webp':
+                imagewebp($dst, null, $params['quality']);
+                $mime = 'image/webp';
+                break;
+            case 'png':
+                imagepng($dst, null, 9);
+                $mime = 'image/png';
+                break;
+            default: // jpeg
+                imagejpeg($dst, null, $params['quality']);
+                $mime = 'image/jpeg';
+        }
+        
+        $content = ob_get_clean();
+        imagedestroy($src);
+        imagedestroy($dst);
+        
+        return [
+            'content' => $content,
+            'mime' => $mime
+        ];
+    }
+
+    /**
+     * 输出图片
+     */
+    private function outputImage($filePath)
+    {
+        if (!file_exists($filePath)) {
+            throw new \Exception('Image file not found');
+        }
+        
+        $mime = mime_content_type($filePath);
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . filesize($filePath));
+        readfile($filePath);
+        exit;
+    }
+
+    /**
+     * 错误处理
+     */
+private function handleError(\Exception $e) {
+    // 记录完整错误信息
+    $log = [
+        'time' => date('Y-m-d H:i:s'),
+        'error' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine(),
+        'trace' => $e->getTraceAsString(),
+        'request' => [
+            'url' => $_SERVER['REQUEST_URI'] ?? '',
+            'params' => $_GET,
+            'server' => $_SERVER
+        ]
+    ];
+    
+    file_put_contents(
+        $this->cacheDir . 'error_log_' . date('Y-m-d') . '.log',
+        json_encode($log, JSON_PRETTY_PRINT) . PHP_EOL,
+        FILE_APPEND
+    );
+    
+    // 返回1x1透明像素避免前端显示破损图片
+    header('Content-Type: image/png');
+    echo base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    exit;
+}
+
+    /**
+     * 批量生成缩略图（供后端调用）
+     */
+    public function batchGenerate($imageUrls)
+    {
+        $results = [];
+        
+        foreach ($imageUrls as $url) {
+            try {
+                $fileName = $this->extractFileName($url);
+                $cacheDir = $this->baseCacheDir . $this->defaultWidth . '/';
+                $cacheFile = $cacheDir . $fileName . '.webp';
+                
+                // 如果已存在则跳过
+                if (file_exists($cacheFile)) {
+                    $results[$url] = 'exists';
+                    continue;
+                }
+                
+                // 确保目录存在
+                if (!is_dir($cacheDir)) {
+                    mkdir($cacheDir, 0755, true);
+                }
+                
+                // 处理图片
+                $imageContent = $this->fetchImage($url);
+                $processed = $this->processImage($imageContent, [
+                    'width' => $this->defaultWidth,
+                    'quality' => $this->defaultQuality,
+                    'format' => 'webp'
+                ]);
+                
+                // 保存文件
+                file_put_contents($cacheFile, $processed['content']);
+                $results[$url] = 'generated';
+                
+            } catch (\Exception $e) {
+                $results[$url] = 'failed: ' . $e->getMessage();
+            }
+        }
+        
+        return $results;
+    }
+}

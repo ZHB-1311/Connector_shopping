@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>期刊分类</title>
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="{__CSS__}/journal.css">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+</head>
+<body  >
+{include file="public/header_nav"}
+
+
+
+<div class="replace" style="display: none">
+    <div class="rep-ban">
+        <div class="container rep">
+        </div>
+    </div>
+</div>
+<div class="clear"></div>
+
+<div class="container">
+
+
+    <!-- 分类筛选 - 增加键盘导航支持 -->
+    <nav class="journal-filter-nav" aria-label="期刊分类筛选">
+        <h2 class="journal-title__text">期刊分类</h2>
+        <div class="clear"></div>
+        <div class="journal-filter-container">
+
+            <ul class="journal-filter-list">
+
+                <li class="journal-filter-item {if $cid <1} journal-filter-item--active{/if}">
+                    <a href="{:url('/index/journal')}" class="journal-filter-link" title="全部期刊">全部 ({$zs}) </a>
+                </li>
+                {volist name="clist" id="c" key="key"}
+                <li class="journal-filter-item {if $cid == $c.id} journal-filter-item--active{/if}" data-num="{$c.count}"   >
+                    <a href="{:url('/index/journal/index/',['cid'=>$c.id])}" class="journal-filter-link" title="{$c.name} ({$c.count})">{$c.name}  ({$c.count}) </a>
+                </li>
+
+                {/volist}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- 期刊推荐 - 使用CSS Grid布局 -->
+    <section class="journal-recommendations">
+
+
+        {if $cid > 0}
+
+        <div class="header-jour-two">
+            <div class="header-jour-cont-two">
+
+                <span> {$name}<b>({$ocount})</b> </span>   <a href="{:url('/index/journal/all/')}" class="journal-view-all" >全部海报</a>
+
+            </div>
+
+            <ul>
+
+                {volist name="conlist" id="c"}
+                <li {if $cid == $c.id} class="cur" {/if} ><a  href="{:url('/index/journal/index/',['cid'=>$c.id])}" title="{$c.name}" >{$c.name} ({$c.count}) </a></li>
+                {/volist}
+            </ul>
+
+        </div>
+        <div class="clear"></div>
+
+        {else}
+        <div class="header-jour">
+            <div class="header-jour-cont">
+                <span> 全部期刊 </span>   <a href="{:url('/index/journal/all/')}" class="journal-view-all" >全部海报</a> </div>
+
+        </div>
+        {/if}
+
+        <ul class="journal-grid">
+            {volist name="$list.list" id="l" key="key"}
+            <li class="journal-card {if $key %7 == 0} journal-card--last-in-row{/if}">
+                <a href="{:url('/index/journal/info/',['id'=>$l.id])}" class="journal-card__link">
+                    <figure class="journal-card__figure">
+                        <div class="journal-card__image-container">
+                            <!-- 使用picture元素实现响应式图片 -->
+                            <picture>
+                                <!-- {:url('index/ApiImg/img',['url'=>$l.pic,'width'=>'220'])} -->
+                                <img
+                                        src="{$l.pic}"
+                                        alt="{$l.name}封面"
+                                        loading="lazy"
+                                        class="journal-card__image"
+                                        width="220"
+                                        height="300"
+                                        onload="this.parentElement.parentElement.classList.add('loaded')"
+                                >
+                            </picture>
+                            <div class="journal-card__loader">
+                                <div class="journal-spinner"></div>
+                            </div>
+                        </div>
+                        <figcaption class="journal-card__caption">
+                            <h4 class="journal-card__title">{$l.name}({$l.count})</h4>
+                            {if $l.issn}<p class="journal-card__meta">ISSN: {$l.issn}</p>{/if}
+                        </figcaption>
+                    </figure>
+                </a>
+                <span class="progress"></span>
+            </li>
+            {/volist}
+        </ul>
+    </section>
+    <div class="pc-more-goods" style="width: 100%">{$list.pager|raw}</div>
+</div>
+
+
+
+
+
+
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+
+
+<script>
+
+    $(".zhankai").click(function () {
+
+        if($(this).hasClass('isv')){
+            $(this).removeClass('isv')
+            $(this).html('展开<i class="layui-icon layui-icon-down"></i>')
+            $(".journal-filter-list li.jhide").hide();
+
+        }else{
+            $(this).addClass('isv')
+            $(this).html('收起<i class="layui-icon layui-icon-up"></i>')
+            $(".journal-filter-list li.jhide").show();
+        }
+
+    })
+
+
+
+
+
+    // 页面加载完成后初始化图片加载监听
+    document.addEventListener("DOMContentLoaded", function() {
+        // 找到所有需要处理加载动画的图片容器
+        const imgContainers = document.querySelectorAll('.img-container');
+
+        imgContainers.forEach(container => {
+            const img = container.querySelector('img[loading="lazy"]');
+
+            // 初始化时添加 loading 类（如果尚未加载）
+            if (!img.complete) {
+                container.classList.add('loading');
+            }
+
+            // 监听图片加载成功
+            img.addEventListener('load', function() {
+                container.classList.remove('loading');
+            });
+
+            // 监听图片加载失败
+            img.addEventListener('error', function() {
+                container.classList.remove('loading');
+                // 可选：显示错误占位图
+                img.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='; // 1px透明图片
+            });
+        });
+
+        // 兼容动态加载的图片（如通过 AJAX 追加内容）
+        const observer = new MutationObserver(mutations => {
+            mutations.forEach(mutation => {
+                mutation.addedNodes.forEach(node => {
+                    if (node.nodeType === 1 && node.matches('.img-container')) {
+                        const img = node.querySelector('img[loading="lazy"]');
+                        setupImageLoader(node, img);
+                    }
+                });
+            });
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+    });
+
+    // 初始化图片加载监听的通用函数
+    function setupImageLoader(container, img) {
+        if (!img.complete) {
+            container.classList.add('loading');
+        }
+
+        img.addEventListener('load', () => {
+            container.classList.remove('loading');
+        });
+
+        img.addEventListener('error', () => {
+            container.classList.remove('loading');
+            img.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        });
+    }
+
+
+
+
+
+
+
+
+    layui.use(function() {
+        var upload = layui.upload;
+        var layer = layui.layer;
+
+
+    });
+
+    $(function () {
+
+        $(".more").click(function () {
+            var id = $(this).attr('data-id');
+            if(id == 1){
+                $(this).attr('data-id',2);
+                $(".screen_ul").css({'height':'auto'})
+                $(".more").html('关闭<i class="layui-icon">&#xe619;</i>');
+            }else{
+                $(".screen_ul").css({'height':'30px'})
+                $(this).attr('data-id',1);
+                $(".more").html('展开<i class="layui-icon">&#xe61a;</i>');
+            }
+
+
+
+        })
+
+    })
+
+    $(".category_index li").click(function(){
+        var id = $(this).attr('data-id');
+        if(id == 'all'){
+            $(".goods_one_cate_detail").show();
+            $(".category_index li").removeClass("is-active");
+            $(this).addClass("is-active");
+            catid =0;
+            var data = {'id': 0, 'level': level,'limit':limit };
+            htmlPostAjax(data);
+        }else{
+            $(".goods_one_cate_detail").show();
+            $(".goods_one_cate_detail:not('#p"+id+"')").hide();
+            $(".category_index li").removeClass("is-active");
+            $(this).addClass("is-active");
+            catid =id;
+            var data = {'id': id, 'level': level,'limit':limit };
+            htmlPostAjax(data);
+        }
+
+
+    })
+
+
+
+</script>
+</body>
+</html>

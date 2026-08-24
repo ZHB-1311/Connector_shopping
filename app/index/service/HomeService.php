@@ -1,0 +1,456 @@
+<?php
+// +----------------------------------------------------------------------
+// | SparkShop 坚持做优秀的商城系统
+// +----------------------------------------------------------------------
+// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
+// +----------------------------------------------------------------------
+// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
+// +----------------------------------------------------------------------
+// | Author: NickBai  <1902822973@qq.com>
+// +----------------------------------------------------------------------
+
+namespace app\index\service;
+
+use app\model\goods\Goods;
+use app\model\goods\GoodsCate;
+use app\model\goods\GoodsCateRelation;
+use app\model\seller\Seller;
+use app\model\seller\SellerCate;
+use app\model\seller\SellerType;
+use app\model\system\Article;
+use app\model\goods\GoodsBrands;
+use app\model\system\WebsiteSlider;
+use app\model\system\WebsiteAdv;
+use app\model\user\UserAgreement;
+use app\model\system\Purchase;
+use app\model\system\Supply;
+use app\model\BaseModel;
+use app\model\system\Partner;
+use app\model\user\User;
+
+
+
+
+
+class HomeService
+{
+
+
+    /**
+     * 首页数据
+     * @return array
+     */
+    public function getHomeData(): array
+    {
+
+
+        // 幻灯
+        $websiteModel = new WebsiteSlider();
+        $flash = $websiteModel->getAllList(['position' => 2], '*', 'sort desc')['data'];
+        foreach ($flash as $key => $vo) {
+            $flash[$key]['pic_url'] = str_replace('\\', '/', $vo['pic_url']);
+        }
+        $websiteAdv = new WebsiteAdv();
+        $gg = $websiteAdv->getAllList(['position' => 2], '*','id asc',30)['data']->toArray();
+
+
+
+
+        // 分类
+
+        $cateModel = new GoodsCate();
+
+        $cateList = $cateModel->getAllList([
+            [ ['status', '=', 1 ] ]
+        ], 'id,pid,name,icon,amount', 'sort asc,id asc','500')['data'];
+        //品牌
+
+        $goodsBrandsModel = new GoodsBrands();
+        $bwhere[] = ['id','>',0];
+        $imgb =  $goodsBrandsModel->getAllList($bwhere,'id,name,icon,enname','id desc',15)['data']->toArray();
+
+        //采购.
+        $cwhere[] = ['status','=',1];
+        $purchase =  new Purchase();
+        $purlist =   $purchase->getAllList($cwhere,'id,title,ctime,province,city,name,tel,product','id desc',30)['data']->toArray();
+
+        foreach ($purlist as $k => $v) {
+            $purlist[$k]['name'] = mb_substr($v['name'], 0, 1, 'UTF-8');
+            $purlist[$k]['tel'] = substr($v['tel'], 0, 3) . '*****' . substr($v['tel'], -3);
+
+            if($v['product']){
+
+                $l = json_decode($v['product'], true);
+                $nu = 0;
+                foreach ($l as $ks => $vs) {
+                    $nu += $vs['buynum'];
+                }
+                $purlist[$k]['num'] = $nu;
+
+            }else{
+                $purlist[$k]['num'] = '面议';
+            }
+
+
+
+        }
+        // 供应
+        $swhere[] = ['status','=',1];
+        $supply = new Supply();
+        $suplist = $supply->getAllList($swhere,'id,title,pics,price,num,ctime','id desc',18)['data']->toArray();
+
+        foreach ($suplist as $k => $v) {
+            if(isset($v['pics'])){
+                $suplist[$k]['pics'] = @json_decode($v['pics'],true)[0];
+            }
+
+        }
+
+
+
+        //店铺
+
+        $sellerModel = new Seller();
+        $dwhere[] = ['id','>',0];
+        $storelist =   $sellerModel->getAllList($dwhere,'id,shop_logo,name,ys,cdate,create_time','id desc',50)['data']->toArray();
+        foreach ($storelist as $k=>$v){
+
+            $storelist[$k]['name'] =   dataComName($v['name']);
+        }
+
+        /*
+         $brand = new GoodsBrands();
+         $brandlist =   $brand->getAllList($dwhere,'id,name','id desc',50)['data']->toArray();
+         foreach ($brandlist as $k=>$v){
+
+             $brandlist[$k]['name'] =   dataComName($v['name']);
+         }
+        */
+
+        $users = new User();
+        $brandlist = $users->getAllList($dwhere,'id,username,nickname','id desc',50)['data']->toArray();
+        foreach ($brandlist as $k=>$v){
+
+            $brandlist[$k]['name'] =   dataComName($v['username']);
+            $brandlist[$k]['nickname'] =   dataComName($v['nickname']);
+        }
+
+
+
+
+        // 文章
+        $article = new Article();
+
+        $companyNews = $article->getLimitList(['cate_id' => 2], 8)['data'];
+        $companyNews1 = $article->getLimitList(['cate_id' => 3], 26)['data'];
+
+        // 精品推荐
+        $goodsModel = new Goods();
+
+        $c_id = [7=>'USB插座',1=>'记忆卡座',59=>'TYPE C',23=>'网络插座',12=>'HDMI高清插座',19=>'Wafer针座',22=>'开关按键',21=>'耳机座',33=>'D-SUB插座',77=>'接线端子',20=>'DC电源座',18=>'FPC插座'];  //热门分类
+        $c_array=[];
+        $base =  getConfByType('base');
+        foreach($c_id as $k=>$v){
+            $c_array[$k]['cid']=$k;
+            $c_array[$k]['name']=$v;
+            $goodsIds =  (new GoodsCateRelation())->getAllList([['cate_id', '=', $k]])['data'];
+            $gIds = [];
+
+            foreach ($goodsIds as $vo) {
+                $gIds[] = $vo['goods_id'];
+            }
+
+            $recommendList = $goodsModel->getLimitList([
+                ['is_recommend', '=', 1],
+                ['is_del', '=', 2],
+                ['is_show', '=', 1],
+                ['id', 'in', $gIds]
+            ], 20, 'id,name,slider_image,sales,price,original_price,sku')['data'];
+            foreach ($recommendList as $key => $v) {
+                $recommendList[$key]['pic'] = @json_decode($v['slider_image'], true)['0'];
+
+
+
+
+                if (is_string($v['listprice'])) {
+                    $listprice = json_decode($v['listprice'], true);
+                } else {
+                    $listprice = $v['listprice']; // It's already an array
+                }
+
+
+                $listp = [];
+                $xprice = 0;
+                if (isset($listprice)) {
+                    foreach ($listprice as $ks => $vs) {
+
+                        if ($vs['price'] > 0) {
+                            $listp[$ks] = $vs;
+                            $xprice =    $vs['price'];
+                        }
+
+                    }
+
+
+                }
+
+                $nplist =   $listp?$listp: dataPrice($v);
+
+
+
+
+
+
+                if( $xprice>0 ){
+                    $recommendList[$key]['price'] =  $xprice ?? '面议';
+                }else{
+
+                    $recommendList[$key]['price'] =rtrim( sprintf("%.3f",  $v['price']*$base['price10000']),'0.') ?? '面议';
+                }
+
+
+
+
+
+            }
+            $c_array[$k]['glist'] = $recommendList;
+
+        }
+
+
+
+
+
+
+        //最新
+        $newlist  = $goodsModel->getLimitList([
+
+            ['is_del', '=', 2],
+            ['is_show', '=', 1]
+        ], 18, 'id,name,slider_image,sales,price,original_price,sku','id desc ')['data'];
+
+        //热卖
+        $hotlist = $goodsModel->getLimitList([
+
+            ['is_del', '=', 2],
+            ['is_show', '=', 1]
+        ], 6, 'id,name,slider_image,sales,price,original_price,sku','sales desc ')['data'];
+
+
+        foreach ( $hotlist as $key => $vo) {
+            $hotlist[$key]['pic'] = @json_decode($vo['slider_image'], true)['0'];
+        }
+
+        // 数码办公
+        $pcIds = [2, 3, 4, 5, 7, 8, 9];
+        $goodsIdsList = (new GoodsCateRelation())->getAllList([['cate_id', 'in', $pcIds]])['data'];
+        $goodsIds = [];
+        foreach ($goodsIdsList as $vo) {
+            $goodsIds[] = $vo['goods_id'];
+        }
+
+        $pcList = $goodsModel->getLimitList([
+            ['id', 'in', $goodsIds],
+            ['is_del', '=', 2],
+            ['is_show', '=', 1]
+        ], 8, 'id,name,slider_image,collects,price,original_price')['data'];
+        foreach ($pcList as $key => $vo) {
+            $pcList[$key]['pic'] = @json_decode($vo['slider_image'], true)['0'];
+        }
+
+        $seckillList = [];
+        $seckillHour = 0;
+        $endHour = 0;
+        // 首页秒杀信息
+        $res = event('SeckillHomeData');
+        if (!empty($res)) {
+            $seckillList = $res[0]['data']['list'];
+            $seckillHour = $res[0]['data']['seckillHour'];
+            $endHour = $res[0]['data']['seckillHour'] + $res[0]['data']['continueHour'];
+        }
+
+        // 文章
+
+        $updateNews = $article->getLimitList(['cate_id' => 5], 6)['data'];
+
+        $news = $article->getLimitList([['cate_id' ,'=', 1,'id','<>',75]], 3)['data'];
+
+
+        // 推荐商户
+        $sellerList = (new Seller())->getAllList([
+            ['status', '=', 1]
+        ], 'id,name,shop_logo,follow_num', 'follow_num desc')['data'];
+
+        // 成交
+        $array = $this->generateRecentData(80);
+
+        // 热门品牌和合作伙伴
+        $partner =  new Partner();
+        $hotbrand = $partner->getAllList(['type'=>1],'*','sort desc', 27)['data'];
+        $huoban = $partner->getAllList(['type'=>2],'*','sort desc', 27)['data'];
+
+        $scount = (new Seller())->count();
+        $ucount =$users->count();
+
+
+
+
+
+
+
+        return dataReturn(0, 'success', [
+            'flash' => $flash,
+            'cate' => makeTree($cateList->toArray()),
+            'recommend' => $recommendList,
+            'pcList' => $pcList,
+            'seckillList' => $seckillList,
+            'seckillHour' => $seckillHour,
+            'endHour' => date('Y-m-d ') . $endHour . ':00:00',
+            'updateNews' => $updateNews,
+            'companyNews' => $companyNews,
+            'companyNews1' => $companyNews1,
+            'news' => $news,
+            'sellerList' => $sellerList,
+            'brand1'=> $imgb,
+            'purlist'=>$purlist,
+            'suplist'=>$suplist,
+            'storelist'=>$storelist,
+            'array' => $array,
+            'adv'=>$gg,
+            'hotbrand'=>$hotbrand,
+            'huoban'=>$huoban,
+            'hotlists'=>$hotlist,
+            'newlist'=>$newlist,
+            'brandlist'=>$brandlist,
+            'c_array'=>$c_array,
+            'scount'=>$scount+5000,
+            'ucount'=>$ucount+10000,
+
+        ]);
+    }
+
+    /**
+     * 获取用户协议
+     * @param $type
+     * @return array
+     */
+    public function getAgreement($type): array
+    {
+        $userAgreementModel = new UserAgreement();
+        $info = $userAgreementModel->findOne([
+            'type' => $type
+        ], 'content')['data'];
+
+        return dataReturn(0, 'success', $info);
+    }
+
+    /**
+     * 获取商户经营类目
+     * @return array
+     */
+    public function getSellerCate(): array
+    {
+        return (new GoodsCate())->getAllList(['pid'=>0]);
+    }
+
+    /**
+     * 获取店铺类型
+     * @return array
+     */
+    public function getSellerType(): array
+    {
+        return (new SellerType())->getAllList();
+    }
+
+
+    function generateRecentData()
+    {
+        $dataList = [];
+        $baseSku = 'HYC-'; // SKU 基础部分
+        $basePrice = 600;         // 基础价格
+
+        for ($i = 0; $i < 80; $i++) {
+            // 动态生成时间（最近20天，每天一条）
+            $y = rand(1,8);
+            $time = date('Y-m-d ', strtotime("-$y day"));
+            $time = $time.' '.rand(10,23).':'.rand(10,59);
+            // 模拟手机号脱敏（动态生成后4位）
+            $telSuffix = str_pad(mt_rand(0, 9999), 4, '0', STR_PAD_LEFT); // 随机4位尾号
+
+            $dh = [133,134,135,136,137,138,139,133,131,187,188,189,190,191,131,132,178,190,199,189,153,149,145,152,172];
+            $tel = $dh[rand(0,17)].'****' . $telSuffix;
+
+            // 动态生成 SKU（基础 + 递增序号）
+            $chars = range('A', 'Z');
+            shuffle($chars);
+            $result2 = implode('', array_slice($chars, 0, 3));
+
+
+
+            $sku = $baseSku .  $result2.'-'.(100 + rand(100,999)); // 示例：HYC10-HDMIA19-600, 601, ..., 619
+
+
+
+            // 动态生成数量和价格（带随机浮动）
+            $num =  rand(80, 5200);               // 数量在 1800~2200 随机
+            $price = $basePrice + rand(-550, 90020)/10; // 价格在 680.36~690.36 随机
+
+            $dataList[] = [
+                'time'  => $time,
+                'tel'   => $tel,
+                'sku'   => $sku,
+                'num'   => $num,
+                'price' => number_format($price, 2, '.', '') // 保留两位小数
+            ];
+        }
+
+
+        usort($dataList, function($a, $b) {
+            return strtotime($b['time']) - strtotime($a['time']);
+        });
+
+        return $dataList;
+    }
+
+    public  function partner($type){
+
+
+        // 热门品牌和合作伙伴
+        $partner =  new Partner();
+//        $hotbrand = $partner->getAllList(['type'=>1],'*','sort desc', 100)['data'];
+//        $huoban =   $partner->getAllList(['type'=>2],'*','sort desc', 100)['data'];
+
+        $hotbrand =  $partner->where('type',$type)->order('sort desc')->paginate([
+            'list_rows' => 60,
+            'query' => [
+                'type' => $type
+            ],
+
+        ]);
+        $huoban =  $partner->where('type',$type)->order('sort desc')->paginate([
+            'list_rows' => 60,
+            'query' => [
+                'type' => $type
+            ],
+
+        ]);
+
+        $info['hotbrand']['list'] = $hotbrand ;
+        $info['hotbrand']['pager'] = $hotbrand->render() ;
+
+        $info['huoban']['list'] = $huoban ;
+        $info['huoban']['pager'] = $hotbrand->render() ;
+
+        return dataReturn(0, 'success', $info);
+
+    }
+
+
+    public function word($word){
+        $goods = new Goods();
+
+    }
+
+
+
+}

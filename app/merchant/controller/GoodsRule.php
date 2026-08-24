@@ -1,0 +1,64 @@
+<?php
+// +----------------------------------------------------------------------
+// | SparkShop 坚持做优秀的商城系统
+// +----------------------------------------------------------------------
+// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
+// +----------------------------------------------------------------------
+// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
+// +----------------------------------------------------------------------
+// | Author: NickBai  <1902822973@qq.com>
+// +----------------------------------------------------------------------
+namespace app\merchant\controller;
+
+use app\merchant\service\GoodsRuleService;
+use app\model\goods\GoodsRuleTpl as GoodsRuleTplModel;
+
+class GoodsRule extends Base
+{
+    /**
+     * 获取列表
+     */
+    public function index(GoodsRuleService $goodsRuleService)
+    {
+        return json($goodsRuleService->getList(input('param.')));
+    }
+
+    /**
+     * 添加
+     */
+    public function add(GoodsRuleService $goodsRuleService)
+    {
+        if (request()->isPost()) {
+
+            return json($goodsRuleService->addGoodsRule(input('post.')));
+        }
+    }
+
+    /**
+     * 编辑
+     */
+    public function edit(GoodsRuleService $goodsRuleService)
+    {
+        if (request()->isPost()) {
+
+            return json($goodsRuleService->editGoodsRule(input('post.')));
+        }
+
+        return $goodsRuleService->getRuleDetail(input('param.id'));
+    }
+    /**
+     * 删除
+     */
+    public function del(GoodsRuleService $goodsRuleService)
+    {
+        return json($goodsRuleService->delRule(input('param.id')));
+    }
+
+    /**
+     * 获取规格信息
+     */
+    public function getRuleByGoodsId(GoodsRuleService $goodsRuleService)
+    {
+        return json($goodsRuleService->getRuleByGoodsId(input('param.goods_id')));
+    }
+}

@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="index,follow"/>
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>{if $seo}{$seo.seo_title}{else}{if $cateInfo['seo_title']}{$cateInfo['seo_title']}{else}{$cateInfo['name']}{/if}_{if $cateInfo['seo_title']}{$cateInfo['seo_title']}{else}{$cateInfo['name']}{/if}{/if}厂家_型号_价格_规格_品牌-{$title}</title>
+    <meta content="{if $seo}{$seo['seo_keywords']}厂家,{$seo['seo_keywords']}行情,{$seo['seo_keywords']}价格{else}{$cateInfo['seo_keywords']}厂家,{$cateInfo['seo_keywords']}行情,{$cateInfo['seo_keywords']}价格{/if} " name="keywords">
+    <meta content="{$title}-专业的{$cateInfo['seo_desc']}现货采购平台,为您提供几百种{$cateInfo['seo_desc']}价格行情,参数,封装规格,厂家品牌,数据手册,现货库存等信息,采购{$cateInfo['seo_desc']}上{$title}" name="description">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/goods_cate.css" rel="stylesheet">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/pdfobject.js"></script>
+    <script src="{__JS__}/clipboard.min.js"></script>
+  
+</head>
+<body  >
+{include file="public/header_nav"}
+<div class="container box-height goods_cate">
+
+    <div class="zm-store">
+
+        <div class="one-tab">
+
+            <a href="{:url('/cate/cates/')}">连接器</a>
+            <a href="/cate/{$cateInfo.id}"  class="hover" >{$cateInfo.name}</a>
+            {if $group_id == 1 && $level == 1}
+            <a href="javascript:;" id="shownoproduct">未整理</a>
+            <div id="htmlay" style="display: none">
+                <ul class="showalllist">
+                    {volist name="allseller" id="a"}
+                    <li><a href="/index/store/desc.html?id={$a.id}" target="_blank">{$a.name}</a></li>
+                    {/volist}
+                </ul>
+            </div>
+            {/if}
+
+            <a style="display: none" href="{:url('/cate/index',['id'=>144])}"  >线材线束</a>
+        </div>
+
+
+        <div class="goods-cate-menu" style="margin-top:10px;position: relative;display: none">
+            <a href="/">首页</a>
+            > <a href="/cate/cates"> 分类目录</a> > <a class="goods-cate-one" href="javascript:;">{$cateInfo['name']} {if $cateInfo['id'] > 0}<i
+                class="layui-icon layui-icon-down"></i> {/if}</a>
+            <ul class="am-dropdown-content">
+                {foreach name="first_cate_list" item="vo"}
+                <li><a href="/cate/{$vo['id']}/1">{$vo['name']}</a></li>
+                {/foreach}
+            </ul>
+        </div>
+        <div class="goods_cate_detail" style="margin-top: 10px">
+            <div class="cate_info" style="display: none">
+                <a href="/cate/{$cateInfo.id}">{$cateInfo.name}</a><font style="font-weight: normal;">({$oneNum })</font>
+            </div>
+            {if !empty($second_level_cate_list)}
+            <div class="sub_cate">
+
+                <div class="sub_cate_content">
+                    {foreach name="second_level_cate_list" item="vo"}
+                    <div class="goods_cate_item">
+                        <a title="{$vo['name']} ({$vo['num']})" class="{if $vo['id'] eq $cate_id}item_active{/if}" href="/cate/{$vo['id']}/2">
+                            <span class="color1">{$vo['name']}</span>{if $group_id == 1}({$vo.num|number_format}){else}({$vo.num*$xvni|number_format}){/if}
+                        </a>
+                    </div>
+                    {/foreach}
+                </div>
+            </div>
+            {/if}
+
+
+            <div class="filter">
+
+                <table class="filter_top">
+                    <tbody>
+                    <tr>
+                        <td style="padding: 4px 0;">
+                            <p class="filter_res">过滤结果&nbsp;:&nbsp;<span id="count" list-total-num="">{$count}</span></p>
+                        </td>
+                        <td style="width: 100%;">
+
+                            <div class="filterKw clearfix" id="filter_keys"></div>
+                            <a class="filterKw_clear" href="javascript:void(0);" id="filter_clear" style="display: none">清除筛选</a>
+
+                            <div class="toggle-type">
+                                <span>展示方式：</span>
+                                <a href="javascript:;" class="is-active lo1" data-field="horizontal">滚动</a>
+                                <a href="javascript:;" class="lo2" data-field="vertical" class="">堆叠</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+
+                <div class="filter-result">
+
+                    <div id="dataCache"></div>
+                    <div id="seller_id"></div>
+                    <div id="brand_id"></div>
+                    <div id="shudi_id"></div>
+                    <div id="attrs"></div>
+                    <!-- 横排start -->
+                    <div class="filterWrap filter-type">
+                        <div class="filterList is-folded" id="filterList">
+                            <div class="clearfix" id="selected_filter"  >
+
+                                <div   class="filterItm js-filter-cate oldli" style="min-width: 160px;">
+                                    <span class="txte"></span>
+                                    <span class="txte"></span> <span class="txte"></span> <span class="txte"></span> <span class="txte"></span>  <span class="txte"></span> <span class="txte"></span> <span class="txte"></span>
+                                </div>
+                                <div   class="filterItm js-filter-cate oldli" style="min-width: 160px;">
+                                    <span class="txte"></span>
+                                    <span class="txte"></span> <span class="txte"></span> <span class="txte"></span> <span class="txte"></span>  <span class="txte"></span> <span class="txte"></span> <span class="txte"></span>
+                                </div>
+
+
+
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- 横排end -->
+
+
+
+
+
+
+                </div>
+
+
+            </div>
+
+
+
+        </div>
+    </div>
+
+
+
+    <div class="listCon">
+        <div class="glbox">
+
+            <div class="order">
+
+
+                <div class="sort_menu">
+
+                    <div class="goods_cate_item" data-name="comprehensive"   >综合排序  </div>
+                    <div class="goods_cate_item" data-name="price" data-type="asc" data-arr="up" >  价格 <i    class="layui-icon up">&#xe61a;</i>  </div>
+                    <div class="goods_cate_item" data-name="sales"  data-type="asc" data-arr="down" > 销量  <i     class="layui-icon up">&#xe61a;</i>   </div>
+                    <div class="goods_cate_item item_active" data-name="views" data-type="desc" data-arr="down" >  浏览量 <i style="display: inline;"    class="layui-icon up">&#xe61a;</i>  </div>
+                    <div class="goods_cate_item" data-name="id" data-type="asc"  data-arr="up"   >时间  <i   class="layui-icon up">&#xe61a;</i></div>
+
+                    <!--    <div class="goods_cate_item" data-name="is_hot"  > 热门    </div>  -->
+
+                    <div class="goods_cate_item" data-name="is_recommend" >  推荐   </div>
+                    <div class="goods_cate_item" data-name="is_new"   > 新品 </div>
+                    <div class="goods_cate_item" data-name="is_free"   > 免费赠送 </div>
+                    <div class="goods_cate_item" data-name="is_discount"   > 促销打折 </div>
+                    <div class=" items-search">价格库存筛选
+
+                        <div class="chooibox">
+                            <div class="chooi-list">
+                                <span>价格范围:</span>  <input class="minprice" type="text" placeholder="最小值"> <span class="fgfh">-</span> <input class="maxprice" type="text" placeholder="最大值">
+                            </div>
+                            <div class="chooi-list">
+                                <span>需求数量:</span> <input class="bnum" type="text" placeholder="请输入需求数量" >
+                            </div>
+
+                            <a class="yingyong" href="javascript:;">应用筛选</a>
+                            <a class="moren" href="javascript:;">恢复默认</a>
+                        </div>
+
+                    </div>
+
+                    <div class="goods_box"><input type="checkbox" id="chk" name="chk" /><span>仅显示有货</span></div>
+                    <div class="goods_zhedie" id="zhedie"   data-type="0"   > 替代品展开 </div>
+                </div>
+
+
+            </div>
+
+            <div class="gstyle">
+                <div class="resnum">共 <span id="count1">{$count}</span> 条</div>
+                <div class="rmore">
+                    <span class="list act" data-id="1"> <i class="icontwo icon-liebiaozhanshi "></i>列表</span>
+                    <span class="gimg" data-id="2">  <i class="icontwo icon-tupianzhanshi"></i>图片</span>
+                </div>
+                <div class="res-search-list">
+                    <input placeholder="在结果中再搜索"  autocomplete="off"  id="res-inp" class="res-inp" />
+                    <a href="javascript:;" id="res-close" data-t="0"><i class="layui-icon">&#x1006;</i></a>
+                    <a href="javascript:;" id="res-bnt"  > <i class="layui-icon">&#xe615;</i>
+                    </a>
+                </div>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+    <div class="hidemore" id="l1">
+        <div class="mceng"></div>
+        <table class="layui-table cate_table">
+            <thead class="thead">
+            <tr>
+                <th>产品图</th>
+                <th>品牌型号</th>
+                <th>关键参数</th>
+                <th>价格</th>
+                <th>库存</th>
+                <th>数量</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody class="tbody" id="cate_tr">
+            </tbody>
+        </table>
+
+    </div>
+
+
+    <div class="cate_list showmore" id="l2" >
+        <div class="mceng"></div>
+        <ul  id="gimg">
+            {volist name="$goods_list['data']" id="g"}
+            <li>
+
+                <div class="libox">
+                    <div class="img"><div class="low">{$g.low}</div><a href="/goods/{$g.id}"><img src="{$g.slider_image}" /></a></div>
+                    <div class="txtbox"><a href="/goods/{$g.id}"><div class="title"> <span class="cname">{$g.name}</span><span class="csku">{$g.sku}</span></div></a>
+                        <div class="ppbox"><div class="price-item"><div class="price-units">¥</div><div class="text-main">{$g.pricex}</div></div>
+                            <div class="col-desc_after">{$g.sales}件</div>
+                            <div class="shudi">{$g.bzs}个/{$g.bzdw}</div></div>
+                        <div class="imgname">{$g.sellername}</div></div>
+
+                </div>
+
+
+            </li>
+            {/volist}
+
+        </ul>
+
+
+    </div>
+
+
+
+</div>
+
+<div class="clear"></div>
+
+<div class="list_pagination" id="list_pageWrp">
+    <div class="pagination" id="list_pagination">
+    </div>
+    <div id="numData"></div>
+</div>
+
+
+<div class="pc-more-goods"> </div>
+</div>
+
+<div style="display: none">
+    <form method="post" action="/index/order">
+        <input type="hidden" name="order_data" id="order_data"/>
+        <button type="submit" id="buy_goods"></button>
+    </form>
+</div>
+
+<span class="zhankai">
+    展<br>开
+</span>
+
+<div class="c-tlBox_list c-sp" id="c-tlBox_his2">
+    <h2>
+        <i  id="icon-arr2" class="icon-arr-dr layui-icon">&#xe65a;</i>
+        <span>供应产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="supplylist" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/supply/info',['id'=>$r.id])}">{$r.title}</a></p>
+
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+<div class="c-tlBox_list  c-sp" id="c-tlBox_his3">
+    <h2>
+        <i  id="icon-arr3" class="icon-arr-dr layui-icon">&#xe65a;</i>
+        <span>求购产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="purchaselist" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/purchase/info',['id'=>$r.id])}">{$r.title}</a></p>
+
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+
+<div class="c-tlBox_list " id="c-tlBox_his">
+    <h2>
+        <i  id="icon-arr" class="icon-arr-dr layui-icon">&#xe65a;</i>
+        <span>推荐产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="rec" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+                <div class="c-tlBox_proImg">
+                    <img src="{$r.img}">
+                </div>
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/goods/detail',['id'=>$r.goods_id])}">{$r.sku}</a></p>
+                    <p><span class="text-muted">库存：</span><span class="text-danger">{$r.stock}</span></p>
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+
+
+<div class="c-tlBox_list " id="c-tlBox_his1">
+    <h2>
+        <i  id="icon-arr1"   class="icon-arr-dr  layui-icon">&#xe65a;</i>
+        <span>热销产品</span>
+    </h2>
+    <ul id="c-tlBox_hisLst">
+        {volist name="hotSale" id="r"}
+        <li>
+
+            <div class="c-tlBox_pro ">
+                <div class="c-tlBox_proImg">
+                    <img src="{$r.img}">
+                </div>
+                <div class="c-tlBox_proInfo">
+                    <p><a href="{:url('/goods/detail',['id'=>$r.id])}">{$r.sku}</a></p>
+
+                    <p><span class="text-muted">库存：</span><span class="text-danger">{$r.stock}</span></p>
+                </div>
+
+            </div>
+        </li>
+        {/volist}
+    </ul>
+
+</div>
+
+
+<div class="toolbox-unfold">
+    <span class="js-hideIcn toolbox_hideIcn"><i class="layui-icon">&#x1006;</i></span>
+
+    <div class="toolbox-funs">
+        <a href="/cart/detail/type/1" class="toolbox-funsItm" rel="nofollow">
+
+            <i class=" layui-icon c1">&#xe657;</i>
+            <p>购物车</p>
+        </a>
+        <a href="/user" class="toolbox-funsItm" rel="nofollow">
+            <em c-unlogin-tip="" class="c-tipPnt"></em>
+            <i class=" layui-icon c2">&#xe612;</i>
+            <p>会员中心</p>
+        </a>
+
+
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm"  id="s_pro" rel="nofollow">
+            <i class=" layui-icon c3">&#xe705;</i>
+            <p>供应信息</p>
+        </a>
+
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" id="p_pro" rel="nofollow">
+            <i class=" layui-icon c4">&#xe62a;</i>
+            <p>求购信息</p>
+        </a>
+
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" id="r_pro" rel="nofollow">
+            <i class=" layui-icon c5">&#xe857;</i>
+            <p>推荐产品</p>
+        </a>
+        <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" id="h_pro" rel="nofollow">
+            <i class=" layui-icon c5">&#xe756;</i>
+            <p>热卖产品</p>
+        </a>
+
+
+
+
+    </div>
+
+</div>
+<script>
+    $(".js-hideIcn").click(function () {
+        $(".toolbox-unfold").hide();
+        $(".zhankai").show();
+    })
+    $(".zhankai").click(function (){
+        $(".toolbox-unfold").show();
+        $(".zhankai").hide();
+    })
+    $("#icon-arr").click(function () {
+        $("#c-tlBox_his").removeClass('is-show');
+        $("#c-tlBox_his").animate({'left':'-265px'},"slow")
+
+    })
+    $("#r_pro").click(function () {
+        $("#c-tlBox_his").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his").addClass('is-show');
+    })
+
+    $("#icon-arr1").click(function () {
+        $("#c-tlBox_his1").removeClass('is-show');
+        $("#c-tlBox_his1").animate({'left':'-265px'},"slow")
+
+    })
+    $("#h_pro").click(function () {
+        $("#c-tlBox_his1").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his1").addClass('is-show');
+    })
+
+
+    $("#icon-arr2").click(function () {
+        $("#c-tlBox_his2").removeClass('is-show');
+        $("#c-tlBox_his2").animate({'left':'-265px'},"slow")
+
+
+    })
+    $("#s_pro").click(function () {
+        $("#c-tlBox_his2").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his2").addClass('is-show');
+    })
+
+    $("#icon-arr3").click(function () {
+        $("#c-tlBox_his3").removeClass('is-show');
+        $("#c-tlBox_his3").animate({'left':'-265px'},"slow")
+
+    })
+    $("#p_pro").click(function () {
+        $("#c-tlBox_his3").animate({'left':'-1px'},"slow")
+        $("#c-tlBox_his3").addClass('is-show');
+    })
+
+
+
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="pdfshow" id="showpdf"></div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script>
+    var ut = new Array({'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': '' }, {'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': ''}, {
+        'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': ''});
+    var seller_id = 0;
+    var brand_id = 0;
+    var shudi_id = 0;
+    var attr = [];
+    var str = '';
+    var layui = layui;
+    var table = layui.table;
+    let catid = {$cid}
+
+    let level = {$level}
+
+</script>
+
+
+<script src="{__JS__}/custom.js"></script>
+<script>
+
+    let search = '{$search}';
+
+    function sortPrice(obj) {
+        let type = $(obj).attr('data-type');
+        let url = window.location.href;
+        if (url.indexOf('p_s=') != -1) {
+            if (type == 'asc') {
+                url = url.replace('p_s=asc', 'p_s=desc');
+            } else {
+                url = url.replace('p_s=desc', 'p_s=asc');
+            }
+        } else {
+            if (type == 'asc') {
+                url += '&p_s=desc'
+            } else {
+                url += '&p_s=asc'
+            }
+        }
+
+        window.location.href = url;
+    }
+
+    $(function () {
+        $('#search-input').val(search)
+
+        $('.goods-cate-one').click(function () {
+            if ($('.am-dropdown-content').css('display') == 'none') {
+                $('.am-dropdown-content').show()
+            } else {
+                $('.am-dropdown-content').hide()
+            }
+        })
+    })
+
+    $(".items-search").hover(function () {
+        $(".chooibox").show();
+    },function () {
+        $(".chooibox").hide();
+    })
+</script>
+
+<script src="{__JS__}/cate.js"></script>
+{if $level != 1  }
+  <script>
+     $(function () {
+        // $("#zhedie").click();
+       })
+    </script>
+    {/if}
+</body>
+</html>

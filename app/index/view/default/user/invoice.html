@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>用户中心</title>
+  <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+  <link rel="stylesheet" href="{__CSS__}/style.css">
+  <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+  <link rel="stylesheet" href="{__CSS__}/user.css">
+  <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+  <script src="{__JS__}/jquery.min.js"></script>
+  <script src="{__JS__}/captcha.js"></script>
+  <script src="/statics/js/layui/layui.js"></script>
+  <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+  <script src="{__JS__}/meanmenu.min.js"></script>
+  <script src="{__JS__}/notify_stand.js"></script>
+</head>
+<body>
+{include file="public/header_user_nav"}
+<div class="user_container user-invoice">
+
+  <div class="user_content">
+    {include file="public/user_menu"}
+    {include file="public/user_menu_nav"}
+
+    <!-- 报价单列表页 -->
+    <div class="content_detail " >
+      <div class="content">
+        <div class="layui-tab layui-tab-brief">
+          <ul class="layui-tab-title">
+            <li class="layui-this">增值税普通发票</li>
+            <li>增值税专用发票</li>
+          </ul>
+          <div class="layui-tab-content">
+            <!-- 普通发票内容 -->
+            <div class="layui-tab-item layui-show">
+              <div class="action-buttons">
+                <button class="layui-btn layui-btn-normal" id="add-common">
+                  <i class="layui-icon">&#xe654;</i> 新增普通发票
+                </button>
+              </div>
+              <table id="common-table" lay-filter="common-table"></table>
+            </div>
+
+            <!-- 专用发票内容 -->
+            <div class="layui-tab-item">
+              <div class="action-buttons">
+                <button class="layui-btn layui-btn-normal" id="add-special">
+                  <i class="layui-icon">&#xe654;</i> 新增专用发票
+                </button>
+              </div>
+              <table id="special-table" lay-filter="special-table"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- 普通发票弹窗 -->
+    <div id="common-dialog" style="display: none; padding: 20px;">
+      <form class="layui-form" id="common-form" lay-filter="common-form">
+        <input type="hidden" name="id" value="">
+        <div class="layui-form-item">
+          <label class="layui-form-label">发票抬头类型</label>
+          <div class="layui-input-block">
+            <input type="radio" name="type" value="enterprise" title="企业" checked>
+            <input type="radio" name="type" value="personal" title="个人">
+          </div>
+        </div>
+
+        <!-- 企业字段 -->
+        <div id="enterprise-fields">
+          <div class="layui-form-item">
+            <label class="layui-form-label required">发票抬头</label>
+            <div class="layui-input-block">
+              <input type="text" name="enterpriseTitle" placeholder="请输入企业发票抬头" class="layui-input">
+              <div class="form-tips">请输入完整的公司名称</div>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label required">统一社会信用代码</label>
+            <div class="layui-input-block">
+              <input type="text" name="enterpriseCode" placeholder="请输入统一社会信用代码" class="layui-input">
+              <div class="form-tips">18位统一社会信用代码</div>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label required">邮箱</label>
+            <div class="layui-input-block">
+              <input type="text" name="enterpriseEmail" placeholder="请输入邮箱" class="layui-input">
+              <div class="form-tips">用于接收电子发票</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 个人字段 -->
+        <div id="personal-fields" class="personal-fields" style="display:none;">
+          <div class="layui-form-item">
+            <label class="layui-form-label required">发票抬头</label>
+            <div class="layui-input-block">
+              <input type="text" name="personalTitle" value="个人" readonly class="layui-input">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label required">邮箱</label>
+            <div class="layui-input-block">
+              <input type="text" name="personalEmail" placeholder="请输入邮箱" class="layui-input">
+              <div class="form-tips">用于接收电子发票</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layui-form-item">
+          <div class="layui-input-block">
+            <button class="layui-btn" lay-submit lay-filter="common-submit">提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary" id="common-reset">重置</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- 专用发票弹窗 -->
+    <div id="special-dialog" style="display: none; padding: 20px;">
+      <form class="layui-form" id="special-form" lay-filter="special-form">
+        <input type="hidden" name="id" value="">
+        <div class="layui-form-item">
+          <label class="layui-form-label required">发票抬头</label>
+          <div class="layui-input-block">
+            <input type="text" name="title" required lay-verify="required" placeholder="请输入发票抬头" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <label class="layui-form-label required">统一社会信用代码</label>
+          <div class="layui-input-block">
+            <input type="text" name="code" required lay-verify="required" placeholder="请输入统一社会信用代码" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <label class="layui-form-label">公司注册地址</label>
+          <div class="layui-input-block">
+            <input type="text" name="address" placeholder="请输入公司注册地址" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <label class="layui-form-label">公司电话</label>
+          <div class="layui-input-block">
+            <input type="text" name="phone" placeholder="请输入公司电话" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <label class="layui-form-label required">开户银行</label>
+          <div class="layui-input-block">
+            <input type="text" name="bank" required lay-verify="required" placeholder="请输入开户银行" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <label class="layui-form-label required">开户银行账号</label>
+          <div class="layui-input-block">
+            <input type="text" name="bankAccount" required lay-verify="required" placeholder="请输入开户银行账号" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <label class="layui-form-label required">邮箱</label>
+          <div class="layui-input-block">
+            <input type="text" name="email" required lay-verify="required|email" placeholder="请输入邮箱" class="layui-input">
+          </div>
+        </div>
+
+        <div class="layui-form-item">
+          <div class="layui-input-block">
+            <button class="layui-btn" lay-submit lay-filter="special-submit">提交</button>
+            <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+
+</div></div>
+{include file="public/footer"}
+
+
+<div class="go-top">
+  <i class="iconfont icon-yooxi"></i>
+  <i class="iconfont icon-yooxi"></i>
+</div>
+
+
+<script type="text/html" id="operation-tpl">
+  <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+  <a class="layui-btn layui-btn-danger layui-btn-xs" lay-event="delete">删除</a>
+</script>
+
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+
+<script>
+  layui.use(['table', 'form', 'layer', 'element'], function(){
+    var table = layui.table;
+    var form = layui.form;
+    var layer = layui.layer;
+    var element = layui.element;
+    var $ = layui.$;
+
+    // API地址配置
+    var apiConfig = {
+      common: {
+        list: '{:url("index/user/invoiceList")}',
+        add: '{:url("index/user/invoiceSave")}',
+        update: '{:url("index/user/invoiceSave")}',
+        delete: '{:url("index/user/invoiceDel")}'
+      },
+      special: {
+        list: '{:url("index/user/invoiceList")}',
+        add: '{:url("index/user/invoiceSave")}',
+        update: '{:url("index/user/invoiceSave")}',
+        delete: '{:url("index/user/invoiceDel")}'
+      }
+    };
+    var isSubmitting = false;
+    // 初始化表格
+    function initTable(elem, url, type) {
+      return table.render({
+        elem: elem,
+        url: url + '?type=' + type,
+        page: true,
+        loading: true,
+        cols: [[
+          {field: 'taitou', title: '发票抬头', minWidth: 150},
+          {field: 'code', title: '统一社会信用代码', minWidth: 180},
+          {field: 'email', title: '邮箱', minWidth: 150},
+          {field: 'ctime', title: '创建时间', minWidth: 160},
+          {field: 'operation', title: '操作', toolbar: '#operation-tpl', minWidth: 120, fixed: 'right'}
+        ]],
+        parseData: function(res) {
+          return {
+            "code": res.code,
+            "msg": res.msg,
+            "count": res.data ? res.data.total : 0,
+            "data": res.data ? res.data.data : []
+          };
+        },
+        request: {
+          pageName: 'page',
+          limitName: 'size'
+        },
+        response: {
+          statusName: 'code',
+          statusCode: 0,
+          msgName: 'msg',
+          countName: 'count',
+          dataName: 'data'
+        }
+      });
+    }
+
+    // 普通发票表格
+    var commonTable = initTable('#common-table', apiConfig.common.list, 1);
+
+    // 专用发票表格
+    var specialTable = initTable('#special-table', apiConfig.special.list, 2);
+
+    // Tab切换事件
+    element.on('tab', function(data){
+      if(data.index === 0) {
+        $('#add-common').show();
+        $('#add-special').hide();
+      } else {
+        $('#add-common').hide();
+        $('#add-special').show();
+      }
+    });
+
+    // 发票类型切换
+    form.on('radio', function(data){
+      if(data.value === 'enterprise') {
+        $('#enterprise-fields').show();
+        $('#personal-fields').hide();
+      } else if(data.value === 'personal') {
+        $('#enterprise-fields').hide();
+        $('#personal-fields').show();
+      }
+    });
+
+    // 新增普通发票
+    $('#add-common').on('click', function(){
+      resetForm('common-form');
+      $("input[name='type'][value='enterprise']").prop("checked", true);
+      $('#enterprise-fields').show();
+      $('#personal-fields').hide();
+      form.render();
+
+      layer.open({
+        type: 1,
+        title: '新增普通发票',
+        area: ['500px', 'auto'],
+        content: $('#common-dialog')
+      });
+    });
+
+    // 重置按钮事件
+    $('#common-reset').on('click', function(){
+      $('#enterprise-fields').show();
+      $('#personal-fields').hide();
+      $("input[name='type'][value='enterprise']").prop("checked", true);
+      form.render();
+      return false;
+    });
+
+    // 新增专用发票
+    $('#add-special').on('click', function(){
+      resetForm('special-form');
+
+      layer.open({
+        type: 1,
+        title: '新增专用发票',
+        area: ['600px', 'auto'],
+        content: $('#special-dialog')
+      });
+    });
+
+    // 表单提交处理函数
+    function handleFormSubmit(formType, data, isEdit, tableInstance) {
+      if (isSubmitting) return false;
+
+      // 表单验证
+      if (!validateForm(formType, data)) {
+        return false;
+      }
+
+      isSubmitting = true;
+      var loadIndex = layer.load();
+
+      // 准备提交数据
+      var submitData = prepareSubmitData(formType, data, isEdit);
+
+      // 发送请求
+      $.ajax({
+        url: isEdit ? apiConfig[formType].update : apiConfig[formType].add,
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(submitData),
+        success: function(res) {
+          layer.close(loadIndex);
+          isSubmitting = false;
+
+          if(res.code === 1) {
+            layer.msg(isEdit ? '修改成功' : '添加成功');
+            layer.closeAll();
+            tableInstance.reload();
+          } else {
+            layer.msg(res.msg || '操作失败');
+          }
+        },
+        error: function() {
+          layer.close(loadIndex);
+          isSubmitting = false;
+          layer.msg('网络错误，请稍后重试');
+        }
+      });
+
+      return false;
+    }
+
+    // 表单验证
+    function validateForm(formType, data) {
+      if (formType === 'common') {
+        if (data.type === 'enterprise') {
+          if (!data.enterpriseTitle) {
+            layer.msg('请输入发票抬头');
+            return false;
+          }
+          if (!data.enterpriseCode) {
+            layer.msg('请输入统一社会信用代码');
+            return false;
+          }
+          if (!data.enterpriseEmail) {
+            layer.msg('请输入邮箱');
+            return false;
+          }
+          if (!isValidEmail(data.enterpriseEmail)) {
+            layer.msg('请输入有效的邮箱地址');
+            return false;
+          }
+        } else {
+          if (!data.personalEmail) {
+            layer.msg('请输入邮箱');
+            return false;
+          }
+          if (!isValidEmail(data.personalEmail)) {
+            layer.msg('请输入有效的邮箱地址');
+            return false;
+          }
+        }
+      } else if (formType === 'special') {
+        if (!data.title) {
+          layer.msg('请输入发票抬头');
+          return false;
+        }
+        if (!data.code) {
+          layer.msg('请输入统一社会信用代码');
+          return false;
+        }
+        if (!data.bank) {
+          layer.msg('请输入开户银行');
+          return false;
+        }
+        if (!data.bankAccount) {
+          layer.msg('请输入开户银行账号');
+          return false;
+        }
+        if (!data.email) {
+          layer.msg('请输入邮箱');
+          return false;
+        }
+        if (!isValidEmail(data.email)) {
+          layer.msg('请输入有效的邮箱地址');
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    // 准备提交数据
+    function prepareSubmitData(formType, data, isEdit) {
+      var submitData = { id: data.id || '' };
+
+      if (formType === 'common') {
+        submitData.stype = 1;
+        if (data.type === 'enterprise') {
+          submitData.type = 'enterprise';
+          submitData.title = data.enterpriseTitle;
+          submitData.code = data.enterpriseCode;
+          submitData.email = data.enterpriseEmail;
+        } else {
+          submitData.type = 'personal';
+          submitData.title = '个人';
+          submitData.code = '';
+          submitData.email = data.personalEmail;
+        }
+      } else if (formType === 'special') {
+        submitData.stype = 2;
+        submitData.id = data.id || '';
+        submitData.title = data.title;
+        submitData.code = data.code;
+        submitData.address = data.address || '';
+        submitData.phone = data.phone || '';
+        submitData.bank = data.bank;
+        submitData.bankAccount = data.bankAccount;
+        submitData.email = data.email;
+      }
+
+      return submitData;
+    }
+
+    // 邮箱验证函数
+    function isValidEmail(email) {
+      var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    }
+
+    // 重置表单
+    function resetForm(formId) {
+      $('#' + formId)[0].reset();
+      $('#' + formId + ' input[name="id"]').val('');
+    }
+
+    // 普通发票表单提交
+    form.on('submit(common-submit)', function(data){
+      var isEdit = !!data.field.id;
+      return handleFormSubmit('common', data.field, isEdit, commonTable);
+    });
+
+    // 专用发票表单提交
+    form.on('submit(special-submit)', function(data){
+      var isEdit = !!data.field.id;
+      return handleFormSubmit('special', data.field, isEdit, specialTable);
+    });
+
+    // 表格操作监听
+    function initTableEvent(tableInstance, tableType) {
+      table.on('tool(' + tableType + ')', function(obj){
+        var data = obj.data;
+
+        var formType = tableType === 'common-table' ? 'common' : 'special';
+
+        if(obj.event === 'edit') {
+          // 编辑操作
+          var dialogId = formType + '-dialog';
+          var formId = formType + '-form';
+
+          layer.open({
+            type: 1,
+            title: '编辑' + (formType === 'common' ? '普通' : '专用') + '发票',
+            area: [formType === 'common' ? '500px' : '600px', 'auto'],
+            content: $('#' + dialogId),
+            success: function(){
+              // 填充数据
+              resetForm(formId);
+              $('#' + formId + ' input[name="id"]').val(data.id);
+
+              if (data.type ===1) {
+                if(data.vtype ===2) {
+                  $("input[name='type'][value='enterprise']").prop("checked", true);
+                  $("input[name='enterpriseTitle']").val(data.taitou);
+                  $("input[name='enterpriseCode']").val(data.code);
+                  $("input[name='enterpriseEmail']").val(data.email);
+                  $('#enterprise-fields').show();
+                  $('#personal-fields').hide();
+                } else {
+                  $("input[name='type'][value='personal']").prop("checked", true);
+                  $("input[name='personalEmail']").val(data.email);
+                  $('#enterprise-fields').hide();
+                  $('#personal-fields').show();
+                }
+                form.render();
+              } else {
+                $("input[name='title']").val(data.taitou);
+                $("input[name='code']").val(data.code);
+                $("input[name='address']").val(data.address || '');
+                $("input[name='phone']").val(data.phone || '');
+                $("input[name='bank']").val(data.bank || '');
+                $("input[name='bankAccount']").val(data.bankAccount || '');
+                $("input[name='email']").val(data.email);
+              }
+            }
+          });
+        } else if(obj.event === 'delete') {
+          // 删除操作
+          layer.confirm('确定删除此开票资料？', function(index){
+            var loadIndex = layer.load();
+
+            $.ajax({
+              url: apiConfig[formType].delete,
+              type: 'POST',
+              contentType: 'application/json',
+              data: JSON.stringify({id: data.id}),
+              success: function(res) {
+                layer.close(loadIndex);
+                if(res.code === 0) {
+                  layer.msg('删除成功');
+                  tableInstance.reload();
+                } else {
+                  layer.msg(res.msg || '删除失败');
+                }
+                layer.close(index);
+              },
+              error: function() {
+                layer.close(loadIndex);
+                layer.msg('网络错误，请稍后重试');
+                layer.close(index);
+              }
+            });
+          });
+        }
+      });
+    }
+
+    // 初始化表格事件
+    initTableEvent(commonTable, 'common-table');
+    initTableEvent(specialTable, 'special-table');
+  });
+</script>
+
+
+
+</body>
+</html>

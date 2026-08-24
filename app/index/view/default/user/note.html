@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>用户中心</title>
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/user.css" rel="stylesheet">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/captcha.js"></script>
+    <script src="/statics/js/layui/layui.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/notify_stand.js"></script>
+</head>
+<body>
+{include file="public/header_user_nav"}
+<div class="user_container">
+
+    <div class="user_content">
+        {include file="public/user_menu"}
+        {include file="public/user_menu_nav"}
+        <div class="main-content">
+            <!-- 顶部导航 -->
+
+
+            <!-- 内容区 -->
+            <div class="content">
+
+
+                <div class="page-header">
+                    {include file="public/user_top"}
+                </div>
+
+
+                <!-- 功能卡片区 -->
+
+                <!-- 消息中心内容 -->
+                <div class="message-center">
+                    <!-- 消息侧边栏 -->
+                    <div class="message-sidebar">
+                        <div class="message-tabs">
+                            <div class="message-tab {if $type == 'all'}active{/if}" data-type="all">
+                                全部消息
+                            </div>
+                            <div class="message-tab {if $type == 'unread'}active{/if}" data-type="unread">
+                                未读<span class="message-tab-badge">{$rcount}</span>
+                            </div>
+                            <div class="message-tab {if $type == 'read'}active{/if}" data-type="read">
+                                已读
+                            </div>
+                        </div>
+
+
+                        <div class="message-search">
+                            <input type="text" class="search-input" placeholder="搜索消息...">
+                        </div>
+
+                        <div class="message-list"  id="message-list">
+
+                            {volist name="list" id="l"}
+                            <div class="message-item {if $l.is_read == 0}unread{/if}" data-id="{$l.id}">
+                                <div class="message-item-header">
+                                    <span class="message-sender">{if $l.sender_id == 0}系统管理员{else}{$l.sender_name}{/if}</span>
+                                    <span class="message-time">{$l.created_at}</span>
+                                </div>
+                                <div class="message-title">{$l.title}</div>
+                                <div class="message-preview">{$l.txt}</div>
+                            </div>
+                            {/volist}
+
+
+                        </div>
+                    </div>
+
+                    <!-- 消息详情区 -->
+                    <div class="message-detail"  id="message-detail">
+                        <div class="empty-message">
+                            <i class="fas fa-envelope-open-text empty-message-icon"></i>
+                            <div class="empty-message-text">请选择一条消息查看详情</div>
+                        </div>
+
+
+
+
+                        <div class="message-detail-footer">
+                            <button class="message-action-btn">
+                                <i class="fas fa-reply"></i> 回复
+                            </button>
+                            <button class="message-action-btn">
+                                <i class="fas fa-trash"></i> 删除
+                            </button>
+                            <button class="message-action-btn primary">
+                                <i class="fas fa-check"></i> 标记为已读
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- 最近活动 -->
+
+
+        </div>
+
+
+    </div>
+</div></div>
+{include file="public/footer"}
+
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+<script src="{__JS__}/user-opu.js"></script>
+
+
+</body>
+</html>

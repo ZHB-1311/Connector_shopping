@@ -1,0 +1,6 @@
+/www/wwwroot/test.dzyjzj.com/app/traits/PostageTrait.php|68|Trying to access array offset on value of type null
+/www/wwwroot/test.dzyjzj.com/app/traits/PostageTrait.php|68|Trying to access array offset on value of type null
+/www/wwwroot/test.dzyjzj.com/app/traits/PostageTrait.php|68|Trying to access array offset on value of type null
+/www/wwwroot/test.dzyjzj.com/app/traits/PostageTrait.php|68|Trying to access array offset on value of type null
+/www/wwwroot/test.dzyjzj.com/app/traits/PostageTrait.php|68|Trying to access array offset on value of type null
+/www/wwwroot/test.dzyjzj.com/app/traits/PostageTrait.php|68|Trying to access array offset on value of type null

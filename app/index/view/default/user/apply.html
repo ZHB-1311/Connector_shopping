@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>入驻申请</title>
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="{__CSS__}/user.css">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/notify_stand.js"></script>
+
+</head>
+<body>
+{include file="public/header_user_nav"}
+<div class="user_container">
+
+    <div class="user_content">
+        {include file="public/user_menu"}
+       {include file="public/user_menu_nav"}
+        <div class="content_detail">
+
+            {if !empty($info)}
+            <div class="apply-div" style="margin-top: 10px">
+                <div class="item-name">商户名</div>
+                <div class="item-content">{$info['seller_name']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">联系人名</div>
+                <div class="item-content">{$info['contacts']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">手机号</div>
+                <div class="item-content">{$info['phone']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">经营类型</div>
+                <div class="item-content">{$info['type']['name']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">经营类目</div>
+                <div class="item-content"> {$info['cate_name']} </div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">店铺类型</div>
+                <div class="item-content">{$info['apply_name']}</div>
+            </div>
+            {if $info['apply_type'] == 2}
+            <div class="apply-div">
+                <div class="item-name">营业执照</div>
+                <div class="item-content" onclick="showPic(this)" data-img="{$info['business_pic']}">
+                    <img src="{$info['business_pic']}" style="width: 40px;height: 40px;cursor: pointer"/>
+                </div>
+            </div>
+            {/if}
+            {if $info['apply_type'] == 1}
+            <div class="apply-div">
+                <div class="item-name">身份证人像面</div>
+                <div class="item-content" onclick="showPic(this)" data-img="{$info['id_card_front']}">
+                    <img src="{$info['id_card_front']}" style="width: 40px;height: 40px;cursor: pointer"/>
+                </div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">身份证国徽面</div>
+                <div class="item-content" onclick="showPic(this)" data-img="{$info['id_card_back']}">
+                    <img src="{$info['id_card_back']}" style="width: 40px;height: 40px;cursor: pointer"/>
+                </div>
+            </div>
+            {/if}
+            <div class="apply-div">
+                <div class="item-name">审核状态</div>
+                <div class="item-content" {if $info['status'] == 2}style="color:#16b777"{elseif ($info['status'] == 3)}style="color:#ff5722;"{/if}>{$info['status_text']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">审核意见</div>
+                <div class="item-content">{$info['remark']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">申请时间</div>
+                <div class="item-content">{$info['create_time']}</div>
+            </div>
+            {if $info['status'] == 2}
+            <div class="apply-div">
+                <div class="item-name">初始化账号</div>
+                <div class="item-content">{$info['init_account']}</div>
+            </div>
+            <div class="apply-div">
+                <div class="item-name">初始化密码</div>
+                <div class="item-content" id="show-pwd" onclick="showPwd()">***
+                    <i class="layui-icon layui-icon-eye" style="margin-left: 10px;cursor: pointer;font-size: 13px;color: #1e9fff">查看</i>
+                </div>
+            </div>
+            {/if}
+            {if $info['status'] == 3}
+            <button type="button" class="layui-btn layui-bg-red" style="width: 100px;margin-top:10px;" onclick="goApply()">重新申请</button>
+            {/if}
+            {else}
+            <div style="font-size: 14px;margin-top: 200px;margin-left: 40%;color:#555555;width: 131px">
+
+                <a class="layui-btn layui-btn-normal" href="{:url('/index/index/seller/')}">申请入驻商家</a>
+            </div>
+            {/if}
+        </div>
+    </div>
+</div>
+
+{include file="public/footer"}
+<script src="/statics/js/layui/layui.js"></script>
+<script>
+    function showPic(obj) {
+        layui.use(function () {
+
+            var layer = layui.layer;
+            layer.photos({
+                photos: {
+                    "title": "",
+                    "start": 0,
+                    "data": [
+                        {
+                            "alt": "",
+                            "pid": 1,
+                            "src": $(obj).attr('data-img'),
+                        }
+                    ]
+                }
+            });
+        })
+    }
+
+    function goApply() {
+        window.location.href = '/index/index/seller'
+    }
+
+    let showPwdFlag = false;
+    let initPwd = '';
+    function showPwd() {
+        // 复制
+        if (showPwdFlag) {
+            return ;
+        }
+
+        layui.use(function () {
+            var layer = layui.layer;
+
+            layer.prompt({title: '请输入登录密码', formType: 2}, function(text, index) {
+                $.post('/index/user/showPwd', {pwd: text}, function (res) {
+                    if (res.code == 0) {
+                        layer.msg(res.msg);
+                        initPwd = res.data
+                        showPwdFlag = true
+                        $('#show-pwd').html(initPwd)
+                        layer.close(index);
+                    } else {
+                        layer.msg(res.msg)
+                        layer.close(index);
+                    }
+                }, 'json')
+            });
+        })
+    }
+</script>
+</body>
+</html>

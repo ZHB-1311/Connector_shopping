@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业黄页 - 按首字母排列</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI','Microsoft YaHei',sans-serif}
+        body{background-color:#e0e0e0;color:#333;line-height:1.6}
+        .clear{clear:both}
+        .container{max-width:1200px;margin:0 auto;padding:0 20px}
+        header{background:linear-gradient(135deg,#1e5799 0%,#207cca 100%);color:white;padding:20px 0;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+        .header-content{display:flex;justify-content:space-between;align-items:center}
+        .logo{display:flex;align-items:center;gap:15px}
+        .logo i{font-size:32px}
+        .logo h1{font-size:24px;font-weight:600}
+        .search-bar{display:flex;width:50%}
+        .search-bar input{flex:1;padding:12px 15px;border:none;border-radius:4px 0 0 4px;font-size:16px}
+        .search-bar button{background:#ff6b6b;color:white;border:none;padding:0 20px;border-radius:0 4px 4px 0;cursor:pointer;transition:background 0.3s}
+        .search-bar button:hover{background:#ff5252}
+        .user-actions{}
+        .user-actions a{border-radius:4px;text-decoration:none;font-size:14px;transition:background-color 0.3s;width:96px;height:28px;border:solid 1px #fcfeff;color:#ffffff;text-align:center;line-height:28px;float:left}
+        .user-actions a:hover{background:#ff6b6b;color:#ffffff;border-color:#ff6b6b}
+        .user-actions a.u1{margin-right:10px}
+        .user-actions a.u1:hover{}
+        .login-box{padding:50px 0}
+        .login-card{background:white;border-radius:16px;box-shadow:0 15px 30px rgba(0,0,0,0.2);padding:40px 30px;transition:transform 0.3s
+        ease;width:500px;margin:0 auto}
+        .login-card .txt{text-align:center;margin-bottom:20px}
+        .login-card .txt h1{}
+        .form-group{margin-bottom:20px;position:relative}
+        .form-group label{display:block;margin-bottom:8px;color:#555;font-weight:500}
+        .form-control{width:100%;padding:14px 16px;border:2px solid #e1e5ee;border-radius:8px;font-size:16px;transition:all 0.3s;outline:none}
+        .form-control:focus{border-color:#4d7cfe;box-shadow:0 0 0 3px rgba(77,124,254,0.2)}
+        .form-control.error{border-color:#ff4757}
+        .error-message{color:#ff4757;font-size:13px;margin-top:5px;display:none}
+        .password-toggle{position:absolute;right:15px;top:42px;cursor:pointer;color:#777}
+        .btn-login{width:100%;padding:14px;background:linear-gradient(to right,#6a11cb,#2575fc);border:none;border-radius:8px;color:white;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.3s}
+        .btn-login:hover{background:linear-gradient(to right,#5a0db9,#1c68f0);box-shadow:0 5px 15px rgba(38,117,252,0.4)}
+        .signup-link{text-align:center;margin-top:25px;color:#666}
+        .signup-link a{color:#4d7cfe;text-decoration:none;font-weight:500}
+        .signup-link a:hover{text-decoration:underline}
+        footer{background:#2c3e50;color:#ecf0f1;padding:40px 0 20px}
+        .footer-content{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
+        .footer-column h3{font-size:18px;margin-bottom:20px;position:relative;padding-bottom:10px}
+        .footer-column h3::after{content:'';position:absolute;bottom:0;left:0;width:40px;height:2px;background:#3498db}
+        .footer-column ul{list-style:none}
+        .footer-column ul li{margin-bottom:10px}
+        .footer-column ul li a{color:#bdc3c7;text-decoration:none;transition:color 0.3s}
+        .footer-column ul li a:hover{color:#3498db}
+        .copyright{text-align:center;margin-top:40px;padding-top:20px;border-top:1px solid #34495e;color:#95a5a6;font-size:14px}
+    </style>
+</head>
+<body>
+<!-- 头部区域 -->
+<header>
+    <div class="container">
+        <div class="header-content">
+            <a href="{:url('/index/page/index/')}" style="color: #fff; text-decoration: none">    <div class="logo">
+                <i class="fas fa-building"></i>
+                <h1>连接器黄页</h1>
+            </div>
+            </a>
+            <div class="search-bar" style="display: none">
+                <input  id="searchname"  type="text" placeholder="搜索企业名称 ">
+                <button><i class="fas fa-search"></i> 搜索</button>
+            </div>
+
+            <div class="user-actions">
+                <a target="_blank" class="u1" href="{:url('/index/page/register/')}"><i class="fas fa-plus"></i> 申请</a>
+                <a target="_blank" href="{:url('/index/page/login/')}"><i class="fas fa-user"></i> 登录</a>
+            </div>
+
+        </div>
+    </div>
+</header>
+
+<!-- 字母导航 -->
+
+
+<!-- 主要内容区域 -->
+<div class="container">
+    <div class="login-box">
+    <div class="login-card">
+        <div class="txt">
+            <h1>申请店铺</h1>
+
+        </div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label  >公司名</label>
+                <input type="text" id="name" class="form-control" placeholder="请输入您的公司名">
+                <div class="error-message" id="name-error">请输入公司名</div>
+            </div>
+            <div class="form-group">
+                <label  >网址</label>
+                <input type="text" id="web" class="form-control" placeholder="请输入您的网址">
+
+            </div>
+            <div class="form-group">
+                <label  >联系人</label>
+                <input type="text" id="lxr" class="form-control" placeholder="请输入您的姓名">
+                <div class="error-message" id="lxr-error">请输入联系人</div>
+            </div>
+            <div class="form-group">
+                <label  >联系电话</label>
+                <input type="text" id="tel" class="form-control" placeholder="请输入您的电话">
+                <div class="error-message" id="tel-error">请输入电话号</div>
+            </div>
+            <div class="form-group">
+                <label  >地址</label>
+                <input type="text" id="address" class="form-control" placeholder="请输入您的地址">
+           </div>
+
+
+
+
+
+            <button type="submit" class="btn-login">提交</button>
+        </form>
+
+
+
+    </div>
+    </div>
+</div>
+
+
+{include file="public/page_footer"}
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+
+
+        // 表单验证
+        $('#loginForm').submit(function(e) {
+            e.preventDefault();
+            let isValid = true;
+
+            // 邮箱验证
+            const name = $('#name').val();
+            const web = $('#web').val();
+            const lxr = $('#lxr').val();
+            const tel = $('#tel').val();
+            const address = $('#address').val();
+
+            if (!name) {
+                $('#name').addClass('error');
+                $('#name-error').show();
+                isValid = false;
+            } else {
+                $('#name').removeClass('error');
+                $('#name-error').hide();
+            }
+            if (!lxr) {
+                $('#lxr').addClass('error');
+                $('#lxr-error').show();
+                isValid = false;
+            } else {
+                $('#lxr').removeClass('error');
+                $('#lxr-error').hide();
+            }
+            if (!tel) {
+                $('#tel').addClass('error');
+                $('#tel-error').show();
+                isValid = false;
+            } else {
+                $('#tel').removeClass('error');
+                $('#tel-error').hide();
+            }
+
+            // 如果验证通过，模拟登录
+            if (isValid) {
+                $('.btn-login').text('提交中...').prop('disabled', true);
+
+                var url = '/index/page/apply';
+                var data = {'name':name,'web':web,'lxr':lxr,'tel':tel,'address':address}
+                $.post(url,data,function (res) {
+
+                    // if(res && res.id){
+                    //     window.location.href='/index/page/detail/?id='+res.id;
+                    // }
+
+                    setTimeout(function() {
+                        alert('等待管理员审核！');
+                       $('#name').val('');
+                        $('#web').val('');
+                       $('#lxr').val('');
+                        $('#tel').val('');
+                        $('#address').val('');
+
+                        $('.btn-login').text('登录').prop('disabled', false);
+                    }, 1500);
+
+                })
+
+                // 模拟API调用延迟
+                // setTimeout(function() {
+                //     alert('登录成功！');
+                //     $('.btn-login').text('登录').prop('disabled', false);
+                // }, 1500);
+
+
+
+
+
+            }
+        });
+
+
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>新闻资讯 - {$title}</title>
+    <meta content="新闻资讯"
+          name="keywords">
+    <meta content="新闻资讯" name="description">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <link href="{__CSS__}/news.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+
+<div class="container">
+    <!-- 主要内容区域 -->
+    <main class="container">
+        <!-- 广告横幅 -->
+        <div class="ad-banner">
+            <img src="{__IMG__}/new.jpg" alt="广告" class="img-fluid">
+        </div>
+
+        <div class="row">
+            <!-- 左侧内容区域 -->
+            <div class="col-lg-9">
+                <!-- 新闻分类标签 -->
+                <ul class="nav news-tabs" id="newsTabs">
+                    <li class="nav-item">
+                        <a class="nav-link  {if $cid == 0}active{/if}" href="{:url('/index/article/')}" data-category="all">全部</a>
+                    </li>
+                    {volist name="clist" id="c"}
+                    <li class="nav-item">
+                        <a class="nav-link  {if $cid == $c.id}active{/if}" href="{:url('/index/article/index/',['cid'=>$c.id])}" data-category="politics">{$c.name}</a>
+                    </li>
+                    {/volist}
+
+                </ul>
+
+                <!-- 新闻列表 -->
+                <div class="news-category">
+                    <h3 class="category-title">最新新闻</h3>
+
+
+                    {volist name="list" id="l"}
+                    <div class="news-item">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <img src="{$l.img}" alt="新闻图片" class="news-image">
+                            </div>
+                            <div class="col-md-9">
+                              {if $l.pos == 1}  <span class="news-label label-hot">置顶</span> {/if}
+
+                                <h4><a href="{:url('/index/article/detail/',['id'=>$l.id])}">{$l.title}</a></h4>
+                                <div class="news-meta">
+                                    <span><i class="layui-icon">&#xe60e;</i> {$l.create_time}</span>
+                                    <span class="ms-3"><i class="layui-icon">&#xe756;</i> {$l.views}</span>
+
+                                </div>
+                                <p class="news-summary">{$l.desc}</p>
+                            </div>
+                        </div>
+                    </div>
+                 {/volist}
+
+                    <div class="pages-pc">{$page|raw}</div>
+
+                </div>
+            </div>
+
+            <!-- 右侧边栏 -->
+            <div class="col-lg-3">
+                <div class="cardx mb-4">
+
+
+                        <div class="input-group mb-3">
+                            <input type="text" id="word" class="form-control" placeholder="搜索内容">
+                            <button class="btn btn-primary" type="button" id="png">搜索</button>
+                        </div>
+
+                </div>
+                <!-- 热门新闻 -->
+                <div class="hot-news">
+                    <h3 class="hot-news-title"><i class="bi bi-fire"></i> 热门新闻</h3>
+                    {volist name="hlist" id="l"}
+                    <div class="hot-news-item">
+                        <a href="{:url('/index/article/detail/',['id'=>$l.id])}">{$l.title}</a>
+                    </div>
+                    {/volist}
+
+                </div>
+
+                <!-- 热门新闻 -->
+                <div class="hot-news">
+                    <h3 class="hot-news-title"><i class="bi bi-fire"></i>最新新闻</h3>
+                    {volist name="nlist" id="l"}
+                    <div class="hot-news-item">
+                        <a href="{:url('/index/article/detail/',['id'=>$l.id])}">{$l.title}</a>
+                    </div>
+                    {/volist}
+
+                </div>
+
+                <!-- 新闻标签 -->
+                <div class="news-tags mb-4" style="display: none">
+                    <h3 class="tags-title"><i class="bi bi-tags"></i> 新闻标签</h3>
+                    <a href="#" class="tag"># 经济</a>
+                    <a href="#" class="tag"># 科技</a>
+                    <a href="#" class="tag"># 体育</a>
+                    <a href="#" class="tag"># 娱乐</a>
+                    <a href="#" class="tag"># 国际</a>
+                    <a href="#" class="tag"># 健康</a>
+                    <a href="#" class="tag"># 教育</a>
+                    <a href="#" class="tag"># 旅游</a>
+                    <a href="#" class="tag"># 汽车</a>
+                    <a href="#" class="tag"># 房地产</a>
+                    <a href="#" class="tag"># 金融</a>
+                    <a href="#" class="tag"># 人工智能</a>
+                </div>
+
+           
+
+                <!-- 新闻订阅 -->
+
+            </div>
+        </div>
+    </main>
+
+ </div>
+
+
+
+
+
+</div>
+
+
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+<script>
+    $("#png").click(function(){
+        var wd = $("#word").val();
+        window.location.href='/index/article/index?word='+wd;
+    
+    })
+</script>
+</body>
+</html>

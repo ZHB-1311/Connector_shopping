@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>用户中心</title>
+    <link rel="stylesheet" href="{__CSS__}/bootstrap.min.css">
+    <link rel="stylesheet" href="{__CSS__}/style.css">
+    <link rel="stylesheet" href="{__CSS__}/iconfont.css">
+    <link rel="stylesheet" href="{__CSS__}/user.css">
+    <link rel="stylesheet" href="/statics/js/layui/css/layui.css">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/captcha.js"></script>
+    <script src="/statics/js/layui/layui.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/notify_stand.js"></script>
+</head>
+<body>
+{include file="public/header_user_nav"}
+<div class="user_container">
+
+    <div class="user_content">
+        {include file="public/user_menu"}
+        {include file="public/user_menu_nav"}
+        <div class="main-content">
+            <!-- 顶部导航 -->
+
+
+            <!-- 内容区 -->
+            <div class="content">
+                 <div class="page-header">
+                    {include file="public/user_top"}
+                </div>
+
+                <div class="member-container">
+                    <div class="sidebar">
+
+                      {if  isset($list[0])  }
+                        <!-- 有收藏商品时的展示 -->
+                        <div class="favorites-list">
+
+                          {volist name="list" id="c"}
+                            <div class="favorite-item">
+                                <div class="item-img">
+                                    <img src="{$c.goods_pic}" alt="{$c.goods_name}">
+                                </div>
+                                <div class="item-info">
+                                    <div class="item-title">{$c.goods_name}</div>
+                                
+                                    <div class="item-actions">
+                                    <a href="{:url('/index/goods/detail/',['id'=>$c.goods_id])}" target="_blank"><button class="btn btn-buy"  >立即购买</button></a>
+                                        <button class="btn btn-remove" data-id="{$c.id}">取消收藏</button>
+                                    </div>
+                                </div>
+                            </div>
+                            {/volist}
+
+                        </div>
+                                  {else}
+                        <!-- 无收藏商品时的展示 -->
+
+                        <div class="no-favorites">
+                            <i class="icon-heart-empty">❤</i>
+                            您还没有收藏任何商品
+                        </div>
+                        {/if}
+
+                    </div>
+                </div>
+
+
+        </div>
+
+
+
+
+
+        </div></div> </div>
+{include file="public/footer"}
+
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<script src="{__JS__}/custom.js"></script>
+<script src="/statics/js/layui/layui.js"></script>
+<script src="{__JS__}/user-opu.js"></script>
+
+
+</body>
+</html>

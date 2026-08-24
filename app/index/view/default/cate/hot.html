@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>促销产品-电子元器件之家</title>
+    <meta content="连接器,电子元器件采购网,电子元件之家,ic交易网,电子元件,电子元器件" name="keywords">
+    <meta content="电子元器之家（www.dzyjzj.com）是国内领先的一站式电子元器件供应链服务平台，总部设立于中国电子产业核心枢纽&mdash;&mdash;深圳，与全球5000+知名原厂及授权代理商深度合作，100%保证原装正品，覆盖电阻、电容、连接器、IC芯片等2000万+型号现货库存，50万+自营SKU极速发货，满足电子制造企业、工程师、科研机构及高校师生的多元化需求。提供选型支持、批量采购、BOM配单、紧缺料代购等服务，助力客户高效完成电子研发与生产！" name="description">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/goods_cate.css" rel="stylesheet">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/store.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/pdfobject.js"></script>
+    <script src="{__JS__}/clipboard.min.js"></script>
+    <script src="/statics/js/layui/layui.js"></script>
+
+</head>
+<body>
+{include file="public/header_nav"}
+<div class="container box-height goods_cate">
+
+    <!-- 筛选标签 -->
+    <div class="filter_tabs_6e8" style="display: none">
+        <!-- 尺寸分类 -->
+        <div class="filter-section">
+            <h4  >尺寸分类</h4>
+            <div class="size-filters">
+                <button class="filter_btn_4a2 active_8f3" data-type="size" data-filter="all_8d4">
+                    全部尺寸
+                </button>
+                <button class="filter_btn_4a2" data-type="size" data-filter="size_portrait">
+                    竖版广告
+                </button>
+                <button class="filter_btn_4a2" data-type="size" data-filter="size_landscape">
+                    横版广告
+                </button>
+                <button class="filter_btn_4a2" data-type="size" data-filter="size_square">
+                    方形广告
+                </button>
+                <button class="filter_btn_4a2" data-type="size" data-filter="size_long">
+                    长条横幅
+                </button>
+                <button class="filter_btn_4a2" data-type="size" data-filter="size_extra_long">
+                    超长横幅
+                </button>
+            </div>
+        </div>
+
+        <!-- 商品分类 -->
+        <div class="filter-section" id="category_filters" style="display: none;">
+            <h4  >商品分类</h4>
+            <div class="category-filters">
+                <button class="filter_btn_4a2" data-type="category" data-filter="all_8d4" data-category="0">
+                    全部分类
+                </button>
+                <!-- 分类按钮将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div class="loading_animation_2c5" id="loading_animation" style="display: none;">
+        <div class="loading_spinner_7b9"></div>
+        <span>正在加载广告...</span>
+    </div>
+
+    <!-- 瀑布流广告墙 -->
+    <div class="masonry_container_4e1" id="masonry_container">
+        <!-- 广告将通过JavaScript动态生成 -->
+    </div>
+
+    <!-- 分页加载 -->
+    <div class="pagination_6b3" id="pagination_container" style="display: none; text-align: center; padding: 30px;">
+        <button class="filter_btn_4a2" id="load_more_btn" style="margin: 0 auto;">
+            <i class="fas fa-redo"></i> 加载更多广告
+        </button>
+    </div>
+
+    <!-- 底部信息栏 -->
+    <div class="footer_info_3b7">
+        <i class="fas fa-eye"></i>
+        <span>当前显示: <span id="visible_count_2a6">0</span> 个广告</span>
+        <span style="margin-left: 20px;">分类: <span id="category_count_3d8">0</span> 个</span>
+    </div>
+
+    <!-- 全屏查看 -->
+    <div class="fullscreen_modal_7d3" id="fullscreen_modal_9f2">
+        <div class="modal_content_5b8">
+            <button class="modal_close_2d8">&times;</button>
+            <a href="#" id="modal_link_6b5"  target="_blank" >
+                <img class="modal_img_9e1" id="modal_img_3c8" src="" alt="">
+            </a>
+            <div class="modal_info_8c4">
+                <h2 class="modal_title_3f6" id="modal_title_5d9"></h2>
+                <p class="modal_desc_7a9" id="modal_desc_8b1"></p>
+                <div class="img_tags_5f6" id="modal_tags_4e7"></div>
+                <div class="modal_footer_2e8" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                    <a href="#" id="modal_link_6b4" class="filter_btn_4a2" target="_blank" style="text-decoration: none; display: inline-block;">
+                        <i class="fas fa-external-link-alt"></i> 查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div style="display: none">
+    <form method="post" action="/index/order">
+        <input type="hidden" name="order_data" id="order_data"/>
+        <button type="submit" id="buy_goods"></button>
+    </form>
+</div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+<div class="pdfshow" id="showpdf"></div>
+<script src="{__JS__}/custom.js"></script>
+<script>
+    $(document).ready(function() {
+        // 全局变量
+        let currentPage = 1;
+        let totalPages = 1;
+        let isLoading = false;
+        let allAdsData = [];
+        let categoryMap = {};
+        let currentSizeFilter = 'all_8d4';
+        let currentCategoryFilter = '0'; // 0表示全部分类
+
+        // 尺寸类型映射
+        const sizeOptions = [
+            { id: 'size_long', name: "横幅广告" },
+            { id: 'size_landscape', name: "产品广告" },
+            { id: 'size_portrait', name: "竖版广告" },
+            { id: 'size_square', name: "方形广告" },
+            { id: 'size_extra_long', name: "超长横幅" }
+        ];
+
+        // 初始化
+        init();
+
+        async function init() {
+            // 先获取分类数据
+            await loadCategories();
+            // 然后加载广告数据
+            await loadAdsData();
+            // 渲染广告
+            renderAds(allAdsData);
+            // 绑定事件
+            bindEvents();
+        }
+
+        // 加载分类数据
+        async function loadCategories() {
+            try {
+                const response = await fetch('/index/cate/categories');
+                const result = await response.json();
+
+                if (result.code === 0) {
+                    // 构建分类映射
+                    result.data.forEach(category => {
+                        categoryMap[category.id] = category.name;
+                    });
+
+                    // 更新商品分类筛选按钮
+                    updateCategoryFilters(result.data);
+
+                    // 显示商品分类筛选区域
+                    $('#category_filters').show();
+                }
+            } catch (error) {
+                console.error('加载分类失败:', error);
+            }
+        }
+
+        // 更新商品分类筛选按钮
+        function updateCategoryFilters(categories) {
+            const $categoryContainer = $('.category-filters');
+
+            // 添加商品分类按钮
+            categories.forEach(category => {
+                const $button = $(`
+                <button class="filter_btn_4a2" data-type="category" data-filter="${category.id}" data-category="${category.id}">
+                     ${category.name}
+                </button>
+            `);
+                $categoryContainer.append($button);
+            });
+        }
+
+        // 显示/隐藏加载动画
+        function showLoading(show) {
+            if (show) {
+                $('#loading_animation').show();
+            } else {
+                $('#loading_animation').hide();
+            }
+        }
+
+        // 加载广告数据
+        async function loadAdsData(page = 1) {
+            if (isLoading) return;
+
+            showLoading(true);
+            isLoading = true;
+
+            try {
+                // 构建请求参数
+                const params = new URLSearchParams({
+                    page: page,
+                    limit: 20
+                });
+
+                // 如果有商品分类筛选，添加到参数中
+                if (currentCategoryFilter !== '0') {
+                    params.append('cate_id', currentCategoryFilter);
+                }
+
+                const response = await fetch(`/index/cate/hotlist?${params.toString()}`);
+                const result = await response.json();
+
+                if (result.code === 0) {
+                    if (page === 1) {
+                        allAdsData = result.data;
+                    } else {
+                        allAdsData = [...allAdsData, ...result.data];
+                    }
+
+                    currentPage = page;
+                    totalPages = result.total_page || 1;
+
+                    updatePagination();
+                    updateCategoryCount();
+                } else {
+                    console.error('加载广告失败:', result.msg);
+                }
+            } catch (error) {
+                console.error('加载广告失败:', error);
+            } finally {
+                showLoading(false);
+                isLoading = false;
+            }
+        }
+
+        // 更新分页按钮
+        function updatePagination() {
+            const $paginationContainer = $('#pagination_container');
+            const $loadMoreBtn = $('#load_more_btn');
+
+            if (currentPage < totalPages) {
+                $paginationContainer.show();
+                $loadMoreBtn.off('click').on('click', handleLoadMore);
+            } else {
+                $paginationContainer.hide();
+            }
+        }
+
+        // 渲染广告
+        function renderAds(adsToRender) {
+            const $container = $('#masonry_container');
+
+            if (adsToRender.length === 0) {
+                $container.html('<div style="text-align: center; padding: 50px; color: #999;">暂无广告数据</div>');
+                return;
+            }
+
+            // 清空容器
+            $container.empty();
+
+            // 应用双重筛选
+            const filteredAds = adsToRender.filter(ad => {
+                // 商品分类筛选
+                if (currentCategoryFilter !== '0' && String(ad.cate_id) !== currentCategoryFilter) {
+                    return false;
+                }
+
+                // 尺寸筛选
+                if (currentSizeFilter !== 'all_8d4') {
+                    const adSizeType = getSizeTypeFromCategory(ad.cate_id);
+                    return adSizeType === currentSizeFilter;
+                }
+
+                return true;
+            });
+
+            filteredAds.forEach((ad, index) => {
+                const categoryName = categoryMap[ad.cate_id] || '未分类';
+                const sizeType = getSizeTypeFromCategory(ad.cate_id);
+                const sizeName = sizeOptions.find(opt => opt.id === ad.size)?.name || '未知尺寸';
+
+                const tags = ad.tag ? ad.tag.split(',').filter(tag => tag.trim()) : [];
+
+                const adElement = $(`
+                <div class="masonry_item_b5d ${ad.size}"
+                     data-category="${ad.cate_id}"
+                     data-id="${ad.id}"
+                     data-size="${sizeType}"
+                     style="animation-delay: ${index * 0.05}s">
+                    <div class="size_indicator_5d1">
+                        <span class="category-badge">${categoryName}</span>
+                        <span class="size-badge">${sizeName}</span>
+                    </div>
+                    <img class="masonry_img_7f3" src="${ad.pic_url}" alt="${ad.name}" loading="lazy">
+                    ${ad.status === 1 ? '<div class="img_badge_9a3" style="background: linear-gradient(135deg, #67C23A, #8CE78B);">已通过</div>' : ''}
+                    <div class="img_overlay_a9c">
+                        <h3 class="img_title_d8e">${ad.name}</h3>
+                        <p class="img_desc_2b4">${ad.desction || '暂无描述'}</p>
+                        <div class="img_tags_5f6">
+                            ${tags.map(tag => `<span class="img_tag_7c1">${tag}</span>`).join('')}
+                            <span class="img_tag_7c1 category-tag">${categoryName}</span>
+                            <span class="img_tag_7c1 size-tag">${sizeName}</span>
+                        </div>
+                    </div>
+                </div>
+            `);
+
+                $container.append(adElement);
+            });
+
+            updateCounts();
+        }
+
+        // 获取尺寸类型
+        function getSizeTypeFromCategory(cateId) {
+            // 这里需要根据实际业务逻辑来映射分类ID到尺寸类型
+            // 例如：分类1-5对应不同的尺寸类型
+            const sizeMap = {
+                1: 'size_long',
+                2: 'size_landscape',
+                3: 'size_portrait',
+                4: 'size_square',
+                5: 'size_extra_long'
+            };
+            return sizeMap[cateId] || 'size_portrait';
+        }
+
+        // 更新计数
+        function updateCounts() {
+            const visibleAds = $('.masonry_item_b5d:visible').length;
+            $('#visible_count_2a6').text(visibleAds);
+
+            // 计算当前筛选条件下的分类数量
+            const visibleCategories = new Set();
+            $('.masonry_item_b5d:visible').each(function() {
+                visibleCategories.add($(this).data('category'));
+            });
+            $('#category_count_3d8').text(visibleCategories.size);
+        }
+
+        // 更新分类计数
+        function updateCategoryCount() {
+            const uniqueCategories = [...new Set(allAdsData.map(ad => ad.cate_id))];
+            $('#category_count_3d8').text(uniqueCategories.length);
+        }
+
+        // 筛选处理
+        function handleFilterClick() {
+            const filterType = $(this).data('type'); // 'size' 或 'category'
+            const filterValue = $(this).data('filter');
+            const categoryId = $(this).data('category');
+
+            // 更新当前筛选状态
+            if (filterType === 'size') {
+                currentSizeFilter = filterValue;
+                // 更新尺寸按钮状态
+                $('[data-type="size"]').removeClass('active_8f3');
+                $(this).addClass('active_8f3');
+            } else if (filterType === 'category') {
+                currentCategoryFilter = categoryId || filterValue;
+                // 更新分类按钮状态
+                $('[data-type="category"]').removeClass('active_8f3');
+                $(this).addClass('active_8f3');
+
+                // 如果选择了具体分类，重新加载数据
+                if (currentCategoryFilter !== '0') {
+                    currentPage = 1;
+                    loadAdsData(1).then(() => {
+                        renderAds(allAdsData);
+                    });
+                    return;
+                }
+            }
+
+            // 重新渲染广告
+            renderAds(allAdsData);
+        }
+
+        // 加载更多处理
+        async function handleLoadMore() {
+            if (isLoading) return;
+
+            await loadAdsData(currentPage + 1);
+            renderAds(allAdsData);
+        }
+
+        // 广告点击事件
+        function handleAdClick() {
+            const adId = $(this).data('id');
+            const ad = allAdsData.find(item => item.id === adId);
+
+            if (ad) {
+                $('#modal_img_3c8').attr('src', ad.pic_url);
+                $('#modal_title_5d9').text(ad.name);
+                $('#modal_desc_8b1').text(ad.desction || '暂无描述');
+
+                // 渲染标签
+                const tags = ad.tag ? ad.tag.split(',').filter(tag => tag.trim()) : [];
+                const tagsHtml = tags.map(tag => `<span class="img_tag_7c1">${tag}</span>`).join('');
+                $('#modal_tags_4e7').html(tagsHtml);
+
+                // 设置跳转链接
+                const $link = $('#modal_link_6b4');
+                if (ad.target_url) {
+                    $link.attr('href', ad.target_url).show();
+                    $('#modal_link_6b5').attr('href', ad.target_url).show();
+                } else {
+                    $link.hide();
+                }
+
+                $('#fullscreen_modal_9f2').fadeIn(300);
+                $('body').css('overflow', 'hidden');
+            }
+        }
+
+        // 关闭全屏
+        function closeFullscreen() {
+            $('#fullscreen_modal_9f2').fadeOut(300);
+            $('body').css('overflow', 'auto');
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 筛选点击事件
+            $('.filter_btn_4a2').on('click', handleFilterClick);
+
+            // 广告点击事件（使用事件委托）
+            $(document).on('click', '.masonry_item_b5d', handleAdClick);
+
+            // 关闭全屏事件
+            $('.modal_close_2d8').on('click', closeFullscreen);
+
+            // ESC键关闭
+            $(document).on('keyup', function(e) {
+                if (e.keyCode === 27) {
+                    closeFullscreen();
+                }
+            });
+
+            // 点击背景关闭
+            $('#fullscreen_modal_9f2').on('click', function(e) {
+                if ($(e.target).hasClass('fullscreen_modal_7d3')) {
+                    closeFullscreen();
+                }
+            });
+
+            // 窗口大小变化处理
+            let resizeTimer;
+            $(window).on('resize', function() {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(function() {
+                    updateCounts();
+                }, 250);
+            });
+        }
+
+        // 随机高亮广告
+        function highlightRandomAd() {
+            const items = $('.masonry_item_b5d:visible');
+            if (items.length > 0) {
+                const randomItem = items.eq(Math.floor(Math.random() * items.length));
+
+                randomItem.css({
+                    'box-shadow': '0 0 0 3px rgba(0, 148, 232, 0.3)',
+                    'border': '2px solid rgba(0, 148, 232, 0.2)'
+                });
+
+                setTimeout(() => {
+                    randomItem.css({
+                        'box-shadow': '0 25px 50px rgba(0, 148, 232, 0.12)',
+                        'border': 'none'
+                    });
+                }, 1500);
+            }
+
+            setTimeout(highlightRandomAd, 3000 + Math.random() * 3000);
+        }
+
+        // 启动随机高亮
+        setTimeout(highlightRandomAd, 2000);
+    });
+</script>
+
+</body>
+</html>

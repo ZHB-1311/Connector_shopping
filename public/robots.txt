@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /backend/
+Disallow: /merchant/
+Disallow: /runtime/
+
+
+# Sitemap
+Sitemap: https://www.dzyjzj.com/sitemap/sitemap.xml

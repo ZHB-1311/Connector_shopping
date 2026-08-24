@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>{if $cateInfo['seo_title']}{$cateInfo['seo_title']}{else}{$cateInfo['name']}{/if}</title>
+    <meta content="{$cateInfo['seo_keywords']}" name="keywords">
+    <meta content="{$cateInfo['seo_desc']}" name="description">
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__CSS__}/goods_cate.css" rel="stylesheet">
+    <link href="{__CSS__}/index.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <script src="{__JS__}/pdfobject.js"></script>
+    <script src="{__JS__}/clipboard.min.js"></script>
+
+</head>
+<body style="background: #f9f9f9;">
+{include file="public/header_nav"}
+<div class="container box-height goods_cate">
+    <div class="goods-cate-menu" style="margin-top:10px;position: relative">
+        <a href="/">首页</a>
+        > <a href="/index/brands/cates/"> 分类目录</a> > <a class="goods-cate-one" href="javascript:;">{$cateInfo['name']} {if $cateInfo['id'] > 0}<i
+            class="layui-icon layui-icon-down"></i> {/if}</a>
+        <ul class="am-dropdown-content">
+            {foreach name="first_cate_list" item="vo"}
+            <li><a href="/index/brands/{$vo['id']}/1">{$vo['name']}</a></li>
+            {/foreach}
+        </ul>
+    </div>
+    <div class="goods_cate_detail" style="margin-top: 10px">
+        <div class="cate_info">
+            {$cateInfo.name} <font style="font-weight: normal;">{if $oneNum > 0}({$oneNum}){/if}</font>
+        </div>
+        {if !empty($first_cate_list)}
+        <div class="sub_cate">
+
+            <div class="sub_cate_content">
+                {foreach name="first_cate_list" item="vo"}
+                <div class="goods_cate_item">
+                    <a class="{if $vo['id'] eq $cate_id}item_active{/if}" href="{:url('/index/brands/brand/',['brand_id'=>$vo['id'],'cate_id'=>$vo['cate_id']])}">
+                        <span class="color1">{$vo['name']}</span>
+                        ({$vo['bmount']})
+                    </a>
+                </div>
+                {/foreach}
+            </div>
+        </div>
+        {/if}
+
+
+        <div class="filter">
+
+            <table class="filter_top">
+                <tbody>
+                <tr>
+                    <td style="padding: 4px 0;">
+                        <p class="filter_res">过滤结果&nbsp;:&nbsp;<span id="count" list-total-num="">{$count}</span></p>
+                    </td>
+                    <td style="width: 100%;">
+
+                        <div class="filterKw clearfix" id="filter_keys"></div>
+                        <a class="filterKw_clear" href="javascript:void(0);" id="filter_clear" style="display: none">清除筛选</a>
+
+                        <div class="toggle-type">
+                            <a href="javascript:;" class="is-active" data-field="horizontal">横排</a>
+                            <a href="javascript:;" data-field="vertical" class="">竖向</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+
+            <div class="filter-result">
+
+                <div id="dataCache"></div>
+                <div id="seller_id"></div>
+                <div id="brand_id"></div>
+                <!-- 横排start -->
+                <div class="filterWrap filter-type">
+                    <div class="filterList is-folded" id="filterList">
+                        <div class="clearfix" id="selected_filter">
+                        </div>
+                    </div>
+
+                </div>
+                <!-- 横排end -->
+
+                <div class="vertical-result filter-type" id="vertical_filter" style="display: none;">
+                    <dl>
+                        <dt>
+                            <ul id="tab-num">
+                                {if !empty($gslist)}
+                                <li class="is-active" data-name="attr_供应商">
+                                    <span>供应商</span>
+                                    <i></i>
+                                </li>
+                                {/if}
+                                {if !empty($gblist)}
+                                <li   data-name="attr_品牌">
+                                    <span>品牌</span>
+                                    <i></i>
+                                </li>
+                                {/if}
+                                {if !empty($arrlist)}
+                                {volist id="nl" name="$arrlist" }
+                                <li   data-name="attr_{$nl.title}">
+                                    <span>{$nl.title}</span>
+                                    <i></i>
+                                </li>
+                                {/volist}
+                                {/if}
+
+                            </ul>
+                        </dt>
+                        <dd>
+
+                            {if !empty($gslist)}
+                            <div class="filter-classify-block js-filter-brand" data-name="attr_供应商"   >
+                                <div class="filter-classify-search">
+                                    <span>供应商</span>
+                                    <input type="text" class="search-input" placeholder="搜索">
+                                </div>
+                                <div class="filter-classify-cont">
+                                    <ul>
+
+
+
+                                        {volist id="nls" name="$gslist"}
+
+
+
+                                        <li class="">
+                                            <label class="m-checkbox" title="{$nls.name}" data-title="{$nls.name}">
+                                                <input type="checkbox" data-index="0" data-forslc="875" value="{$nls.id}">&nbsp;{$nls.name}
+                                            </label>
+                                        </li>
+
+
+                                        {/volist}
+                                    </ul>
+                                </div>
+                            </div>
+                            {/if}
+                            {if !empty($gblist)}
+                            <div class="filter-classify-block js-filter-brand" data-name="attr_品牌"   >
+                                <div class="filter-classify-search">
+                                    <span>品牌</span>
+                                    <input type="text" class="search-input" placeholder="搜索">
+                                </div>
+                                <div class="filter-classify-cont">
+                                    <ul>
+                                        {volist id="nls" name="$gblist"}
+                                        <li class="">
+                                            <label class="m-checkbox" title="{$nls.name}" data-title="{$nls.name}">
+                                                <input type="checkbox" data-index="0" data-forslc="875" value="{$nls.id}">&nbsp;{$nls.name}
+                                            </label>
+                                        </li>
+
+
+                                        {/volist}
+                                    </ul>
+                                </div>
+                            </div>
+                            {/if}
+
+
+
+                            {if !empty($arrlist) }
+                            {volist id="nl" name="$arrlist" }
+                            <div class="filter-classify-block js-filter-brand" data-name="attr_{$nl.title}" style="display: none">
+                                <div class="filter-classify-search">
+                                    <span>{$nl.title}</span>
+                                    <input type="text" class="search-input" placeholder="搜索">
+                                </div>
+                                <div class="filter-classify-cont">
+                                    <ul>
+
+                                        {volist id="nls" name="$nl.item"}
+                                        {if isset($nls.id)}
+
+                                        <li class="">
+                                            <label class="m-checkbox" title="{$nls.val}" data-title="{$nls.val}">
+                                                <input type="checkbox" data-index="0" data-forslc="875" value="{$nls.id}">&nbsp;{$nls.val}
+                                            </label>
+                                        </li>
+
+                                        {else}
+                                        <li class="">
+                                            <label class="m-checkbox" title="{$nls}" data-title="{$nls}">
+                                                <input type="checkbox" data-index="0" data-forslc="875" value="{$nls}">&nbsp;{$nls}
+                                            </label>
+                                        </li>
+                                        {/if}
+
+                                        {/volist}
+                                    </ul>
+                                </div>
+                            </div>
+                            {/volist}
+                            {/if}
+
+
+
+
+                        </dd>
+                    </dl>
+
+
+                </div>
+
+
+
+
+            </div>
+
+
+        </div>
+
+
+
+
+
+
+
+        <div class="listCon">
+            <div class="glbox">
+
+                <div class="order">
+
+
+                    <div class="sort_menu">
+
+                        <div class="goods_cate_item item_active" data-name="id" data-type="desc"   >综合</div>
+                        <div class="goods_cate_item" data-name="price" data-type="desc" data-arr="up" >  价格 <i class="layui-icon up">&#xe61a;</i>  </div>
+                        <div class="goods_cate_item" data-name="views" data-type="desc" data-arr="up" >  浏览量 <i class="layui-icon up">&#xe61a;</i>  </div>
+
+
+                        <div class="goods_cate_item" data-name="is_hot"  > 热门    </div>
+                        <div class="goods_cate_item" data-name="is_recommend" >  推荐   </div>
+                        <div class="goods_cate_item" data-name="is_new"   > 新品 </div>
+                        <div class="goods_box"><input type="checkbox" id="chk" name="chk" /><span>仅显示有货</span></div>
+
+                    </div>
+
+
+                </div>
+
+                <div class="gstyle">
+                    <div class="resnum">共 <span id="count1">{$count}</span> 条</div>
+
+                    <div class="rmore">
+                        <span class="list act" data-id="1"> <i class="fas fa-list "></i></span>
+                        <span class="gimg" data-id="2">  <i class="fas fa-image"></i></span>
+                    </div>
+                </div>
+
+            </div>
+
+
+        </div>
+
+        <div class="hidemore" id="l1">
+
+            <table class="layui-table cate_table">
+
+                <thead class="thead">
+                <tr>
+                    <th></th>
+                    <th>品牌型号</th>
+                    <th>关键参数</th>
+                    <th>价格</th>
+                    <th>库存</th>
+                    <th>数量</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody class="tbody" id="cate_tr">
+                </tbody>
+            </table>
+
+        </div>
+
+
+        <div class="cate_list showmore" id="l2" >
+            <ul  id="gimg"">
+
+
+            </ul>
+
+
+        </div>
+
+
+
+    </div>
+
+
+
+    <div class="list_pagination" id="list_pageWrp">
+        <div class="pagination" id="list_pagination">
+        </div>
+        <div id="numData"></div>
+    </div>
+
+
+    <div class="pc-more-goods"> </div>
+</div>
+<div class="pdfshow" id="showpdf"></div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<div class="go-top">
+    <i class="iconfont icon-yooxi"></i>
+    <i class="iconfont icon-yooxi"></i>
+</div>
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script>
+    var ut = new Array({'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': '' }, {'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': ''}, {
+        'title': '', 'item': ''}, {'title': '', 'item': ''}, {'title': '', 'item': ''});
+    var seller_id = 0;
+    var brand_id = 0;
+    var attr = [];
+    var str = '';
+    var layui = layui;
+    var table = layui.table;
+    let catid = {$cid}
+
+    let level = {$level}
+
+</script>
+
+
+<script src="{__JS__}/custom.js"></script>
+<script>
+
+    let search = '{$search}';
+
+    function sortPrice(obj) {
+        let type = $(obj).attr('data-type');
+        let url = window.location.href;
+        if (url.indexOf('p_s=') != -1) {
+            if (type == 'asc') {
+                url = url.replace('p_s=asc', 'p_s=desc');
+            } else {
+                url = url.replace('p_s=desc', 'p_s=asc');
+            }
+        } else {
+            if (type == 'asc') {
+                url += '&p_s=desc'
+            } else {
+                url += '&p_s=asc'
+            }
+        }
+
+        window.location.href = url;
+    }
+
+    $(function () {
+        $('#search-input').val(search)
+
+        $('.goods-cate-one').click(function () {
+            if ($('.am-dropdown-content').css('display') == 'none') {
+                $('.am-dropdown-content').show()
+            } else {
+                $('.am-dropdown-content').hide()
+            }
+        })
+    })
+</script>
+
+<script src="{__JS__}/brands.js"></script>
+</body>
+</html>

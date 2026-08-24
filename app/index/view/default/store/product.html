@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN" xml:lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+    <title>店铺详情-{$title}</title>
+    <link href="/statics/js/layui/css/layui.css" rel="stylesheet">
+    <link href="{__CSS__}/bootstrap.min.css" rel="stylesheet">
+    <link href="{__CSS__}/style.css" rel="stylesheet">
+    <link href="{__CSS__}/iconfont.css" rel="stylesheet">
+    <link href="{__STORE__}/model{$info.view}/css/style.css" rel="stylesheet">
+    <script src="{__JS__}/jquery.min.js"></script>
+    <script src="{__JS__}/jquery.SuperSlide.2.1.3.js"></script>
+    <script src="{__JS__}/bootstrap.bundle.min.js"></script>
+    <script src="{__JS__}/meanmenu.min.js"></script>
+    <style>
+        #seller-star .layui-rate li i.layui-icon {
+            font-size: 12px !important;
+        }
+    </style>
+</head>
+<body>
+{include file="public/header_store_nav"}
+{if $info.view == 1 || $info.view == 5}
+<div class="container">
+    {include file="public/store_left"}
+
+    <div class="right-index">
+
+        <section class="featured-section66">
+
+            <div class="section-title66">
+                <h2>产品列表<span>(共<font style="color: #ff0000">{$count}</font>个产品)</span></h2>
+            </div>
+
+
+
+            <div class="filter-bar">
+
+                {volist name="clist" id="vo" }
+                <a href="{:url('/index/store/product/',['id'=>$info['id'],'cate_id'=>$vo['cate_id']])}">
+                    {$vo.name}({$vo.num})
+                </a>
+                {/volist}
+            </div>
+
+
+            <div class="cate-search">
+                <input type="text"  class="txt txt-xl" maxlength="100" placeholder="请输入产品名称" id="relationWord" value="" onkeypress="searchKeyPress()">
+                <button class=" btn-m" data-id="{$info.id}" id="bnt11" >搜索</button>
+            </div>
+
+            <div id="showtype" class="all-prod-hd clear">
+                <strong>所有产品</strong>
+                <div class="view-wrap">
+                    <label class="view">
+                        <a rel="nofollow" href="javascript:submitSearchByView('1')">
+                            <i class="fas "></i>图文</a>
+                        <a rel="nofollow" href="javascript:submitSearchByView('3')" class="current">
+                            <i class="fas "></i>列表</a>
+                    </label>
+                    <span><em class="red 2.35">1</em>/2</span>
+                    <a title="上一页" href="javascript:void(0)" class="js-view-page view-page-l view-page-disabled">&lt;</a>
+                    <a title="下一页" href="javascript:void(0)" class="js-view-page view-page-r">&gt;</a>
+                </div>
+            </div>
+
+            <div class="products-grid">
+                {foreach name="list" id="vo" }
+                <div class="product-card">
+                    <div class="product-image">
+                        <a target="_blank" href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.id])}">
+                            {if $vo.slider_image}
+                            <img alt="{$vo.name}" src="{$vo.slider_image}">
+                            {else}
+                            <img alt="{$vo.name}" src="{__IMG__}/no1.jpg">
+                            {/if}
+
+                        </a>
+
+                    </div>
+                    <div class="product-info">
+                        <span class="product-category"><a href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.id])}">{$vo.cate_name}</a></span>
+                        <h3 class="product-title22"><a  target="_blank"  href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.id])}">{$vo.name}</a></h3>
+                        <p class="product-description">{$vo.sku}</p>
+                        <div class="product-footer">
+                            {if 1== 2}
+                            <div class="product-price">¥{$vo.price}</div>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+                {/foreach}
+            </div>
+            <div class="pagination">
+                {$pages|raw}
+            </div>
+        </section>
+
+
+    </div>
+</div>
+
+{else}
+
+{if $info.view ==4  || $info.view == 2}
+<header class="corp-intro__header">
+    <div class="corp-intro__header-content corp-intro__container">
+        <h1 class="corp-intro__title">产品中心</h1>
+        <p class="corp-intro__subtitle">{$info.ys}</p>
+    </div>
+</header>
+{/if}
+
+{if $info.view == 3}
+<header class="corp-intro__header">
+    <div class="corp-intro__header-content corp-intro__container">
+        <h1 class="corp-intro__title">{$info.name}</h1>
+        <p class="corp-intro__subtitle">{$info.ys}</p>
+    </div>
+</header>
+{/if}
+
+
+
+
+<div class="container bgfff mb25 pb20">
+
+    <div class="filter-bar">
+        <a href="{:url('/index/store/product/',['id'=>$info['id']])}">
+            <button class="filter-btn {if  !$cid || $cid == 0 }active{/if}">全部产品</button>
+        </a>
+        {volist name="clist" id="vo" }
+        <a href="{:url('/index/store/product/',['id'=>$info['id'],'cate_id'=>$vo['cate_id']])}">
+            <button class="filter-btn {if $vo['cate_id'] == $cid}active{/if}" >{$vo.name}</button>
+        </a>
+        {/volist}
+    </div>
+    <div class="products-grid">
+        {foreach name="list" id="vo" }
+        <div class="product-card">
+            <div class="product-image">
+                <a href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.id])}">  <img style="object-fit: inherit;" alt="{$vo.name}" src="{$vo.slider_image}">
+                </a>
+            </div>
+            <div class="product-info">
+                <span class="product-category">{$vo.cate_name}</span>
+                <h3 class="product-title22"><a href="{:url('/index/store/view/',['id'=>$info['id'],'pid'=>$vo.id])}">{$vo.name}</a></h3>
+                <p class="product-description">{$vo.sku}</p>
+                <div class="product-footer">
+                    {if 1==2}
+                    <div class="product-price">¥{$vo.price}</div>
+                   {/if}
+                </div>
+            </div>
+        </div>
+        {/foreach}
+    </div>
+    <div class="pagination">
+        {$pages|raw}
+    </div>
+</div>
+
+{/if}
+
+
+<div class="clear"></div>
+<!-- 底部 -->
+{include file="public/footer"}
+
+<script src="/statics/js/layui/layui.js"></script>
+
+<script src="{__JS__}/custom.js"></script>
+<script src="{__STORE__}/model{$info.view}/js/store.js"></script>
+<script>
+    $("#bnt11").click(function () {
+        var wd = $("#relationWord").val();
+        var id = $(this).attr('data-id');
+        if(!wd){
+            layer.msg('关键词不能为空');
+            return false;
+        }
+
+        var url = '/index/store/product/?id='+id+'&wd='+wd;
+        location.href=url;
+
+    })
+</script>
+</body>
+</html>
