@@ -24,3 +24,5 @@ public/sitemap/
 */.DS_Store
 extend/install
 .user.ini
+
+*.bak*
