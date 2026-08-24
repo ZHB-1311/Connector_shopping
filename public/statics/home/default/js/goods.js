@@ -547,9 +547,25 @@ $(document).on('click', '.cart-preview .item-remove', function () {
             layer.close(index);
             if (res.code == 0) {
                 if (typeof notify !== 'undefined') { notify.success(res.msg); }
-                setTimeout(function () {
-                    window.location.reload();
-                }, 800);
+                var $row = $(this).closest('tr');
+                $row.remove();
+                var $table = $('.cart-preview .cart-items-table tbody');
+                var total = 0;
+                $table.find('tr').each(function () {
+                    var price = parseFloat($(this).find('.item-price').text().replace('¥', '').replace(/\s/g, '')) || 0;
+                    var qty = parseInt($(this).find('.item-quantity').text()) || 0;
+                    total += price * qty;
+                });
+                $('.cart-preview .cart-summary .zj').text(total.toFixed(2) + '元');
+                var $cnt = $('#cartType1Count');
+                if ($cnt.length) {
+                    var cur = parseInt($cnt.text()) || 0;
+                    $cnt.text(Math.max(0, cur - 1));
+                }
+                if (!$table.find('tr').length) {
+                    $('.cart-preview .cart-items').html('<div class="empty-cart"><div class="empty-cart-box"><i class="layui-icon">&#xe657;</i><br><span>购物车中还没有商品，快去选购吧！</span></div></div>');
+                    $('.cart-preview .cart-summary').hide();
+                }
             } else {
                 if (typeof notify !== 'undefined') { notify.error(res.msg); }
             }
