@@ -97,6 +97,7 @@ $(document).ready(function() {
         function() {
             // 设置延迟隐藏，以便用户能够移动到预览框
             setTimeout(function() {
+                if (window._cartPreviewLocked) { return; }
                 if (!$('.cart-preview').is(':hover')) {
                     $('.cart-preview').removeClass('active');
                 }
