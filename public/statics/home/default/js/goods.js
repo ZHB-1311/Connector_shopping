@@ -521,6 +521,16 @@ $(".addCart").click(function (e) {
                         '<div className="fj">合计：<span class="zj">'+formattedTotal+'元</span></div></div>';
 
                     $(".cart-preview").html(html);
+                    // 加购成功后主动弹出购物车预览(不依赖hover, 解决时灵时不灵)
+                    $(".cart-preview").addClass("active");
+                    // 锁定期间不因hover离开而隐藏(解决时灵时不灵)
+                    window._cartPreviewLocked = true;
+                    clearTimeout(window._cartPreviewTimer);
+                    window._cartPreviewTimer = setTimeout(function(){
+                        window._cartPreviewLocked = false;
+                        var $cp = $(".cart-preview");
+                        if (!$cp.is(":hover")) { $cp.removeClass("active"); }
+                    }, 4000);
                 }else{
                     $('#cartType2Count').text(res.data.cartNum);
                 }
