@@ -77,6 +77,7 @@ class Index extends BaseController
 
             return jsonReturn(0, 'success', [
                 'userInfo' => $userInfo,
+                'server_time' => time(),
                 'goodsInfo' => $goodsInfo,
                 'hotSales' => $goodsList,
                 'cus'=>$cus

@@ -192,7 +192,7 @@ class ChatServer
                     $db->insert(env('database.prefix') . 'chat_log')->cols($data)->query();
 
                     if ($data['to_id']) {
-                        $data['time'] = date('m-d H:i', strtotime($data['create_time']));
+                        $data['time'] = date('Y-m-d H:i', strtotime($data['create_time']));
                         $io->to($data['to_id'])->emit('CHAT', $data);
                     }
 

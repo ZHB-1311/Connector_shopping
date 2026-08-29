@@ -93,13 +93,14 @@ class Index extends Base
 
             if( $res1['code'] == 0 ){
 
-                $res = $userService->setQuality(input('post.'), session('home_user_id'));
-
-                if ($res['code'] != 0) {
-                    return jsonReturn(-1, $res['msg']);
+                // 补充写入营业执照信息；失败不影响申请提交结果
+                try {
+                    $userService->setQuality(input('post.'), session('home_user_id'));
+                } catch (\Exception $e) {
+                    // setQuality 异常不打断申请成功的返回
                 }
 
-                return jsonReturn(0, "添加成功");
+                return jsonReturn(0, $res1['msg']);
 
             }else{
                 return jsonReturn(-1, $res1['msg']);

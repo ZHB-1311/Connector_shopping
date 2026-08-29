@@ -1743,33 +1743,50 @@
 
 
 
-                const addAllCategoryProducts1 = () => {
+                                const addAllCategoryProducts1 = () => {
                     if (selectedCategory.value.length === 0) {
                         layer.msg('请先选择商品分类');
                         return;
                     }
 
-                    if (allCategoryProducts.value.length === 0) {
-                        layer.msg('正在获取该分类下的所有产品...', {time: 1500});
-                        fetchAllProducts(1).then(() => {
-                            allCategoryProducts.value.forEach(product => {
-                                if (!selectedProducts.value.some(p => p.id === product.id)) {
-                                    selectedProducts.value.push({...product});
-                                }
-                            });
-                            layer.msg(`已添加${allCategoryProducts.value.length}个产品`);
-                        });
-                    } else {
+                    layer.msg('正在获取该分类下的所有产品...', {time: 1500});
+                    fetchAllProducts().then(() => {
+                        // 加入全部分类产品（按id去重）
                         allCategoryProducts.value.forEach(product => {
                             if (!selectedProducts.value.some(p => p.id === product.id)) {
                                 selectedProducts.value.push({...product});
                             }
                         });
-                        layer.msg(`已添加${allCategoryProducts.value.length}个产品`);
-                    }
-                };
 
-                const removeSelectedProduct = async (index,id) => {
+                        // 合并叠层：按盖楼码(glm)分组，每组只保留id最小的商品
+                        const merged = [];
+                        const seen = new Map();
+                        selectedProducts.value.forEach(product => {
+                            const glm = (product.glm || '').toString();
+                            if (glm === '') {
+                                merged.push(product);
+                                return;
+                            }
+                            if (!seen.has(glm)) {
+                                seen.set(glm, product);
+                                merged.push(product);
+                            } else {
+                                const cur = seen.get(glm);
+                                if (product.id < cur.id) {
+                                    const idx = merged.indexOf(cur);
+                                    if (idx >= 0) {
+                                        merged[idx] = product;
+                                    }
+                                    seen.set(glm, product);
+                                }
+                            }
+                        });
+                        selectedProducts.value = merged;
+                        currentPosterPage.value = 1;
+                        layer.msg('已添加' + allCategoryProducts.value.length + '个产品，合并叠层完成');
+                    });
+                };
+const removeSelectedProduct = async (index,id) => {
                     selectedProducts.value.splice(index, 1);
 
                     const response = await axios.get('/index/index/removeProduct', {

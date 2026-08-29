@@ -221,14 +221,18 @@
             $.post('/index/index/apply', field, function (res) {
                 layer.close(loadIndex)
                 if (res.code == 0) {
-                    layer.msg(res.msg)
+                    layer.msg(res.msg || '提交成功，请耐心等待审核')
                     setTimeout(() => {
                         window.location.href = '/index/user/apply'
-                    }, 1000)
+                    }, 1500)
                 } else {
-                    layer.msg(res.msg)
+                    layer.msg(res.msg || '提交失败，请重试')
                 }
-            }, 'json');
+            }, 'json').fail(function() {
+                // 兜底：请求异常时关闭 loading 并提示，避免一直转圈
+                layer.close(loadIndex);
+                layer.msg('提交失败，请稍后重试');
+            });
 
             return false; // 阻止默认 form 跳转
         });

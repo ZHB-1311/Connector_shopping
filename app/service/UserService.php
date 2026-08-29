@@ -444,7 +444,7 @@ class UserService
         }
 
 
-        $img = isset($array['business_pic'])?$array['business_pic']:$array['imagesurl'];
+        $img = isset($array['business_pic']) ? $array['business_pic'] : ($array['imagesurl'] ?? '');
 
 
         $data['type'] = intval($array['apply_type']);
@@ -455,9 +455,9 @@ class UserService
             $data['regcode'] = $array['regcode']??'';
 
         }else{
-            $data['license_image'] = $array['id_card_front'];
-            $data['license_image1'] = $array['id_card_back'];
-            $data['corpname'] =$array['seller_name']?$array['seller_name']:$array['real_name'];
+            $data['license_image'] = $array['id_card_front'] ?? '';
+            $data['license_image1'] = $array['id_card_back'] ?? '';
+            $data['corpname'] =$array['seller_name']?$array['seller_name']:($array['real_name']??'');
             $data['regcode'] = $array['id_card']??'';
 
         }
@@ -466,13 +466,14 @@ class UserService
         $data['status'] =0;
         $data['create_time'] =now();
 
-
-
-
-
         $com=  new CompanyLicense();
-
-        $com->save($data);
+        // user_id 唯一：已存在则更新，避免重复插入异常
+        $exists = $com->where('user_id', $uid)->find();
+        if (!empty($exists)) {
+            $com->where('user_id', $uid)->update($data);
+        } else {
+            $com->save($data);
+        }
 
         return dataReturn(0, 'success');
     }

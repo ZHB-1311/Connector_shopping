@@ -49,7 +49,7 @@ public function getChatLog(array $param) : array
         ->order('id desc')
         ->paginate($limit)
         ->each(function($item, $key) {
-            $item['time'] = date('m-d H:i', strtotime($item['create_time']));
+            $item['time'] = date('Y-m-d H:i', strtotime($item['create_time']));
             
             // 如果是卡片消息，解码JSON
             if ($item['msg_type'] == 'card') {
