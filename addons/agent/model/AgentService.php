@@ -16,8 +16,7 @@ use addons\agent\model\AgentUser;
 use addons\agent\validate\AgentSettingValidate;
 use app\model\system\SysSetting;
 use app\model\user\User;
-use EasyWeChat\Factory;
-use EasyWeChat\Kernel\Http\StreamResponse;
+use EasyWeChat\MiniApp\Application;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\facade\App;
@@ -95,27 +94,26 @@ class AgentService
             'secret' => $appConfig['miniapp_app_secret']
         ];
 
-        $app = Factory::miniProgram($config);
+        $app = new Application($config);
 
         $scene = 'id=' . $param['goods_id'] . '&spId=' . $param['spId'];
-        $response = $app->app_code->getUnlimit($scene, [
+        $response = $app->createClient()->postJson('wxa/getwxacodeunlimit', [
+            'scene' => $scene,
             'width' => 220,
             'page'  => 'pages/product/product'
         ]);
 
         // 保存小程序码到文件
-        if ($response instanceof StreamResponse) {
-            $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
-            $fileName = md5($scene) . '.png';
-            $response->save($qrcodeSrc, $fileName);
-            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
-        }
-
-        if (isset($response['errcode'])) {
+        $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
+        $fileName = md5($scene) . '.png';
+        $content = $response->getBody()->getContents();
+        $json = json_decode($content, true);
+        if (isset($json['errcode']) && $json['errcode'] != 0) {
             return dataReturn(-5, '生成海报错误，请确认小程序是否发布');
         }
 
-        return dataReturn(0);
+        file_put_contents($qrcodeSrc . DS . $fileName, $content);
+        return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
     }
 
     /**
@@ -197,7 +195,7 @@ class AgentService
             'secret' => $appConfig['miniapp_app_secret']
         ];
 
-        $app = Factory::miniProgram($config);
+        $app = new Application($config);
 
         $scene = 'spId=' . $userInfo['id'];
         $fileName = md5($scene) . '.png';
@@ -206,23 +204,22 @@ class AgentService
             return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
         }
 
-        $response = $app->app_code->getUnlimit($scene, [
+        $response = $app->createClient()->postJson('wxa/getwxacodeunlimit', [
+            'scene' => $scene,
             'width' => 220,
             'page'  => 'pages/index/index'
         ]);
 
         // 保存小程序码到文件
-        if ($response instanceof StreamResponse) {
-            $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
-            $response->save($qrcodeSrc, $fileName);
-            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
-        }
-
-        if (isset($response['errcode'])) {
+        $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
+        $content = $response->getBody()->getContents();
+        $json = json_decode($content, true);
+        if (isset($json['errcode']) && $json['errcode'] != 0) {
             return dataReturn(-5, '生成海报错误，请确认小程序是否发布');
         }
 
-        return dataReturn(0);
+        file_put_contents($qrcodeSrc . DS . $fileName, $content);
+        return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
     }
 
     /**

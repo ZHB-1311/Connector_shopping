@@ -11,7 +11,7 @@
 namespace addons\wechat\service;
 
 use app\admin\service\SystemService;
-use EasyWeChat\Factory;
+use EasyWeChat\OfficialAccount\Application;
 
 class WechatService
 {
@@ -35,8 +35,8 @@ class WechatService
             'secret' => $dbConfig['wechat_app_secret']
         ];
 
-        $app = Factory::officialAccount($config);
-        $res = $app->menu->create($param['menu']);
+        $app = new Application($config);
+        $res = $app->createClient()->postJson('/cgi-bin/menu/create', ['button' => $param['menu']])->toArray();
         if (isset($res['errcode']) && $res['errcode'] != 0) {
             return dataReturn(-10, $res['errmsg']);
         }

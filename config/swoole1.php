@@ -9,7 +9,7 @@ return [
         'enable'     => true,
         'host'       => '0.0.0.0',
         'port'       => 80,
-        'worker_num' => swoole_cpu_num(),
+        'worker_num' => function_exists('swoole_cpu_num') ? swoole_cpu_num() : 4,
         'options'    => [],
     ],
     'websocket'  => [
@@ -41,7 +41,7 @@ return [
             'enable'     => false,
             'host'       => '0.0.0.0',
             'port'       => 9000,
-            'worker_num' => swoole_cpu_num(),
+            'worker_num' => function_exists('swoole_cpu_num') ? swoole_cpu_num() : 4,
             'services'   => [],
         ],
         'client' => [],

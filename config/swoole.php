@@ -4,13 +4,13 @@ return [
     'server' => [
         'host' => '0.0.0.0',
         'port' => 9501,
-        'mode' => SWOOLE_PROCESS,
-        'sock_type' => SWOOLE_SOCK_TCP,
+        'mode' => defined('SWOOLE_PROCESS') ? SWOOLE_PROCESS : 3,
+        'sock_type' => defined('SWOOLE_SOCK_TCP') ? SWOOLE_SOCK_TCP : 1,
         'options' => [
             'pid_file' => runtime_path() . 'swoole.pid',
             'log_file' => runtime_path() . 'swoole.log',
             'daemonize' => false,
-            'worker_num' => swoole_cpu_num()/2,
+            'worker_num' => function_exists('swoole_cpu_num') ? swoole_cpu_num() / 2 : 2,
             'task_worker_num' => 0,
             'enable_coroutine' => true,
             'task_enable_coroutine' => true,

@@ -13,11 +13,7 @@ namespace addons\wechat\controller\api;
 use addons\wechat\model\WechatImageText;
 use addons\wechat\model\WechatReply;
 use app\BaseController;
-use EasyWeChat\Factory;
-use EasyWeChat\Kernel\Messages\Image;
-use EasyWeChat\Kernel\Messages\News;
-use EasyWeChat\Kernel\Messages\Text;
-use EasyWeChat\Kernel\Messages\Voice;
+use EasyWeChat\OfficialAccount\Application;
 use think\facade\Log;
 
 class Index extends BaseController
@@ -29,59 +25,46 @@ class Index extends BaseController
         $config = [
             'app_id' => $dbConfig['wechat_appid'],
             'secret' => $dbConfig['wechat_app_secret'],
-            'response_type' => 'array',
             'token' => $dbConfig['wechat_token'],
         ];
 
-        $app = Factory::officialAccount($config);
+        $server = (new Application($config))->getServer();
 
-        $app->server->push(function ($message) {
-            switch ($message['MsgType']) {
-                case 'event':
-                    return $this->handleEvent($message);
-                    break;
-                case 'text':
-                    return $this->handleMessage($message['Content']);
-                    break;
-                default:
-                    return $this->handleDefault();
-                    break;
-            }
+        // 文本消息
+        $server->addMessageListener('text', function ($message, $next) {
+            return $this->handleMessage($message->Content);
         });
 
-        return $app->server->serve()->send();
-    }
+        // 订阅事件
+        $server->addEventListener('subscribe', function ($message, $next) {
+            $replyModel = new WechatReply();
+            $info = $replyModel->findOne(['type' => 1])['data'];
+            if (empty($info)) {
+                return "欢迎关注";
+            }
 
-    /**
-     * 事件处理
-     * @param $message
-     * @return Image|News|Text|Voice|string|void|null
-     */
-    protected function handleEvent($message)
-    {
-        $replyModel = new WechatReply();
+            return $this->getContentByType($info['msg_type'], $info);
+        });
 
-        switch ($message['Event']) {
-            // 订阅事件
-            case 'subscribe':
-                $info = $replyModel->findOne(['type' => 1])['data'];
-                if (empty($info)) {
-                    return "欢迎关注";
-                }
+        // 点击菜单事件
+        $server->addEventListener('CLICK', function ($message, $next) {
+            return $this->handleMessage($message->EventKey);
+        });
 
-                return $this->getContentByType($info['type'], $info);
-                break;
-            // 点击事件
-            case 'CLICK':
-                return $this->handleMessage($message['EventKey']);
-                break;
+        // 其余消息类型走默认回复
+        foreach (['image', 'voice', 'video', 'shortvideo', 'location', 'link'] as $type) {
+            $server->addMessageListener($type, function ($message, $next) {
+                return $this->handleDefault();
+            });
         }
+
+        return $server->serve()->send();
     }
 
     /**
      * 消息处理
      * @param $message
-     * @return Image|News|Text|Voice|string|null
+     * @return array|string|null
      */
     protected function handleMessage($message)
     {
@@ -102,7 +85,7 @@ class Index extends BaseController
 
     /**
      * 处理默认无效回复
-     * @return Image|News|Text|Voice|string|null
+     * @return array|string|null
      */
     protected function handleDefault()
     {
@@ -119,17 +102,18 @@ class Index extends BaseController
      * 根据类型获取内容
      * @param int $msgType
      * @param $param
+     * @return array|string|null
      */
     protected function getContentByType(int $msgType, $param)
     {
         // 1:文字消息
         if ($msgType == 1) {
-            return new Text($param['content']);
+            return $param['content'];
         }
 
         //  2:图片消息
         if ($msgType == 2) {
-            return new Image($param['media_id']);
+            return ['MsgType' => 'image', 'MediaId' => $param['media_id']];
         }
 
         //  3:图文消息
@@ -143,17 +127,21 @@ class Index extends BaseController
 
             $config = getConfByType('base');
 
-            return new News([
-                'title' => $info['title'],
-                'description' => $info['description'],
-                'url' => $config['h5_domain'] . '/#/pages/article/media?id=' . $info['id'],
-                'image' => $info['pic']
-            ]);
+            return [
+                'MsgType' => 'news',
+                'ArticleCount' => 1,
+                'Articles' => [[
+                    'Title' => $info['title'],
+                    'Description' => $info['description'],
+                    'Url' => $config['h5_domain'] . '/#/pages/article/media?id=' . $info['id'],
+                    'PicUrl' => $info['pic']
+                ]]
+            ];
         }
 
         //  4:声音消息
         if ($msgType == 4) {
-            return new Voice($param['media_id']);
+            return ['MsgType' => 'voice', 'MediaId' => $param['media_id']];
         }
     }
 }

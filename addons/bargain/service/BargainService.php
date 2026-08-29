@@ -16,8 +16,7 @@ use addons\bargain\model\BargainOrder;
 use addons\bargain\model\BargainOrderDetail;
 use app\model\goods\Goods;
 use app\model\goods\GoodsContent;
-use EasyWeChat\Factory;
-use EasyWeChat\Kernel\Http\StreamResponse;
+use EasyWeChat\MiniApp\Application;
 use think\facade\App;
 use think\facade\Db;
 use utils\SparkTools;
@@ -370,27 +369,26 @@ class BargainService
             'secret' => $appConfig['miniapp_app_secret']
         ];
 
-        $app = Factory::miniProgram($config);
+        $app = new Application($config);
 
         $scene = $param['bargain_id'] . ',' . $param['order_id'];
-        $response = $app->app_code->getUnlimit($scene, [
+        $response = $app->createClient()->postJson('wxa/getwxacodeunlimit', [
+            'scene' => $scene,
             'width' => 140,
             'page'  => 'pages/bargain/product'
         ]);
 
         // 保存小程序码到文件
-        if ($response instanceof StreamResponse) {
-            $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
-            $fileName = md5($scene) . '.png';
-            $response->save($qrcodeSrc, $fileName);
-            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
-        }
-
-        if (isset($response['errcode'])) {
+        $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
+        $fileName = md5($scene) . '.png';
+        $content = $response->getBody()->getContents();
+        $json = json_decode($content, true);
+        if (isset($json['errcode']) && $json['errcode'] != 0) {
             return dataReturn(-5, '生成海报错误，请确认小程序是否发布');
         }
 
-        return dataReturn(0);
+        file_put_contents($qrcodeSrc . DS . $fileName, $content);
+        return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
     }
 
     /**

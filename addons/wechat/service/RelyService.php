@@ -11,7 +11,7 @@
 namespace addons\wechat\service;
 
 use addons\wechat\model\WechatReply;
-use EasyWeChat\Factory;
+use EasyWeChat\OfficialAccount\Application;
 use think\facade\App;
 
 class RelyService
@@ -113,13 +113,21 @@ class RelyService
                     'app_id' => $dbConfig['wechat_appid'],
                     'secret' => $dbConfig['wechat_app_secret']
                 ];
-                $app = Factory::officialAccount($config);
+                $app = new Application($config);
 
                 $file = str_replace('\\', '/', App::getRootPath() . DS . 'public' . $param['media_url']);
                 if ($param['msg_type'] == 2) {
-                    $result = $app->material->uploadImage($file);
+                    $result = $app->createClient()->post('cgi-bin/media/upload?type=image', [
+                        'multipart' => [
+                            ['name' => 'media', 'contents' => fopen($file, 'r')]
+                        ]
+                    ])->toArray();
                 } else {
-                    $result = $app->material->uploadVoice($file);
+                    $result = $app->createClient()->post('cgi-bin/media/upload?type=voice', [
+                        'multipart' => [
+                            ['name' => 'media', 'contents' => fopen($file, 'r')]
+                        ]
+                    ])->toArray();
                 }
 
                 $param['media_id'] = $result['media_id'];

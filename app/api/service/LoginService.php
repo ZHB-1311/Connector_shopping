@@ -13,7 +13,7 @@ namespace app\api\service;
 use app\admin\validate\LoginValidate;
 use app\api\validate\UserValidate;
 use app\model\user\User;
-use EasyWeChat\Factory;
+use EasyWeChat\MiniApp\Application;
 use EasyWeChat\Kernel\Exceptions\HttpException;
 use EasyWeChat\Kernel\Exceptions\InvalidArgumentException;
 use EasyWeChat\Kernel\Exceptions\InvalidConfigException;
@@ -184,8 +184,8 @@ class LoginService
 
         try {
 
-            $app = Factory::miniProgram($config);
-            $result = $app->auth->session($loginCode);
+            $app = new Application($config);
+            $result = $app->getUtils()->codeToSession($loginCode);
         } catch (\Exception $e) {
             return dataReturn(-11, '系统配置错误');
         }
@@ -230,8 +230,8 @@ class LoginService
         } else {
             if (empty($userInfo['open_id'])) {
 
-                $app = Factory::miniProgram($config);
-                $result = $app->auth->session($loginCode);
+                $app = new Application($config);
+                $result = $app->getUtils()->codeToSession($loginCode);
                 // 根据openid
                 if (!isset($result['openid'])) {
                     return dataReturn(-1, '系统错误');
@@ -280,19 +280,18 @@ class LoginService
     public function getPhoneNumberFromWx(string $code, array $appInfo, int $refresh = 0)
     {
         try {
-            $app = Factory::miniProgram([
+            $app = new Application([
                 'app_id' => $appInfo['miniapp_app_id'],
                 'secret' => $appInfo['miniapp_app_secret']
             ]);
 
             // 拿手机号
-            $accessToken = $app->access_token;
+            $accessToken = $app->getAccessToken();
             if ($refresh == 0) {
-                $token = $accessToken->getToken(); // token 数组  token['access_token'] 字符串
+                $token = $accessToken->getToken(); // token 字符串
             } else {
-                $token = $accessToken->getToken(true); // 强刷token
+                $token = $accessToken->refresh(); // 强刷token
             }
-            $token = $token['access_token'];
             $url = "https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=$token";
 
             $curl = curl_init();
