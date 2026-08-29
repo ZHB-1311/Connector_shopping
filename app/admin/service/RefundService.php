@@ -337,6 +337,9 @@ class RefundService
                 $detailCount = count($orderDetailList);
 
                 foreach ($orderDetailList as $key => $vo) {
+              
+              
+             
                     // 仅有一个种类的商品
                     if ($detailCount == 1) {
                         $refundedPrice = $param['refund_price'];
@@ -345,17 +348,24 @@ class RefundService
                         if (($key + 1) == $detailCount) {
                             $refundedPrice = $vo['price'] * $vo['cart_num'] - $vo['coupon_amount'] - $vo['vip_discount'] + $orderInfo['pay_postage'];
                         } else {
+                           
                             $refundedPrice = $vo['price'] * $vo['cart_num'] - $vo['coupon_amount'] - $vo['vip_discount'];
                         }
+                        
+          
+                        
                     }
-
+ 
                     $orderDetailModel->where('id', $vo['id'])->update([
                         'refunded_price' => $refundedPrice,
                         'refunded_num' => $vo['cart_num'],
                         'update_time' => now()
                     ]);
                 }
+                        
             }
+
+
 
             // 记录支付记录
             $orderPayLogModel = new OrderPayLog();
@@ -369,14 +379,18 @@ class RefundService
             if ($res['code'] != 0) {
                 throw new Exception($res['msg']);
             }
-
+      
             // 原路退回金额
             if ($param['refund_price'] > 0) {
                 // 原始支付金额
-                $payPrice = (new OrderOriginal())->where('id', $orderInfo['original_id'])->column('pay_price');
+                $payPrice = (new OrderOriginal())->where('id', $orderInfo['original_id'])->value('pay_price');
 
                 $payId2Way = config('pay.pay_id_type');
+                
+                
                 $provider = new PayProvider($payId2Way[$orderInfo['pay_way']]);
+     
+                
                 $res = $provider->getStrategy()->refund([
                     'order_no' => $orderInfo['pay_order_no'],
                     'refund_order_no' => $refundInfo['refund_order_no'],
@@ -384,6 +398,11 @@ class RefundService
                     'refund_price' => $param['refund_price'],
                     'user_id' => $orderInfo['user_id']
                 ]);
+                
+                
+                
+           
+                
                 if ($res['code'] != 0) {
                     throw new Exception($res['msg']);
                 }

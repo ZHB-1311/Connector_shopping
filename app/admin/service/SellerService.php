@@ -18,6 +18,9 @@ use app\model\seller\SellerWithdrawLog;
 use app\model\system\SellerNode;
 use app\model\system\SellerUser;
 use app\model\seller\SellerReg;
+use app\model\order\Order;
+use app\model\seller\SellerLog;
+use app\model\seller\SellerJoinApply;
 
 class SellerService
 {
@@ -57,7 +60,7 @@ public function getSellerList(array $param): array
         }
 
 
-        if (is_numeric($param['is_con'])) {
+        if (isset($param['is_con']) && is_numeric($param['is_con'])) {
             $where[] = ['is_con', '=', intval($param['is_con'])];
         }
 
@@ -427,6 +430,82 @@ public function getMaxCodeByFirstChar()
 
         $res = $supply->delByIds($id);
         $res['msg'] = '操作成功';
+        return $res;
+    }
+
+    /**
+     * 删除商户（带依赖保护）
+     * @param int $id
+     * @return array
+     */
+    public function delSeller(int $id): array
+    {
+        $seller = $this->sellerModel->findOne(['id' => $id])['data'];
+        if (empty($seller)) {
+            return dataReturn(-3, '商户不存在');
+        }
+
+        // 依赖保护 1：在售商品（is_del=2 未删，status=2 审核通过，is_show=1 上架，is_open=0 未封禁）
+        $onSale = (new Goods())->findOne([
+            ['seller_id', '=', $id],
+            ['is_del', '=', 2],
+            ['status', '=', 2],
+            ['is_show', '=', 1],
+            ['is_open', '=', 0]
+        ])['data'];
+        if (!empty($onSale)) {
+            return dataReturn(-4, '该商户存在在售商品，无法删除');
+        }
+
+        // 依赖保护 2：未完成订单（is_del=1 未删除，status 不属于终态 6/7/8）
+        $unfinished = (new Order())->findOne([
+            ['seller_id', '=', $id],
+            ['is_del', '!=', 2],
+            ['status', 'not in', [6, 7, 8]]
+        ])['data'];
+        if (!empty($unfinished)) {
+            return dataReturn(-4, '该商户存在未完成订单，无法删除');
+        }
+
+        // 依赖保护 3：未结算余额
+        if (($seller['left_amount'] ?? 0) != 0 || ($seller['settle_amount'] ?? 0) != 0) {
+            return dataReturn(-4, '该商户存在未结算余额，无法删除');
+        }
+
+        // 一并删除该商户的登录账号，阻止再登录
+        (new SellerUser())->where('seller_id', $id)->delete();
+
+        // 删除商户
+        $res = $this->sellerModel->delById($id);
+
+        // 连带清理该商户的入驻申请（软删 is_del=2），使其原账号可再次申请入驻
+        if (isset($res['code']) && $res['code'] == 0 && !empty($seller['apply_id'])) {
+            try {
+                (new SellerJoinApply())->updateById(['is_del' => 2], $seller['apply_id']);
+            } catch (\Exception $e) {
+                // 申请清理失败不影响删除结果
+            }
+        }
+
+        // 写操作日志
+        if (isset($res['code']) && $res['code'] == 0) {
+            try {
+                (new SellerLog())->insertOne([
+                    'seller_id' => $id,
+                    'goods_id' => 0,
+                    'sku' => '',
+                    'type' => 0,
+                    'content' => '后台删除商户：' . ($seller['name'] ?? ''),
+                    'ctime' => time(),
+                    'is_new' => 0,
+                    'update_time' => time(),
+                ]);
+            } catch (\Exception $e) {
+                // 日志写入失败不影响删除结果
+            }
+        }
+
+        $res['msg'] = '删除成功';
         return $res;
     }
 

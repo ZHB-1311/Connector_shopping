@@ -100,4 +100,12 @@ class Seller extends Base
         return json( $sellerService->delPage(input('post.id')));
     }
 
+    /**
+     * 删除商户（带依赖保护）
+     */
+    public function del(SellerService $sellerService)
+    {
+        return json($sellerService->delSeller(input('param.id')));
+    }
+
 }

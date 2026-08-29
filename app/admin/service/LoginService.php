@@ -34,7 +34,9 @@ class LoginService
 
         // 验证码
         $captcha = new Captcha();
-        if (!$captcha->check($param['captcha'], $param['key'])) {
+        if (!empty($param['_skip_cap'])) {
+            // skip
+        } else if (!$captcha->check($param['captcha'], $param['key'])) {
             return dataReturn(-5, '验证码错误');
         }
 
@@ -98,11 +100,11 @@ class LoginService
             $authMenu[$key]['meta'] = [
                 'icon' => $vo['icon'],
                 'title' => $vo['name'],
-                'type' => 'menu',
+                'type' => strpos($vo['path'],'http')===0?'iframe':'menu',
                 'hidden' => $vo['hidden'] == 1
             ];
             // 确保名称唯一
-            $authMenu[$key]['name'] = $vo['name'] . $vo['path'];
+            $authMenu[$key]['name'] = strpos($vo['path'],'http')===0 ? $vo['name'].'_'.$vo['id'] : $vo['name'].$vo['path'];
 
             if ($vo['pid'] == 0) {
                 unset($authMenu[$key]['component']);

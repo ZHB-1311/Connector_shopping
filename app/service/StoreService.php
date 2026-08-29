@@ -1125,10 +1125,11 @@ $ins = arrayReturnString($cateStr);
 
 
         $sellerJoinApplyModel = new SellerJoinApply();
-        // 该用户是否申请过
+        // 该用户是否申请过（仅未删除且未拒绝的申请才占用名额）
         $has = $sellerJoinApplyModel->findOne([
             ['user_id', '=', $userInfo['id']],
-            ['status', '<>', 3]
+            ['status', '<>', 3],
+            ['is_del', '=', 1]
         ])['data'];
 
 
@@ -1139,10 +1140,11 @@ $ins = arrayReturnString($cateStr);
             return dataReturn(-15, '您有一条申请正在处理，请勿重复申请');
         }
 
-        // 手机号是否已经有过
+        // 手机号是否已经有过（仅未删除且未拒绝的申请才占用名额）
         $has = $sellerJoinApplyModel->findOne([
             ['phone', '=', $param['phone']],
-            ['status', '<>', 3]
+            ['status', '<>', 3],
+            ['is_del', '=', 1]
         ])['data'];
 
         if (!empty($has)) {

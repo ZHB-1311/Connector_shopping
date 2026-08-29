@@ -47,7 +47,7 @@ class ChatService
                         'customer_name' => $customerData['customer_name'] ?? '未知用户',
                         'avatar' => $customerData['customer_avatar'] ?? '',
                         'last_word' => $this->getLastMessage($customerId) ?? '',
-                        'time' => date('m-d H:i', $vo['create_time'] ?? time()),
+                        'time' => date('Y-m-d H:i', $vo['create_time'] ?? time()),
                         'online_status' => $customerData['online_status'] ?? 0,
                         'unread_msg' => 0,
                         'is_guest' => $isGuest ? 1 : 0
@@ -189,7 +189,7 @@ class ChatService
                 ->order('id', 'desc')
                 ->paginate($limit)
                 ->each(function($item) {
-                    $item['time'] = date('m-d H:i', strtotime($item['create_time']));
+                    $item['time'] = date('Y-m-d H:i', strtotime($item['create_time']));
 
                     // 处理卡片消息
                     if ($item['msg_type'] == 'card') {
