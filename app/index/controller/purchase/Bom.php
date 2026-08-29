@@ -1,7 +1,9 @@
 <?php
 
-namespace app\index\controller;
+namespace app\index\controller\purchase;
 
+
+use app\index\controller\Base;
 use app\model\system\BomTemp;
 use app\service\BomService;
 use app\service\ExcleService;

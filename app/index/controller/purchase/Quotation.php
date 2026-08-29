@@ -1,7 +1,9 @@
 <?php
 
-namespace app\index\controller;
+namespace app\index\controller\purchase;
 
+
+use app\index\controller\Base;
 use app\service\QuotationService;
 use Exception;
 use think\facade\View;
@@ -34,7 +36,7 @@ class Quotation extends Base
             'pager'=> $res['pages'],
         ]);
 
-        return View::fetch('quotation/index');
+        return View::fetch('purchase/quotation/index');
     }
 
     // 报价单列表
@@ -58,7 +60,7 @@ class Quotation extends Base
         $quotationService = new QuotationService();
         $quotationNo = $quotationService->generateQuotationNo();
         View::assign('quotationNo', $quotationNo);
-        return View::fetch('quotation/create');
+        return View::fetch('purchase/quotation/create');
     }
     // 确认报价单
     public function confirm(Request $request, $id)
@@ -208,7 +210,7 @@ class Quotation extends Base
             'products' => $quotation->products
         ]);
 
-        return View::fetch('quotation/print');
+        return View::fetch('purchase/quotation/print');
     }
 
     // 上传附件

@@ -8,66 +8,34 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\content;
 
+
+use app\index\controller\Base;
 use app\service\StoreService;
 use think\facade\View;
 use app\service\TempService;
 use think\Request;
-use app\service\UserService;
+use app\model\seller\SellerReg;
 
-class Store extends Base
+class Page extends Base
 {
     /**
      * 店铺街
      */
     public function index(StoreService $service)
     {
-        $user = new UserService();
 
+        $res = $service->getStoreList(input('param.'),3);
 
-        $uid = session('home_user_id');
-        if($uid){
+        // foreach($res['data']['slist'] as $k=>$v){
 
+        //     foreach($res['data']['slist'][$k]['list'] as $ks =>$vs){
+        //         $res['data']['slist'][$k]['list'][$ks]['name'] = dataComName($vs['name']);
 
-            $userinfo =   $user->getUserInfo($uid)['data']['userInfo'];
+        //     }
 
-            if($userinfo['group_id'] == 1){
-
-
-
-                $res = $service->getStoreList(input('param.'),1);
-
-
-                View::assign([
-
-                    'cate_id' => $res['data']['cate_id'],
-                    'cate_list' => $res['data']['cate_list'],
-                    'clist' => $res['data']['clist'],
-                    'alist'=>$res['data']['alist'],
-                    'slists'=>$res['data']['slists'],
-                    'tseller'=>$res['data']['tseller'],
-                    'nseller'=>$res['data']['nseller'],
-                    'tnseller'=>$res['data']['tnseller'],
-                    'slist' => $res['data']['slist'],
-                    'cate_list' =>$res['data']['cate_list'],
-                ]);
-
-                return View::fetch();
-            }
-        }else{
-            return  redirect("/");
-        }
-    }
-
-
-    public function type(StoreService $service)
-    {
-
-
-
-        $res = $service->getStoreList(input('param.'),2);
-
+        // }
 
         View::assign([
 
@@ -84,12 +52,52 @@ class Store extends Base
         ]);
 
         return View::fetch();
+    }
+
+    public function login(StoreService $service)
+    {
+      if (request()->isPost()) {
+          $param = input('param.name');
+          return json(  $service->searchName($param) );
+    }else{
+        return View::fetch();
+    }
+
+    }
+
+
+    public function register(StoreService $service)
+    {
+        if (request()->isPost()) {
+            $param = input('param.name');
+            return json(  $service->reg($param) );
+        }else{
+            return View::fetch();
+        }
 
     }
 
 
 
+    public function apply(){
 
+        $ps = input('param.');
+        $sellerreg = new SellerReg();
+        $ps['ctime'] = now();
+        $ps =  $sellerreg->insert($ps);
+        return json(['code' => 0, 'msg' => '提交成功']);
+   }
+
+
+
+
+
+    public function search(StoreService $service){
+        $param = input('param.name');
+        return json(  $service->searchName($param) );
+
+
+    }
 
 
 
@@ -113,7 +121,7 @@ class Store extends Base
         }
 
         // 店铺信息
-        $res = $service->getInfo($param, 2,);
+        $res = $service->getInfo($param, 2);
         View::assign([
             'info' => $res['data']['info'],
             'isFollow' => $res['data']['isFollow'],
@@ -164,6 +172,7 @@ class Store extends Base
         return View::fetch();
 
     }
+
 
     public function view(StoreService $service){
         $param = input('param.');

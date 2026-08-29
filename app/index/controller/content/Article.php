@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\content;
 
+
+use app\index\controller\Base;
 use think\facade\View;
 use \app\service\ArticleService;
 use app\model\system\Article as am;

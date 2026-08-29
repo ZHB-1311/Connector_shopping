@@ -9,8 +9,10 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+namespace app\index\controller\trade;
 
+
+use app\index\controller\Base;
 use app\service\OrderService;
 use think\facade\View;
 

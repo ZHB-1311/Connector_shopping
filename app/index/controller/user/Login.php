@@ -9,8 +9,10 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+namespace app\index\controller\user;
 
+
+use app\index\controller\Base;
 use app\BaseController;
 use app\index\service\LoginService;
 use think\facade\View;

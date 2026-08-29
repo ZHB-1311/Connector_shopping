@@ -9,8 +9,10 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+namespace app\index\controller\user;
 
+
+use app\index\controller\Base;
 use app\model\system\Supply;
 use app\service\BomService;
 use app\service\OrderService;

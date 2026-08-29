@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\goods;
 
+
+use app\index\controller\Base;
 use app\index\service\BrandsService;
 use app\model\goods\GoodsBrands;
 use app\model\seller\Seller;
@@ -29,7 +31,7 @@ class Brands extends Base
         $search = input('param.search');
         $cateInfo = $brandsService->getOneCateList($cateId);
         View::assign($cateInfo['data']);
-        return View::fetch('cate/brands');
+        return View::fetch('goods/cate/brands');
    }
 
     public function brand(BrandsService $brandsService)
@@ -53,7 +55,7 @@ class Brands extends Base
 
 
         }
-        return View::fetch('cate/brandss');
+        return View::fetch('goods/cate/brandss');
     }
 
 

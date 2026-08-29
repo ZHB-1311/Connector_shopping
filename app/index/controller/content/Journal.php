@@ -1,8 +1,10 @@
 <?php
 
-namespace app\index\controller;
+namespace app\index\controller\content;
 
 
+
+use app\index\controller\Base;
 use app\service\JournalService;
 use app\service\ExcleService;
 use think\facade\View;
@@ -67,7 +69,7 @@ class Journal extends Base
             'zs'=>$info['zs']
         ]);
 
-        return View::fetch('journal/info');
+        return View::fetch('content/journal/info');
 
     }
 

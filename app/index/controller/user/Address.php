@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\user;
 
+
+use app\index\controller\Base;
 use app\model\user\UserAddress;
 use app\service\AddressService;
 use think\facade\View;

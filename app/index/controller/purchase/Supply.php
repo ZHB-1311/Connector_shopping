@@ -1,7 +1,9 @@
 <?php
 
-namespace app\index\controller;
+namespace app\index\controller\purchase;
 
+
+use app\index\controller\Base;
 use app\index\validate\SupplyValidate;
 use app\model\goods\GoodsCate;
 use app\model\seller\Seller;

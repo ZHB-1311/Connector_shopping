@@ -8,12 +8,13 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
+namespace app\index\controller\user;
 
-namespace app\index\controller;
 
-use app\service\BalanceRechargeService;
+use app\index\controller\Base;
+use app\service\BalanceLogService;
 
-class Balance extends Base
+class BalanceLog extends Base
 {
     public function initialize()
     {
@@ -22,21 +23,26 @@ class Balance extends Base
     }
 
     /**
-     * 余额充值
+     * 余额记录
      */
-    public function recharge(BalanceRechargeService $balanceRechargeService)
+    public function index(BalanceLogService $balanceLogService)
     {
-        $param = input('post.');
-        $param['platform'] = '';
+        $param = input('param.');
+        $userInfo = getFrontUserInfo();
+        $param['user_id'] = $userInfo['id'];
 
-        return json($balanceRechargeService->createOrder($param, 2));
+        return json($balanceLogService->getBalanceList($param));
     }
 
     /**
-     * 检测订单状态
+     * 获取基础信息
      */
-    public function checkOrderStatus(BalanceRechargeService $balanceRechargeService)
+    public function getTotalInfo(BalanceLogService $balanceLogService)
     {
-        return json($balanceRechargeService->checkOrderStatus(input('param.order')));
+        $param = input('param.');
+        $userInfo = getFrontUserInfo();
+        $param['user_id'] = $userInfo['id'];
+
+        return json($balanceLogService->getTotalInfo($param));
     }
 }

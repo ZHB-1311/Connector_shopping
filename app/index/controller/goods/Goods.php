@@ -9,7 +9,9 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+namespace app\index\controller\goods;
+
+use app\index\controller\Base;
 use app\service\GoodsService;
 use app\model\goods\GoodsCate;
 use app\service\UserService;

@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\goods;
 
+
+use app\index\controller\Base;
 use app\index\service\CateService;
 use app\index\service\BrandService;
 use app\model\goods\Goods;

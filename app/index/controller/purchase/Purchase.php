@@ -9,8 +9,10 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+namespace app\index\controller\purchase;
 
+
+use app\index\controller\Base;
 use app\index\service\HomeService;
 use app\service\StoreService;
 use app\service\UserService;
@@ -65,7 +67,7 @@ class Purchase extends Base
             'pages'=> $res['data']['pages'],
 
         ]);
-        return View::fetch('purchase/index');
+        return View::fetch('purchase/purchase/index');
     }
 
     public  function buyquotation(PurchaseService $purchaseService){

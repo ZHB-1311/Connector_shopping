@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\trade;
 
+
+use app\index\controller\Base;
 use app\service\OrderRefundService;
 use app\service\UserOrderService;
 use think\facade\View;

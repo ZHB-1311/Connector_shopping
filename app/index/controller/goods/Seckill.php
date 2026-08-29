@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\goods;
 
+
+use app\index\controller\Base;
 use addons\seckill\service\OrderService;
 use addons\seckill\service\SeckillService;
 use app\model\goods\Goods;

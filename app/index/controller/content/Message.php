@@ -1,9 +1,11 @@
 <?php
 
 
-namespace app\index\controller;
+namespace app\index\controller\content;
 
 
+
+use app\index\controller\Base;
 use think\facade\Request;
 use app\model\user\UserMessage;
 use app\service\MessageService;

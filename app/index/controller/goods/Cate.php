@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\goods;
 
+
+use app\index\controller\Base;
 use app\index\service\CateService;
 use app\model\goods\GoodsBrands;
 use app\model\seller\Seller;
@@ -67,7 +69,7 @@ class Cate extends Base
         $cateInfo = $cateService->getOneCateList($cateId);
         View::assign($cateInfo['data']);
         View::assign('isMenu',1);
-        return View::fetch('cate/cate');
+        return View::fetch('goods/cate/cate');
     }
 
     public function catesall(CateService $cateService)
@@ -81,7 +83,7 @@ class Cate extends Base
 
         $cateInfo = $cateService->getOneCateList($cateId);
         View::assign($cateInfo['data']);
-        return View::fetch('cate/cateall');
+        return View::fetch('goods/cate/cateall');
 
     }
 
