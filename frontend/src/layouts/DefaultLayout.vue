@@ -10,6 +10,7 @@
             <router-link to="/" class="hover:text-brand">首页</router-link>
             <router-link to="/goods" class="hover:text-brand">产品中心</router-link>
             <router-link to="/replace" class="hover:text-brand">替代料</router-link>
+            <router-link to="/supply" class="hover:text-brand">供应链</router-link>
             <router-link to="/purchase" class="hover:text-brand">采购询价</router-link>
             <router-link to="/" class="hover:text-brand">关于我们</router-link>
           </nav>
