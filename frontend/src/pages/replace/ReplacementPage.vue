@@ -73,7 +73,8 @@ async function search() {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
       body: new URLSearchParams({ word: word.value.trim() }),
     })
-    const json = await res.json()
+    const text = await res.text()
+    const json = JSON.parse(text.replace(/^\uFEFF/, ''))
     if (json.code === 0 && json.data && json.data.list) {
       results.value = json.data.list
     }

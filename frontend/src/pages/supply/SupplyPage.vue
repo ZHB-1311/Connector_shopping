@@ -76,7 +76,8 @@ const categories = ref([])
 async function fetchJson(url) {
   try {
     const r = await fetch(url)
-    const j = await r.json()
+    const text = await r.text()
+    const j = JSON.parse(text.replace(/^\uFEFF/, ''))
     return j.code === 1 ? (j.data || []) : []
   } catch {
     return []

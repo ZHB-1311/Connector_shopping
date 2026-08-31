@@ -72,10 +72,15 @@ const captchaImg = ref('')
 const error = ref('')
 const loading = ref(false)
 
+async function parseJson(res) {
+  const text = await res.text()
+  return JSON.parse(text.replace(/^\uFEFF/, ''))
+}
+
 async function loadCaptcha() {
   try {
     const r = await fetch('/admin/login/captcha')
-    const j = await r.json()
+    const j = await parseJson(r)
     if (j.code === 0) {
       captchaKey.value = j.data.key
       captchaImg.value = 'data:image/png;base64,' + j.data.img
@@ -97,7 +102,7 @@ async function login() {
         key: captchaKey.value,
       }),
     })
-    const j = await r.json()
+    const j = await parseJson(r)
     if (j.code === 0 && j.data) {
       localStorage.setItem('admin_token', j.data.token)
       localStorage.setItem('admin_name', j.data.userInfo?.userName || '管理员')

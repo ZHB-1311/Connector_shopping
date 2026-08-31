@@ -90,7 +90,8 @@ async function submit() {
         category_id: 0,
       }),
     })
-    const json = await res.json()
+    const text = await res.text()
+    const json = JSON.parse(text.replace(/^\uFEFF/, ''))
     if (json.code === 1 || json.code === 0) {
       ok.value = true
       form.title = ''

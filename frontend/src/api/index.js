@@ -5,6 +5,12 @@ function token() {
   return localStorage.getItem('token') || ''
 }
 
+// 剥离响应文本中的 UTF-8 BOM 后解析，避免 BOM 破坏 JSON.parse
+async function parseJson(res) {
+  const text = await res.text()
+  return JSON.parse(text.replace(/^\uFEFF/, ''))
+}
+
 async function request(path, { method = 'GET', data } = {}) {
   const headers = { 'Content-Type': 'application/json' }
   const t = token()
@@ -18,7 +24,7 @@ async function request(path, { method = 'GET', data } = {}) {
 
   let json
   try {
-    json = await res.json()
+    json = await parseJson(res)
   } catch {
     throw new Error('接口返回异常')
   }
