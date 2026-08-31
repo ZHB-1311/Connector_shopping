@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\api\controller;
+namespace app\api\controller\trade;
 
+
+use app\api\controller\Base;
 use app\service\CartService;
 
 class Cart extends Base

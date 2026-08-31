@@ -8,8 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\api\controller;
+namespace app\api\controller\user;
 
+
+use app\api\controller\Base;
 use app\api\service\LoginService;
 use app\BaseController;
 use app\model\user\UserAgreement;

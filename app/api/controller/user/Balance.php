@@ -8,29 +8,22 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\api\controller;
+namespace app\api\controller\user;
 
-use app\BaseController;
-use app\service\ArticleService;
 
-class Article extends BaseController
+use app\api\controller\Base;
+use app\service\BalanceRechargeService;
+
+class Balance extends Base
 {
-
-
-    public function index(ArticleService $articleService){
-        $param = input('param.');
-        $cid = $param['cid']??0;
-
-        return json($articleService->getList($param));
-       
-    }
     /**
-     * 获取文章详情
+     * 余额充值
      */
-    public function detail(ArticleService $articleService)
+    public function recharge(BalanceRechargeService $balanceRechargeService)
     {
-        return json($articleService->getArticleInfo(input('param.id')));
+        $param = input('post.');
+        $param['platform'] = isset(request()->header()['x-csrf-token']) ? request()->header()['x-csrf-token'] : '';
+
+        return json($balanceRechargeService->createOrder($param));
     }
-
-
 }

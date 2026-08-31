@@ -8,20 +8,33 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\api\controller;
+namespace app\api\controller\user;
 
-use app\service\BalanceRechargeService;
 
-class Balance extends Base
+use app\api\controller\Base;
+use app\service\BalanceLogService;
+
+class BalanceLog extends Base
 {
     /**
-     * 余额充值
+     * 余额记录
      */
-    public function recharge(BalanceRechargeService $balanceRechargeService)
+    public function index(BalanceLogService $balanceLogService)
     {
-        $param = input('post.');
-        $param['platform'] = isset(request()->header()['x-csrf-token']) ? request()->header()['x-csrf-token'] : '';
+        $param = input('param.');
+        $param['user_id'] = $this->user['id'];
 
-        return json($balanceRechargeService->createOrder($param));
+        return json($balanceLogService->getBalanceList($param));
+    }
+
+    /**
+     * 获取基础信息
+     */
+    public function getTotalInfo(BalanceLogService $balanceLogService)
+    {
+        $param = input('param.');
+        $param['user_id'] = $this->user['id'];
+
+        return json($balanceLogService->getTotalInfo($param));
     }
 }

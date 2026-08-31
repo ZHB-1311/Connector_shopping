@@ -8,31 +8,31 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\api\controller;
+namespace app\api\controller\content;
 
-use app\service\BalanceLogService;
 
-class BalanceLog extends Base
+use app\api\controller\Base;
+use app\BaseController;
+use app\service\ArticleService;
+
+class Article extends BaseController
 {
-    /**
-     * 余额记录
-     */
-    public function index(BalanceLogService $balanceLogService)
-    {
-        $param = input('param.');
-        $param['user_id'] = $this->user['id'];
 
-        return json($balanceLogService->getBalanceList($param));
+
+    public function index(ArticleService $articleService){
+        $param = input('param.');
+        $cid = $param['cid']??0;
+
+        return json($articleService->getList($param));
+       
+    }
+    /**
+     * 获取文章详情
+     */
+    public function detail(ArticleService $articleService)
+    {
+        return json($articleService->getArticleInfo(input('param.id')));
     }
 
-    /**
-     * 获取基础信息
-     */
-    public function getTotalInfo(BalanceLogService $balanceLogService)
-    {
-        $param = input('param.');
-        $param['user_id'] = $this->user['id'];
 
-        return json($balanceLogService->getTotalInfo($param));
-    }
 }
