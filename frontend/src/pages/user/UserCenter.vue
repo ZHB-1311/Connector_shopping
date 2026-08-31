@@ -14,7 +14,7 @@
       <!-- 用户卡片 -->
       <div class="bg-gradient-to-r from-brand to-brand-dark rounded-2xl p-8 text-white flex items-center gap-6">
         <div class="w-20 h-20 rounded-full bg-white/20 overflow-hidden flex items-center justify-center text-3xl shrink-0">
-          <img v-if="user.avatar" :src="user.avatar" class="w-full h-full object-cover" />
+          <img v-if="user.avatar" :src="imgUrl(user.avatar)" class="w-full h-full object-cover" />
           <span v-else>👤</span>
         </div>
         <div class="flex-1">
@@ -58,6 +58,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../../api'
+import { imgUrl } from '../../api/image'
 
 const router = useRouter()
 const user = ref({})

@@ -81,10 +81,10 @@
       <template v-if="hasDocs">
         <h2 class="text-lg font-semibold text-slate-900 border-b border-slate-100 pb-4 mt-10 mb-6">资料下载</h2>
         <div class="flex flex-wrap gap-3">
-          <a v-if="g.epdf" :href="g.epdf" target="_blank" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-600 hover:border-brand hover:text-brand transition-colors">
+          <a v-if="g.epdf" :href="imgUrl(g.epdf)" target="_blank" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-600 hover:border-brand hover:text-brand transition-colors">
             📄 规格书 PDF
           </a>
-          <a v-if="g.ppdf" :href="g.ppdf" target="_blank" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-600 hover:border-brand hover:text-brand transition-colors">
+          <a v-if="g.ppdf" :href="imgUrl(g.ppdf)" target="_blank" class="px-5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-600 hover:border-brand hover:text-brand transition-colors">
             📄 说明书 PDF
           </a>
         </div>
@@ -97,6 +97,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
+import { imgUrl, parseImages } from '../../api/image'
 
 const route = useRoute()
 const g = ref(null)
@@ -104,8 +105,8 @@ const loading = ref(true)
 const currentImg = ref('')
 
 const images = computed(() => {
-  if (!g.value || !g.value.slider_image) return []
-  return Array.isArray(g.value.slider_image) ? g.value.slider_image : []
+  if (!g.value) return []
+  return parseImages(g.value.slider_image)
 })
 
 const hasDocs = computed(() => g.value && (g.value.epdf || g.value.ppdf))

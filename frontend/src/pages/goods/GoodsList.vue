@@ -62,7 +62,7 @@
             class="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-brand hover:shadow-lg transition-all"
           >
             <div class="aspect-square bg-slate-50 overflow-hidden flex items-center justify-center">
-              <img :src="g.slider_image" :alt="g.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />
+              <img :src="imgUrl(g.slider_image)" :alt="g.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />
             </div>
             <div class="p-4">
               <div class="text-sm text-slate-700 line-clamp-2 h-10 leading-5">{{ g.name }}</div>
@@ -98,6 +98,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
+import { imgUrl } from '../../api/image'
 
 const route = useRoute()
 const router = useRouter()
