@@ -55,6 +55,14 @@ class Goods extends BaseController
     }
 
     /**
+     * 商品分页列表（供前端 SPA 产品中心使用）
+     */
+    public function list(GoodsService $goodsService)
+    {
+        return json($goodsService->getGoodsList(input('param.')));
+    }
+
+    /**
      * 获取推荐的商品
      */
     public function getRecommendGoods(GoodsService $goodsService)

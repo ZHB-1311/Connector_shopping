@@ -505,6 +505,51 @@ class GoodsService
         return $list;
     }
 
+    /**
+     * 商品分页列表（SPA 产品中心）
+     * @param array $param 支持 keyword/cate_id/page/limit/order_by_price/order_by_sales
+     * @return array
+     */
+    public function getGoodsList(array $param): array
+    {
+        $limit = isset($param['limit']) ? intval($param['limit']) : 12;
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['is_show', '=', 1];
+        $where[] = ['status', '=', 2];
+
+        if (!empty($param['keyword'])) {
+            $where[] = ['name|sku', 'like', '%' . trim($param['keyword']) . '%'];
+        }
+
+        $goodsModel = new Goods();
+        if (!empty($param['cate_id'])) {
+            $cateIds = (new GoodsCateRelation())->where('cate_id', intval($param['cate_id']))->column('goods_id');
+            if (!empty($cateIds)) {
+                $where[] = ['id', 'in', array_unique($cateIds)];
+            } else {
+                return dataReturn(0, 'success', ['data' => [], 'total' => 0]);
+            }
+        }
+
+        $orderBy = 'id desc';
+        if (!empty($param['order_by_sales'])) {
+            $orderBy = 'sales desc';
+        }
+        if (!empty($param['order_by_price'])) {
+            $orderBy = $param['order_by_price'] == 1 ? 'price asc' : 'price desc';
+        }
+
+        $list = $goodsModel->getPageList($limit, $where, 'id,name,slider_image,price,original_price,sales', $orderBy);
+        if (isset($list['data']['data'])) {
+            foreach ($list['data']['data'] as $key => $vo) {
+                $img = json_decode($vo['slider_image'], true);
+                $list['data']['data'][$key]['slider_image'] = is_array($img) ? $img[0] : '';
+            }
+        }
+
+        return $list;
+    }
+
     public function findReplace($param)
     {
 

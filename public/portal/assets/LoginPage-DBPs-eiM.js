@@ -1,1 +1,0 @@
-import{_ as s,c as o,a as e,i as a}from"./index-DAauEsZK.js";const c={},n={class:"max-w-7xl mx-auto px-6 py-16"};function r(x,t){return a(),o("section",n,[...t[0]||(t[0]=[e("h1",{class:"text-3xl font-bold text-center"},"登录",-1),e("p",{class:"text-center text-slate-500 mt-3"},"骨架页面",-1)])])}const _=s(c,[["render",r]]);export{_ as default};
