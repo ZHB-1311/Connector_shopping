@@ -1,1 +1,0 @@
-import{_ as s,c as a,a as t,o as c}from"./index-DYIWf1LO.js";const o={},n={class:"max-w-7xl mx-auto px-6 py-16"};function r(x,e){return c(),a("section",n,[...e[0]||(e[0]=[t("h1",{class:"text-3xl font-bold text-center"},"采购询价",-1),t("p",{class:"text-center text-slate-500 mt-3"},"骨架页面",-1)])])}const _=s(o,[["render",r]]);export{_ as default};
