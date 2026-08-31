@@ -1,1 +1,0 @@
-import{_ as s,c,a as t,i as o}from"./index-BeY4_D9Q.js";const a={},n={class:"max-w-7xl mx-auto px-6 py-16"};function r(x,e){return o(),c("section",n,[...e[0]||(e[0]=[t("h1",{class:"text-3xl font-bold text-center"},"用户中心",-1),t("p",{class:"text-center text-slate-500 mt-3"},"骨架页面",-1)])])}const _=s(a,[["render",r]]);export{_ as default};

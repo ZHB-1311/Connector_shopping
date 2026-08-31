@@ -473,7 +473,6 @@ class PurchaseService
             'title' => $data['title'],
             'uid' =>  session('home_user_id')>0?session('home_user_id'):0,
             'product' => json_encode($product),
-            'content' => $data['details'],
             'note' => $data['details'],
             'cate_id' => $data['parent_id'] . '|' . $data['category_id'],
             'tel' => $data['mobile'],
