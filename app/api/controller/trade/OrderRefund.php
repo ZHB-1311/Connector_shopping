@@ -1,15 +1,6 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
-namespace app\api\controller\trade;
 
+namespace app\api\controller\trade;
 
 use app\api\controller\Base;
 use app\service\OrderRefundService;
@@ -17,59 +8,50 @@ use app\service\UserOrderService;
 
 class OrderRefund extends Base
 {
-    /**
-     * 售后订单列表
-     */
-    public function index(OrderRefundService $orderRefundService)
+    // 退款列表
+    public function index()
     {
-        return json($orderRefundService->getRefundList(input('param.')));
+        $param = input('param.');
+        $service = new UserOrderService();
+        return json($service->getRefundList($param));
     }
 
-    /**
-     * 退款试算
-     */
-    public function refundTrail(UserOrderService $userOrderService)
+    // 退款试算
+    public function trail()
+    {
+        $service = new UserOrderService();
+        return json($service->refundTrail(input('param.')));
+    }
+
+    // 申请退款
+    public function doRefund()
     {
         $param = input('post.');
         $param['user_id'] = $this->user['id'];
-
-        return json($userOrderService->refundTrail($param));
+        $service = new UserOrderService();
+        return json($service->doRefundOrder($param, $this->user));
     }
 
-    /**
-     * 申请售后
-     */
-    public function refund(UserOrderService $userOrderService)
+    // 退款详情
+    public function detail()
     {
-        return json($userOrderService->doRefundOrder(input('post.'), $this->user));
+        $service = new OrderRefundService();
+        return json($service->getRefundDetail(input('param.refund_id'), $this->user['id']));
     }
 
-    /**
-     * 订单详情
-     */
-    public function getDetail(OrderRefundService $orderRefundService)
+    // 取消退款
+    public function cancel()
     {
-        return json($orderRefundService->getRefundDetail(input('param.refund_id'), $this->user['id']));
+        $service = new UserOrderService();
+        return json($service->cancelRefund(input('param.id'), $this->user['id']));
     }
 
-    /**
-     * 取消退款
-     */
-    public function cancelRefund(UserOrderService $userOrderService)
+    // 退款物流
+    public function doExpress()
     {
-        return json($userOrderService->cancelRefund(input('param.id'), $this->user['id']));
-    }
-
-    /**
-     * 快递信息查询
-     */
-    public function refundExpress(OrderRefundService $orderRefundService)
-    {
-        $res = $orderRefundService->doRefundExpress(input('post.'), $this->user['id']);
-        if ($res['code'] == 0) {
-            $res['msg'] = '操作成功';
-        }
-
-        return json($res);
+        $param = input('post.');
+        $param['user_id'] = $this->user['id'];
+        $service = new UserOrderService();
+        return json($service->doRefundExpress($param, $this->user['id']));
     }
 }

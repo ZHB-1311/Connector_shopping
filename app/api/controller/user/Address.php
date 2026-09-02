@@ -1,77 +1,57 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
+
 namespace app\api\controller\user;
 
-
-use app\api\controller\Base;
 use app\admin\service\CityService;
+use app\api\controller\Base;
 use app\service\AddressService;
 
 class Address extends Base
 {
-    /**
-     * 添加地址
-     */
-    public function add(AddressService $addressService)
+    // 地址列表
+    public function index()
     {
-        if (request()->isPost()) {
-            return json($addressService->addUserAddress(input('post.'), $this->user['id']));
+        $service = new AddressService();
+        return json($service->getUserAddressList($this->user['id']));
+    }
+
+    // 默认地址
+    public function getDefault()
+    {
+        $service = new AddressService();
+        return json($service->getDefaultAddress($this->user['id']));
+    }
+
+    // 新增/编辑地址
+    public function detail()
+    {
+        $post = input('post.');
+        $post['user_id'] = $this->user['id'];
+        $service = new AddressService();
+        if (empty($post['id'])) {
+            return json($service->addUserAddress($post, $this->user['id']));
         }
+        return json($service->editUserAddress($post, $this->user['id']));
     }
 
-    /**
-     * 编辑地址
-     */
-    public function edit(AddressService $addressService)
+    // 删除地址
+    public function del()
     {
-        return json($addressService->editUserAddress(input('post.'), $this->user['id']));
+        $service = new AddressService();
+        return json($service->delUserAddress(input('param.id'), $this->user['id']));
     }
 
-    /**
-     * 删除地址
-     */
-    public function del(AddressService $addressService)
+    // 设为默认
+    public function setDefault()
     {
-        return json($addressService->delUserAddress(input('param.id'), $this->user['id']));
+        $service = new AddressService();
+        return json($service->setDefault(input('param.id'), $this->user['id']));
     }
 
-    /**
-     * 设置默认地址
-     */
-    public function setDefault(AddressService $addressService)
+    // 地区数据
+    public function areaList()
     {
-        return json($addressService->setDefault(input('param.id'), $this->user['id']));
-    }
-
-    /**
-     * 获取默认的地址
-     */
-    public function getDefaultAddress(AddressService $addressService)
-    {
-        return json($addressService->getDefaultAddress($this->user['id']));
-    }
-
-    /**
-     * 获取用户地址
-     */
-    public function getUserAddress(AddressService $addressService)
-    {
-        return json($addressService->getUserAddressList($this->user['id']));
-    }
-
-    /**
-     * 省市区数据
-     */
-    public function area(CityService $cityService)
-    {
-        return json($cityService->getAreaTree());
+        $service = new CityService();
+        return json($service->getAreaTree());
     }
 }

@@ -1,0 +1,40 @@
+
+/* 资讯正文富文本排版 */
+.prose-content {
+  word-break: break-word;
+}
+.prose-content p {
+  margin: 0 0 1rem;
+}
+.prose-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 0.5rem 0;
+}
+.prose-content h1,
+.prose-content h2,
+.prose-content h3,
+.prose-content h4 {
+  margin: 1.5rem 0 0.75rem;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1.4;
+}
+.prose-content a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.prose-content ul,
+.prose-content ol {
+  margin: 0 0 1rem 1.25rem;
+  list-style: revert;
+}
+.prose-content blockquote {
+  margin: 0 0 1rem;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid #e5e7eb;
+  color: #6b7280;
+  background: #f9fafb;
+  border-radius: 0 8px 8px 0;
+}

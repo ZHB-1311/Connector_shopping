@@ -51,12 +51,12 @@ class GoodsService
      */
     public function getList(array $param): array
     {
-        $limit = $param['limit'];
-        $name = trim($param['name']);
-        $sku = trim($param['sku']) ?? '';
-        $glm = trim($param['glm']) ?? '';
-        $cateId = $param['cate_id'];
-        $type = $param['tab_type'];
+        $limit = $param['limit'] ?? 10;
+        $name = trim($param['name'] ?? '');
+        $sku = trim($param['sku'] ?? '');
+        $glm = trim($param['glm'] ?? '');
+        $cateId = $param['cate_id'] ?? 0;
+        $type = $param['tab_type'] ?? 'all';
         $isbrand = isset($param['isbrand']) ? $param['isbrand'] : 0;
         $isxian = isset($param['isxian']) ? $param['isxian'] : 0;
         $goodsType = $param['type'] ?? 1;

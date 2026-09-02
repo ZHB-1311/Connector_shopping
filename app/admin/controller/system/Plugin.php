@@ -11,33 +11,17 @@
 
 namespace app\admin\controller\system;
 
+use app\admin\controller\Base;
 use app\admin\service\PluginService;
-use app\BaseController;
-use think\facade\View;
 
-class Plugin extends BaseController
+class Plugin extends Base
 {
-    public function initialize()
-    {
-        $config = config('shop');
-
-        View::assign([
-            'title' => $config['title'],
-            'is_debug' => $config['is_open_debug']
-        ]);
-    }
-
     /**
-     * 应用中心
+     * 应用中心（后台为纯前后端分离，直接返回 JSON）
      */
     public function index(PluginService $pluginService)
     {
-        if (request()->isAjax()) {
-
-            return json($pluginService->getAppList(input('param.')));
-        }
-
-        return View::fetch();
+        return json($pluginService->getAppList(input('param.')));
     }
 
     /**

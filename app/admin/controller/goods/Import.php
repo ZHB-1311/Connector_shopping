@@ -172,18 +172,20 @@ class Import
             $importId = Request::post('import_id');
             $userId = Request::middleware('user_id', 0);
 
-            $result = $this->service->completeImport($importId);
+            $resp = $this->service->completeImport($importId);
+            // completeImport 返回 Json 响应对象，提取其 data
+            $result = is_array($resp) ? $resp : (method_exists($resp, 'getData') ? $resp->getData() : []);
 
             return json([
                 'code' => 0,
                 'msg' => '导入完成',
                 'data' => [
-                    'import_id' => $result['import_id'],
-                    'success_count' => $result['success_count'],
-                    'created_count' => $result['created_count'],
-                    'updated_count' => $result['updated_count'],
-                    'pending_files' => $result['pending_files'],
-                    'task_id' => $result['task_id']
+                    'import_id' => $result['import_id'] ?? $importId,
+                    'success_count' => $result['success_count'] ?? 0,
+                    'created_count' => $result['created_count'] ?? 0,
+                    'updated_count' => $result['updated_count'] ?? 0,
+                    'pending_files' => $result['pending_files'] ?? [],
+                    'task_id' => $result['task_id'] ?? 0
                 ]
             ]);
         } catch (\Exception $e) {

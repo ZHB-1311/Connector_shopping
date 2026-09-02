@@ -28,7 +28,7 @@ class IntegralService
         $sliderList = (new WebsiteSlider())->getAllList(['position' => 1])['data'];
 
         // 积分商品
-        $goodsList = (new IntegralActivity())->getPageList($param['limit'], [
+        $goodsList = (new IntegralActivity())->getPageList(intval($param['limit'] ?? 10) ?: 10, [
             'is_show' => 1,
             'check_status' => 2
         ])['data'];
@@ -50,10 +50,16 @@ class IntegralService
             $userInfo = getUserInfoInPlugin();
         }
 
-        $list = (new UserIntegralLog())->getPageList($param['limit'], ['user_id' => $userInfo['id']])['data'];
+        // 未登录 / token 失效：返回统一鉴权错误，避免直接 500
+        if (empty($userInfo['id'])) {
+            return dataReturn(-1, '请先登录');
+        }
+
+        $limit = intval($param['limit'] ?? 10) ?: 10;
+        $list = (new UserIntegralLog())->getPageList($limit, ['user_id' => $userInfo['id']])['data'];
 
         $userInfo = (new User())->findOne(['id' => $userInfo['id']])['data'];
-        $integral = $userInfo['integral'];
+        $integral = empty($userInfo) ? 0 : $userInfo['integral'];
 
         return dataReturn(0, 'success', compact('list', 'integral'));
     }

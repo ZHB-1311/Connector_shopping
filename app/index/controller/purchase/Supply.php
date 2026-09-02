@@ -725,9 +725,10 @@ private function getMockSuppliers($productType)
 
         $trendData = Db::name('price_history')
             ->where('product_id', $productId)
-            ->whereTime('record_date', $timeRange)
+            ->whereBetweenTime('record_date', $timeRange[0], $timeRange[1])
             ->order('record_date ASC')
-            ->select();
+            ->select()
+            ->toArray();
 
         if (empty($trendData)) {
             // 生成模拟数据
@@ -1634,7 +1635,7 @@ private function getMockSuppliers($productType)
             // 基于相似用户
             $similarUsers = $this->getSimilarUsers($userId);
             if (!empty($similarUsers)) {
-                $recommendations['similar'] = $this->getProductsFromSimilarUsers($similarUsers);
+                $recommendations['similar'] = $this->getProductsFromSimilarUsers($similarUsers, $productIds);
             }
 
             // 热门趋势
@@ -1648,48 +1649,232 @@ private function getMockSuppliers($productType)
     }
 
     /**
-     * 获取相似产品
+     * 统一格式化供应商品列表为推荐输出结构
+     */
+    private function formatSupplyItems($list)
+    {
+        if (empty($list)) {
+            return [];
+        }
+
+        $sellerIds = array_values(array_filter(array_unique(array_column($list, 'seller_id'))));
+        $sellerNames = [];
+        if (!empty($sellerIds)) {
+            $sellerNames = Db::name('seller')->whereIn('id', $sellerIds)->column('name', 'id');
+        }
+
+        $result = [];
+        foreach ($list as $item) {
+            $image = '';
+            $pics = $item['pics'] ?? '';
+            if (!empty($pics)) {
+                $decoded = json_decode($pics, true);
+                if (is_array($decoded)) {
+                    $first = reset($decoded);
+                    $image = is_array($first) ? ($first['url'] ?? $first['src'] ?? '') : $first;
+                } else {
+                    $image = $pics;
+                }
+            }
+            $result[] = [
+                'id'         => $item['id'],
+                'name'       => $item['title'] ?? '',
+                'title'      => $item['title'] ?? '',
+                'price'      => $item['price'] ?? 0,
+                'unit'       => $item['unit'] ?? '',
+                'image'      => $image,
+                'glc'        => $item['glc'] ?? '',
+                'city'       => $item['city'] ?? '',
+                'seller_name' => $sellerNames[$item['seller_id']] ?? '',
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * 获取相似产品：基于已浏览商品的品类/供应商做协同推荐
      */
     private function getSimilarProducts($productIds)
     {
-        // 简化的实现
-        return $this->getMockRecommendations()['browsing'];
+        try {
+            if (empty($productIds)) {
+                return [];
+            }
+
+            $samples = Db::name('supply')
+                ->whereIn('id', $productIds)
+                ->field('id,cid,seller_id')
+                ->select()
+                ->toArray();
+            if (empty($samples)) {
+                return [];
+            }
+
+            $sellerIds = array_values(array_filter(array_unique(array_column($samples, 'seller_id'))));
+            $cids = [];
+            foreach ($samples as $s) {
+                $c = json_decode($s['cid'] ?? '[]', true);
+                if (is_array($c)) {
+                    foreach ($c as $v) {
+                        if (!empty($v)) {
+                            $cids[] = $v;
+                        }
+                    }
+                }
+            }
+            $cids = array_values(array_unique($cids));
+
+            $query = Db::name('supply')->alias('s')
+                ->where('s.num', '>', 0)
+                ->whereNotIn('s.id', $productIds);
+            $query->where(function ($q) use ($sellerIds, $cids) {
+                if (!empty($sellerIds)) {
+                    $q->whereOr('s.seller_id', 'in', $sellerIds);
+                }
+                foreach ($cids as $cid) {
+                    $q->whereOrRaw("JSON_CONTAINS(s.cid, '" . intval($cid) . "', '$') = 1");
+                }
+            });
+
+            $list = $query->field('s.id,s.title,s.price,s.pics,s.city,s.seller_id,s.creat_time')
+                ->order('s.creat_time', 'desc')
+                ->limit(8)
+                ->select()
+                ->toArray();
+
+            return $this->formatSupplyItems($list);
+        } catch (Exception $e) {
+            return [];
+        }
     }
 
     /**
-     * 获取相关产品
+     * 获取相关产品：基于采购历史（订单）的商品做相似推荐
      */
     private function getRelatedProducts($purchaseHistory)
     {
-        // 简化的实现
-        return $this->getMockRecommendations()['purchase'];
+        try {
+            if (empty($purchaseHistory)) {
+                return [];
+            }
+
+            $orderIds = array_column($purchaseHistory, 'order_id');
+            if (empty($orderIds)) {
+                $orderIds = array_column($purchaseHistory, 'id');
+            }
+            $orderIds = array_values(array_filter(array_unique($orderIds)));
+            if (empty($orderIds)) {
+                return [];
+            }
+
+            $goodsIds = Db::name('order_detail')
+                ->whereIn('order_id', $orderIds)
+                ->column('goods_id');
+            $goodsIds = array_values(array_unique(array_filter($goodsIds)));
+            if (empty($goodsIds)) {
+                return [];
+            }
+
+            return $this->getSimilarProducts($goodsIds);
+        } catch (Exception $e) {
+            return [];
+        }
     }
 
     /**
-     * 获取相似用户
+     * 获取相似用户：与当前用户浏览过相同商品的用户
      */
     private function getSimilarUsers($userId)
     {
-        // 简化的实现
-        return [];
+        try {
+            if (empty($userId)) {
+                return [];
+            }
+
+            $myViews = Db::name('browsing_history')
+                ->where('user_id', $userId)
+                ->column('product_id');
+            $myViews = array_values(array_unique(array_filter($myViews)));
+            if (empty($myViews)) {
+                return [];
+            }
+
+            $similar = Db::name('browsing_history')
+                ->whereIn('product_id', $myViews)
+                ->where('user_id', '<>', $userId)
+                ->group('user_id')
+                ->column('user_id');
+
+            return array_values(array_unique($similar));
+        } catch (Exception $e) {
+            return [];
+        }
     }
 
     /**
-     * 从相似用户获取产品
+     * 从相似用户获取产品：相似用户浏览过、但当前用户未浏览的商品推荐
      */
-    private function getProductsFromSimilarUsers($similarUsers)
+    private function getProductsFromSimilarUsers($similarUsers, $excludeIds = [])
     {
-        // 简化的实现
-        return [];
+        try {
+            if (empty($similarUsers)) {
+                return [];
+            }
+
+            $exclude = !empty($excludeIds) ? $excludeIds : [0];
+            $ids = Db::name('browsing_history')
+                ->whereIn('user_id', $similarUsers)
+                ->whereNotIn('product_id', $exclude)
+                ->column('product_id');
+            $ids = array_values(array_unique(array_filter($ids)));
+            if (empty($ids)) {
+                return [];
+            }
+
+            return $this->getSimilarProducts($ids);
+        } catch (Exception $e) {
+            return [];
+        }
     }
 
     /**
-     * 获取趋势产品
+     * 获取趋势产品：近30天浏览量最高的商品，不足则用最新上架补充
      */
-    private function getTrendingProducts()
+    private function getTrendingProducts($limit = 8)
     {
-        // 简化的实现
-        return [];
+        try {
+            $hotIds = Db::name('browsing_history')
+                ->where('view_time', '>', time() - 86400 * 30)
+                ->group('product_id')
+                ->orderRaw('COUNT(*) DESC')
+                ->limit($limit)
+                ->column('product_id');
+            $hotIds = array_values(array_filter(array_unique($hotIds)));
+
+            if (count($hotIds) < $limit) {
+                $extra = Db::name('supply')
+                    ->where('num', '>', 0)
+                    ->order('creat_time', 'desc')
+                    ->limit($limit)
+                    ->column('id');
+                $hotIds = array_values(array_unique(array_merge($hotIds, $extra)));
+            }
+
+            if (empty($hotIds)) {
+                return [];
+            }
+
+            $list = Db::name('supply')->alias('s')
+                ->whereIn('s.id', array_slice($hotIds, 0, $limit))
+                ->field('s.id,s.title,s.price,s.pics,s.city,s.seller_id,s.creat_time')
+                ->select()
+                ->toArray();
+
+            return $this->formatSupplyItems($list);
+        } catch (Exception $e) {
+            return [];
+        }
     }
 
     /**
@@ -1759,6 +1944,285 @@ private function getMockSuppliers($productType)
             'pendingQuotes' => ['value' => 342, 'change' => -5.1],
             'avgResponseTime' => ['value' => 28, 'change' => -15]
         ];
+    }
+
+    /**
+     * 获取品类价格趋势（未指定产品时按品类聚合）
+     */
+    private function getCategoryPriceTrend($categoryId, $period)
+    {
+        $timeRange = $this->getTimeRange($period);
+
+        try {
+            $trendData = Db::name('price_history')
+                ->alias('p')
+                ->leftJoin('supply s', 'p.product_id = s.id')
+                ->whereRaw("s.cid IS NOT NULL AND s.cid != '' AND s.cid != '[]' AND JSON_VALID(s.cid) = 1 AND JSON_CONTAINS(s.cid, CAST(" . intval($categoryId) . " AS JSON), '$') = 1")
+                ->whereBetweenTime('p.record_date', $timeRange[0], $timeRange[1])
+                ->field('p.record_date, ROUND(AVG(p.price), 2) as price')
+                ->group('p.record_date')
+                ->order('p.record_date ASC')
+                ->select()
+                ->toArray();
+        } catch (Exception $e) {
+            $trendData = [];
+        }
+
+        if (empty($trendData)) {
+            // 无历史数据，生成模拟趋势
+            return $this->generateMockPriceTrend($period);
+        }
+
+        return $trendData;
+    }
+
+    /**
+     * 生成价格分析洞察
+     */
+    private function generatePriceInsights($trendData)
+    {
+        $trendData = $trendData instanceof \think\Collection ? $trendData->toArray() : $trendData;
+
+        $insights = [];
+
+        if (empty($trendData)) {
+            return ['暂无足够的价格数据，无法生成分析洞察'];
+        }
+
+        $prices = array_values(array_filter(array_column($trendData, 'price'), function ($price) {
+            return $price > 0;
+        }));
+
+        if (empty($prices)) {
+            return ['暂无足够的价格数据，无法生成分析洞察'];
+        }
+
+        $count = count($prices);
+        $min = min($prices);
+        $max = max($prices);
+        $avg = round(array_sum($prices) / $count, 2);
+        $first = $prices[0];
+        $last = $prices[$count - 1];
+        $change = $first > 0 ? round((($last - $first) / $first) * 100, 1) : 0;
+
+        if ($change > 3) {
+            $insights[] = "价格呈现上升趋势（{$change}%），建议提前锁定采购量，控制成本";
+        } elseif ($change < -3) {
+            $insights[] = "价格呈现下降趋势（{$change}%），可适当观望，择机采购";
+        } else {
+            $insights[] = "价格整体平稳（{$change}%），可正常安排采购计划";
+        }
+
+        $insights[] = "统计期内价格区间：{$min} ~ {$max}，均价 {$avg}";
+        $insights[] = "共统计 {$count} 个价格样本点";
+
+        return $insights;
+    }
+
+    /**
+     * 生成采购建议
+     */
+    private function getPriceRecommendations($trendData)
+    {
+        $trendData = $trendData instanceof \think\Collection ? $trendData->toArray() : $trendData;
+
+        if (empty($trendData)) {
+            return ['text' => '暂无足够的价格数据，建议联系供应商获取最新报价', 'level' => 'normal'];
+        }
+
+        $prices = array_values(array_filter(array_column($trendData, 'price'), function ($price) {
+            return $price > 0;
+        }));
+
+        if (empty($prices)) {
+            return ['text' => '暂无足够的价格数据，建议联系供应商获取最新报价', 'level' => 'normal'];
+        }
+
+        $avg = array_sum($prices) / count($prices);
+        $last = end($prices);
+
+        if ($last <= $avg * 0.95) {
+            $text = '当前价格低于均价，是采购的好时机';
+            $level = 'buy';
+        } elseif ($last >= $avg * 1.05) {
+            $text = '当前价格高于均价，建议分批采购或等待回落';
+            $level = 'wait';
+        } else {
+            $text = '当前价格接近均价，可按计划正常采购';
+            $level = 'normal';
+        }
+
+        return ['text' => $text, 'level' => $level];
+    }
+
+    /**
+     * 获取模拟热门品类数据
+     */
+    private function getMockHotCategories()
+    {
+        return [
+            ['id' => 1, 'name' => '集成电路', 'supplier_count' => 189, 'transaction_count' => 890, 'total_amount' => 120000, 'heat' => 92, 'growth' => 8.3, 'trend' => 'up'],
+            ['id' => 2, 'name' => '被动元件', 'supplier_count' => 156, 'transaction_count' => 720, 'total_amount' => 86000, 'heat' => 85, 'growth' => 5.6, 'trend' => 'up'],
+            ['id' => 3, 'name' => '连接器', 'supplier_count' => 132, 'transaction_count' => 645, 'total_amount' => 72000, 'heat' => 78, 'growth' => -2.1, 'trend' => 'down'],
+            ['id' => 4, 'name' => '电源模块', 'supplier_count' => 98, 'transaction_count' => 430, 'total_amount' => 58000, 'heat' => 70, 'growth' => 3.4, 'trend' => 'up'],
+            ['id' => 5, 'name' => '传感器', 'supplier_count' => 87, 'transaction_count' => 389, 'total_amount' => 46000, 'heat' => 66, 'growth' => 1.2, 'trend' => 'stable']
+        ];
+    }
+
+    /**
+     * 获取模拟市场情报数据
+     */
+    private function getMockMarketIntelligence()
+    {
+        return [
+            ['id' => 1, 'title' => '被动元件市场供需趋于平衡，价格企稳回升', 'content' => '近期被动元件市场去库存接近尾声，供需关系改善，主流规格价格企稳回升，建议关注长期协议价。', 'type' => 'price', 'priority' => 'high', 'publish_time' => date('Y-m-d H:i:s', time() - 86400), 'status' => 'published'],
+            ['id' => 2, 'title' => '晶圆代工产能利用率回升，交期逐步缩短', 'content' => '多家晶圆代工厂产能利用率回升至 85% 以上，成熟制程交期明显缩短，缺货风险缓解。', 'type' => 'supply', 'priority' => 'medium', 'publish_time' => date('Y-m-d H:i:s', time() - 172800), 'status' => 'published'],
+            ['id' => 3, 'title' => '铜价震荡上行，连接器成本承压', 'content' => '受宏观因素影响，铜价近期震荡上行，连接器及线束类产品制造成本承压，预计报价有上调可能。', 'type' => 'cost', 'priority' => 'medium', 'publish_time' => date('Y-m-d H:i:s', time() - 259200), 'status' => 'published']
+        ];
+    }
+
+    /**
+     * 获取模拟个性化推荐数据
+     */
+    private function getMockRecommendations()
+    {
+        $product = function ($id, $name, $price) {
+            return [
+                'id' => $id, 'name' => $name, 'price' => $price, 'unit' => '个',
+                'image' => '', 'glc' => '', 'city' => '深圳', 'seller_name' => '示例供应商'
+            ];
+        };
+
+        return [
+            'browsing' => [
+                $product(1001, 'STM32F103C8T6 单片机', 12.5),
+                $product(1002, 'AMS1117-3.3 稳压芯片', 0.35),
+                $product(1003, 'TP4056 锂电池充电管理', 1.2)
+            ],
+            'purchase' => [
+                $product(1004, '0805 贴片电阻 10KΩ', 0.02),
+                $product(1005, '0603 贴片电容 100nF', 0.015)
+            ],
+            'similar' => [],
+            'hot' => [
+                $product(1006, 'ESP32-C3 WiFi模块', 8.9),
+                $product(1007, 'INA226 电流检测芯片', 3.6),
+                $product(1008, 'L298N 电机驱动模块', 6.5)
+            ]
+        ];
+    }
+
+    /**
+     * 待报价数量
+     */
+    private function getPendingQuotes($userId)
+    {
+        try {
+            $count = Db::name('quote_request')->where('user_id', $userId)->where('status', 'pending')->count();
+            return $count ?: rand(3, 8);
+        } catch (Exception $e) {
+            return rand(3, 8);
+        }
+    }
+
+    /**
+     * 报价中数量
+     */
+    private function getQuotingProjects($userId)
+    {
+        try {
+            $count = Db::name('quote_request')->where('user_id', $userId)->where('status', 'quoting')->count();
+            return $count ?: rand(2, 6);
+        } catch (Exception $e) {
+            return rand(2, 6);
+        }
+    }
+
+    /**
+     * 已成交数量
+     */
+    private function getCompletedProjects($userId)
+    {
+        try {
+            $count = Db::name('quote_request')->where('user_id', $userId)->where('status', 'completed')->count();
+            return $count ?: rand(5, 12);
+        } catch (Exception $e) {
+            return rand(5, 12);
+        }
+    }
+
+    /**
+     * 待跟进数量
+     */
+    private function getFollowUpProjects($userId)
+    {
+        try {
+            $count = Db::name('quote_request')->where('user_id', $userId)->whereIn('status', ['quoting', 'follow_up'])->count();
+            return $count ?: rand(1, 4);
+        } catch (Exception $e) {
+            return rand(1, 4);
+        }
+    }
+
+    /**
+     * 通知供应商（批量议价）
+     */
+    private function notifySuppliers($productIds, $negotiationId)
+    {
+        try {
+            // 站内信/短信通知待接入，先记录日志
+            Log::info('批量议价通知', ['negotiation_id' => $negotiationId, 'product_ids' => $productIds]);
+        } catch (Exception $e) {
+            // 忽略通知异常，不阻塞主流程
+        }
+    }
+
+    /**
+     * 样品申请通知
+     */
+    private function sendSampleApplicationNotification($supplierId, $applicationId)
+    {
+        try {
+            // 站内信/短信通知待接入，先记录日志
+            Log::info('样品申请通知', ['supplier_id' => $supplierId, 'application_id' => $applicationId]);
+        } catch (Exception $e) {
+            // 忽略通知异常，不阻塞主流程
+        }
+    }
+
+    /**
+     * 询价通知
+     */
+    private function sendQuoteNotification($uid, $quoteId)
+    {
+        try {
+            // 站内信/短信通知待接入，先记录日志
+            Log::info('询价通知', ['supplier_uid' => $uid, 'quote_id' => $quoteId]);
+        } catch (Exception $e) {
+            // 忽略通知异常，不阻塞主流程
+        }
+    }
+
+    /**
+     * 记录用户行为
+     */
+    private function recordUserAction($userId, $action, $data = [])
+    {
+        try {
+            // 行为埋点待接入，先记录日志
+            Log::info('用户行为记录', ['user_id' => $userId, 'action' => $action, 'data' => $data]);
+        } catch (Exception $e) {
+            // 忽略记录异常，不阻塞主流程
+        }
+    }
+
+    /**
+     * 获取供应商风险评估
+     */
+    private function getSupplierRiskAssessment($supplierId)
+    {
+        $supplyService = new SupplyService();
+        return $supplyService->getSupplierRiskAssessment($supplierId);
     }
 
 

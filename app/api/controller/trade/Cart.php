@@ -1,62 +1,47 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
-namespace app\api\controller\trade;
 
+namespace app\api\controller\trade;
 
 use app\api\controller\Base;
 use app\service\CartService;
 
 class Cart extends Base
 {
-    /**
-     * 我的购车列表
-     */
-    public function list(CartService $cartService)
+    // 购物车列表
+    public function list()
     {
-        return json($cartService->detail(input('param.limit'), $this->user['id'],1));
+        $service = new CartService();
+        return json($service->detail((int)input('param.limit', 10), $this->user['id'], 1));
     }
 
-    /**
-     * 添加购物车
-     */
-    public function add(CartService $cartService)
-    {   $post = input('post.');
-        $post['type']=1;
-        return json($cartService->addCart($post, $this->user['id']));
-    }
-
-    /**
-     * 移除购物车
-     */
-    public function remove(CartService $cartService)
+    // 加入购物车
+    public function add()
     {
-        return json($cartService->removeCartGoods(input('param.id'), $this->user['id']));
+        $post = input('post.');
+        $service = new CartService();
+        return json($service->addCart($post, $this->user['id']));
     }
 
-    /**
-     * 清空购物车
-     */
-    public function clearCart(CartService $cartService)
+    // 删除购物车商品
+    public function del()
     {
-        return json($cartService->clearCart($this->user['id']));
+        $service = new CartService();
+        return json($service->removeCartGoods(input('param.id'), $this->user['id']));
     }
 
-    /**
-     * 改变购物车内商品数量
-     */
-    public function changeNum(CartService $cartService)
+    // 清空购物车
+    public function clear()
+    {
+        $service = new CartService();
+        return json($service->clearCart($this->user['id']));
+    }
+
+    // 修改数量
+    public function changeNum()
     {
         $param = input('post.');
         $param['user_id'] = $this->user['id'];
-
-        return json($cartService->changeNum($param));
+        $service = new CartService();
+        return json($service->changeNum($param));
     }
 }

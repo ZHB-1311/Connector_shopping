@@ -28,14 +28,18 @@ class CartService
     public function addCart(array $param, int $userId): array
     {
         try {
-            $type = $param['type'];
-            $goodsNum = $param['num'];
+            // type: 1=购物车 2=信息单；前端加购通常不传，默认 1
+            $type = intval($param['type'] ?? 1) ?: 1;
+            $goodsNum = max(1, intval($param['num'] ?? 1));
+            $goodsId = intval($param['goods_id'] ?? 0);
 
-
-
-            $name = isset($param['name'])?$param['name']:'';
+            $name = isset($param['name']) ? $param['name'] : '';
             $goodsModel = new Goods();
-            $goodsInfo = $goodsModel->where('id', $param['goods_id'])->where('is_del', 2)->find();
+            $goodsInfo = $goodsModel->where('id', $goodsId)->where('is_del', 2)->find();
+
+            if (empty($goodsInfo)) {
+                return dataReturn(-1, "该商品不存在");
+            }
 
             if($type == 1){
 
@@ -49,7 +53,9 @@ class CartService
                     return dataReturn(-1, "购买数量不可小于起订量！");
                 }
 
-                if ($goodsNum > $goodsInfo['stock']) {
+                // stock 为 0 或空代表「现货充足 / 不限库存」，仅当库存为正整数时才校验数量上限
+                $stock = intval($goodsInfo['stock']);
+                if ($stock > 0 && $goodsNum > $stock) {
 
                     return dataReturn(-1, "您要购买的数量大于该商品的库存数量，请重新选择！");
                 }
@@ -62,7 +68,7 @@ class CartService
 
 
 
-                foreach ($pins as $kk=>$vv){
+                foreach ((is_array($pins) ? $pins : []) as $kk=>$vv){
                     if($vv['name'] == $name){
                         $sku = $vv['no'];
                         foreach ($vv['attr'] as $kkk => $vvv){
@@ -79,19 +85,17 @@ class CartService
 
             }else{
 
-                $listprice = json_decode($goodsInfo['listprice'],true);
+                $listprice = json_decode((string)$goodsInfo['listprice'],true);
 
-                if (isset($listprice)) {
+                if (!empty($listprice) && is_array($listprice)) {
                     foreach ($listprice as $k => $v) {
                         $listprice[$k]['number'] = str_replace('+', "", $v['num']);
                     }
-
                 } else {
-
                     $listprice =  dataPrice($goodsInfo);
                 }
 
-                foreach($listprice as $k=>$v) {
+                foreach((is_array($listprice) ? $listprice : []) as $k=>$v) {
                     $number = str_replace('+', "", $v['num']);
                     if($goodsNum >= $number){
                         $price =  $v['price']??0;
@@ -117,12 +121,12 @@ class CartService
             $cartModel = new Cart();
             // 多规格
 
-
+            $originNum = $goodsNum;
 
             // 查询购物车是否有相同的商品
             $hasGoods = $cartModel->findOne([
                 'user_id' => $userId,
-                'goods_id' => $param['goods_id'],
+                'goods_id' => $goodsId,
                 'type'=>$type,
                 'pin'=>$name
             ], 'id,goods_num,price')['data'];
@@ -130,8 +134,8 @@ class CartService
             if (!empty($hasGoods)) {
 
                 $cartModel->updateById([
-                    'goods_num' => $hasGoods['goods_num'] + $param['num'],
-                    'total_amount' => $hasGoods['price'] * ($param['num']+$hasGoods['goods_num']),
+                    'goods_num' => $hasGoods['goods_num'] + $goodsNum,
+                    'total_amount' => $hasGoods['price'] * ($goodsNum+$hasGoods['goods_num']),
                     'update_time' => now()
                 ], $hasGoods['id']);
             } else {
@@ -139,7 +143,7 @@ class CartService
                 if($type == 1){
                     $param = [
                         'user_id' => $userId,
-                        'goods_id' => $param['goods_id'],
+                        'goods_id' => $goodsId,
                         'title' => $title,
                         'sku' =>$sku,
                         'images' =>json_decode($goodsInfo['slider_image'], true) !=null ?json_decode($goodsInfo['slider_image'], true)[0]:'',
@@ -159,16 +163,17 @@ class CartService
                     }
                 }else{
 
+                    $param1 = [];
                     for ($i=2;$i<=4;$i++){
 
                         if($i == 2){
                             $goodsNum =1;
                         }else{
-                            $goodsNum = $param['num'];
+                            $goodsNum = $originNum;
                         }
                         $param1[] = [
                             'user_id' => $userId,
-                            'goods_id' => $param['goods_id'],
+                            'goods_id' => $goodsId,
                             'title' => $title,
                             'sku' =>$sku,
                             'images' =>json_decode($goodsInfo['slider_image'], true) !=null ?json_decode($goodsInfo['slider_image'], true)[0]:'',

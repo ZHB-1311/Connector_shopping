@@ -1,1 +1,0 @@
-const r="https://www.dzyjzj.com";function n(t){return!t||(typeof t=="object"&&t!==null&&(t=Array.isArray(t)?t[0]:t.img),typeof t!="string")?"":/^https?:\/\//i.test(t)?t:t.startsWith("/")?r+t:r+"/"+t}function f(t){let i=t;if(typeof t=="string")try{i=JSON.parse(t)}catch{i=[t]}return Array.isArray(i)||(i=i?[i]:[]),i.map(n).filter(Boolean)}export{n as i,f as p};

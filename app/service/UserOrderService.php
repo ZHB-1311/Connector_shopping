@@ -483,6 +483,13 @@ class UserOrderService
      */
     public function doRefundOrder(array $param, array $user): array
     {
+        // dealRefundOrder 内部对 order_num_data 做 json_decode，要求其为 JSON 字符串。
+        // 但 JSON 请求体（application/json）经框架解析后已是数组，直接传入会触发
+        // "json_decode(): Argument #1 must be of type string, array given"，此处统一归一化。
+        if (isset($param['order_num_data']) && is_array($param['order_num_data'])) {
+            $param['order_num_data'] = json_encode($param['order_num_data'], JSON_UNESCAPED_UNICODE);
+        }
+
         return $this->dealRefundOrder($param, $user['id'], $user['name']);
     }
 

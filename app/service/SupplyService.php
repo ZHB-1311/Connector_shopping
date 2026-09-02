@@ -1659,7 +1659,7 @@ class SupplyService
     /**
      * 获取供应商风险评估
      */
-    private function getSupplierRiskAssessment($supplierId)
+    public function getSupplierRiskAssessment($supplierId)
     {
         $assessment = [
             'delivery' => $this->calculateDeliveryRate($supplierId),

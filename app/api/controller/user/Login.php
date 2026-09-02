@@ -1,65 +1,50 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
+
 namespace app\api\controller\user;
 
-
-use app\api\controller\Base;
 use app\api\service\LoginService;
 use app\BaseController;
 use app\model\user\UserAgreement;
 
 class Login extends BaseController
 {
-    public function initialize()
+    // 短信登录
+    public function loginBySms()
     {
-        crossDomain();
+        $this->crossDomain();
+        $service = new LoginService();
+        return json($service->doLoginBySms(input('post.')));
     }
 
-    /**
-     * 根据用户名登录
-     */
-    public function loginBySms(LoginService $loginService)
+    // 账号登录
+    public function loginByAccount()
     {
-        return json($loginService->doLoginBySms(input('post.')));
+        $this->crossDomain();
+        $service = new LoginService();
+        return json($service->doLoginByAccount(input('post.')));
     }
 
-    /**
-     * 根据账号登录
-     */
-    public function loginByAccount(LoginService $loginService)
+    // 注册
+    public function reg()
     {
-        return json($loginService->doLoginByAccount(input('post.')));
+        $this->crossDomain();
+        $service = new LoginService();
+        return json($service->userReg(input('post.')));
     }
 
-    /**
-     * 注册
-     */
-    public function reg(LoginService $loginService)
+    // 微信登录
+    public function loginByWechat()
     {
-        return json($loginService->userReg(input('post.')));
+        $this->crossDomain();
+        $service = new LoginService();
+        return json($service->loginByWechat(input('post.')));
     }
 
-    /**
-     * 根据微信登录
-     */
-    public function loginByWechat(LoginService $loginService)
+    // 协议
+    public function agreement()
     {
-        return json($loginService->loginByWechat(input('post.')));
-    }
-
-    /**
-     * 用户协议
-     */
-    public function agreement(UserAgreement $userAgreementModel)
-    {
-        return json($userAgreementModel->findOne(['type' => input('param.type')]));
+        $this->crossDomain();
+        $model = new UserAgreement();
+        return json(dataReturn(0, 'success', $model->where('type', input('param.type', 1))->find()));
     }
 }

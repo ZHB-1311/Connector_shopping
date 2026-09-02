@@ -21,6 +21,8 @@ use app\model\seller\SellerReg;
 use app\model\order\Order;
 use app\model\seller\SellerLog;
 use app\model\seller\SellerJoinApply;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use think\facade\Filesystem;
 
 class SellerService
 {
@@ -507,6 +509,180 @@ public function getMaxCodeByFirstChar()
 
         $res['msg'] = '删除成功';
         return $res;
+    }
+
+    /**
+     * Excel 列索引 -> 商户字段映射（表头存在重复，按列位置取值；1 起，A=1）
+     * 1=ID 2=公司名称 3=公司名称二 4=公司地址 5=公司网站 6=简码 7=联系人 8=手机
+     * 9=联系人 10=手机 11=电话 12=传真 13=QQ 14=邮箱 15=供应产品 16=有无上传产品
+     * @return array
+     */
+    private function importColumnMap(): array
+    {
+        return [
+            2 => 'name', 3 => 'name1', 4 => 'address', 5 => 'web', 6 => 'code',
+            7 => 'contacts', 8 => 'phone', 9 => 'contacts1', 10 => 'phone1',
+            11 => 'tel', 12 => 'fax', 13 => 'qq', 14 => 'email',
+        ];
+    }
+
+    /**
+     * 读取并校验上传的 Excel，返回有效/无效行
+     * @return array ['ok'=>bool, 'msg'=>'', 'valid'=>[], 'invalid'=>[]]
+     */
+    private function readSellerExcel(): array
+    {
+        $filePath = '';
+        try {
+            $file = request()->file('file');
+            if (!$file) {
+                return ['ok' => false, 'msg' => '请选择上传文件'];
+            }
+            $saveName = Filesystem::disk('public')->putFile('excel', $file);
+            $filePath = app()->getRootPath() . 'public/storage/' . $saveName;
+
+            $reader = IOFactory::createReaderForFile($filePath);
+            $spreadsheet = $reader->load($filePath);
+            $sheet = $spreadsheet->getActiveSheet();
+
+            // 预取已存在的名称、简码、登录账号，用于去重校验
+            $existName = [];
+            foreach ($this->sellerModel->field('name')->select()->toArray() as $r) {
+                $n = trim($r['name'] ?? '');
+                if ($n !== '') $existName[$n] = 1;
+            }
+            $existCode = [];
+            foreach ($this->sellerModel->field('code')->select()->toArray() as $r) {
+                $c = trim($r['code'] ?? '');
+                if ($c !== '') $existCode[$c] = 1;
+            }
+            $existAccount = [];
+            foreach ((new SellerUser())->field('account')->select()->toArray() as $r) {
+                $a = trim($r['account'] ?? '');
+                if ($a !== '') $existAccount[$a] = 1;
+            }
+
+            $map = $this->importColumnMap();
+            $valid = []; $invalid = [];
+            $usedName = []; $usedCode = [];
+
+            $highestRow = $sheet->getHighestRow();
+            for ($row = 3; $row <= $highestRow; $row++) {
+                $rowData = [];
+                $empty = true;
+                foreach ($map as $col => $field) {
+                    $val = trim((string)$sheet->getCell([$col, $row])->getValue());
+                    if ($val !== '') $empty = false;
+                    $rowData[$field] = $val;
+                }
+                if ($empty) continue; // 整行为空直接跳过
+
+                $reason = '';
+                if ($rowData['name'] === '') {
+                    $reason = '公司名称为空';
+                } elseif ($rowData['code'] === '') {
+                    $reason = '简码为空';
+                } elseif (isset($existName[$rowData['name']]) || isset($usedName[$rowData['name']])) {
+                    $reason = '公司名称已存在';
+                } elseif (isset($existCode[$rowData['code']]) || isset($usedCode[$rowData['code']])) {
+                    $reason = '简码已存在';
+                } elseif (isset($existAccount[$rowData['code']])) {
+                    $reason = '简码已被登录账号占用';
+                }
+
+                if ($reason !== '') {
+                    $invalid[] = ['row' => $row, 'reason' => $reason, 'data' => $rowData];
+                } else {
+                    $usedName[$rowData['name']] = 1;
+                    $usedCode[$rowData['code']] = 1;
+                    $valid[] = ['row' => $row, 'data' => $rowData];
+                }
+            }
+
+            @unlink($filePath);
+
+            return ['ok' => true, 'msg' => '', 'valid' => $valid, 'invalid' => $invalid];
+        } catch (\Exception $e) {
+            if ($filePath !== '' && file_exists($filePath)) @unlink($filePath);
+            return ['ok' => false, 'msg' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * 批量导入商户 - 预览：解析 Excel 并逐行校验，不写库
+     * @return array
+     */
+    public function importSellerPreview(): array
+    {
+        $res = $this->readSellerExcel();
+        if (!$res['ok']) {
+            return dataReturn(-1, '导入预览失败: ' . $res['msg']);
+        }
+        return dataReturn(0, 'success', [
+            'valid' => $res['valid'],
+            'invalid' => $res['invalid'],
+            'validCount' => count($res['valid']),
+            'invalidCount' => count($res['invalid']),
+        ]);
+    }
+
+    /**
+     * 批量导入商户 - 确认：接收文件，解析后直接写库（文件视为已人工审核）
+     * @return array
+     */
+    public function importSellerConfirm(): array
+    {
+        $res = $this->readSellerExcel();
+        if (!$res['ok']) {
+            return dataReturn(-1, '导入失败: ' . $res['msg']);
+        }
+        if (empty($res['valid'])) {
+            return dataReturn(-1, '文件没有可导入的数据');
+        }
+
+        $success = 0;
+        $failed = [];
+        foreach ($res['valid'] as $item) {
+            $data = $item['data'];
+            $excelRow = $item['row'];
+            try {
+                // 写库前再次校验唯一性（防止并发/脏数据）
+                if (!empty($this->sellerModel->findOne(['name' => $data['name']])['data'])) throw new \Exception('公司名称已存在');
+                if (!empty($this->sellerModel->findOne(['code' => $data['code']])['data'])) throw new \Exception('简码已存在');
+                if (!empty((new SellerUser())->findOne(['account' => $data['code']])['data'])) throw new \Exception('简码已被登录账号占用');
+
+                $data['apply_type'] = 2; // 经营类型：商家
+                $data['type_id'] = 1;
+                $data['open'] = 1;
+                $data['status'] = 1;
+                $data['create_time'] = now();
+
+                $sellerResult = $this->sellerModel->insertOne($data);
+                if (empty($sellerResult['data'])) throw new \Exception($sellerResult['msg'] ?? '商户创建失败');
+
+                $salt = uniqid();
+                $userResult = (new SellerUser())->insert([
+                    'code' => uniqid(),
+                    'seller_id' => $sellerResult['data'],
+                    'role_id' => 1,
+                    'nickname' => $data['name'],
+                    'account' => $data['code'],
+                    'password' => makePassword('123456', $salt),
+                    'salt' => $salt,
+                    'status' => 1,
+                    'is_super' => 1,
+                    'create_time' => now(),
+                ]);
+                if (!$userResult) throw new \Exception('商户登录账号创建失败');
+
+                $success++;
+            } catch (\Exception $e) {
+                $failed[] = ['row' => $excelRow, 'name' => $data['name'] ?? '', 'reason' => $e->getMessage()];
+            }
+        }
+
+        $msg = "成功导入 {$success} 家" . (count($failed) > 0 ? "，失败 " . count($failed) . " 家" : '');
+        return dataReturn(0, $msg, ['success' => $success, 'failed' => $failed]);
     }
 
 }

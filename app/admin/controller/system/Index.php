@@ -22,7 +22,7 @@ class Index extends Base
     public function index()
     {
         if (session('admin_id') != 1) {
-            $authMenu = json_decode(session('auth_menu'), true);
+            $authMenu = json_decode(session('auth_menu') ?? '', true);
         } else {
 
             $authMenu = makeTree((new MenuService())->getSuperAdminNode());

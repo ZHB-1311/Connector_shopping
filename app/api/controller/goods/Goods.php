@@ -77,4 +77,12 @@ class Goods extends BaseController
     {
         return json($goodsService->getHot(input('param.')));
     }
+
+    /**
+     * 同分类相关推荐
+     */
+    public function getRelatedGoods(GoodsService $goodsService)
+    {
+        return json($goodsService->getRelatedGoods(input('param.')));
+    }
 }

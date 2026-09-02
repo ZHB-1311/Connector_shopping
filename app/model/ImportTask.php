@@ -58,6 +58,7 @@ class ImportTask extends Model
             'created_count' => $data['created_count'] ?? 0,
             'updated_count' => $data['updated_count'] ?? 0,
             'status'       => self::STATUS_PENDING,
+            'arr'          => $data['arr'] ?? json_encode([]),
             'pending_files' => $data['pending_files'] ?? []
         ]);
     }

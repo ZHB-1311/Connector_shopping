@@ -1,15 +1,6 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
-namespace app\api\controller\user;
 
+namespace app\api\controller\user;
 
 use app\api\controller\Base;
 use app\service\FootprintService;
@@ -18,112 +9,96 @@ use app\service\UserService;
 
 class User extends Base
 {
-    /**
-     * 获取用户中心首页数据
-     */
-    public function index(UserService $userService)
+    // 用户基础信息
+    public function getBaseInfo()
     {
-        return json($userService->getMyBaseInfo($this->user['id']));
+        $service = new UserService();
+        return json($service->getMyBaseInfo($this->user['id']));
     }
 
-    /**
-     * 获取用户基础数据
-     */
-    public function info(UserService $userService)
+    // 用户资料
+    public function getUserInfo()
     {
-        return json($userService->getUserInfo($this->user['id']));
+        $service = new UserService();
+        return json($service->getUserInfo($this->user['id']));
     }
 
-    /**
-     * 修改用户信息
-     */
-    public function update(UserService $userService)
+    // 更新资料
+    public function info()
     {
-        return json($userService->updateInfo(input('post.')));
+        $post = input('post.');
+        $post['user_id'] = $this->user['id'];
+        $service = new UserService();
+        return json($service->updateInfo($post));
     }
 
-    /**
-     * 修改绑定手机号
-     */
-    public function changePhone(UserService $userService)
+    // 等级信息
+    public function getLevelInfo()
     {
-        $param = input('post.');
-        $param['user_id'] = $this->user['id'];
-
-        return json($userService->changePhone($param));
+        $service = new UserService();
+        return json($service->getLevelInfo($this->user['id']));
     }
 
-    /**
-     * 修改密码
-     */
-    public function changePassword(UserService $userService)
+    // 更换手机号
+    public function changePhone()
     {
-        $param = input('post.');
-        $param['user_id'] = $this->user['id'];
-
-        return json($userService->changePassword($param));
+        $post = input('post.');
+        $post['user_id'] = $this->user['id'];
+        $service = new UserService();
+        return json($service->changePhone($post));
     }
 
-    /**
-     * 获取等级信息
-     */
-    public function level(UserService $userService)
+    // 绑定手机号
+    public function bindPhoneNumber()
     {
-        return json($userService->getLevelInfo());
+        $post = input('post.');
+        $post['user_id'] = $this->user['id'];
+        $service = new UserService();
+        return json($service->bindPhoneNumber($post));
     }
 
-    /**
-     * 申请入驻
-     */
-    public function apply(StoreService $service)
+    // 修改密码
+    public function changePassword()
     {
-        return json($service->doApply(input('post.')));
+        $post = input('post.');
+        $post['user_id'] = $this->user['id'];
+        $service = new UserService();
+        return json($service->changePassword($post));
     }
 
-    /**
-     * 获取商户入驻基础信息
-     */
-    public function sellerData(StoreService $service)
+    // 商家申请记录
+    public function applyLog()
     {
-        return json($service->getSellerData());
-    }
-
-    /**
-     * 申请记录
-     */
-    public function applyLog(UserService $service)
-    {
+        $service = new UserService();
         return json($service->applyInfo());
     }
 
-    /**
-     * 查看初始密码
-     */
-    public function showPwd(UserService $service)
+    // 提交商家申请
+    public function apply()
     {
-        return json($service->showPwd(input('post.pwd')));
+        $post = input('post.');
+        $service = new StoreService();
+        return json($service->doApply($post));
     }
-  /**
-     * 我的足迹
-     */
-    public function footprint(FootprintService $service)
+
+    // 商家数据
+    public function sellerData()
     {
+        $service = new StoreService();
+        return json($service->getSellerData());
+    }
+
+    // 足迹列表
+    public function footprint()
+    {
+        $service = new FootprintService();
         return json($service->getFootprintList(input('param.')));
     }
 
-    /**
-     * 清理我的足迹
-     */
-    public function clearFootprint(FootprintService $service)
+    // 删除足迹
+    public function delFootprint()
     {
+        $service = new FootprintService();
         return json($service->delFootprint());
-    }
-
-    /**
-     * 绑定手机号
-     */
-    public function bindPhoneNumber(UserService $service)
-    {
-        return json($service->bindPhoneNumber(input('post.')));
     }
 }

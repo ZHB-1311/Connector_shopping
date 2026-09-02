@@ -30,7 +30,16 @@ class UserCollect extends Base
      */
     public function add(UserCollectService $userCollectService)
     {
-        return json($userCollectService->addCollect(input('param.')));
+        // 白名单取参：input('param.') 会混入路由解析出的 action 等字段，
+        // 直接整体入库会触发 fields not exists 异常
+        $param = [
+            'goods_id'   => input('param.goods_id'),
+            'goods_name' => input('param.goods_name'),
+            'goods_pic'  => input('param.goods_pic'),
+            'price'      => input('param.price'),
+        ];
+
+        return json($userCollectService->addCollect($param));
     }
 
     /**

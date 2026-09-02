@@ -72,6 +72,7 @@ Route::rule('menu/:action', 'system.Menu/:action');
 Route::rule('system/:action', 'system.System/:action');
 Route::rule('login/:action', 'system.Login/:action');
 Route::rule('index/:action', 'system.Index/:action');
+Route::rule('notice/:action', 'system.Notice/:action');
 Route::rule('plugin/:action', 'system.Plugin/:action');
 Route::rule('ueditor/:action', 'system.Ueditor/:action');
 Route::rule('log/:action', 'system.Log/:action');

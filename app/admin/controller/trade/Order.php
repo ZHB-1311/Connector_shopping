@@ -59,7 +59,7 @@ class Order extends Base
      */
     public function detail(OrderService $orderService)
     {
-        return json($orderService->showDetail(input('param.id')));
+        return json(dataReturn(0, 'success', $orderService->showDetail(input('param.id'))));
     }
 
     /**

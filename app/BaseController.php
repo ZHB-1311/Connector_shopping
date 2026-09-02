@@ -56,6 +56,15 @@ abstract class BaseController
     }
 
     /**
+     * 跨域响应头（公开接口用；鉴权接口由 app\api\controller\Base 在 initialize 中统一处理）
+     * @return void
+     */
+    protected function crossDomain(): void
+    {
+        crossDomain();
+    }
+
+    /**
      * 验证数据
      * @access protected
      * @param array $data 数据

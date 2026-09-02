@@ -1,74 +1,65 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
+
 namespace app\api\controller\content;
 
-
-use app\api\controller\Base;
+use app\BaseController;
 use app\service\StoreService;
 
-class Store extends Base
+class Store extends BaseController
 {
-    /**
-     * 店铺首页
-     */
-    public function index(StoreService $service)
+    // 店铺首页
+    public function index()
     {
-        return json($service->getHomeData(input('param.id')));
+        $this->crossDomain();
+        $service = new StoreService();
+        return json($service->getHomeData((int)input('param.id')));
     }
 
-    /**
-     * 关注
-     */
-    public function follow(StoreService $service)
+    // 店铺商品
+    public function goodsList()
     {
-        return json($service->follow(input('param.')));
-    }
-
-    /**
-     * 商品列表
-     */
-    public function goodsList(StoreService $service)
-    {
+        $this->crossDomain();
+        $service = new StoreService();
         return json($service->getGoodsList(input('param.')));
     }
 
-    /**
-     * 获取商户待领取优惠券
-     */
-    public function couponList(StoreService $service)
+    // 优惠券
+    public function couponList()
     {
+        $this->crossDomain();
+        $service = new StoreService();
         return json($service->getCouponList(input('param.')));
     }
 
-    /**
-     * 获取分类列表
-     */
-    public function cateList(StoreService $service)
+    // 分类
+    public function cateList()
     {
-        return json($service->getCateList(input('param.')));
+        $this->crossDomain();
+        $service = new StoreService();
+        return json($service->getCateList());
     }
 
-    /**
-     * 搜搜
-     */
-    public function search(StoreService $service)
+    // 搜索
+    public function search()
     {
-        return json($service->search(input('post.')));
+        $this->crossDomain();
+        $service = new StoreService();
+        return json($service->search(input('param.')));
     }
 
-    /**
-     * 信息
-     */
-    public function info(StoreService $service)
+    // 店铺信息
+    public function info()
     {
-        return json($service->getInfo(input('param.')));
+        $this->crossDomain();
+        $service = new StoreService();
+        return json($service->getInfo(input('param.id')));
+    }
+
+    // 关注/取消
+    public function follow()
+    {
+        $this->crossDomain();
+        $service = new StoreService();
+        return json($service->follow(input('param.')));
     }
 }

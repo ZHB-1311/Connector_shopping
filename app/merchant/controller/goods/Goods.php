@@ -11,6 +11,7 @@
 namespace app\merchant\controller\goods;
 
 use app\merchant\controller\Base;
+use app\merchant\service\ExportService;
 use app\merchant\service\GoodsService;
 use app\merchant\service\ImportService;
 use app\model\goods\Goods as GoodsModel;

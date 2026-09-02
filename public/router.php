@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 // +----------------------------------------------------------------------
 // | ThinkPHP [ WE CAN DO IT JUST THINK ]
 // +----------------------------------------------------------------------
@@ -54,6 +54,7 @@ if ($__isSpa) {
     }
     if (is_file($__index)) {
         header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-cache, must-revalidate');
         readfile($__index);
         return;
     }
@@ -61,8 +62,15 @@ if ($__isSpa) {
 
 // ---- 后端 ThinkPHP ----
 if (is_file($_SERVER["DOCUMENT_ROOT"] . $_SERVER["SCRIPT_NAME"])) {
+    // 静态 .html 禁止启发式缓存，确保前端入口每次重新验证
+    if (preg_match('/\.html?$/i', $_SERVER["SCRIPT_NAME"])) {
+        header('Cache-Control: no-cache, must-revalidate');
+    }
     return false;
 } else {
+    // API 响应禁止浏览器缓存（避免启发式缓存命中旧 HTML/JSON）
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
     $_SERVER["SCRIPT_FILENAME"] = __DIR__ . "/index.php";
 
     require __DIR__ . "/index.php";

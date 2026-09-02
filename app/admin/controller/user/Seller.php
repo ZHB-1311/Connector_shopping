@@ -110,4 +110,20 @@ class Seller extends Base
         return json($sellerService->delSeller(input('param.id')));
     }
 
+    /**
+     * 批量导入商户 - 预览（解析 Excel 并逐行校验，不写库）
+     */
+    public function importPreview(SellerService $sellerService)
+    {
+        return json($sellerService->importSellerPreview());
+    }
+
+    /**
+     * 批量导入商户 - 确认（写库）
+     */
+    public function importConfirm(SellerService $sellerService)
+    {
+        return json($sellerService->importSellerConfirm(input('post.')));
+    }
+
 }

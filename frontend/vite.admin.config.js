@@ -9,6 +9,9 @@ export default defineConfig({
   build: {
     outDir: '../public/admin',
     emptyOutDir: true,
+    // 不压缩 JS/CSS，方便调试查看产物（生产如需压缩可删除此行）
+    minify: false,
+    sourcemap: true,
     rollupOptions: {
       input: 'admin.html',
     },

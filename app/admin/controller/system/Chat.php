@@ -13,8 +13,8 @@ namespace app\admin\controller\system;
 
 use app\admin\controller\Base;
 use app\admin\service\ChatService;
-use addons\chat\model\ChatCustomer;
-use addons\chat\model\ChatNowService;
+use app\model\ChatCustomer;
+use app\model\ChatNowService;
 
 class Chat extends Base
 {
@@ -23,7 +23,7 @@ class Chat extends Base
      */
     public function getCustomerList(ChatService $service)
     {
-        return json($service->getCustomerList(input('param.type')));
+        return json($service->getCustomerList(input('param.type', '')));
     }
 
     /**

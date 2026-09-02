@@ -11,13 +11,14 @@ async function parseJson(res) {
   return JSON.parse(text.replace(/^\uFEFF/, ''))
 }
 
-async function request(path, { method = 'GET', data } = {}) {
-  const headers = { 'Content-Type': 'application/json' }
+async function request(path, { method = 'GET', data, headers: extra = {}, raw = false } = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extra }
   const t = token()
   if (t) headers['Authorization'] = 'Bearer ' + t
 
   const res = await fetch(BASE + path, {
     method,
+    cache: 'no-store',
     headers,
     body: data ? JSON.stringify(data) : undefined,
   })
@@ -32,7 +33,7 @@ async function request(path, { method = 'GET', data } = {}) {
   if (json.code !== 0) {
     throw new Error(json.msg || '请求失败')
   }
-  return json.data
+  return raw ? json : json.data
 }
 
 export const api = {
@@ -44,3 +45,7 @@ export const api = {
   },
   post: (path, data) => request(path, { method: 'POST', data }),
 }
+
+// 返回完整响应（含 code/msg/data），用于需要读取 msg（如订单号）的场景
+export const rawPost = (path, data, extraHeaders) =>
+  request(path, { method: 'POST', data, headers: extraHeaders, raw: true })

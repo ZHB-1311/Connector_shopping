@@ -32,7 +32,7 @@ class Order extends Base
     {
         $post = input('post.');
 
-        $orderData = json_decode($post['order_data'], true);
+        $orderData = json_decode($post['order_data'] ?? '', true);
 
        if( isset($orderData[0]['typey']) &&   $orderData[0]['typey']== 'supplyType'){
 
@@ -57,7 +57,7 @@ class Order extends Base
      */
     public function trial(OrderService $orderService)
     {
-        return json($orderService->doTrial(json_decode(input('post.order_data'), true), session('home_user_id')));
+        return json($orderService->doTrial(json_decode(input('post.order_data') ?? '', true), session('home_user_id')));
     }
 
     /**
@@ -65,7 +65,7 @@ class Order extends Base
      */
     public function trialType(OrderService $orderService)
     {
-        return json($orderService->doTrialType(json_decode(input('post.order_data'), true), session('home_user_id')));
+        return json($orderService->doTrialType(json_decode(input('post.order_data') ?? '', true), session('home_user_id')));
     }
 
     /**
@@ -73,7 +73,7 @@ class Order extends Base
      */
     public function createOrder(OrderService $orderService)
     {
-        $param = input('post.order_data');
+        $param = input('post.order_data') ?? '';
 
         $param = json_decode($param, true);
         $param['platform'] = ''; // PC端不设置平台

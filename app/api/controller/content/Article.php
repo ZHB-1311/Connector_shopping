@@ -1,38 +1,26 @@
 <?php
-// +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
-// +----------------------------------------------------------------------
+
 namespace app\api\controller\content;
 
-
-use app\api\controller\Base;
 use app\BaseController;
 use app\service\ArticleService;
 
 class Article extends BaseController
 {
-
-
-    public function index(ArticleService $articleService){
-        $param = input('param.');
-        $cid = $param['cid']??0;
-
-        return json($articleService->getList($param));
-       
-    }
-    /**
-     * 获取文章详情
-     */
-    public function detail(ArticleService $articleService)
+    // 文章列表
+    public function index()
     {
-        return json($articleService->getArticleInfo(input('param.id')));
+        $this->crossDomain();
+        $param = input('param.');
+        $service = new ArticleService();
+        return json($service->getList($param));
     }
 
-
+    // 文章详情
+    public function detail()
+    {
+        $this->crossDomain();
+        $service = new ArticleService();
+        return json($service->getArticleInfo(input('param.id')));
+    }
 }

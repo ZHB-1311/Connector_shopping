@@ -59,11 +59,11 @@ class ImportService extends Base
         'slider_image' // 新增slider_image字段
     ];
 
-    public function __construct()
+    public function __construct(\think\App $app = null)
     {
         // 只有在 Web 环境中才调用父类构造函数
         if (!extension_loaded('swoole')) {
-            parent::__construct();
+            parent::__construct($app ?? app());
         }
         // 在 Swoole 任务环境中跳过父类构造
     }
