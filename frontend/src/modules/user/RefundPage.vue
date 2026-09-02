@@ -105,8 +105,8 @@ onMounted(() => {
           :key="t.label"
           class="rounded-xl px-4 py-2 text-sm font-medium transition-colors"
           :class="status === t.value
-            ? 'bg-brand-600 text-white shadow-glow'
-            : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+            ? 'bg-tech-500 text-white shadow-tech-glow'
+            : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
           @click="switchTab(t.value)"
         >
           {{ t.label }}
@@ -137,7 +137,7 @@ onMounted(() => {
         >
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div class="flex items-center gap-2.5">
-              <span class="rounded-lg bg-brand-600/10 px-2.5 py-1 text-xs font-semibold text-brand-600">
+              <span class="rounded-lg bg-tech-500/10 px-2.5 py-1 text-xs font-semibold text-tech-500">
                 {{ refundTypeTxt(r.refund_type) }}
               </span>
               <span class="text-sm font-medium text-ink">{{ r.status_txt }}</span>
@@ -161,14 +161,14 @@ onMounted(() => {
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <div class="text-sm text-ink-soft">
               退款金额
-              <b class="ml-1 font-display text-base font-bold text-brand-600">
+              <b class="ml-1 font-display text-base font-bold text-tech-500">
                 ¥{{ Number(r.refund_price || 0).toFixed(2) }}
               </b>
               <span class="ml-3 text-xs text-ink-faint">退 {{ r.refund_num }} 件</span>
             </div>
             <div class="flex gap-2.5">
               <button
-                class="rounded-xl bg-white px-5 py-2 text-sm text-ink-soft ring-1 ring-line transition-colors hover:text-brand-600 hover:ring-brand-300"
+                class="rounded-xl bg-white px-5 py-2 text-sm text-ink-soft ring-1 ring-line transition-colors hover:text-tech-500 hover:ring-tech-300"
                 @click="viewDetail(r)"
               >
                 查看详情
@@ -192,7 +192,7 @@ onMounted(() => {
           v-for="p in Math.ceil(total / limit)"
           :key="p"
           class="h-9 min-w-9 rounded-lg px-3 text-sm transition-colors"
-          :class="p === page ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+          :class="p === page ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
           @click="goPage(p)"
         >
           {{ p }}
@@ -225,7 +225,7 @@ onMounted(() => {
           </div>
           <div class="flex justify-between">
             <span class="text-ink-faint">退款金额</span>
-            <span class="font-semibold text-brand-600">¥{{ Number(detail.refund_price || 0).toFixed(2) }}</span>
+            <span class="font-semibold text-tech-500">¥{{ Number(detail.refund_price || 0).toFixed(2) }}</span>
           </div>
           <div class="flex justify-between">
             <span class="text-ink-faint">退款原因</span>

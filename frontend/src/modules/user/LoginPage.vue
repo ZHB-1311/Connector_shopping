@@ -2,7 +2,7 @@
 // 登录 / 注册 / 短信登录
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { IconLock, IconPhone, IconArrowRight, IconShieldCheck, IconUserPlus } from '@tabler/icons-vue'
+import { IconLock, IconPhone, IconArrowRight, IconShieldCheck, IconUserPlus, IconCheck } from '@tabler/icons-vue'
 import { api } from '../../api'
 import AppLogo from '../../components/ui/AppLogo.vue'
 
@@ -170,26 +170,22 @@ function switchTab(t) {
 <template>
   <div class="relative flex min-h-[calc(100vh-6.5rem)] overflow-hidden">
     <!-- 左侧品牌区 -->
-    <div class="relative hidden w-[45%] bg-ink lg:block">
-      <div class="absolute inset-0 bg-grid opacity-30" />
-      <div class="absolute inset-0"
-        style="background: radial-gradient(60% 80% at 20% 20%, rgb(59 99 255 / 0.35) 0%, transparent 60%), radial-gradient(50% 70% at 85% 85%, rgb(14 165 233 / 0.25) 0%, transparent 55%);" />
-      <div class="relative flex h-full flex-col justify-between p-12 text-white">
-        <AppLogo dark />
+    <div class="relative hidden w-[45%] bg-tech-wash lg:block">
+      <div class="absolute inset-0 bg-grid-tech opacity-30" />
+      <div class="relative flex h-full flex-col justify-between p-12">
+        <AppLogo />
         <div>
-          <h2 class="text-3xl font-bold leading-tight">
+          <h2 class="text-3xl font-bold leading-tight text-snow">
             元器件采购<br />从这里开始
           </h2>
           <ul class="mt-8 space-y-3.5">
-            <li v-for="p in perks" :key="p" class="flex items-center gap-3 text-sm text-white/70">
-              <span class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-500/20 text-brand-300">
-                <span class="h-1.5 w-1.5 rounded-full bg-brand-300" />
-              </span>
+            <li v-for="p in perks" :key="p" class="flex items-center gap-3 text-sm text-mist">
+              <IconCheck :size="16" class="shrink-0 text-tech-500" />
               {{ p }}
             </li>
           </ul>
         </div>
-        <p class="text-xs text-white/35">© 2026 元器件供应链平台</p>
+        <p class="text-xs text-fog">© 2026 元器件供应链平台</p>
       </div>
     </div>
 
@@ -206,7 +202,7 @@ function switchTab(t) {
             v-for="t in [{ k: 'login', l: '登录' }, { k: 'reg', l: '注册' }]"
             :key="t.k"
             class="flex-1 rounded-xl py-2.5 text-sm font-semibold transition-all"
-            :class="tab === t.k ? 'bg-brand-600 text-white shadow-glow' : 'text-ink-soft hover:text-ink'"
+            :class="tab === t.k ? 'bg-tech-500 text-white shadow-tech-glow' : 'text-ink-soft hover:text-ink'"
             @click="switchTab(t.k)"
           >
             {{ t.l }}
@@ -224,18 +220,18 @@ function switchTab(t) {
           <!-- 登录方式切换 -->
           <div v-if="tab === 'login'" class="flex gap-4 text-sm">
             <label class="flex cursor-pointer items-center gap-2">
-              <input v-model="way" type="radio" value="account" class="accent-brand-600" />
+              <input v-model="way" type="radio" value="account" class="accent-tech-500" />
               <span :class="way === 'account' ? 'font-semibold text-ink' : 'text-ink-soft'">密码登录</span>
             </label>
             <label class="flex cursor-pointer items-center gap-2">
-              <input v-model="way" type="radio" value="sms" class="accent-brand-600" />
+              <input v-model="way" type="radio" value="sms" class="accent-tech-500" />
               <span :class="way === 'sms' ? 'font-semibold text-ink' : 'text-ink-soft'">验证码登录</span>
             </label>
           </div>
 
           <div>
             <label class="mb-2 block text-sm font-semibold text-ink">手机号</label>
-            <div class="flex items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-50">
+            <div class="flex items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-tech-300 focus-within:ring-4 focus-within:ring-tech-50">
               <IconPhone :size="17" class="shrink-0 text-ink-faint" />
               <input
                 v-model="phone"
@@ -254,7 +250,7 @@ function switchTab(t) {
             <label class="mb-2 block text-sm font-semibold text-ink">
               {{ tab === 'reg' ? '设置密码' : '密码' }}
             </label>
-            <div class="flex items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-50">
+            <div class="flex items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-tech-300 focus-within:ring-4 focus-within:ring-tech-50">
               <IconLock :size="17" class="shrink-0 text-ink-faint" />
               <input
                 v-model="password"
@@ -270,7 +266,7 @@ function switchTab(t) {
           <!-- 确认密码 -->
           <div v-if="tab === 'reg'">
             <label class="mb-2 block text-sm font-semibold text-ink">确认密码</label>
-            <div class="flex items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-50">
+            <div class="flex items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-tech-300 focus-within:ring-4 focus-within:ring-tech-50">
               <IconLock :size="17" class="shrink-0 text-ink-faint" />
               <input
                 v-model="password2"
@@ -286,7 +282,7 @@ function switchTab(t) {
           <div v-if="tab === 'reg' || way === 'sms'">
             <label class="mb-2 block text-sm font-semibold text-ink">短信验证码</label>
             <div class="flex gap-3">
-              <div class="flex flex-1 items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-50">
+              <div class="flex flex-1 items-center rounded-xl border border-line bg-white px-4 transition-all focus-within:border-tech-300 focus-within:ring-4 focus-within:ring-tech-50">
                 <IconShieldCheck :size="17" class="shrink-0 text-ink-faint" />
                 <input
                   v-model="smsCode"
@@ -300,7 +296,7 @@ function switchTab(t) {
                 type="button"
                 :disabled="counting > 0"
                 @click="sendCode(tab === 'reg' ? 'reg_sms_code' : 'login_sms_code')"
-                class="h-12 shrink-0 rounded-xl border border-brand-300 px-4 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:border-line disabled:text-ink-faint"
+                class="h-12 shrink-0 rounded-xl border border-tech-300 px-4 text-sm font-semibold text-tech-500 transition-colors hover:bg-tech-50 disabled:cursor-not-allowed disabled:border-line disabled:text-ink-faint"
               >
                 {{ counting > 0 ? `${counting}s` : '获取验证码' }}
               </button>
@@ -317,7 +313,7 @@ function switchTab(t) {
           <button
             type="submit"
             :disabled="loading"
-            class="group flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 text-sm font-bold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-[0.99] disabled:opacity-60"
+            class="group flex w-full items-center justify-center gap-2 rounded-xl bg-tech-500 py-3.5 text-sm font-bold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-[0.99] disabled:opacity-60"
           >
             <IconUserPlus v-if="tab === 'reg'" :size="16" />
             {{ loading ? '处理中...' : tab === 'reg' ? '注 册' : '登 录' }}
@@ -327,11 +323,11 @@ function switchTab(t) {
           <p class="text-center text-sm text-ink-faint">
             <template v-if="tab === 'reg'">
               已有账号？
-              <span class="cursor-pointer font-semibold text-brand-600 hover:text-brand-700" @click="switchTab('login')">立即登录</span>
+              <span class="cursor-pointer font-semibold text-tech-500 hover:text-tech-600" @click="switchTab('login')">立即登录</span>
             </template>
             <template v-else>
               还没有账号？
-              <span class="cursor-pointer font-semibold text-brand-600 hover:text-brand-700" @click="switchTab('reg')">免费注册</span>
+              <span class="cursor-pointer font-semibold text-tech-500 hover:text-tech-600" @click="switchTab('reg')">免费注册</span>
             </template>
           </p>
         </form>

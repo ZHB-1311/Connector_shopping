@@ -48,7 +48,7 @@ onMounted(load)
             v-for="g in goods"
             :key="g.id"
             :to="`/goods/${g.goods_id || g.id}`"
-            class="reveal overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+            class="reveal overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
           >
             <div class="aspect-square w-full bg-surface">
               <img :src="g.pic" :alt="g.name" class="h-full w-full object-cover" />

@@ -52,7 +52,7 @@ onMounted(load)
           v-for="b in brands"
           :key="b.id"
           @click="openBrand(b)"
-          class="reveal flex items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+          class="reveal flex items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
         >
           <div v-if="b.logo" class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface">
             <img :src="b.logo" :alt="b.name" class="h-full w-full object-contain" />

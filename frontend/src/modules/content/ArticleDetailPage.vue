@@ -55,7 +55,7 @@ watch(() => route.params.id, load)
       <div class="grid gap-8 lg:grid-cols-[1fr_300px]">
         <div>
           <button
-            class="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-brand-600"
+            class="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-soft transition-colors hover:text-tech-500"
             @click="router.push('/article')"
           >
             <IconArrowLeft :size="16" /> 返回列表
@@ -83,7 +83,7 @@ watch(() => route.params.id, load)
               <RouterLink
                 v-if="prev"
                 :to="`/article/${prev.id}`"
-                class="rounded-2xl bg-surface-2 px-5 py-4 transition-colors hover:bg-brand-50"
+                class="rounded-2xl bg-surface-2 px-5 py-4 transition-colors hover:bg-tech-50"
               >
                 <p class="text-xs text-ink-faint">上一篇</p>
                 <p class="mt-1 line-clamp-2 text-sm font-medium text-ink">{{ prev.title }}</p>
@@ -92,7 +92,7 @@ watch(() => route.params.id, load)
               <RouterLink
                 v-if="next"
                 :to="`/article/${next.id}`"
-                class="rounded-2xl bg-surface-2 px-5 py-4 text-right transition-colors hover:bg-brand-50"
+                class="rounded-2xl bg-surface-2 px-5 py-4 text-right transition-colors hover:bg-tech-50"
               >
                 <p class="text-xs text-ink-faint">下一篇</p>
                 <p class="mt-1 line-clamp-2 text-sm font-medium text-ink">{{ next.title }}</p>
@@ -109,7 +109,7 @@ watch(() => route.params.id, load)
               <li v-for="h in hot" :key="h.id">
                 <RouterLink
                   :to="`/article/${h.id}`"
-                  class="line-clamp-2 text-sm text-ink-soft transition-colors hover:text-brand-600"
+                  class="line-clamp-2 text-sm text-ink-soft transition-colors hover:text-tech-500"
                 >
                   {{ h.title }}
                 </RouterLink>

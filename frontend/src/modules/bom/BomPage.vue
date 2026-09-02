@@ -69,17 +69,17 @@ onMounted(search)
       <div class="mb-6 flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line">
         <div>
           <label class="mb-1 block text-xs text-ink-soft">物料号/型号</label>
-          <input v-model="key" class="w-56 rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="如 HYC134-NA-250" />
+          <input v-model="key" class="w-56 rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="如 HYC134-NA-250" />
         </div>
         <div>
           <label class="mb-1 block text-xs text-ink-soft">数量</label>
-          <input v-model="num" class="w-28 rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="10" />
+          <input v-model="num" class="w-28 rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="10" />
         </div>
         <div>
           <label class="mb-1 block text-xs text-ink-soft">品牌</label>
-          <input v-model="brand" class="w-32 rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="Amphenol" />
+          <input v-model="brand" class="w-32 rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="Amphenol" />
         </div>
-        <button class="rounded-xl bg-brand-600 px-6 py-2 text-sm font-semibold text-white hover:bg-brand-700" @click="search">
+        <button class="rounded-xl bg-tech-500 px-6 py-2 text-sm font-semibold text-white hover:bg-tech-600" @click="search">
           查询
         </button>
       </div>
@@ -121,7 +121,7 @@ onMounted(search)
                 <td class="px-4 py-3 text-right">
                   <div class="inline-flex gap-2">
                     <RouterLink :to="`/goods/${g.id}`" class="rounded-lg bg-surface px-3 py-1.5 text-xs text-ink hover:bg-surface-strong">详情</RouterLink>
-                    <button class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700" @click="addCart(g)">加入购物车</button>
+                    <button class="rounded-lg bg-tech-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-tech-600" @click="addCart(g)">加入购物车</button>
                   </div>
                 </td>
               </tr>

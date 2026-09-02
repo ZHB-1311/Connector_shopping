@@ -117,8 +117,8 @@ onMounted(() => {
           :key="t.label"
           class="rounded-xl px-5 py-2 text-sm font-medium transition-colors"
           :class="type === t.value
-            ? 'bg-brand-600 text-white shadow-glow'
-            : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+            ? 'bg-tech-500 text-white shadow-tech-glow'
+            : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
           @click="switchTab(t.value)"
         >
           {{ t.label }}
@@ -180,7 +180,7 @@ onMounted(() => {
           v-for="p in Math.ceil(total / limit)"
           :key="p"
           class="h-9 min-w-9 rounded-lg px-3 text-sm transition-colors"
-          :class="p === page ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+          :class="p === page ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
           @click="goPage(p)"
         >
           {{ p }}

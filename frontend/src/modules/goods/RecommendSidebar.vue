@@ -17,10 +17,10 @@
               class="h-16 w-16 shrink-0 rounded-lg object-cover ring-1 ring-line"
             />
             <div class="min-w-0 flex-1">
-              <p class="line-clamp-2 text-sm leading-snug text-ink-soft transition-colors group-hover:text-brand-600">
+              <p class="line-clamp-2 text-sm leading-snug text-ink-soft transition-colors group-hover:text-tech-500">
                 {{ p.name }}
               </p>
-              <p class="mt-1 font-display text-sm font-bold text-brand-600">{{ priceText(p.price) }}</p>
+              <p class="mt-1 font-display text-sm font-bold text-tech-500">{{ priceText(p.price) }}</p>
             </div>
           </RouterLink>
         </li>
@@ -30,7 +30,7 @@
     <!-- 相关推荐（同分类） -->
     <section v-if="related.length" class="rounded-2xl bg-white p-5 shadow-card ring-1 ring-line">
       <h3 class="flex items-center gap-2 text-sm font-bold text-ink">
-        <IconTag :size="16" class="text-brand-500" /> 相关推荐
+        <IconTag :size="16" class="text-tech-400" /> 相关推荐
       </h3>
       <ul class="mt-4 space-y-1">
         <li v-for="p in related" :key="'r' + p.id">
@@ -44,10 +44,10 @@
               class="h-16 w-16 shrink-0 rounded-lg object-cover ring-1 ring-line"
             />
             <div class="min-w-0 flex-1">
-              <p class="line-clamp-2 text-sm leading-snug text-ink-soft transition-colors group-hover:text-brand-600">
+              <p class="line-clamp-2 text-sm leading-snug text-ink-soft transition-colors group-hover:text-tech-500">
                 {{ p.name }}
               </p>
-              <p class="mt-1 font-display text-sm font-bold text-brand-600">{{ priceText(p.price) }}</p>
+              <p class="mt-1 font-display text-sm font-bold text-tech-500">{{ priceText(p.price) }}</p>
             </div>
           </RouterLink>
         </li>

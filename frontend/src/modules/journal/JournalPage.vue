@@ -56,7 +56,7 @@ onMounted(load)
           v-for="j in journals"
           :key="j.id"
           @click="openJournal(j)"
-          class="reveal overflow-hidden rounded-3xl bg-white text-left shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+          class="reveal overflow-hidden rounded-3xl bg-white text-left shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
         >
           <div class="aspect-[16/10] w-full bg-surface">
             <img :src="j.pic" :alt="j.name" class="h-full w-full object-cover" />

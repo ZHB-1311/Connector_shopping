@@ -81,7 +81,7 @@ onMounted(load)
             class="reveal flex items-center justify-between rounded-3xl bg-white p-5 shadow-card ring-1 ring-line"
           >
             <div class="flex items-center gap-4">
-              <div class="flex h-20 w-24 flex-col items-center justify-center rounded-2xl bg-brand-600 text-white">
+              <div class="flex h-20 w-24 flex-col items-center justify-center rounded-2xl bg-tech-500 text-white">
                 <span class="text-xl font-bold">{{ fmtAmount(c) }}</span>
                 <span class="text-xs text-white/80">{{ fmtRule(c) }}</span>
               </div>
@@ -95,7 +95,7 @@ onMounted(load)
             </div>
             <button
               @click="receive(c)"
-              class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+              class="rounded-xl bg-tech-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
             >
               领取
             </button>
@@ -111,7 +111,7 @@ onMounted(load)
               class="rounded-3xl border border-line bg-white p-5 shadow-card"
             >
               <p class="font-semibold text-ink">{{ c.name }}</p>
-              <p class="mt-1 text-2xl font-bold text-brand-600">{{ fmtAmount(c) }}</p>
+              <p class="mt-1 text-2xl font-bold text-tech-500">{{ fmtAmount(c) }}</p>
               <p class="mt-1 text-xs text-ink-faint">{{ fmtRule(c) }}</p>
             </div>
           </div>

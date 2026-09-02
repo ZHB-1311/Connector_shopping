@@ -56,9 +56,9 @@ onMounted(async () => {
     </div>
 
     <!-- 欢迎区 -->
-    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-accent p-10 text-white shadow-lift">
+    <div class="relative overflow-hidden rounded-3xl bg-brand-600 p-10 text-white shadow-lift">
       <div class="absolute inset-0 bg-grid opacity-20" />
-      <div class="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
+      <div class="absolute inset-0" style="background: radial-gradient(70% 120% at 85% 0%, rgb(255 255 255 / 0.16) 0%, transparent 55%);" />
       <div class="relative flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div class="flex items-center gap-2.5">

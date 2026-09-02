@@ -53,12 +53,12 @@ onMounted(load)
       <div class="mb-8 grid gap-4 rounded-3xl bg-white p-6 shadow-card ring-1 ring-line sm:grid-cols-3">
         <div>
           <p class="text-xs text-ink-faint">我的积分</p>
-          <p class="mt-1 text-3xl font-bold text-brand-600">{{ signInfo.integral || 0 }}</p>
+          <p class="mt-1 text-3xl font-bold text-tech-500">{{ signInfo.integral || 0 }}</p>
         </div>
         <div class="flex items-end">
           <button
             @click="sign"
-            class="rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+            class="rounded-xl bg-tech-500 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
           >
             今日签到
           </button>
@@ -84,7 +84,7 @@ onMounted(load)
             v-for="g in goods"
             :key="g.id"
             to="/user"
-            class="reveal overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+            class="reveal overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
           >
             <div class="aspect-square w-full bg-surface">
               <img :src="img(g)" :alt="g.name" class="h-full w-full object-cover" />
@@ -92,7 +92,7 @@ onMounted(load)
             <div class="p-4">
               <p class="line-clamp-2 min-h-10 text-sm font-medium text-ink">{{ g.name }}</p>
               <div class="mt-3 flex items-center justify-between">
-                <span class="text-lg font-bold text-brand-600">{{ g.integral }}<span class="text-xs font-medium">积分</span></span>
+                <span class="text-lg font-bold text-tech-500">{{ g.integral }}<span class="text-xs font-medium">积分</span></span>
               </div>
             </div>
           </RouterLink>
@@ -111,7 +111,7 @@ onMounted(load)
             <tbody>
               <tr v-for="d in detail" :key="d.id" class="border-t border-line">
                 <td class="px-4 py-3 text-ink-soft">{{ d.remark || '积分变动' }}</td>
-                <td class="px-4 py-3 font-semibold text-brand-600">{{ d.changes || d.integral }}</td>
+                <td class="px-4 py-3 font-semibold text-tech-500">{{ d.changes || d.integral }}</td>
                 <td class="px-4 py-3 text-xs text-ink-faint">{{ d.create_time }}</td>
               </tr>
             </tbody>

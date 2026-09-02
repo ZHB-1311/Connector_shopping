@@ -94,7 +94,7 @@ onMounted(() => {
         <p class="mt-5 text-sm text-ink-soft">暂无浏览足迹</p>
         <RouterLink
           to="/goods"
-          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
         >
           去逛逛
         </RouterLink>
@@ -118,7 +118,7 @@ onMounted(() => {
               <div
                 v-for="item in g.list"
                 :key="item.id"
-                class="group flex gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+                class="group flex gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
               >
                 <RouterLink
                   v-if="goodsOf(item).id"
@@ -139,14 +139,14 @@ onMounted(() => {
                   <RouterLink
                     v-if="goodsOf(item).id"
                     :to="`/goods/${goodsOf(item).id}`"
-                    class="line-clamp-2 text-sm font-medium text-ink transition-colors hover:text-brand-600"
+                    class="line-clamp-2 text-sm font-medium text-ink transition-colors hover:text-tech-500"
                   >
                     {{ goodsOf(item).name }}
                   </RouterLink>
                   <p v-else class="line-clamp-2 text-sm font-medium text-ink-soft">
                     {{ goodsOf(item).name || '商品已下架' }}
                   </p>
-                  <p class="mt-1 font-display text-base font-bold text-brand-600">
+                  <p class="mt-1 font-display text-base font-bold text-tech-500">
                     ¥{{ Number(goodsOf(item).price || 0).toFixed(2) }}
                   </p>
                   <p v-if="item.date" class="mt-auto pt-3 text-xs text-ink-faint">{{ item.date }}前浏览</p>
@@ -162,7 +162,7 @@ onMounted(() => {
             v-for="p in Math.ceil(total / limit)"
             :key="p"
             class="h-9 min-w-9 rounded-lg px-3 text-sm transition-colors"
-            :class="p === page ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+            :class="p === page ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
             @click="goPage(p)"
           >
             {{ p }}

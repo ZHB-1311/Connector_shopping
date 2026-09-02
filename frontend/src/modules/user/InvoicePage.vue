@@ -162,14 +162,14 @@ onMounted(() => {
             v-for="t in [{ v: 1, l: '增值税普通发票' }, { v: 2, l: '增值税专用发票' }]"
             :key="t.v"
             class="rounded-full px-5 py-2 text-sm font-medium transition"
-            :class="type === t.v ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-ink'"
+            :class="type === t.v ? 'bg-tech-500 text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-ink'"
             @click="type = t.v; load()"
           >
             {{ t.l }}
           </button>
         </div>
         <button
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-500"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-tech-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-tech-400"
           @click="openAdd"
         >
           <IconPlus :size="16" /> 新增{{ type === 1 ? '普通' : '专用' }}发票
@@ -185,7 +185,7 @@ onMounted(() => {
           <IconReceipt :size="30" />
         </span>
         <p class="mt-5 text-sm text-ink-soft">还没有开票资料</p>
-        <button class="mt-6 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white hover:bg-brand-500" @click="openAdd">
+        <button class="mt-6 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white hover:bg-tech-400" @click="openAdd">
           添加第一条
         </button>
       </div>
@@ -210,7 +210,7 @@ onMounted(() => {
                 <td class="px-5 py-4 text-ink-faint">{{ row.ctime }}</td>
                 <td class="px-5 py-4">
                   <div class="flex justify-end gap-2">
-                    <button class="inline-flex items-center gap-1 rounded-lg bg-surface px-3 py-1.5 text-xs text-ink-soft hover:text-brand-600" @click="openEdit(row)">
+                    <button class="inline-flex items-center gap-1 rounded-lg bg-surface px-3 py-1.5 text-xs text-ink-soft hover:text-tech-500" @click="openEdit(row)">
                       <IconPencil :size="14" /> 编辑
                     </button>
                     <button class="inline-flex items-center gap-1 rounded-lg bg-surface px-3 py-1.5 text-xs text-ink-soft hover:text-danger" @click="remove(row)">
@@ -238,7 +238,7 @@ onMounted(() => {
             v-for="t in [{ v: 'enterprise', l: '企业' }, { v: 'personal', l: '个人' }]"
             :key="t.v"
             class="rounded-full px-4 py-2 text-sm font-medium"
-            :class="form.vtype === t.v ? 'bg-brand-600 text-white' : 'bg-surface text-ink-soft ring-1 ring-line'"
+            :class="form.vtype === t.v ? 'bg-tech-500 text-white' : 'bg-surface text-ink-soft ring-1 ring-line'"
             @click="form.vtype = t.v"
           >
             {{ t.l }}
@@ -247,46 +247,46 @@ onMounted(() => {
 
         <div v-if="!(type === 1 && form.vtype === 'personal')" class="mb-4">
           <label class="mb-1 block text-xs text-ink-soft">发票抬头</label>
-          <input v-model="form.title" :readonly="type === 1 && form.vtype === 'personal'" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="请输入发票抬头" />
+          <input v-model="form.title" :readonly="type === 1 && form.vtype === 'personal'" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="请输入发票抬头" />
         </div>
 
         <div v-if="type === 2 || form.vtype === 'enterprise'" class="mb-4">
           <label class="mb-1 block text-xs text-ink-soft">统一社会信用代码</label>
-          <input v-model="form.code" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="18位统一社会信用代码" />
+          <input v-model="form.code" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="18位统一社会信用代码" />
         </div>
 
         <div v-if="type === 2" class="grid grid-cols-2 gap-4">
           <div class="mb-4">
             <label class="mb-1 block text-xs text-ink-soft">公司注册地址</label>
-            <input v-model="form.address" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+            <input v-model="form.address" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
           </div>
           <div class="mb-4">
             <label class="mb-1 block text-xs text-ink-soft">公司电话</label>
-            <input v-model="form.phone" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+            <input v-model="form.phone" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
           </div>
         </div>
 
         <div v-if="type === 2" class="grid grid-cols-2 gap-4">
           <div class="mb-4">
             <label class="mb-1 block text-xs text-ink-soft">开户银行</label>
-            <input v-model="form.bank" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+            <input v-model="form.bank" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
           </div>
           <div class="mb-4">
             <label class="mb-1 block text-xs text-ink-soft">开户银行账号</label>
-            <input v-model="form.bankAccount" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+            <input v-model="form.bankAccount" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
           </div>
         </div>
 
         <div class="mb-4">
           <label class="mb-1 block text-xs text-ink-soft">邮箱（用于接收电子发票）</label>
-          <input v-model="form.email" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="请输入邮箱" />
+          <input v-model="form.email" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="请输入邮箱" />
         </div>
 
         <p v-if="formError" class="mb-4 rounded-lg bg-danger/5 px-3 py-2 text-xs text-danger">{{ formError }}</p>
 
         <div class="flex justify-end gap-3">
           <button class="rounded-xl bg-surface px-5 py-2.5 text-sm text-ink" @click="showModal = false">取消</button>
-          <button class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-500" :disabled="saving" @click="save">
+          <button class="rounded-xl bg-tech-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-tech-400" :disabled="saving" @click="save">
             {{ saving ? '保存中…' : '保存' }}
           </button>
         </div>

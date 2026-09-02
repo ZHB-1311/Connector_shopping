@@ -43,7 +43,7 @@ onMounted(async () => {
         <section class="reveal rounded-3xl bg-white p-7 shadow-card ring-1 ring-line">
           <div class="mb-6 flex items-center justify-between">
             <h2 class="flex items-center gap-2.5 text-lg font-bold text-ink">
-              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-tech-50 text-tech-500">
                 <IconTrophy :size="19" />
               </span>
               供应商排行榜
@@ -75,7 +75,7 @@ onMounted(async () => {
                 </div>
               </div>
               <div class="shrink-0 text-right">
-                <div class="font-display text-lg font-bold text-brand-600">{{ s.credibility }}</div>
+                <div class="font-display text-lg font-bold text-tech-500">{{ s.credibility }}</div>
                 <div class="text-xs text-ink-faint">信誉分</div>
               </div>
             </div>
@@ -101,7 +101,7 @@ onMounted(async () => {
               :key="c.id"
               class="group flex items-center gap-4 rounded-2xl p-3.5 transition-colors hover:bg-surface-2/60"
             >
-              <span class="w-8 shrink-0 text-center font-display font-bold" :class="i < 3 ? 'text-brand-600' : 'text-ink-faint'">
+              <span class="w-8 shrink-0 text-center font-display font-bold" :class="i < 3 ? 'text-tech-500' : 'text-ink-faint'">
                 {{ i + 1 }}
               </span>
               <div class="min-w-0 flex-1">
@@ -112,7 +112,7 @@ onMounted(async () => {
                 <span v-if="c.growth" class="rounded-md px-2 py-0.5 text-[11px] font-semibold" :class="c.growth >= 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'">
                   {{ c.growth >= 0 ? '+' : '' }}{{ c.growth }}%
                 </span>
-                <RouterLink :to="`/goods?cate=${c.id}`" class="flex items-center gap-0.5 text-sm font-semibold text-brand-600 transition-all group-hover:gap-1.5">
+                <RouterLink :to="`/goods?cate=${c.id}`" class="flex items-center gap-0.5 text-sm font-semibold text-tech-500 transition-all group-hover:gap-1.5">
                   选购 <IconArrowRight :size="14" />
                 </RouterLink>
               </div>
@@ -136,12 +136,12 @@ onMounted(async () => {
       </div>
 
       <!-- CTA -->
-      <div class="reveal relative mt-10 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-accent p-10 text-center text-white shadow-lift">
-        <div class="absolute inset-0 bg-grid opacity-20" />
+      <div class="reveal relative mt-10 overflow-hidden rounded-3xl bg-tech-500 p-10 text-center text-white shadow-lift">
+        <div class="absolute inset-0 bg-grid-tech opacity-20" />
         <div class="relative">
           <h3 class="text-2xl font-bold">需要对接优质供应商？</h3>
           <p class="mt-2 text-white/75">提交采购需求，我们为您匹配最合适的供应商</p>
-          <RouterLink to="/purchase" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-8 py-3 font-semibold text-brand-700 shadow-lift transition-all hover:bg-brand-50 active:scale-95">
+          <RouterLink to="/purchase" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-8 py-3 font-semibold text-tech-600 shadow-lift transition-all hover:bg-tech-50 active:scale-95">
             立即询价 <IconArrowRight :size="16" />
           </RouterLink>
         </div>

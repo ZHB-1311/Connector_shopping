@@ -223,7 +223,7 @@ onMounted(() => {
           <!-- 商品 -->
           <section class="reveal rounded-3xl bg-white p-6 shadow-card ring-1 ring-line">
             <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-              <span class="h-4 w-1 rounded-full bg-brand-500" /> 选择售后商品
+              选择售后商品
             </h3>
 
             <div
@@ -234,7 +234,7 @@ onMounted(() => {
               <input
                 v-model="selected[d.id]"
                 type="checkbox"
-                class="h-4 w-4 accent-brand-600"
+                class="h-4 w-4 accent-tech-500"
               />
               <img :src="imgUrl(d.logo)" :alt="d.goods_name" class="h-16 w-16 rounded-xl bg-surface object-cover" />
               <div class="min-w-0 flex-1">
@@ -246,7 +246,7 @@ onMounted(() => {
 
               <div v-if="canSelectNum && selected[d.id]" class="flex items-center gap-2">
                 <button
-                  class="flex h-7 w-7 items-center justify-center rounded-lg ring-1 ring-line text-ink-soft transition-colors hover:text-brand-600 disabled:opacity-40"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg ring-1 ring-line text-ink-soft transition-colors hover:text-tech-500 disabled:opacity-40"
                   :disabled="Number(numMap[d.id]) <= 1"
                   @click="numMap[d.id] = Math.max(1, Number(numMap[d.id]) - 1); changeNum(d)"
                 >
@@ -261,7 +261,7 @@ onMounted(() => {
                   @change="changeNum(d)"
                 />
                 <button
-                  class="flex h-7 w-7 items-center justify-center rounded-lg ring-1 ring-line text-ink-soft transition-colors hover:text-brand-600 disabled:opacity-40"
+                  class="flex h-7 w-7 items-center justify-center rounded-lg ring-1 ring-line text-ink-soft transition-colors hover:text-tech-500 disabled:opacity-40"
                   :disabled="Number(numMap[d.id]) >= d.cart_num"
                   @click="numMap[d.id] = Math.min(d.cart_num, Number(numMap[d.id]) + 1); changeNum(d)"
                 >
@@ -275,7 +275,7 @@ onMounted(() => {
           <!-- 表单 -->
           <section class="reveal rounded-3xl bg-white p-6 shadow-card ring-1 ring-line">
             <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-              <span class="h-4 w-1 rounded-full bg-brand-500" /> 售后信息
+              售后信息
             </h3>
 
             <div class="mt-5 space-y-5">
@@ -287,8 +287,8 @@ onMounted(() => {
                     :key="t.v"
                     class="rounded-xl px-5 py-2.5 text-sm font-medium transition-colors"
                     :class="refundType === t.v
-                      ? 'bg-brand-600 text-white shadow-glow'
-                      : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+                      ? 'bg-tech-500 text-white shadow-tech-glow'
+                      : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
                     @click="refundType = t.v; reason = reasonOptions[0] || ''"
                   >
                     {{ t.l }}
@@ -302,7 +302,7 @@ onMounted(() => {
                 </span>
                 <select
                   v-model="reason"
-                  class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-brand-400"
+                  class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-tech-300"
                 >
                   <option v-for="r in reasonOptions" :key="r" :value="r">{{ r }}</option>
                 </select>
@@ -315,7 +315,7 @@ onMounted(() => {
                   rows="3"
                   maxlength="200"
                   placeholder="补充说明问题情况"
-                  class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-brand-400"
+                  class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-tech-300"
                 />
               </label>
 
@@ -337,7 +337,7 @@ onMounted(() => {
                   </div>
                   <button
                     v-if="imgs.length < 3"
-                    class="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-ink-faint transition-colors hover:border-brand-300 hover:text-brand-600"
+                    class="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-ink-faint transition-colors hover:border-tech-300 hover:text-tech-500"
                     :disabled="uploading"
                     @click="pickFile"
                   >
@@ -372,13 +372,13 @@ onMounted(() => {
             </div>
             <div class="flex justify-between border-t border-line pt-3">
               <span class="text-ink-soft">预估退款</span>
-              <b class="font-display text-xl font-bold text-brand-600">¥{{ estimate.toFixed(2) }}</b>
+              <b class="font-display text-xl font-bold text-tech-500">¥{{ estimate.toFixed(2) }}</b>
             </div>
             <p class="text-xs text-ink-faint">最终退款金额以商家审批结果为准</p>
           </div>
 
           <button
-            class="mt-6 w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+            class="mt-6 w-full rounded-xl bg-tech-500 py-3 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
             :disabled="submitting"
             @click="submit"
           >

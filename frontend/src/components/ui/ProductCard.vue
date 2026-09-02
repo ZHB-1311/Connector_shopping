@@ -1,5 +1,5 @@
 <script setup>
-// 产品卡片：现代 B2B 商品卡
+// 产品卡片：深色工业科技风 B2B 商品卡
 import { useRouter } from 'vue-router'
 import { IconShoppingCart, IconArrowRight } from '@tabler/icons-vue'
 
@@ -24,11 +24,11 @@ function goDetail() {
 
 <template>
   <article
-    class="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-line card-hover"
+    class="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-night-3 ring-1 ring-edge card-hover"
     @click="goDetail"
   >
     <!-- 图片区 -->
-    <div class="relative aspect-[4/3] overflow-hidden bg-surface-2">
+    <div class="relative aspect-[4/3] overflow-hidden bg-night-2">
       <img
         v-if="imageSrc(product)"
         :src="imageSrc(product)"
@@ -38,22 +38,22 @@ function goDetail() {
       />
       <div
         v-else
-        class="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-surface-2"
+        class="flex h-full w-full items-center justify-center bg-gradient-to-br from-night-4 to-night-2"
       >
-        <span class="text-3xl font-bold text-brand-200">
+        <span class="text-3xl font-bold text-tech-400">
           {{ (product.name || '?').charAt(0) }}
         </span>
       </div>
       <!-- 品牌徽章 -->
       <span
         v-if="product.glc"
-        class="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-ink backdrop-blur"
+        class="absolute left-3 top-3 rounded-md bg-night/80 px-2 py-0.5 text-[11px] font-semibold text-snow ring-1 ring-edge backdrop-blur"
       >
         {{ product.glc }}
       </span>
       <span
         v-if="product.brand"
-        class="absolute right-3 top-3 rounded-md bg-brand-600/90 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur"
+        class="absolute right-3 top-3 rounded-md bg-tech-500/90 px-2 py-0.5 text-[11px] font-semibold text-night backdrop-blur"
       >
         {{ product.brand }}
       </span>
@@ -61,7 +61,7 @@ function goDetail() {
 
     <!-- 内容区 -->
     <div class="flex flex-1 flex-col p-4" :class="compact ? 'gap-2' : 'gap-3'">
-      <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-ink">
+      <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-snow">
         {{ product.name }}
       </h3>
 
@@ -69,7 +69,7 @@ function goDetail() {
         <span
           v-for="t in [product.spec, product.package].filter(Boolean).slice(0, 2)"
           :key="t"
-          class="rounded-md bg-surface-2 px-2 py-0.5 text-[11px] text-ink-soft"
+          class="rounded-md bg-night-2 px-2 py-0.5 font-mono-tech text-[11px] text-mist ring-1 ring-edge"
         >
           {{ t }}
         </span>
@@ -77,16 +77,16 @@ function goDetail() {
 
       <div class="mt-auto flex items-end justify-between gap-2 pt-2">
         <div>
-          <p class="text-[11px] text-ink-faint">参考价</p>
-          <p class="text-lg font-bold text-brand-600">
+          <p class="text-[11px] text-fog">参考价</p>
+          <p class="text-lg font-bold text-tech-400">
             ¥{{ price(product).toLocaleString('zh-CN', { maximumFractionDigits: 2 }) }}
-            <span class="text-xs font-medium text-ink-faint">/{{ product.unit || '个' }}</span>
+            <span class="text-xs font-medium text-fog">/{{ product.unit || '个' }}</span>
           </p>
         </div>
         <div class="flex items-center gap-2">
           <button
             v-if="!compact"
-            class="flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-xs font-semibold text-white transition-all hover:bg-brand-700 active:scale-95"
+            class="flex h-9 items-center gap-1.5 rounded-xl bg-tech-500 px-3.5 text-xs font-semibold text-night transition-all hover:bg-tech-400 active:scale-95"
             @click.stop="emit('inquiry', product)"
           >
             <IconShoppingCart :size="15" />
@@ -94,7 +94,7 @@ function goDetail() {
           </button>
           <RouterLink
             :to="`/goods/${product.id}`"
-            class="flex h-9 w-9 items-center justify-center rounded-xl text-ink-faint transition-colors hover:bg-surface-2 hover:text-brand-600"
+            class="flex h-9 w-9 items-center justify-center rounded-xl text-fog transition-colors hover:bg-night-2 hover:text-tech-400"
             :aria-label="`查看 ${product.name}`"
             @click.stop
           >

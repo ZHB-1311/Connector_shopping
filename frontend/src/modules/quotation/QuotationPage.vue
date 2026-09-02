@@ -62,13 +62,13 @@ onMounted(load)
             v-for="t in [{ v: '1', l: '我的报价' }, { v: '2', l: '收到的报价' }]"
             :key="t.v"
             class="rounded-full px-5 py-2 text-sm font-medium transition"
-            :class="type === t.v ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-ink'"
+            :class="type === t.v ? 'bg-tech-500 text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-ink'"
             @click="type = t.v; load()"
           >
             {{ t.l }}
           </button>
         </div>
-        <RouterLink to="/quotation/create" class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+        <RouterLink to="/quotation/create" class="rounded-xl bg-tech-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-tech-600">
           新建报价单
         </RouterLink>
       </div>
@@ -92,7 +92,7 @@ onMounted(load)
               <span class="rounded-lg px-2.5 py-1 text-xs font-medium" :class="(statusMap[q.status] || statusMap[0]).c">
                 {{ (statusMap[q.status] || statusMap[0]).t }}
               </span>
-              <button class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700" @click="open(q.id)">查看</button>
+              <button class="rounded-lg bg-tech-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-tech-600" @click="open(q.id)">查看</button>
               <button class="rounded-lg bg-surface px-3 py-1.5 text-xs text-ink-soft hover:text-danger" @click="del(q.id)">删除</button>
             </div>
           </div>

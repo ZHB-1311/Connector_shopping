@@ -113,11 +113,11 @@ watch(
                   v-model="word"
                   type="text"
                   placeholder="搜索资讯标题…"
-                  class="h-12 w-full rounded-2xl bg-white pl-11 pr-4 text-sm text-ink ring-1 ring-line outline-none transition-colors focus:ring-brand-300"
+                  class="h-12 w-full rounded-2xl bg-white pl-11 pr-4 text-sm text-ink ring-1 ring-line outline-none transition-colors focus:ring-tech-300"
                 />
               </div>
               <button
-                class="h-12 rounded-2xl bg-brand-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+                class="h-12 rounded-2xl bg-tech-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
               >
                 搜索
               </button>
@@ -126,7 +126,7 @@ watch(
             <div class="flex flex-wrap gap-2">
               <button
                 class="rounded-full px-4 py-1.5 text-sm transition-colors"
-                :class="cid === 0 ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+                :class="cid === 0 ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
                 @click="pickCate(0)"
               >
                 全部
@@ -135,7 +135,7 @@ watch(
                 v-for="c in categories"
                 :key="c.id"
                 class="rounded-full px-4 py-1.5 text-sm transition-colors"
-                :class="cid === c.id ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+                :class="cid === c.id ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
                 @click="pickCate(c.id)"
               >
                 {{ c.name }}
@@ -160,7 +160,7 @@ watch(
             <article
               v-for="a in list"
               :key="a.id"
-              class="reveal group flex gap-5 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+              class="reveal group flex gap-5 rounded-3xl bg-white p-5 shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
             >
               <RouterLink :to="`/article/${a.id}`" class="shrink-0">
                 <img
@@ -172,7 +172,7 @@ watch(
               <div class="flex min-w-0 flex-1 flex-col">
                 <RouterLink
                   :to="`/article/${a.id}`"
-                  class="line-clamp-2 text-lg font-semibold text-ink transition-colors group-hover:text-brand-600"
+                  class="line-clamp-2 text-lg font-semibold text-ink transition-colors group-hover:text-tech-500"
                 >
                   {{ a.title }}
                 </RouterLink>
@@ -193,7 +193,7 @@ watch(
               v-for="p in totalPages"
               :key="p"
               class="h-9 min-w-9 rounded-lg px-3 text-sm transition-colors"
-              :class="p === page ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+              :class="p === page ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
               @click="goPage(p)"
             >
               {{ p }}
@@ -209,7 +209,7 @@ watch(
               <li v-for="h in hot" :key="h.id">
                 <RouterLink
                   :to="`/article/${h.id}`"
-                  class="line-clamp-2 text-sm text-ink-soft transition-colors hover:text-brand-600"
+                  class="line-clamp-2 text-sm text-ink-soft transition-colors hover:text-tech-500"
                 >
                   {{ h.title }}
                 </RouterLink>

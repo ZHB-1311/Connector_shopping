@@ -61,7 +61,7 @@ onMounted(load)
           v-for="t in [{ v: 'all', l: '全部' }, { v: 'unread', l: '未读' }, { v: 'read', l: '已读' }]"
           :key="t.v"
           class="rounded-full px-5 py-2 text-sm font-medium transition"
-          :class="type === t.v ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-ink'"
+          :class="type === t.v ? 'bg-tech-500 text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-ink'"
           @click="type = t.v; load()"
         >
           {{ t.l }}

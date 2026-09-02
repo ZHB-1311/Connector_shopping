@@ -45,7 +45,7 @@ async function search() {
     <div class="container-px py-12">
       <!-- 搜索 -->
       <div class="reveal mx-auto max-w-2xl">
-        <div class="flex items-center rounded-2xl bg-white p-1.5 shadow-lift ring-1 ring-line focus-within:ring-2 focus-within:ring-brand-300">
+        <div class="flex items-center rounded-2xl bg-white p-1.5 shadow-lift ring-1 ring-line focus-within:ring-2 focus-within:ring-tech-300">
           <IconSearch :size="18" class="ml-3 shrink-0 text-ink-faint" />
           <input
             v-model="word"
@@ -57,7 +57,7 @@ async function search() {
           <button
             @click="search"
             :disabled="loading"
-            class="flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-7 text-sm font-semibold text-white transition-all hover:bg-brand-700 active:scale-95 disabled:opacity-60"
+            class="flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-tech-500 px-7 text-sm font-semibold text-white transition-all hover:bg-tech-600 active:scale-95 disabled:opacity-60"
           >
             {{ loading ? '查询中...' : '查询' }}
           </button>
@@ -69,7 +69,7 @@ async function search() {
       <div v-if="searched" class="mx-auto mt-12 max-w-3xl">
         <template v-if="results.length">
           <h2 class="reveal mb-5 flex items-center gap-2 text-lg font-bold text-ink">
-            <span class="h-5 w-1 rounded-full bg-brand-500" />
+           
             找到 {{ results.length }} 个可替代方案
           </h2>
           <div class="space-y-3">
@@ -85,7 +85,7 @@ async function search() {
               </div>
               <RouterLink
                 :to="`/goods/${r.id}`"
-                class="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-50 px-5 py-2.5 text-sm font-semibold text-brand-600 ring-1 ring-brand-100 transition-all group-hover:bg-brand-600 group-hover:text-white"
+                class="flex shrink-0 items-center gap-1.5 rounded-xl bg-tech-50 px-5 py-2.5 text-sm font-semibold text-tech-500 ring-1 ring-tech-100 transition-all group-hover:bg-tech-500 group-hover:text-white"
               >
                 查看详情
                 <IconArrowRight :size="15" />
@@ -97,7 +97,7 @@ async function search() {
           <IconPackageOff :size="44" class="mx-auto text-ink-faint/60" />
           <p class="mt-4 text-sm text-ink-faint">未找到该型号的替代方案</p>
           <p class="mt-1 text-xs text-ink-faint">可尝试输入完整型号，或提交采购需求由客服协助匹配</p>
-          <RouterLink to="/purchase" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95">
+          <RouterLink to="/purchase" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-6 py-3 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95">
             提交采购需求
           </RouterLink>
         </div>

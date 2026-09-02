@@ -12,7 +12,7 @@
         <div class="reveal">
           <div class="flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line">
             <img v-if="currentImg" :src="currentImg" :alt="g.name" class="h-full w-full object-cover" />
-            <span v-else class="text-5xl font-bold text-brand-200">{{ (g.name || '?').charAt(0) }}</span>
+            <span v-else class="text-5xl font-bold text-tech-200">{{ (g.name || '?').charAt(0) }}</span>
           </div>
           <div v-if="images.length > 1" class="mt-4 flex gap-3 overflow-x-auto pb-1">
             <div
@@ -21,7 +21,7 @@
               @click="currentImg = img"
               :class="[
                 'h-20 w-20 shrink-0 cursor-pointer overflow-hidden rounded-xl ring-2 transition-all',
-                img === currentImg ? 'ring-brand-500' : 'ring-line hover:ring-brand-300',
+                img === currentImg ? 'ring-tech-400' : 'ring-line hover:ring-tech-300',
               ]"
             >
               <img :src="img" class="h-full w-full object-cover" />
@@ -32,7 +32,7 @@
         <!-- 信息 -->
         <div class="reveal" style="transition-delay: 100ms">
           <div class="flex flex-wrap items-center gap-2">
-            <span v-if="g.bname" class="rounded-lg bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600 ring-1 ring-brand-100">
+            <span v-if="g.bname" class="rounded-lg bg-tech-50 px-3 py-1 text-xs font-semibold text-tech-500 ring-1 ring-tech-100">
               {{ g.bname }}
             </span>
             <span v-if="g.sku" class="rounded-lg bg-surface-2 px-3 py-1 font-mono text-xs text-ink-soft">
@@ -40,14 +40,14 @@
             </span>
           </div>
 
-          <div class="mt-5 rounded-3xl bg-gradient-to-br from-brand-50 to-surface p-6 ring-1 ring-brand-100">
+          <div class="mt-5 rounded-3xl bg-tech-50 p-6 ring-1 ring-tech-100">
             <div class="flex flex-wrap items-end gap-3">
               <span class="pb-1 text-sm text-ink-soft">参考价</span>
               <span
-                class="font-display text-4xl font-bold tracking-tight text-brand-600"
+                class="font-display text-4xl font-bold tracking-tight text-tech-500"
               >{{ isNegotiable ? '面议' : '¥' + unitPrice.toFixed(2) }}</span>
               <span class="pb-1.5 text-sm text-ink-soft">{{ g.unit }}</span>
-              <span v-if="currentGradPrice" class="mb-1 rounded-lg bg-brand-600/10 px-2.5 py-1 text-xs font-semibold text-brand-600">
+              <span v-if="currentGradPrice" class="mb-1 rounded-lg bg-tech-500/10 px-2.5 py-1 text-xs font-semibold text-tech-500">
                 当前数量档位 {{ currentGradPrice.num }}
               </span>
             </div>
@@ -63,7 +63,7 @@
                   :key="gi"
                   class="rounded-xl px-3 py-2.5 text-center ring-1 transition-all"
                   :class="gp.active
-                    ? 'bg-white text-brand-600 ring-2 ring-brand-500'
+                    ? 'bg-white text-tech-500 ring-2 ring-tech-400'
                     : 'bg-white/70 text-ink-soft ring-line'"
                 >
                   <span class="block text-xs">{{ gp.num }} {{ g.unit }}</span>
@@ -93,7 +93,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <span class="text-sm text-ink-soft">购买数量</span>
               <div class="flex items-center rounded-xl border border-line">
-                <button class="flex h-10 w-10 items-center justify-center text-ink-soft transition-colors hover:text-brand-600 disabled:opacity-40" :disabled="num <= minNum" @click="num = Math.max(minNum, num - 1)">
+                <button class="flex h-10 w-10 items-center justify-center text-ink-soft transition-colors hover:text-tech-500 disabled:opacity-40" :disabled="num <= minNum" @click="num = Math.max(minNum, num - 1)">
                   <IconMinus :size="15" />
                 </button>
                 <input
@@ -102,7 +102,7 @@
                   :min="minNum"
                   class="w-16 border-x border-line text-center text-sm font-semibold text-ink outline-none"
                 />
-                <button class="flex h-10 w-10 items-center justify-center text-ink-soft transition-colors hover:text-brand-600" @click="num = num + 1">
+                <button class="flex h-10 w-10 items-center justify-center text-ink-soft transition-colors hover:text-tech-500" @click="num = num + 1">
                   <IconPlus :size="15" />
                 </button>
               </div>
@@ -111,7 +111,7 @@
 
             <div class="mt-4 flex gap-3">
               <button
-                class="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-brand-300 bg-white px-6 py-3.5 text-sm font-semibold text-brand-600 transition-all hover:bg-brand-50 active:scale-95"
+                class="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-tech-300 bg-white px-6 py-3.5 text-sm font-semibold text-tech-500 transition-all hover:bg-tech-50 active:scale-95"
                 :disabled="adding"
                 @click="addToCart"
               >
@@ -119,14 +119,14 @@
                 {{ added ? '已加入 ✓' : adding ? '加入中…' : '加入购物车' }}
               </button>
               <button
-                class="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95"
+                class="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-tech-500 px-6 py-3.5 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95"
                 @click="buyNow"
               >
                 立即购买
               </button>
               <button
-                class="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl border border-line bg-white transition-all hover:border-brand-300"
-                :class="favorited ? 'text-danger' : 'text-ink-faint hover:text-brand-600'"
+                class="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-2xl border border-line bg-white transition-all hover:border-tech-300"
+                :class="favorited ? 'text-danger' : 'text-ink-faint hover:text-tech-500'"
                 :aria-label="favorited ? '取消收藏' : '收藏商品'"
                 @click="toggleFavorite"
               >
@@ -134,7 +134,7 @@
               </button>
             </div>
             <div class="mt-3 flex items-center justify-center gap-4 text-xs text-ink-faint">
-              <RouterLink :to="`/purchase?sku=${g.sku || g.id}`" class="transition-colors hover:text-brand-600">需要询价？点此提交询价单</RouterLink>
+              <RouterLink :to="`/purchase?sku=${g.sku || g.id}`" class="transition-colors hover:text-tech-500">需要询价？点此提交询价单</RouterLink>
               <span v-if="collectTotal">· {{ collectTotal }} 人收藏</span>
               <span v-if="g.views">· {{ g.views }} 次浏览</span>
             </div>
@@ -144,12 +144,12 @@
             <span v-if="goodPercent" class="flex items-center gap-1.5">
               <IconHeart :size="15" class="text-danger" /> 好评率 {{ goodPercent }}%
             </span>
-            <span class="flex items-center gap-1.5"><IconTruck :size="15" class="text-brand-600" /> 支持一件代发</span>
-            <span class="flex items-center gap-1.5"><IconBuildingFactory :size="15" class="text-brand-600" /> 厂家直供</span>
+            <span class="flex items-center gap-1.5"><IconTruck :size="15" class="text-tech-500" /> 支持一件代发</span>
+            <span class="flex items-center gap-1.5"><IconBuildingFactory :size="15" class="text-tech-500" /> 厂家直供</span>
             <span
               v-for="e in ensures"
               :key="e"
-              class="flex items-center gap-1.5 text-brand-600"
+              class="flex items-center gap-1.5 text-tech-500"
             >
               <IconCircleCheck :size="15" /> {{ e }}
             </span>
@@ -163,7 +163,7 @@
       <div v-if="g" class="mt-14 grid gap-10 lg:grid-cols-[1fr_300px]">
         <section class="rounded-3xl bg-white p-8 shadow-card ring-1 ring-line">
         <h2 class="flex items-center gap-3 border-b border-line pb-5 text-lg font-bold text-ink">
-          <span class="h-5 w-1 rounded-full bg-brand-500" /> 产品参数
+          产品参数
         </h2>
         <div class="mt-6 grid gap-x-10 gap-y-1 text-sm md:grid-cols-2">
           <div v-for="row in specRows" :key="row.k" class="flex border-b border-surface-2 py-3">
@@ -174,7 +174,7 @@
 
         <template v-if="hasDocs">
           <h2 class="mt-10 flex items-center gap-3 border-b border-line pb-5 text-lg font-bold text-ink">
-            <span class="h-5 w-1 rounded-full bg-brand-500" /> 资料下载
+            资料下载
           </h2>
           <div class="mt-6 flex flex-wrap gap-3">
             <a
@@ -182,7 +182,7 @@
               :key="doc.key"
               :href="doc.url"
               target="_blank"
-              class="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-2.5 text-sm text-ink-soft transition-all hover:border-brand-300 hover:text-brand-600"
+              class="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-2.5 text-sm text-ink-soft transition-all hover:border-tech-300 hover:text-tech-500"
             >
               <IconFile3d v-if="doc.icon === '3d'" :size="16" />
               <IconCube v-else-if="doc.icon === 'cube'" :size="16" />
@@ -196,7 +196,7 @@
         <!-- 替换型号 -->
         <template v-if="replaceModels.length">
           <h2 class="mt-10 flex items-center gap-3 border-b border-line pb-5 text-lg font-bold text-ink">
-            <span class="h-5 w-1 rounded-full bg-brand-500" /> 替换型号
+            替换型号
           </h2>
           <div class="mt-6 flex flex-wrap gap-2">
             <span
@@ -204,7 +204,7 @@
               :key="m"
               class="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-4 py-1.5 font-mono text-sm text-ink-soft ring-1 ring-line"
             >
-              <IconTag :size="14" class="text-brand-600" /> {{ m }}
+              <IconTag :size="14" class="text-tech-500" /> {{ m }}
             </span>
           </div>
         </template>
@@ -212,7 +212,7 @@
         <!-- 商品详情富文本 -->
         <template v-if="content">
           <h2 class="mt-10 flex items-center gap-3 border-b border-line pb-5 text-lg font-bold text-ink">
-            <span class="h-5 w-1 rounded-full bg-brand-500" /> 商品详情
+            商品详情
           </h2>
           <div class="prose mt-6 max-w-none text-sm text-ink-soft" v-html="content"></div>
         </template>
@@ -227,17 +227,17 @@
       <!-- 供应商信息 -->
       <section v-if="seller" class="mt-8 rounded-3xl bg-white p-6 shadow-card ring-1 ring-line sm:p-8">
         <h2 class="flex items-center gap-3 border-b border-line pb-5 text-lg font-bold text-ink">
-          <span class="h-5 w-1 rounded-full bg-brand-500" /> 供应商信息
+          供应商信息
         </h2>
         <div class="mt-6 flex flex-wrap items-center gap-x-10 gap-y-6">
           <div class="flex items-center gap-4">
-            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-tech-50 text-tech-500">
               <IconBuildingFactory :size="26" />
             </div>
             <div>
               <p class="font-display text-base font-bold text-ink">{{ seller.name }}</p>
               <p class="mt-0.5 flex items-center gap-1 text-xs text-ink-faint">
-                <IconShieldCheck :size="13" class="text-brand-600" /> 认证供应商
+                <IconShieldCheck :size="13" class="text-tech-500" /> 认证供应商
               </p>
             </div>
           </div>
@@ -256,7 +256,7 @@
       <!-- 商品评价 -->
       <section class="mt-8 rounded-3xl bg-white p-6 shadow-card ring-1 ring-line sm:p-8">
         <h2 class="flex items-center gap-3 border-b border-line pb-5 text-lg font-bold text-ink">
-          <span class="h-5 w-1 rounded-full bg-brand-500" /> 商品评价
+          商品评价
           <span v-if="commentTotal" class="text-sm font-medium text-ink-faint">（{{ commentTotal }} 条）</span>
         </h2>
         <div v-if="comments.length" class="mt-6 space-y-5">

@@ -99,7 +99,7 @@ onMounted(() => {
         <p class="mt-5 text-sm text-ink-soft">您还没有收藏任何商品</p>
         <RouterLink
           to="/goods"
-          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
         >
           去逛逛
         </RouterLink>
@@ -110,7 +110,7 @@ onMounted(() => {
           <div
             v-for="c in list"
             :key="c.id"
-            class="reveal group flex gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+            class="reveal group flex gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
           >
             <RouterLink :to="`/goods/${c.goods_id}`" class="shrink-0">
               <img
@@ -122,16 +122,16 @@ onMounted(() => {
             <div class="flex min-w-0 flex-1 flex-col">
               <RouterLink
                 :to="`/goods/${c.goods_id}`"
-                class="line-clamp-2 text-sm font-medium text-ink transition-colors hover:text-brand-600"
+                class="line-clamp-2 text-sm font-medium text-ink transition-colors hover:text-tech-500"
               >
                 {{ c.goods_name }}
               </RouterLink>
-              <p class="mt-1 font-display text-base font-bold text-brand-600">
+              <p class="mt-1 font-display text-base font-bold text-tech-500">
                 ¥{{ Number(c.price || 0).toFixed(2) }}
               </p>
               <div class="mt-auto flex items-center gap-2 pt-3">
                 <button
-                  class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-500"
+                  class="inline-flex items-center gap-1 rounded-lg bg-tech-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-tech-400"
                   @click="addCart(c)"
                 >
                   <IconShoppingCart :size="14" /> 加购
@@ -153,7 +153,7 @@ onMounted(() => {
             v-for="p in Math.ceil(total / limit)"
             :key="p"
             class="h-9 min-w-9 rounded-lg px-3 text-sm transition-colors"
-            :class="p === page ? 'bg-brand-600 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+            :class="p === page ? 'bg-tech-500 font-semibold text-white' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
             @click="goPage(p)"
           >
             {{ p }}

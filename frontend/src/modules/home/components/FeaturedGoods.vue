@@ -1,5 +1,6 @@
 <script setup>
 // 精选产品
+import { IconArrowRight } from '@tabler/icons-vue'
 import ProductCard from '../../../components/ui/ProductCard.vue'
 import SectionHeader from '../../../components/ui/SectionHeader.vue'
 
@@ -13,7 +14,7 @@ function goInquiry(product) {
 </script>
 
 <template>
-  <section class="bg-white py-16 sm:py-20">
+  <section class="bg-tech-wash py-16 sm:py-20">
     <div class="container-px">
       <SectionHeader
         label="现货精选"
@@ -23,9 +24,10 @@ function goInquiry(product) {
         <template #action>
           <RouterLink
             to="/goods"
-            class="hidden items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700 sm:inline-flex"
+            class="hidden items-center gap-1 text-sm font-semibold text-tech-400 hover:text-tech-300 sm:inline-flex"
           >
-            更多产品 →
+            更多产品
+            <IconArrowRight :size="16" />
           </RouterLink>
         </template>
       </SectionHeader>

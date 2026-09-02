@@ -10,25 +10,25 @@
   --font-display: "Outfit", ui-sans-serif, system-ui, "PingFang SC",
     "Microsoft YaHei", sans-serif;
 
-  /* 品牌色：深海蓝（premium B2B） */
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe6ff;
-  --color-brand-200: #bfd2ff;
-  --color-brand-300: #93b3ff;
-  --color-brand-400: #6089ff;
-  --color-brand-500: #3b63ff;
-  --color-brand-600: #2547f2;
-  --color-brand-700: #1e37d0;
-  --color-brand-800: #2031a8;
-  --color-brand-900: #1e2c85;
+  /* 品牌色：嘉立创橙（#FF6A00，立创最新版主色） */
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #ff7a1a;
+  --color-brand-600: #ff6a00;
+  --color-brand-700: #ea580c;
+  --color-brand-800: #c2410c;
+  --color-brand-900: #9a3412;
 
   /* 中性色 */
   --color-ink: #0d1526;
-  --color-ink-soft: #5b6b83;
-  --color-ink-faint: #8a97ac;
-  --color-surface: #f6f7fc;
-  --color-surface-2: #eef1f8;
-  --color-line: #e5e9f2;
+  --color-ink-soft: #4a5a73;
+  --color-ink-faint: #7c8aa0;
+  --color-surface: #f7f9ff;
+  --color-surface-2: #eef3fc;
+  --color-line: #e6edf8;
 
   /* 功能色 */
   --color-accent: #0ea5e9;
@@ -36,18 +36,50 @@
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
 
+  /* ============================================================
+     浅色冷调科技主题（portal 专属，后台 admin 不引用以下 token）
+     ============================================================ */
+  /* 中性色（亮白底 / 浅蓝灰面 / 更亮描边） */
+  --color-night: #ffffff;        /* 页面底色（纯白） */
+  --color-night-2: #f7faff;      /* 次级面（更亮更通透） */
+  --color-night-3: #ffffff;      /* 提层面（白卡） */
+  --color-night-4: #f4f8ff;      /* 更高层面（更亮） */
+  --color-edge: #e8eef8;         /* 描边（更亮） */
+
+  /* 文字（深蓝黑 / 中灰 / 弱灰） */
+  --color-snow: #0f1c2e;         /* 主文字（更深更清晰） */
+  --color-mist: #4a5b73;         /* 次级 */
+  --color-fog: #7d8aa0;          /* 弱化 */
+
+  /* 强调色：明亮天蓝（白底蓝点缀，更鲜亮） */
+  --color-tech-50: #f0f6ff;
+  --color-tech-100: #e0ecff;
+  --color-tech-200: #c3dcff;
+  --color-tech-300: #8fc0ff;
+  --color-tech-400: #4d9bff;
+  --color-tech-500: #2b7fff;
+  --color-tech-600: #1a66e0;
+  --color-tech-700: #1750af;
+  --color-tech-800: #15408c;
+
+  /* 冷调投影 */
+  --shadow-tech-glow: 0 0 0 1px rgb(43 127 255 / 0.16),
+    0 8px 26px -8px rgb(43 127 255 / 0.22);
+  --shadow-tech-lift: 0 1px 2px rgb(13 21 38 / 0.04),
+    0 16px 38px -14px rgb(13 21 38 / 0.14);
+
   /* 圆角 */
   --radius-xl: 0.875rem;
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.75rem;
 
   /* 阴影 */
-  --shadow-card: 0 1px 2px rgb(13 21 38 / 0.04),
-    0 8px 24px -8px rgb(13 21 38 / 0.08);
-  --shadow-lift: 0 2px 4px rgb(13 21 38 / 0.05),
-    0 18px 44px -12px rgb(13 21 38 / 0.18);
-  --shadow-glow: 0 0 0 1px rgb(59 99 255 / 0.1),
-    0 8px 32px -8px rgb(37 71 242 / 0.35);
+  --shadow-card: 0 1px 2px rgb(13 21 38 / 0.03),
+    0 8px 22px -8px rgb(13 21 38 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(13 21 38 / 0.04),
+    0 18px 40px -12px rgb(13 21 38 / 0.13);
+  --shadow-glow: 0 0 0 1px rgb(255 106 0 / 0.1),
+    0 8px 32px -8px rgb(255 106 0 / 0.35);
 
   /* 动画 */
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -93,7 +125,7 @@ body {
 }
 
 ::selection {
-  background: var(--color-brand-500);
+  background: var(--color-brand-400);
   color: #fff;
 }
 
@@ -115,14 +147,6 @@ body {
    ============================================================ */
 @utility container-px {
   padding-inline: max(1.25rem, calc((100vw - 72rem) / 2));
-}
-
-/* 渐变文字 */
-@utility text-gradient {
-  background: linear-gradient(120deg, var(--color-brand-500), var(--color-accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* 高端网格背景 */
@@ -153,4 +177,37 @@ body {
 @utility reveal-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* ============================================================
+   深色工业科技：专属工具类
+   ============================================================ */
+
+/* 科技网格背景（浅蓝白 蓝图感，通透鲜亮） */
+@utility bg-grid-tech {
+  background-image:
+    linear-gradient(to right, rgb(43 127 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(43 127 255 / 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 科技点阵 */
+@utility bg-dots-tech {
+  background-image: radial-gradient(rgb(43 127 255 / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* 通透蓝白渐变（鲜亮背景幕布） */
+@utility bg-tech-wash {
+  background-image:
+    radial-gradient(60% 80% at 15% 10%, rgb(43 127 255 / 0.10), transparent 60%),
+    radial-gradient(50% 70% at 90% 20%, rgb(77 155 255 / 0.08), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+}
+
+/* 等宽数字（工程师仪表感） */
+@utility font-mono-tech {
+  font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
+    Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
 }

@@ -31,7 +31,7 @@ useReveal()
       <div class="mx-auto max-w-3xl">
         <div class="reveal rounded-3xl bg-white p-8 shadow-card ring-1 ring-line sm:p-10">
           <h2 class="flex items-center gap-3 text-lg font-bold text-ink">
-            <span class="h-6 w-1 rounded-full bg-brand-500" />
+           
             我们是谁
           </h2>
           <div class="mt-5 space-y-4 text-[15px] leading-relaxed text-ink-soft">
@@ -54,7 +54,7 @@ useReveal()
             class="reveal rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-line card-hover"
             :style="{ transitionDelay: `${i * 80}ms` }"
           >
-            <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-glow">
+            <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-tech-500 to-tech-400 text-white shadow-tech-glow">
               <component :is="c.icon" :size="24" stroke="1.6" />
             </span>
             <div class="mt-4 font-semibold text-ink">{{ c.t }}</div>
@@ -69,7 +69,7 @@ useReveal()
             class="reveal rounded-2xl border border-line bg-surface-2/60 p-6 text-center"
             :style="{ transitionDelay: `${i * 80}ms` }"
           >
-            <component :is="v.icon" :size="22" stroke="1.6" class="mx-auto text-brand-600" />
+            <component :is="v.icon" :size="22" stroke="1.6" class="mx-auto text-tech-500" />
             <div class="mt-3 text-sm font-bold tracking-wide text-ink">{{ v.t }}</div>
             <div class="mt-1.5 text-xs leading-relaxed text-ink-soft">{{ v.d }}</div>
           </div>
@@ -78,7 +78,7 @@ useReveal()
         <div class="reveal mt-12 text-center">
           <RouterLink
             to="/purchase"
-            class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-9 py-3.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95"
+            class="inline-flex items-center gap-2 rounded-xl bg-tech-500 px-9 py-3.5 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95"
           >
             开始合作
           </RouterLink>

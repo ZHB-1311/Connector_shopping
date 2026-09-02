@@ -96,35 +96,35 @@ onMounted(loadNo)
           <div class="grid grid-cols-2 gap-4">
             <div class="col-span-2">
               <label class="mb-1 block text-xs text-ink-soft">供应商名称</label>
-              <input v-model="form.supplier_name" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+              <input v-model="form.supplier_name" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
             </div>
             <div>
               <label class="mb-1 block text-xs text-ink-soft">联系人</label>
-              <input v-model="form.supplier_contact" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+              <input v-model="form.supplier_contact" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
             </div>
             <div>
               <label class="mb-1 block text-xs text-ink-soft">电话</label>
-              <input v-model="form.supplier_phone" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+              <input v-model="form.supplier_phone" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
             </div>
             <div class="col-span-2">
               <label class="mb-1 block text-xs text-ink-soft">邮箱</label>
-              <input v-model="form.supplier_email" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+              <input v-model="form.supplier_email" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
             </div>
             <div>
               <label class="mb-1 block text-xs text-ink-soft">付款条件</label>
-              <input v-model="form.payment_terms" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="如 月结30天" />
+              <input v-model="form.payment_terms" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="如 月结30天" />
             </div>
             <div>
               <label class="mb-1 block text-xs text-ink-soft">有效期至</label>
-              <input v-model="form.valid_until" type="date" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+              <input v-model="form.valid_until" type="date" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
             </div>
             <div>
               <label class="mb-1 block text-xs text-ink-soft">交货天数</label>
-              <input v-model="form.delivery_days" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" placeholder="如 7 天" />
+              <input v-model="form.delivery_days" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" placeholder="如 7 天" />
             </div>
             <div class="col-span-2">
               <label class="mb-1 block text-xs text-ink-soft">采购单号 (qid)</label>
-              <input v-model.number="form.qid" type="number" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400" />
+              <input v-model.number="form.qid" type="number" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300" />
             </div>
             <label class="flex items-center gap-2 text-sm text-ink">
               <input v-model.number="form.tax" type="checkbox" :true-value="1" :false-value="0" /> 含税
@@ -134,7 +134,7 @@ onMounted(loadNo)
             </label>
             <div class="col-span-2">
               <label class="mb-1 block text-xs text-ink-soft">备注</label>
-              <textarea v-model="form.remarks" rows="2" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400"></textarea>
+              <textarea v-model="form.remarks" rows="2" class="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-tech-300"></textarea>
             </div>
           </div>
         </div>
@@ -142,15 +142,15 @@ onMounted(loadNo)
         <div class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-line">
           <div class="mb-4 flex items-center justify-between">
             <h3 class="text-base font-bold text-ink">产品明细</h3>
-            <button class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700" @click="addRow">+ 添加产品</button>
+            <button class="rounded-lg bg-tech-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-tech-600" @click="addRow">+ 添加产品</button>
           </div>
           <div v-for="(p, i) in products" :key="i" class="mb-3 grid grid-cols-6 gap-2">
-            <input v-model="p.product_name" class="col-span-2 rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-brand-400" placeholder="产品名" />
-            <input v-model="p.category_name" class="rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-brand-400" placeholder="分类" />
-            <input v-model="p.unit" class="rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-brand-400" placeholder="单位" />
-            <input v-model.number="p.quantity" type="number" min="1" class="rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-brand-400" />
+            <input v-model="p.product_name" class="col-span-2 rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-tech-300" placeholder="产品名" />
+            <input v-model="p.category_name" class="rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-tech-300" placeholder="分类" />
+            <input v-model="p.unit" class="rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-tech-300" placeholder="单位" />
+            <input v-model.number="p.quantity" type="number" min="1" class="rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-tech-300" />
             <div class="col-span-2 flex gap-2">
-              <input v-model.number="p.unit_price" type="number" min="0" step="0.01" class="w-full rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-brand-400" placeholder="单价" />
+              <input v-model.number="p.unit_price" type="number" min="0" step="0.01" class="w-full rounded-xl border border-line bg-surface px-2 py-2 text-sm outline-none focus:border-tech-300" placeholder="单价" />
               <button class="shrink-0 text-xs text-ink-faint hover:text-danger" @click="removeRow(i)">×</button>
             </div>
           </div>
@@ -163,7 +163,7 @@ onMounted(loadNo)
 
       <div class="mt-6 flex justify-end gap-3">
         <RouterLink to="/quotation" class="rounded-xl bg-surface px-5 py-2.5 text-sm text-ink">取消</RouterLink>
-        <button class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700" :disabled="loading" @click="submit(1)">
+        <button class="rounded-xl bg-tech-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-tech-600" :disabled="loading" @click="submit(1)">
           提交报价
         </button>
       </div>

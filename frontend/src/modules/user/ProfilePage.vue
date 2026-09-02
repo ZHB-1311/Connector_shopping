@@ -134,7 +134,7 @@ onMounted(() => {
         <!-- 基础资料 -->
         <section class="reveal rounded-3xl bg-white p-6 shadow-card ring-1 ring-line sm:p-8">
           <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-            <span class="h-4 w-1 rounded-full bg-brand-500" /> 基础资料
+            基础资料
           </h3>
 
           <div class="mt-6 flex items-center gap-5">
@@ -151,7 +151,7 @@ onMounted(() => {
                 <IconUser v-else :size="32" />
               </div>
               <button
-                class="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-white shadow-glow transition-colors hover:bg-brand-500"
+                class="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-tech-500 text-white shadow-tech-glow transition-colors hover:bg-tech-400"
                 :disabled="uploading"
                 aria-label="上传头像"
                 @click="pickFile"
@@ -168,7 +168,7 @@ onMounted(() => {
             </div>
             <div class="text-sm text-ink-soft">
               <p>支持 JPG / PNG，点击左下角按钮上传</p>
-              <p v-if="uploading" class="mt-1 text-brand-600">上传中…</p>
+              <p v-if="uploading" class="mt-1 text-tech-500">上传中…</p>
             </div>
           </div>
 
@@ -179,7 +179,7 @@ onMounted(() => {
                 v-model="form.nickname"
                 maxlength="16"
                 placeholder="2~16 个字符"
-                class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+                class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-tech-300"
               />
             </label>
             <label class="block">
@@ -191,7 +191,7 @@ onMounted(() => {
               />
             </label>
             <button
-              class="w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+              class="w-full rounded-xl bg-tech-500 py-3 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
               :disabled="savingInfo"
               @click="saveInfo"
             >
@@ -206,7 +206,7 @@ onMounted(() => {
           style="transition-delay: 80ms"
         >
           <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-            <span class="h-4 w-1 rounded-full bg-brand-500" /> 修改密码
+            修改密码
           </h3>
 
           <div class="mt-6 space-y-5">
@@ -218,7 +218,7 @@ onMounted(() => {
                   v-model="pwd.old_pwd"
                   type="password"
                   placeholder="请输入当前密码"
-                  class="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+                  class="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors focus:border-tech-300"
                 />
               </div>
             </label>
@@ -230,7 +230,7 @@ onMounted(() => {
                   v-model="pwd.new_pwd"
                   type="password"
                   placeholder="请输入新密码"
-                  class="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+                  class="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors focus:border-tech-300"
                 />
               </div>
             </label>
@@ -242,12 +242,12 @@ onMounted(() => {
                   v-model="pwd.re_pwd"
                   type="password"
                   placeholder="请再次输入新密码"
-                  class="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+                  class="w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors focus:border-tech-300"
                 />
               </div>
             </label>
             <button
-              class="w-full rounded-xl border border-brand-300 bg-white py-3 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:opacity-50"
+              class="w-full rounded-xl border border-tech-300 bg-white py-3 text-sm font-semibold text-tech-500 transition-colors hover:bg-tech-50 disabled:opacity-50"
               :disabled="savingPwd"
               @click="savePwd"
             >

@@ -87,7 +87,7 @@ function logout() {
           <IconUser :size="30" />
         </span>
         <p class="mt-5 text-ink-soft">请先登录账号</p>
-        <RouterLink to="/login" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95">
+        <RouterLink to="/login" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95">
           立即登录
         </RouterLink>
       </div>
@@ -95,8 +95,9 @@ function logout() {
       <!-- 已登录 -->
       <template v-else>
         <!-- 用户卡片 -->
-        <div class="reveal relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-accent p-8 text-white shadow-lift">
-          <div class="absolute inset-0 bg-grid opacity-20" />
+        <div class="reveal relative overflow-hidden rounded-3xl bg-tech-500 p-8 text-white shadow-lift">
+          <div class="absolute inset-0 bg-grid-tech opacity-20" />
+          <div class="absolute inset-0" style="background: radial-gradient(70% 120% at 85% 0%, rgb(255 255 255 / 0.16) 0%, transparent 55%);" />
           <div class="relative flex items-center gap-6">
             <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 text-3xl ring-2 ring-white/25">
               <img v-if="user.avatar" :src="imgUrl(user.avatar)" class="h-full w-full object-cover" />
@@ -118,7 +119,7 @@ function logout() {
         <!-- 数据区 -->
         <div class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
           <div v-for="(s, i) in stats" :key="s.k" class="reveal rounded-2xl bg-white p-5 text-center shadow-card ring-1 ring-line" :style="{ transitionDelay: `${i * 60}ms` }">
-            <component :is="s.icon" :size="20" stroke="1.6" class="mx-auto text-brand-600" />
+            <component :is="s.icon" :size="20" stroke="1.6" class="mx-auto text-tech-500" />
             <div class="mt-2.5 font-display text-xl font-bold text-ink">{{ s.v }}</div>
             <div class="mt-0.5 text-xs text-ink-faint">{{ s.k }}</div>
           </div>
@@ -126,18 +127,16 @@ function logout() {
 
         <!-- 快捷入口 -->
         <div class="reveal mt-6 rounded-3xl bg-white p-6 shadow-card ring-1 ring-line sm:p-7">
-          <h3 class="flex items-center gap-2 font-bold text-ink">
-            <span class="h-4 w-1 rounded-full bg-brand-500" />我的服务
-          </h3>
+          <h3 class="font-bold text-ink">我的服务</h3>
           <div class="mt-5 grid grid-cols-2 gap-4 md:grid-cols-4">
             <RouterLink
               v-for="m in menu"
               :key="m.t"
               :to="m.to"
-              class="group block rounded-2xl border border-line p-5 text-center transition-all hover:border-brand-300 hover:bg-brand-50/50"
+              class="group block rounded-2xl border border-line p-5 text-center transition-all hover:border-tech-300 hover:bg-tech-50/50"
             >
-              <component :is="m.icon" :size="24" stroke="1.6" class="mx-auto text-ink-soft transition-colors group-hover:text-brand-600" />
-              <div class="mt-2.5 text-sm font-medium text-ink-soft transition-colors group-hover:text-brand-600">{{ m.t }}</div>
+              <component :is="m.icon" :size="24" stroke="1.6" class="mx-auto text-ink-soft transition-colors group-hover:text-tech-500" />
+              <div class="mt-2.5 text-sm font-medium text-ink-soft transition-colors group-hover:text-tech-500">{{ m.t }}</div>
             </RouterLink>
           </div>
         </div>

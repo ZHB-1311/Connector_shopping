@@ -211,12 +211,12 @@ onMounted(load)
 
     <div class="container-px py-10">
       <div v-if="loading" class="flex justify-center py-24">
-        <div class="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600"></div>
+        <div class="h-10 w-10 animate-spin rounded-full border-4 border-tech-200 border-t-tech-500"></div>
       </div>
 
       <div v-else-if="trialError && !goods.length" class="mx-auto max-w-md rounded-3xl bg-white py-16 text-center shadow-card ring-1 ring-line">
         <p class="text-ink-soft">{{ trialError }}</p>
-        <RouterLink to="/goods" class="mt-6 inline-block rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white hover:bg-brand-500">去逛逛</RouterLink>
+        <RouterLink to="/goods" class="mt-6 inline-block rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white hover:bg-tech-400">去逛逛</RouterLink>
       </div>
 
       <div v-else class="grid gap-6 lg:grid-cols-[1fr_380px]">
@@ -226,9 +226,9 @@ onMounted(load)
           <section class="rounded-2xl bg-white p-6 shadow-card ring-1 ring-line">
             <div class="mb-4 flex items-center justify-between">
               <h2 class="flex items-center gap-2 font-display text-base font-bold text-ink">
-                <IconMapPin :size="18" class="text-brand-600" /> 收货地址
+                <IconMapPin :size="18" class="text-tech-500" /> 收货地址
               </h2>
-              <button class="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-500" @click="showAddrForm = true">
+              <button class="flex items-center gap-1 text-sm font-medium text-tech-500 hover:text-tech-400" @click="showAddrForm = true">
                 <IconPlus :size="15" /> 新增地址
               </button>
             </div>
@@ -242,13 +242,13 @@ onMounted(load)
                 v-for="a in addresses"
                 :key="a.id"
                 class="relative rounded-xl border p-4 text-left transition-all"
-                :class="Number(a.id) === Number(selectedAddrId) ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20' : 'border-line hover:border-brand-300'"
+                :class="Number(a.id) === Number(selectedAddrId) ? 'border-tech-400 bg-tech-50/60 ring-2 ring-tech-400/20' : 'border-line hover:border-tech-300'"
                 @click="pickAddr(a.id)"
               >
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-semibold text-ink">{{ a.name }}</span>
                   <span class="font-mono text-xs text-ink-soft">{{ a.tel }}</span>
-                  <span v-if="String(a.is_default) === '1'" class="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">默认</span>
+                  <span v-if="String(a.is_default) === '1'" class="rounded bg-tech-100 px-1.5 py-0.5 text-[10px] font-semibold text-tech-600">默认</span>
                 </div>
                 <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-soft">
                   {{ a.province }}{{ a.city }}{{ a.district }} {{ a.address }}
@@ -265,7 +265,7 @@ onMounted(load)
               <div v-for="(g, gi) in trialGoods" :key="gi" class="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
                 <RouterLink :to="`/goods/${g.goods_id}`" class="block h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-line">
                   <img v-if="g.pic" :src="imgUrl(g.pic)" :alt="g.name" class="h-full w-full object-cover" />
-                  <span v-else class="flex h-full items-center justify-center text-lg font-bold text-brand-200">{{ String(g.name || '?').charAt(0) }}</span>
+                  <span v-else class="flex h-full items-center justify-center text-lg font-bold text-tech-200">{{ String(g.name || '?').charAt(0) }}</span>
                 </RouterLink>
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-semibold text-ink">{{ g.name || `商品 #${g.goods_id}` }}</p>
@@ -281,7 +281,7 @@ onMounted(load)
           <section class="rounded-2xl bg-white p-6 shadow-card ring-1 ring-line">
             <h2 class="mb-3 font-display text-base font-bold text-ink">订单备注</h2>
             <textarea
-              class="w-full resize-none rounded-xl border border-line bg-surface-1 px-4 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-brand-400"
+              class="w-full resize-none rounded-xl border border-line bg-surface-1 px-4 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-tech-300"
               rows="2"
               placeholder="选填，可备注对商品的特殊要求"
             ></textarea>
@@ -297,13 +297,13 @@ onMounted(load)
                 v-for="m in payMethods"
                 :key="m.key"
                 class="flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all"
-                :class="payWay === m.key ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20' : 'border-line hover:border-brand-300'"
+                :class="payWay === m.key ? 'border-tech-400 bg-tech-50/60 ring-2 ring-tech-400/20' : 'border-line hover:border-tech-300'"
                 @click="payWay = m.key; doTrail()"
               >
-                <component :is="m.icon" :size="20" class="text-brand-600" />
+                <component :is="m.icon" :size="20" class="text-tech-500" />
                 <span class="flex-1 text-sm font-semibold text-ink">{{ m.label }}</span>
                 <span v-if="m.key === 'balance'" class="text-xs text-ink-faint">余额 ¥{{ Number(payConf.balance || 0).toFixed(2) }}</span>
-                <span class="h-4 w-4 rounded-full border-2 transition-colors" :class="payWay === m.key ? 'border-brand-600 bg-brand-600' : 'border-line'" />
+                <span class="h-4 w-4 rounded-full border-2 transition-colors" :class="payWay === m.key ? 'border-tech-500 bg-tech-500' : 'border-line'" />
               </button>
             </div>
           </div>
@@ -326,11 +326,11 @@ onMounted(load)
               <div class="my-2 border-t border-dashed border-line" />
               <div class="flex items-end justify-between">
                 <span class="text-sm text-ink-soft">应付金额</span>
-                <span class="font-display text-2xl font-bold text-brand-600">¥{{ totalRealPay.toFixed(2) }}</span>
+                <span class="font-display text-2xl font-bold text-tech-500">¥{{ totalRealPay.toFixed(2) }}</span>
               </div>
             </div>
             <button
-              class="mt-5 w-full rounded-xl bg-brand-600 py-3.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              class="mt-5 w-full rounded-xl bg-tech-500 py-3.5 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="submitting || !trial"
               @click="submit"
             >
@@ -351,20 +351,20 @@ onMounted(load)
       <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-lift">
         <h3 class="mb-5 font-display text-lg font-bold text-ink">新增收货地址</h3>
         <div class="grid grid-cols-2 gap-4">
-          <input v-model="addrForm.name" placeholder="收货人姓名 *" class="col-span-1 rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-brand-400" />
-          <input v-model="addrForm.tel" placeholder="手机号 *" class="col-span-1 rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-brand-400" />
-          <input v-model="addrForm.province" placeholder="省份（中文，如 广东省）*" class="rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-brand-400" />
-          <input v-model="addrForm.city" placeholder="城市（中文，如 深圳市）*" class="rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-brand-400" />
-          <input v-model="addrForm.district" placeholder="区县（中文，如 南山区）*" class="rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-brand-400" />
+          <input v-model="addrForm.name" placeholder="收货人姓名 *" class="col-span-1 rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-tech-300" />
+          <input v-model="addrForm.tel" placeholder="手机号 *" class="col-span-1 rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-tech-300" />
+          <input v-model="addrForm.province" placeholder="省份（中文，如 广东省）*" class="rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-tech-300" />
+          <input v-model="addrForm.city" placeholder="城市（中文，如 深圳市）*" class="rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-tech-300" />
+          <input v-model="addrForm.district" placeholder="区县（中文，如 南山区）*" class="rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-tech-300" />
           <div class="col-span-1 flex items-center gap-2">
-            <input id="addr-default" v-model="addrForm.is_default" type="checkbox" class="h-4 w-4 accent-brand-600" />
+            <input id="addr-default" v-model="addrForm.is_default" type="checkbox" class="h-4 w-4 accent-tech-500" />
             <label for="addr-default" class="text-sm text-ink-soft">设为默认地址</label>
           </div>
-          <textarea v-model="addrForm.address" placeholder="详细地址（街道、门牌号）*" rows="2" class="col-span-2 resize-none rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-brand-400"></textarea>
+          <textarea v-model="addrForm.address" placeholder="详细地址（街道、门牌号）*" rows="2" class="col-span-2 resize-none rounded-xl border border-line bg-surface-1 px-4 py-2.5 text-sm outline-none focus:border-tech-300"></textarea>
         </div>
         <div class="mt-5 flex justify-end gap-3">
           <button class="rounded-xl border border-line px-6 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-2" @click="showAddrForm = false">取消</button>
-          <button class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-500" :disabled="addrSaving" @click="saveAddr">
+          <button class="rounded-xl bg-tech-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-tech-400" :disabled="addrSaving" @click="saveAddr">
             {{ addrSaving ? '保存中…' : '保存地址' }}
           </button>
         </div>

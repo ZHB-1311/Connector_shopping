@@ -72,7 +72,7 @@ async function submit() {
         <!-- 表单 -->
         <form @submit.prevent="submit" class="reveal rounded-3xl bg-white p-7 shadow-card ring-1 ring-line sm:p-8">
           <h2 class="flex items-center gap-2.5 text-lg font-bold text-ink">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-tech-50 text-tech-500">
               <IconClipboardList :size="19" />
             </span>
             填写询价信息
@@ -88,7 +88,7 @@ async function submit() {
                 type="text"
                 required
                 placeholder="如：USB TYPE C 连接器 14P"
-                class="w-full rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                class="w-full rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-tech-300 focus:bg-white focus:ring-4 focus:ring-tech-50"
               />
             </div>
 
@@ -101,7 +101,7 @@ async function submit() {
                 rows="5"
                 required
                 placeholder="请填写规格参数、数量、交期等需求信息"
-                class="w-full resize-none rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                class="w-full resize-none rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-tech-300 focus:bg-white focus:ring-4 focus:ring-tech-50"
               ></textarea>
             </div>
 
@@ -117,7 +117,7 @@ async function submit() {
                   pattern="1[0-9]{10}"
                   title="请输入11位手机号"
                   placeholder="请输入手机号"
-                  class="w-full rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  class="w-full rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-tech-300 focus:bg-white focus:ring-4 focus:ring-tech-50"
                 />
               </div>
               <div>
@@ -126,7 +126,7 @@ async function submit() {
                   v-model="form.contact"
                   type="text"
                   placeholder="您的称呼"
-                  class="w-full rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-50"
+                  class="w-full rounded-xl border border-line bg-surface/50 px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-faint focus:border-tech-300 focus:bg-white focus:ring-4 focus:ring-tech-50"
                 />
               </div>
             </div>
@@ -141,7 +141,7 @@ async function submit() {
             <button
               type="submit"
               :disabled="submitting"
-              class="w-full rounded-2xl bg-brand-600 py-4 text-sm font-bold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-[0.99] disabled:opacity-60"
+              class="w-full rounded-2xl bg-tech-500 py-4 text-sm font-bold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-[0.99] disabled:opacity-60"
             >
               {{ submitting ? '提交中...' : '提交询价单' }}
             </button>
@@ -151,7 +151,7 @@ async function submit() {
         <!-- 侧栏 -->
         <aside class="space-y-5">
           <div v-for="(s, i) in services" :key="s.t" class="reveal flex items-start gap-4 rounded-2xl bg-white p-5 shadow-card ring-1 ring-line" :style="{ transitionDelay: `${i * 70}ms` }">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-50 to-brand-100 text-brand-600">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-tech-50 to-tech-100 text-tech-500">
               <component :is="s.icon" :size="22" stroke="1.6" />
             </span>
             <div>
@@ -159,10 +159,10 @@ async function submit() {
               <p class="mt-0.5 text-sm text-ink-soft">{{ s.d }}</p>
             </div>
           </div>
-          <div class="reveal rounded-2xl bg-ink p-6 text-white">
+          <div class="reveal rounded-2xl bg-white p-6 text-snow ring-1 ring-edge shadow-card">
             <p class="text-sm font-semibold">需要批量 BOM 询价？</p>
-            <p class="mt-2 text-xs leading-relaxed text-white/50">上传 BOM 清单，一键匹配多家供应商比价</p>
-            <RouterLink to="/supply" class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-300 hover:text-brand-200">
+            <p class="mt-2 text-xs leading-relaxed text-mist">上传 BOM 清单，一键匹配多家供应商比价</p>
+            <RouterLink to="/supply" class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-tech-500 hover:text-tech-400">
               了解供应链服务 →
             </RouterLink>
           </div>

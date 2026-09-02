@@ -1,6 +1,6 @@
 <script setup>
-// 平台优势
-import { IconBuildingFactory, IconPackage, IconShieldCheck, IconHeadset } from '@tabler/icons-vue'
+// 平台优势：分栏叙述（左侧说明，右侧优势竖排），深色工业
+import { IconBuildingFactory, IconPackage, IconShieldCheck, IconHeadset, IconArrowRight } from '@tabler/icons-vue'
 
 const items = [
   { icon: IconBuildingFactory, title: '厂家直供', desc: '源头厂商深度合作，去除中间环节，价格透明更优惠。' },
@@ -12,26 +12,36 @@ const items = [
 
 <template>
   <section class="container-px py-16 sm:py-20">
-    <div class="text-center reveal">
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-semibold text-brand-600 ring-1 ring-brand-100">
-        <span class="h-1.5 w-1.5 rounded-full bg-brand-500" />核心优势
-      </span>
-      <h2 class="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl">为什么选择我们</h2>
-      <p class="mx-auto mt-3 max-w-xl text-sm text-ink-soft">从询价到交付，全链路保障采购效率与供应稳定</p>
-    </div>
+    <div class="grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
+      <!-- 左：叙述 -->
+      <div class="reveal">
+        <span class="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-tech-400">Why Choose Us</span>
+        <h2 class="mt-3 text-2xl font-bold tracking-tight text-snow sm:text-3xl">为什么选择我们</h2>
+        <p class="mt-4 max-w-md text-sm leading-relaxed text-mist">
+          从询价到交付，全链路保障采购效率与供应稳定。我们不只是一家元器件供应商，更是您长期稳定的供应链伙伴。
+        </p>
+        <RouterLink to="/about" class="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-tech-400 transition-colors hover:text-tech-300">
+          了解我们
+          <IconArrowRight :size="15" />
+        </RouterLink>
+      </div>
 
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      <div
-        v-for="(a, i) in items"
-        :key="a.title"
-        class="reveal group rounded-2xl bg-white p-7 shadow-card ring-1 ring-line card-hover"
-        :style="{ transitionDelay: `${i * 80}ms` }"
-      >
-        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-glow">
-          <component :is="a.icon" :size="24" stroke="1.6" />
-        </span>
-        <h3 class="mt-5 text-lg font-semibold text-ink">{{ a.title }}</h3>
-        <p class="mt-2 text-sm leading-relaxed text-ink-soft">{{ a.desc }}</p>
+      <!-- 右：优势竖排（分栏，非 4 等卡片） -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div
+          v-for="(a, i) in items"
+          :key="a.title"
+          class="reveal flex gap-4 rounded-2xl bg-night-3 p-5 ring-1 ring-edge"
+          :style="{ transitionDelay: `${i * 80}ms` }"
+        >
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-tech-500/15 text-tech-400 ring-1 ring-tech-400/30">
+            <component :is="a.icon" :size="22" stroke="1.6" />
+          </span>
+          <div>
+            <h3 class="font-semibold text-snow">{{ a.title }}</h3>
+            <p class="mt-1 text-sm leading-relaxed text-mist">{{ a.desc }}</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>

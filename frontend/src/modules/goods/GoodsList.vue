@@ -11,16 +11,13 @@
         <!-- 分类侧栏 -->
         <aside class="hidden w-60 shrink-0 md:block">
           <div class="sticky top-24 rounded-2xl bg-white p-5 shadow-card ring-1 ring-line">
-            <h3 class="mb-4 flex items-center gap-2 text-sm font-bold text-ink">
-              <span class="h-4 w-1 rounded-full bg-brand-500" />
-              产品分类
-            </h3>
+            <h3 class="mb-4 text-sm font-bold text-ink">产品分类</h3>
             <div class="space-y-1">
               <div
                 @click="selectCate(null)"
                 :class="[
                   'cursor-pointer rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
-                  !activeCate ? 'bg-brand-600 text-white shadow-glow' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                  !activeCate ? 'bg-tech-500 text-white shadow-tech-glow' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                 ]"
               >
                 全部产品
@@ -31,7 +28,7 @@
                 @click="selectCate(c.id)"
                 :class="[
                   'cursor-pointer rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
-                  activeCate === c.id ? 'bg-brand-600 text-white shadow-glow' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                  activeCate === c.id ? 'bg-tech-500 text-white shadow-tech-glow' : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                 ]"
               >
                 {{ c.name }}
@@ -44,7 +41,7 @@
         <div class="min-w-0 flex-1">
           <!-- 搜索栏 -->
           <div class="flex gap-3">
-            <div class="flex flex-1 items-center rounded-2xl bg-white p-1.5 shadow-card ring-1 ring-line focus-within:ring-2 focus-within:ring-brand-300">
+            <div class="flex flex-1 items-center rounded-2xl bg-white p-1.5 shadow-card ring-1 ring-line focus-within:ring-2 focus-within:ring-tech-300">
               <IconSearch :size="18" class="ml-3 shrink-0 text-ink-faint" />
               <input
                 v-model="keyword"
@@ -55,7 +52,7 @@
               />
               <button
                 @click="applyKeyword"
-                class="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white transition-all hover:bg-brand-700 active:scale-95"
+                class="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-tech-500 px-6 text-sm font-semibold text-white transition-all hover:bg-tech-600 active:scale-95"
               >
                 搜索
               </button>
@@ -71,8 +68,8 @@
               :class="[
                 'cursor-pointer rounded-xl px-4 py-2 text-sm font-medium transition-all',
                 activeSort === s.key
-                  ? 'bg-brand-600 text-white shadow-glow'
-                  : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600',
+                  ? 'bg-tech-500 text-white shadow-tech-glow'
+                  : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500',
               ]"
             >
               {{ s.label }}
@@ -100,13 +97,13 @@
             <button
               :disabled="page <= 1"
               @click="goPage(page - 1)"
-              class="rounded-xl bg-white px-5 py-2.5 text-sm font-medium text-ink ring-1 ring-line transition-all hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+              class="rounded-xl bg-white px-5 py-2.5 text-sm font-medium text-ink ring-1 ring-line transition-all hover:text-tech-500 disabled:cursor-not-allowed disabled:opacity-40"
             >上一页</button>
             <span class="text-sm text-ink-soft">{{ page }} / {{ totalPages }}</span>
             <button
               :disabled="page >= totalPages"
               @click="goPage(page + 1)"
-              class="rounded-xl bg-white px-5 py-2.5 text-sm font-medium text-ink ring-1 ring-line transition-all hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+              class="rounded-xl bg-white px-5 py-2.5 text-sm font-medium text-ink ring-1 ring-line transition-all hover:text-tech-500 disabled:cursor-not-allowed disabled:opacity-40"
             >下一页</button>
           </div>
         </div>

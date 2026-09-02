@@ -98,7 +98,7 @@ onMounted(load)
           v-for="t in tabs"
           :key="t.status"
           class="rounded-full px-5 py-2 text-sm font-medium transition-all"
-          :class="activeTab === t.status ? 'bg-brand-600 text-white shadow-glow' : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+          :class="activeTab === t.status ? 'bg-tech-500 text-white shadow-tech-glow' : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
           @click="switchTab(t.status)"
         >
           {{ t.label }}
@@ -107,7 +107,7 @@ onMounted(load)
 
       <!-- 列表 -->
       <div v-if="loading" class="flex justify-center py-24">
-        <div class="h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600"></div>
+        <div class="h-10 w-10 animate-spin rounded-full border-4 border-tech-200 border-t-tech-500"></div>
       </div>
 
       <div v-else-if="!orders.length" class="mx-auto mt-8 max-w-md rounded-3xl bg-white py-16 text-center shadow-card ring-1 ring-line">
@@ -115,7 +115,7 @@ onMounted(load)
           <IconShoppingBag :size="30" />
         </span>
         <p class="mt-5 text-ink-soft">{{ error || '暂无相关订单' }}</p>
-        <RouterLink v-if="!error" to="/goods" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white shadow-glow hover:bg-brand-500">
+        <RouterLink v-if="!error" to="/goods" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white shadow-tech-glow hover:bg-tech-400">
           去逛逛
         </RouterLink>
       </div>
@@ -128,7 +128,7 @@ onMounted(load)
               <span class="font-mono">{{ o.order_no }}</span>
               <span>{{ o.create_time }}</span>
             </div>
-            <span class="text-sm font-semibold" :class="Number(o.status) === 2 ? 'text-danger' : 'text-brand-600'">{{ o.status_txt }}</span>
+            <span class="text-sm font-semibold" :class="Number(o.status) === 2 ? 'text-danger' : 'text-tech-500'">{{ o.status_txt }}</span>
           </div>
 
           <!-- 商品 -->
@@ -137,7 +137,7 @@ onMounted(load)
               <div v-for="(d, di) in o.detail" :key="di" class="flex items-center gap-3">
                 <div class="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-line">
                   <img v-if="d.goods_image" :src="imgUrl(d.goods_image)" :alt="d.goods_name" class="h-full w-full object-cover" />
-                  <span v-else class="flex h-full items-center justify-center text-lg font-bold text-brand-200">{{ String(d.goods_name || '?').charAt(0) }}</span>
+                  <span v-else class="flex h-full items-center justify-center text-lg font-bold text-tech-200">{{ String(d.goods_name || '?').charAt(0) }}</span>
                 </div>
                 <div class="max-w-[220px]">
                   <p class="line-clamp-2 text-sm font-medium text-ink">{{ d.goods_name }}</p>
@@ -155,7 +155,7 @@ onMounted(load)
           <div class="flex items-center justify-end gap-2.5 border-t border-line px-6 py-3">
             <RouterLink
               :to="`/user/orders/${o.id}`"
-              class="rounded-xl px-5 py-2 text-sm font-medium text-ink-soft transition-colors hover:text-brand-600"
+              class="rounded-xl px-5 py-2 text-sm font-medium text-ink-soft transition-colors hover:text-tech-500"
             >
               订单详情
             </RouterLink>
@@ -169,7 +169,7 @@ onMounted(load)
                 取消订单
               </button>
               <button
-                class="rounded-xl bg-brand-600 px-6 py-2 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+                class="rounded-xl bg-tech-500 px-6 py-2 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
                 :disabled="busyId === o.id"
                 @click="goPay(o)"
               >
@@ -179,7 +179,7 @@ onMounted(load)
 
             <button
               v-if="String(o.status) === '4'"
-              class="rounded-xl bg-brand-600 px-6 py-2 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+              class="rounded-xl bg-tech-500 px-6 py-2 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
               :disabled="busyId === o.id"
               @click="receive(o)"
             >
@@ -189,7 +189,7 @@ onMounted(load)
             <RouterLink
               v-if="String(o.status) === '6'"
               :to="`/user/orders/${o.id}`"
-              class="rounded-xl border border-brand-300 px-5 py-2 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50"
+              class="rounded-xl border border-tech-300 px-5 py-2 text-sm font-semibold text-tech-500 transition-colors hover:bg-tech-50"
             >
               去评价
             </RouterLink>

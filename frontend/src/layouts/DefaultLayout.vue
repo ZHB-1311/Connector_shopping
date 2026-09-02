@@ -1,7 +1,7 @@
 <script setup>
-// 门户页面布局
+// 门户布局：深色工业科技风（近黑底 + 电青色强调，后台 admin 保持独立橙色）
 import { onMounted, onUnmounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   IconMenu2,
   IconX,
@@ -10,12 +10,18 @@ import {
   IconUser,
   IconChevronRight,
   IconShoppingCart,
+  IconSearch,
+  IconFileText,
+  IconSparkles,
+  IconArrowRight,
 } from '@tabler/icons-vue'
 import AppLogo from '../components/ui/AppLogo.vue'
 
 const route = useRoute()
+const router = useRouter()
 const scrolled = ref(false)
 const menuOpen = ref(false)
+const keyword = ref('')
 const isLogin = ref(!!localStorage.getItem('token'))
 
 const navs = [
@@ -33,6 +39,28 @@ const navs = [
   { to: '/about', label: '关于我们' },
 ]
 
+const redNavs = [
+  { to: '/coupon', label: '领券中心', hot: true },
+  { to: '/purchase', label: '备货找料' },
+  { to: '/goods', label: '立推专区' },
+  { to: '/seckill', label: '爆款推荐' },
+  { to: '/supply', label: '合作库存' },
+  { to: '/coupon', label: 'PLUS会员' },
+  { to: '/bom', label: 'BOM配单' },
+  { to: '/goods', label: 'PCB/FPC/SMT' },
+  { to: '/goods', label: '工业品' },
+  { to: '/goods', label: '面板定制' },
+  { to: '/goods', label: '全部频道' },
+]
+
+const miniLinks = [
+  { to: '/user/order', label: '我的订单' },
+  { to: '/cart', label: '购物车' },
+  { to: '/user/favorite', label: '我的收藏' },
+  { to: '/help', label: '联系客服' },
+  { to: '/help', label: '帮助中心' },
+]
+
 const services = [
   { to: '/help', label: '帮助中心' },
   { to: '/about', label: '联系我们' },
@@ -43,91 +71,138 @@ const services = [
 const isActive = (to) =>
   to === '/' ? route.path === '/' : route.path.startsWith(to)
 
-function onScroll() {
-  scrolled.value = window.scrollY > 8
+function goSearch() {
+  if (!keyword.value.trim()) return
+  router.push('/goods?keyword=' + encodeURIComponent(keyword.value))
 }
 
+const sentinel = ref(null)
+let navIo = null
 onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
-  onScroll()
+  if ('IntersectionObserver' in window && sentinel.value) {
+    navIo = new IntersectionObserver(
+      ([entry]) => { scrolled.value = !entry.isIntersecting },
+      { threshold: 0 }
+    )
+    navIo.observe(sentinel.value)
+  }
 })
-onUnmounted(() => window.removeEventListener('scroll', onScroll))
+onUnmounted(() => navIo && navIo.disconnect())
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-surface">
-    <!-- 顶部信息条 -->
-    <div class="hidden bg-ink text-white/70 md:block">
+  <div class="min-h-screen flex flex-col bg-night text-snow">
+    <!-- 滚动哨兵 -->
+    <div ref="sentinel" class="h-px w-full" aria-hidden="true" />
+
+    <!-- 顶部公告条：工业电青 -->
+    <div class="border-b border-tech-200/60 bg-tech-50/70">
       <div class="container-px flex h-9 items-center justify-between text-xs">
         <p class="flex items-center gap-2">
-          <IconClock :size="13" />
-          工作日 8:30 – 18:30，节假日在线值班
+          <IconSparkles :size="14" class="text-tech-500" />
+          <span class="font-medium text-tech-800/90">只做连接器，更专业，更优惠！精准选型，资料齐全，全球现货云仓</span>
         </p>
-        <p class="flex items-center gap-2">
-          <IconPhone :size="13" />
-          采购热线：400-800-2026
-        </p>
+        <span class="hidden items-center gap-1 font-mono-tech text-tech-600 sm:flex">
+          <IconClock :size="12" class="text-tech-500" /> 2026.08.04
+        </span>
       </div>
     </div>
 
-    <!-- 主导航 -->
-    <header
-      class="sticky top-0 z-30 border-b transition-all duration-300"
-      :class="scrolled ? 'border-line bg-white/85 shadow-card backdrop-blur-xl' : 'border-transparent bg-white'"
-    >
-      <div class="container-px flex h-[4.25rem] items-center gap-4">
-        <AppLogo class="shrink-0" />
-
-        <!-- 导航：不换行，超出可横向滚动，保证按钮文字始终单行 -->
-        <nav class="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex xl:gap-1">
-          <RouterLink
-            v-for="n in navs"
-            :key="n.to"
-            :to="n.to"
-            class="relative shrink-0 whitespace-nowrap rounded-xl px-2.5 py-2 text-sm font-medium transition-colors xl:px-3"
-            :class="isActive(n.to) ? 'text-brand-600' : 'text-ink-soft hover:text-ink'"
-          >
-            {{ n.label }}
-            <span
-              v-if="isActive(n.to)"
-              class="absolute inset-x-3 -bottom-[1.35rem] h-0.5 rounded-full bg-brand-500"
-            />
-          </RouterLink>
+    <!-- 顶部 mini bar -->
+    <div class="hidden border-b border-edge bg-white md:block">
+      <div class="container-px flex h-8 items-center justify-between text-xs text-mist">
+        <p class="flex items-center gap-1">
+          您好，欢迎来到电子元件之家！
+          <RouterLink to="/login" class="text-tech-400 hover:text-tech-300">请登录</RouterLink>
+          <span class="text-edge">|</span>
+          <RouterLink to="/login?tab=reg" class="text-tech-400 hover:text-tech-300">免费注册</RouterLink>
+        </p>
+        <nav class="flex items-center gap-4">
+          <RouterLink v-for="l in miniLinks" :key="l.to" :to="l.to" class="transition-colors hover:text-tech-300">{{ l.label }}</RouterLink>
+          <span class="text-edge">|</span>
+          <span class="flex items-center gap-1 font-mono-tech">
+            <IconPhone :size="12" class="text-tech-400" /> 400-800-2026
+          </span>
         </nav>
+      </div>
+    </div>
 
-        <div class="flex shrink-0 items-center gap-2.5">
+    <!-- 主 Header -->
+    <header
+      class="sticky top-0 z-30 border-b bg-night transition-all duration-300"
+      :class="scrolled ? 'border-edge shadow-tech-lift' : 'border-transparent'"
+    >
+      <!-- 第一行：Logo + 标语 / 搜索 / BOM / 购物车 -->
+      <div class="container-px flex h-20 items-center gap-6">
+        <div class="flex shrink-0 items-center gap-4">
+          <AppLogo />
+          <div class="hidden flex-col justify-center border-l border-edge pl-4 lg:flex">
+            <span class="text-sm font-bold text-tech-300">电子元件之家</span>
+            <span class="text-[10px] text-fog">专注于连接器现货供应</span>
+          </div>
+        </div>
+
+        <!-- 搜索 -->
+        <div class="hidden min-w-0 flex-1 justify-center lg:flex">
+          <form
+            class="flex w-full max-w-2xl items-center overflow-hidden rounded-lg border border-tech-500/40 bg-night-3 transition-all focus-within:border-tech-400 focus-within:shadow-tech-glow"
+            @submit.prevent="goSearch"
+          >
+            <div class="flex h-10 shrink-0 items-center gap-1 border-r border-edge bg-night-2 px-3 text-sm text-mist">
+              <span>全部商品</span>
+              <IconChevronRight :size="12" class="rotate-90" />
+            </div>
+            <input
+              v-model="keyword"
+              type="text"
+              placeholder="请输入名称/型号/sku等"
+              class="h-10 w-full bg-transparent px-3 text-sm text-snow outline-none placeholder:text-fog"
+            />
+            <button
+              type="submit"
+              class="flex h-10 shrink-0 items-center gap-1.5 bg-tech-500 px-6 text-sm font-semibold text-night transition-all hover:bg-tech-400 active:scale-95"
+            >
+              <IconSearch :size="16" />
+              搜索
+            </button>
+          </form>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-3">
+          <RouterLink
+            to="/bom"
+            class="hidden items-center gap-1.5 rounded-lg border border-edge bg-night-3 px-4 py-2 text-sm font-medium text-mist transition-colors hover:border-tech-400 hover:text-tech-300 lg:inline-flex"
+          >
+            <IconFileText :size="16" />
+            上传BOM
+          </RouterLink>
           <RouterLink
             to="/cart"
-            class="relative flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-surface-2 hover:text-brand-600"
-            :aria-label="`购物车${isLogin ? '' : '（登录后可查看）'}`"
+            class="relative flex items-center gap-2 rounded-lg border border-edge bg-night-3 px-4 py-2 text-sm font-medium text-snow transition-colors hover:border-tech-400 hover:text-tech-300"
           >
-            <IconShoppingCart :size="20" />
+            <IconShoppingCart :size="18" />
+            <span class="hidden sm:inline">购物车</span>
+            <span class="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-tech-500 px-1 text-[10px] font-bold text-night">0</span>
           </RouterLink>
           <template v-if="!isLogin">
             <RouterLink
               to="/login"
-              class="hidden whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-soft transition-colors hover:text-brand-600 sm:block"
+              class="hidden items-center gap-1.5 whitespace-nowrap rounded-lg bg-tech-500 px-5 py-2 text-sm font-semibold text-night shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95 sm:inline-flex"
             >
-              登录
-            </RouterLink>
-            <RouterLink
-              to="/login?tab=reg"
-              class="hidden items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95 sm:inline-flex"
-            >
-              免费注册
+              登录 / 注册
             </RouterLink>
           </template>
           <RouterLink
             v-else
             to="/user"
-            class="hidden items-center gap-2 whitespace-nowrap rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-all hover:border-brand-300 hover:text-brand-600 sm:inline-flex"
+            class="hidden items-center gap-2 whitespace-nowrap rounded-lg border border-edge bg-night-3 px-4 py-2 text-sm font-semibold text-snow transition-all hover:border-tech-400 hover:text-tech-300 sm:inline-flex"
           >
             <IconUser :size="16" />
             用户中心
           </RouterLink>
 
           <button
-            class="flex h-10 w-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-surface-2 lg:hidden"
+            class="flex h-10 w-10 items-center justify-center rounded-lg text-snow transition-colors hover:bg-night-3 lg:hidden"
             @click="menuOpen = !menuOpen"
             :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
           >
@@ -136,6 +211,24 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           </button>
         </div>
       </div>
+
+      <!-- 第二行：分类导航（电青描边条） -->
+      <nav class="hidden border-y border-edge bg-white lg:block">
+        <div class="container-px flex items-center gap-0.5 overflow-x-auto text-sm text-mist">
+          <RouterLink
+            v-for="n in redNavs"
+            :key="n.label"
+            :to="n.to"
+            class="relative shrink-0 whitespace-nowrap px-3 py-2.5 font-medium transition-colors hover:text-tech-300"
+            :class="isActive(n.to) ? 'text-tech-400' : ''"
+          >
+            <span class="flex items-center gap-1">
+              <span v-if="n.hot" class="flex h-4 items-center rounded bg-tech-400 px-1 text-[10px] font-bold text-night">券</span>
+              {{ n.label }}
+            </span>
+          </RouterLink>
+        </div>
+      </nav>
 
       <!-- 移动端菜单 -->
       <Transition
@@ -146,52 +239,65 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         leave-from-class="translate-y-0 opacity-100"
         leave-to-class="-translate-y-2 opacity-0"
       >
-        <nav v-if="menuOpen" class="border-t border-line bg-white px-4 py-3 lg:hidden">
-          <RouterLink
-            v-for="n in navs"
-            :key="n.to"
-            :to="n.to"
-            class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium"
-            :class="isActive(n.to) ? 'bg-brand-50 text-brand-600' : 'text-ink-soft'"
-            @click="menuOpen = false"
+        <div v-if="menuOpen" class="border-t border-edge bg-night-2 px-4 py-3 lg:hidden">
+          <form
+            class="flex items-center overflow-hidden rounded-lg border border-tech-500/40 bg-night-3"
+            @submit.prevent="goSearch"
           >
-            {{ n.label }}
-            <IconChevronRight :size="16" />
-          </RouterLink>
-          <div class="mt-3 flex gap-3 border-t border-line pt-3">
+            <input
+              v-model="keyword"
+              type="text"
+              placeholder="搜索型号 / 品牌 / SKU"
+              class="h-10 w-full bg-transparent px-3 text-sm text-snow outline-none placeholder:text-fog"
+            />
+            <button
+              type="submit"
+              class="flex h-10 shrink-0 items-center rounded-r-lg bg-tech-500 px-4 text-sm font-semibold text-night"
+            >
+              搜索
+            </button>
+          </form>
+
+          <nav class="mt-2">
+            <RouterLink
+              v-for="n in navs"
+              :key="n.to"
+              :to="n.to"
+              class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium"
+              :class="isActive(n.to) ? 'bg-night-3 text-tech-400' : 'text-mist'"
+              @click="menuOpen = false"
+            >
+              {{ n.label }}
+              <IconChevronRight :size="16" />
+            </RouterLink>
+          </nav>
+
+          <div class="mt-3 flex gap-3 border-t border-edge pt-3">
             <RouterLink
               v-if="!isLogin"
               to="/login"
-              class="flex-1 rounded-xl border border-line py-2.5 text-center text-sm font-semibold text-ink"
+              class="flex-1 rounded-xl bg-tech-500 py-2.5 text-center text-sm font-semibold text-night"
               @click="menuOpen = false"
             >
-              登录
-            </RouterLink>
-            <RouterLink
-              v-if="!isLogin"
-              to="/login?tab=reg"
-              class="flex-1 rounded-xl bg-brand-600 py-2.5 text-center text-sm font-semibold text-white"
-              @click="menuOpen = false"
-            >
-              免费注册
+              登录 / 注册
             </RouterLink>
             <RouterLink
               v-else
               to="/user"
-              class="flex-1 rounded-xl bg-brand-600 py-2.5 text-center text-sm font-semibold text-white"
+              class="flex-1 rounded-xl bg-tech-500 py-2.5 text-center text-sm font-semibold text-night"
               @click="menuOpen = false"
             >
               用户中心
             </RouterLink>
             <RouterLink
               to="/cart"
-              class="flex-1 rounded-xl border border-brand-300 py-2.5 text-center text-sm font-semibold text-brand-600"
+              class="flex-1 rounded-xl border border-tech-400/50 py-2.5 text-center text-sm font-semibold text-tech-400"
               @click="menuOpen = false"
             >
               购物车
             </RouterLink>
           </div>
-        </nav>
+        </div>
       </Transition>
     </header>
 
@@ -199,29 +305,29 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       <router-view />
     </main>
 
-    <!-- 页脚 -->
-    <footer class="bg-ink text-white">
+    <!-- 页脚：深色工业 -->
+    <footer class="border-t border-edge bg-night-2">
       <div class="container-px grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div class="lg:col-span-2">
           <AppLogo dark size="lg" />
-          <p class="mt-5 max-w-sm text-sm leading-relaxed text-white/45">
+          <p class="mt-5 max-w-sm text-sm leading-relaxed text-mist">
             一站式电子元器件 B2B 供应链平台，覆盖连接器、TYPE-C、排针排母、USB 等多品类，厂家直供、正品保障、一件代发。
           </p>
           <div class="mt-6 flex gap-3">
-            <span class="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-xs text-white/70 ring-1 ring-white/10">
-              <IconPhone :size="14" class="text-brand-300" /> 400-800-2026
+            <span class="flex items-center gap-2 rounded-xl bg-night-3 px-4 py-2.5 text-xs text-mist ring-1 ring-edge">
+              <IconPhone :size="14" class="text-tech-400" /> 400-800-2026
             </span>
-            <span class="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-xs text-white/70 ring-1 ring-white/10">
-              <IconClock :size="14" class="text-brand-300" /> 8:30 – 18:30
+            <span class="flex items-center gap-2 rounded-xl bg-night-3 px-4 py-2.5 text-xs text-mist ring-1 ring-edge">
+              <IconClock :size="14" class="text-tech-400" /> 8:30-18:30
             </span>
           </div>
         </div>
 
         <div>
-          <h4 class="text-sm font-semibold tracking-wide text-white/85">快速导航</h4>
+          <h4 class="text-sm font-semibold tracking-wide text-snow/90">快速导航</h4>
           <ul class="mt-5 space-y-3 text-sm">
             <li v-for="n in navs" :key="n.to">
-              <RouterLink :to="n.to" class="text-white/45 transition-colors hover:text-brand-300">
+              <RouterLink :to="n.to" class="text-mist transition-colors hover:text-tech-300">
                 {{ n.label }}
               </RouterLink>
             </li>
@@ -229,19 +335,22 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         </div>
 
         <div>
-          <h4 class="text-sm font-semibold tracking-wide text-white/85">服务支持</h4>
-          <ul class="mt-5 space-y-3 text-sm text-white/45">
+          <h4 class="text-sm font-semibold tracking-wide text-snow/90">服务支持</h4>
+          <ul class="mt-5 space-y-3 text-sm text-mist">
             <li v-for="s in services" :key="s.to">
-              <RouterLink :to="s.to" class="transition-colors hover:text-brand-300">{{ s.label }}</RouterLink>
+              <RouterLink :to="s.to" class="transition-colors hover:text-tech-300">{{ s.label }}</RouterLink>
             </li>
           </ul>
         </div>
       </div>
 
-      <div class="border-t border-white/10">
-        <div class="container-px flex h-14 flex-col items-center justify-between gap-2 text-xs text-white/35 sm:flex-row">
+      <div class="border-t border-edge">
+        <div class="container-px flex h-14 flex-col items-center justify-between gap-2 text-xs text-fog sm:flex-row">
           <p>© 2026 元器件供应链平台 · 一站式电子元器件采购</p>
-          <p>粤ICP备00000000号</p>
+          <p class="flex items-center gap-1">
+            粤ICP备00000000号
+            <IconArrowRight :size="11" class="rotate-180" />
+          </p>
         </div>
       </div>
     </footer>

@@ -144,7 +144,6 @@ function fullscreen() {
               <RouterLink v-for="it in g.items" :key="it.to" :to="it.to"
                 class="flex items-center gap-2 rounded-lg px-4 py-2 pl-6 text-sm font-medium text-white/55 transition-all hover:bg-white/10 hover:text-white"
                 active-class="!bg-brand-600/90 !text-white shadow-glow">
-                <span class="h-1.5 w-1.5 rounded-full bg-white/30" />
                 {{ it.label }}
               </RouterLink>
             </div>

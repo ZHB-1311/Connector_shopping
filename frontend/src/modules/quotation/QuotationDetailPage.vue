@@ -95,7 +95,7 @@ onMounted(load)
             :key="i"
             :href="a.url || a.path"
             target="_blank"
-            class="mr-3 inline-block rounded-lg bg-surface px-3 py-2 text-xs text-brand-600 hover:bg-surface-strong"
+            class="mr-3 inline-block rounded-lg bg-surface px-3 py-2 text-xs text-tech-500 hover:bg-surface-strong"
           >
             {{ a.name || a.original_name }}
           </a>

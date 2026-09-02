@@ -61,14 +61,14 @@ onMounted(load)
           v-for="g in goods"
           :key="g.id"
           :to="`/goods/${g.id}`"
-          class="reveal overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition-all hover:ring-brand-200"
+          class="reveal overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line transition-all hover:ring-tech-200"
         >
           <div class="aspect-square w-full bg-surface">
             <img :src="firstImg(g)" :alt="g.name" class="h-full w-full object-cover" />
           </div>
           <div class="p-4">
             <p class="line-clamp-2 min-h-10 text-sm font-medium text-ink">{{ g.name }}</p>
-            <p class="mt-2 text-lg font-bold text-brand-600">¥{{ Number(g.price).toFixed(2) }}</p>
+            <p class="mt-2 text-lg font-bold text-tech-500">¥{{ Number(g.price).toFixed(2) }}</p>
           </div>
         </RouterLink>
       </div>

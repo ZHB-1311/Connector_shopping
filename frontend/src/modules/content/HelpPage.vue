@@ -65,7 +65,7 @@ onMounted(load)
           class="reveal rounded-3xl bg-white p-6 shadow-card ring-1 ring-line sm:p-7"
         >
           <div class="flex items-center gap-3">
-            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-tech-50 text-tech-500">
               <component :is="g.icon" :size="22" stroke="1.7" />
             </span>
             <h3 class="text-base font-bold text-ink">{{ g.name }}</h3>
@@ -75,7 +75,7 @@ onMounted(load)
             <li v-for="a in data[g.cid] || []" :key="a.id">
               <RouterLink
                 :to="`/article/${a.id}`"
-                class="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm text-ink-soft transition-colors hover:bg-brand-50/60 hover:text-brand-600"
+                class="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm text-ink-soft transition-colors hover:bg-tech-50/60 hover:text-tech-500"
               >
                 <span class="line-clamp-1">{{ a.title }}</span>
                 <IconChevronRight :size="15" class="shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -88,7 +88,7 @@ onMounted(load)
 
           <RouterLink
             :to="`/article?cid=${g.cid}&isc=2`"
-            class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+            class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-tech-500 hover:text-tech-600"
           >
             查看全部 <IconChevronRight :size="13" />
           </RouterLink>

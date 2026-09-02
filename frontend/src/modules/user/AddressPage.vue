@@ -200,7 +200,7 @@ onMounted(() => {
           共 <b class="text-ink">{{ list.length }}</b> 个收货地址
         </p>
         <button
-          class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-tech-500 px-5 py-2.5 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400"
           @click="openAdd"
         >
           <IconPlus :size="16" /> 新增地址
@@ -224,7 +224,7 @@ onMounted(() => {
         </span>
         <p class="mt-5 text-sm text-ink-soft">还没有收货地址</p>
         <button
-          class="mt-6 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+          class="mt-6 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
           @click="openAdd"
         >
           添加第一个地址
@@ -236,8 +236,8 @@ onMounted(() => {
         <div
           v-for="a in list"
           :key="a.id"
-          class="reveal relative rounded-2xl bg-white p-6 shadow-card ring-1 transition-all hover:ring-brand-200"
-          :class="a.is_default == 1 ? 'ring-2 ring-brand-400' : 'ring-line'"
+          class="reveal relative rounded-2xl bg-white p-6 shadow-card ring-1 transition-all hover:ring-tech-200"
+          :class="a.is_default == 1 ? 'ring-2 ring-tech-300' : 'ring-line'"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -251,7 +251,7 @@ onMounted(() => {
             </div>
             <span
               v-if="a.is_default == 1"
-              class="shrink-0 rounded-lg bg-brand-600/10 px-2 py-1 text-xs font-semibold text-brand-600"
+              class="shrink-0 rounded-lg bg-tech-500/10 px-2 py-1 text-xs font-semibold text-tech-500"
             >
               默认
             </span>
@@ -260,13 +260,13 @@ onMounted(() => {
           <div class="mt-5 flex items-center gap-3 border-t border-line pt-4 text-sm">
             <button
               v-if="a.is_default != 1"
-              class="inline-flex items-center gap-1 text-ink-faint transition-colors hover:text-brand-600"
+              class="inline-flex items-center gap-1 text-ink-faint transition-colors hover:text-tech-500"
               @click="setDefault(a)"
             >
               <IconCheck :size="15" /> 设为默认
             </button>
             <button
-              class="inline-flex items-center gap-1 text-ink-faint transition-colors hover:text-brand-600"
+              class="inline-flex items-center gap-1 text-ink-faint transition-colors hover:text-tech-500"
               @click="openEdit(a)"
             >
               <IconPencil :size="15" /> 编辑
@@ -297,7 +297,7 @@ onMounted(() => {
               <input
                 v-model="form.real_name"
                 placeholder="请输入收件人姓名"
-                class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+                class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-tech-300"
               />
             </label>
             <label class="block">
@@ -306,7 +306,7 @@ onMounted(() => {
                 v-model="form.phone"
                 maxlength="11"
                 placeholder="请输入手机号"
-                class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+                class="w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-tech-300"
               />
             </label>
           </div>
@@ -315,7 +315,7 @@ onMounted(() => {
             <span class="mb-1.5 block text-sm text-ink-soft">所在地区</span>
             <div class="grid gap-3 sm:grid-cols-3">
               <select
-                class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand-400"
+                class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-tech-300"
                 :value="currentProvince?.id || ''"
                 @change="pickProvince(provinces.find((p) => p.id == $event.target.value))"
               >
@@ -323,7 +323,7 @@ onMounted(() => {
                 <option v-for="p in provinces" :key="p.id" :value="p.id">{{ p.name }}</option>
               </select>
               <select
-                class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand-400"
+                class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-tech-300"
                 :value="currentCity?.id || ''"
                 :disabled="!currentProvince"
                 @change="pickCity(cities.find((c) => c.id == $event.target.value))"
@@ -332,7 +332,7 @@ onMounted(() => {
                 <option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
               <select
-                class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand-400"
+                class="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-tech-300"
                 :value="currentCounty?.id || ''"
                 :disabled="!currentCity"
                 @change="pickCounty(counties.find((c) => c.id == $event.target.value))"
@@ -349,7 +349,7 @@ onMounted(() => {
               v-model="form.detail"
               rows="3"
               placeholder="街道、门牌号等"
-              class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand-400"
+              class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-tech-300"
             />
           </label>
 
@@ -359,7 +359,7 @@ onMounted(() => {
               type="checkbox"
               true-value="1"
               false-value="2"
-              class="h-4 w-4 rounded border-line accent-brand-600"
+              class="h-4 w-4 rounded border-line accent-tech-500"
             />
             设为默认收货地址
           </label>
@@ -372,7 +372,7 @@ onMounted(() => {
               取消
             </button>
             <button
-              class="flex-1 rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+              class="flex-1 rounded-xl bg-tech-500 py-3 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
               :disabled="saving"
               @click="submit"
             >

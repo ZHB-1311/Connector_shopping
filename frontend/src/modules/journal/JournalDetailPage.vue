@@ -64,7 +64,7 @@ onMounted(load)
             <span class="text-sm font-medium text-ink">{{ p.txt || '供应商' }}</span>
             <button
               v-if="p.seller_id"
-              class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+              class="rounded-lg bg-tech-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-tech-600"
               @click="openStore(p)"
             >
               进店 ({{ p.class1 || 0 }})

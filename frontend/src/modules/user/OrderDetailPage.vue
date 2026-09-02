@@ -146,7 +146,7 @@ onMounted(() => {
 
       <template v-else-if="order">
         <!-- 状态条 -->
-        <section class="reveal overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 via-brand-600 to-accent p-6 text-white shadow-lift sm:p-8">
+        <section class="reveal overflow-hidden rounded-3xl bg-tech-500 p-6 text-white shadow-lift sm:p-8">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div class="flex items-center gap-2.5">
@@ -168,11 +168,11 @@ onMounted(() => {
         <div class="mt-6 grid gap-6 lg:grid-cols-2">
           <section class="reveal rounded-3xl bg-white p-6 shadow-card ring-1 ring-line">
             <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-              <span class="h-4 w-1 rounded-full bg-brand-500" /> 收货信息
+              收货信息
             </h3>
             <div v-if="order.address" class="mt-5 space-y-2 text-sm">
               <p class="flex items-start gap-2">
-                <IconMapPin :size="16" class="mt-0.5 shrink-0 text-brand-600" />
+                <IconMapPin :size="16" class="mt-0.5 shrink-0 text-tech-500" />
                 <span class="text-ink">
                   {{ order.address.user_name }} {{ order.address.phone }}<br />
                   <span class="text-ink-soft">
@@ -182,7 +182,7 @@ onMounted(() => {
               </p>
             </div>
             <div v-if="order.sellerInfo" class="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm">
-              <IconBuildingFactory :size="16" class="text-brand-600" />
+              <IconBuildingFactory :size="16" class="text-tech-500" />
               <span class="text-ink-soft">供应商：</span>
               <span class="font-medium text-ink">{{ order.sellerInfo.name }}</span>
             </div>
@@ -193,7 +193,7 @@ onMounted(() => {
             style="transition-delay: 80ms"
           >
             <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-              <span class="h-4 w-1 rounded-full bg-brand-500" /> 订单进度
+              订单进度
             </h3>
             <div class="mt-5 space-y-2.5 text-sm">
               <div v-for="t in timeLine" :key="t.k" class="flex items-center justify-between">
@@ -207,17 +207,17 @@ onMounted(() => {
         <!-- 物流 -->
         <section v-if="express && express.detail" class="reveal mt-6 rounded-3xl bg-white p-6 shadow-card ring-1 ring-line">
           <h3 class="flex items-center gap-2 border-b border-line pb-5 font-bold text-ink">
-            <span class="h-4 w-1 rounded-full bg-brand-500" /> 物流信息
+            物流信息
           </h3>
           <div class="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
             <span class="text-ink-soft">快递公司：<b class="text-ink">{{ express.express_name || '—' }}</b></span>
             <span class="text-ink-soft">运单号：<b class="text-ink">{{ express.delivery_no || '—' }}</b></span>
           </div>
-          <ol class="mt-5 space-y-4 border-l-2 border-brand-100 pl-5">
+          <ol class="mt-5 space-y-4 border-l-2 border-tech-100 pl-5">
             <li v-for="(e, i) in express.detail" :key="i" class="relative text-sm">
               <span
                 class="absolute -left-[26px] top-1.5 h-2.5 w-2.5 rounded-full"
-                :class="i === 0 ? 'bg-brand-600' : 'bg-line'"
+                :class="i === 0 ? 'bg-tech-500' : 'bg-line'"
               />
               <p :class="i === 0 ? 'text-ink' : 'text-ink-soft'">{{ e.content || e.status || e }}</p>
               <p class="mt-0.5 text-xs text-ink-faint">{{ e.time || '' }}</p>
@@ -228,7 +228,7 @@ onMounted(() => {
         <!-- 商品清单 -->
         <section class="reveal mt-6 overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-line">
           <h3 class="flex items-center gap-2 border-b border-line px-6 py-5 font-bold text-ink sm:px-8">
-            <span class="h-4 w-1 rounded-full bg-brand-500" /> 商品清单
+            商品清单
           </h3>
           <div
             v-for="g in goodsList"
@@ -241,7 +241,7 @@ onMounted(() => {
             <div class="min-w-0 flex-1">
               <RouterLink
                 :to="`/goods/${g.goods_id}`"
-                class="line-clamp-2 text-sm font-medium text-ink transition-colors hover:text-brand-600"
+                class="line-clamp-2 text-sm font-medium text-ink transition-colors hover:text-tech-500"
               >
                 {{ g.goods_name }}
               </RouterLink>
@@ -266,7 +266,7 @@ onMounted(() => {
             </div>
             <div class="flex justify-between border-t border-line pt-3 text-base">
               <span class="text-ink-soft">实付</span>
-              <b class="font-display text-lg font-bold text-brand-600">¥{{ Number(order.pay_price || 0).toFixed(2) }}</b>
+              <b class="font-display text-lg font-bold text-tech-500">¥{{ Number(order.pay_price || 0).toFixed(2) }}</b>
             </div>
           </div>
         </section>
@@ -291,7 +291,7 @@ onMounted(() => {
 
           <button
             v-if="canPay"
-            class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+            class="rounded-xl bg-tech-500 px-6 py-2.5 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
             :disabled="!!busy"
             @click="goPay"
           >
@@ -300,7 +300,7 @@ onMounted(() => {
 
           <button
             v-if="canReceive"
-            class="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+            class="rounded-xl bg-tech-500 px-6 py-2.5 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
             :disabled="!!busy"
             @click="receive"
           >
@@ -309,7 +309,7 @@ onMounted(() => {
 
           <button
             v-if="canAppraise"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-brand-300 bg-white px-6 py-2.5 text-sm font-semibold text-brand-600 transition-colors hover:bg-brand-50"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-tech-300 bg-white px-6 py-2.5 text-sm font-semibold text-tech-500 transition-colors hover:bg-tech-50"
             @click="appraise"
           >
             <IconStar :size="16" /> 评价
@@ -332,7 +332,7 @@ onMounted(() => {
         <p class="mt-5 text-sm text-ink-soft">订单不存在或已被删除</p>
         <RouterLink
           to="/user/orders"
-          class="mt-6 inline-block rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+          class="mt-6 inline-block rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-tech-400"
         >
           返回我的订单
         </RouterLink>

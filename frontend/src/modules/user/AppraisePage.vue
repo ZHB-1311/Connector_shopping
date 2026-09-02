@@ -130,7 +130,7 @@ onMounted(() => {
           <div class="min-w-0 flex-1">
             <p class="line-clamp-2 text-sm font-medium text-ink">{{ info.goods_name }}</p>
             <p v-if="info.rule" class="mt-1 text-xs text-ink-faint">{{ info.rule }}</p>
-            <p class="mt-1.5 text-sm text-brand-600">¥{{ Number(info.price || 0).toFixed(2) }} × {{ info.cart_num }}</p>
+            <p class="mt-1.5 text-sm text-tech-500">¥{{ Number(info.price || 0).toFixed(2) }} × {{ info.cart_num }}</p>
           </div>
         </section>
 
@@ -144,8 +144,8 @@ onMounted(() => {
                 :key="t.v"
                 class="flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-medium transition-colors"
                 :class="type === t.v
-                  ? 'bg-brand-600 text-white shadow-glow'
-                  : 'bg-white text-ink-soft ring-1 ring-line hover:text-brand-600'"
+                  ? 'bg-tech-500 text-white shadow-tech-glow'
+                  : 'bg-white text-ink-soft ring-1 ring-line hover:text-tech-500'"
                 @click="type = t.v"
               >
                 <IconStar :size="15" /> {{ t.l }}
@@ -179,7 +179,7 @@ onMounted(() => {
               rows="4"
               maxlength="200"
               placeholder="说说商品质量、发货速度、服务体验…"
-              class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-brand-400"
+              class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-tech-300"
             />
           </label>
 
@@ -201,7 +201,7 @@ onMounted(() => {
               </div>
               <button
                 v-if="pictures.length < 3"
-                class="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-ink-faint transition-colors hover:border-brand-300 hover:text-brand-600"
+                class="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line text-xs text-ink-faint transition-colors hover:border-tech-300 hover:text-tech-500"
                 :disabled="uploading"
                 @click="pickFile"
               >
@@ -213,7 +213,7 @@ onMounted(() => {
           </div>
 
           <button
-            class="mt-7 w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-brand-500 disabled:opacity-50"
+            class="mt-7 w-full rounded-xl bg-tech-500 py-3 text-sm font-semibold text-white shadow-tech-glow transition-colors hover:bg-tech-400 disabled:opacity-50"
             :disabled="submitting"
             @click="submit"
           >

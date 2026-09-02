@@ -122,7 +122,7 @@ onMounted(load)
           <IconShoppingCart :size="30" />
         </span>
         <p class="mt-5 text-ink-soft">登录后查看购物车</p>
-        <RouterLink to="/login?redirect=/cart" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95">
+        <RouterLink to="/login?redirect=/cart" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95">
           <IconLogin :size="16" /> 立即登录
         </RouterLink>
       </div>
@@ -134,7 +134,7 @@ onMounted(load)
             <IconShoppingCart :size="30" />
           </span>
           <p class="mt-5 text-ink-soft">购物车还是空的</p>
-          <RouterLink to="/goods" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-500 active:scale-95">
+          <RouterLink to="/goods" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95">
             去逛逛 <IconArrowRight :size="16" />
           </RouterLink>
         </div>
@@ -145,7 +145,7 @@ onMounted(load)
             <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-ink-soft">
               <input
                 type="checkbox"
-                class="h-4 w-4 accent-brand-600"
+                class="h-4 w-4 accent-tech-500"
                 :checked="checkedAll"
                 @change="toggleAll"
               />
@@ -160,32 +160,32 @@ onMounted(load)
             <div v-for="item in items" :key="item.id" class="flex flex-wrap items-center gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-line sm:flex-nowrap">
               <input
                 type="checkbox"
-                class="h-4 w-4 shrink-0 accent-brand-600"
+                class="h-4 w-4 shrink-0 accent-tech-500"
                 :checked="selected.has(item.id)"
                 @change="toggleOne(item.id)"
               />
               <RouterLink :to="`/goods/${item.goods_id}`" class="block h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-line">
                 <img v-if="item.images" :src="imgUrl(item.images)" :alt="item.title" class="h-full w-full object-cover" />
-                <span v-else class="flex h-full items-center justify-center text-xl font-bold text-brand-200">{{ (item.title || '?').charAt(0) }}</span>
+                <span v-else class="flex h-full items-center justify-center text-xl font-bold text-tech-200">{{ (item.title || '?').charAt(0) }}</span>
               </RouterLink>
               <div class="min-w-0 flex-1">
-                <RouterLink :to="`/goods/${item.goods_id}`" class="line-clamp-2 text-sm font-semibold text-ink transition-colors hover:text-brand-600">
+                <RouterLink :to="`/goods/${item.goods_id}`" class="line-clamp-2 text-sm font-semibold text-ink transition-colors hover:text-tech-500">
                   {{ item.title }}
                 </RouterLink>
                 <p v-if="item.sku" class="mt-1 font-mono text-xs text-ink-faint">{{ item.sku }}</p>
               </div>
               <div class="text-right sm:w-24">
-                <div class="text-sm font-bold text-brand-600">¥{{ Number(item.price).toFixed(2) }}</div>
+                <div class="text-sm font-bold text-tech-500">¥{{ Number(item.price).toFixed(2) }}</div>
                 <div v-if="Number(item.original_price) > Number(item.price)" class="mt-0.5 text-xs text-ink-faint line-through">
                   ¥{{ Number(item.original_price).toFixed(2) }}
                 </div>
               </div>
               <div class="flex items-center rounded-xl border border-line">
-                <button class="flex h-9 w-9 items-center justify-center text-ink-soft transition-colors hover:text-brand-600 disabled:opacity-40" :disabled="Number(item.goods_num) <= 1" @click="changeNum(item, -1)">
+                <button class="flex h-9 w-9 items-center justify-center text-ink-soft transition-colors hover:text-tech-500 disabled:opacity-40" :disabled="Number(item.goods_num) <= 1" @click="changeNum(item, -1)">
                   <IconMinus :size="15" />
                 </button>
                 <span class="w-12 text-center text-sm font-semibold text-ink">{{ item.goods_num }}</span>
-                <button class="flex h-9 w-9 items-center justify-center text-ink-soft transition-colors hover:text-brand-600" @click="changeNum(item, 1)">
+                <button class="flex h-9 w-9 items-center justify-center text-ink-soft transition-colors hover:text-tech-500" @click="changeNum(item, 1)">
                   <IconPlus :size="15" />
                 </button>
               </div>
@@ -197,16 +197,16 @@ onMounted(load)
           </div>
 
           <!-- 结算条 -->
-          <div class="sticky bottom-4 mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink/95 px-6 py-4 text-white shadow-lift backdrop-blur">
+          <div class="sticky bottom-4 mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white px-6 py-4 text-snow shadow-lift ring-1 ring-edge backdrop-blur">
             <div class="flex items-center gap-6 text-sm">
-              <span>已选 <b class="text-brand-300">{{ checkedCount }}</b> 件</span>
+              <span>已选 <b class="text-tech-500">{{ checkedCount }}</b> 件</span>
               <span class="hidden sm:inline">
                 合计
-                <b class="ml-1 font-display text-xl font-bold text-brand-300">¥{{ totalAmount.toFixed(2) }}</b>
+                <b class="ml-1 font-display text-xl font-bold text-tech-500">¥{{ totalAmount.toFixed(2) }}</b>
               </span>
             </div>
             <button
-              class="rounded-xl bg-brand-500 px-8 py-3 text-sm font-semibold text-white shadow-glow transition-all hover:bg-brand-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              class="rounded-xl bg-tech-500 px-8 py-3 text-sm font-semibold text-white shadow-tech-glow transition-all hover:bg-tech-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
               :disabled="!checkedCount || busy"
               @click="checkout"
             >
