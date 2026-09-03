@@ -6444,3 +6444,1360 @@
 [Wed Sep  2 11:28:19 2026] 127.0.0.1:64620 Accepted
 [Wed Sep  2 11:28:19 2026] 127.0.0.1:64620 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
 [Wed Sep  2 11:28:19 2026] 127.0.0.1:64620 Closing
+[Wed Sep  2 11:29:12 2026] 127.0.0.1:64677 Accepted
+[Wed Sep  2 11:29:12 2026] 127.0.0.1:64677 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:29:12 2026] 127.0.0.1:64677 Closing
+[Wed Sep  2 11:29:12 2026] 127.0.0.1:64679 Accepted
+[Wed Sep  2 11:29:12 2026] 127.0.0.1:64679 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 11:29:12 2026] 127.0.0.1:64679 Closing
+[Wed Sep  2 11:29:38 2026] 127.0.0.1:64739 Accepted
+[Wed Sep  2 11:29:38 2026] 127.0.0.1:64739 Closing
+[Wed Sep  2 11:29:38 2026] 127.0.0.1:64742 Accepted
+[Wed Sep  2 11:29:38 2026] 127.0.0.1:64742 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:29:38 2026] 127.0.0.1:64742 Closing
+[Wed Sep  2 11:29:50 2026] 127.0.0.1:64765 Accepted
+[Wed Sep  2 11:29:50 2026] 127.0.0.1:64765 Closing
+[Wed Sep  2 11:29:54 2026] 127.0.0.1:64772 Accepted
+[Wed Sep  2 11:29:54 2026] 127.0.0.1:64772 Closing
+[Wed Sep  2 11:29:56 2026] 127.0.0.1:64775 Accepted
+[Wed Sep  2 11:29:56 2026] 127.0.0.1:64775 Closing
+[Wed Sep  2 11:32:57 2026] 127.0.0.1:64974 Accepted
+[Wed Sep  2 11:32:57 2026] 127.0.0.1:64974 [200]: GET /api/user/getBaseInfo
+[Wed Sep  2 11:32:57 2026] 127.0.0.1:64974 Closing
+[Wed Sep  2 11:33:00 2026] 127.0.0.1:64981 Accepted
+[Wed Sep  2 11:33:01 2026] 127.0.0.1:64981 Closing
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65160 Accepted
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65160 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65160 Closing
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65166 Accepted
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65166 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65166 Closing
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65169 Accepted
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65169 Closing
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65172 Accepted
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65172 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:37:35 2026] 127.0.0.1:65172 Closing
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65332 Accepted
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65332 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65332 Closing
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65337 Accepted
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65337 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65337 Closing
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65341 Accepted
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65341 Closing
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65346 Accepted
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65346 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:40:30 2026] 127.0.0.1:65346 Closing
+[Wed Sep  2 11:48:00 2026] 127.0.0.1:49239 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49239 [200]: GET /
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49239 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49240 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49240 [200]: GET /statics/js/layui/css/layui.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49243 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49244 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49243 [200]: GET /statics/home/default/css/bootstrap.min.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49245 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49244 [200]: GET /statics/home/default/css/meanmenu.min.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49240 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49246 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49245 [200]: GET /statics/home/default/css/style.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49247 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49246 [200]: GET /statics/home/default/css/index.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49248 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49247 [200]: GET /statics/home/default/swiper/swiper-bundle.min.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49243 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49244 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49249 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49248 [200]: GET /statics/home/default/css/iconfont.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49245 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49250 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49249 [200]: GET /statics/home/default/css/iconfont1.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49246 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49251 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49250 [200]: GET /statics/home/default/js/jquery.min.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49247 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49252 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49251 [200]: GET /statics/home/default/swiper/swiper-bundle.min.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49248 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49253 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49252 [200]: GET /statics/home/default/js/bootstrap.bundle.min.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49249 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49254 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49253 [200]: GET /statics/home/default/js/meanmenu.min.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49250 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49255 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49254 [200]: GET /statics/home/default/js/jquery.SuperSlide.2.1.3.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49256 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49255 [200]: GET /statics/home/default/image/logo.png
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49251 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49252 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49256 [200]: GET /statics/home/default/image/no-pic.jpg
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49253 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49254 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49257 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49255 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49258 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49257 [200]: GET /statics/home/default/css/all.min.css
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49256 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49259 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49258 [200]: GET /statics/home/default/js/custom.js?v=cartdel20260824
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49260 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49259 [200]: GET /statics/js/layui/layui.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49261 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49260 [200]: GET /statics/home/default/js/index.js
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49257 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49262 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49261 [200]: GET /statics/home/default/image/lo-login.jpg
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49258 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49263 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49262 [200]: GET /statics/home/default/image/icon-index-1.png
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49264 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49263 [200]: GET /statics/js/layui/font/iconfont.woff2?v=282
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49260 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49265 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49264 [200]: GET /statics/home/default/css/iconfont1.woff2?t=1756350983205
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49259 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49261 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49266 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49265 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49262 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49267 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49266 [200]: GET /statics/home/default/image/icon-index-5.png
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49263 Closing
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49268 Accepted
+[Wed Sep  2 11:48:01 2026] 127.0.0.1:49267 [200]: GET /statics/home/default/image/icon-index-2.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49264 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49270 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49268 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49271 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49270 [200]: GET /statics/home/default/css/iconfont.woff2?t=1719898819899
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49266 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49272 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49271 [200]: GET /statics/home/default/webfonts/fa-solid-900.woff2
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49267 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49273 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49272 [200]: GET /statics/home/default/webfonts/fa-brands-400.woff2
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49274 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49273 [200]: GET /statics/home/default/image/icon-index-4.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49270 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49275 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49274 [200]: GET /statics/home/default/image/icon-index-3.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49271 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49276 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49275 [200]: GET /statics/home/default/image/icon-index-6.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49272 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49277 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49276 [200]: GET /statics/home/default/image/btn_close_2.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49273 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49278 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49277 [200]: GET /statics/home/default/image/1.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49274 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49279 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49278 [200]: GET /statics/home/default/image/2.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49275 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49280 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49279 [200]: GET /statics/home/default/image/3.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49276 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49281 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49280 [200]: GET /statics/home/default/image/4.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49277 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49282 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49281 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49278 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49282 [200]: GET /statics/home/default/image/supply-index.png
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49279 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49280 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49282 Closing
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49283 Accepted
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49283 [200]: GET /favicon.ico
+[Wed Sep  2 11:48:02 2026] 127.0.0.1:49283 Closing
+[Wed Sep  2 11:48:03 2026] 127.0.0.1:49284 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49284 [200]: GET /
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49284 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49285 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49285 [200]: GET /statics/js/layui/css/layui.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49288 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49289 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49288 [200]: GET /statics/home/default/css/bootstrap.min.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49290 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49289 [200]: GET /statics/home/default/css/meanmenu.min.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49285 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49291 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49290 [200]: GET /statics/home/default/css/style.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49292 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49291 [200]: GET /statics/home/default/css/index.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49293 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49292 [200]: GET /statics/home/default/css/iconfont.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49288 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49289 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49294 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49293 [200]: GET /statics/home/default/swiper/swiper-bundle.min.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49290 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49295 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49294 [200]: GET /statics/home/default/css/iconfont1.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49291 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49296 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49295 [200]: GET /statics/home/default/swiper/swiper-bundle.min.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49292 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49297 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49296 [200]: GET /statics/home/default/js/jquery.min.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49293 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49298 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49297 [200]: GET /statics/home/default/js/bootstrap.bundle.min.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49294 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49299 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49298 [200]: GET /statics/home/default/js/meanmenu.min.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49300 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49299 [200]: GET /statics/home/default/js/jquery.SuperSlide.2.1.3.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49295 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49296 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49301 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49300 [200]: GET /statics/home/default/image/logo.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49297 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49301 [200]: GET /statics/home/default/image/no-pic.jpg
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49298 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49299 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49302 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49300 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49303 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49302 [200]: GET /statics/home/default/css/all.min.css
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49301 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49304 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49303 [200]: GET /statics/home/default/js/custom.js?v=cartdel20260824
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49305 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49304 [200]: GET /statics/js/layui/layui.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49306 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49305 [200]: GET /statics/home/default/js/index.js
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49302 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49307 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49306 [200]: GET /statics/home/default/image/lo-login.jpg
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49303 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49308 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49307 [200]: GET /statics/home/default/image/icon-index-1.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49309 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49308 [200]: GET /statics/js/layui/font/iconfont.woff2?v=282
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49305 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49310 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49309 [200]: GET /statics/home/default/css/iconfont1.woff2?t=1756350983205
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49304 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49306 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49311 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49310 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49307 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49312 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49311 [200]: GET /statics/home/default/image/icon-index-5.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49308 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49313 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49312 [200]: GET /statics/home/default/image/icon-index-2.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49309 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49314 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49313 [200]: GET /statics/home/default/css/iconfont.woff2?t=1719898819899
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49315 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49314 [200]: GET /statics/home/default/webfonts/fa-solid-900.woff2
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49311 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49316 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49315 [200]: GET /statics/home/default/webfonts/fa-brands-400.woff2
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49312 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49317 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49316 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49313 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49318 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49317 [200]: GET /statics/home/default/image/icon-index-6.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49314 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49319 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49318 [200]: GET /statics/home/default/image/icon-index-3.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49315 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49320 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49319 [200]: GET /statics/home/default/image/icon-index-4.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49321 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49320 [200]: GET /statics/home/default/image/supply-index.png
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49317 Closing
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49322 Accepted
+[Wed Sep  2 11:48:04 2026] 127.0.0.1:49321 [200]: GET /statics/home/default/image/btn_close_2.png
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49318 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49323 Accepted
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49322 [200]: GET /statics/home/default/image/1.png
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49319 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49324 Accepted
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49323 [200]: GET /statics/home/default/image/2.png
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49325 Accepted
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49324 [200]: GET /statics/home/default/image/3.png
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49321 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49326 Accepted
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49325 [200]: GET /statics/home/default/image/4.png
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49322 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49326 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49323 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49324 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49320 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49325 Closing
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49327 Accepted
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49327 [200]: GET /favicon.ico
+[Wed Sep  2 11:48:05 2026] 127.0.0.1:49327 Closing
+[Wed Sep  2 11:49:08 2026] 127.0.0.1:49356 Accepted
+[Wed Sep  2 11:49:08 2026] 127.0.0.1:49356 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:49:08 2026] 127.0.0.1:49356 Closing
+[Wed Sep  2 11:49:08 2026] 127.0.0.1:49361 Accepted
+[Wed Sep  2 11:49:08 2026] 127.0.0.1:49361 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:49:08 2026] 127.0.0.1:49361 Closing
+[Wed Sep  2 11:49:09 2026] 127.0.0.1:49365 Accepted
+[Wed Sep  2 11:49:09 2026] 127.0.0.1:49365 Closing
+[Wed Sep  2 11:49:09 2026] 127.0.0.1:49369 Accepted
+[Wed Sep  2 11:49:09 2026] 127.0.0.1:49369 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:49:09 2026] 127.0.0.1:49369 Closing
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49379 Accepted
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49379 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49379 Closing
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49383 Accepted
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49383 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49383 Closing
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49385 Accepted
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49385 Closing
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49388 Accepted
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49388 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:49:10 2026] 127.0.0.1:49388 Closing
+[Wed Sep  2 11:49:58 2026] 127.0.0.1:49439 Accepted
+[Wed Sep  2 11:49:58 2026] 127.0.0.1:49439 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:49:58 2026] 127.0.0.1:49439 Closing
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49457 Accepted
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49457 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49457 Closing
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49460 Accepted
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49460 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49460 Closing
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49463 Accepted
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49463 Closing
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49466 Accepted
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49466 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:50:08 2026] 127.0.0.1:49466 Closing
+[Wed Sep  2 11:54:23 2026] 127.0.0.1:49727 Accepted
+[Wed Sep  2 11:54:23 2026] 127.0.0.1:49727 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:54:23 2026] 127.0.0.1:49727 Closing
+[Wed Sep  2 11:54:23 2026] 127.0.0.1:49734 Accepted
+[Wed Sep  2 11:54:23 2026] 127.0.0.1:49734 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:54:23 2026] 127.0.0.1:49734 Closing
+[Wed Sep  2 11:54:24 2026] 127.0.0.1:49737 Accepted
+[Wed Sep  2 11:54:24 2026] 127.0.0.1:49737 Closing
+[Wed Sep  2 11:54:24 2026] 127.0.0.1:49739 Accepted
+[Wed Sep  2 11:54:24 2026] 127.0.0.1:49739 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:54:24 2026] 127.0.0.1:49739 Closing
+[Wed Sep  2 11:55:30 2026] 127.0.0.1:49917 Accepted
+[Wed Sep  2 11:55:30 2026] 127.0.0.1:49917 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:55:30 2026] 127.0.0.1:49917 Closing
+[Wed Sep  2 11:55:30 2026] 127.0.0.1:49921 Accepted
+[Wed Sep  2 11:55:30 2026] 127.0.0.1:49921 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:55:30 2026] 127.0.0.1:49921 Closing
+[Wed Sep  2 11:55:31 2026] 127.0.0.1:49933 Accepted
+[Wed Sep  2 11:55:31 2026] 127.0.0.1:49933 Closing
+[Wed Sep  2 11:55:31 2026] 127.0.0.1:49938 Accepted
+[Wed Sep  2 11:55:31 2026] 127.0.0.1:49938 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:55:31 2026] 127.0.0.1:49938 Closing
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49951 Accepted
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49951 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49951 Closing
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49962 Accepted
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49962 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49962 Closing
+[Wed Sep  2 11:55:33 2026] 127.0.0.1:49967 Accepted
+[Wed Sep  2 11:55:34 2026] 127.0.0.1:49967 Closing
+[Wed Sep  2 11:55:34 2026] 127.0.0.1:49970 Accepted
+[Wed Sep  2 11:55:34 2026] 127.0.0.1:49970 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:55:34 2026] 127.0.0.1:49970 Closing
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50022 Accepted
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50022 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50022 Closing
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50024 Accepted
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50024 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50024 Closing
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50026 Accepted
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50026 Closing
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50028 Accepted
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50028 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:55:59 2026] 127.0.0.1:50028 Closing
+[Wed Sep  2 11:56:22 2026] 127.0.0.1:50074 Accepted
+[Wed Sep  2 11:56:22 2026] 127.0.0.1:50074 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:56:22 2026] 127.0.0.1:50074 Closing
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50083 Accepted
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50083 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50083 Closing
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50085 Accepted
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50085 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50085 Closing
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50087 Accepted
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50087 Closing
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50089 Accepted
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50089 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:56:30 2026] 127.0.0.1:50089 Closing
+[Wed Sep  2 11:56:34 2026] 127.0.0.1:50106 Accepted
+[Wed Sep  2 11:56:34 2026] 127.0.0.1:50106 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:56:34 2026] 127.0.0.1:50106 Closing
+[Wed Sep  2 11:56:34 2026] 127.0.0.1:50108 Accepted
+[Wed Sep  2 11:56:34 2026] 127.0.0.1:50108 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 11:56:34 2026] 127.0.0.1:50108 Closing
+[Wed Sep  2 11:56:35 2026] 127.0.0.1:50111 Accepted
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50111 [200]: GET /index/supply/getSupplierRanking
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50111 Closing
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50113 Accepted
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50113 [200]: GET /index/supply/getCategoryHotRank
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50113 Closing
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50118 Accepted
+[Wed Sep  2 11:56:36 2026] 127.0.0.1:50118 Closing
+[Wed Sep  2 11:56:37 2026] 127.0.0.1:50124 Accepted
+[Wed Sep  2 11:56:37 2026] 127.0.0.1:50124 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:56:37 2026] 127.0.0.1:50124 Closing
+[Wed Sep  2 11:56:37 2026] 127.0.0.1:50126 Accepted
+[Wed Sep  2 11:56:37 2026] 127.0.0.1:50126 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 11:56:37 2026] 127.0.0.1:50126 Closing
+[Wed Sep  2 11:56:47 2026] 127.0.0.1:50144 Accepted
+[Wed Sep  2 11:56:47 2026] 127.0.0.1:50144 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 11:56:47 2026] 127.0.0.1:50144 Closing
+[Wed Sep  2 11:56:50 2026] 127.0.0.1:50154 Accepted
+[Wed Sep  2 11:56:50 2026] 127.0.0.1:50154 [200]: GET /api/goods/list?limit=12&page=1&cate_id=7
+[Wed Sep  2 11:56:50 2026] 127.0.0.1:50154 Closing
+[Wed Sep  2 11:56:54 2026] 127.0.0.1:50167 Accepted
+[Wed Sep  2 11:56:54 2026] 127.0.0.1:50167 [200]: GET /api/goods/list?limit=12&page=2&cate_id=7
+[Wed Sep  2 11:56:54 2026] 127.0.0.1:50167 Closing
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50178 Accepted
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50178 [200]: GET /api/goods/detail?id=9796
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50178 Closing
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50180 Accepted
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50181 Accepted
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50180 [200]: GET /api/goods/getComments?goods_id=9796&limit=5&type=
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50180 Closing
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50182 Accepted
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50181 [200]: GET /api/goods/getHot?limit=5
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50181 Closing
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50182 [200]: GET /api/goods/getRelatedGoods?goods_id=9796&limit=5
+[Wed Sep  2 11:56:56 2026] 127.0.0.1:50182 Closing
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50205 Accepted
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50205 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50205 Closing
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50207 Accepted
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50207 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50207 Closing
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50209 Accepted
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50209 Closing
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50211 Accepted
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50211 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 11:57:04 2026] 127.0.0.1:50211 Closing
+[Wed Sep  2 11:57:06 2026] 127.0.0.1:50215 Accepted
+[Wed Sep  2 11:57:06 2026] 127.0.0.1:50215 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 11:57:06 2026] 127.0.0.1:50215 Closing
+[Wed Sep  2 11:57:06 2026] 127.0.0.1:50217 Accepted
+[Wed Sep  2 11:57:06 2026] 127.0.0.1:50217 [200]: GET /api/goods/list?limit=12&page=1&cate_id=59
+[Wed Sep  2 11:57:06 2026] 127.0.0.1:50217 Closing
+[Wed Sep  2 11:57:10 2026] 127.0.0.1:50223 Accepted
+[Wed Sep  2 11:57:10 2026] 127.0.0.1:50223 [200]: GET /api/goods/list?limit=12&page=1&cate_id=93
+[Wed Sep  2 11:57:10 2026] 127.0.0.1:50223 Closing
+[Wed Sep  2 11:57:12 2026] 127.0.0.1:50226 Accepted
+[Wed Sep  2 11:57:12 2026] 127.0.0.1:50226 [200]: GET /api/goods/list?limit=12&page=1&cate_id=20
+[Wed Sep  2 11:57:12 2026] 127.0.0.1:50226 Closing
+[Wed Sep  2 12:02:35 2026] 127.0.0.1:50464 Accepted
+[Wed Sep  2 12:02:35 2026] 127.0.0.1:50464 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 12:02:35 2026] 127.0.0.1:50464 Closing
+[Wed Sep  2 12:02:35 2026] 127.0.0.1:50468 Accepted
+[Wed Sep  2 12:02:36 2026] 127.0.0.1:50468 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 12:02:36 2026] 127.0.0.1:50468 Closing
+[Wed Sep  2 12:02:38 2026] 127.0.0.1:50475 Accepted
+[Wed Sep  2 12:02:38 2026] 127.0.0.1:50475 [200]: GET /index/supply/getSupplierRanking
+[Wed Sep  2 12:02:38 2026] 127.0.0.1:50475 Closing
+[Wed Sep  2 12:02:38 2026] 127.0.0.1:50478 Accepted
+[Wed Sep  2 12:02:38 2026] 127.0.0.1:50478 [200]: GET /index/supply/getCategoryHotRank
+[Wed Sep  2 12:02:38 2026] 127.0.0.1:50478 Closing
+[Wed Sep  2 12:02:42 2026] 127.0.0.1:50485 Accepted
+[Wed Sep  2 12:02:42 2026] 127.0.0.1:50485 Closing
+[Wed Sep  2 12:02:50 2026] 127.0.0.1:50492 Accepted
+[Wed Sep  2 12:02:50 2026] 127.0.0.1:50492 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 12:02:50 2026] 127.0.0.1:50492 Closing
+[Wed Sep  2 12:02:50 2026] 127.0.0.1:50496 Accepted
+[Wed Sep  2 12:02:50 2026] 127.0.0.1:50496 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 12:02:50 2026] 127.0.0.1:50496 Closing
+[Wed Sep  2 12:02:56 2026] 127.0.0.1:50507 Accepted
+[Wed Sep  2 12:02:56 2026] 127.0.0.1:50507 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 12:02:56 2026] 127.0.0.1:50507 Closing
+[Wed Sep  2 12:02:56 2026] 127.0.0.1:50510 Accepted
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50510 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50510 Closing
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50514 Accepted
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50514 Closing
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50517 Accepted
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50517 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 12:02:57 2026] 127.0.0.1:50517 Closing
+[Wed Sep  2 12:03:24 2026] 127.0.0.1:50543 Accepted
+[Wed Sep  2 12:03:24 2026] 127.0.0.1:50543 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 12:03:24 2026] 127.0.0.1:50543 Closing
+[Wed Sep  2 12:03:26 2026] 127.0.0.1:50546 Accepted
+[Wed Sep  2 12:03:26 2026] 127.0.0.1:50546 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 12:03:26 2026] 127.0.0.1:50546 Closing
+[Wed Sep  2 12:03:26 2026] 127.0.0.1:50548 Accepted
+[Wed Sep  2 12:03:27 2026] 127.0.0.1:50548 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 12:03:27 2026] 127.0.0.1:50548 Closing
+[Wed Sep  2 12:03:27 2026] 127.0.0.1:50550 Accepted
+[Wed Sep  2 12:03:27 2026] 127.0.0.1:50550 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 12:03:27 2026] 127.0.0.1:50550 Closing
+[Wed Sep  2 12:07:02 2026] 127.0.0.1:50724 Accepted
+[Wed Sep  2 12:07:02 2026] 127.0.0.1:50724 [200]: GET /api/goods/list?limit=12&page=1&cate_id=7
+[Wed Sep  2 12:07:02 2026] 127.0.0.1:50724 Closing
+[Wed Sep  2 12:07:04 2026] 127.0.0.1:50727 Accepted
+[Wed Sep  2 12:07:04 2026] 127.0.0.1:50727 [200]: GET /api/goods/list?limit=12&page=1&cate_id=77
+[Wed Sep  2 12:07:04 2026] 127.0.0.1:50727 Closing
+[Wed Sep  2 12:07:06 2026] 127.0.0.1:50729 Accepted
+[Wed Sep  2 12:07:06 2026] 127.0.0.1:50729 [200]: GET /api/goods/list?limit=12&page=1&cate_id=20
+[Wed Sep  2 12:07:06 2026] 127.0.0.1:50729 Closing
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50733 Accepted
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50733 [200]: GET /api/goods/detail?id=7091
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50733 Closing
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50735 Accepted
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50736 Accepted
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50735 [200]: GET /api/goods/getComments?goods_id=7091&limit=5&type=
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50735 Closing
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50737 Accepted
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50736 [200]: GET /api/goods/getHot?limit=5
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50736 Closing
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50737 [200]: GET /api/goods/getRelatedGoods?goods_id=7091&limit=5
+[Wed Sep  2 12:07:08 2026] 127.0.0.1:50737 Closing
+[Wed Sep  2 12:17:01 2026] 127.0.0.1:51041 Accepted
+[Wed Sep  2 12:17:01 2026] 127.0.0.1:51041 Closing
+[Wed Sep  2 12:17:01 2026] 127.0.0.1:51042 Accepted
+[Wed Sep  2 12:17:01 2026] 127.0.0.1:51042 Closing
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51199 Accepted
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51199 Closing
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51201 Accepted
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51201 [200]: GET /index/index/index
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51201 Closing
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51203 Accepted
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51203 Closing
+[Wed Sep  2 12:27:08 2026] 127.0.0.1:51204 Accepted
+[Wed Sep  2 12:27:09 2026] 127.0.0.1:51204 [200]: GET /index/index
+[Wed Sep  2 12:27:09 2026] 127.0.0.1:51204 Closing
+[Wed Sep  2 12:27:19 2026] 127.0.0.1:51207 Accepted
+[Wed Sep  2 12:27:19 2026] 127.0.0.1:51207 Closing
+[Wed Sep  2 12:27:46 2026] 127.0.0.1:51216 Accepted
+[Wed Sep  2 12:27:46 2026] 127.0.0.1:51216 Closing
+[Wed Sep  2 13:11:07 2026] 127.0.0.1:52154 Accepted
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52154 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52154 Closing
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52166 Accepted
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52189 Accepted
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52166 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52166 Closing
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52205 Accepted
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52189 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52189 Closing
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52205 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52205 Closing
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52214 Accepted
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52214 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52214 Closing
+[Wed Sep  2 13:11:11 2026] 127.0.0.1:52216 Accepted
+[Wed Sep  2 13:11:12 2026] 127.0.0.1:52216 Closing
+[Wed Sep  2 13:11:12 2026] 127.0.0.1:52218 Accepted
+[Wed Sep  2 13:11:12 2026] 127.0.0.1:52218 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:11:12 2026] 127.0.0.1:52218 Closing
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52226 Accepted
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52226 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52226 Closing
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52232 Accepted
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52232 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52232 Closing
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52237 Accepted
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52237 Closing
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52240 Accepted
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52240 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:11:13 2026] 127.0.0.1:52240 Closing
+[Wed Sep  2 13:12:11 2026] 127.0.0.1:52335 Accepted
+[Wed Sep  2 13:12:11 2026] 127.0.0.1:52335 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:12:11 2026] 127.0.0.1:52335 Closing
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52588 Accepted
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52588 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52588 Closing
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52593 Accepted
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52593 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52593 Closing
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52596 Accepted
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52596 Closing
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52599 Accepted
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52599 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:14:31 2026] 127.0.0.1:52599 Closing
+[Wed Sep  2 13:16:12 2026] 127.0.0.1:52780 Accepted
+[Wed Sep  2 13:16:12 2026] 127.0.0.1:52780 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:16:12 2026] 127.0.0.1:52780 Closing
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52782 Accepted
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52782 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52782 Closing
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52788 Accepted
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52788 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52788 Closing
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52791 Accepted
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52791 Closing
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52796 Accepted
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52797 Accepted
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52796 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52796 Closing
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52797 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52797 Closing
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52801 Accepted
+[Wed Sep  2 13:16:13 2026] 127.0.0.1:52801 Closing
+[Wed Sep  2 13:16:14 2026] 127.0.0.1:52807 Accepted
+[Wed Sep  2 13:16:14 2026] 127.0.0.1:52807 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:16:14 2026] 127.0.0.1:52807 Closing
+[Wed Sep  2 13:18:16 2026] 127.0.0.1:52950 Accepted
+[Wed Sep  2 13:18:17 2026] 127.0.0.1:52950 Closing
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53024 Accepted
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53024 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53024 Closing
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53028 Accepted
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53028 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53028 Closing
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53031 Accepted
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53031 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:18:50 2026] 127.0.0.1:53031 Closing
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53039 Accepted
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53039 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53039 Closing
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53044 Accepted
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53044 Closing
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53045 Accepted
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53045 Closing
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53054 Accepted
+[Wed Sep  2 13:18:51 2026] 127.0.0.1:53056 Accepted
+[Wed Sep  2 13:18:52 2026] 127.0.0.1:53054 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:18:52 2026] 127.0.0.1:53054 Closing
+[Wed Sep  2 13:18:52 2026] 127.0.0.1:53056 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:18:52 2026] 127.0.0.1:53056 Closing
+[Wed Sep  2 13:24:55 2026] 127.0.0.1:53420 Accepted
+[Wed Sep  2 13:24:55 2026] 127.0.0.1:53420 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:24:55 2026] 127.0.0.1:53420 Closing
+[Wed Sep  2 13:25:06 2026] 127.0.0.1:53432 Accepted
+[Wed Sep  2 13:25:06 2026] 127.0.0.1:53432 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:25:06 2026] 127.0.0.1:53432 Closing
+[Wed Sep  2 13:27:06 2026] 127.0.0.1:53514 Accepted
+[Wed Sep  2 13:27:06 2026] 127.0.0.1:53514 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:27:06 2026] 127.0.0.1:53514 Closing
+[Wed Sep  2 13:27:06 2026] 127.0.0.1:53520 Accepted
+[Wed Sep  2 13:27:06 2026] 127.0.0.1:53520 [200]: GET /api/goods/list?limit=12&page=1&cate_id=7
+[Wed Sep  2 13:27:06 2026] 127.0.0.1:53520 Closing
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53530 Accepted
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53530 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53530 Closing
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53534 Accepted
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53534 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53534 Closing
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53537 Accepted
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53537 Closing
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53540 Accepted
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53540 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:27:09 2026] 127.0.0.1:53540 Closing
+[Wed Sep  2 13:27:10 2026] 127.0.0.1:53552 Accepted
+[Wed Sep  2 13:27:10 2026] 127.0.0.1:53552 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:27:10 2026] 127.0.0.1:53552 Closing
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53558 Accepted
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53558 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53558 Closing
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53561 Accepted
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53561 Closing
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53564 Accepted
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53564 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:27:11 2026] 127.0.0.1:53564 Closing
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53727 Accepted
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53727 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53727 Closing
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53733 Accepted
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53733 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53733 Closing
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53736 Accepted
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53736 Closing
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53740 Accepted
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53740 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:29:58 2026] 127.0.0.1:53740 Closing
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53933 Accepted
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53933 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53933 Closing
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53938 Accepted
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53938 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53938 Closing
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53942 Accepted
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53942 Closing
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53946 Accepted
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53946 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:34:18 2026] 127.0.0.1:53946 Closing
+[Wed Sep  2 13:34:37 2026] 127.0.0.1:53963 Accepted
+[Wed Sep  2 13:34:37 2026] 127.0.0.1:53963 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:34:37 2026] 127.0.0.1:53963 Closing
+[Wed Sep  2 13:34:37 2026] 127.0.0.1:53966 Accepted
+[Wed Sep  2 13:34:37 2026] 127.0.0.1:53966 [200]: GET /api/goods/list?limit=12&page=1&cate_id=8
+[Wed Sep  2 13:34:37 2026] 127.0.0.1:53966 Closing
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54149 Accepted
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54149 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54149 Closing
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54152 Accepted
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54152 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54152 Closing
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54155 Accepted
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54155 Closing
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54160 Accepted
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54160 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:37:00 2026] 127.0.0.1:54160 Closing
+[Wed Sep  2 13:38:34 2026] 127.0.0.1:54248 Accepted
+[Wed Sep  2 13:38:34 2026] 127.0.0.1:54248 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:38:34 2026] 127.0.0.1:54248 Closing
+[Wed Sep  2 13:38:34 2026] 127.0.0.1:54251 Accepted
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54251 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54251 Closing
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54257 Accepted
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54257 Closing
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54259 Accepted
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54259 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:38:35 2026] 127.0.0.1:54259 Closing
+[Wed Sep  2 13:38:37 2026] 127.0.0.1:54271 Accepted
+[Wed Sep  2 13:38:37 2026] 127.0.0.1:54271 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:38:37 2026] 127.0.0.1:54271 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54276 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54276 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54276 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54280 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54280 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54284 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54284 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54284 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54287 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54287 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54287 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54289 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54289 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54289 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54291 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54291 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54291 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54295 Accepted
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54295 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54295 Closing
+[Wed Sep  2 13:38:38 2026] 127.0.0.1:54300 Accepted
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54300 Closing
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54310 Accepted
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54310 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54310 Closing
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54315 Accepted
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54315 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54315 Closing
+[Wed Sep  2 13:38:39 2026] 127.0.0.1:54319 Accepted
+[Wed Sep  2 13:38:40 2026] 127.0.0.1:54319 Closing
+[Wed Sep  2 13:38:40 2026] 127.0.0.1:54324 Accepted
+[Wed Sep  2 13:38:40 2026] 127.0.0.1:54324 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:38:40 2026] 127.0.0.1:54324 Closing
+[Wed Sep  2 13:39:33 2026] 127.0.0.1:54389 Accepted
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54389 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54389 Closing
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54393 Accepted
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54393 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54393 Closing
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54396 Accepted
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54396 Closing
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54398 Accepted
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54398 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:39:34 2026] 127.0.0.1:54398 Closing
+[Wed Sep  2 13:39:51 2026] 127.0.0.1:54444 Accepted
+[Wed Sep  2 13:39:51 2026] 127.0.0.1:54444 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:39:51 2026] 127.0.0.1:54444 Closing
+[Wed Sep  2 13:39:51 2026] 127.0.0.1:54449 Accepted
+[Wed Sep  2 13:39:52 2026] 127.0.0.1:54449 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:39:52 2026] 127.0.0.1:54449 Closing
+[Wed Sep  2 13:39:52 2026] 127.0.0.1:54457 Accepted
+[Wed Sep  2 13:39:52 2026] 127.0.0.1:54457 Closing
+[Wed Sep  2 13:39:52 2026] 127.0.0.1:54477 Accepted
+[Wed Sep  2 13:39:53 2026] 127.0.0.1:54477 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:39:53 2026] 127.0.0.1:54477 Closing
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54491 Accepted
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54491 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54491 Closing
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54498 Accepted
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54498 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54498 Closing
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54504 Accepted
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54504 Closing
+[Wed Sep  2 13:39:55 2026] 127.0.0.1:54507 Accepted
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54507 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54507 Closing
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54516 Accepted
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54516 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54516 Closing
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54523 Accepted
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54523 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54523 Closing
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54530 Accepted
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54530 Closing
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54532 Accepted
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54532 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:39:56 2026] 127.0.0.1:54532 Closing
+[Wed Sep  2 13:40:08 2026] 127.0.0.1:54571 Accepted
+[Wed Sep  2 13:40:08 2026] 127.0.0.1:54571 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:40:08 2026] 127.0.0.1:54571 Closing
+[Wed Sep  2 13:40:08 2026] 127.0.0.1:54575 Accepted
+[Wed Sep  2 13:40:08 2026] 127.0.0.1:54575 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:40:08 2026] 127.0.0.1:54575 Closing
+[Wed Sep  2 13:40:09 2026] 127.0.0.1:54578 Accepted
+[Wed Sep  2 13:40:09 2026] 127.0.0.1:54578 Closing
+[Wed Sep  2 13:40:09 2026] 127.0.0.1:54580 Accepted
+[Wed Sep  2 13:40:09 2026] 127.0.0.1:54580 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:40:09 2026] 127.0.0.1:54580 Closing
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54686 Accepted
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54686 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54686 Closing
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54692 Accepted
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54692 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54692 Closing
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54695 Accepted
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54695 Closing
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54698 Accepted
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54698 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:41:06 2026] 127.0.0.1:54698 Closing
+[Wed Sep  2 13:41:07 2026] 127.0.0.1:54707 Accepted
+[Wed Sep  2 13:41:07 2026] 127.0.0.1:54707 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:41:07 2026] 127.0.0.1:54707 Closing
+[Wed Sep  2 13:41:07 2026] 127.0.0.1:54711 Accepted
+[Wed Sep  2 13:41:07 2026] 127.0.0.1:54711 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:41:07 2026] 127.0.0.1:54711 Closing
+[Wed Sep  2 13:41:08 2026] 127.0.0.1:54713 Accepted
+[Wed Sep  2 13:41:08 2026] 127.0.0.1:54713 Closing
+[Wed Sep  2 13:41:08 2026] 127.0.0.1:54715 Accepted
+[Wed Sep  2 13:41:08 2026] 127.0.0.1:54715 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:41:08 2026] 127.0.0.1:54715 Closing
+[Wed Sep  2 13:42:47 2026] 127.0.0.1:54882 Accepted
+[Wed Sep  2 13:42:47 2026] 127.0.0.1:54882 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:42:47 2026] 127.0.0.1:54882 Closing
+[Wed Sep  2 13:42:47 2026] 127.0.0.1:54886 Accepted
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54886 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54886 Closing
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54888 Accepted
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54888 Closing
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54890 Accepted
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54890 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54890 Closing
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54898 Accepted
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54898 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:42:48 2026] 127.0.0.1:54898 Closing
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54902 Accepted
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54902 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54902 Closing
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54904 Accepted
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54904 Closing
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54906 Accepted
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54906 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:42:49 2026] 127.0.0.1:54906 Closing
+[Wed Sep  2 13:42:50 2026] 127.0.0.1:54917 Accepted
+[Wed Sep  2 13:42:50 2026] 127.0.0.1:54917 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:42:50 2026] 127.0.0.1:54917 Closing
+[Wed Sep  2 13:42:50 2026] 127.0.0.1:54922 Accepted
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54922 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54922 Closing
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54924 Accepted
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54924 Closing
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54926 Accepted
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54926 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:42:51 2026] 127.0.0.1:54926 Closing
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54970 Accepted
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54970 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54970 Closing
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54974 Accepted
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54974 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54974 Closing
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54976 Accepted
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54976 Closing
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54978 Accepted
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54978 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:43:11 2026] 127.0.0.1:54978 Closing
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54987 Accepted
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54987 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54987 Closing
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54990 Accepted
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54990 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54990 Closing
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54994 Accepted
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54994 Closing
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54996 Accepted
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54996 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:43:12 2026] 127.0.0.1:54996 Closing
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55060 Accepted
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55060 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55060 Closing
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55064 Accepted
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55064 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55064 Closing
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55067 Accepted
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55067 Closing
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55069 Accepted
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55069 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:43:31 2026] 127.0.0.1:55069 Closing
+[Wed Sep  2 13:44:14 2026] 127.0.0.1:55132 Accepted
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55132 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55132 Closing
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55139 Accepted
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55139 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55139 Closing
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55141 Accepted
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55141 Closing
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55143 Accepted
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55143 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:44:15 2026] 127.0.0.1:55143 Closing
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55156 Accepted
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55156 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55156 Closing
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55162 Accepted
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55162 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55162 Closing
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55165 Accepted
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55165 Closing
+[Wed Sep  2 13:44:18 2026] 127.0.0.1:55168 Accepted
+[Wed Sep  2 13:44:19 2026] 127.0.0.1:55168 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:44:19 2026] 127.0.0.1:55168 Closing
+[Wed Sep  2 13:45:25 2026] 127.0.0.1:55259 Accepted
+[Wed Sep  2 13:45:25 2026] 127.0.0.1:55259 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:45:26 2026] 127.0.0.1:55259 Closing
+[Wed Sep  2 13:45:26 2026] 127.0.0.1:55263 Accepted
+[Wed Sep  2 13:45:26 2026] 127.0.0.1:55263 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 13:45:26 2026] 127.0.0.1:55263 Closing
+[Wed Sep  2 13:45:29 2026] 127.0.0.1:55266 Accepted
+[Wed Sep  2 13:45:29 2026] 127.0.0.1:55266 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:45:29 2026] 127.0.0.1:55266 Closing
+[Wed Sep  2 13:45:29 2026] 127.0.0.1:55269 Accepted
+[Wed Sep  2 13:45:29 2026] 127.0.0.1:55269 [200]: GET /api/goods/list?limit=12&page=1
+[Wed Sep  2 13:45:29 2026] 127.0.0.1:55269 Closing
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55275 Accepted
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55275 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55275 Closing
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55278 Accepted
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55278 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55278 Closing
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55281 Accepted
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55281 Closing
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55284 Accepted
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55284 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:45:31 2026] 127.0.0.1:55284 Closing
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55332 Accepted
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55332 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55332 Closing
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55337 Accepted
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55337 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55337 Closing
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55340 Accepted
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55340 Closing
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55343 Accepted
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55343 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:46:07 2026] 127.0.0.1:55343 Closing
+[Wed Sep  2 13:46:08 2026] 127.0.0.1:55351 Accepted
+[Wed Sep  2 13:46:08 2026] 127.0.0.1:55351 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:46:08 2026] 127.0.0.1:55351 Closing
+[Wed Sep  2 13:46:08 2026] 127.0.0.1:55356 Accepted
+[Wed Sep  2 13:46:08 2026] 127.0.0.1:55356 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:46:08 2026] 127.0.0.1:55356 Closing
+[Wed Sep  2 13:46:09 2026] 127.0.0.1:55358 Accepted
+[Wed Sep  2 13:46:09 2026] 127.0.0.1:55358 Closing
+[Wed Sep  2 13:46:09 2026] 127.0.0.1:55360 Accepted
+[Wed Sep  2 13:46:09 2026] 127.0.0.1:55360 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:46:09 2026] 127.0.0.1:55360 Closing
+[Wed Sep  2 13:47:07 2026] 127.0.0.1:55444 Accepted
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55444 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55444 Closing
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55451 Accepted
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55451 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55451 Closing
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55456 Accepted
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55456 Closing
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55458 Accepted
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55458 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:47:08 2026] 127.0.0.1:55458 Closing
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55477 Accepted
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55477 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55477 Closing
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55481 Accepted
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55481 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55481 Closing
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55483 Accepted
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55483 Closing
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55487 Accepted
+[Wed Sep  2 13:47:11 2026] 127.0.0.1:55487 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:47:12 2026] 127.0.0.1:55487 Closing
+[Wed Sep  2 13:48:23 2026] 127.0.0.1:55585 Accepted
+[Wed Sep  2 13:48:23 2026] 127.0.0.1:55585 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:48:23 2026] 127.0.0.1:55585 Closing
+[Wed Sep  2 13:48:23 2026] 127.0.0.1:55589 Accepted
+[Wed Sep  2 13:48:23 2026] 127.0.0.1:55589 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:48:23 2026] 127.0.0.1:55589 Closing
+[Wed Sep  2 13:48:24 2026] 127.0.0.1:55592 Accepted
+[Wed Sep  2 13:48:24 2026] 127.0.0.1:55592 Closing
+[Wed Sep  2 13:48:24 2026] 127.0.0.1:55594 Accepted
+[Wed Sep  2 13:48:24 2026] 127.0.0.1:55594 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:48:24 2026] 127.0.0.1:55594 Closing
+[Wed Sep  2 13:51:13 2026] 127.0.0.1:55787 Accepted
+[Wed Sep  2 13:51:13 2026] 127.0.0.1:55787 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:13 2026] 127.0.0.1:55787 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55789 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55789 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55789 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55792 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55792 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55794 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55794 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55794 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55799 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55799 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55799 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55801 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55801 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55801 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55804 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55804 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55805 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55809 Accepted
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55805 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55805 Closing
+[Wed Sep  2 13:51:14 2026] 127.0.0.1:55810 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55809 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55809 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55813 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55810 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55810 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55816 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55813 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55813 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55816 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55816 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55820 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55823 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55820 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55823 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55826 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55826 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55826 Closing
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55829 Accepted
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55829 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:15 2026] 127.0.0.1:55829 Closing
+[Wed Sep  2 13:51:22 2026] 127.0.0.1:55858 Accepted
+[Wed Sep  2 13:51:22 2026] 127.0.0.1:55858 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:22 2026] 127.0.0.1:55858 Closing
+[Wed Sep  2 13:51:22 2026] 127.0.0.1:55862 Accepted
+[Wed Sep  2 13:51:22 2026] 127.0.0.1:55862 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:22 2026] 127.0.0.1:55862 Closing
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55864 Accepted
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55864 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55864 Closing
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55866 Accepted
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55866 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55866 Closing
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55869 Accepted
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55869 Closing
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55872 Accepted
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55872 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:23 2026] 127.0.0.1:55872 Closing
+[Wed Sep  2 13:51:24 2026] 127.0.0.1:55875 Accepted
+[Wed Sep  2 13:51:24 2026] 127.0.0.1:55875 Closing
+[Wed Sep  2 13:51:24 2026] 127.0.0.1:55878 Accepted
+[Wed Sep  2 13:51:24 2026] 127.0.0.1:55878 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:24 2026] 127.0.0.1:55878 Closing
+[Wed Sep  2 13:51:49 2026] 127.0.0.1:55927 Accepted
+[Wed Sep  2 13:51:49 2026] 127.0.0.1:55927 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:51:49 2026] 127.0.0.1:55927 Closing
+[Wed Sep  2 13:51:49 2026] 127.0.0.1:55933 Accepted
+[Wed Sep  2 13:51:49 2026] 127.0.0.1:55933 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:51:49 2026] 127.0.0.1:55933 Closing
+[Wed Sep  2 13:51:50 2026] 127.0.0.1:55938 Accepted
+[Wed Sep  2 13:51:50 2026] 127.0.0.1:55938 Closing
+[Wed Sep  2 13:51:50 2026] 127.0.0.1:55942 Accepted
+[Wed Sep  2 13:51:50 2026] 127.0.0.1:55942 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:51:50 2026] 127.0.0.1:55942 Closing
+[Wed Sep  2 13:52:13 2026] 127.0.0.1:55971 Accepted
+[Wed Sep  2 13:52:13 2026] 127.0.0.1:55971 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:52:13 2026] 127.0.0.1:55971 Closing
+[Wed Sep  2 13:52:13 2026] 127.0.0.1:55973 Accepted
+[Wed Sep  2 13:52:14 2026] 127.0.0.1:55973 [200]: GET /api/goods/list?limit=12&page=1&cate_id=7
+[Wed Sep  2 13:52:14 2026] 127.0.0.1:55973 Closing
+[Wed Sep  2 13:52:15 2026] 127.0.0.1:55979 Accepted
+[Wed Sep  2 13:52:15 2026] 127.0.0.1:55979 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:52:15 2026] 127.0.0.1:55979 Closing
+[Wed Sep  2 13:52:15 2026] 127.0.0.1:55982 Accepted
+[Wed Sep  2 13:52:15 2026] 127.0.0.1:55982 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:52:15 2026] 127.0.0.1:55982 Closing
+[Wed Sep  2 13:52:16 2026] 127.0.0.1:55985 Accepted
+[Wed Sep  2 13:52:16 2026] 127.0.0.1:55985 Closing
+[Wed Sep  2 13:52:16 2026] 127.0.0.1:55988 Accepted
+[Wed Sep  2 13:52:16 2026] 127.0.0.1:55988 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:52:16 2026] 127.0.0.1:55988 Closing
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56041 Accepted
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56041 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56041 Closing
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56047 Accepted
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56047 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56047 Closing
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56050 Accepted
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56050 Closing
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56052 Accepted
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56052 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:52:50 2026] 127.0.0.1:56052 Closing
+[Wed Sep  2 13:54:17 2026] 127.0.0.1:56262 Accepted
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56262 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56262 Closing
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56267 Accepted
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56267 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56267 Closing
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56269 Accepted
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56269 Closing
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56271 Accepted
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56271 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:54:18 2026] 127.0.0.1:56271 Closing
+[Wed Sep  2 13:55:42 2026] 127.0.0.1:56430 Accepted
+[Wed Sep  2 13:55:42 2026] 127.0.0.1:56430 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:55:42 2026] 127.0.0.1:56430 Closing
+[Wed Sep  2 13:55:42 2026] 127.0.0.1:56434 Accepted
+[Wed Sep  2 13:55:42 2026] 127.0.0.1:56434 [200]: GET /api/goods/list?limit=12&page=1&cate_id=7
+[Wed Sep  2 13:55:42 2026] 127.0.0.1:56434 Closing
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56440 Accepted
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56440 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56440 Closing
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56443 Accepted
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56443 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56443 Closing
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56446 Accepted
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56446 Closing
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56449 Accepted
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56449 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:55:44 2026] 127.0.0.1:56449 Closing
+[Wed Sep  2 13:55:45 2026] 127.0.0.1:56461 Accepted
+[Wed Sep  2 13:55:45 2026] 127.0.0.1:56461 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:55:45 2026] 127.0.0.1:56461 Closing
+[Wed Sep  2 13:55:45 2026] 127.0.0.1:56466 Accepted
+[Wed Sep  2 13:55:45 2026] 127.0.0.1:56466 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:55:45 2026] 127.0.0.1:56466 Closing
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56469 Accepted
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56469 Closing
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56471 Accepted
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56471 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56471 Closing
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56479 Accepted
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56479 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56479 Closing
+[Wed Sep  2 13:55:46 2026] 127.0.0.1:56483 Accepted
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56483 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56483 Closing
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56487 Accepted
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56487 Closing
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56489 Accepted
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56489 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:55:47 2026] 127.0.0.1:56489 Closing
+[Wed Sep  2 13:56:21 2026] 127.0.0.1:56547 Accepted
+[Wed Sep  2 13:56:21 2026] 127.0.0.1:56547 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:56:21 2026] 127.0.0.1:56547 Closing
+[Wed Sep  2 13:56:21 2026] 127.0.0.1:56553 Accepted
+[Wed Sep  2 13:56:21 2026] 127.0.0.1:56553 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:56:21 2026] 127.0.0.1:56553 Closing
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56561 Accepted
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56561 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56561 Closing
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56564 Accepted
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56564 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56564 Closing
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56567 Accepted
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56567 Closing
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56569 Accepted
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56569 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:56:22 2026] 127.0.0.1:56569 Closing
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56731 Accepted
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56731 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56731 Closing
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56739 Accepted
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56739 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56739 Closing
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56742 Accepted
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56742 Closing
+[Wed Sep  2 13:58:47 2026] 127.0.0.1:56744 Accepted
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56744 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56744 Closing
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56752 Accepted
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56752 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56752 Closing
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56755 Accepted
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56755 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56755 Closing
+[Wed Sep  2 13:58:48 2026] 127.0.0.1:56757 Accepted
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56757 Closing
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56759 Accepted
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56759 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56759 Closing
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56766 Accepted
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56766 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56766 Closing
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56769 Accepted
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56769 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56769 Closing
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56772 Accepted
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56772 Closing
+[Wed Sep  2 13:58:49 2026] 127.0.0.1:56775 Accepted
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56775 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56775 Closing
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56787 Accepted
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56787 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56787 Closing
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56791 Accepted
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56791 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56791 Closing
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56793 Accepted
+[Wed Sep  2 13:58:50 2026] 127.0.0.1:56793 Closing
+[Wed Sep  2 13:58:51 2026] 127.0.0.1:56795 Accepted
+[Wed Sep  2 13:58:51 2026] 127.0.0.1:56795 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 13:58:51 2026] 127.0.0.1:56795 Closing
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56898 Accepted
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56898 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56898 Closing
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56904 Accepted
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56904 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56904 Closing
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56906 Accepted
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56906 Closing
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56908 Accepted
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56908 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 14:00:14 2026] 127.0.0.1:56908 Closing
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56916 Accepted
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56916 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56916 Closing
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56920 Accepted
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56920 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56920 Closing
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56922 Accepted
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56922 Closing
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56924 Accepted
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56924 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 14:00:15 2026] 127.0.0.1:56924 Closing
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57926 Accepted
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57926 [200]: GET /api/goods/detail?id=7091
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57926 Closing
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57928 Accepted
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57928 [200]: GET /api/goods/getComments?goods_id=7091&limit=5&type=
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57928 Closing
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57929 Accepted
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57930 Accepted
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57929 [200]: GET /api/goods/getHot?limit=5
+[Wed Sep  2 14:35:17 2026] 127.0.0.1:57929 Closing
+[Wed Sep  2 14:35:18 2026] 127.0.0.1:57930 [200]: GET /api/goods/getRelatedGoods?goods_id=7091&limit=5
+[Wed Sep  2 14:35:18 2026] 127.0.0.1:57930 Closing
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60184 Accepted
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60184 [200]: GET /api/goods/detail?id=7091
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60184 Closing
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60186 Accepted
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60186 [200]: GET /api/goods/getComments?goods_id=7091&limit=5&type=
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60186 Closing
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60187 Accepted
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60188 Accepted
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60187 [200]: GET /api/goods/getHot?limit=5
+[Wed Sep  2 15:22:03 2026] 127.0.0.1:60187 Closing
+[Wed Sep  2 15:22:04 2026] 127.0.0.1:60188 [200]: GET /api/goods/getRelatedGoods?goods_id=7091&limit=5
+[Wed Sep  2 15:22:04 2026] 127.0.0.1:60188 Closing
+[Wed Sep  2 15:22:12 2026] 127.0.0.1:60198 Accepted
+[Wed Sep  2 15:22:12 2026] 127.0.0.1:60198 [200]: GET /api/goods/detail?id=7091
+[Wed Sep  2 15:22:12 2026] 127.0.0.1:60198 Closing
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60200 Accepted
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60201 Accepted
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60200 [200]: GET /api/goods/getComments?goods_id=7091&limit=5&type=
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60200 Closing
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60202 Accepted
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60201 [200]: GET /api/goods/getHot?limit=5
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60201 Closing
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60202 [200]: GET /api/goods/getRelatedGoods?goods_id=7091&limit=5
+[Wed Sep  2 15:22:13 2026] 127.0.0.1:60202 Closing
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60242 Accepted
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60242 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60242 Closing
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60245 Accepted
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60245 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60245 Closing
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60247 Accepted
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60247 Closing
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60251 Accepted
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60251 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:22:29 2026] 127.0.0.1:60251 Closing
+[Wed Sep  2 15:22:31 2026] 127.0.0.1:60256 Accepted
+[Wed Sep  2 15:22:31 2026] 127.0.0.1:60256 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:22:31 2026] 127.0.0.1:60256 Closing
+[Wed Sep  2 15:22:31 2026] 127.0.0.1:60258 Accepted
+[Wed Sep  2 15:22:31 2026] 127.0.0.1:60258 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:22:31 2026] 127.0.0.1:60258 Closing
+[Wed Sep  2 15:22:32 2026] 127.0.0.1:60262 Accepted
+[Wed Sep  2 15:22:32 2026] 127.0.0.1:60262 Closing
+[Wed Sep  2 15:22:32 2026] 127.0.0.1:60268 Accepted
+[Wed Sep  2 15:22:32 2026] 127.0.0.1:60268 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:22:32 2026] 127.0.0.1:60268 Closing
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60274 Accepted
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60274 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60274 Closing
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60279 Accepted
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60279 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60279 Closing
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60284 Accepted
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60284 Closing
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60286 Accepted
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60286 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:22:33 2026] 127.0.0.1:60286 Closing
+[Wed Sep  2 15:22:39 2026] 127.0.0.1:60321 Accepted
+[Wed Sep  2 15:22:39 2026] 127.0.0.1:60321 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:22:39 2026] 127.0.0.1:60321 Closing
+[Wed Sep  2 15:22:39 2026] 127.0.0.1:60324 Accepted
+[Wed Sep  2 15:22:39 2026] 127.0.0.1:60324 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:22:39 2026] 127.0.0.1:60324 Closing
+[Wed Sep  2 15:22:40 2026] 127.0.0.1:60328 Accepted
+[Wed Sep  2 15:22:40 2026] 127.0.0.1:60328 Closing
+[Wed Sep  2 15:22:40 2026] 127.0.0.1:60330 Accepted
+[Wed Sep  2 15:22:40 2026] 127.0.0.1:60330 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:22:40 2026] 127.0.0.1:60330 Closing
+[Wed Sep  2 15:22:49 2026] 127.0.0.1:60479 Accepted
+[Wed Sep  2 15:22:49 2026] 127.0.0.1:60479 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:22:49 2026] 127.0.0.1:60479 Closing
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60481 Accepted
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60481 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60481 Closing
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60483 Accepted
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60483 Closing
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60485 Accepted
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60485 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:22:50 2026] 127.0.0.1:60485 Closing
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60487 Accepted
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60487 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60487 Closing
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60489 Accepted
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60489 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60489 Closing
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60491 Accepted
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60491 Closing
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60493 Accepted
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60493 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:22:51 2026] 127.0.0.1:60493 Closing
+[Wed Sep  2 15:43:20 2026] 127.0.0.1:62155 Accepted
+[Wed Sep  2 15:43:21 2026] 127.0.0.1:62155 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:43:21 2026] 127.0.0.1:62155 Closing
+[Wed Sep  2 15:43:21 2026] 127.0.0.1:62163 Accepted
+[Wed Sep  2 15:43:21 2026] 127.0.0.1:62163 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:43:21 2026] 127.0.0.1:62163 Closing
+[Wed Sep  2 15:43:22 2026] 127.0.0.1:62166 Accepted
+[Wed Sep  2 15:43:22 2026] 127.0.0.1:62166 Closing
+[Wed Sep  2 15:43:22 2026] 127.0.0.1:62169 Accepted
+[Wed Sep  2 15:43:22 2026] 127.0.0.1:62169 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:43:22 2026] 127.0.0.1:62169 Closing
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62179 Accepted
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62179 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62179 Closing
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62184 Accepted
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62184 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62184 Closing
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62186 Accepted
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62186 Closing
+[Wed Sep  2 15:43:23 2026] 127.0.0.1:62188 Accepted
+[Wed Sep  2 15:43:24 2026] 127.0.0.1:62188 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 15:43:24 2026] 127.0.0.1:62188 Closing
+[Wed Sep  2 16:12:42 2026] 127.0.0.1:63385 Accepted
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63385 [200]: GET /api/goods_cate/cateList
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63385 Closing
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63389 Accepted
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63389 [200]: GET /api/goods/getRecommendGoods
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63389 Closing
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63391 Accepted
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63391 Closing
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63393 Accepted
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63393 [200]: GET /api/article/index?cid=0&word=&page=1&isc=1
+[Wed Sep  2 16:12:43 2026] 127.0.0.1:63393 Closing

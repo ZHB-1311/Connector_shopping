@@ -1,0 +1,12 @@
+import { c as createVueComponent } from "./index-D4q6T2G4.js";
+/**
+ * @license @tabler/icons-vue v3.46.0 - MIT
+ *
+ * This source code is licensed under the MIT license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var IconCamera = createVueComponent("outline", "camera", "Camera", [["path", { "d": "M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2", "key": "svg-0" }], ["path", { "d": "M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0", "key": "svg-1" }]]);
+export {
+  IconCamera as I
+};
+//# sourceMappingURL=IconCamera-Deca7teo.js.map

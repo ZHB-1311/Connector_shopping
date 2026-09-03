@@ -1,0 +1,12 @@
+import { c as createVueComponent } from "./index-D4q6T2G4.js";
+/**
+ * @license @tabler/icons-vue v3.46.0 - MIT
+ *
+ * This source code is licensed under the MIT license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var IconShoppingBag = createVueComponent("outline", "shopping-bag", "ShoppingBag", [["path", { "d": "M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304", "key": "svg-0" }], ["path", { "d": "M9 11v-5a3 3 0 0 1 6 0v5", "key": "svg-1" }]]);
+export {
+  IconShoppingBag as I
+};
+//# sourceMappingURL=IconShoppingBag-BAk6qYOd.js.map

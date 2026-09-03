@@ -14,7 +14,8 @@ export default defineConfig({
     sourcemap: true,
   },
   server: {
-    port: 5173,
+    host: '0.0.0.0',
+    port: 8082,
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8081',

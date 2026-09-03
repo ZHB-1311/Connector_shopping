@@ -22,7 +22,7 @@ async function parseJson(res, url) {
 
 async function loadCaptcha() {
   try {
-    const r = await fetch('/admin/login/captcha', { cache: 'no-store' })
+    const r = await fetch('/portal/admin/login/captcha', { cache: 'no-store' })
     const j = await parseJson(r, '/admin/login/captcha')
     if (j.code === 0) {
       captchaKey.value = j.data.key
@@ -35,7 +35,7 @@ async function login() {
   error.value = ''
   loading.value = true
   try {
-    const r = await fetch('/admin/login/doLogin', {
+    const r = await fetch('/portal/admin/login/doLogin', {
       method: 'POST',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
