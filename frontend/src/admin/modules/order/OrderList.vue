@@ -164,7 +164,7 @@ async function exportExcel() {
     const param = { limit: 100000, page: 1 }
     if (f.type) param.type = f.type
     if (f.status) param.status = f.status
-    const r = await fetch('/portal/admin/order/export?' + new URLSearchParams(param), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    const r = await fetch('/admin/order/export?' + new URLSearchParams(param), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
     const j = await r.json()
     if (j.url) { window.open(j.url, '_blank') }
     else if (j.msg) alert(j.msg || '导出成功')

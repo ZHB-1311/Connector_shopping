@@ -1,6 +1,6 @@
 // admin 后端接口封装（返回 code=0 成功，带 JWT token）
-// 部署在 /portal/admin 子路径下，必须用相对子路径前缀
-const BASE = '/portal/admin'
+// 后端 admin 应用跑在 /admin 子路径（multi-app），接口前缀固定用 /admin
+const BASE = '/admin'
 
 function token() {
   return localStorage.getItem('admin_token') || ''

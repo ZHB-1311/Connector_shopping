@@ -8,7 +8,7 @@ import {
 import { adminPost } from '../../api'
 import { imgUrl } from '../../../api/image'
 
-const BASE = '/portal/admin'
+const BASE = '/admin'
 function token() { return localStorage.getItem('admin_token') || '' }
 // exportExcel/getExportProgress 返回 code:200（非0），adminPost 会误判失败，用原始 fetch
 async function rawFetch(url, data = {}, isForm = false) {
