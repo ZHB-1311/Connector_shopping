@@ -22,10 +22,10 @@ async function load(p = 1) {
     if (f.title) param.title = f.title
     if (f.type) param.message_type = f.type
     const d = await adminPost('/message/list', param)
-    const data = d.data || {}
-    rows.value = (data.list || (Array.isArray(d) ? d : [])) || []
-    total.value = data.total || 0
-    lastPage.value = Math.max(1, Math.ceil(total.value / limit))
+    // service 返回 {code,msg,data:{list,total}} -> adminPost 得 d={list,total}
+    rows.value = d.list || (Array.isArray(d) ? d : []) || []
+    total.value = d.total || 0
+    lastPage.value = Math.max(1, Math.ceil((d.total || 0) / limit))
   } catch (e) { alert(e.message) } finally { loading.value = false }
 }
 function reset() { f.title = ''; f.type = ''; load(1) }

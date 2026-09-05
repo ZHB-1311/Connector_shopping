@@ -1,8 +1,8 @@
 <script setup>
 // 订单管理（完整样板页）
 import { ref, reactive, onMounted } from 'vue'
-import { IconSearch, IconRefresh, IconTruck, IconCheck, IconTrash, IconEye, IconDownload, IconFilter } from '@tabler/icons-vue'
-import { adminPost } from '../../api'
+import { IconSearch, IconRefresh, IconTruck, IconCheck, IconTrash, IconEye, IconDownload, IconFilter, IconHistory, IconPencil } from '@tabler/icons-vue'
+import { adminPost, adminGet } from '../../api'
 import { imgUrl } from '../../../api/image'
 
 const STATUS = { 1: '待确认', 2: '待支付', 3: '待发货', 4: '待收货', 5: '部分发货', 6: '交易完成', 7: '已取消', 8: '已关闭', 9: '库存不足' }
@@ -16,6 +16,8 @@ const total = ref(0)
 const page = ref(1)
 const lastPage = ref(1)
 const unDelivery = ref(0)
+const statsDone = ref(0)
+const statsRecycle = ref(0)
 const loading = ref(false)
 const f = reactive({ order_no: '', pay_order_no: '', user_id: '', seller_id: '', status: 0, pay_status: 0, pay_way: 0, type: 0, date_start: '', date_end: '' })
 const limit = 10
@@ -59,45 +61,117 @@ function goodsSummary(o) {
 }
 
 const detail = ref(null)
+const trace = ref([])
 async function openDetail(o) {
   detail.value = null
+  trace.value = []
   try {
     const d = await adminPost('/order/detail', { id: o.id })
-    detail.value = d.data || o
+    // 后端返回 { info: 订单主体(with detail/user/address), status, payWay, detail: 物流轨迹, refund }
+    detail.value = (d && d.data && d.data.info) || o
+    trace.value = (d && d.data && d.data.detail) || []
   } catch { detail.value = o }
 }
 
-async function ship(o) {
-  const name = prompt('快递公司', '')
-  if (name === null) return
-  const no = prompt('快递单号', '')
-  if (no === null) return
+// ---- 统计：回收站=census[5]；交易完成=status6 的 total（census[0] 实为待发货，不能用于该卡片）----
+async function loadCensus() {
   try {
-    await adminPost('/order/express', { type: 1, order_id: o.id, delivery_name: name, delivery_no: no })
-    alert('发货成功'); load(page.value)
+    const d = await adminPost('/order/census', {})
+    if (Array.isArray(d)) { statsRecycle.value = d[5] || 0 }
+  } catch {}
+  try {
+    const d = await adminPost('/order/index', { status: 6, page: 1, limit: 1 })
+    statsDone.value = (d && d.total) || (d && d.data?.total) || 0
+  } catch {}
+}
+
+// ---- 支付/状态日志 ----
+const logModal = ref(false)
+const logRows = ref([])
+async function openLog(o) {
+  logRows.value = []
+  logModal.value = true
+  try {
+    const d = await adminPost('/order/log', { id: o.id })
+    logRows.value = (d && (d.list || d.data || (Array.isArray(d) ? d : []))) || []
+  } catch (e) { logRows.value = []; logModal.value = false; alert(e.message) }
+}
+
+// ---- 发货（规范：选快递公司，POST 带上 delivery_code）----
+const shipModal = ref(false)
+const shipOrder = ref(null)
+const expressOptions = ref([])
+const shipForm = reactive({ delivery_code: '', delivery_name: '', delivery_no: '', type: 1 })
+async function openShip(o) {
+  shipOrder.value = o
+  shipForm.delivery_code = ''; shipForm.delivery_name = ''; shipForm.delivery_no = ''
+  shipModal.value = true
+  try {
+    const d = await adminGet('/order/express', { id: o.id })
+    expressOptions.value = (d && (d.express || d.data?.express)) || []
+  } catch { expressOptions.value = [] }
+}
+async function submitShip() {
+  if (!shipForm.delivery_no) return alert('请填写快递单号')
+  const pick = expressOptions.value.find(e => e.name === shipForm.delivery_name)
+  const delivery_code = pick ? pick.code : ''
+  try {
+    await adminPost('/order/express', { type: 1, order_id: shipOrder.value.id, delivery_name: shipForm.delivery_name, delivery_code, delivery_no: shipForm.delivery_no })
+    alert('发货成功'); shipModal.value = false; load(page.value); loadCensus()
   } catch (e) { alert(e.message) }
 }
+
+// ---- 补录/更正物流（status4 待收货）----
+const reconfirmModal = ref(false)
+const reconfirmOrder = ref(null)
+const reconfirmForm = reactive({ delivery_code: '', delivery_name: '', delivery_no: '' })
+async function openReconfirm(o) {
+  reconfirmOrder.value = o
+  reconfirmForm.delivery_code = ''; reconfirmForm.delivery_name = ''; reconfirmForm.delivery_no = ''
+  reconfirmModal.value = true
+  try {
+    const d = await adminGet('/order/showExpress', { id: o.id })
+    expressOptions.value = (d && (d.express || d.data?.express)) || []
+    if (d && (d.info || d.data?.info)) {
+      const info = d.info || d.data.info
+      reconfirmForm.delivery_name = info.delivery_name || ''
+      reconfirmForm.delivery_code = info.delivery_code || ''
+      reconfirmForm.delivery_no = info.delivery_no || ''
+    }
+  } catch { expressOptions.value = [] }
+}
+async function submitReconfirm() {
+  if (!reconfirmForm.delivery_no) return alert('请填写快递单号')
+  const pick = expressOptions.value.find(e => e.name === reconfirmForm.delivery_name)
+  const delivery_code = pick ? pick.code : reconfirmForm.delivery_code
+  try {
+    await adminPost('/order/showExpress', { order_id: reconfirmOrder.value.id, delivery_name: reconfirmForm.delivery_name, delivery_code, delivery_no: reconfirmForm.delivery_no })
+    alert('物流信息已更新'); reconfirmModal.value = false; load(page.value); loadCensus()
+  } catch (e) { alert(e.message) }
+}
+
+async function ship(o) { openShip(o) }
 async function complete(o) {
   if (!confirm(`确认将订单 ${o.order_no} 标记为已完成？`)) return
-  try { await adminPost('/order/complete', { id: o.id }); alert('操作成功'); load(page.value) } catch (e) { alert(e.message) }
+  try { await adminPost('/order/complete', { id: o.id }); alert('操作成功'); load(page.value); loadCensus() } catch (e) { alert(e.message) }
 }
 async function del(o) {
   if (!confirm(`确认删除订单 ${o.order_no}？`)) return
-  try { await adminPost('/order/del', { id: o.id }); load(page.value) } catch (e) { alert(e.message) }
+  try { await adminPost('/order/del', { id: o.id }); load(page.value); loadCensus() } catch (e) { alert(e.message) }
 }
 async function exportExcel() {
   try {
     const param = { limit: 100000, page: 1 }
     if (f.type) param.type = f.type
     if (f.status) param.status = f.status
-    const r = await fetch('/admin/order/export?' + new URLSearchParams(param), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    const r = await fetch('/portal/admin/order/export?' + new URLSearchParams(param), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
     const j = await r.json()
     if (j.url) { window.open(j.url, '_blank') }
     else if (j.msg) alert(j.msg || '导出成功')
   } catch (e) { alert('导出失败：' + e.message) }
 }
 
-onMounted(() => { load(1) })
+onMounted(() => { load(1); loadCensus() })
 </script>
 
 <template>
@@ -167,11 +241,11 @@ onMounted(() => { load(1) })
       </div>
       <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line">
         <p class="text-xs text-ink-faint">交易完成</p>
-        <p class="mt-1 text-2xl font-bold text-success">—</p>
+        <p class="mt-1 text-2xl font-bold text-success">{{ statsDone }}</p>
       </div>
       <div class="rounded-2xl bg-white p-4 shadow-card ring-1 ring-line">
         <p class="text-xs text-ink-faint">回收站</p>
-        <p class="mt-1 text-2xl font-bold text-ink-faint">—</p>
+        <p class="mt-1 text-2xl font-bold text-ink-faint">{{ statsRecycle }}</p>
       </div>
     </div>
 
@@ -229,6 +303,8 @@ onMounted(() => { load(1) })
               <div class="flex items-center gap-1">
                 <button @click="openDetail(o)" title="详情" class="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-600"><IconEye :size="15" /></button>
                 <button v-if="o.status == 3" @click="ship(o)" title="发货" class="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-success/10 hover:text-success"><IconTruck :size="15" /></button>
+                <button v-if="o.status == 4" @click="openReconfirm(o)" title="补录物流" class="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-accent/10 hover:text-accent"><IconPencil :size="15" /></button>
+                <button @click="openLog(o)" title="日志" class="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-600"><IconHistory :size="15" /></button>
                 <button v-if="o.status == 4" @click="complete(o)" title="完成" class="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-warning/10 hover:text-warning"><IconCheck :size="15" /></button>
                 <button @click="del(o)" title="删除" class="rounded-lg p-1.5 text-ink-soft transition-colors hover:bg-danger/10 hover:text-danger"><IconTrash :size="15" /></button>
               </div>
@@ -297,6 +373,91 @@ onMounted(() => { load(1) })
               <p v-if="!detail.detail?.length" class="text-sm text-ink-faint">无商品明细</p>
             </div>
           </section>
+          <!-- 物流轨迹 -->
+          <section v-if="trace.length">
+            <p class="mb-3 text-sm font-semibold text-ink">物流轨迹</p>
+            <ol class="space-y-2.5 rounded-xl bg-surface-2/50 p-4">
+              <li v-for="(tr, ti) in trace" :key="ti" class="relative flex gap-3 pl-4 text-sm">
+                <span class="absolute left-0 top-1.5 h-2 w-2 rounded-full bg-brand-500 ring-2 ring-brand-100"></span>
+                <div class="min-w-0">
+                  <p class="text-ink">{{ tr.context || tr.remark || tr.desc || '—' }}</p>
+                  <p v-if="tr.time || tr.ftime || tr.remark_time" class="mt-0.5 font-mono text-xs text-ink-faint">{{ tr.time || tr.ftime || tr.remark_time }}</p>
+                </div>
+              </li>
+              <p v-if="!trace.length" class="text-sm text-ink-faint">暂无可显示的轨迹</p>
+            </ol>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 日志弹窗 -->
+    <div v-if="logModal" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="logModal = false">
+      <div class="absolute inset-0 bg-ink/40" />
+      <div class="relative w-full max-w-lg overflow-auto rounded-2xl bg-white p-6 shadow-lift">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-ink">订单状态日志</h3>
+          <button @click="logModal = false" class="text-ink-faint hover:text-ink">关闭</button>
+        </div>
+        <div class="mt-4 max-h-96 space-y-2 overflow-auto">
+          <div v-for="r in logRows" :key="r.id" class="flex items-start gap-3 rounded-xl bg-surface-2/50 p-3 text-sm">
+            <div class="mt-0.5 flex h-6 shrink-0 items-center rounded-lg bg-brand-600 px-2 text-xs font-semibold text-white">{{ STATUS[r.new_status] || r.new_status }}</div>
+            <div class="min-w-0 flex-1">
+              <p class="text-ink">{{ r.msg || '—' }}</p>
+              <p class="mt-0.5 text-xs text-ink-faint">{{ STATUS[r.original_status] || r.original_status }} → {{ STATUS[r.new_status] || r.new_status }}</p>
+            </div>
+            <div class="shrink-0 text-right text-xs text-ink-faint">
+              <p>{{ r.operator_name || '系统' }}</p>
+              <p>{{ r.create_time }}</p>
+            </div>
+          </div>
+          <p v-if="!logRows.length" class="py-10 text-center text-sm text-ink-faint">暂无日志</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 发货弹窗 -->
+    <div v-if="shipModal" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="shipModal = false">
+      <div class="absolute inset-0 bg-ink/40" />
+      <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-lift">
+        <h3 class="text-lg font-bold text-ink">发货 - {{ shipOrder?.order_no }}</h3>
+        <div class="mt-4 space-y-3 text-sm">
+          <label class="block text-xs text-ink-faint">快递公司
+            <select v-model="shipForm.delivery_name" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm text-ink outline-none focus:border-brand-400">
+              <option value="">请选择快递公司</option>
+              <option v-for="e in expressOptions" :key="e.code" :value="e.name">{{ e.name }}</option>
+            </select>
+          </label>
+          <label class="block text-xs text-ink-faint">快递单号
+            <input v-model="shipForm.delivery_no" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm text-ink outline-none focus:border-brand-400" />
+          </label>
+        </div>
+        <div class="mt-6 flex gap-3">
+          <button @click="submitShip" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">确认发货</button>
+          <button @click="shipModal = false" class="rounded-xl bg-white px-4 py-2 text-sm font-medium text-ink-soft ring-1 ring-line">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 补录物流弹窗 -->
+    <div v-if="reconfirmModal" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="reconfirmModal = false">
+      <div class="absolute inset-0 bg-ink/40" />
+      <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-lift">
+        <h3 class="text-lg font-bold text-ink">补录/更正物流 - {{ reconfirmOrder?.order_no }}</h3>
+        <div class="mt-4 space-y-3 text-sm">
+          <label class="block text-xs text-ink-faint">快递公司
+            <select v-model="reconfirmForm.delivery_name" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm text-ink outline-none focus:border-brand-400">
+              <option value="">请选择快递公司</option>
+              <option v-for="e in expressOptions" :key="e.code" :value="e.name">{{ e.name }}</option>
+            </select>
+          </label>
+          <label class="block text-xs text-ink-faint">快递单号
+            <input v-model="reconfirmForm.delivery_no" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm text-ink outline-none focus:border-brand-400" />
+          </label>
+        </div>
+        <div class="mt-6 flex gap-3">
+          <button @click="submitReconfirm" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">保存</button>
+          <button @click="reconfirmModal = false" class="rounded-xl bg-white px-4 py-2 text-sm font-medium text-ink-soft ring-1 ring-line">取消</button>
         </div>
       </div>
     </div>

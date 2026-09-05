@@ -40,7 +40,7 @@ function reset() { Object.keys(f).forEach(k => f[k] = 0); f.kw = ''; f.seller_id
 
 async function audit(r, ok) {
   if (!confirm(`确认${ok ? '通过' : '拒绝'}该采购需求？`)) return
-  try { await adminPost('/purchase/check', { id: r.id, type: ok ? 1 : 2 }); alert('操作成功'); load(page.value) } catch (e) { alert(e.message) }
+  try { await adminPost('/purchase/check', { id: r.id, type: ok ? 2 : 3 }); alert('操作成功'); load(page.value) } catch (e) { alert(e.message) }
 }
 async function del(r) {
   if (!confirm('确认删除该采购需求？')) return

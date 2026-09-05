@@ -60,7 +60,20 @@
 - **已修 5 处「有页面但按钮点到 404」的契约断裂**（后端无对应 action，registry 却默认渲染按钮）：`notice`(仅 index→关 add/edit/del)、`appraise`(仅 index/del→关 add/edit)、`quality`(无 del→关 del)、`comimages`(无 add→关 add)、`goodsadv`(列表入口是 `list` 非 `index`、且关 canSort)。
   教训：**给 registry.js 加实体前，务必先核对后端控制器真实有哪些 action**，否则按钮点下去必 404。
 
+## 服务器部署拓扑（生产机 root@183.36.37.77，宝塔面板）
+- 域名映射：`www/dzyjzj.com`/`test.dzyjzj.com`/`store.szsmld.com` → `/www/wwwroot/test.dzyjzj.com/public`（**TP6**，`^6.1.0`，DB `nshop`，PHP 8.0）；`new.dzyjzj.com` → `/www/wwwroot/new.dzyjzj.com`（**TP8**，`^8.0`，DB `nshop_tp8`，PHP 8.2，APP_DEBUG=true），入口 `public/index.php`；`old.dzyjzj.com` → `/www/wwwroot/dzyjzj.com`（PHP 5.4 遗留）。
+- **本地 `d:/cs/newdzyjzj.com`（feature/tp8-upgrade）正是 new.dzyjzj.com 的工作区原样**（目录含 `.codebuddy`/`后台迁移清单.md`/`$null`/`_type`）。即 TP8 升级产物上线在 new.dzyjzj.com，而非 www 主站（www 仍是 TP6）。
+- 两库不互通：`nshop_tp8` vs `nshop`。
+- 部署方式：new 无 git；test 有 git 但无 remote；均靠**文件上传**（rsync/宝塔/FTP）同步，非 git pull。
+- 登机用 plink：`-batch -hostkey "SHA256:LIrXA1TzXrgjq9syyrBTbDXL/MoE6LLgh+6KPGetJCA" -pw <密码> root@183.36.37.77`（host key 已确认；PowerShell 单引号传远程命令，避免 `$()`/`|` 被本地展开）。
+
 ## 环境/操作要点
 - `php think run` 端口选项是**小写 `-p`**（`-P` 会报 "does not exist"）。
 - `php think run` 模式下异常走 `renderForConsole` 会吞掉真实错误（日志只留 "Unable to write output"）；排查用 CLI 直接调方法，或用 `[System.Net.WebRequest]` 抓 500 body。临时开 `APP_DEBUG=true` 可看详情，但**调试完必须改回 false**（否则接口响应末尾被 page-trace 浮层 HTML 污染，前端 JSON.parse 失败）。
 - 已知待办（不影响主流程）：service 层有数百处 `$param['x']` 无 `??` 默认值，参数缺失时抛 "Undefined array key" 500（正常调用不触发）。属健壮性加固，非功能缺失。
+
+## 静态资源部署坑（morder.css 教训，2026-09-04）
+- `public/statics/` 被 gitignore，`deploy_new.ps1` 不同步 → **改 `morder.css` 等静态资源必须手动 scp**，不能依赖部署脚本。
+- 服务器 `public/statics/home/default/css/morder.css` line124 `.product-box{overflow:hidden}` 误伤首页 **爆款推荐** 和 **最新成交**（两模块内三个 float `.toptitle` 把卡片挤成 1px 宽被裁）。修复：morder.css 末尾追加 `.index-price-list .product-box, .products-list .product-box{overflow:visible}`（不破坏全站浅色调）。**官方备份 `morder.css.bak_20260904`**，本地副本 `d:\cs\newdzyjzj.com\_morder_fixed.css`。
+- **CSS 变更铁律**：morder.css 这类全站浅色调 CSS 新增任何规则前，**必须在「型号搜索 / 爆款推荐 / 最新成交 / 我的订单」等大量 float 容器上做 A/B 截图 + 像素墨迹密度验证**，避免再次 overflow:hidden 误伤。
+- **PowerShell 截 Chrome 头less 小坑**：`_shot.ps1` 直接 `& chrome ... 2>$null` 在某些情况下会静默失败 0 字节；用 `Start-Process -RedirectStandardError err.txt + WaitForExit(45000)` 才稳定。`Remove-Item $env:TEMP\xxx` 会被 harness 的 Safe-Delete 拦截，改用每次唯一 profile 名（`cprof_$(Get-Date -Format HHmmss)`）即可。

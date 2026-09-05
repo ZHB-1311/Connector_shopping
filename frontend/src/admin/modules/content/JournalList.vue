@@ -1,7 +1,7 @@
 <script setup>
 // 日志/期刊管理（分类 + 移动/复制/到达）
 import { ref, reactive, onMounted } from 'vue'
-import { IconSearch, IconPlus, IconTrash, IconArrowRight, IconCopy, IconSend, IconEdit } from '@tabler/icons-vue'
+import { IconSearch, IconPlus, IconTrash, IconSend, IconEdit } from '@tabler/icons-vue'
 import { adminPost } from '../../api'
 
 const rows = ref([])
@@ -46,25 +46,7 @@ async function delCate(c) {
   catch (e) { alert(e.message) }
 }
 
-// 移动 / 复制 / 到达
-const moveModal = ref(false)
-const moveForm = reactive({ id: 0, title: '', toJournalId: '' })
-function openMove(j) { moveForm.id = j.id; moveForm.title = j.title || j.name; moveForm.toJournalId = ''; moveModal.value = true }
-async function doMove() {
-  if (!moveForm.toJournalId) return alert('请选择目标期刊')
-  try { await adminPost('/journal/move', { fromJournalId: moveForm.id, toJournalId: moveForm.toJournalId, posterImg: '', posterTitle: '' }); alert('移动成功'); moveModal.value = false; load(page.value); loadCates() }
-  catch (e) { alert(e.message) }
-}
-
-const copyModal = ref(false)
-const copyForm = reactive({ id: 0, title: '', toJournalIds: [] })
-function openCopy(j) { copyForm.id = j.id; copyForm.title = j.title || j.name; copyForm.toJournalIds = []; copyModal.value = true }
-async function doCopy() {
-  if (!copyForm.toJournalIds.length) return alert('请选择目标期刊')
-  try { await adminPost('/journal/copy', { id: copyForm.id, toJournalIds: copyForm.toJournalIds, posterImg: '', posterTitle: '' }); alert('复制成功'); copyModal.value = false }
-  catch (e) { alert(e.message) }
-}
-
+// 到达：批量压缩该期刊全部海报图片（isU 标记）
 async function reach(j) {
   try { await adminPost('/journal/reach', { id: j.id }); alert('已设为到达'); load(page.value) }
   catch (e) { alert(e.message) }
@@ -128,8 +110,6 @@ onMounted(() => { loadCates(); load(1) })
               <td class="px-4 py-3 text-xs text-ink-faint">{{ j.create_time || j.update_time }}</td>
               <td class="px-4 py-3">
                 <div class="flex flex-wrap gap-2">
-                  <button @click="openMove(j)" class="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-100"><IconArrowRight :size="13" /> 移动</button>
-                  <button @click="openCopy(j)" class="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-soft hover:text-brand-600"><IconCopy :size="13" /> 复制</button>
                   <button @click="reach(j)" class="inline-flex items-center gap-1 rounded-lg bg-success/10 px-3 py-1.5 text-xs font-medium text-success hover:bg-success/20"><IconSend :size="13" /> 到达</button>
                   <button @click="del(j)" class="inline-flex items-center gap-1 rounded-lg bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger/20"><IconTrash :size="13" /> 删除</button>
                 </div>
@@ -162,39 +142,5 @@ onMounted(() => { loadCates(); load(1) })
       </div>
     </div>
 
-    <!-- 移动弹窗 -->
-    <div v-if="moveModal" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="moveModal = false">
-      <div class="absolute inset-0 bg-ink/40" />
-      <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-lift">
-        <h3 class="text-lg font-bold text-ink">移动期刊</h3>
-        <label class="mt-4 block text-sm text-ink-soft">「{{ moveForm.title }}」移动到
-          <select v-model="moveForm.toJournalId" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400">
-            <option value="">请选择目标期刊</option>
-            <option v-for="c in cates" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </label>
-        <div class="mt-6 flex gap-3">
-          <button @click="doMove" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">确认移动</button>
-          <button @click="moveModal = false" class="rounded-xl bg-white px-4 py-2 text-sm font-medium text-ink-soft ring-1 ring-line">取消</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 复制弹窗 -->
-    <div v-if="copyModal" class="fixed inset-0 z-50 flex items-center justify-center" @click.self="copyModal = false">
-      <div class="absolute inset-0 bg-ink/40" />
-      <div class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-lift">
-        <h3 class="text-lg font-bold text-ink">复制期刊</h3>
-        <label class="mt-4 block text-sm text-ink-soft">「{{ copyForm.title }}」复制到
-          <select v-model="copyForm.toJournalIds" multiple class="mt-1.5 block min-h-32 w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:border-brand-400">
-            <option v-for="c in cates" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </label>
-        <div class="mt-6 flex gap-3">
-          <button @click="doCopy" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">确认复制</button>
-          <button @click="copyModal = false" class="rounded-xl bg-white px-4 py-2 text-sm font-medium text-ink-soft ring-1 ring-line">取消</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>

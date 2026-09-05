@@ -48,13 +48,29 @@ function goodsList(r) { return (r.detail || []).map(g => g.goods_name || g.name)
 const detail = ref(null)
 async function openDetail(r) {
   detail.value = null
-  try { const d = await adminPost('/refund/detail', { id: r.order_id, refund: r.id }); detail.value = d.data || r } catch { detail.value = r }
+  try {
+    const d = await adminPost('/refund/detail', { id: r.order_id, refund: r.id })
+    const dd = d && d.data
+    // 后端返回 { info: 订单(with detail 商品), status, payWay, refund: 退款单, imgJson }
+    detail.value = dd ? {
+      ...(dd.refund || {}),
+      detail: (dd.info && dd.info.detail) || r.detail || [],
+      imgJson: dd.imgJson || [],
+    } : r
+  } catch { detail.value = r }
 }
 async function audit(r, type, ok) {
   const action = type == 'goods' ? 'checkRefundGoods' : 'checkRefundMoney'
   const tip = (type == 'goods' ? '退货' : '退款') + (ok ? '同意' : '拒绝')
+  const param = { id: r.id, status: ok ? 1 : 2 }
+  if (!ok && type == 'money') {
+    const reason = prompt('请输入拒绝理由', r.refund_reason || '')
+    if (reason === null) return
+    if (!reason.trim()) return alert('拒绝理由不能为空')
+    param.refund_reason = reason.trim()
+  }
   if (!confirm(`确认${tip}申请 ${r.refund_order_no}？`)) return
-  try { await adminPost('/refund/' + action, { id: r.id, status: ok ? 1 : 2 }); alert('操作成功'); load(page.value) } catch (e) { alert(e.message) }
+  try { await adminPost('/refund/' + action, param); alert('操作成功'); load(page.value) } catch (e) { alert(e.message) }
 }
 
 onMounted(() => load(1))

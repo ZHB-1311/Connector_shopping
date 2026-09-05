@@ -49,6 +49,7 @@
                 <button v-if="tab === 'list'" @click="openEdit(s)" class="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-100">编辑</button>
                 <button v-if="tab === 'list'" @click="toggleStatus(s)" class="rounded-lg bg-warning/10 px-3 py-1.5 text-xs font-medium text-warning hover:bg-warning/20">{{ s.status == 2 ? '启用' : '禁用' }}</button>
                 <button v-if="tab === 'apply'" @click="openAudit(s)" class="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-100">审核</button>
+                <button v-if="tab === 'apply'" @click="delApply(s)" class="inline-flex items-center gap-1 rounded-lg bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger/20"><IconTrash :size="13" /> 删除</button>
               </div>
             </td>
           </tr>
@@ -97,7 +98,16 @@
               <option value="4">待打款</option>
             </select>
           </label>
-          <label class="block text-sm text-ink-soft">备注<input v-model="auditRemark" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" /></label>
+          <template v-if="auditStatus === '2'">
+            <label class="block text-sm text-ink-soft">商户账号<input v-model="auditAccount" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" /></label>
+            <label class="block text-sm text-ink-soft">商户密码<input v-model="auditPassword" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" /></label>
+          </template>
+          <template v-if="auditStatus === '3'">
+            <label class="block text-sm text-ink-soft">拒绝理由<input v-model="auditRemark" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" /></label>
+          </template>
+          <template v-if="auditStatus === '4'">
+            <label class="block text-sm text-ink-soft">备注<input v-model="auditRemark" class="mt-1.5 block h-10 w-full rounded-xl border border-line px-3 text-sm outline-none focus:border-brand-400" /></label>
+          </template>
         </div>
         <div class="mt-6 flex gap-3">
           <button @click="saveAudit" class="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">提交</button>
@@ -110,7 +120,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
-import { IconSearch } from '@tabler/icons-vue'
+import { IconSearch, IconTrash } from '@tabler/icons-vue'
 import { adminPost } from '../../api'
 
 const tabs = [
@@ -131,6 +141,8 @@ const auditModal = ref(false)
 const cur = reactive({ id: null, name: '', account_name: '', password: '', status: '1' })
 const auditStatus = ref('2')
 const auditRemark = ref('')
+const auditAccount = ref('')
+const auditPassword = ref('')
 
 async function load(p = 1) {
   page.value = p
@@ -176,16 +188,33 @@ async function saveEdit() {
 
 function openAudit(s) {
   cur.id = s.id; cur.seller_name = s.seller_name
-  auditStatus.value = '2'; auditRemark.value = ''
+  auditStatus.value = '2'; auditRemark.value = ''; auditAccount.value = ''; auditPassword.value = ''
   auditModal.value = true
 }
 async function saveAudit() {
+  const param = { id: cur.id, status: auditStatus.value }
+  if (auditStatus.value === '2') {
+    // 通过并创建商户：需账号密码
+    if (!auditAccount.value || !auditPassword.value) return alert('请填写商户账号和密码')
+    param.makeSeller = 1
+    param.account = auditAccount.value
+    param.password = auditPassword.value
+  } else if (auditStatus.value === '3') {
+    if (!auditRemark.value) return alert('拒绝时必须填写理由')
+    param.remark = auditRemark.value
+  } else if (auditRemark.value) {
+    param.remark = auditRemark.value
+  }
   try {
-    await adminPost('/seller/pass', { id: cur.id, status: auditStatus.value, remark: auditRemark.value })
+    await adminPost('/seller/pass', param)
     alert('审核成功')
     auditModal.value = false
     load(page.value)
   } catch (e) { alert(e.message) }
+}
+async function delApply(s) {
+  if (!confirm(`确认删除「${s.seller_name}」的入驻申请？`)) return
+  try { await adminPost('/seller/delApply', { id: s.id }); alert('已删除'); load(page.value) } catch (e) { alert(e.message) }
 }
 
 load()
