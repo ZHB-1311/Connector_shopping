@@ -82,3 +82,21 @@ Route::rule('message/:action', 'content.Message/:action');
 Route::rule('journal/:action', 'content.Journal/:action');
 Route::rule('page/:action', 'content.Page/:action');
 Route::rule('store/:action', 'content.Store/:action');
+
+// ===== 顶层裸 URL 默认动作: 修复 /supply /bom /integral /article /login /register 等"控制器不存在" =====
+Route::rule('supply$', 'purchase.Supply/index');
+Route::rule('bom$', 'purchase.Bom/index');
+Route::rule('integral$', 'integral.Integral/index');
+Route::rule('article$', 'content.Article/index');
+Route::rule('journal$', 'content.Journal/index');
+Route::rule('replace$', 'purchase.Replace/index');
+Route::rule('purchase$', 'purchase.Purchase/index');
+Route::rule('quotation$', 'purchase.Quotation/index');
+Route::rule('login$', 'user.Login/index');
+Route::rule('register$', 'user.Login/index'); // 注册UI集成在登录页
+Route::rule('user$', 'user.User/index');
+Route::rule('order$', 'trade.Order/index');
+Route::rule('page$', 'content.Page/index');
+Route::rule('brand$', 'goods.Brand/index');
+Route::rule('brands$', 'goods.Brands/cates');
+Route::rule('seckill$', 'goods.Seckill/index');

@@ -282,20 +282,14 @@ $(document).ready(function() {
         // 实际项目中可以替换为打开在线聊天窗口的代码
     });
 
-    $(".zhedienav").click(function (){
-        var obj = $(this).find('.un-nav'); // 添加点号表示类选择器
-        var db = $(this).find('.menu-op');
-
-        if(obj.hasClass('is_hide')){
-            db.html('关闭 <i class="layui-icon">&#x1006;</i>');
-            obj.removeClass('is_hide');
-            obj.addClass('is_show');
-        } else {
-            db.html('更多 <i class="layui-icon">&#xe602;</i>');
-            obj.removeClass('is_show');
-            obj.addClass('is_hide');
-        }
+        $(".zhedienav").on("click",function(e){
+        e.stopPropagation();
+        var $nav=$(this), isOpen=$nav.hasClass("open");
+        $(".zhedienav.open").removeClass("open");
+        if(!isOpen){ $nav.addClass("open"); }
     });
+    $(document).on("click",function(){ $(".zhedienav.open").removeClass("open"); });
+    $(document).on("keydown",function(e){ if(e.key==="Escape"){ $(".zhedienav.open").removeClass("open"); } });
 
 
 
@@ -305,3 +299,12 @@ $(document).ready(function() {
 
 
 });
+
+// cart red-dot: hide when 0 (covers JS updates)
+(function(){
+    var el=document.getElementById("cartType1Count");
+    if(!el) return;
+    function sync(){ var n=parseInt((el.textContent||"").trim(),10); el.style.display=(n>0)?"":"none"; }
+    sync();
+    if(window.MutationObserver){ var mo=new MutationObserver(sync); mo.observe(el,{childList:true,characterData:true,subtree:true}); }
+})();
