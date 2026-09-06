@@ -11,12 +11,14 @@
 ## 技术栈
 Vue3 / vue-router(hash) / pinia / Element Plus / axios / Vite
 
-## 后端接口契约（从线上 aminui 编译包逆向，搭骨架时按其对接）
-- 登录：`POST {API_URL}/login`，返回 token（string 或 `{token}`）
-- 退出：`POST /logout`
-- 后台核心：`GET {API_URL}/admin/...`（如 `/admin/index`）
-- 插件模块：`GET {API_URL}/addons/<插件名>/admin.xxx/...`
-- 鉴权：`Authorization` 请求头（开发联调需与后端确认实际字段/取值）
+## 后端接口契约（已从线上 aminui 编译包 + 实机往返确认）
+- 验证码：`GET {API_URL}/admin/login/captcha` → `{code:0, data:{img(base64 png), key}}`
+- 登录：`POST {API_URL}/admin/login/doLogin`，body=`username/password/captcha/key`
+  （`captcha`+`key` 必填，`_skip_cap` 无效）→ 成功 `code:0`、`data:{ token, userInfo:{...}, menu:[树] }`
+- 鉴权：请求头 `Authorization: Bearer <token>`
+- 后台核心：`{API_URL}/admin/<controller>/<action>`
+- 插件模块：`{API_URL}/addons/<插件名>/admin.xxx/<action>`
+- 统一返回：`code==0` 成功(拦截器取 data)；负码为业务错误(拦截器提示 msg 并 reject)
 
 ## 常用命令
 ```bash

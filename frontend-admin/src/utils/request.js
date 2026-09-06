@@ -10,7 +10,7 @@ const service = axios.create({
 
 service.interceptors.request.use((cfg) => {
   const token = localStorage.getItem('admin_token')
-  if (token) cfg.headers['Authorization'] = token
+  if (token) cfg.headers['Authorization'] = 'Bearer ' + token
   return cfg
 })
 

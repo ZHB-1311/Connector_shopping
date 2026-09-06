@@ -27,12 +27,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { appConfig } from '@/config'
 import { useUserStore } from '@/store/user'
-import { logout, getAdminIndex } from '@/api/admin'
+import { logout } from '@/api/admin'
 
 const config = appConfig
 const userStore = useUserStore()
@@ -51,9 +51,6 @@ async function onCommand(cmd) {
     router.replace('/login')
   }
 }
-onMounted(async () => {
-  try { const info = await getAdminIndex(); userStore.setUser(info) } catch (e) {}
-})
 </script>
 
 <style scoped>

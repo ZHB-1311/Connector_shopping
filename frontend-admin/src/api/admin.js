@@ -1,9 +1,11 @@
 import request from '@/utils/request'
 
-// aminui 后台接口契约（从线上编译包逆向）：登录 /login，核心 /admin/...，插件 /addons/<名>/...
-export const login = (data) => request.post('/login', data)
-export const logout = () => request.post('/logout')
-export const getAdminIndex = () => request.get('/admin/index')
-export const getMenus = () => request.get('/admin/menu/index')
+// aminui 后台接口契约（从线上编译包逆向确认）：
+// 登录 POST /admin/login/doLogin，验证码 /admin/login/captcha，
+// 鉴权 Authorization: Bearer <token>；核心 /admin/<ctrl>/<act>，插件 /addons/<名>/admin.xxx/<act>
+export const login = (data) => request.post('/admin/login/doLogin', data)
+export const captcha = () => request.get('/admin/login/captcha')
+export const logout = () => request.post('/admin/login/logout')
 
-export const getPluginMenus = () => request.get('/addons')
+export const getAdminList = (data) => request.post('/admin/admin/index', data)
+export const getHomeStat = () => request.get('/admin/index')
