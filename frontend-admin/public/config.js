@@ -2,5 +2,6 @@
 // 详情见 src/config/index.js
 window.APP_CONFIG = {
   APP_NAME: '商城系统',
-  API_URL: 'https://www.dzyjzj.com'
+  // API_URL 留空 = 同源：后台页与 /admin API 在同一站点（如 new.dzyjzj.com）上
+  API_URL: ''
 }

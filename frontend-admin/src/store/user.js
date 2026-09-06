@@ -19,6 +19,16 @@ export const useUserStore = defineStore('user', {
       this.avatar = ui.avatar || ''
       localStorage.setItem('admin_name', this.name)
       this.menu = data.menu || []
+      localStorage.setItem('admin_menu', JSON.stringify(this.menu))
+    },
+    // 刷新页面后 token 仍在但 store 内存被清空：从 localStorage 还原菜单
+    hydrate() {
+      if (this.token && this.menu.length === 0) {
+        try {
+          const raw = localStorage.getItem('admin_menu')
+          if (raw) this.menu = JSON.parse(raw)
+        } catch (e) { this.menu = [] }
+      }
     },
     logout() {
       this.token = ''
@@ -27,6 +37,7 @@ export const useUserStore = defineStore('user', {
       this.menu = []
       localStorage.removeItem('admin_token')
       localStorage.removeItem('admin_name')
+      localStorage.removeItem('admin_menu')
     }
   }
 })

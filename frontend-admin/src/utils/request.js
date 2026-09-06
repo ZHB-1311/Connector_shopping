@@ -8,9 +8,22 @@ const service = axios.create({
   timeout: 30000
 })
 
+const isPlainObj = (o) =>
+  o != null && typeof o === 'object' && !(o instanceof URLSearchParams) &&
+  !(o instanceof FormData) && !Array.isArray(o)
+
 service.interceptors.request.use((cfg) => {
   const token = localStorage.getItem('admin_token')
   if (token) cfg.headers['Authorization'] = 'Bearer ' + token
+
+  // aminui 后端统一以 input('post.') / input('param.') 读取参数，即
+  // application/x-www-form-urlencoded（$_POST），不认 JSON 体。
+  // axios 默认发 JSON 会让所有 POST 的 body 为空 -> 登录/列表/增删改全失败。
+  const method = String(cfg.method || '').toLowerCase()
+  if ((method === 'post' || method === 'put') && isPlainObj(cfg.data)) {
+    cfg.data = new URLSearchParams(cfg.data)
+    cfg.headers['Content-Type'] = 'application/x-www-form-urlencoded'
+  }
   return cfg
 })
 

@@ -1,19 +1,22 @@
 <template>
   <el-container class="layout">
-    <el-aside width="220px">
+    <el-aside width="230px">
       <div class="logo">{{ config.APP_NAME }}</div>
-      <el-menu :default-active="$route.path" router background-color="#001529" text-color="#c9d0da" active-text-color="#fff">
-        <el-menu-item v-for="m in menus" :key="m.path" :index="m.path">
-          <el-icon v-if="m.icon"><component :is="m.icon" /></el-icon>
-          <span>{{ m.title }}</span>
-        </el-menu-item>
-      </el-menu>
+      <el-scrollbar class="side-scroll">
+        <el-menu :default-active="$route.path" @select="onSelect" background-color="#001529"
+          text-color="rgba(255,255,255,0.68)" active-text-color="#fff" unique-opened>
+          <sidebar-item v-for="m in menuTree" :key="m.title + (m.path || m.title)" :item="m" />
+        </el-menu>
+      </el-scrollbar>
     </el-aside>
     <el-container>
       <el-header class="header">
-        <span>{{ config.APP_NAME }} 管理后台</span>
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item>{{ config.APP_NAME }}</el-breadcrumb-item>
+          <el-breadcrumb-item v-if="$route.meta?.title">{{ $route.meta.title }}</el-breadcrumb-item>
+        </el-breadcrumb>
         <el-dropdown @command="onCommand">
-          <span class="user">{{ userStore.name || 'admin' }}</span>
+          <span class="user"><el-icon><User /></el-icon> {{ userStore.name || 'admin' }}</span>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="logout">退出登录</el-dropdown-item>
@@ -21,27 +24,33 @@
           </template>
         </el-dropdown>
       </el-header>
-      <el-main><router-view /></el-main>
+      <el-main class="main"><router-view /></el-main>
     </el-container>
   </el-container>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { appConfig } from '@/config'
 import { useUserStore } from '@/store/user'
+import { buildMenuTree } from '@/utils/menu'
 import { logout } from '@/api/admin'
+import SidebarItem from './SidebarItem.vue'
 
 const config = appConfig
 const userStore = useUserStore()
+const route = useRoute()
 const router = useRouter()
 
-// TODO: 菜单应由后端 /admin/menu 下发并动态路由。此处先放静态占位，后续按后端返回生成。
-const menus = ref([
-  { path: '/dashboard', title: '仪表盘', icon: 'Odometer' }
-])
+const menuTree = computed(() => buildMenuTree(userStore.menu))
+
+function onSelect(index) {
+  if (!index) return
+  if (index.startsWith('ext:')) { window.open(index.slice(4), '_blank'); return }
+  if (route.path !== index) router.push(index)
+}
 
 async function onCommand(cmd) {
   if (cmd === 'logout') {
@@ -55,8 +64,9 @@ async function onCommand(cmd) {
 
 <style scoped>
 .layout { height: 100vh; }
-.logo { height: 60px; line-height: 60px; text-align: center; color: #fff; font-weight: 600; background: #002140; }
+.logo { height: 60px; line-height: 60px; text-align: center; color: #fff; font-weight: 600; background: #002140; overflow: hidden; white-space: nowrap; }
+.side-scroll { background: #001529; height: calc(100vh - 60px); }
 .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; background: #fff; }
-.user { cursor: pointer; }
-.el-menu { border-right: none; height: 100%; }
+.user { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.main { background: #f0f2f5; }
 </style>

@@ -18,9 +18,9 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5175,
     proxy: {
-      '/admin': { target: 'http://www.dzyjzj.com', changeOrigin: true },
-      '/login': { target: 'http://www.dzyjzj.com', changeOrigin: true },
-      '/addons': { target: 'http://www.dzyjzj.com', changeOrigin: true }
+      '/admin': { target: 'https://new.dzyjzj.com', changeOrigin: true, secure: false },
+      '/login': { target: 'https://new.dzyjzj.com', changeOrigin: true, secure: false },
+      '/addons': { target: 'https://new.dzyjzj.com', changeOrigin: true, secure: false }
     }
   }
 })
