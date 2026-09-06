@@ -51,12 +51,12 @@ class GoodsService
      */
     public function getList(array $param): array
     {
-        $limit = $param['limit'] ?? 10;
-        $name = trim($param['name'] ?? '');
-        $sku = trim($param['sku'] ?? '');
-        $glm = trim($param['glm'] ?? '');
-        $cateId = $param['cate_id'] ?? 0;
-        $type = $param['tab_type'] ?? 'all';
+        $limit = $param['limit'];
+        $name = trim($param['name']);
+        $sku = trim($param['sku']) ?? '';
+        $glm = trim($param['glm']) ?? '';
+        $cateId = $param['cate_id'];
+        $type = $param['tab_type'];
         $isbrand = isset($param['isbrand']) ? $param['isbrand'] : 0;
         $isxian = isset($param['isxian']) ? $param['isxian'] : 0;
         $goodsType = $param['type'] ?? 1;
@@ -505,6 +505,7 @@ class GoodsService
             'pin' => json_encode($param['pin']),
             'isxian' => $isxian ?? 0,
             'price' =>  $param['price'] ?? 0,
+            'highest_price' => $param['highest_price'] ?? 0,
             'isbrand' => $isbrand ?? 0,
             'bzs' => $param['bzs'] ?? '',
             'moq' => $param['moq'] ?? '',
@@ -562,6 +563,13 @@ class GoodsService
 
 
         if ($mode == 'edit') {
+
+        // 保存时按全局默认(今日/历史最高价)+商品字段联动重算 listprice
+        $baseParam['listprice'] = json_encode(dataPrice([
+            'price' => $baseParam['price'] ?? 0,
+            'highest_price' => $baseParam['highest_price'] ?? 0
+        ]), JSON_UNESCAPED_UNICODE);
+        $baseParam['highest_price'] = $baseParam['highest_price'] ?? 0;
 
             (new goodsCateRelation())->where('goods_id', $param['id'])->delete();
 

@@ -37,7 +37,7 @@ class PluginService
         }
 
         $pluginsModel = new Plugins();
-        $list = $pluginsModel->getPageList(intval($param['limit'] ?? 10) ?: 10, $where);
+        $list = $pluginsModel->getPageList($param['limit'], $where);
 
         return pageReturn($list);
     }

@@ -35,13 +35,7 @@ class Common extends BaseController
             return json($res);
         }
 
-        // 开发态降级：短信未配置时把验证码回显，便于联调
-        if (!empty($res['data']['dev_code'])) {
-            $res['msg'] = '短信服务商未配置，开发态验证码：' . $res['data']['dev_code'];
-        } else {
-            $res['msg'] = '短信发送成功';
-        }
-
+        $res['msg'] = '短信发送成功';
         return json($res);
     }
 

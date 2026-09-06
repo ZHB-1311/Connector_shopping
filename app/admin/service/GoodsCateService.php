@@ -190,9 +190,7 @@ class goodsCateService
     public function sortUpdate($array){
         $goods = new GoodsCate();
 
-        $goods->updateById(['sort'=>$array['sort']],$array['id']);
-
-        return jsonReturn(0 ,'排序成功');
+        return $goods->updateById(['sort'=>$array['sort']], intval($array['id']));
     }
 
 

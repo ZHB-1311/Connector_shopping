@@ -57,7 +57,8 @@ class UserCollectService
 
             validate(UserCollectionValidate::class)->check($param);
         } catch (ValidateException $e) {
-            return dataReturn(-1, is_array($e->getError()) ? implode('；', $e->getError()) : $e->getError());
+            print_r($e->getError());
+            return dataReturn(-1, $e->getError());
         }
 
 
@@ -98,25 +99,22 @@ class UserCollectService
      * @param int $id
      * @return array
      */
-    public function removeCollect(int $id): array
+    public function removeCollect(int $id)
     {
+
         $userCollectModel = new UserCollection();
         $userInfo = getUserInfo();
-        if (!$userInfo) {
+        if(!$userInfo){
             $userInfo = getFrontUserInfo();
         }
 
-        // 必须有返回值：控制器直接 json() 该结果，返回 null 会让前端 JSON 解析失败
-        $res = $userCollectModel->delByWhere([
-            'user_id' => $userInfo['id'],
-            'id'      => $id,
+
+  $userCollectModel->delByWhere([
+            'user_id' =>  $userInfo['id'],
+            'id' => $id
         ]);
 
-        if (($res['code'] ?? -1) == 0) {
-            $res['msg'] = '取消收藏成功';
-        }
 
-        return $res;
     }
 
     /**

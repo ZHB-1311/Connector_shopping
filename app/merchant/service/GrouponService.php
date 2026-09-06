@@ -10,7 +10,8 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;;
 
-use EasyWeChat\MiniApp\Application;
+use EasyWeChat\Factory;
+use EasyWeChat\Kernel\Http\StreamResponse;
 use think\facade\App;
 
 class GrouponService
@@ -38,25 +39,26 @@ class GrouponService
             'secret' => $appConfig['miniapp_app_secret']
         ];
 
-        $app = new Application($config);
+        $app = Factory::miniProgram($config);
 
         $scene = $param['id'];
-        $response = $app->createClient()->postJson('wxa/getwxacodeunlimit', [
-            'scene' => $scene,
+        $response = $app->app_code->getUnlimit($scene, [
             'width' => 140,
             'page'  => 'pages/groupon/join'
         ]);
 
         // 保存小程序码到文件
-        $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
-        $fileName = md5($scene) . '.png';
-        $content = $response->getBody()->getContents();
-        $json = json_decode($content, true);
-        if (isset($json['errcode']) && $json['errcode'] != 0) {
+        if ($response instanceof StreamResponse) {
+            $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
+            $fileName = md5($scene) . '.png';
+            $response->save($qrcodeSrc, $fileName);
+            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
+        }
+
+        if (isset($response['errcode'])) {
             return dataReturn(-5, '生成海报错误，请确认小程序是否发布');
         }
 
-        file_put_contents($qrcodeSrc . DS . $fileName, $content);
-        return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
+        return dataReturn(0);
     }
 }

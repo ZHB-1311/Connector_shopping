@@ -11,6 +11,7 @@
 namespace app\admin\service;
 
 use app\model\system\SysSetting;
+use app\model\goods\Goods;
 
 class SystemService
 {
@@ -28,6 +29,18 @@ class SystemService
                 $sysSettingModel->where('key', $key)->update([
                     'value' => $vo
                 ]);
+            }
+
+            // 全局默认价格基准变更时，联动重算所有商品 listprice
+            if (isset($param['default_price_mode'])) {
+                $goodsList = (new Goods())->field('id,price,highest_price')->select();
+                foreach ($goodsList as $g) {
+                    $lp = json_encode(dataPrice([
+                        'price' => $g['price'],
+                        'highest_price' => $g['highest_price']
+                    ]), JSON_UNESCAPED_UNICODE);
+                    (new Goods())->where('id', $g['id'])->update(['listprice' => $lp]);
+                }
             }
         } catch (\Exception $e) {
             return dataReturn(-1, $e->getMessage());

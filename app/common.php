@@ -300,7 +300,6 @@ function stripHtmlAndSubstr($str, $length, $suffix = '...') {
 
 
 function dataComName($str) {
-    $str = (string)$str;
     $len = mb_strlen($str, 'UTF-8');
 
     if ($len > 1 && $len <= 3) {
@@ -317,17 +316,14 @@ function dataComName($str) {
 
 
 /**
- * 按 price 生成阶梯价（10/100/1000/10000 四档）
- * @param float $price
- * @param array $base 价格系数配置
+ * @param $goodsDetail
  * @return array
  */
 function buildTodayLadder($price, $base){
-    $price = floatval($price);
     $listprice=[];
     $listprice[0]['num'] = '10+';
     $listprice[0]['number'] = 10;
-    $listprice[0]['price'] =  rtrim( sprintf("%.3f",$price*$base['price1']),'0.');
+    $listprice[0]['price'] =    rtrim( sprintf("%.3f", $price*$base['price1']),'0.');
     $listprice[1]['num'] = '100+';
     $listprice[1]['number'] = 100;
     $listprice[1]['price'] =  rtrim( sprintf("%.3f",$price*$base['price100']),'0.');
@@ -340,12 +336,6 @@ function buildTodayLadder($price, $base){
     return $listprice;
 }
 
-/**
- * 按最高价 highest_price 反推阶梯价（ERP 口径：最高价=基准×2.2）
- * @param float $highest
- * @param array $base
- * @return array
- */
 function buildHighestLadder($highest, $base){
     $basePrice = round(floatval($highest) / 2.2, 2);
     $e = $basePrice > 0.5 ? 2 : 3;
@@ -365,31 +355,22 @@ function buildHighestLadder($highest, $base){
     return $listprice;
 }
 
-/**
- * 生成商品阶梯价：优先按 highest_price 反推，其次按 price 正推，都为空时返回 0 价四档
- * @param array $goodsDetail
- * @return array
- */
 function dataPrice($goodsDetail){
     $base =  getConfByType('base');
     $price   = isset($goodsDetail['price']) ? floatval($goodsDetail['price']) : 0;
     $highest = isset($goodsDetail['highest_price']) ? floatval($goodsDetail['highest_price']) : 0;
-
     if($highest > 0){
         return buildHighestLadder($highest, $base);
     }
     if($price > 0){
         return buildTodayLadder($price, $base);
     }
-
-    // 无价格：返回 0 价四档，避免页面出现「面议」以外的脏数据
     $z=[];
     foreach([10,100,1000,10000] as $i=>$n){
         $z[$i] = ['num'=>$n.'+','number'=>$n,'price'=>'0'];
     }
     return $z;
 }
-
 function dataPriceType($num,$price){
     $base =  getConfByType('base');
     if($num <= 10){

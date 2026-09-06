@@ -13,15 +13,13 @@
 
 namespace think;
 //ini_set('open_basedir', '/www/wwwroot/test.dzyjzj.com/:/tmp/:/minio/');
-// PHP8.1+ 下 yansongda/pay 等旧库存在 ArrayAccess 返回类型 deprecation，此处忽略避免被升级为异常
-error_reporting(E_ALL & ~E_DEPRECATED);
 require __DIR__ . '/../vendor/autoload.php';
 
 
 //define('DS', DIRECTORY_SEPARATOR);
 define('DS', '/');
 
-if (!file_exists(__DIR__ . '/../extend/install/install.lock') && !strpos($_SERVER['REQUEST_URI'], 'install')) {
+if (!file_exists("../extend/install/install.lock") && !strpos($_SERVER['REQUEST_URI'], 'install')) {
     header('Location:/install/index/index?s=install');
     exit();
 }

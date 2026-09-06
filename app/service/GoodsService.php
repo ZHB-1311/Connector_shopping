@@ -410,9 +410,9 @@ class GoodsService
      */
     public function getComments(array $param): array
     {
-        $limit = intval($param['limit'] ?? 10) ?: 10;
-        $type = $param['type'] ?? '';
-        $goodsId = intval($param['goods_id'] ?? 0);
+        $limit = $param['limit'];
+        $type = $param['type'];
+        $goodsId = $param['goods_id'];
 
         $where = [];
         if (!empty($type)) {
@@ -444,8 +444,8 @@ class GoodsService
      */
     public function getGoodsByCateId(array $param): array
     {
-        $limit = intval($param['limit'] ?? 10) ?: 10;
-        $cateId = intval($param['cate_id'] ?? 0);
+        $limit = $param['limit'];
+        $cateId = $param['cate_id'];
 
         $goodsCateModel = new GoodsCate();
         $cateInfo = $goodsCateModel->findOne(['id' => $cateId])['data'];
@@ -505,61 +505,11 @@ class GoodsService
         return $list;
     }
 
-    /**
-     * 商品分页列表（SPA 产品中心）
-     * @param array $param 支持 keyword/cate_id/page/limit/order_by_price/order_by_sales
-     * @return array
-     */
-    public function getGoodsList(array $param): array
-    {
-        $limit = isset($param['limit']) ? intval($param['limit']) : 12;
-        $where[] = ['is_del', '=', 2];
-        $where[] = ['is_show', '=', 1];
-        $where[] = ['status', '=', 2];
-
-        if (!empty($param['keyword'])) {
-            $where[] = ['name|sku', 'like', '%' . trim($param['keyword']) . '%'];
-        }
-
-        $goodsModel = new Goods();
-        if (!empty($param['cate_id'])) {
-            $cateIds = (new GoodsCateRelation())->where('cate_id', intval($param['cate_id']))->column('goods_id');
-            if (!empty($cateIds)) {
-                $where[] = ['id', 'in', array_unique($cateIds)];
-            } else {
-                return dataReturn(0, 'success', ['data' => [], 'total' => 0]);
-            }
-        }
-
-        $orderBy = 'id desc';
-        if (!empty($param['order_by_sales'])) {
-            $orderBy = 'sales desc';
-        }
-        if (!empty($param['order_by_price'])) {
-            $orderBy = $param['order_by_price'] == 1 ? 'price asc' : 'price desc';
-        }
-
-        $list = $goodsModel->getPageList($limit, $where, 'id,name,sku,unit,moq,stock,slider_image,price,original_price,sales', $orderBy);
-        // 注意：getPageList 的 data 是分页对象（数据在 items 中，没有 data 键），
-        // 需先 toArray 才能遍历处理，否则判断恒为假、图片地址不会归一化
-        if (($list['code'] ?? -1) == 0 && !empty($list['data'])) {
-            $pageData = $list['data']->toArray();
-            foreach ($pageData['data'] as $key => $vo) {
-                $img = json_decode($vo['slider_image'], true);
-                // JSON 数组取首图；非 JSON 的普通路径原样保留（前端会补全域名）
-                $pageData['data'][$key]['slider_image'] = is_array($img) ? ($img[0] ?? '') : (string)$vo['slider_image'];
-            }
-            $list['data'] = $pageData;
-        }
-
-        return $list;
-    }
-
     public function findReplace($param)
     {
 
         $goodsModel = new Goods();
-        $word = trim($param['word'] ?? '');
+        $word = trim($param['word']);
         $where[] = ['rsku', 'like', "%|$word|%"];
         $list = $goodsModel->getAllList($where, 'id,name,sku', 'id desc', 20)['data']->toArray();
 
@@ -874,20 +824,14 @@ class GoodsService
      * @throws ModelNotFoundException
      */
     public function hasGoodsId($name,$id){
-        $goods = new Goods();
-        $where[] = ['glm','=',"$name"];
-        $goodsid =  $goods->field('id')->where($where)->order('sord asc , views desc')->select()->toArray();
-       
-        // $ay = [];
-        // foreach ($goodsid as $k=>$v){
-        //     if($v['id'] == $id){
-        //         unset($goodsid[$k]);
-        //     }
-        // }
+        $goodsid = Db::query(
+            "SELECT g.id FROM sp_goods g
+             WHERE g.glm = :glm
+             ORDER BY g.sord DESC, g.views DESC",
+            ['glm' => $name]
+        );
 
         return $goodsid;
-
-
     }
 
     public function getDetail($goodsId){
@@ -915,10 +859,10 @@ class GoodsService
 
 
 
-        $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'] ?? '', true);
-        $goodsDetail['img3dlist'] = json_decode($goodsDetail['img3dlist'] ?? '', true);
+        $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'], true);
+        $goodsDetail['img3dlist'] = json_decode($goodsDetail['img3dlist'], true);
         //阶梯价格
-        $listprice = json_decode($goodsDetail['listprice'] ?? '', true);
+        $listprice = json_decode($goodsDetail['listprice'], true);
         if (isset($listprice)) {
             foreach ($listprice as $k => $v) {
                 $listprice[$k]['number'] = str_replace('+', "", $v['num']);
@@ -945,7 +889,7 @@ class GoodsService
 
         $goodsDetail['rskus'] = $rlist ;
         $jsonpin = $goodsDetail['pin'];
-        $goodsDetail['pin'] = json_decode($goodsDetail['pin'] ?? '', true);
+        $goodsDetail['pin'] = json_decode($goodsDetail['pin'], true);
         $goodsDetail['jsonpin'] =$jsonpin ;
 
         $binfo = $seller->where(['id'=>$goodsDetail['seller_id']])->find();
@@ -954,7 +898,7 @@ class GoodsService
         $goodsDetail['bicon'] =  $binfo['shop_logo'];
         $goodsDetail['code'] = $seller->where('id',$goodsDetail['seller_id'])->value('code');
 
-        $goodsDetail['imglist'] = json_decode($goodsDetail['imglist'] ?? '', true);
+        $goodsDetail['imglist'] = json_decode($goodsDetail['imglist'], true);
 
         $extf = str_replace('/storage/Product/', '', $goodsDetail['epdf']);
 
@@ -1277,56 +1221,6 @@ class GoodsService
 
         $goodsModel = new Goods();
         return $goodsModel->getPageList($limit, $where, 'id,name,slider_image,sales,price,original_price', $orderBy);
-    }
-
-    /**
-     * 同分类相关推荐
-     * 通过 GoodsCateRelation 解析当前商品的分类，返回同分类下的其它上架商品。
-     * 注意：sp_goods 无 cid 字段，分类关系完全存放在 GoodsCateRelation。
-     * @param array $param [goods_id, limit]
-     * @return array
-     */
-    public function getRelatedGoods(array $param): array
-    {
-        $goodsId = intval($param['goods_id'] ?? 0);
-        $limit = isset($param['limit']) ? max(1, intval($param['limit'])) : 5;
-        if (!$goodsId) {
-            return dataReturn(0, 'success', []);
-        }
-
-        // 当前商品所属分类
-        $cateIds = (new GoodsCateRelation())
-            ->where('goods_id', $goodsId)
-            ->column('cate_id');
-        $cateIds = array_unique(array_filter(array_map('intval', $cateIds)));
-        if (empty($cateIds)) {
-            return dataReturn(0, 'success', []);
-        }
-
-        // 同分类下的其它商品 id
-        $otherIds = (new GoodsCateRelation())
-            ->where('cate_id', 'in', $cateIds)
-            ->where('goods_id', '<>', $goodsId)
-            ->column('goods_id');
-        $otherIds = array_unique(array_filter(array_map('intval', $otherIds)));
-        if (empty($otherIds)) {
-            return dataReturn(0, 'success', []);
-        }
-
-        $goodsModel = new Goods();
-        $list = $goodsModel->getLimitList([
-            ['id', 'in', $otherIds],
-            ['is_del', '=', 2],
-            ['is_show', '=', 1],
-            ['status', '=', 2],
-        ], $limit, 'id,name,slider_image,price,original_price,sku,unit,sales');
-
-        $data = $list['data'] ?? [];
-        foreach ($data as $k => $vo) {
-            $img = json_decode($vo['slider_image'], true);
-            $data[$k]['slider_image'] = is_array($img) ? ($img[0] ?? '') : $vo['slider_image'];
-        }
-        return dataReturn(0, 'success', $data);
     }
 
 

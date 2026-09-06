@@ -24,23 +24,22 @@ class ImportService
 
     protected $createdCount = 0;
     protected $updatedCount = 0;
+    // 记录当前 Excel 每行从单元格内嵌图抽出的图纸文件（sheet行 => [ppdf|img2d|img3d => /storage 地址]）
+    protected $embeddedMap = [];
     // 列映射配置
     protected $columnMap = [
-        'sku' => 'A',          // A列: SKU 唯一(一定要一定要唯一)
+        'sku' => 'A',          // A列: SKU 唯一
         'seller_id' => 'B',     // B列: 供应商ID
-        'name' => 'C',          // C列: 产品名
-        'cate_str' => 'D',      // F列: 分类ID(格式 大类|子类)
-        'price' => 'E',         // L列: 基本价
-        'original_price' => 'F', // N列: 交期
-        'stock' => 'G',        // P列: 库存
-        'moq' => 'H',          // Q列: 最小起订量
-        'bzs'=>'I',             //包装数
-        'bzdw'=>'J',           //包装单位
-        'glm'=>'K',           //盖楼码
-        'shudi'=>'L',           //属地
-        'cost_price'=>'M',      //产能
-        'scmoq'=>'N',          //生产起订量
-        'weight'=>'O',         //产品重量
+        'name' => 'C',          // C列: 产品名称
+        'cate_str' => 'D',      // D列: 分类(大类|子类)
+        'price' => 'E',         // E列: 未税/含税单价
+        'original_price' => 'F', // F列: 交期
+        'moq' => 'G',          // G列: 最小起订量
+        'bzs' => 'H',          // H列: 最小包装数量
+        'bzdw' => 'I',         // I列: 包装单位
+        'epdf' => 'J',         // J列: PDF图纸
+        'img2d' => 'K',        // K列: CAD图纸
+        'img3d' => 'L'         // L列: 3D图纸
     ];
 
     protected $fieldNameMap = [
@@ -75,6 +74,242 @@ class ImportService
     public function getFieldNameMap(): array
     {
         return $this->fieldNameMap;
+    }
+
+    /**
+     * 依据表头文字自动识别各字段所在列，兼容不同列序、缺列的模板
+     * （替代原先固定 A-L 列号：列序一变就会整体错位）
+     * @param object $sheet
+     * @return void
+     */
+    protected function buildColumnMapFromHeader($sheet)
+    {
+        // 每个商品字段对应一组可识别的表头关键词（命中即定位该列）
+        $keywordMap = [
+            'sku' => ['SKU', '产品料号', '料号'],
+            'seller_id' => ['供应商', '供货商'],
+            'name' => ['产品名称', '商品名称', '名称'],
+            'cate_str' => ['分类', '类目'],
+            'price' => ['单价', '含税价', '未税', '价格', '出厂价', '基本价'],
+            'original_price' => ['交期', '生产周期'],
+            'moq' => ['起订量', 'MOQ'],
+            'bzs' => ['包装数量', '最小包装', '起批量'],
+            'bzdw' => ['包装单位', '包装方式', '单位'],
+            'epdf' => ['PDF'],
+            'img2d' => ['CAD', '2D'],
+            'img3d' => ['3D'],
+        ];
+
+        // 读取表头行（第 1 行）
+        $headers = [];
+        $row = $sheet->getRowIterator(1, 1)->current();
+        if ($row) {
+            foreach ($row->getCellIterator() as $cell) {
+                $coord = $cell->getCoordinate();
+                if (!preg_match('/^([A-Z]+)/', $coord, $m)) {
+                    continue;
+                }
+                $col = $m[1];
+                $val = trim((string) $cell->getValue());
+                if ($val === '') {
+                    continue;
+                }
+                // 归一化：去掉所有空白与换行、统一大写，便于关键词匹配
+                $headers[$col] = mb_strtoupper(preg_replace('/\s+/u', '', $val));
+            }
+        }
+
+        $newMap = [];
+        $used = [];
+        foreach ($keywordMap as $field => $keys) {
+            foreach ($headers as $col => $norm) {
+                if (isset($used[$col])) {
+                    continue;
+                }
+                foreach ($keys as $kw) {
+                    $kwU = mb_strtoupper($kw);
+                    if ($norm === $kwU || mb_strpos($norm, $kwU) !== false) {
+                        $newMap[$field] = $col;
+                        $used[$col] = true;
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        $this->columnMap = $newMap;
+    }
+
+    /**
+     * 抽取 Excel 单元格内嵌图片（别人粘贴进单元格的图纸），并转换为可显示/可下载文件存入 storage。
+     * 规则：I列图->ppdf、J列图(CAD)->img2d、K列图(3D)->img3d；每行每格只取第 1 张。
+     * 说明：粘贴进 Excel 的图底层多为 EMF，需用 LibreOffice(soffice) 转成 PNG；
+     *       若为 PNG/JPG 则直接使用。
+     * @param string $filePath Excel文件绝对路径
+     * @return array [sheet行号 => [字段 => '/storage/...地址']]
+     */
+    protected function buildEmbeddedImageMap(string $filePath): array
+    {
+        $map = [];
+        if (!class_exists('ZipArchive')) {
+            return $map;
+        }
+
+        $zip = new \ZipArchive();
+        if (@$zip->open($filePath) !== true) {
+            return $map;
+        }
+
+        // 定位 VML 图片定义与 rels
+        $vmlPath = null;
+        $relsPath = null;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $n = $zip->getNameIndex($i);
+            if ($vmlPath === null && preg_match('~^xl/drawings/vmlDrawing\d+\.vml$~', $n)) {
+                $vmlPath = $n;
+            }
+            if ($relsPath === null && preg_match('~^xl/drawings/_rels/vmlDrawing\d+\.vml\.rels$~', $n)) {
+                $relsPath = $n;
+            }
+        }
+        if ($vmlPath === null || $relsPath === null) {
+            $zip->close();
+            return $map;
+        }
+
+        $vml = (string)$zip->getFromName($vmlPath);
+        $rels = (string)$zip->getFromName($relsPath);
+
+        // relId -> media 文件
+        $rid2target = [];
+        if (preg_match_all('~<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"~', $rels, $m, PREG_SET_ORDER)) {
+            foreach ($m as $mm) {
+                $rid2target[$mm[1]] = $mm[2];
+            }
+        }
+        if (!preg_match_all('~<v:shape\b.*?</v:shape>~s', $vml, $shapes, PREG_SET_ORDER)) {
+            $zip->close();
+            return $map;
+        }
+
+        // 目标列：0-based I=8(ppdf) J=9(img2d) K=10(img3d)
+        $colField = [8 => 'ppdf', 9 => 'img2d', 10 => 'img3d'];
+
+        $uniq = uniqid();
+        $inDir = sys_get_temp_dir() . '/zzemf_' . $uniq;
+        $outDir = sys_get_temp_dir() . '/zzpng_' . $uniq;
+        @mkdir($inDir, 0777, true);
+        @mkdir($outDir, 0777, true);
+
+        $jobs = []; // key(row|field) => ['src'=>文件,'ext'=>扩展名]
+        foreach ($shapes as $s) {
+            $blk = $s[0];
+            if (!preg_match('~<v:imagedata[^>]*o:relid="([^"]+)"~', $blk, $r)) {
+                if (!preg_match('~<v:imagedata[^>]*r:id="([^"]+)"~', $blk, $r)) {
+                    continue;
+                }
+            }
+            $rid = $r[1];
+            if (!isset($rid2target[$rid])) {
+                continue;
+            }
+            if (!preg_match('~<x:Anchor>([^<]+)</x:Anchor>~', $blk, $a)) {
+                continue;
+            }
+            $tok = preg_split('/[\s,]+/', trim($a[1]));
+            if (count($tok) < 3) {
+                continue;
+            }
+            $startCol = (int)$tok[0];
+            $startRow = (int)$tok[2];
+            if (!isset($colField[$startCol])) {
+                continue;
+            }
+            $field = $colField[$startCol];
+            $sheetRow = $startRow + 1; // anchor 0-based 行 -> Excel 1-based 行
+            $key = $sheetRow . '|' . $field;
+            if (isset($jobs[$key])) {
+                continue; // 每格只取第 1 张
+            }
+            $target = $rid2target[$rid];
+            $mediaName = basename($target);
+            $ext = strtolower(pathinfo($mediaName, PATHINFO_EXTENSION));
+            $data = $zip->getFromName('xl/media/' . $mediaName);
+            if ($data === false) {
+                continue;
+            }
+            $srcPath = $inDir . '/' . preg_replace('/[^A-Za-z0-9]/', '_', $field) . '_' . $startRow . '.' . $ext;
+            file_put_contents($srcPath, $data);
+            $jobs[$key] = ['src' => $srcPath, 'ext' => $ext];
+        }
+        $zip->close();
+
+        $done = []; // key(row|field) => 可用图像文件路径
+        $emfFiles = [];
+        foreach ($jobs as $k => $j) {
+            if (in_array($j['ext'], ['emf', 'wmf'], true)) {
+                $emfFiles[] = $j['src'];
+            } else {
+                $done[$k] = $j['src'];
+            }
+        }
+        if ($emfFiles) {
+            $profDir = $inDir . '/lo_prof';
+            $cmd = 'HOME=' . escapeshellarg($inDir)
+                . ' soffice --headless --norestore --nolockcheck'
+                . ' -env:UserInstallation=' . escapeshellarg('file://' . $profDir)
+                . ' --convert-to png --outdir ' . escapeshellarg($outDir) . ' '
+                . implode(' ', array_map('escapeshellarg', $emfFiles)) . ' 2>&1';
+            exec($cmd, $execOut, $rc);
+            foreach ($jobs as $k => $j) {
+                if (!in_array($j['ext'], ['emf', 'wmf'], true)) {
+                    continue;
+                }
+                $bn = pathinfo($j['src'], PATHINFO_FILENAME);
+                $png = $outDir . '/' . $bn . '.png';
+                if (file_exists($png)) {
+                    $done[$k] = $png;
+                }
+            }
+        }
+
+        if ($done) {
+            $disk = \think\facade\Filesystem::disk('public');
+            $yn = date('Ym');
+            foreach ($done as $key => $png) {
+                $parts = explode('|', $key);
+                $row = (int)$parts[0];
+                $field = $parts[1];
+                $bytes = @file_get_contents($png);
+                if ($bytes === false) {
+                    continue;
+                }
+                $saveName = $field . '_' . md5($key . $uniq) . '.png';
+                $rel = 'files/' . $yn . '/' . $saveName;
+                try {
+                    $disk->put($rel, $bytes);
+                    $map[$row][$field] = '/storage/' . $rel;
+                } catch (\Throwable $e) {
+                    // 存盘失败则跳过，避免打断整次导入
+                }
+            }
+        }
+
+        // 清理临时目录
+        foreach ([$inDir, $outDir] as $d) {
+            if (is_dir($d)) {
+                $it = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($d, \FilesystemIterator::SKIP_DOTS),
+                    \RecursiveIteratorIterator::CHILD_FIRST
+                );
+                foreach ($it as $f) {
+                    @unlink($f->getPathname());
+                }
+                @rmdir($d);
+            }
+        }
+
+        return $map;
     }
 
     /**
@@ -113,9 +348,19 @@ class ImportService
 
 
 
-            // 定义需要读取的列（例如只读取M列）
-            $requiredColumns = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O']; // 这里可以根据需要添加其他列
-            $columnMap = $this->columnMap; // 获取列映射关系
+            // 依据表头文字自动定位字段所在列（替代固定 A-L，避免列序变化导致错位）
+            $this->buildColumnMapFromHeader($sheet);
+
+            // 必须能识别出 SKU 列，否则文件不是可用的导入模板
+            if (empty($this->columnMap['sku'])) {
+                throw new Exception('无法识别文件表头：未找到 SKU/产品料号 列，请使用标准导入模板');
+            }
+
+            // 定义需要读取的列（仅读取识别到的列）
+            $requiredColumns = array_values(array_unique(array_values($this->columnMap)));
+
+            // 抽取 Excel 单元格内嵌图纸（I→ppdf / J→img2d / K→img3d）
+            $this->embeddedMap = $this->buildEmbeddedImageMap($filePath);
 
             // 遍历每一行数据
             foreach ($sheet->getRowIterator(2) as $row) {
@@ -139,6 +384,12 @@ class ImportService
                     continue;
                 }
 
+                // 跳过模板底部的备注/说明行（如"备注：提供公司营业执照..."），不属于数据
+                $remarkSku = trim((string)($rowData[$this->columnMap['sku']] ?? ''));
+                if (mb_strpos($remarkSku, '备注') !== false) {
+                    continue;
+                }
+
 
 
 
@@ -149,6 +400,13 @@ class ImportService
 
                 // 处理商品数据
                 $goodsData = $this->processGoodsData($rowData, $rowIndex);
+
+                // 写入该行单元格内嵌图纸地址（ppdf/img2d/img3d）
+                if (!empty($this->embeddedMap[$rowIndex])) {
+                    foreach ($this->embeddedMap[$rowIndex] as $ef => $epath) {
+                        $goodsData[$ef] = $epath;
+                    }
+                }
 
                 $open = Seller::where('id',$this->sellerBase['seller_id'])->value('is_con');
 
@@ -294,7 +552,7 @@ class ImportService
 
             switch ($field) {
                 case 'seller_id':
-                    $data['seller_id']=$this->sellerBase['seller_id'];
+                    $data['seller_id'] = $this->sellerBase['seller_id'] ?? 0; // 未登录/无供应商时归为自营(0)
                     break;
 
                 case 'stock':
@@ -322,6 +580,11 @@ class ImportService
             }
         }
 
+        // 未提供“分类”列或未解析出分类时，默认归入 369（商品信息-默认分类）
+        if (empty($data['cate_id'])) {
+            $data['cate_id'] = 369;
+            $data['cate_pid'] = 0;
+        }
 
         return $data;
     }
@@ -689,7 +952,7 @@ class ImportService
     protected function parseCategory(string $value): array
     {
         if (empty($value)) {
-            return ['main' => 0, 'sub' => 0];
+            return ['main' => 369, 'sub' => 0]; // 默认归入 商品信息(默认分类)
         }
 
         $parts = explode('|', $value);

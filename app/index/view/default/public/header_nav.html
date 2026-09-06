@@ -112,12 +112,12 @@
 
                 <li class="cartbox">
                     <div  onclick="window.location.href='/cart/detail/type/1'" >
-                        <i class="icontwo icon-gouwuche"></i>
+                        <img src="/statics/home/default/image/cart.png" alt="购物车">
                         <span class="cart" >
 
                                 <span class="wish-icon">
 
-                                 <span class="catg1" id="cartType1Count"{if $type1Cart eq 0} style="display:none"{/if}>{$type1Cart}</span>
+                                 <span class="catg1" id="cartType1Count" {if $type1Cart <= 0}style="display:none"{/if}>{$type1Cart}</span>
                                 </span>
 
                                 <span class="favorite">{:lang('cart')}</span>

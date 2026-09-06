@@ -26,9 +26,3 @@ extend/install
 .user.ini
 
 *.bak*
-/_shots
-# 根目录一次性探针/调试脚本（不纳入版本控制）
-/_*
-.codebuddy/
-# 本机部署脚本（内含服务器凭据，不入库）
-deploy_new.ps1

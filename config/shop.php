@@ -73,8 +73,7 @@ return [
     ],
 
     // jwt 密码
-    // firebase/php-jwt v7 要求 HS256 key >= 32 字节（256 bit）
-    'jwt_key' => 'zY6dBijuOjEpxr6Kt4w9Qm2sL7vN5xG8cH3fR1dP0aB6eJ',
+    'jwt_key' => 'zY6dBijuOjEpxr6',
 
-    'jwt_mer_key' => 'BY6dbijROjEpXr6Uy5xE8pL4cZ7wN2qT1sV9gH3dF0aK8mC'
+    'jwt_mer_key' => 'BY6dbijROjEpXr6'
 ];

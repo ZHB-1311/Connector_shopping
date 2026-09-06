@@ -1326,6 +1326,11 @@ class SupplyService
         $where[] = ['id', '=', $param['id']];
         $where[] = ['status', '=', 1];
         $info = $supply->findOne($where, '*')['data'];
+
+        if (empty($info)) {
+            abort(404, '信息不存在或已下架');
+        }
+
         $info['pics'] = @json_decode($info['pics'], true);
         $info['pic'] = @$info['pics'][0];
         $uid = isset($info['uid']) ? $info['uid'] : 0;
@@ -1335,7 +1340,20 @@ class SupplyService
             $seller_id = (new User())->where(['id' => $uid])->value('seller_id');
         }
 
-        $sinfo = (new Seller())->where(['id' => $seller_id])->find();
+        $sinfo = $seller_id ? (new Seller())->where(['id' => $seller_id])->find() : null;
+
+        if (empty($sinfo)) {
+            $sinfo = [];
+        }
+        $sinfo = array_merge([
+            'name' => '',
+            'type_id' => 1,
+            'phone' => '',
+            'address' => '',
+            'desc' => '',
+            'contacts' => '',
+            'shop_logo' => '',
+        ], (array)$sinfo);
 
         $sinfo['phone'] = isset($sinfo['phone']) ? substr($sinfo['phone'], 0, 3) . '*****' . substr($sinfo['phone'], -3) : '***';
 
@@ -1349,7 +1367,7 @@ class SupplyService
         $info['tel'] = isset($info['tel']) ? substr($info['tel'], 0, 3) . '*****' . substr($info['tel'], -3) : '***';
 
         $infoname = $goodsCateModel->where(['id' => $info['cate_id']])->column('name');
-        $info['catename'] = $infoname[0];
+        $info['catename'] = isset($infoname[0]) ? $infoname[0] : '';
 
         $lists = $supply->getAllList(['cate_id' => $info['cate_id']], '*', 'id desc', 10)['data'];
 
@@ -1659,7 +1677,7 @@ class SupplyService
     /**
      * 获取供应商风险评估
      */
-    public function getSupplierRiskAssessment($supplierId)
+    private function getSupplierRiskAssessment($supplierId)
     {
         $assessment = [
             'delivery' => $this->calculateDeliveryRate($supplierId),

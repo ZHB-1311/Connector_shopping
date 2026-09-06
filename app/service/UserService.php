@@ -284,35 +284,6 @@ class UserService
     }
 
     /**
-     * 绑定手机号（首次绑定）
-     * @param array $param
-     * @return array
-     */
-    public function bindPhoneNumber(array $param): array
-    {
-        if (empty($param['phone'])) {
-            return dataReturn(-1, '请输入手机号');
-        }
-        if (empty($param['code'])) {
-            return dataReturn(-2, '请输入验证码');
-        }
-
-        $type = $param['type'] ?? 1;
-        $cacheKey = $param['phone'] . '_' . $type;
-        $code = cache($cacheKey);
-        if ($param['code'] != $code) {
-            return dataReturn(-3, '验证码错误');
-        }
-        cache($cacheKey, null);
-
-        $userModel = new User();
-        return $userModel->updateById([
-            'phone' => $param['phone'],
-            'update_time' => now()
-        ], $param['user_id']);
-    }
-
-    /**
      * 改变密码
      * @param array $param
      * @return array

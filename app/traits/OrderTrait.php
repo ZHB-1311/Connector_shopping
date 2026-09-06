@@ -1370,7 +1370,7 @@ trait OrderTrait
      * @param int $userId
      * @return array
      */
-    private function calcCoupon(array $param, float $totalPrice, array $goods2Price, int $userId): array
+    private function calcCoupon(array $param, int $totalPrice, array $goods2Price, int $userId): array
     {
         $couponParam = event('Coupon', compact('param', 'totalPrice', 'goods2Price', 'userId'))['0'];
         if (empty($couponParam)) {

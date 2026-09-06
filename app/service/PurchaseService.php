@@ -456,26 +456,27 @@ class PurchaseService
     {
 
         $ip = request()->ip();
-        if (!empty($data['category_id'])) {
-            $product[0]['cid'] = $data['parent_id'] ?? 0;
+        if ($data['category_id']) {
+            $product[0]['cid'] = $data['parent_id'];
             $product[0]['buynum'] = 0;
             $product[1]['cid'] = $data['category_id'];
             $product[1]['buynum'] = 0;
 
         } else {
-            $product[0]['cid'] = $data['parent_id'] ?? 0;
+            $product[0]['cid'] = $data['parent_id'];
             $product[0]['buynum'] = 0;
 
         }
 
 
         $array = [
-            'title' => $data['title'] ?? '',
+            'title' => $data['title'],
             'uid' =>  session('home_user_id')>0?session('home_user_id'):0,
             'product' => json_encode($product),
-            'note' => $data['details'] ?? '',
-            'cate_id' => ($data['parent_id'] ?? 0) . '|' . ($data['category_id'] ?? 0),
-            'tel' => $data['mobile'] ?? '',
+            'content' => $data['details'],
+            'note' => $data['details'],
+            'cate_id' => $data['parent_id'] . '|' . $data['category_id'],
+            'tel' => $data['mobile'],
             'ip' => $ip,
             'creat_time' => time(),
             'up_time' => time(),

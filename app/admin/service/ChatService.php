@@ -1,10 +1,10 @@
 <?php
 namespace app\admin\service;
 
-use app\model\ChatCustomer;
-use app\model\ChatLog;
-use app\model\ChatNowService;
-use app\model\ChatServiceLog;
+use addons\chat\model\ChatCustomer;
+use addons\chat\model\ChatLog;
+use addons\chat\model\ChatNowService;
+use addons\chat\model\ChatServiceLog;
 use app\model\order\Order;
 use app\model\user\User;
 
@@ -15,7 +15,7 @@ class ChatService
      * @param string $customerType
      * @return array
      */
-    public function getCustomerList(string $customerType = ''): array
+    public function getCustomerList(string $customerType): array
     {
         $kefuInfo = getUserInfo(config('shop.jwt_key'));
 
@@ -47,7 +47,7 @@ class ChatService
                         'customer_name' => $customerData['customer_name'] ?? '未知用户',
                         'avatar' => $customerData['customer_avatar'] ?? '',
                         'last_word' => $this->getLastMessage($customerId) ?? '',
-                        'time' => date('Y-m-d H:i', strtotime($vo['create_time'] ?? 'now')),
+                        'time' => date('Y-m-d H:i', $vo['create_time'] ?? time()),
                         'online_status' => $customerData['online_status'] ?? 0,
                         'unread_msg' => 0,
                         'is_guest' => $isGuest ? 1 : 0
@@ -58,7 +58,6 @@ class ChatService
                 $customerRes = (new ChatServiceLog())
                     ->where(['kefu_code' => $kefuInfo['code']])
                     ->where('start_time', '>', date('Y-m-d', strtotime('-7 days')) . ' 00:00:00')
-                    ->field('customer_id, MAX(id) as id, MAX(customer_name) as customer_name, MAX(customer_avatar) as customer_avatar, MAX(start_time) as start_time')
                     ->group('customer_id')
                     ->order('id desc')
                     ->select();
@@ -118,12 +117,8 @@ class ChatService
             // 获取基础聊天客户信息
             $customerInfo = (new ChatCustomer())
                 ->where('customer_id', $customerId)
-                ->find();
-
-            if (empty($customerInfo)) {
-                return dataReturn(-1, '客户信息不存在');
-            }
-            $customerInfo = $customerInfo->toArray();
+                ->find()
+                ->toArray();
 
 
 
@@ -184,8 +179,8 @@ class ChatService
     public function getChatLog(array $param): array
     {
         try {
-            $customerId = $param['customer_id'] ?? '';
-            $limit = intval($param['limit'] ?? 10) ?: 10;
+            $customerId = $param['customer_id'];
+            $limit = $param['limit'];
 
             $log = (new ChatLog())->where(function ($query) use ($customerId) {
                 $query->where('from_id', $customerId)

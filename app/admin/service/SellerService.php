@@ -22,6 +22,7 @@ use app\model\order\Order;
 use app\model\seller\SellerLog;
 use app\model\seller\SellerJoinApply;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use think\facade\Db;
 use think\facade\Filesystem;
 
 class SellerService
@@ -115,7 +116,7 @@ public function getSellerList(array $param): array
             $list = $this->sellerModel
                 ->with(['cate', 'type', 'account'])
                 ->where($where)
-                ->order('code asc')
+                ->order('code desc')
                 ->paginate($param['limit']);
         } else {
             $list = $this->sellerModel
@@ -447,13 +448,15 @@ public function getMaxCodeByFirstChar()
             return dataReturn(-3, '商户不存在');
         }
 
-        // 依赖保护 1：在售商品（is_del=2 未删，status=2 审核通过，is_show=1 上架，is_open=0 未封禁）
+        // 依赖保护 1：在售商品（is_del=2 未删，status=2 审核通过，is_show=1 上架，is_open=0 未封禁，isc=0 非曝光副本，stock>0 有库存）
         $onSale = (new Goods())->findOne([
             ['seller_id', '=', $id],
             ['is_del', '=', 2],
             ['status', '=', 2],
             ['is_show', '=', 1],
-            ['is_open', '=', 0]
+            ['is_open', '=', 0],
+            ['isc', '=', 0],
+            ['stock', '>', 0]
         ])['data'];
         if (!empty($onSale)) {
             return dataReturn(-4, '该商户存在在售商品，无法删除');

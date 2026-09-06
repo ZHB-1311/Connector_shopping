@@ -25,24 +25,18 @@ class ExportService
 
     // 列映射配置（与导入格式一致）
     protected $columnMap = [
-        'sku' => 'A',          // A列: SKU 唯一(一定要一定要唯一)
+        'sku' => 'A',          // A列: SKU 唯一
         'seller_id' => 'B',     // B列: 供应商ID
-        'name' => 'C',          // C列: 产品名
-        'cate_str' => 'D',      // D列: 分类ID(格式 大类|子类)
-        'price' => 'E',         // E列: 基本价
+        'name' => 'C',          // C列: 产品名称
+        'cate_str' => 'D',      // D列: 分类(大类|子类)
+        'price' => 'E',         // E列: 未税/含税单价
         'original_price' => 'F', // F列: 交期
-        'stock' => 'G',         // G列: 库存
-        'moq' => 'H',          // H列: 最小起订量
-        'bzs' => 'I',          // I列: 包装数
-        'bzdw' => 'J',         // J列: 包装单位
-        'glm' => 'K',           // K列: 盖楼码
-        'shudi' => 'L',           // L列: 属地
-        'cost_price'=>'M',      //产能
-        'scmoq'=>'N',          //生产起订量
-        'weight'=>'O',         //产品重量
-        'osku' => 'P',           // L列: 属地
-
-
+        'moq' => 'G',          // G列: 最小起订量
+        'bzs' => 'H',          // H列: 最小包装数量
+        'bzdw' => 'I',         // I列: 包装单位
+        'epdf' => 'J',         // J列: PDF图纸
+        'img2d' => 'K',        // K列: CAD图纸
+        'img3d' => 'L'         // L列: 3D图纸
     ];
 
     public function createTask($goodsIds)
@@ -194,22 +188,18 @@ class ExportService
 
         // 设置标题行（严格匹配导入格式）
         $headers = [
-            'SKU 唯一(一定要唯一)',
+            'SKU（产品料号）(必填)',
             '供应商ID',
-            '产品名',
-            '分类ID(格式 大类|子类)',
-            '基本价',
+            '产品名称',
+            '分类(大类|子类）',
+            '未税/含税单价（元）',
             '交期',
-            '库存',
             '最小起订量',
-            '包装数',
+            '最小包装数量',
             '包装单位',
-            '盖楼码',
-            '品牌属地(1国际，2中国大陆，3中国台湾)',
-            '产能',
-            '生产起订量',
-            '产品重量',
-            '产品原料号'
+            'PDF图纸',
+            'CAD图纸',
+            '3D图纸'
         ];
 
         // 按照列映射顺序设置标题
@@ -234,16 +224,12 @@ class ExportService
             $sheet->setCellValueExplicit('D' . $row, $category, DataType::TYPE_STRING);
             $sheet->setCellValueExplicit('E' . $row, $this->formatPrice($item['price']), DataType::TYPE_STRING);
             $sheet->setCellValueExplicit('F' . $row, $item['original_price'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('G' . $row, $item['stock'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('H' . $row, $item['moq'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('I' . $row, $item['bzs'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('J' . $row, $item['bzdw'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('K' . $row, $item['glm'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('L' . $row, $item['shudi'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('M' . $row, $item['cost_price'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('N' . $row, $item['scmoq'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('O' . $row, $item['weight'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('P' . $row, $item['osku'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('G' . $row, $item['moq'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('H' . $row, $item['bzs'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('I' . $row, $item['bzdw'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('J' . $row, $item['epdf'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('K' . $row, $item['img2d'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('L' . $row, $item['img3d'], DataType::TYPE_STRING);
             $sheet->getRowDimension($row)->setRowHeight(26);
 
             $row++;
@@ -258,25 +244,21 @@ class ExportService
         // 设置列宽
         $sheet->getColumnDimension('A')->setWidth(30); // SKU
         $sheet->getColumnDimension('B')->setWidth(15); // 供应商ID
-        $sheet->getColumnDimension('C')->setWidth(35); // 产品名
-        $sheet->getColumnDimension('D')->setWidth(12); // 分类
-        $sheet->getColumnDimension('E')->setWidth(12); // 基本价
+        $sheet->getColumnDimension('C')->setWidth(35); // 产品名称
+        $sheet->getColumnDimension('D')->setWidth(18); // 分类
+        $sheet->getColumnDimension('E')->setWidth(15); // 未税/含税单价
         $sheet->getColumnDimension('F')->setWidth(15); // 交期
-        $sheet->getColumnDimension('G')->setWidth(10); // 库存
-        $sheet->getColumnDimension('H')->setWidth(15); // 最小起订量
-        $sheet->getColumnDimension('I')->setWidth(10); // 包装数
-        $sheet->getColumnDimension('J')->setWidth(15); // 包装单位
-        $sheet->getColumnDimension('K')->setWidth(15); // 盖楼码
-        $sheet->getColumnDimension('L')->setWidth(58); // 品牌属地
-        $sheet->getColumnDimension('M')->setWidth(15); // 品牌属地
-        $sheet->getColumnDimension('N')->setWidth(15); // 品牌属地
-        $sheet->getColumnDimension('O')->setWidth(15); // 品牌属地
-        $sheet->getColumnDimension('P')->setWidth(30); // 品牌属地
+        $sheet->getColumnDimension('G')->setWidth(12); // 最小起订量
+        $sheet->getColumnDimension('H')->setWidth(12); // 最小包装数量
+        $sheet->getColumnDimension('I')->setWidth(12); // 包装单位
+        $sheet->getColumnDimension('J')->setWidth(30); // PDF图纸
+        $sheet->getColumnDimension('K')->setWidth(30); // CAD图纸
+        $sheet->getColumnDimension('L')->setWidth(30); // 3D图纸
 
 
 
 
-        $sheet->getStyle('A1:P1')->applyFromArray([
+        $sheet->getStyle('A1:L1')->applyFromArray([
             'font' => [
                 'color' => ['rgb' => 'FFFFFF'],
                 'size' => 16,

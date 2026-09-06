@@ -11,7 +11,7 @@
 
 namespace utils;
 
-use EasyWeChat\MiniApp\Application;
+use EasyWeChat\Factory;
 
 class WechatShipping
 {
@@ -22,7 +22,7 @@ class WechatShipping
     {
         $miniapp = getConfByType('miniapp');
         $this->appId = $miniapp['miniapp_app_id'];
-        $this->app = new Application([
+        $this->app = Factory::miniProgram([
             'app_id' => $miniapp['miniapp_app_id'],
             'secret' => $miniapp['miniapp_app_secret'],
         ]);
@@ -35,9 +35,9 @@ class WechatShipping
      */
     public function confirmationCompleted(): array
     {
-        $res = $this->app->createClient()->postJson('wxa/sec/order/is_trade_management_confirmation_completed', [
+        $res = $this->app->httpPostJson('wxa/sec/order/is_trade_management_confirmation_completed', [
             'appid' => $this->appId
-        ])->toArray();
+        ]);
         if ($res['errcode'] == 0) {
             return dataReturn(0, 'success', [
                 'completed' => $res['completed']
@@ -53,9 +53,9 @@ class WechatShipping
      */
     public function tradeManaged(): array
     {
-        $res = $this->app->createClient()->postJson('wxa/sec/order/is_trade_managed', [
+        $res = $this->app->httpPostJson('wxa/sec/order/is_trade_managed', [
             'appid' => $this->appId
-        ])->toArray();
+        ]);
         if ($res['errcode'] == 0) {
             return dataReturn(0, 'success', [
                 'is_trade_managed' => $res['is_trade_managed']
@@ -105,7 +105,7 @@ class WechatShipping
 
         $params['shipping_list'][] = $shippingParam;
 
-        $res = $this->app->createClient()->postJson('wxa/sec/order/upload_shipping_info', $params)->toArray();
+        $res = $this->app->httpPostJson('wxa/sec/order/upload_shipping_info', $params);
         return dataReturn(0, 'success', $res);
     }
 
@@ -116,9 +116,9 @@ class WechatShipping
      */
     public function setMsgJumpPath(string $path): array
     {
-        $res = $this->app->createClient()->postJson('wxa/sec/order/set_msg_jump_path', [
+        $res = $this->app->httpPostJson('wxa/sec/order/set_msg_jump_path', [
             'path' => $path
-        ])->toArray();
+        ]);
         return dataReturn(0, 'success', $res);
     }
 
@@ -130,10 +130,10 @@ class WechatShipping
      */
     public function notifyConfirmReceive($receivedTime, $transactionId): array
     {
-        $res = $this->app->createClient()->postJson('wxa/sec/order/notify_confirm_receive', [
+        $res = $this->app->httpPostJson('wxa/sec/order/notify_confirm_receive', [
             'transaction_id' => $transactionId,
             'received_time' => $receivedTime
-        ])->toArray();
+        ]);
         return dataReturn(0, 'success', $res);
     }
 
@@ -144,7 +144,7 @@ class WechatShipping
      */
     public function getDeliveryList(): array
     {
-        //$res =         $this->app->createClient()->postJson('cgi-bin/express/delivery/open_msg/get_delivery_list');
+        //$res = $this->app->httpPostJson('cgi-bin/express/delivery/open_msg/get_delivery_list');
         // 系统码 => 腾讯码
         $res = [
             'SFEXPRESS' => 'SF',
@@ -171,9 +171,9 @@ class WechatShipping
      */
     public function getOrderInfo(string $orderNo): array
     {
-        $res = $this->app->createClient()->postJson('wxa/sec/order/get_order', [
+        $res = $this->app->httpPostJson('wxa/sec/order/get_order', [
             'merchant_trade_no' => $orderNo
-        ])->toArray();
+        ]);
         if ($res['errcode'] == 0) {
             return dataReturn(0, 'success', [
                 'order_state' => $res['order']['order_state']

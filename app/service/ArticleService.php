@@ -23,9 +23,7 @@ class ArticleService
       $word = isset($param['word'])?trim($param['word']):'';
 
       $alist =  new ArticleCate();
-      // isc 为分类所属板块：1=行业资讯（默认）2=帮助中心/单页 3=供应求购 4=手机端
-      $isc = intval($param['isc'] ?? 1);
-      $awhere[] = ['isc','=',$isc];
+      $awhere[] = ['isc','=',1];
       $clist =  $alist->where($awhere)->select();
 
       $idArray = array_column($clist->toArray(), 'id');
@@ -80,10 +78,9 @@ class ArticleService
     {
         $articleModel = new Article();
         $info = $articleModel->findOne(['id' => $id])['data'];
-        if (empty($info)) {
-            return dataReturn(-1, '资讯不存在或已下架');
+        if (!empty($info)) {
+            $info['create_time'] = date('m-d H:i', strtotime($info['create_time']));
         }
-        $info['create_time'] = date('m-d H:i', strtotime($info['create_time']));
 
         $articleModel->where('id', $id)->inc('views',1)->update();
         //热门
@@ -117,8 +114,7 @@ class ArticleService
             $next ='无';
         }
 
-        $tag = json_decode((string)$info['tag'], true);
-        $info['tag'] = is_array($tag) ? $tag : [];
+        $info['tag'] = \Qiniu\json_decode($info['tag'],true);
 
         $cate = new ArticleCate();
         $cateinfo = $cate->where(['id'=>$info['cate_id']])->find();

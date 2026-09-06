@@ -26,7 +26,8 @@ return [
         'goods/index' => 1,
         'article/index' => 1,
         'seller/list' => 1,
-        'index/password' => 1
+        'index/password' => 1,
+        'notice/index' => 1
     ],
 
     // 系统表不允许自动修改

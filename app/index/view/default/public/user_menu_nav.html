@@ -22,12 +22,12 @@
             <div class="bom1550"><i class="icontwo icon-wenjian"></i> 上传 BOM</div>
         </a>
         <li class="cartbox" onclick="window.location.href='/index/cart/detail/type/1'" >
-            <i class="icontwo icon-gouwuche"></i>
+            <img src="/statics/home/default/image/cart.png" alt="购物车">
             <span class="cart" >
 
                                 <span class="wish-icon">
 
-                                 <span class="catg1" id="cartType1Count">{$type1Cart}</span>
+                                 <span class="catg1" id="cartType1Count" {if $type1Cart <= 0}style="display:none"{/if}>{$type1Cart}</span>
                                 </span>
 
                                 <span class="favorite">{:lang('cart')}</span>

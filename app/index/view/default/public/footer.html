@@ -24,7 +24,7 @@
 
     <li  class=" mega-menu {if isset($type)  } type-menu {/if}" >
         <a  href="/cart/detail/type/2">
-            <span class="layui-badge"><font   id="cartType2Count">{$type2Cart}</font></span>
+            <span class="layui-badge" {if $type2Cart <= 0}style="display:none"{/if}><font   id="cartType2Count">{$type2Cart}</font></span>
             <i class="fas fa-file-alt"></i>
 
 

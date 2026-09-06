@@ -11,6 +11,4 @@ return [
     \think\middleware\AllowCrossDomain::class,
     \think\middleware\LoadLangPack::class,
       \app\middleware\CoroutineSafeMiddleware::class,
-    // 后台统一鉴权：未登录返回 401，而非各控制器自行 500
-    \app\middleware\AdminAuth::class,
 ];

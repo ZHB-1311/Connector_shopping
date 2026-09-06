@@ -38,14 +38,7 @@ class SparkTools
 
         $info = getConfByType('sms');
 
-        // 未接入短信服务商时（本地 / 联调环境）走开发态降级：
-        // 直接生成验证码写入缓存并回显，保证注册、短信登录流程可联通。
-        // 配置好短信服务商后该分支不会命中。
-        if (env('SMS_DEV_FALLBACK', false) && self::smsNotConfigured($info)) {
-            $devCode = (string)random_int(100000, 999999);
-            cache($param['phone'] . '_' . $param['type'], $devCode, 300);
-            return dataReturn(0, '短信发送成功', ['dev_code' => $devCode]);
-        }
+
 
         if($info['sms_provider'] == 'ali'){
 
@@ -114,25 +107,6 @@ class SparkTools
 
 
         return $res;
-    }
-
-    /**
-     * 短信服务商是否未配置
-     * @param array $info
-     * @return bool
-     */
-    protected static function smsNotConfigured($info): bool
-    {
-        if (empty($info)) {
-            return true;
-        }
-
-        $provider = $info['sms_provider'] ?? 'ali';
-        if ($provider === 'ali') {
-            return empty($info['access_key_id']) || empty($info['access_key_secret']);
-        }
-
-        return empty($info['tencent_secret_id']) || empty($info['tencent_secret_key']);
     }
 
     /**
