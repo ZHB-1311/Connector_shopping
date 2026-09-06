@@ -1,0 +1,38 @@
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+import { appConfig } from '@/config'
+
+// 请求根 = API_URL。aminui 后台核心走 /admin、登录走 /login、插件走 /addons/...
+const service = axios.create({
+  baseURL: appConfig.API_URL,
+  timeout: 30000
+})
+
+service.interceptors.request.use((cfg) => {
+  const token = localStorage.getItem('admin_token')
+  if (token) cfg.headers['Authorization'] = token
+  return cfg
+})
+
+service.interceptors.response.use(
+  (res) => {
+    const d = res.data
+    // SparkShop 接口常见返回 { code: 1/0/200..., msg, data }
+    if (d && typeof d === 'object' && 'code' in d) {
+      if (d.code === 1 || d.code === 200 || d.code === 0) return d.data
+      if (d.code === -1 || d.code === 401) {
+        localStorage.removeItem('admin_token')
+        if (!location.hash.includes('/login')) location.hash = '#/login'
+      }
+      ElMessage.error(d.msg || '请求失败')
+      return Promise.reject(d)
+    }
+    return d
+  },
+  (err) => {
+    ElMessage.error(err?.response?.data?.msg || err.message || '网络错误')
+    return Promise.reject(err)
+  }
+)
+
+export default service
