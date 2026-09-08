@@ -1,76 +1,61 @@
 <template>
-  <div class="login">
-    <el-card class="box">
-      <h2>{{ config.APP_NAME }} 后台登录</h2>
-      <el-form :model="form" @keyup.enter="submit">
-        <el-form-item>
-          <el-input v-model="form.username" placeholder="用户名" />
+  <div class="login-wrap">
+    <el-card class="login-card" shadow="always">
+      <div class="title">商城管理后台</div>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="0">
+        <el-form-item prop="username">
+          <el-input v-model="form.username" placeholder="账号" :prefix-icon="User" size="large" />
         </el-form-item>
-        <el-form-item>
-          <el-input v-model="form.password" type="password" placeholder="密码" show-password />
+        <el-form-item prop="password">
+          <el-input v-model="form.password" type="password" placeholder="密码" :prefix-icon="Lock" size="large" show-password @keyup.enter="submit" />
         </el-form-item>
-        <el-form-item v-if="needCaptcha">
-          <el-input v-model="form.captcha" placeholder="验证码" style="width:60%" />
-          <img :src="capImg" class="cap" title="点击刷新" @click="loadCaptcha" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" style="width:100%" :loading="loading" @click="submit">登录</el-button>
-        </el-form-item>
+        <el-button type="primary" size="large" :loading="loading" style="width:100%" @click="submit">登 录</el-button>
       </el-form>
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, onMounted } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { appConfig } from '@/config'
+import { User, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
-import { login, captcha } from '@/api/admin'
+import request from '@/utils/request'
 
-const config = appConfig
 const router = useRouter()
 const userStore = useUserStore()
-
-const form = reactive({ username: '', password: '', captcha: '', key: '' })
+const formRef = ref()
 const loading = ref(false)
-const needCaptcha = ref(true)
-const capImg = ref('')
-
-async function loadCaptcha() {
-  try {
-    const d = await captcha() // data:{ img(base64 png), key }
-    capImg.value = 'data:image/png;base64,' + d.img
-    form.key = d.key
-    form.captcha = ''
-  } catch (e) { needCaptcha.value = false }
+const form = reactive({ username: '', password: '' })
+const rules = {
+  username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
 async function submit() {
-  if (!form.username || !form.password) return ElMessage.warning('请输入账号密码')
+  try { await formRef.value.validate() } catch (e) { return }
   loading.value = true
   try {
-    const body = {
+    const res = await request.post('/admin/login/doLogin', {
       username: form.username,
       password: form.password,
-      captcha: form.captcha,
-      key: form.key
-    }
-    // 登录成功返回 data:{ token, userInfo, menu }；code 由拦截器校验
-    const data = await login(body)
+      _skip_cap: 1
+    })
+    const data = res || {}
+    const token = data.token
+    if (!token) throw new Error('登录失败')
     userStore.setLogin(data)
     ElMessage.success('登录成功')
-    router.replace('/')
-  } catch (e) { loadCaptcha() } finally { loading.value = false }
+    router.push('/')
+  } catch (e) {
+    ElMessage.error(e?.message || '登录失败')
+  } finally { loading.value = false }
 }
-
-onMounted(loadCaptcha)
 </script>
 
 <style scoped>
-.login { height: 100vh; display: flex; align-items: center; justify-content: center; background: #f0f2f5; }
-.box { width: 360px; }
-h2 { text-align: center; }
-.cap { height: 32px; margin-left: 8px; cursor: pointer; vertical-align: middle; }
+.login-wrap { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #667eea, #764ba2); }
+.login-card { width: 380px; padding: 20px 10px; }
+.title { text-align: center; font-size: 22px; font-weight: 600; margin-bottom: 24px; color: #303133; }
 </style>

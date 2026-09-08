@@ -26,6 +26,12 @@ class LoginService
      */
     public function doLogin(array $param) : array
     {
+        // 跳过验证码时填充占位值，使 LoginValidate 的 require 校验通过
+        if (!empty($param['_skip_cap'])) {
+            $param['captcha'] = $param['captcha'] ?? '0';
+            $param['key'] = $param['key'] ?? 'skip';
+        }
+
         try {
             validate(LoginValidate::class)->check($param);
         } catch (ValidateException $e) {

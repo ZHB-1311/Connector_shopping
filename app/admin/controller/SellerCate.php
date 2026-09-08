@@ -19,7 +19,7 @@ class SellerCate extends Base
      */
     public function index(SellerCateService $sellerCateService)
     {
-        return $sellerCateService->getCateList(input('param.'));
+        return json($sellerCateService->getCateList(input('param.')));
     }
 
     /**
@@ -27,7 +27,7 @@ class SellerCate extends Base
      */
     public function add(SellerCateService $sellerCateService)
     {
-        return $sellerCateService->addCate(input('post.'));
+        return json($sellerCateService->addCate(input('post.')));
     }
 
     /**
@@ -35,7 +35,7 @@ class SellerCate extends Base
      */
     public function edit(SellerCateService $sellerCateService)
     {
-        return $sellerCateService->editCate(input('post.'));
+        return json($sellerCateService->editCate(input('post.')));
     }
 
     /**
@@ -43,6 +43,6 @@ class SellerCate extends Base
      */
     public function del(SellerCateService $sellerCateService)
     {
-        return $sellerCateService->delCate(input('param.id'));
+        return json($sellerCateService->delCate(input('param.id')));
     }
 }

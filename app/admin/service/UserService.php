@@ -265,6 +265,10 @@ class UserService
 
     private function checkRangeCondition($start, $end, $notice): array
     {
+        // 未传的参数（PHP 8 下未定义键返回 null）统一视为空字符串
+        $start = $start ?? '';
+        $end = $end ?? '';
+
         if (($start !== '' && $end === '') ||
             ($start === '' && $end !== '')) {
             return dataReturn(-1, $notice . '范围有误');

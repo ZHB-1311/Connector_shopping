@@ -52,7 +52,7 @@ class GoodsRule extends Base
             return json($goodsRuleService->editGoodsRule(input('post.')));
         }
 
-        return $goodsRuleService->getRuleDetail(input('param.id'));
+        return json($goodsRuleService->getRuleDetail(input('param.id')));
     }
 
     /**

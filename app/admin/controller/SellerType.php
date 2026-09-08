@@ -19,7 +19,7 @@ class SellerType extends Base
      */
     public function index(SellerTypeService $sellerTypeService)
     {
-        return $sellerTypeService->getTypeList(input('param.'));
+        return json($sellerTypeService->getTypeList(input('param.')));
     }
 
     /**
@@ -27,7 +27,7 @@ class SellerType extends Base
      */
     public function add(SellerTypeService $sellerTypeService)
     {
-        return $sellerTypeService->addType(input('post.'));
+        return json($sellerTypeService->addType(input('post.')));
     }
 
     /**
@@ -35,7 +35,7 @@ class SellerType extends Base
      */
     public function edit(SellerTypeService $sellerTypeService)
     {
-        return $sellerTypeService->editType(input('post.'));
+        return json($sellerTypeService->editType(input('post.')));
     }
 
     /**
@@ -43,6 +43,6 @@ class SellerType extends Base
      */
     public function del(SellerTypeService $sellerTypeService)
     {
-        return $sellerTypeService->delType(input('param.id'));
+        return json($sellerTypeService->delType(input('param.id')));
     }
 }

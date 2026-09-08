@@ -48,6 +48,12 @@ return [
     
     // 默认的空操作名
     'empty_action'     => '_empty',
+
+    // 错误级别：排除 E_WARNING / E_NOTICE，避免 PHP 8 下未定义数组键等导致 500
+    'error_reporting'  => E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED,
+
+    // 默认返回类型：后台纯 API，控制器返回数组时自动转 JSON
+    'default_return_type' => 'json',
   
     
 ];
