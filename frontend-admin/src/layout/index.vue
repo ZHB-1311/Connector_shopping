@@ -24,27 +24,44 @@
           </template>
         </el-dropdown>
       </el-header>
-      <el-main class="main"><router-view /></el-main>
+      <tabs-bar />
+      <el-main class="main">
+        <router-view v-slot="{ Component }">
+          <keep-alive :include="tabsStore.cached">
+            <component :is="Component" :key="$route.path" />
+          </keep-alive>
+        </router-view>
+      </el-main>
     </el-container>
   </el-container>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { appConfig } from '@/config'
 import { useUserStore } from '@/store/user'
+import { useTabsStore } from '@/store/tabs'
 import { buildMenuTree } from '@/utils/menu'
 import { logout } from '@/api/admin'
 import SidebarItem from './SidebarItem.vue'
+import TabsBar from '@/components/TabsBar.vue'
 
 const config = appConfig
 const userStore = useUserStore()
+const tabsStore = useTabsStore()
 const route = useRoute()
 const router = useRouter()
 
 const menuTree = computed(() => buildMenuTree(userStore.menu))
+
+// 路由变化时把页面加入顶部标签栏（仅带 cacheName 的页面路由）
+watch(() => route.path, () => {
+  if (route.meta?.title && route.meta?.cacheName) {
+    tabsStore.addTab({ path: route.path, title: route.meta.title, name: route.meta.cacheName })
+  }
+}, { immediate: true })
 
 function onSelect(index) {
   if (!index) return
@@ -57,6 +74,7 @@ async function onCommand(cmd) {
     await ElMessageBox.confirm('确定退出登录？', '提示', { type: 'warning' })
     try { await logout() } catch (e) { /* ignore */ }
     userStore.logout()
+    tabsStore.reset()
     router.replace('/login')
   }
 }

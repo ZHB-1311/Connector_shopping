@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { registerMenuRoutes } from './dynamic'
+import { namedAsyncComponent } from './keepAlive'
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('@/views/login/index.vue') },
@@ -13,8 +14,8 @@ const routes = [
       {
         path: 'dashboard',
         name: 'dashboard',
-        component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '仪表盘', icon: 'Odometer' }
+        component: namedAsyncComponent('dashboard', () => import('@/views/dashboard/index.vue')),
+        meta: { title: '首页概览', icon: 'Odometer', cacheName: 'dashboard' }
       }
     ]
   }
