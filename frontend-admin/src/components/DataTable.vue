@@ -3,7 +3,8 @@
     <div v-if="$slots.toolbar" class="bar">
       <slot name="toolbar" />
     </div>
-    <el-table v-loading="loading" :data="data" :border="border" :stripe="stripe" :height="height">
+    <el-table ref="tableRef" v-loading="loading" :data="data" :border="border" :stripe="stripe"
+      :height="height" v-bind="$attrs">
       <slot />
       <template #empty>
         <slot name="empty">
@@ -18,6 +19,12 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+
+// inheritAttrs:false + el-table 上的 v-bind="$attrs"，让父级可直接透传
+// el-table 事件（如 @selection-change）与属性，便于多选/批量操作复用。
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps({
   data: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
@@ -32,6 +39,12 @@ const props = defineProps({
   emptyText: { type: String, default: '暂无数据' }
 })
 const emit = defineEmits(['change'])
+
+const tableRef = ref()
+
+// 供父级调用：清空多选（批量操作后刷新列表时使用）
+function clearSelection() { tableRef.value?.clearSelection() }
+defineExpose({ table: tableRef, clearSelection })
 
 // 统一分页事件：无论翻页还是改每页条数，都回调 (page, pageSize)
 function onCurrent(p) { emit('change', p, props.pageSize) }
