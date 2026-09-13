@@ -1,1 +1,0 @@
-import{S as e}from"./_SettingsForm-B0O0Y7Gg.js";import{o,k as r}from"./index-Deg9T8up.js";import"./request-B4bJJeZe.js";const p={__name:"settingsStore",setup(s){const t={store:"本地存储",aliyun:"阿里云OSS",qiniu:"七牛云",qcloud:"腾讯云COS"};return(a,n)=>(o(),r(e,{endpoint:"/admin/system/store",title:"存储配置",schema:{},groupLabel:t}))}};export{p as default};
