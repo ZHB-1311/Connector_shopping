@@ -1,0 +1,1 @@
+import{S as s}from"./_SettingsForm-B0O0Y7Gg.js";import{o,k as t}from"./index-Deg9T8up.js";import"./request-B4bJJeZe.js";const c={__name:"settingsIndex",setup(r){const e={base:"基础配置",shop_base:"店铺配置",shop_user_level:"会员等级",shop_refund:"退款配置"};return(a,n)=>(o(),t(s,{endpoint:"/admin/system/index",title:"系统基础设置",schema:{},groupLabel:e}))}};export{c as default};

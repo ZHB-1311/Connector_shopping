@@ -1,1 +1,0 @@
-import{S as t}from"./_SettingsForm-De6OPvMp.js";import{o as e,k as o}from"./index-6FJ_oJmJ.js";import"./request-BUufhEJz.js";const c={__name:"settingsPoster",setup(s){return(r,a)=>(e(),o(t,{endpoint:"/admin/system/poster",title:"海报设置",schema:{}}))}};export{c as default};
