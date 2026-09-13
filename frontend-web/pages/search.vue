@@ -1,63 +1,76 @@
 <template>
-  <div>
-    <section class="section">
-      <form class="search-bar" @submit.prevent="doSearch">
-        <input v-model="kw" type="text" placeholder="搜索型号 / 料号 / 商品名" />
-        <button class="btn btn-primary" type="submit">搜索</button>
-      </form>
-      <div v-if="keyword" class="muted result-tip">“{{ keyword }}” 共 {{ total }} 条结果</div>
-    </section>
+  <div class="search-page">
+    <div class="search-head">
+      <h1>“{{ keyword }}” 的搜索结果</h1>
+      <span class="muted">共 {{ total }} 件商品</span>
+    </div>
 
-    <section class="section">
-      <div class="grid grid-5">
-        <GoodsCard v-for="g in list" :key="g.id" :goods="g" />
-      </div>
-      <div v-if="keyword && !list.length" class="empty">没有找到相关商品</div>
-      <div v-if="!keyword" class="empty">请输入关键词开始搜索</div>
-      <Pagination v-if="lastPage > 1" :page="page" :last-page="lastPage" @change="go" />
-    </section>
+    <div v-if="list.length" class="grid grid-4">
+      <NuxtLink v-for="g in list" :key="g.id" :to="`/goods/${g.id}`" class="goods-card">
+        <div class="thumb"><img :src="firstImage(g.slider_image)" :alt="g.name" /></div>
+        <div class="body">
+          <div class="name" v-html="g.name" />
+          <div class="sku" v-html="g.sku" />
+          <div class="foot">
+            <span class="price">¥{{ g.price }}</span>
+            <span class="muted">销量 {{ g.sales || 0 }}</span>
+          </div>
+        </div>
+      </NuxtLink>
+    </div>
+    <div v-else class="empty">没有找到相关商品，试试其它关键词</div>
+
+    <Pagination :page="page" :last-page="lastPage" @change="go" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { apiPost } from '~/composables/useApi'
-
 const route = useRoute()
 const router = useRouter()
-const keyword = computed(() => String(route.query.keyword || '').trim())
+const keyword = computed(() => String(route.query.keyword || route.query.keywords || '').trim())
 const page = computed(() => Number(route.query.page || 1))
-const kw = ref(keyword.value)
 
-const { data } = await useAsyncData(
-  () => `search-${keyword.value}-${page.value}`,
-  async () => {
-    if (!keyword.value) return { list: [], total: 0, lastPage: 1 }
-    // search 接口直接返回分页对象（无 code 包裹）
-    const res: any = await apiPost('/api/index/search', { keyword: keyword.value, page: page.value, limit: 20 })
-    return { list: res?.data || [], total: res?.total || 0, lastPage: res?.last_page || 1 }
-  },
-  { watch: [keyword, page] }
-)
+const list = ref<any[]>([])
+const total = ref(0)
+const lastPage = ref(1)
 
-const list = computed(() => data.value?.list || [])
-const total = computed(() => data.value?.total || 0)
-const lastPage = computed(() => data.value?.lastPage || 1)
-
-function doSearch() {
-  const k = kw.value.trim()
-  if (!k) return
-  router.push({ path: '/search', query: { keyword: k } })
+async function load() {
+  if (!keyword.value) {
+    list.value = []
+    return
+  }
+  try {
+    const d = await apiGet<any>('/api/webCate/search', { keywords: keyword.value, limit: 40, page: page.value })
+    if (d?.goods_id) {
+      await navigateTo(`/goods/${d.goods_id}`)
+      return
+    }
+    if (d?.seller_id) {
+      await navigateTo(`/store/${d.seller_id}`)
+      return
+    }
+    const p = d?.goods_list
+    list.value = p?.data || []
+    total.value = p?.total || 0
+    lastPage.value = p?.last_page || 1
+  } catch {
+    list.value = []
+  }
 }
+
 function go(p: number) {
-  router.push({ path: '/search', query: { keyword: keyword.value, page: p } })
+  router.push({ query: { ...route.query, page: p } })
 }
-useHead(() => ({ title: keyword.value ? `搜索：${keyword.value}` : '搜索 - 电子元器件之家' }))
+
+useHead(() => ({ title: keyword.value ? `${keyword.value} - 搜索结果` : '搜索' }))
+await load()
+watch(() => route.query, load)
 </script>
 
 <style scoped>
-.search-bar { display: flex; max-width: 640px; }
-.search-bar input { flex: 1; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-right: none; border-radius: var(--radius) 0 0 var(--radius); outline: none; }
-.search-bar .btn { border-radius: 0 var(--radius) var(--radius) 0; height: 40px; }
-.result-tip { margin-top: 10px; }
-.empty { color: var(--text-3); padding: 24px 0; text-align: center; }
+.search-page { background: #fff; border-radius: var(--radius); padding: 18px; }
+.search-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+.search-head h1 { font-size: 20px; margin: 0; }
+.empty { text-align: center; color: var(--text-3); padding: 70px 0; }
+.name :deep(.fbg-s), .sku :deep(.fbg-s) { color: var(--primary); font-weight: 700; }
 </style>
