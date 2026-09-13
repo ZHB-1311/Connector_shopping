@@ -1,1 +1,0 @@
-import{S as t}from"./_SettingsForm-B2o_tnEM.js";import{o as e,m as o}from"./index-DaX2s0Uf.js";import"./request-CM_4AdbX.js";const c={__name:"settingsPoster",setup(s){return(r,m)=>(e(),o(t,{endpoint:"/admin/system/poster",title:"海报设置",schema:{}}))}};export{c as default};

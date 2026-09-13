@@ -1,0 +1,1 @@
+import{S as s}from"./_SettingsForm-BB6e-ZIp.js";import{o,m as t}from"./index-BZJFpdVb.js";import"./request-sSODlUME.js";const c={__name:"settingsIndex",setup(r){const e={base:"基础配置",shop_base:"店铺配置",shop_user_level:"会员等级",shop_refund:"退款配置"};return(a,n)=>(o(),t(s,{endpoint:"/admin/system/index",title:"系统基础设置",schema:{},groupLabel:e}))}};export{c as default};

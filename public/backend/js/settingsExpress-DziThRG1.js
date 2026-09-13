@@ -1,1 +1,0 @@
-import{S as e}from"./_SettingsForm-B2o_tnEM.js";import{o as t,m as s}from"./index-DaX2s0Uf.js";import"./request-CM_4AdbX.js";const c={__name:"settingsExpress",setup(r){return(o,m)=>(t(),s(e,{endpoint:"/admin/system/express",title:"物流查询配置",schema:{}}))}};export{c as default};
