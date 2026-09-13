@@ -1,6 +1,7 @@
 <template>
-  <el-card shadow="never">
-    <div class="bar">
+  <DataTable :data="list" :loading="loading" :total="total" :page="page" :page-size="pageSize"
+    @change="onPagerChange">
+    <template #toolbar>
       <span class="title">商品管理</span>
       <div class="ops">
         <el-button type="primary" :icon="Plus" @click="openForm()">新增商品</el-button>
@@ -17,133 +18,129 @@
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
-    </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="slider_image" label="主图" width="80">
-        <template #default="{ row }">
-          <el-image v-if="firstImg(row)" :src="firstImg(row)" style="width:48px;height:48px" fit="cover" :preview-src-list="[firstImg(row)]" preview-teleported />
-        </template>
-      </el-table-column>
-      <el-table-column prop="name" label="商品名" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="sub_name" label="副标题" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="sku" label="SKU" width="140" show-overflow-tooltip />
-      <el-table-column prop="cate_id" label="分类" width="120">
-        <template #default="{ row }">{{ cateName(row.cate_id) }}</template>
-      </el-table-column>
-      <el-table-column prop="price" label="售价" width="100">
-        <template #default="{ row }">¥{{ row.price || 0 }}</template>
-      </el-table-column>
-      <el-table-column prop="stock" label="库存" width="90" />
-      <el-table-column prop="sales" label="销量" width="90" />
-      <el-table-column prop="seller_id" label="商户" width="90">
-        <template #default="{ row }">{{ row.seller_id === 0 ? '平台' : row.seller_id }}</template>
-      </el-table-column>
-      <el-table-column prop="status" label="状态" width="90">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="create_time" label="创建时间" width="170" />
-      <el-table-column label="操作" width="220" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openForm(row)">编辑</el-button>
-          <el-button link type="primary" @click="viewDetail(row)">详情</el-button>
-          <el-button link :type="row.status === 1 ? 'warning' : 'success'" @click="toggleShelf(row)">
-            {{ row.status === 1 ? '下架' : '上架' }}
-          </el-button>
-          <el-button link type="danger" @click="remove(row)">删除</el-button>
-        </template>
-      </el-table-column>
-      <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
-    </el-table>
-    <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
-      :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
-      @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
+    </template>
 
-    <!-- 详情弹窗 -->
-    <el-dialog v-model="detailVisible" title="商品详情" width="760px" destroy-on-close>
-      <el-descriptions v-if="current" :column="2" border>
-        <el-descriptions-item label="ID">{{ current.id }}</el-descriptions-item>
-        <el-descriptions-item label="SKU">{{ current.sku }}</el-descriptions-item>
-        <el-descriptions-item label="商品名" :span="2">{{ current.name }}</el-descriptions-item>
-        <el-descriptions-item label="副标题" :span="2">{{ current.sub_name }}</el-descriptions-item>
-        <el-descriptions-item label="分类">{{ cateName(current.cate_id) }}</el-descriptions-item>
-        <el-descriptions-item label="单位">{{ current.unit }}</el-descriptions-item>
-        <el-descriptions-item label="售价">¥{{ current.price }}</el-descriptions-item>
-        <el-descriptions-item label="原价">¥{{ current.original_price }}</el-descriptions-item>
-        <el-descriptions-item label="成本价">¥{{ current.cost_price }}</el-descriptions-item>
-        <el-descriptions-item label="邮费">¥{{ current.postage }}</el-descriptions-item>
-        <el-descriptions-item label="库存">{{ current.stock }}</el-descriptions-item>
-        <el-descriptions-item label="销量">{{ current.sales }}</el-descriptions-item>
-        <el-descriptions-item label="重量">{{ current.weight }} kg</el-descriptions-item>
-        <el-descriptions-item label="MOQ">{{ current.moq }}</el-descriptions-item>
-        <el-descriptions-item label="商户ID">{{ current.seller_id === 0 ? '平台' : current.seller_id }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ current.status === 1 ? '上架' : '下架' }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间" :span="2">{{ current.create_time }}</el-descriptions-item>
-        <el-descriptions-item label="主图" :span="2">
-          <el-image v-for="(u, i) in imgList(current)" :key="i" :src="u" style="width:80px;height:80px;margin:2px" fit="cover" :preview-src-list="imgList(current)" preview-teleported />
-        </el-descriptions-item>
-      </el-descriptions>
-    </el-dialog>
-
-    <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="formVisible" :title="(editing ? '编辑' : '新增') + ' · 商品'" width="680px" destroy-on-close>
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
-        <el-form-item label="商品名" prop="name"><el-input v-model="form.name" /></el-form-item>
-        <el-form-item label="副标题" prop="sub_name"><el-input v-model="form.sub_name" /></el-form-item>
-        <el-form-item label="SKU" prop="sku"><el-input v-model="form.sku" /></el-form-item>
-        <el-form-item label="分类" prop="cate_id">
-          <el-select v-model="form.cate_id" filterable style="width:100%">
-            <el-option v-for="c in cates" :key="c.id" :label="c.name" :value="c.id" />
-          </el-select>
-        </el-form-item>
-        <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="售价" prop="price"><el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="原价" prop="original_price"><el-input-number v-model="form.original_price" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="成本价" prop="cost_price"><el-input-number v-model="form.cost_price" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="8">
-            <el-form-item label="库存" prop="stock"><el-input-number v-model="form.stock" :controls="false" :min="0" style="width:100%" /></el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="起订量" prop="moq"><el-input-number v-model="form.moq" :controls="false" :min="0" style="width:100%" /></el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="重量(kg)" prop="weight"><el-input-number v-model="form.weight" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="主图" prop="slider_image">
-          <el-input v-model="form.slider_image" placeholder="图片URL，多个用逗号分隔" />
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-select v-model="form.status" style="width:100%">
-            <el-option label="上架" :value="1" />
-            <el-option label="下架" :value="2" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="saveForm">保存</el-button>
+    <el-table-column prop="id" label="ID" width="80" />
+    <el-table-column prop="slider_image" label="主图" width="80">
+      <template #default="{ row }">
+        <el-image v-if="firstImg(row)" :src="firstImg(row)" style="width:48px;height:48px" fit="cover" :preview-src-list="[firstImg(row)]" preview-teleported />
       </template>
-    </el-dialog>
-  </el-card>
+    </el-table-column>
+    <el-table-column prop="name" label="商品名" min-width="220" show-overflow-tooltip />
+    <el-table-column prop="sub_name" label="副标题" min-width="180" show-overflow-tooltip />
+    <el-table-column prop="sku" label="SKU" width="140" show-overflow-tooltip />
+    <el-table-column prop="cate_id" label="分类" width="120">
+      <template #default="{ row }">{{ cateName(row.cate_id) }}</template>
+    </el-table-column>
+    <el-table-column prop="price" label="售价" width="100">
+      <template #default="{ row }">¥{{ row.price || 0 }}</template>
+    </el-table-column>
+    <el-table-column prop="stock" label="库存" width="90" />
+    <el-table-column prop="sales" label="销量" width="90" />
+    <el-table-column prop="seller_id" label="商户" width="90">
+      <template #default="{ row }">{{ row.seller_id === 0 ? '平台' : row.seller_id }}</template>
+    </el-table-column>
+    <el-table-column prop="status" label="状态" width="90">
+      <template #default="{ row }">
+        <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
+      </template>
+    </el-table-column>
+    <el-table-column prop="create_time" label="创建时间" width="170" />
+    <el-table-column label="操作" width="220" fixed="right">
+      <template #default="{ row }">
+        <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+        <el-button link type="primary" @click="viewDetail(row)">详情</el-button>
+        <el-button link :type="row.status === 1 ? 'warning' : 'success'" @click="toggleShelf(row)">
+          {{ row.status === 1 ? '下架' : '上架' }}
+        </el-button>
+        <el-button link type="danger" @click="remove(row)">删除</el-button>
+      </template>
+    </el-table-column>
+  </DataTable>
+
+  <!-- 详情弹窗 -->
+  <el-dialog v-model="detailVisible" title="商品详情" width="760px" destroy-on-close>
+    <el-descriptions v-if="current" :column="2" border>
+      <el-descriptions-item label="ID">{{ current.id }}</el-descriptions-item>
+      <el-descriptions-item label="SKU">{{ current.sku }}</el-descriptions-item>
+      <el-descriptions-item label="商品名" :span="2">{{ current.name }}</el-descriptions-item>
+      <el-descriptions-item label="副标题" :span="2">{{ current.sub_name }}</el-descriptions-item>
+      <el-descriptions-item label="分类">{{ cateName(current.cate_id) }}</el-descriptions-item>
+      <el-descriptions-item label="单位">{{ current.unit }}</el-descriptions-item>
+      <el-descriptions-item label="售价">¥{{ current.price }}</el-descriptions-item>
+      <el-descriptions-item label="原价">¥{{ current.original_price }}</el-descriptions-item>
+      <el-descriptions-item label="成本价">¥{{ current.cost_price }}</el-descriptions-item>
+      <el-descriptions-item label="邮费">¥{{ current.postage }}</el-descriptions-item>
+      <el-descriptions-item label="库存">{{ current.stock }}</el-descriptions-item>
+      <el-descriptions-item label="销量">{{ current.sales }}</el-descriptions-item>
+      <el-descriptions-item label="重量">{{ current.weight }} kg</el-descriptions-item>
+      <el-descriptions-item label="MOQ">{{ current.moq }}</el-descriptions-item>
+      <el-descriptions-item label="商户ID">{{ current.seller_id === 0 ? '平台' : current.seller_id }}</el-descriptions-item>
+      <el-descriptions-item label="状态">{{ current.status === 1 ? '上架' : '下架' }}</el-descriptions-item>
+      <el-descriptions-item label="创建时间" :span="2">{{ current.create_time }}</el-descriptions-item>
+      <el-descriptions-item label="主图" :span="2">
+        <el-image v-for="(u, i) in imgList(current)" :key="i" :src="u" style="width:80px;height:80px;margin:2px" fit="cover" :preview-src-list="imgList(current)" preview-teleported />
+      </el-descriptions-item>
+    </el-descriptions>
+  </el-dialog>
+
+  <!-- 新增/编辑弹窗 -->
+  <el-dialog v-model="formVisible" :title="(editing ? '编辑' : '新增') + ' · 商品'" width="680px" destroy-on-close>
+    <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
+      <el-form-item label="商品名" prop="name"><el-input v-model="form.name" /></el-form-item>
+      <el-form-item label="副标题" prop="sub_name"><el-input v-model="form.sub_name" /></el-form-item>
+      <el-form-item label="SKU" prop="sku"><el-input v-model="form.sku" /></el-form-item>
+      <el-form-item label="分类" prop="cate_id">
+        <el-select v-model="form.cate_id" filterable style="width:100%">
+          <el-option v-for="c in cates" :key="c.id" :label="c.name" :value="c.id" />
+        </el-select>
+      </el-form-item>
+      <el-row :gutter="16">
+        <el-col :span="8">
+          <el-form-item label="售价" prop="price"><el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="原价" prop="original_price"><el-input-number v-model="form.original_price" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="成本价" prop="cost_price"><el-input-number v-model="form.cost_price" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="16">
+        <el-col :span="8">
+          <el-form-item label="库存" prop="stock"><el-input-number v-model="form.stock" :controls="false" :min="0" style="width:100%" /></el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="起订量" prop="moq"><el-input-number v-model="form.moq" :controls="false" :min="0" style="width:100%" /></el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="重量(kg)" prop="weight"><el-input-number v-model="form.weight" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
+        </el-col>
+      </el-row>
+      <el-form-item label="主图" prop="slider_image">
+        <el-input v-model="form.slider_image" placeholder="图片URL，多个用逗号分隔" />
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-select v-model="form.status" style="width:100%">
+          <el-option label="上架" :value="1" />
+          <el-option label="下架" :value="2" />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="formVisible = false">取消</el-button>
+      <el-button type="primary" :loading="saving" @click="saveForm">保存</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, Download } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import { pickList, pickTotal } from '@/utils/list'
+import DataTable from '@/components/DataTable.vue'
 
 const list = ref([])
 const loading = ref(false)
@@ -211,6 +208,7 @@ async function load() {
 }
 
 function reload() { page.value = 1; load() }
+function onPagerChange(p, s) { page.value = p; pageSize.value = s; load() }
 
 function viewDetail(row) {
   current.value = row
@@ -287,15 +285,12 @@ onMounted(async () => {
   load()
   try {
     const res = await request.get('/admin/goodsCate/index', { params: { page: 1, limit: 200 } })
-    const arr = pickList(res)
-    cates.value = arr
+    cates.value = pickList(res)
   } catch (e) { /* ignore */ }
 })
 </script>
 
 <style scoped>
-.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .title { font-size: 16px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-.pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 </style>

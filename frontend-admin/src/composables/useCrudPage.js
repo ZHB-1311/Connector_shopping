@@ -88,6 +88,13 @@ export function useCrudPage(config) {
 
   function reload() { page.value = 1; load() }
 
+  // DataTable 统一分页回调：(page, pageSize) -> 更新并重新加载
+  function onPagerChange(p, s) {
+    if (s !== undefined && s !== null) pageSize.value = s
+    page.value = p
+    load()
+  }
+
   function openForm(row) {
     editing.value = !!row
     fillForm(row || {})
@@ -149,7 +156,7 @@ export function useCrudPage(config) {
   return {
     list, loading, total, page, pageSize, keyword,
     dialogVisible, editing, saving, form, formRef, formRules,
-    load, reload, openForm, save, remove,
+    load, reload, onPagerChange, openForm, save, remove,
     fillForm
   }
 }
