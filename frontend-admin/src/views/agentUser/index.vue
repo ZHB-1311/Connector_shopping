@@ -57,9 +57,9 @@ const keyword = ref('')
 async function load() {
   loading.value = true
   try {
-    const body = { page: page.value, limit: pageSize.value }
-    if (keyword.value) body.keyword = keyword.value
-    const res = await request.post('/addons/agent/admin.agentUser/index', body)
+    const res = await request.get('/addons/agent/admin.agentUser/index', {
+      params: { page: page.value, limit: pageSize.value, keyword: keyword.value }
+    })
     const arr = pickList(res)
     list.value = arr
     total.value = pickTotal(res, arr.length)
@@ -73,12 +73,13 @@ const statusLabel = (s) => statusMap[s] ?? '-'
 const statusTag = (s) => (s === 1 ? 'success' : 'info')
 
 async function remove(row) {
-  if (row?.id === undefined) return
+  const uid = row?.user_id ?? row?.id
+  if (uid === undefined) return
   try {
     await ElMessageBox.confirm('确定删除该分销员？', '提示', { type: 'warning' })
   } catch (e) { return }
   try {
-    await request.get('/addons/agent/admin.agentUser/del', { params: { id: row.id } })
+    await request.get('/addons/agent/admin.agentUser/del', { params: { user_id: uid } })
     ElMessage.success('删除成功')
     load()
   } catch (e) { /* ignore */ }

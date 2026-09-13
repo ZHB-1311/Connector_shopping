@@ -45,6 +45,18 @@ class AgentGoods extends PluginBaseController
     }
 
     /**
+     * 编辑分销商品
+     */
+    public function edit()
+    {
+        if (request()->isPost()) {
+            $param = input('post.');
+            $agentGoodsService = new AgentGoodsService();
+            return json($agentGoodsService->addAgentGoods($param));
+        }
+    }
+
+    /**
      * 分销商品删除
      */
     public function del()

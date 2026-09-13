@@ -82,4 +82,17 @@ class User extends Base
         return  json($userService->getSearch(input('param.')));
 
     }
+
+    /**
+     * 删除用户
+     */
+    public function del(UserModel $userModel)
+    {
+        $id = intval(input('param.id', 0));
+        if (!$id) {
+            return jsonReturn(-1, '参数错误');
+        }
+        $userModel->where('id', $id)->delete();
+        return jsonReturn(0, '删除成功');
+    }
 }

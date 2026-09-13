@@ -51,8 +51,12 @@ class Index extends PluginBaseController
         if (request()->isPost()) {
             $param = input('post.');
 
-            $wechatService = new WechatService();
-            return json($wechatService->publishMenu($param));
+            try {
+                $wechatService = new WechatService();
+                return json($wechatService->publishMenu($param));
+            } catch (\Throwable $e) {
+                return jsonReturn(-1, '微信接口不可用：' . $e->getMessage());
+            }
         }
 
         if (request()->isGet()) {

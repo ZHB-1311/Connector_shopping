@@ -79,7 +79,7 @@ function reload() { page.value = 1; load() }
 async function approve(row) {
   try { await ElMessageBox.confirm('确定通过该营业执照审核？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
-    await request.post('/admin/quality/approve', { id: row.id })
+    await request.post('/admin/quality/pass', { id: row.id, status: 1 })
     ElMessage.success('已通过')
     load()
   } catch (e) {}
@@ -96,7 +96,7 @@ async function reject(row) {
     reason = r.value
   } catch (e) { return }
   try {
-    await request.post('/admin/quality/reject', { id: row.id, reason })
+    await request.post('/admin/quality/pass', { id: row.id, status: 2, note: reason })
     ElMessage.success('已拒绝')
     load()
   } catch (e) {}

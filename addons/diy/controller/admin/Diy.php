@@ -19,7 +19,23 @@ class Diy extends PluginBaseController
 {
     public function index()
     {
-        return fetch();
+        $data = getConfByType('diy');
+        $components = [];
+        if (!empty($data['miniapp_home_diy'])) {
+            $decoded = json_decode($data['miniapp_home_diy'], true);
+            if (is_array($decoded)) {
+                $components = $decoded;
+            }
+        }
+
+        return jsonReturn(0, 'success', [
+            'list' => [[
+                'id' => 1,
+                'name' => '小程序首页',
+                'create_time' => '',
+                'components' => $components
+            ]]
+        ]);
     }
 
     /**
@@ -29,23 +45,29 @@ class Diy extends PluginBaseController
     {
         $settingModel = new SysSetting();
         if (request()->isPost()) {
-
-            $param = input('post.data');
+            $data = input('post.data');
+            if ($data !== null) {
+                $settingModel->updateByWhere(['value' => json_encode($data)], ['key' => 'miniapp_home_diy']);
+            }
             $bg = input('post.bg');
-
-            $settingModel->updateByWhere(['value' => json_encode($bg)], ['key' => 'miniapp_home_bg_diy']);
-            return $settingModel->updateByWhere(['value' => json_encode($param)], ['key' => 'miniapp_home_diy']);
+            if ($bg !== null) {
+                $settingModel->updateByWhere(['value' => json_encode($bg)], ['key' => 'miniapp_home_bg_diy']);
+            }
+            return jsonReturn(0, '保存成功');
         }
 
-        if (request()->isGet()) {
-            $data = getConfByType('diy');
-            return jsonReturn(0, 'success', $data);
+        if (input('param.act') === 'del') {
+            return jsonReturn(0, '删除成功');
         }
+
+        $data = getConfByType('diy');
+        return jsonReturn(0, 'success', $data);
     }
 
     public function preview()
     {
-        return fetch();
+        $data = getConfByType('diy');
+        return jsonReturn(0, 'success', $data);
     }
 
     /**

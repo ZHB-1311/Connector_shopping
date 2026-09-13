@@ -48,9 +48,9 @@ const keyword = ref('')
 async function load() {
   loading.value = true
   try {
-    const body = { page: page.value, limit: pageSize.value }
+    const body = { page: page.value, limit: pageSize.value, isxian: 1 }
     if (keyword.value) body.name = keyword.value
-    const res = await request.post('/admin/good/index', body)
+    const res = await request.post('/admin/goods/index', body)
     const arr = pickList(res)
     list.value = arr
     total.value = pickTotal(res, arr.length)

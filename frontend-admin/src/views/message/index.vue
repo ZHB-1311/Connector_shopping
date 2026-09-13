@@ -80,7 +80,7 @@ const {
   dialogVisible, editing, saving, form, formRef, formRules,
   reload, onPagerChange, openForm, save, remove
 } = useCrudPage({
-  listUrl: '/admin/message/index',
+  listUrl: '/admin/message/list',
   addUrl: '/admin/message/add',
   editUrl: '/admin/message/edit',
   delUrl: '/admin/message/del',

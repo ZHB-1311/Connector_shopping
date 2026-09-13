@@ -11,16 +11,19 @@
     </div>
     <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="customer_id" label="客户ID" width="100" />
-      <el-table-column prop="user_name" label="客户名" min-width="120" show-overflow-tooltip />
-      <el-table-column prop="last_message" label="最近消息" min-width="200" show-overflow-tooltip />
-      <el-table-column prop="unread" label="未读数" width="80" />
-      <el-table-column prop="status" label="状态" width="90">
+      <el-table-column prop="customer_id" label="访客标识" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="customer_name" label="访客名称" min-width="140" show-overflow-tooltip />
+      <el-table-column prop="customer_ip" label="IP" width="140" />
+      <el-table-column prop="province" label="地区" width="140">
+        <template #default="{ row }">{{ [row.province, row.city].filter(Boolean).join(' / ') || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="online_status" label="状态" width="90">
         <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '在线' : '离线' }}</el-tag>
+          <el-tag :type="row.online_status === 1 ? 'success' : 'info'">{{ row.online_status === 1 ? '在线' : '离线' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="update_time" label="最后消息时间" width="170" />
+      <el-table-column prop="create_time" label="首次访问" width="170" />
+      <el-table-column prop="update_time" label="最近活跃" width="170" />
       <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
     </el-table>
     <el-pagination class="pager" background layout="total, sizes, prev, pager, next"

@@ -17,11 +17,24 @@ use app\PluginBaseController;
 class ReceiveLog extends PluginBaseController
 {
     /**
-     * 使用列表
+     * 商家优惠券领取记录
      */
     public function index()
     {
         $couponService = new CouponReceiveService();
-        return json($couponService->getCouponReceiveLog(input('param.')));
+        $param = input('param.');
+        $param['type'] = 1; // 商家券
+        return json($couponService->getCouponReceiveLog($param));
+    }
+
+    /**
+     * 平台优惠券领取记录
+     */
+    public function platform()
+    {
+        $couponService = new CouponReceiveService();
+        $param = input('param.');
+        $param['type'] = 2; // 平台券
+        return json($couponService->getCouponReceiveLog($param));
     }
 }

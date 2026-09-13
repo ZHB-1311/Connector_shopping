@@ -136,9 +136,9 @@ class CouponReceiveService
      */
     public function getCouponReceiveLog(array $param): array
     {
-        $limit = $param['limit'];
-        $status = $param['status'];
-        $userName = $param['user_name'];
+        $limit = intval($param['limit'] ?? 20);
+        $status = $param['status'] ?? '';
+        $userName = $param['user_name'] ?? '';
 
         $where = [];
         if (!empty($status)) {

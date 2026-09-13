@@ -22,7 +22,7 @@ class AgentGoodsService
      */
     public function getAgentGoodsList(array $param) : array
     {
-        $limit = $param['limit'];
+        $limit = intval($param['limit'] ?? 20);
         $where = [];
         if (!empty($param['goods_id'])) {
             $where[] = ['goods_id', '=', $param['goods_id']];
@@ -43,8 +43,18 @@ class AgentGoodsService
     {
         $agentGoodsModel = new AgentGoods();
 
+        // 兼容单个商品ID 或 逗号分隔的ID串
+        $goodsIds = $param['goods_id'] ?? [];
+        if (!is_array($goodsIds)) {
+            $goodsIds = array_filter(array_map('intval', explode(',', (string) $goodsIds)));
+        }
+        $goodsIds = array_values(array_unique(array_filter($goodsIds)));
+        if (empty($goodsIds)) {
+            return dataReturn(-1, '请选择商品');
+        }
+
         $has = $agentGoodsModel->getAllList([
-            ['goods_id', 'in', $param['goods_id']]
+            ['goods_id', 'in', $goodsIds]
         ], 'goods_id')['data'];
 
         $alreadyAddGoods = [];
@@ -52,7 +62,7 @@ class AgentGoodsService
             $alreadyAddGoods[] = $vo['goods_id'];
         }
 
-        $needAddGoods = array_diff($param['goods_id'], $alreadyAddGoods);
+        $needAddGoods = array_diff($goodsIds, $alreadyAddGoods);
         $goodsMap = [];
         if (!empty($needAddGoods)) {
 

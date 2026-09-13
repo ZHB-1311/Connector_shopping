@@ -37,7 +37,7 @@ class FinanceService
             $where[] = ['create_time', '<=', $param['date'] . ' 23:59:59'];
         }
 
-        $list = (new UserBalanceRecharge())->getPageList($param['limit'], $where)['data'];
+        $list = (new UserBalanceRecharge())->getPageList(intval($param['limit'] ?? 20), $where)['data'];
 
         return dataReturn(0, 'success', $list);
     }
@@ -67,7 +67,7 @@ class FinanceService
             $where[] = ['create_time', '<=', $param['date'] . ' 23:59:59'];
         }
 
-        $list = (new SellerWithdrawLog())->with(['sellerInfo'])->where($where)->paginate($param['limit']);
+        $list = (new SellerWithdrawLog())->with(['sellerInfo'])->where($where)->paginate(intval($param['limit'] ?? 20));
         return dataReturn(0, 'success', $list);
     }
 

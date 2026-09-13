@@ -46,4 +46,12 @@ class Login extends BaseController
         $captcha = new Captcha();
         return jsonReturn(0, 'success', $captcha->create());
     }
+
+    /**
+     * 退出登录（JWT 无状态，前端清除本地 token 即可）
+     */
+    public function logout()
+    {
+        return jsonReturn(0, '退出成功');
+    }
 }

@@ -36,7 +36,7 @@ class SellerTypeService
             $where[] = ['name', 'like', '%' . $param['name'] . '%'];
         }
 
-        return $this->sellerTypeModel->getPageList($param['limit'], $where);
+        return $this->sellerTypeModel->getPageList(intval($param['limit'] ?? 20), $where);
     }
 
     /**

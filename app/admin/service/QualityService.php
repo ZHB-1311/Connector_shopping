@@ -40,7 +40,7 @@ class QualityService{
 
         $list = $this->qualityModel->alias('q')->field('q.*,u.id as aid,u.nickname')
                                    ->join([$user->getTable()=>'u'],'q.user_id = u.id')
-                                   ->where($where)->order('q.id desc')->paginate($param['limit']);
+                                   ->where($where)->order('q.id desc')->paginate(intval($param['limit'] ?? 20));
 
 
         return dataReturn(0, 'success', [
@@ -157,6 +157,7 @@ class QualityService{
      */
     public function delApply(int $id): array
     {
-        return $this->qualityModel->updateById(  $id);
+        $this->qualityModel->where('id', $id)->delete();
+        return dataReturn(0, '删除成功');
     }
 }

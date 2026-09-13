@@ -132,20 +132,12 @@ async function save() {
   try { await formRef.value?.validate() } catch (e) { return }
   saving.value = true
   try {
-    const url = editing.value ? '/admin/journal/editCate' : '/admin/journal/addCate'
+    const url = editing.value ? '/admin/journal/cateedit' : '/admin/journal/cateadd'
     await request.post(url, { ...form })
     ElMessage.success(editing.value ? '保存成功' : '新增成功')
     dialogVisible.value = false
     load()
   } catch (e) {
-    // 兜底：若 editCate/addCate 不存在，回退到通用 add/edit
-    try {
-      const url2 = editing.value ? '/admin/journal/edit' : '/admin/journal/add'
-      await request.post(url2, { ...form })
-      ElMessage.success(editing.value ? '保存成功' : '新增成功')
-      dialogVisible.value = false
-      load()
-    } catch (e2) {}
   } finally { saving.value = false }
 }
 

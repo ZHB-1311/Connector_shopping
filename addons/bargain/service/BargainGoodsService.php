@@ -72,7 +72,7 @@ class BargainGoodsService
             }
         }
 
-        $list = $this->bargainModel->with(['sellerInfo'])->where($where)->order('id desc')->paginate($param['limit']);
+        $list = $this->bargainModel->with(['sellerInfo'])->where($where)->order('id desc')->paginate(intval($param['limit'] ?? 20));
         return dataReturn(0, $this->censusNum(), $list);
     }
 
