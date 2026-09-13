@@ -28,13 +28,15 @@ export const useTabsStore = defineStore('tabs', {
     closeTab(path, activePath) {
       const i = this.tabs.findIndex((t) => t.path === path)
       if (i < 0) return null
+      const wasActive = path === activePath
       this.tabs.splice(i, 1)
       // 全部关完则补回首页，保证始终有一个标签
       if (this.tabs.length === 0) {
         this.tabs.push({ ...HOME })
-        return null
+        // 关的是当前标签：需要跳到首页，否则会出现「标签显示首页、内容仍是原页」
+        return wasActive ? HOME.path : null
       }
-      if (path !== activePath) return null
+      if (!wasActive) return null
       const next = this.tabs[i - 1] || this.tabs[i] || HOME
       return next.path
     },
