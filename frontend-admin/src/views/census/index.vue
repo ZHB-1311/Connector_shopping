@@ -138,7 +138,7 @@ function buildChart(lineData) {
 async function load() {
   loading.value = true
   try {
-    const res = await request.get('/admin/census/goods', { params: { time: searchForm.time } })
+    const res = await request.get('/addons/census/admin.census/goods', { params: { time: searchForm.time } })
     const sd = res.selectData || {}
     searchForm.time = sd.time || []
     censusData.value = sd.returnData || {}
@@ -153,7 +153,7 @@ async function load() {
 async function loadRank() {
   rankLoading.value = true
   try {
-    const res = await request.get('/admin/census/rank', { params: { time: rankForm.time, type: rankForm.type } })
+    const res = await request.get('/addons/census/admin.census/goodsRank', { params: { time: rankForm.time, type: rankForm.type } })
     rankForm.time = res.time || []
     rankList.value = res.list || []
   } catch (e) { /* 拦截器已提示 */ } finally {
