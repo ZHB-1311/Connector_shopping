@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { useCrudPage } from '@/composables/useCrudPage'
@@ -113,7 +114,7 @@ onMounted(async () => {
   // useCrudPage 已自动调用 load()，这里只补充拉取分类
   try {
     const res = await request.get('/admin/goodsCate/index', { params: { page: 1, limit: 200 } })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     cates.value = arr
   } catch (e) { /* ignore */ }
 })

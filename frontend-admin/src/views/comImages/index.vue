@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Delete } from '@element-plus/icons-vue'
@@ -84,9 +85,9 @@ async function load() {
     if (keyword.value) body.name = keyword.value
     if (filterCateId.value) body.cate_id = filterCateId.value
     const res = await request.post('/admin/comImages/index', body)
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     list.value = arr
-    total.value = res?.total || res?.count || arr.length
+    total.value = pickTotal(res, arr.length)
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
@@ -140,7 +141,7 @@ async function copyUrl(row) {
 async function loadCates() {
   try {
     const res = await request.get('/admin/comImageCate/index', { params: { page: 1, limit: 200 } })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     cates.value = arr
   } catch (e) { cates.value = [] }
 }

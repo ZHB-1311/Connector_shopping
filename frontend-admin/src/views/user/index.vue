@@ -84,6 +84,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { useCrudPage } from '@/composables/useCrudPage'
@@ -132,7 +133,7 @@ function viewDetail(row) {
 onMounted(async () => {
   try {
     const res = await request.get('/admin/userGroup/index', { params: { page: 1, limit: 200 } })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     groups.value = arr
   } catch (e) { /* ignore */ }
 })

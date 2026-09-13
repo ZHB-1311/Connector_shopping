@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -34,7 +35,7 @@ async function load() {
   loading.value = true
   try {
     const res = await request.get('/addons/diy/admin.diy/cate')
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     list.value = arr
   } catch (e) { list.value = [] } finally { loading.value = false }
 }

@@ -66,6 +66,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { useCrudPage } from '@/composables/useCrudPage'
@@ -105,7 +106,7 @@ onMounted(async () => {
   try {
     // 后端 add/edit 的 GET 分支返回可选角色列表
     const res = await request.get('/admin/admin/add')
-    roles.value = Array.isArray(res) ? res : (res?.data || [])
+    roles.value = pickList(res)
   } catch (e) { /* ignore */ }
 })
 </script>

@@ -79,6 +79,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
@@ -128,7 +129,7 @@ async function load() {
   try {
     const res = await request.post('/admin/menu/index')
     // getMenuTree 直接返回树数组（dataReturn 的 data）
-    list.value = Array.isArray(res) ? res : (res?.data || [])
+    list.value = pickList(res)
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 

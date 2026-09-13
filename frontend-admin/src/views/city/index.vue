@@ -81,6 +81,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
@@ -123,9 +124,9 @@ async function load() {
     const body = { page: page.value, limit: pageSize.value, pid: pid.value || 0, level: level.value || 0 }
     if (keyword.value) body.name = keyword.value
     const res = await request.post('/admin/city/index', body)
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     list.value = arr
-    total.value = res?.total || res?.count || arr.length
+    total.value = pickTotal(res, arr.length)
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
@@ -172,7 +173,7 @@ async function loadParents() {
   try {
     // 取所有上级（省+市）
     const res = await request.post('/admin/city/index', { pid: 0, level: 0, page: 1, limit: 9999 })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     parents.value = arr
   } catch (e) { parents.value = [] }
 }

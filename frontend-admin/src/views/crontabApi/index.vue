@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
@@ -157,9 +158,9 @@ async function load() {
   loading.value = true
   try {
     const res = await request.get('/admin/crontabApi/index', { params: { page: page.value, limit: pageSize.value } })
-    const arr = Array.isArray(res) ? res : (res?.data?.list || res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     list.value = arr
-    total.value = res?.data?.count || res?.total || res?.count || arr.length
+    total.value = pickTotal(res, arr.length)
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
@@ -226,7 +227,7 @@ async function viewFlow(row) {
   flowLoading.value = true
   try {
     const res = await request.get('/admin/crontabApi/flow', { params: { id: row.id, page: 1, limit: 50 } })
-    const arr = Array.isArray(res) ? res : (res?.data?.list || res?.data || res?.list || [])
+    const arr = pickList(res)
     flowList.value = arr
   } catch (e) { flowList.value = [] } finally { flowLoading.value = false }
 }

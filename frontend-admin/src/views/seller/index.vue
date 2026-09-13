@@ -76,6 +76,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
@@ -128,7 +129,7 @@ function statusTag(s) {
 onMounted(async () => {
   try {
     const res = await request.get('/admin/sellerType/index', { params: { page: 1, limit: 200 } })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     types.value = arr
   } catch (e) { /* ignore */ }
 })

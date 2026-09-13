@@ -139,6 +139,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, Download } from '@element-plus/icons-vue'
@@ -203,9 +204,9 @@ async function load() {
     if (filterCateId.value) body.cate_id = filterCateId.value
     if (filterStatus.value) body.status = filterStatus.value
     const res = await request.post('/admin/goods/index', body)
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     list.value = arr
-    total.value = res?.total || res?.count || arr.length
+    total.value = pickTotal(res, arr.length)
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
@@ -286,7 +287,7 @@ onMounted(async () => {
   load()
   try {
     const res = await request.get('/admin/goodsCate/index', { params: { page: 1, limit: 200 } })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     cates.value = arr
   } catch (e) { /* ignore */ }
 })

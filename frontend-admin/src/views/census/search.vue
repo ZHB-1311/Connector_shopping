@@ -22,6 +22,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -39,7 +40,7 @@ async function load() {
       body.end = dateRange.value[1]
     }
     const res = await request.get('/addons/census/admin.census/search', { params: body })
-    list.value = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    list.value = pickList(res)
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 

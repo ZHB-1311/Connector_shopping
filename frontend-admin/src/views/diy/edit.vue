@@ -61,6 +61,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Edit, Delete, View } from '@element-plus/icons-vue'
@@ -87,7 +88,7 @@ async function load() {
   loading.value = true
   try {
     const res = await request.get('/addons/diy/admin.diy/index')
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     list.value = arr
     if (arr.length && !selected.value) selected.value = arr[0]
   } catch (e) { list.value = [] } finally { loading.value = false }

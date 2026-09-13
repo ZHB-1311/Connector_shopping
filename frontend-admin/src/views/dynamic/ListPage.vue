@@ -66,6 +66,7 @@ import { useRoute } from 'vue-router'
 import { Search, Refresh, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
+import { pickList, pickTotal } from '@/utils/list'
 import { crudRegistry } from '@/screens/crudRegistry'
 
 const route = useRoute()
@@ -105,18 +106,9 @@ function normalize(payload) {
   if (payload == null) return { rows: [], total: null }
   if (Array.isArray(payload)) return { rows: payload, total: null }
   if (typeof payload !== 'object') return { rows: [], total: null }
-  const d = payload.data
-  if (Array.isArray(payload.rows)) return { rows: payload.rows, total: payload.total ?? payload.count ?? null }
-  if (Array.isArray(payload.list)) return { rows: payload.list, total: payload.total ?? null }
-  if (Array.isArray(payload.items)) return { rows: payload.items, total: payload.total ?? null }
-  if (Array.isArray(d)) return { rows: d, total: d.total ?? payload.total ?? null }
-  if (d && typeof d === 'object') {
-    if (Array.isArray(d.data)) return { rows: d.data, total: d.total ?? payload.total ?? null }
-    if (Array.isArray(d.rows)) return { rows: d.rows, total: d.total ?? null }
-    if (Array.isArray(d.list)) return { rows: d.list, total: d.total ?? null }
-    if (Array.isArray(d.items)) return { rows: d.items, total: d.total ?? null }
-  }
-  return { rows: [], total: null }
+  const rows = pickList(payload)
+  const t = pickTotal(payload, null)
+  return { rows, total: t }
 }
 function label(k) { return String(k).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) }
 function fmt(v) {

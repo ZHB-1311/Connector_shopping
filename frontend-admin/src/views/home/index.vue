@@ -55,6 +55,7 @@
 </template>
 
 <script setup>
+import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted, markRaw } from 'vue'
 import { Refresh, Goods, User, ShoppingBag, Money, Box, Bell, Setting, Document, Star, Picture } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -96,7 +97,7 @@ async function loadStats() {
   orderLoading.value = true
   try {
     const res = await request.post('/admin/order/index', { page: 1, limit: 8 })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    const arr = pickList(res)
     recentOrders.value = arr
     // 今日订单数与成交额（粗略统计当前页）
     const today = new Date().toISOString().slice(0, 10)
