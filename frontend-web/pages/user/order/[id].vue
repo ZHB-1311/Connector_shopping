@@ -5,7 +5,9 @@
       <div class="actions">
         <button v-if="order.status === 0" class="btn" @click="cancel">取消订单</button>
         <button v-if="order.status === 0" class="btn btn-primary" @click="pay">去支付</button>
+        <button v-if="order.status === 2" class="btn" @click="showExpress">查看物流</button>
         <button v-if="order.status === 2" class="btn" @click="received">确认收货</button>
+        <NuxtLink v-if="order.status === 3" class="btn" :to="`/user/appraise?order_id=${order.id}&order_detail_id=${goodsInfo[0]?.id || 0}`">评价</NuxtLink>
       </div>
     </div>
 
@@ -79,6 +81,15 @@ async function received() {
     location.reload()
   } catch (e: any) {
     alert(e?.message || '操作失败')
+  }
+}
+async function showExpress() {
+  try {
+    const d: any = await apiGet('/api/userOrder/express', { id: id.value })
+    const detail = (d?.detail || []).map((x: any) => `${x.time || ''} ${x.context || x.status || ''}`).join('\n')
+    alert(`物流公司：${d?.express_name || '-'}\n单号：${d?.delivery_no || '-'}\n\n${detail || '暂无物流信息'}`)
+  } catch (e: any) {
+    alert(e?.message || '获取物流失败')
   }
 }
 async function pay() {
