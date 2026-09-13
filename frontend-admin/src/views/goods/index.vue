@@ -20,6 +20,7 @@
         <div class="toolbar">
           <div class="row">
             <span class="title">商品管理</span>
+            <span class="latest-glm">最新盖楼码：<b>{{ latestGlm || '-' }}</b></span>
             <el-button type="primary" :icon="Plus" @click="openEditor()">新增商品</el-button>
             <el-button type="success" :icon="Download" :disabled="!selection.length" @click="doExport">导出</el-button>
             <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
@@ -221,6 +222,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const goodsNum = ref({})
+const latestGlm = ref('')
 const cateTree = ref([])
 const selection = ref([])
 const tableRef = ref()
@@ -314,6 +316,7 @@ async function load() {
     list.value = pickList(res)
     total.value = pickTotal(res, list.value.length)
     if (res?.goodsNum) goodsNum.value = res.goodsNum
+    if (res?.glm !== undefined) latestGlm.value = res.glm
     if (Array.isArray(res?.cate)) cateTree.value = res.cate
   } catch (e) {
     list.value = []
@@ -515,6 +518,8 @@ onMounted(load)
 .row.filters { margin-top: 12px; padding-top: 12px; border-top: 1px solid #ebeef5; }
 .row.batch { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ebeef5; }
 .title { font-size: 16px; font-weight: 600; margin-right: 4px; }
+.latest-glm { font-size: 13px; color: #606266; }
+.latest-glm b { color: #f56c6c; font-weight: 600; }
 .sel { font-size: 14px; color: #606266; }
 .row-ops { display: flex; align-items: center; gap: 8px; }
 .row-ops :deep(.el-button + .el-button) { margin-left: 0; }
