@@ -34,17 +34,21 @@
 import { apiGet } from '~/composables/useApi'
 
 const { data } = await useAsyncData('home', async () => {
+  const safe = async (fn: () => Promise<any>, fallback: any = []) => {
+    try { return await fn() } catch { return fallback }
+  }
   const [cates, recommend, hotPage] = await Promise.all([
-    apiGet<any[]>('/api/goodsCate/index'),
-    apiGet<any[]>('/api/goods/getRecommendGoods', { limit: 10 }),
-    apiGet<any>('/api/goods/getHot', { limit: 10 })
+    safe(() => apiGet<any>('/api/goodsCate/index'), []),
+    safe(() => apiGet<any>('/api/goods/getRecommendGoods', { limit: 10 }), []),
+    safe(() => apiGet<any>('/api/goods/getHot', { limit: 10 }), [])
   ])
   return { cates, recommend, hot: hotPage?.data || [] }
 })
 
-const topCates = computed(() => (data.value?.cates || []).filter((c: any) => Number(c.pid) === 0))
-const recommend = computed(() => data.value?.recommend || [])
-const hot = computed(() => data.value?.hot || [])
+const asArray = (v: any): any[] => (Array.isArray(v) ? v : [])
+const topCates = computed(() => asArray(data.value?.cates).filter((c: any) => Number(c.pid) === 0))
+const recommend = computed(() => asArray(data.value?.recommend))
+const hot = computed(() => asArray(data.value?.hot))
 
 useHead({ title: '电子元器件之家 - 首页' })
 </script>
