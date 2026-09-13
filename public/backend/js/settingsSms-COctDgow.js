@@ -1,0 +1,1 @@
+import{S as t}from"./_SettingsForm-v2kp8vzD.js";import{o as s,k as e}from"./index-DyNhUkJA.js";import"./request-Dq-YfBHJ.js";const i={__name:"settingsSms",setup(o){return(m,r)=>(s(),e(t,{endpoint:"/admin/system/sms",title:"短信设置",schema:{}}))}};export{i as default};
