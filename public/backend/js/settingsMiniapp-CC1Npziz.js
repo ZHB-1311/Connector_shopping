@@ -1,1 +1,0 @@
-import{S as t}from"./_SettingsForm-v5NfjuD5.js";import{o as e,m as o}from"./index-Di7Mc1hH.js";import"./request-fZPbSm2W.js";const r={__name:"settingsMiniapp",setup(s){return(a,i)=>(e(),o(t,{endpoint:"/admin/system/miniapp",title:"小程序设置",schema:{}}))}};export{r as default};
