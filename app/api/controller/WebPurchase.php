@@ -97,4 +97,32 @@ class WebPurchase extends WebBase
         $this->needLogin();
         return json($purchaseService->purchaseDel(intval($this->param('id', 0)), $this->uid));
     }
+
+    /**
+     * 提交报价单（JWT 登录）
+     */
+    public function quotationSave()
+    {
+        $this->needLogin();
+        $data = input('param.');
+        $res = (new QuotationService())->createQuotation($data, $this->uid);
+        if (is_object($res) && method_exists($res, 'getContent')) {
+            $arr = json_decode($res->getContent(), true);
+        } else {
+            $arr = is_array($res) ? $res : ['code' => -1, 'msg' => '保存失败'];
+        }
+        if (isset($arr['code']) && intval($arr['code']) === 1) {
+            $arr['code'] = 0;
+        }
+        return json($arr);
+    }
+
+    /**
+     * 我的报价单列表（JWT 登录）
+     */
+    public function quotationList()
+    {
+        $this->needLogin();
+        return json((new QuotationService())->getList($this->uid, 1));
+    }
 }

@@ -26,11 +26,9 @@ class BomService
 {
 
 
-    public function bomTemp($oname, $file)
+    public function bomTemp($oname, $file, $uid = 0)
     {
-        session_start();
-        $sessionId = session_id();
-        $uid = session('home_user_id') ?? 0;
+        $sessionId = session_id() ?: '';
         $bomModel = new Bom();
         $bomTempModel = new BomTemp();
 

@@ -1,7 +1,7 @@
 <template>
   <div class="site">
     <AppHeader :variant="headerVariant" />
-    <slot />
+    <main class="site-main"><slot /></main>
     <AppFooter />
     <GoTop />
   </div>

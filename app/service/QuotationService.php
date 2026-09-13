@@ -50,10 +50,8 @@ class QuotationService
     }
 
     // 创建报价单
-    public function createQuotation(array $data)
+    public function createQuotation(array $data, int $uid = 0)
     {
-
-        $uid = session('home_user_id');
 
         if ($uid < 1) {
             return json([

@@ -8,9 +8,37 @@ use app\model\system\BomTemp;
 use app\service\BomService;
 use app\service\ExcleService;
 use app\service\UserService;
+use think\facade\Filesystem;
 
 class WebBom extends WebBase
 {
+    /**
+     * 上传BOM表并登记，返回BOM编号
+     */
+    public function upload(BomService $bomService)
+    {
+        $file = request()->file('file');
+        if (!$file) {
+            return json(dataReturn(-1, '请选择文件'));
+        }
+        $ext = strtolower($file->getOriginalExtension());
+        if (!in_array($ext, ['xls', 'xlsx', 'csv'])) {
+            return json(dataReturn(-1, '只支持 xls、xlsx、csv 格式'));
+        }
+        try {
+            $saveName = Filesystem::disk('public')->putFile('bom', $file);
+            $saveName = str_replace('\\', '/', $saveName);
+            $absPath = app()->getRootPath() . 'public/storage/' . $saveName;
+            $bh = $bomService->bomTemp($file->getOriginalName(), $absPath, $this->uid);
+            if (!$bh) {
+                return json(dataReturn(-1, 'BOM登记失败'));
+            }
+            return json(dataReturn(0, '上传成功', ['bh' => $bh, 'url' => '/storage/' . $saveName]));
+        } catch (\Exception $e) {
+            return json(dataReturn(-1, $e->getMessage()));
+        }
+    }
+
     public function detail(ExcleService $excleService)
     {
         $bom = input('param.bom');

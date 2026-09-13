@@ -19,7 +19,11 @@ class Cart extends Base
      */
     public function list(CartService $cartService)
     {
-        return json($cartService->detail(input('param.limit'), $this->user['id'],1));
+        $type = intval(input('param.type', 1));
+        if (!in_array($type, [1, 2, 3, 4])) {
+            $type = 1;
+        }
+        return json($cartService->detail(input('param.limit'), $this->user['id'], $type));
     }
 
     /**

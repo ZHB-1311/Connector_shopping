@@ -352,14 +352,16 @@ async function onFile(e: Event) {
   try {
     const fd = new FormData()
     fd.append('file', f)
-    const res: any = await $fetch('/api/common/uploadFile', { method: 'POST', body: fd, headers: { 'x-csrf-token': 'pc' } })
+    const res: any = await $fetch('/api/webBom/upload', { method: 'POST', body: fd, headers: { 'x-csrf-token': 'pc' } })
     if (res?.code === 0) {
-      uploadMsg.value = '文件上传成功。BOM 解析需服务端登记，请使用 BOM 编号查询。'
+      uploadMsg.value = '上传成功，正在解析...'
+      const bh = res?.data?.bh
+      if (bh) router.push({ query: { bom: bh } })
     } else {
       uploadMsg.value = res?.msg || '上传失败'
     }
   } catch (err: any) {
-    uploadMsg.value = err?.message || '上传失败'
+    uploadMsg.value = err?.data?.msg || err?.message || '上传失败'
   }
 }
 

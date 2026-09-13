@@ -23,8 +23,11 @@
                 </template>
                 <template v-else>
                   <p class="note-v">距离报价结束还剩<span v-html="info?.date"></span></p>
-                  <p v-if="Number(info?.uid) > 0">
+                  <p v-if="!loggedIn">
                     <NuxtLink :to="loginUrl" class="cta-button">登录后报价</NuxtLink>
+                  </p>
+                  <p v-else>
+                    <a href="javascript:;" class="cta-button" @click="openQuote">在线报价</a>
                   </p>
                 </template>
               </template>
@@ -145,6 +148,72 @@
       </div>
     </div>
   </div>
+
+  <!-- 在线报价 -->
+  <div v-if="quoteOpen" style="position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 9999; overflow: auto;">
+    <div style="width: 920px; max-width: 94vw; margin: 40px auto; background: #fff; border-radius: 6px; padding: 20px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eee; padding-bottom: 10px;">
+        <h3 style="margin: 0; font-size: 18px;">在线报价单</h3>
+        <a href="javascript:;" style="font-size: 20px; color: #999;" @click="quoteOpen = false">&times;</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0;">
+        <label class="qf-row"><span>报价单号</span><input v-model="quoteForm.quotation_no" readonly /></label>
+        <label class="qf-row"><span>供应商名称</span><input v-model="quoteForm.supplier_name" /></label>
+        <label class="qf-row"><span>联系人</span><input v-model="quoteForm.supplier_contact" /></label>
+        <label class="qf-row"><span>联系电话</span><input v-model="quoteForm.supplier_phone" /></label>
+        <label class="qf-row"><span>邮箱</span><input v-model="quoteForm.supplier_email" /></label>
+        <label class="qf-row"><span>付款方式</span><input v-model="quoteForm.payment_terms" /></label>
+        <label class="qf-row"><span>含税</span>
+          <select v-model.number="quoteForm.tax"><option :value="1">含税</option><option :value="0">不含税</option></select>
+        </label>
+        <label class="qf-row"><span>含运费</span>
+          <select v-model.number="quoteForm.freight"><option :value="1">含运费</option><option :value="0">不含运费</option></select>
+        </label>
+        <label class="qf-row"><span>有效期至</span><input v-model="quoteForm.valid_until" type="date" /></label>
+        <label class="qf-row"><span>交货天数</span><input v-model.number="quoteForm.delivery_days" type="number" min="0" /></label>
+      </div>
+
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <thead>
+          <tr style="background: #f7f7f7;">
+            <th style="border: 1px solid #eee; padding: 6px;">产品名称</th>
+            <th style="border: 1px solid #eee; padding: 6px; width: 130px;">分类</th>
+            <th style="border: 1px solid #eee; padding: 6px; width: 70px;">单位</th>
+            <th style="border: 1px solid #eee; padding: 6px; width: 80px;">数量</th>
+            <th style="border: 1px solid #eee; padding: 6px; width: 100px;">单价</th>
+            <th style="border: 1px solid #eee; padding: 6px; width: 100px;">金额</th>
+            <th style="border: 1px solid #eee; padding: 6px; width: 40px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(l, i) in quoteLines" :key="i">
+            <td style="border: 1px solid #eee; padding: 4px;"><input v-model="l.product_name" style="width: 100%; border: 0;" /></td>
+            <td style="border: 1px solid #eee; padding: 4px;"><input v-model="l.category_name" style="width: 100%; border: 0;" /></td>
+            <td style="border: 1px solid #eee; padding: 4px;"><input v-model="l.unit" style="width: 100%; border: 0;" /></td>
+            <td style="border: 1px solid #eee; padding: 4px;"><input v-model.number="l.quantity" type="number" min="1" style="width: 100%; border: 0;" /></td>
+            <td style="border: 1px solid #eee; padding: 4px;"><input v-model.number="l.unit_price" type="number" min="0" step="0.01" style="width: 100%; border: 0;" /></td>
+            <td style="border: 1px solid #eee; padding: 4px; text-align: right;">￥{{ (Number(l.quantity || 0) * Number(l.unit_price || 0)).toFixed(2) }}</td>
+            <td style="border: 1px solid #eee; padding: 4px; text-align: center;">
+              <a href="javascript:;" style="color: #e93323;" @click="quoteLines.splice(i, 1)">删</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top: 8px;">
+        <a href="javascript:;" class="cta-button" style="font-size: 13px;" @click="addLine">+ 新增明细</a>
+        <span style="float: right; font-size: 15px;">合计：<b style="color: #e93323;">￥{{ quoteTotal }}</b></span>
+      </div>
+
+      <label class="qf-row" style="margin-top: 12px;"><span>备注</span><textarea v-model="quoteForm.remarks" rows="2" /></label>
+
+      <p v-if="quoteMsg" style="color: #e93323; margin-top: 8px;">{{ quoteMsg }}</p>
+
+      <div style="text-align: right; margin-top: 16px;">
+        <button class="cta-button" :disabled="submitting" @click="submitQuote">{{ submitting ? '提交中...' : '提交报价单' }}</button>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -180,5 +249,101 @@ const fapiaoText = computed(() => {
   return '不需要发票'
 })
 
+const { loggedIn } = useAuth()
+const quoteOpen = ref(false)
+const submitting = ref(false)
+const quoteMsg = ref('')
+const quoteForm = reactive({
+  quotation_no: '',
+  supplier_name: '',
+  supplier_contact: '',
+  supplier_phone: '',
+  supplier_email: '',
+  tax: 1,
+  freight: 1,
+  payment_terms: '',
+  valid_until: '',
+  delivery_days: 7,
+  remarks: ''
+})
+const quoteLines = ref<any[]>([])
+
+const quoteTotal = computed(() =>
+  quoteLines.value.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_price || 0), 0).toFixed(2)
+)
+
+function addLine() {
+  quoteLines.value.push({ product_name: '', category_name: '', unit: '个', quantity: 1, unit_price: 0, remarks: '' })
+}
+
+async function openQuote() {
+  quoteMsg.value = ''
+  if (!quoteLines.value.length) {
+    for (const p of products.value) {
+      quoteLines.value.push({
+        product_name: p.productname || '',
+        category_name: p.cname || '',
+        unit: '个',
+        quantity: Number(p.buynum) || 1,
+        unit_price: Number(p.unitprice) || 0,
+        remarks: p.remarks || ''
+      })
+    }
+  }
+  if (!quoteLines.value.length) addLine()
+  if (!quoteForm.quotation_no) {
+    try {
+      const d: any = await apiGet('/api/webPurchase/buyquotation', { id: id.value })
+      quoteForm.quotation_no = d?.quotationNo || ''
+    } catch {
+      /* ignore */
+    }
+  }
+  quoteOpen.value = true
+}
+
+async function submitQuote() {
+  quoteMsg.value = ''
+  if (!quoteForm.supplier_name || !quoteForm.supplier_contact || !quoteForm.supplier_phone) {
+    quoteMsg.value = '请填写供应商名称、联系人和联系电话'
+    return
+  }
+  if (!quoteLines.value.length) {
+    quoteMsg.value = '请至少添加一条产品明细'
+    return
+  }
+  submitting.value = true
+  try {
+    await apiPost('/api/webPurchase/quotationSave', {
+      ...quoteForm,
+      qid: id.value,
+      save: '',
+      status: 1,
+      products: quoteLines.value
+    })
+    quoteOpen.value = false
+    if (import.meta.client) alert('报价单提交成功')
+  } catch (e: any) {
+    quoteMsg.value = e?.message || '提交失败'
+  } finally {
+    submitting.value = false
+  }
+}
+
 useHead(() => ({ title: `${info.value?.title || '求购详情'} - 电子元器件之家` }))
 </script>
+
+<style scoped>
+.qf-row { display: flex; align-items: center; gap: 8px; }
+.qf-row > span { width: 84px; color: #666; font-size: 13px; flex: none; }
+.qf-row input,
+.qf-row select,
+.qf-row textarea {
+  flex: 1;
+  border: 1px solid #e2e2e2;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+</style>

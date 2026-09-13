@@ -1,7 +1,7 @@
 <template>
   <div class="cart-detail-page">
     <div class="bar">
-      <div class="container bar-div">首页 &gt;&gt; 购物车</div>
+      <div class="container bar-div">首页 &gt;&gt; {{ cartType === 2 ? '信息单' : '购物车' }}</div>
     </div>
     <div class="container cart-detail">
       <div class="row">
@@ -44,7 +44,7 @@
                 </div>
                 <div class="col-lg-2 cart-price">￥ {{ money(c.price) }}</div>
                 <div class="col-lg-2" style="height: 80px; color: #5a5a5a">
-                  <ul class="count">
+                  <ul v-if="cartType === 1" class="count">
                     <li>
                       <span class="num-jian" :data-id="c.id" @click="changeNum(c, -1)">-</span>
                     </li>
@@ -61,6 +61,7 @@
                       <span class="num-jia" :data-id="c.id" @click="changeNum(c, 1)">+</span>
                     </li>
                   </ul>
+                  <span v-else style="line-height: 80px">{{ c.goods_num }}</span>
                 </div>
                 <div class="col-lg-2 total_amount cart-list-total">
                   ￥ {{ money(Number(c.price) * c.goods_num) }}
@@ -72,7 +73,7 @@
             <div v-else class="empty-cart">购物车为空</div>
           </div>
         </div>
-        <div class="col-lg-3 info-box">
+        <div v-if="cartType === 1" class="col-lg-3 info-box">
           <h4 style="font-size: 20px">结算信息</h4>
           <div class="row" style="margin-top: 30px">
             <div class="col-lg-5 th-text">已选件数</div>
@@ -92,6 +93,8 @@
 <script setup lang="ts">
 usePageCss('cart')
 definePageMeta({ middleware: 'auth' })
+const route = useRoute()
+const cartType = computed(() => Number(route.query.type || 1))
 const { loggedIn } = useAuth()
 const { refresh: refreshCart } = useCart()
 const checkoutState = useState<any>('checkout', () => null)
@@ -114,7 +117,7 @@ const selectedTotal = computed(() =>
 async function load() {
   if (!loggedIn.value) return
   try {
-    const d = await apiGet<any>('/api/cart/list', { limit: 100 })
+    const d = await apiGet<any>('/api/cart/list', { limit: 100, type: cartType.value })
     const p = d.list || d
     list.value = p?.data || []
   } catch {
