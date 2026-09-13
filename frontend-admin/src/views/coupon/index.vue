@@ -8,6 +8,7 @@
         <SellerSelect v-model="sellerId" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
+        <el-button type="warning" :icon="Document" @click="router.push('/coupon/log')">领取/使用记录</el-button>
       </div>
     </div>
     <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
@@ -49,8 +50,12 @@ import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
+import { Document } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
 import request from '@/utils/request'
 import SellerSelect from '@/components/SellerSelect.vue'
+
+const router = useRouter()
 
 const list = ref([])
 const loading = ref(false)

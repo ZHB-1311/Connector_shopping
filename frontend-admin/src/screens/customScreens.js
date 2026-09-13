@@ -57,6 +57,7 @@ export const customScreens = {
   // ============ 商户（5） ============
   'sellerMenu/index': () => import('@/views/sellerMenu/index.vue'),
   'seller/index': () => import('@/views/seller/index.vue'),
+  'sellerCate/index': () => import('@/views/sellerCate/index.vue'),
   'seller/apply': () => import('@/views/sellerApply/index.vue'),
   'seller/pageReg': () => import('@/views/sellerReg/index.vue'),
   'quality/index': () => import('@/views/quality/index.vue'),
@@ -86,6 +87,7 @@ export const customScreens = {
   // ============ 营销-优惠券（4） ============
   'coupon/index': () => import('@/views/coupon/index.vue'),
   'coupon/receive': () => import('@/views/couponReceive/index.vue'),
+  'coupon/log': () => import('@/views/coupon/log.vue'),
   'platformCoupon/index': () => import('@/views/platformCoupon/index.vue'),
   'platformCoupon/receive': () => import('@/views/platformCouponReceive/index.vue'),
 
