@@ -12,9 +12,13 @@
         </el-select>
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
+        <el-button type="success" :disabled="!selectedIds.length" @click="batch('approve')">批量通过</el-button>
+        <el-button type="warning" :disabled="!selectedIds.length" @click="batch('reject')">批量拒绝</el-button>
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
+    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)"
+      @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="46" />
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="pic_url" label="广告图" width="100">
         <template #default="{ row }">
@@ -30,7 +34,12 @@
         </template>
       </el-table-column>
       <el-table-column prop="size" label="尺寸" width="120" />
-      <el-table-column prop="sort" label="排序" width="80" />
+      <el-table-column prop="sort" label="排序" width="110">
+        <template #default="{ row }">
+          <el-input-number :model-value="row.sort" :controls="false" :min="0" size="small"
+            style="width:80px" @change="(v) => updateSort(row, v)" />
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="statusTag(row.status)">{{ statusLabel(row.status) }}</el-tag>
@@ -83,6 +92,31 @@ async function load() {
 }
 
 function reload() { page.value = 1; load() }
+
+const selectedIds = ref([])
+function onSelectionChange(rows) { selectedIds.value = rows.map(r => r.id) }
+
+async function batch(action) {
+  if (!selectedIds.value.length) return ElMessage.warning('请先勾选记录')
+  try {
+    await request.post('/admin/goodsAdv/batch', {
+      ids: selectedIds.value.join(','),
+      action
+    })
+    ElMessage.success('操作成功')
+    selectedIds.value = []
+    load()
+  } catch (e) {}
+}
+
+async function updateSort(row, sort) {
+  if (sort === null || sort === undefined || sort === row.sort) return
+  try {
+    await request.post('/admin/goodsAdv/updateSort', { id: row.id, sort })
+    ElMessage.success('排序已更新')
+    load()
+  } catch (e) {}
+}
 
 async function approve(row) {
   try { await ElMessageBox.confirm('确定通过该广告？', '提示', { type: 'warning' }) } catch (e) { return }
