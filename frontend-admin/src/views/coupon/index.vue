@@ -3,8 +3,9 @@
     <div class="bar">
       <span class="title">优惠券列表</span>
       <div class="ops">
-        <el-input v-model="keyword" placeholder="优惠券名" clearable style="width:240px"
+        <el-input v-model="keyword" placeholder="优惠券名" clearable style="width:200px"
           @keyup.enter="reload" @clear="reload" />
+        <SellerSelect v-model="sellerId" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
@@ -49,6 +50,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import SellerSelect from '@/components/SellerSelect.vue'
 
 const list = ref([])
 const loading = ref(false)
@@ -56,12 +58,14 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
+const sellerId = ref('')
 
 async function load() {
   loading.value = true
   try {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) body.name = keyword.value
+    if (sellerId.value) body.seller_id = sellerId.value
     const res = await request.post('/addons/coupon/admin.index/index', body)
     const arr = pickList(res)
     list.value = arr

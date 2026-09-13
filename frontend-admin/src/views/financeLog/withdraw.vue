@@ -3,8 +3,9 @@
     <div class="bar">
       <span class="title">商户提现记录</span>
       <div class="ops">
-        <el-input v-model="keyword" placeholder="提现单号/商户ID" clearable style="width:240px"
+        <el-input v-model="keyword" placeholder="提现单号/商户ID" clearable style="width:200px"
           @keyup.enter="reload" @clear="reload" />
+        <SellerSelect v-model="sellerId" />
         <el-select v-model="filterStatus" placeholder="状态" clearable style="width:140px" @change="reload">
           <el-option label="申请中" :value="1" />
           <el-option label="已打款" :value="2" />
@@ -52,6 +53,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import SellerSelect from '@/components/SellerSelect.vue'
 
 const list = ref([])
 const loading = ref(false)
@@ -59,6 +61,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
+const sellerId = ref('')
 const filterStatus = ref('')
 
 async function load() {
@@ -66,6 +69,7 @@ async function load() {
   try {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) body.keyword = keyword.value
+    if (sellerId.value) body.seller_id = sellerId.value
     if (filterStatus.value) body.status = filterStatus.value
     const res = await request.post('/admin/financeLog/withdraw', body)
     const arr = pickList(res)
