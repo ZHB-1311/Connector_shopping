@@ -20,7 +20,17 @@
         RewriteRule ^.*/pro_view-([0-9]+)\.html$ /index/goods/$1 [L,R=301]
      
     
-    # 3. 处理非 H5 的其他请求
+    # 3. Nuxt3 前台试点（SSR）：/、/goods、/cate、/search 反代到 Node(127.0.0.1:3000)
+    RewriteCond %{REQUEST_URI} !^/backend
+    RewriteCond %{REQUEST_URI} !^/merchant
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteCond %{REQUEST_URI} ^/$
+    RewriteRule ^ http://127.0.0.1:3000/ [P,L]
+    RewriteRule ^goods/([0-9]+)/?$ http://127.0.0.1:3000/goods/$1 [P,L]
+    RewriteRule ^cate/([0-9]+)/?$ http://127.0.0.1:3000/cate/$1 [P,L,QSA]
+    RewriteRule ^search/?$ http://127.0.0.1:3000/search [P,L,QSA]
+
+    # 4. 处理非 H5 的其他请求
     RewriteCond %{REQUEST_URI} !^/h5/
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
