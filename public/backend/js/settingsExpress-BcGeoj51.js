@@ -1,1 +1,0 @@
-import{S as e}from"./_SettingsForm-BB6e-ZIp.js";import{o as t,m as s}from"./index-BZJFpdVb.js";import"./request-sSODlUME.js";const c={__name:"settingsExpress",setup(r){return(o,m)=>(t(),s(e,{endpoint:"/admin/system/express",title:"物流查询配置",schema:{}}))}};export{c as default};

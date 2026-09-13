@@ -1,1 +1,0 @@
-import{S as t}from"./_SettingsForm-BB6e-ZIp.js";import{o as e,m as o}from"./index-BZJFpdVb.js";import"./request-sSODlUME.js";const r={__name:"settingsMiniapp",setup(s){return(a,i)=>(e(),o(t,{endpoint:"/admin/system/miniapp",title:"小程序设置",schema:{}}))}};export{r as default};

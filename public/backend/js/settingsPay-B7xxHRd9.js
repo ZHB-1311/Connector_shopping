@@ -1,1 +1,0 @@
-import{S as a}from"./_SettingsForm-BB6e-ZIp.js";import{o as e,m as o}from"./index-BZJFpdVb.js";import"./request-sSODlUME.js";const i={__name:"settingsPay",setup(r){const t={alipay:"支付宝",wechat:"微信支付",balance:"余额支付"};return(s,n)=>(e(),o(a,{endpoint:"/admin/system/pay",title:"支付配置",schema:{},groupLabel:t}))}};export{i as default};

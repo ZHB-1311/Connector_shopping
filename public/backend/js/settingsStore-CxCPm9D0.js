@@ -1,1 +1,0 @@
-import{S as e}from"./_SettingsForm-BB6e-ZIp.js";import{o,m as r}from"./index-BZJFpdVb.js";import"./request-sSODlUME.js";const p={__name:"settingsStore",setup(s){const t={store:"本地存储",aliyun:"阿里云OSS",qiniu:"七牛云",qcloud:"腾讯云COS"};return(a,n)=>(o(),r(e,{endpoint:"/admin/system/store",title:"存储配置",schema:{},groupLabel:t}))}};export{p as default};
