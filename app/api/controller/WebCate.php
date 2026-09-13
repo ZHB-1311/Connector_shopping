@@ -1,0 +1,199 @@
+<?php
+// +----------------------------------------------------------------------
+// | 分类 / 筛选 / 广告
+// +----------------------------------------------------------------------
+namespace app\api\controller;
+
+use app\index\service\CateService;
+use app\model\goods\GoodsCate;
+use app\model\goods\GoodsBrands;
+use app\model\seller\Seller;
+use think\facade\Db;
+
+class WebCate extends WebBase
+{
+    public $shudi = [['id' => 1, 'name' => '国际'], ['id' => 2, 'name' => '中国大陆'], ['id' => 3, 'name' => '中国台湾']];
+
+    /**
+     * 分类页首屏：分类信息 + 推荐/热卖/求购/供应
+     */
+    public function index(CateService $cateService)
+    {
+        $cateId = intval($this->param('id', 0));
+        $level = intval($this->param('level', 1));
+        $limit = intval($this->param('limit', 20));
+        $sortPrice = $this->param('p_s', 'asc');
+
+        if ($cateId > 0) {
+            $cateInfo = $cateService->getCateList($cateId, $level, $limit, $sortPrice);
+            $res = $cateService->getSInfo($cateId);
+            $data = $cateInfo['data'];
+            $data['rec'] = $res['rec'];
+            $data['hotSale'] = $res['hotSale'];
+            $data['purchaselist'] = $res['purchaselist'];
+            $data['supplylist'] = $res['supplylist'];
+            return json(dataReturn(0, 'success', $data));
+        }
+
+        // 全部商品
+        $info = $cateService->getCateGoods(0, $limit, 'goods.id desc', '', [], 1);
+        return json($info);
+    }
+
+    /**
+     * 分类/筛选商品列表（分页）
+     */
+    public function goods(CateService $cateService)
+    {
+        $cateId = intval($this->param('id', 0));
+        $limit = intval($this->param('limit', 60));
+        $page = intval($this->param('page', 1));
+        $se = $this->param('search', '');
+        $ut = input('param.ut');
+        $brandId = intval($this->param('brand_id', 0));
+        $sellerId = intval($this->param('seller_id', 0));
+        $shudiId = intval($this->param('shudi_id', 0));
+        $stock = $this->param('stock');
+        $minprice = floatval($this->param('minprice', 0));
+        $maxprice = floatval($this->param('maxprice', 0));
+        $bnum = intval($this->param('bnum', 0));
+        $sortname = $this->param('sortname', 'views');
+        $sorttype = $this->param('sorttype', 'desc');
+
+        $order = $sortname ? ('goods.' . $sortname . ' ' . $sorttype) : 'goods.id asc';
+
+        $whe = [];
+        $ids = [];
+        $nut = [];
+
+        if (is_array($ut)) {
+            foreach ($ut as $v) {
+                if (isset($v['id']) && is_array($v['id'])) {
+                    foreach ($v['id'] as $id) {
+                        $ids[] = $id;
+                    }
+                }
+            }
+        }
+        if ($se !== '' && $se !== null) {
+            $whe[] = ['goods.name|goods.sku', 'like', '%' . $se . '%'];
+        }
+        if ($brandId > 0) {
+            $whe['goods.brand_id'] = $brandId;
+            $b = GoodsBrands::field('name,enname')->find($brandId);
+            $nut['brand_id'] = ['title' => '品牌', 'id' => $brandId, 'name' => 'brand_id', 'item' => $b ? ($b->name . '/' . $b->enname) : ''];
+        }
+        if ($shudiId > 0) {
+            $whe['goods.shudi'] = $shudiId;
+            $nut['shudi_id'] = ['title' => '品牌属地', 'id' => $shudiId, 'name' => 'shudi_id', 'item' => $this->shudi[$shudiId - 1]['name'] ?? ''];
+        }
+        if ($sellerId > 0) {
+            $whe['goods.seller_id'] = $sellerId;
+            $s = Seller::field('name')->find($sellerId);
+            $nut['seller_id'] = ['title' => '供应商', 'id' => $sellerId, 'name' => 'seller_id', 'item' => $s ? (mb_substr($s->name, 0, 1, 'UTF-8') . '**' . mb_substr($s->name, -1, 1, 'UTF-8')) : ''];
+        }
+        if (in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'])) {
+            $whe['goods.' . $sortname] = 1;
+        }
+        if ($minprice > 0) {
+            $whe[] = ['goods.price', '>=', $minprice / 3];
+        }
+        if ($maxprice > 0) {
+            $whe[] = ['goods.price', '<=', $maxprice / 3];
+        }
+        if ($bnum > 0) {
+            $whe[] = ['goods.stock', '>', $bnum];
+        }
+        if ($stock == 1) {
+            $whe[] = ['goods.stock', '>', 0];
+        }
+
+        if (is_array($ut)) {
+            foreach ($ut as $k => $v) {
+                if (in_array($k, ['shudi_id', 'seller_id', 'brand_id'])) {
+                    continue;
+                }
+                if (isset($v['title'][0], $v['name'][0], $v['id'][0])) {
+                    $nut[$k] = ['title' => $v['title'][0], 'item' => $v['name'][0], 'id' => $v['id'][0], 'name' => $k];
+                }
+            }
+        }
+
+        if (!empty($ids)) {
+            $info = $cateService->matchAttr($cateId, $whe, $order, $limit, $ids, 1);
+        } else {
+            $info = $cateService->getCateGoods($cateId, $limit, $order, '', $whe, 1, $sortname === 'comprehensive' ? 1 : 0);
+        }
+
+        if (isset($info['data'])) {
+            $info['data']['nut'] = $nut;
+            $info['data']['page'] = $page;
+        }
+        return json($info);
+    }
+
+    public function search(CateService $cateService)
+    {
+        $keywords = (string) $this->param('keywords', $this->param('keyword', ''));
+        $limit = intval($this->param('limit', 20));
+        return json($cateService->searchGoods($keywords, $limit));
+    }
+
+    public function cates(CateService $cateService)
+    {
+        $info = $cateService->getOneCateList(intval($this->param('id', 0)));
+        return json($info);
+    }
+
+    public function categories(GoodsCate $goodsCateModel)
+    {
+        $cate = $goodsCateModel->getAllList(['status' => 1, 'pid' => 0], 'id,pid,name', 'sort asc')['data'];
+        return json(dataReturn(0, 'success', $cate));
+    }
+
+    public function promotion(CateService $cateService)
+    {
+        return json($cateService->getPromotion());
+    }
+
+    public function hotlist(CateService $advService)
+    {
+        $param = input('param.');
+        $param['status'] = 1;
+        return json($advService->getFrontAdvList($param));
+    }
+
+    public function byCategory(CateService $advService)
+    {
+        $param = input('param.');
+        if (empty($param['cate_id'])) {
+            return json(['code' => -1, 'msg' => '分类ID不能为空', 'data' => []]);
+        }
+        $param['status'] = 1;
+        return json($advService->getFrontAdvList($param));
+    }
+
+    public function detail()
+    {
+        $id = intval($this->param('id', 0));
+        if (!$id) {
+            return json(['code' => -1, 'msg' => '广告ID不能为空', 'data' => []]);
+        }
+        $info = Db::name('website_hot')->where('id', $id)->where('status', 1)
+            ->field('id,name,desction,pic_url,size,cate_id,tag,target_url,create_time')->find();
+        if (empty($info)) {
+            return json(['code' => -1, 'msg' => '广告不存在或未通过审核', 'data' => []]);
+        }
+        return json(dataReturn(0, 'success', $info));
+    }
+
+    public function click()
+    {
+        $id = intval($this->param('id', 0));
+        if (!$id) {
+            return json(['code' => -1, 'msg' => '广告ID不能为空']);
+        }
+        Db::name('website_hot')->where('id', $id)->where('status', 1)->inc('click_count', 1)->update();
+        return json(dataReturn(0, 'success'));
+    }
+}
