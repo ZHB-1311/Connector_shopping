@@ -12,30 +12,14 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
+import { pickList, pickTotal } from '@/utils/list'
 
 // 兼容多种后端返回结构，统一抽成 { rows, total }。
 function normalize(payload) {
   if (payload == null) return { rows: [], total: null }
   if (Array.isArray(payload)) return { rows: payload, total: null }
   if (typeof payload !== 'object') return { rows: [], total: null }
-  // 直接形态
-  if (Array.isArray(payload.rows)) return { rows: payload.rows, total: payload.total ?? payload.count ?? null }
-  if (Array.isArray(payload.list)) return { rows: payload.list, total: payload.total ?? payload.count ?? null }
-  if (Array.isArray(payload.items)) return { rows: payload.items, total: payload.total ?? payload.count ?? null }
-  if (Array.isArray(payload.data)) return { rows: payload.data, total: payload.total ?? payload.count ?? payload.data?.total ?? null }
-  // data 嵌套形态（TP paginate: {total,per_page,current_page,data:[...]}）
-  const d = payload.data
-  if (d && typeof d === 'object') {
-    if (Array.isArray(d.data)) return { rows: d.data, total: d.total ?? payload.total ?? payload.count ?? null }
-    if (Array.isArray(d.rows)) return { rows: d.rows, total: d.total ?? payload.total ?? null }
-    if (Array.isArray(d.list)) return { rows: d.list, total: d.total ?? payload.total ?? null }
-    if (Array.isArray(d.items)) return { rows: d.items, total: d.total ?? payload.total ?? null }
-  }
-  // sitemap 形态：{count, data:[...]}
-  if (Array.isArray(payload.data) === false && payload.count != null && Array.isArray(d)) {
-    return { rows: d, total: payload.count }
-  }
-  return { rows: [], total: null }
+  return { rows: pickList(payload), total: pickTotal(payload, null) }
 }
 
 export function useCrudPage(config) {
