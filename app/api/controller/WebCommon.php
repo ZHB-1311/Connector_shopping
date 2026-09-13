@@ -1,0 +1,66 @@
+<?php
+// +----------------------------------------------------------------------
+// | 前台站点公共配置（页头/页脚/客服/热搜/友情链接等），供 Nuxt3 全局调用
+// +----------------------------------------------------------------------
+namespace app\api\controller;
+
+use app\model\system\WebsiteAdv;
+use app\model\system\WebsiteLinks;
+use app\model\system\Customer;
+use app\service\ArticleService;
+use app\service\HotSearchService;
+use app\service\CartService;
+
+class WebCommon extends WebBase
+{
+    public function config(ArticleService $articleService, HotSearchService $hotSearchService, CartService $cartService)
+    {
+        $base = getConfByType('base');
+
+        $advModel = new WebsiteAdv();
+        $top = $advModel->findOne(['id' => 1], '*')['data'];
+        $top = $top ? $top->toArray() : [];
+        $gg = $advModel->getAllList(['position' => 2], '*', 'id asc')['data']->toArray();
+
+        $hotlist = $hotSearchService->getHotSearchList(8)['data'];
+        $links = (new WebsiteLinks())->where(['status' => 1])->select()->toArray();
+        $cus = (new Customer())->order('ord1 desc')->select()->toArray();
+        $foot = $articleService->getBottomHelp();
+
+        $conf = [
+            'website_title' => $base['website_title'] ?? '',
+            'website_key'   => $base['website_key'] ?? '',
+            'website_desc'  => $base['website_desc'] ?? '',
+            'tel'           => $base['tel'] ?? '',
+            'email'         => $base['email'] ?? '',
+            'address'       => $base['address'] ?? '',
+            'icp_no'        => $base['icp_no'] ?? '',
+            'price10000'    => $base['price10000'] ?? 1,
+            'xvni'          => $base['xvni'] ?? 1,
+        ];
+
+        $type1Cart = 0;
+        $type2Cart = 0;
+        $cartAmount = '0.00';
+        if ($this->uid) {
+            $type1Cart = $cartService->getUserCartNumber($this->uid, 1)['data'];
+            $type2Cart = $cartService->getUserCartNumber($this->uid, 2)['data'];
+            $cartAmount = number_format($cartService->getUserCartAmount($this->uid)['data'], 2);
+        }
+
+        return json(dataReturn(0, 'success', [
+            'top'         => $top,
+            'adv'         => $gg,
+            'hotlist'     => $hotlist,
+            'links'       => $links,
+            'cus'         => $cus,
+            'footlist'    => $foot,
+            'conf'        => $conf,
+            'zm'          => range('A', 'Z'),
+            'sz'          => range(0, 9),
+            'type1Cart'   => $type1Cart,
+            'type2Cart'   => $type2Cart,
+            'cartAmount'  => $cartAmount,
+        ]));
+    }
+}

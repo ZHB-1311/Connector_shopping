@@ -1,13 +1,13 @@
 <template>
-  <div class="app">
-    <AppHeader />
-    <main class="container">
-      <slot />
-    </main>
+  <div class="site">
+    <AppHeader :variant="headerVariant" />
+    <slot />
     <AppFooter />
+    <GoTop />
   </div>
 </template>
 
-<style scoped>
-main { padding-top: 16px; padding-bottom: 40px; min-height: 60vh; }
-</style>
+<script setup lang="ts">
+const route = useRoute()
+const headerVariant = computed<'index' | 'user'>(() => (route.path.startsWith('/user') ? 'user' : 'index'))
+</script>

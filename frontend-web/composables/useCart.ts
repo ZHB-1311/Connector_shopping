@@ -1,15 +1,13 @@
-// 购物车角标
+// 购物车角标：复用站点配置里的 type1Cart / cartAmount（随登录态变化）。
 export function useCart() {
-  const count = useState<number>('cart-count', () => 0)
+  const { config, load } = useSite()
+
+  const count = computed(() => Number(config.value?.type1Cart || 0))
+  const amount = computed(() => Number(config.value?.cartAmount || 0))
 
   async function refresh() {
-    try {
-      const n = await apiGet<any>('/api/index/cartNum')
-      count.value = Number(n) || 0
-    } catch {
-      count.value = 0
-    }
+    await load(true)
   }
 
-  return { count, refresh }
+  return { count, amount, refresh }
 }
