@@ -13,6 +13,10 @@
         </el-select>
         <el-switch v-else-if="f.type === 'switch'" v-model="model[f.key]"
           :active-value="f.activeValue ?? 1" :inactive-value="f.inactiveValue ?? 0" />
+        <el-date-picker v-else-if="f.type === 'date' || f.type === 'datetime'"
+          v-model="model[f.key]" :type="f.type === 'datetime' ? 'datetime' : 'date'"
+          :value-format="f.valueFormat || (f.type === 'datetime' ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD')"
+          style="width:100%" :placeholder="f.placeholder || '请选择'" />
         <el-input v-else-if="f.type === 'password'" v-model="model[f.key]" type="password"
           show-password :placeholder="f.placeholder" />
         <el-input v-else v-model="model[f.key]" :placeholder="f.placeholder" />
@@ -20,7 +24,7 @@
     </el-form>
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :loading="loading" @click="emit('submit')">保存</el-button>
+      <el-button type="primary" :loading="loading" @click="emit('submit')">{{ submitText }}</el-button>
     </template>
   </el-dialog>
 </template>
@@ -37,7 +41,8 @@ const props = defineProps({
   fields: { type: Array, default: () => [] },
   rules: { type: Object, default: () => ({}) },
   loading: { type: Boolean, default: false },
-  editing: { type: Boolean, default: false }
+  editing: { type: Boolean, default: false },
+  submitText: { type: String, default: '保存' }
 })
 const emit = defineEmits(['update:modelValue', 'submit'])
 
