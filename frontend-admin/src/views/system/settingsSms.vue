@@ -7,7 +7,7 @@
         <el-button style="margin-left:auto" type="warning" @click="testVisible = true">测试发送短信</el-button>
       </div>
     </el-card>
-    <SettingsForm endpoint="/admin/system/sms" title="短信设置" :schema="{}" />
+    <SettingsForm endpoint="/admin/system/sms" title="短信设置" :schema="schema" :groupLabel="groupLabel" />
 
     <el-dialog v-model="testVisible" title="测试发送短信" width="460px">
       <el-form label-width="90px">
@@ -43,6 +43,35 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import SettingsForm from './_SettingsForm.vue'
 import request from '@/utils/request'
+
+const groupLabel = { __flat: '短信配置' }
+const text = (key, label, extra = {}) => ({ key, label, component: 'el-input', props: { type: 'text', style: 'width:100%;max-width:520px', ...extra } })
+const sel = (key, label, options) => ({ key, label, component: 'el-select', props: { options } })
+
+const schema = {
+  __flat: true,
+  fields: [
+    sel('sms_provider', '短信服务商', [
+      { label: '阿里云短信', value: 'aliyun' },
+      { label: '腾讯云短信', value: 'tencent' }
+    ]),
+    text('access_key_id', '阿里云 AccessKey ID'),
+    text('access_key_secret', '阿里云 AccessKey Secret'),
+    text('tencent_secret_id', '腾讯云 SecretId'),
+    text('tencent_secret_key', '腾讯云 SecretKey'),
+    text('tencent_sms_app_id', '短信应用ID(SdkAppId)'),
+    text('tencent_region', '地域', { placeholder: '如 ap-guangzhou' }),
+    text('sign_name', '短信签名'),
+    text('com_sms_code', '通用模板CODE'),
+    text('login_sms_code', '用户登录模板CODE'),
+    text('reg_sms_code', '用户注册模板CODE'),
+    text('forget_sms_code', '密码找回模板CODE'),
+    text('bind_sms_code', '手机绑定模板CODE'),
+    text('join_pass_code', '入驻通过模板CODE'),
+    text('join_reject_code', '入驻拒绝模板CODE'),
+    text('mer_sms_code', '供应商登录模板CODE')
+  ]
+}
 
 const testVisible = ref(false)
 const testing = ref(false)
