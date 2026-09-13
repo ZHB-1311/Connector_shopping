@@ -7,6 +7,7 @@ namespace app\api\controller;
 use app\model\system\BomTemp;
 use app\service\BomService;
 use app\service\ExcleService;
+use app\service\UserService;
 
 class WebBom extends WebBase
 {
@@ -66,5 +67,17 @@ class WebBom extends WebBase
             }
         }
         return json($bomService->addCart($temp, $this->uid));
+    }
+
+    public function myList(UserService $userService)
+    {
+        $this->needLogin();
+        return json($userService->getBom($this->uid));
+    }
+
+    public function myDel(BomService $bomService)
+    {
+        $this->needLogin();
+        return json($bomService->bomDel(intval($this->param('id', 0)), $this->uid));
     }
 }

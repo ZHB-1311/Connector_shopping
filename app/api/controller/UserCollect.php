@@ -20,7 +20,9 @@ class UserCollect extends Base
      */
     public function myCollect(UserCollectService $userCollectService)
     {
-        return json($userCollectService->getMyCollect(input('param.')));
+        $param = input('param.');
+        $param['limit'] = $param['limit'] ?? 10;
+        return json($userCollectService->getMyCollect($param));
     }
 
     /**

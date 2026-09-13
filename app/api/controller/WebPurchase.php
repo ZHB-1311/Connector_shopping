@@ -73,4 +73,28 @@ class WebPurchase extends WebBase
     {
         return json($purchaseService->fastSave(input('param.')));
     }
+
+    public function myList(PurchaseService $purchaseService)
+    {
+        $this->needLogin();
+        return json($purchaseService->getList(input('param.'), $this->uid));
+    }
+
+    public function myEdit(PurchaseService $purchaseService)
+    {
+        $this->needLogin();
+        return json($purchaseService->getInfo(input('param.'), $this->uid));
+    }
+
+    public function mySave(PurchaseService $purchaseService)
+    {
+        $this->needLogin();
+        return json($purchaseService->saveData(input('post.'), $this->uid));
+    }
+
+    public function myDel(PurchaseService $purchaseService)
+    {
+        $this->needLogin();
+        return json($purchaseService->purchaseDel(intval($this->param('id', 0)), $this->uid));
+    }
 }

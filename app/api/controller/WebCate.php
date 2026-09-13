@@ -134,9 +134,22 @@ class WebCate extends WebBase
 
     public function search(CateService $cateService)
     {
-        $keywords = (string) $this->param('keywords', $this->param('keyword', ''));
-        $limit = intval($this->param('limit', 20));
-        return json($cateService->searchGoods($keywords, $limit));
+        $keywords = trim((string) $this->param('keywords', $this->param('keyword', '')));
+        $limit = intval($this->param('limit', 40));
+        $cid = intval($this->param('cid', 0));
+
+        if (preg_match('/^HYC\d{6}$/i', $keywords)) {
+            return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
+        }
+
+        $res = $cateService->searchGoods(['search' => $keywords, 'cid' => $cid], $limit, 1);
+        if (is_int($res)) {
+            return json(dataReturn(0, 'success', ['goods_id' => $res]));
+        }
+        if (isset($res['data']['seller_id'])) {
+            return json(dataReturn(0, 'success', ['seller_id' => $res['data']['seller_id']]));
+        }
+        return json($res);
     }
 
     public function cates(CateService $cateService)

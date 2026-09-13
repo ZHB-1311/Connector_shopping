@@ -16,6 +16,11 @@ class WebSeckill extends WebBase
         return json(dataReturn(0, 'success', $res));
     }
 
+    public function list(SeckillService $seckillService)
+    {
+        return json($seckillService->getSeckillListByTimeId(input('param.')));
+    }
+
     public function goods(SeckillService $seckillService, Goods $goodsModel)
     {
         $seckillId = intval($this->param('seckill_id', 0));

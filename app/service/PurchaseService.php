@@ -29,12 +29,14 @@ class PurchaseService
     {
 
 
-        if (empty($param['tel']) || empty($param['captcha'])) {
-            return dataReturn(-1, "手机号或验证码不能为空");
+        if (empty($param['tel'])) {
+            return dataReturn(-1, "手机号不能为空");
         }
 
-        if (!Captcha::check($param['captcha'])) {
-            return dataReturn(-2, "验证码错误");
+        if ($userId <= 0) {
+            if (empty($param['captcha']) || !Captcha::check($param['captcha'])) {
+                return dataReturn(-2, "验证码错误");
+            }
         }
 
 

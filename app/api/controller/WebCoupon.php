@@ -17,7 +17,8 @@ class WebCoupon extends WebBase
     {
         $this->needLogin();
         $param = input('param.');
-        $param['user_id'] = $this->uid;
-        return json($service->getMyCouponList($param, 2));
+        $param['status'] = $param['status'] ?? 1;
+        $param['limit'] = $param['limit'] ?? 50;
+        return json($service->getMyCouponList($param, 1));
     }
 }

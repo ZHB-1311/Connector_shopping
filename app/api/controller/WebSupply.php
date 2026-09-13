@@ -188,4 +188,28 @@ class WebSupply extends WebBase
     {
         return json(dataReturn(0, 'success', $supplyService->getNews()));
     }
+
+    public function myList(SupplyService $supplyService)
+    {
+        $this->needLogin();
+        return json($supplyService->getList(input('param.'), $this->uid));
+    }
+
+    public function myEdit(SupplyService $supplyService)
+    {
+        $this->needLogin();
+        return json($supplyService->getInfo(input('param.'), $this->uid));
+    }
+
+    public function mySave(SupplyService $supplyService)
+    {
+        $this->needLogin();
+        return json($supplyService->saveData(input('post.'), $this->uid));
+    }
+
+    public function myDel(SupplyService $supplyService)
+    {
+        $this->needLogin();
+        return json($supplyService->byDel(input('param.'), $this->uid));
+    }
 }
