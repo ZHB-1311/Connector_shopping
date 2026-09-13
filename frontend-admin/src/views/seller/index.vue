@@ -31,10 +31,11 @@
     </el-table-column>
     <el-table-column prop="score" label="评分" width="90" />
     <el-table-column prop="create_time" label="创建时间" width="170" />
-    <el-table-column label="操作" width="200" fixed="right">
+    <el-table-column label="操作" width="250" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
         <el-button link type="primary" @click="viewDetail(row)">详情</el-button>
+        <el-button link type="success" @click="loginSeller(row)">登录商户</el-button>
         <el-button link type="danger" @click="remove(row)">删除</el-button>
       </template>
     </el-table-column>
@@ -92,6 +93,18 @@ function typeName(id) {
   return t ? t.name : (id || '-')
 }
 function viewDetail(row) { openForm(row) }
+
+async function loginSeller(row) {
+  try {
+    const res = await request.post('/admin/seller/login', { seller_id: row.id })
+    if (!res?.token) return ElMessage.error('登录失败')
+    localStorage.setItem('admin_token', res.token)
+    localStorage.setItem('admin_name', res.userInfo?.userName || row.name)
+    if (res.menu) localStorage.setItem('admin_menu', JSON.stringify(res.menu))
+    ElMessage.success('登录成功，正在打开商户后台')
+    window.open('/merchant/index.html', '_blank')
+  } catch (e) {}
+}
 
 function statusLabel(s) {
   return ({ 1: '正常', 2: '待审核', 3: '冻结' })[s] || s

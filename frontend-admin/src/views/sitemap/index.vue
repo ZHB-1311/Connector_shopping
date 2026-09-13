@@ -31,9 +31,12 @@
       </template>
     </el-table-column>
     <el-table-column prop="last_generate_time" label="最近生成时间" width="170" />
-    <el-table-column label="操作" width="150" fixed="right">
+    <el-table-column label="操作" width="330" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+        <el-button link type="success" @click="generate(row)">生成</el-button>
+        <el-button link type="warning" @click="preview(row)">预览</el-button>
+        <el-button link @click="download(row)">下载</el-button>
         <el-button link type="danger" @click="remove(row)">删除</el-button>
       </template>
     </el-table-column>
@@ -42,11 +45,22 @@
   <FormDialog ref="formRef" v-model="dialogVisible" :editing="editing"
     :title="(editing ? '编辑' : '新增') + ' · 站点地图'" width="560px"
     :model="form" :fields="fields" :rules="formRules" :loading="saving" @submit="save" />
+
+  <el-dialog v-model="previewVisible" title="Sitemap 预览" width="760px">
+    <el-input v-model="previewContent" type="textarea" :rows="18" readonly />
+    <template #footer>
+      <el-button @click="previewVisible = false">关闭</el-button>
+      <el-button type="primary" :loading="submitting" @click="submitBaidu">提交百度</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { ref } from 'vue'
 import { useCrudPage } from '@/composables/useCrudPage'
+import request from '@/utils/request'
 import DataTable from '@/components/DataTable.vue'
 import FormDialog from '@/components/FormDialog.vue'
 
@@ -86,6 +100,64 @@ const {
   searchKey: 'site_name',
   formFields: fields
 })
+
+const previewVisible = ref(false)
+const previewContent = ref('')
+const submitting = ref(false)
+let currentRow = null
+
+async function generate(row) {
+  try {
+    await request.get('/admin/sitemap/generate', { params: { id: row.id } })
+    ElMessage.success('生成成功')
+    reload()
+  } catch (e) {}
+}
+
+async function preview(row) {
+  currentRow = row
+  previewContent.value = ''
+  previewVisible.value = true
+  try {
+    const res = await request.get('/admin/sitemap/preview', { params: { id: row.id } })
+    previewContent.value = res?.content || res?.xml || (typeof res === 'string' ? res : JSON.stringify(res, null, 2))
+  } catch (e) {}
+}
+
+async function download(row) {
+  try {
+    const res = await request.get('/admin/sitemap/download', { params: { id: row.id } })
+    const content = res?.content || res?.xml
+    if (content) {
+      const blob = new Blob([content], { type: 'application/xml' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = (row.site_name || 'sitemap') + '.xml'
+      a.click()
+      URL.revokeObjectURL(url)
+    } else if (res?.url || res?.file) {
+      window.open(res.url || res.file, '_blank')
+    } else {
+      ElMessage.success('已生成，请到生成目录查看')
+    }
+  } catch (e) {}
+}
+
+async function submitBaidu() {
+  if (!currentRow) return
+  submitting.value = true
+  try {
+    const res = await request.post('/admin/sitemap/submitBaidu', { id: currentRow.id })
+    const url = res?.baidu_submit_url || res?.submit_url
+    if (url) {
+      ElMessage.success('已获取提交地址，正在打开')
+      window.open(url, '_blank')
+    } else {
+      ElMessage.success('提交成功')
+    }
+  } catch (e) {} finally { submitting.value = false }
+}
 </script>
 
 <style scoped>
