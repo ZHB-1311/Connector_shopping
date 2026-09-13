@@ -71,12 +71,8 @@
 
 
     <!-- 面包屑导航 -->
-    <div class="breadcrumb">
-        <a href="{:url('/index/store/detail/',['id'=>$info.id])}">首页</a> &gt;
-        <a href="{:url('/index/store/product/',['id'=>$info.id])}">产品列表</a> &gt;
-        <a href="{:url('/index/store/product/',['id'=>$info.id,'cate_id'=>$cinfo.id])}"> {$cinfo.name} </a>  &gt;
-        {$vinfo.name}
-    </div>
+    {assign name="bcBase" value="/index/store" /}
+    {include file="public/breadcrumb_goods"}
 
     <!-- 产品详情区域 -->
     <div class="product-detail">

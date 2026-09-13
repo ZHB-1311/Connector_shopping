@@ -182,13 +182,8 @@
 
     <div class="pc-more-goods">{$pages|raw}</div>
     {else}
-    <div class="no-jres">
-        <div class="no-box">
-
-            <span>该结果为空，请重新搜索</span>
-        </div>
-
-    </div>
+    {assign name="emptyText" value="该结果为空，请重新搜索" /}
+    {include file="public/empty_box"}
     {/if}
 </div>
 
@@ -202,10 +197,7 @@
 <!-- 底部 -->
 {include file="public/footer"}
 
-<div class="go-top">
-    <i class="iconfont icon-yooxi"></i>
-    <i class="iconfont icon-yooxi"></i>
-</div>
+{include file="public/go_top"}
 
 <script src="/statics/js/layui/layui.js"></script>
 

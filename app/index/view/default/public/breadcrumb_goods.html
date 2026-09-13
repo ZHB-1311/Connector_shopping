@@ -1,0 +1,6 @@
+<div class="breadcrumb">
+    <a href="{:url($bcBase.'/detail/',['id'=>$info.id])}">首页</a> &gt;
+    <a href="{:url($bcBase.'/product/',['id'=>$info.id])}">产品列表</a> &gt;
+    <a href="{:url($bcBase.'/product/',['id'=>$info.id,'cate_id'=>$cinfo.id])}"> {$cinfo.name} </a>  &gt;
+    {$vinfo.name}
+</div>
