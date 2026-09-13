@@ -24,7 +24,7 @@
       <el-table-column prop="content" label="评价内容" min-width="200" show-overflow-tooltip />
       <el-table-column prop="score" label="评分" width="80">
         <template #default="{ row }">
-          <el-rate v-model="row.score" disabled />
+          <el-rate :model-value="Number(row.score) || 0" disabled />
         </template>
       </el-table-column>
       <el-table-column prop="images" label="晒图" width="120">
