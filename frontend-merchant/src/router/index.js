@@ -39,6 +39,13 @@ router.beforeEach((to) => {
     userStore.hydrate()
     if (userStore.menu.length) {
       registerMenuRoutes(userStore.menu, router)
+      // 动态路由注册后若当前地址仍未匹配（如直接刷新 /#/goods/index），
+      // 返回 fullPath 触发重新匹配，否则页面空白。
+      // 仅当重新解析后确实能匹配到路由才跳转，避免未注册路径死循环。
+      if (to.matched.length === 0) {
+        const resolved = router.resolve(to.fullPath)
+        if (resolved.matched.length > 0) return to.fullPath
+      }
     }
   }
   return true
