@@ -507,8 +507,8 @@ class GoodsService
             'seller_id' => $param['seller_id'] ?? 0,
             'status' => 2,
             'create_time' => now(),
-            'listprice' => json_encode($param['listprice']),
-            'pin' => json_encode($param['pin']),
+            'listprice' => json_encode($param['listprice'] ?? []),
+            'pin' => json_encode($param['pin'] ?? []),
             'isxian' => $isxian ?? 0,
             'price' =>  $param['price'] ?? 0,
             'highest_price' => $param['highest_price'] ?? 0,
@@ -570,11 +570,13 @@ class GoodsService
 
         if ($mode == 'edit') {
 
-        // 保存时按全局默认(今日/历史最高价)+商品字段联动重算 listprice
-        $baseParam['listprice'] = json_encode(dataPrice([
-            'price' => $baseParam['price'] ?? 0,
-            'highest_price' => $baseParam['highest_price'] ?? 0
-        ]), JSON_UNESCAPED_UNICODE);
+        // 前端未提交批量价格时，按全局默认(今日/历史最高价)+商品字段联动重算 listprice
+        if (empty($param['listprice'])) {
+            $baseParam['listprice'] = json_encode(dataPrice([
+                'price' => $baseParam['price'] ?? 0,
+                'highest_price' => $baseParam['highest_price'] ?? 0
+            ]), JSON_UNESCAPED_UNICODE);
+        }
         $baseParam['highest_price'] = $baseParam['highest_price'] ?? 0;
 
             (new goodsCateRelation())->where('goods_id', $param['id'])->delete();

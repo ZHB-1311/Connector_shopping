@@ -87,9 +87,11 @@ class Goods extends Base
      */
     public function edit(GoodsService $goodsService)
     {
+        $isxian = input('param.isxian', 0);
+        $isbrand = input('param.isbrand', 0);
         if (request()->isPost()) {
 
-            return json($goodsService->editGoods(input('post.'), 'edit'));
+            return json($goodsService->editGoods(input('post.'), 'edit', $isxian, $isbrand));
         }
 
         return json($goodsService->getEditParam(input('param.id')));

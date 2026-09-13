@@ -1,32 +1,59 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="900px"
+  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="960px"
     top="5vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
-    <el-form ref="formRef" v-loading="loading" :model="form" label-width="96px" :rules="rules">
+    <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules">
       <el-tabs v-model="tab">
         <!-- 基础信息 -->
         <el-tab-pane label="基础信息" name="base">
           <el-row :gutter="16">
-            <el-col :span="12">
+            <el-col :span="8">
+              <el-form-item label="商品类型">
+                <el-select v-model="form.type" style="width:100%">
+                  <el-option label="实物" :value="1" />
+                  <el-option label="虚拟" :value="2" />
+                  <el-option label="卡密" :value="3" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
               <el-form-item label="商品名" prop="name"><el-input v-model="form.name" /></el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item label="副标题"><el-input v-model="form.sub_name" /></el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item label="SKU"><el-input v-model="form.sku" /></el-form-item>
             </el-col>
-            <el-col :span="12">
-              <el-form-item label="料号"><el-input v-model="form.glm" /></el-form-item>
+            <el-col :span="8">
+              <el-form-item label="料号(盖楼码)"><el-input v-model="form.glm" /></el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
               <el-form-item label="原厂SKU"><el-input v-model="form.osku" /></el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :span="8">
+              <el-form-item label="商品编号"><el-input v-model="form.spu" /></el-form-item>
+            </el-col>
+            <el-col :span="8">
               <el-form-item label="品牌">
                 <el-select v-model="form.brand_id" filterable clearable style="width:100%">
                   <el-option v-for="b in base.brands" :key="b.id" :label="b.name" :value="b.id" />
                 </el-select>
               </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="单位"><el-input v-model="form.unit" /></el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="品牌属地">
+                <el-select v-model="form.shudi" style="width:100%">
+                  <el-option label="国际" :value="1" />
+                  <el-option label="中国大陆" :value="2" />
+                  <el-option label="中国台湾" :value="3" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="所属商户"><el-input-number v-model="form.seller_id" :controls="false" :min="0" style="width:100%" /></el-form-item>
             </el-col>
             <el-col :span="24">
               <el-form-item label="所属分类" prop="cate_path">
@@ -53,7 +80,13 @@
               <el-form-item label="销量"><el-input-number v-model="form.sales" :controls="false" :min="0" style="width:100%" /></el-form-item>
             </el-col>
             <el-col :span="8">
+              <el-form-item label="浏览量"><el-input-number v-model="form.views" :controls="false" :min="0" style="width:100%" /></el-form-item>
+            </el-col>
+            <el-col :span="8">
               <el-form-item label="起订量"><el-input-number v-model="form.moq" :controls="false" :min="0" style="width:100%" /></el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="生产起订量"><el-input-number v-model="form.scmoq" :controls="false" :min="0" style="width:100%" /></el-form-item>
             </el-col>
             <el-col :span="8">
               <el-form-item label="重量(kg)"><el-input-number v-model="form.weight" :controls="false" :min="0" :precision="2" style="width:100%" /></el-form-item>
@@ -77,7 +110,20 @@
               <el-form-item label="包装单位"><el-input v-model="form.bzdw" /></el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="所属商户"><el-input-number v-model="form.seller_id" :controls="false" :min="0" style="width:100%" /></el-form-item>
+              <el-form-item label="是否真实品牌">
+                <el-select v-model="form.isbrand" style="width:100%">
+                  <el-option label="是" :value="1" />
+                  <el-option label="否" :value="0" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="是否现款">
+                <el-select v-model="form.isxian" style="width:100%">
+                  <el-option label="是" :value="1" />
+                  <el-option label="否" :value="0" />
+                </el-select>
+              </el-form-item>
             </el-col>
             <el-col :span="8">
               <el-form-item label="状态">
@@ -99,6 +145,11 @@
             </el-col>
             <el-col :span="24">
               <el-form-item label="视频地址"><el-input v-model="form.video_src" /></el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item label="替代料号">
+                <el-input v-model="form.rsku" type="textarea" :rows="3" placeholder="每行一个替代料号" />
+              </el-form-item>
             </el-col>
           </el-row>
         </el-tab-pane>
@@ -134,6 +185,73 @@
           <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加参数</el-button>
         </el-tab-pane>
 
+        <!-- 图片/附件 -->
+        <el-tab-pane label="图片/附件" name="files">
+          <el-row :gutter="16">
+            <el-col :span="12">
+              <el-form-item label="产品logo图片"><FileUploader v-model="form.logoimg" tip="上传图片" /></el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="2D图"><FileUploader v-model="form.img2d" accept="image/*,.pdf,.dwg,.dxf,.igs,.iges,.stp,.step" tip="上传文件" /></el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="3D图"><FileUploader v-model="form.img3d" accept="image/*,.pdf,.dwg,.dxf,.igs,.iges,.stp,.step" tip="上传文件" /></el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="完整SGS图"><FileUploader v-model="form.sgsimg" accept="image/*,.pdf" tip="上传文件" /></el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="完整承诺图"><FileUploader v-model="form.comimg" accept="image/*,.pdf" tip="上传文件" /></el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="PDF工程图"><FileUploader v-model="form.epdf" accept=".pdf" tip="上传PDF" /></el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="PDF产品图"><FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" /></el-form-item>
+            </el-col>
+          </el-row>
+        </el-tab-pane>
+
+        <!-- 价格 -->
+        <el-tab-pane label="价格" name="price">
+          <el-form-item label="批量价格">
+            <div>
+              <el-table :data="form.listprice" size="small" border style="width:520px">
+                <el-table-column prop="num" label="数量" width="100" />
+                <el-table-column label="价格" width="160">
+                  <template #default="{ row }">
+                    <el-input v-model="row.price" size="small" />
+                  </template>
+                </el-table-column>
+              </el-table>
+              <el-button link type="primary" style="margin-top:6px" @click="recalcListprice">按售价/最高价重算</el-button>
+            </div>
+          </el-form-item>
+          <el-form-item label="多PIN位管理">
+            <div style="width:100%">
+              <el-table :data="form.pin" size="small" border>
+                <el-table-column label="名称" width="120">
+                  <template #default="{ row }"><el-input v-model="row.name" size="small" /></template>
+                </el-table-column>
+                <el-table-column label="编号" width="180">
+                  <template #default="{ row }"><el-input v-model="row.no" size="small" /></template>
+                </el-table-column>
+                <el-table-column v-for="(t, ti) in pinTiers" :key="ti" :label="t">
+                  <template #default="{ row }">
+                    <el-input v-model="row.attr[ti].price" size="small" />
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="70">
+                  <template #default="{ $index }">
+                    <el-button link type="danger" @click="form.pin.splice($index, 1)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <el-button link type="primary" style="margin-top:6px" @click="addPin">+ 添加PIN</el-button>
+            </div>
+          </el-form-item>
+        </el-tab-pane>
+
         <!-- 详情 -->
         <el-tab-pane label="详情" name="detail">
           <el-form-item label="商品详情">
@@ -163,11 +281,19 @@
         <!-- 其他 -->
         <el-tab-pane label="其他" name="other">
           <el-row :gutter="16">
-            <el-col v-for="f in yesNoFields" :key="f.key" :span="12">
+            <el-col v-for="f in flagFields" :key="f.key" :span="12">
               <el-form-item :label="f.label">
                 <el-select v-model="form[f.key]" style="width:100%">
                   <el-option label="是" :value="1" />
                   <el-option label="否" :value="2" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col v-for="f in zeroFlagFields" :key="f.key" :span="12">
+              <el-form-item :label="f.label">
+                <el-select v-model="form[f.key]" style="width:100%">
+                  <el-option label="是" :value="1" />
+                  <el-option label="否" :value="0" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -198,8 +324,9 @@ import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
 import ImageUploader from '@/components/ImageUploader.vue'
+import FileUploader from '@/components/FileUploader.vue'
 
-// 商品新增/编辑编辑器：基础信息 / 规格 / 参数 / 详情 / 物流 / 其他。
+// 商品新增/编辑编辑器：基础信息 / 规格 / 参数 / 图片附件 / 价格 / 详情 / 物流 / 其他。
 // 对接 /admin/goods/add|edit（GET 取参数、POST 提交）与 /admin/goodsRule/edit。
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -218,21 +345,26 @@ const ruleDetail1 = ref(null)
 const attrRows = ref([])
 
 const cascaderProps = { value: 'id', label: 'name', children: 'children', multiple: true, checkStrictly: true, emitPath: true }
+const tiers = [['10+', 10], ['100+', 100], ['1000+', 1000], ['10000+', 10000]]
+const pinTiers = tiers.map(([num]) => num)
 
 const form = reactive({
   id: null, type: 1,
-  name: '', sub_name: '', sku: '', osku: '', glm: '', brand_id: '',
-  cate_path: [],
+  name: '', sub_name: '', sku: '', osku: '', glm: '', spu: '', brand_id: '',
+  cate_path: [], unit: 'PCS', shudi: 1,
   price: 0, highest_price: 0, cost_price: 0, original_price: 0,
-  stock: 0, sales: 0, moq: 0, weight: 0, volume: 0, zhekou: 1,
+  stock: 0, sales: 0, views: 0, moq: 0, scmoq: 0, weight: 0, volume: 0, zhekou: 1,
   bzs: '', bzdw: '', bzfs: '', caizhi: '',
-  video_src: '', is_show: 1, seller_id: 0,
+  video_src: '', is_show: 1, seller_id: 0, rsku: '',
+  isbrand: 0, isxian: 0,
   slider_image: [], img3dlist: [],
+  logoimg: '', epdf: '', ppdf: '', img2d: '', img3d: '', sgsimg: '', comimg: '',
   gid: 0, content: '',
   freight: 0, postage: 0, shipping_tpl_id: '',
   seo_title: '', seo_keywords: '', seo_desc: '',
-  is_hot: 2, is_recommend: 2, is_new: 2, is_free: 2, is_discount: 2, label_id: '',
-  attr_tpl_id: ''
+  is_hot: 2, is_recommend: 2, is_new: 2, is_free: 0, is_discount: 0, label_id: '',
+  attr_tpl_id: '',
+  listprice: [], pin: []
 })
 
 const rules = {
@@ -240,10 +372,12 @@ const rules = {
   cate_path: [{ required: true, message: '请选择分类', trigger: 'change' }]
 }
 
-const yesNoFields = [
+const flagFields = [
   { key: 'is_hot', label: '热门' },
   { key: 'is_recommend', label: '推荐' },
-  { key: 'is_new', label: '新品' },
+  { key: 'is_new', label: '新品' }
+]
+const zeroFlagFields = [
   { key: 'is_free', label: '免运费' },
   { key: 'is_discount', label: '参与折扣' }
 ]
@@ -281,6 +415,11 @@ function jsonParse(v, fallback) {
   return fallback
 }
 
+function parseRsku(v) {
+  if (!v) return ''
+  return String(v).replace(/^\|/, '').replace(/\|$/, '').split('|').join('\n')
+}
+
 async function loadBase() {
   const res = mode.value === 'edit'
     ? await request.get('/admin/goods/edit', { params: { id: props.row?.id } })
@@ -296,26 +435,42 @@ async function loadBase() {
 
 function fillForm(info) {
   Object.assign(form, {
-    id: info.id, type: 1,
+    id: info.id, type: Number(info.type || 1),
     name: info.name || '', sub_name: info.sub_name || '', sku: info.sku || '',
-    osku: info.osku || '', glm: info.glm || '', brand_id: info.brand_id || '',
-    cate_path: [],
+    osku: info.osku || '', glm: info.glm || '', spu: info.spu || '', brand_id: info.brand_id || '',
+    cate_path: [], unit: info.unit || 'PCS', shudi: Number(info.shudi || 1),
     price: Number(info.price || 0), highest_price: Number(info.highest_price || 0),
     cost_price: Number(info.cost_price || 0), original_price: Number(info.original_price || 0),
-    stock: Number(info.stock || 0), sales: Number(info.sales || 0), moq: Number(info.moq || 0),
+    stock: Number(info.stock || 0), sales: Number(info.sales || 0), views: Number(info.views || 0),
+    moq: Number(info.moq || 0), scmoq: Number(info.scmoq || 0),
     weight: Number(info.weight || 0), volume: Number(info.volume || 0), zhekou: Number(info.zhekou || 1),
     bzs: info.bzs || '', bzdw: info.bzdw || '', bzfs: info.bzfs || '', caizhi: info.caizhi || '',
     video_src: info.video_src || '', is_show: Number(info.is_show || 2), seller_id: Number(info.seller_id || 0),
+    rsku: parseRsku(info.rsku),
+    isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0),
     slider_image: jsonParse(info.slider_image, []), img3dlist: jsonParse(info.img3dlist, []),
+    logoimg: info.logoimg || '', epdf: info.epdf || '', ppdf: info.ppdf || '',
+    img2d: info.img2d || '', img3d: info.img3d || '', sgsimg: info.sgsimg || '', comimg: info.comimg || '',
     gid: Number(info.gid || 0), content: '',
     freight: Number(info.freight || 0), postage: Number(info.postage || 0),
     shipping_tpl_id: info.shipping_tpl_id || '',
     seo_title: info.seo_title || '', seo_keywords: info.seo_keywords || '', seo_desc: info.seo_desc || '',
-    is_hot: Number(info.is_hot || 2), is_recommend: Number(info.is_recommend || 2),
-    is_new: Number(info.is_new || 2), is_free: Number(info.is_free || 2),
-    is_discount: Number(info.is_discount || 2), label_id: info.label_id || '',
-    attr_tpl_id: ''
+    is_hot: Number(info.is_hot ?? 2), is_recommend: Number(info.is_recommend ?? 2),
+    is_new: Number(info.is_new ?? 2), is_free: Number(info.is_free || 0),
+    is_discount: Number(info.is_discount || 0), label_id: info.label_id || '',
+    attr_tpl_id: '',
+    listprice: jsonParse(info.listprice, []),
+    pin: jsonParse(info.pin, [])
   })
+  if (!form.listprice.length) form.listprice = defaultListprice()
+  form.pin = form.pin.map((p) => ({
+    name: p.name ?? '', no: p.no ?? '',
+    attr: tiers.map(([num], i) => ({ num, price: String((p.attr || [])[i]?.price ?? '') }))
+  }))
+}
+
+function defaultListprice() {
+  return tiers.map(([num, number]) => ({ num, number, price: '0' }))
 }
 
 async function open() {
@@ -339,7 +494,7 @@ async function open() {
       ruleDetail1.value = res.ruleData1?.items ? res.ruleData1 : null
       if (!ruleDetail.value && form.gid) await fetchRuleDetail(form.gid)
     } else {
-      fillForm({ is_show: 1 })
+      fillForm({ is_show: 1, unit: 'PCS', shudi: 1 })
     }
   } catch (e) { /* ignore */ } finally {
     loading.value = false
@@ -369,7 +524,6 @@ function onAttrTplChange(id) {
 }
 
 function ladder() {
-  const tiers = [['10+', 10], ['100+', 100], ['1000+', 1000], ['10000+', 10000]]
   const p = Number(form.price) || 0
   const h = Number(form.highest_price) || 0
   if (h > 0) {
@@ -385,22 +539,35 @@ function ladder() {
   return tiers.map(([num, n], i) => ({ num, number: n, price: String(Number((p * (mult[i] ?? 1)).toFixed(3))) }))
 }
 
+function recalcListprice() {
+  form.listprice = ladder()
+}
+
+function addPin() {
+  form.pin.push({ name: '', no: '', attr: tiers.map(([num]) => ({ num, price: '' })) })
+}
+
 async function submit() {
   try { await formRef.value.validate() } catch (e) { return }
   saving.value = true
   try {
     const payload = {
-      type: 1,
-      name: form.name, sub_name: form.sub_name, sku: form.sku, osku: form.osku, glm: form.glm,
+      type: form.type,
+      name: form.name, sub_name: form.sub_name, sku: form.sku, osku: form.osku, glm: form.glm, spu: form.spu,
       brand_id: form.brand_id || 0,
       cate_id: form.cate_path,
+      unit: form.unit, shudi: form.shudi,
       price: form.price, highest_price: form.highest_price,
       cost_price: form.cost_price, original_price: form.original_price,
-      stock: form.stock, sales: form.sales, moq: form.moq,
+      stock: form.stock, sales: form.sales, views: form.views, moq: form.moq, scmoq: form.scmoq,
       weight: form.weight, volume: form.volume, zhekou: form.zhekou,
       bzs: form.bzs, bzdw: form.bzdw, bzfs: form.bzfs, caizhi: form.caizhi,
       video_src: form.video_src, is_show: form.is_show, seller_id: form.seller_id,
+      rsku: form.rsku,
+      isbrand: form.isbrand, isxian: form.isxian,
       slider_image: form.slider_image, img3dlist: form.img3dlist,
+      logoimg: form.logoimg, epdf: form.epdf, ppdf: form.ppdf,
+      img2d: form.img2d, img3d: form.img3d, sgsimg: form.sgsimg, comimg: form.comimg,
       gid: form.gid || 0,
       rule_ids: selectedRules.value.length ? selectedRules.value : [{ id: '', name: '' }],
       content: form.content,
@@ -411,7 +578,8 @@ async function submit() {
       attr_tpl_id: form.attr_tpl_id || '',
       attr_item: attrRows.value.map((r) => r.name),
       attr_value: attrRows.value.map((r) => r.value),
-      listprice: ladder()
+      listprice: form.listprice,
+      pin: form.pin
     }
     const url = mode.value === 'edit' ? '/admin/goods/edit' : '/admin/goods/add'
     if (mode.value === 'edit') payload.id = form.id
