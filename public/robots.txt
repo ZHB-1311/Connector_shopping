@@ -2,7 +2,10 @@ User-agent: *
 Disallow: /backend/
 Disallow: /merchant/
 Disallow: /runtime/
-
+Disallow: /api/
+Disallow: /user/
+Disallow: /cart
+Disallow: /order
 
 # Sitemap
-Sitemap: https://www.dzyjzj.com/sitemap/sitemap.xml
+Sitemap: https://new.dzyjzj.com/sitemap.xml
