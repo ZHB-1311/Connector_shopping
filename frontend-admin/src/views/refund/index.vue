@@ -37,9 +37,11 @@
       </el-table-column>
       <el-table-column prop="apply_refund_reason" label="申请原因" min-width="200" show-overflow-tooltip />
       <el-table-column prop="refunded_time" label="退款时间" width="170" />
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="240" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="viewDetail(row)">详情</el-button>
+          <el-button v-if="row.step === 2" link type="success" @click="openCheck(row, 'goods')">退货审核</el-button>
+          <el-button v-if="row.step === 2" link type="warning" @click="openCheck(row, 'money')">退款审核</el-button>
         </template>
       </el-table-column>
       <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
@@ -71,6 +73,24 @@
         <el-descriptions-item label="退款时间">{{ current.refunded_time }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
+
+    <el-dialog v-model="checkVisible" :title="checkForm.type === 'goods' ? '退货审核' : '退款审核'" width="460px">
+      <el-form label-width="90px">
+        <el-form-item label="审核结果">
+          <el-radio-group v-model="checkForm.status">
+            <el-radio :value="1">同意</el-radio>
+            <el-radio :value="2">拒绝</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="checkForm.remark" type="textarea" :rows="3" placeholder="可填写审核备注" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="checkVisible = false">取消</el-button>
+        <el-button type="primary" :loading="checking" @click="submitCheck">确定</el-button>
+      </template>
+    </el-dialog>
   </el-card>
 </template>
 
@@ -78,6 +98,7 @@
 import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 
 const list = ref([])
@@ -109,6 +130,26 @@ function reload() { page.value = 1; load() }
 function viewDetail(row) {
   current.value = row
   detailVisible.value = true
+}
+
+const checkVisible = ref(false)
+const checking = ref(false)
+const checkForm = ref({ id: 0, type: 'goods', status: 1, remark: '' })
+function openCheck(row, type) {
+  checkForm.value = { id: row.id, type, status: 1, remark: '' }
+  checkVisible.value = true
+}
+async function submitCheck() {
+  checking.value = true
+  try {
+    const url = checkForm.value.type === 'goods'
+      ? '/admin/refund/checkRefundGoods'
+      : '/admin/refund/checkRefundMoney'
+    await request.post(url, { id: checkForm.value.id, status: checkForm.value.status, remark: checkForm.value.remark })
+    ElMessage.success('操作成功')
+    checkVisible.value = false
+    load()
+  } catch (e) {} finally { checking.value = false }
 }
 
 function stepLabel(s) {
