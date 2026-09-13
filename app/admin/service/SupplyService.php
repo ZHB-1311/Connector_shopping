@@ -99,9 +99,9 @@ class SupplyService
     {
         $cate = new GoodsCate();
         $limit = isset($param['limit']) ? $param['limit'] :20;
-        $type = $param['type'];
-        $cateId = $param['cate_id'];
-        $name = $param['name'];
+        $type = $param['type'] ?? null;
+        $cateId = $param['cate_id'] ?? '';
+        $name = $param['name'] ?? '';
         $supply = new Supply();
 
         $where=[];
@@ -111,7 +111,7 @@ class SupplyService
         if(isset($param['cid'])>0){
             $where[] = [ 'cate_id' , '=' , $param['cid'] ];
         }
-        if ( $type >=0 ) {
+        if ($type !== null && $type !== '') {
             $where[] = ['type', '=', $type];
         }
 
