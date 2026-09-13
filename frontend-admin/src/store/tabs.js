@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 
-// 固定首页标签（不可关闭）
-const HOME = { path: '/dashboard', title: '首页概览', name: 'dashboard', closable: false }
+// 首页标签（可关闭；全部关闭后会自动补回，保证至少有一个标签）
+const HOME = { path: '/dashboard', title: '首页概览', name: 'dashboard', closable: true }
 
 // 顶部多标签栏状态。tabs 为打开顺序；cached 供 keep-alive :include 使用。
 export const useTabsStore = defineStore('tabs', {
@@ -21,15 +21,19 @@ export const useTabsStore = defineStore('tabs', {
         path: tab.path,
         title: tab.title || tab.path,
         name: tab.name || tab.path,
-        closable: tab.path !== HOME.path
+        closable: true
       })
     },
     // 关闭标签；若关闭的是当前标签，返回应切换到的路径，否则返回 null
     closeTab(path, activePath) {
       const i = this.tabs.findIndex((t) => t.path === path)
       if (i < 0) return null
-      if (this.tabs[i].closable === false) return null
       this.tabs.splice(i, 1)
+      // 全部关完则补回首页，保证始终有一个标签
+      if (this.tabs.length === 0) {
+        this.tabs.push({ ...HOME })
+        return null
+      }
       if (path !== activePath) return null
       const next = this.tabs[i - 1] || this.tabs[i] || HOME
       return next.path
