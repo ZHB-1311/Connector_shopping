@@ -23,28 +23,28 @@
             <el-button type="primary" :icon="Plus" @click="openEditor()">新增商品</el-button>
             <el-button type="success" :icon="Download" :disabled="!selection.length" @click="doExport">导出</el-button>
             <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
-            <div class="filters">
-              <el-input v-model="filters.name" placeholder="商品名" clearable style="width:150px"
-                @keyup.enter="reload" @clear="reload" />
-              <el-input v-model="filters.sku" placeholder="SKU" clearable style="width:130px"
-                @keyup.enter="reload" @clear="reload" />
-              <el-input v-model="filters.glm" placeholder="料号" clearable style="width:120px"
-                @keyup.enter="reload" @clear="reload" />
-              <el-tree-select v-model="filters.cate_id" :data="cateTree" node-key="id"
-                :props="{ label: 'name', children: 'children' }" check-strictly clearable
-                placeholder="分类" style="width:170px" @change="reload" />
-              <el-input v-model="filters.seller_id" placeholder="商户ID" clearable style="width:110px"
-                @keyup.enter="reload" @clear="reload" />
-              <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
-                start-placeholder="开始" end-placeholder="结束" style="width:240px" @change="reload" />
-              <el-select v-model="filters.sort" style="width:120px" @change="reload">
-                <el-option label="默认排序" :value="0" />
-                <el-option label="时间倒序" :value="1" />
-                <el-option label="时间正序" :value="2" />
-              </el-select>
-              <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
-              <el-button :icon="Refresh" @click="reset">重置</el-button>
-            </div>
+          </div>
+          <div class="row filters">
+            <el-input v-model="filters.name" placeholder="商品名" clearable style="width:150px"
+              @keyup.enter="reload" @clear="reload" />
+            <el-input v-model="filters.sku" placeholder="SKU" clearable style="width:130px"
+              @keyup.enter="reload" @clear="reload" />
+            <el-input v-model="filters.glm" placeholder="盖楼码" clearable style="width:130px"
+              @keyup.enter="reload" @clear="reload" />
+            <el-input v-model="filters.seller_name" placeholder="商户名称" clearable style="width:160px"
+              @keyup.enter="reload" @clear="reload" />
+            <el-tree-select v-model="filters.cate_id" :data="cateTree" node-key="id"
+              :props="{ label: 'name', children: 'children' }" check-strictly clearable
+              placeholder="分类" style="width:170px" @change="reload" />
+            <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
+              start-placeholder="开始" end-placeholder="结束" style="width:240px" @change="reload" />
+            <el-select v-model="filters.sort" style="width:120px" @change="reload">
+              <el-option label="默认排序" :value="0" />
+              <el-option label="时间倒序" :value="1" />
+              <el-option label="时间正序" :value="2" />
+            </el-select>
+            <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
+            <el-button :icon="Refresh" @click="reset">重置</el-button>
           </div>
           <div v-if="selection.length" class="row batch">
             <span class="sel">已选 {{ selection.length }} 项</span>
@@ -225,7 +225,7 @@ const cateTree = ref([])
 const selection = ref([])
 const tableRef = ref()
 
-const filters = reactive({ name: '', sku: '', glm: '', cate_id: '', seller_id: '', sort: 0 })
+const filters = reactive({ name: '', sku: '', glm: '', seller_name: '', cate_id: '', sort: 0 })
 const dateRange = ref([])
 
 const detailVisible = ref(false)
@@ -306,7 +306,7 @@ async function load() {
       page: page.value, limit: pageSize.value,
       tab_type: activeTab.value, type: 1, isbrand: 0, isxian: 0,
       name: filters.name, sku: filters.sku, glm: filters.glm,
-      cate_id: filters.cate_id ?? '', seller_id: filters.seller_id ?? '',
+      seller_name: filters.seller_name ?? '', cate_id: filters.cate_id ?? '',
       start_time: dateRange.value?.[0] || '', end_time: dateRange.value?.[1] || '',
       sort: filters.sort
     }
@@ -327,7 +327,7 @@ async function load() {
 
 function reload() { page.value = 1; load() }
 function reset() {
-  Object.assign(filters, { name: '', sku: '', glm: '', cate_id: '', seller_id: '', sort: 0 })
+  Object.assign(filters, { name: '', sku: '', glm: '', seller_name: '', cate_id: '', sort: 0 })
   dateRange.value = []
   reload()
 }
@@ -512,9 +512,9 @@ onMounted(load)
 .tab-count { margin-left: 4px; }
 .toolbar { width: 100%; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row.filters { margin-top: 12px; padding-top: 12px; border-top: 1px solid #ebeef5; }
 .row.batch { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ebeef5; }
 .title { font-size: 16px; font-weight: 600; margin-right: 4px; }
-.filters { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .sel { font-size: 14px; color: #606266; }
 .row-ops { display: flex; align-items: center; gap: 8px; }
 .row-ops :deep(.el-button + .el-button) { margin-left: 0; }

@@ -55,6 +55,7 @@ class GoodsService
         $name = trim($param['name']);
         $sku = trim($param['sku']) ?? '';
         $glm = trim($param['glm']) ?? '';
+        $sellerName = trim($param['seller_name'] ?? '');
         $cateId = $param['cate_id'];
         $type = $param['tab_type'];
         $isbrand = isset($param['isbrand']) ? $param['isbrand'] : 0;
@@ -77,6 +78,11 @@ class GoodsService
         }
         if (!empty($glm)) {
             $where[] = ['glm', 'like', '%' . $glm . '%'];
+        }
+        // 按商户名称模糊筛选：先查商户 id 集合，再过滤商品
+        if (!empty($sellerName)) {
+            $sellerIds = (new Seller())->where('name', 'like', '%' . $sellerName . '%')->column('id');
+            $where[] = ['seller_id', 'in', empty($sellerIds) ? [-1] : $sellerIds];
         }
 
         if (!empty($goodsType)) {
