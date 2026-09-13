@@ -305,6 +305,7 @@
 </template>
 
 <script setup lang="ts">
+usePageCss('index')
 useHead({ title: '电子元器件之家 - 连接器现货供应平台' })
 
 const { loggedIn, user, logout } = useAuth()

@@ -1,38 +1,79 @@
 <template>
-  <div class="brand-page">
-    <section v-if="recommend.length" class="section">
-      <h2 class="section-title">推荐品牌</h2>
-      <div class="rec-grid">
-        <NuxtLink v-for="b in recommend" :key="b.id" :to="`/brand/${b.id}`" class="rec-item">
-          <img v-if="b.icon" :src="b.icon" :alt="b.name" />
-          <span>{{ b.name }}</span>
-        </NuxtLink>
-      </div>
-    </section>
+  <div class="container">
+    <div class="brand-pic">
+      <h2 class="BD-hd">
+        <span class="BD-hd__cap">推荐品牌</span>
+      </h2>
 
-    <section class="section">
-      <h2 class="section-title">全部品牌</h2>
-      <div class="letter-nav">
-        <a v-for="l in letters" :key="l" :href="`#letter-${l}`">{{ l }}</a>
-      </div>
-      <div v-for="l in letters" :id="`letter-${l}`" :key="l" class="letter-block">
-        <template v-if="grouped[l]?.length">
-          <h3 class="letter">{{ l }}</h3>
-          <div class="brand-grid">
-            <NuxtLink v-for="b in grouped[l]" :key="b.id" :to="`/brand/${b.id}`" class="brand-item">
-              <img v-if="b.icon" :src="b.icon" :alt="b.name" />
-              <span class="bname">{{ b.name }}</span>
-              <span class="bnum">{{ b.num }} 件</span>
-            </NuxtLink>
+      <div class="multipleColumn">
+        <div class="bd">
+          <div class="ulWrap">
+            <ul v-for="(chunk, ci) in tlist" :key="ci">
+              <li v-for="b in chunk" :key="b.id">
+                <div class="pic">
+                  <NuxtLink :to="`/brand/${b.id}`" target="_blank">
+                    <img v-if="b.icon" :src="b.icon" :alt="b.name">
+                  </NuxtLink>
+                </div>
+                <div class="title">
+                  <NuxtLink :to="`/brand/${b.id}`" target="_blank">{{ b.name }}<template v-if="b.enname">/{{ b.enname }}</template></NuxtLink>
+                </div>
+              </li>
+            </ul>
           </div>
-        </template>
+        </div>
       </div>
-    </section>
+
+      <h2 class="BD-hd-srh">
+        <span class="BD-hd__cap">所有品牌A-Z</span>
+
+        <div class="BD_srhClrwrp">
+          <em>品牌筛选&nbsp;:&nbsp;</em>
+          <span class="BD_srhClrbtn"></span>
+        </div>
+        <div class="input-group BD_srhFrm">
+          <input id="bd_srhKeyword" v-model="keyword" type="text" class="form-control" placeholder="请输品牌关键字" maxlength="50">
+          <i class="iconfont icon-x" @click="keyword = ''"></i>
+          <span class="input-group-btn"><button id="bd_srhSub" class="btn btn-primary" type="button">搜索</button></span>
+        </div>
+      </h2>
+      <div class="BD-inxWrp">
+        <div class="BD-inx" id="brandInx">
+          <span>按字母索引：</span>
+          <a
+            v-for="l in letters"
+            :key="l"
+            :data-id="`id_${l}`"
+            href="javascript:void(0);"
+            :class="{ 'is-active': activeLetter === l }"
+            @click="gotoLetter(l)"
+          >{{ l }}</a>
+          <a data-id="id_Oth" href="javascript:void(0);" @click="gotoLetter('Oth')">#</a>
+        </div>
+      </div>
+      <div class="BD-lst" id="bandList" style="height: auto;">
+        <div v-for="(arr, key) in alist" :key="key" :id="`id_${key}`" class="BD-lstSec" v-show="sectionVisible(arr)">
+          <h2 class="BD-lstSec__hd">{{ key }}</h2>
+          <div class="BD-lstSec__con clear">
+            <div v-for="ps in filteredBrands(arr)" :key="ps.id" class="BD-lstSec__ul">
+              <li>
+                <NuxtLink :to="`/brand/${ps.id}`" target="_blank" :title="`${ps.name} / ${ps.enname || ''}`">
+                  {{ ps.name }}<template v-if="ps.enname"> / {{ ps.enname }}</template>
+                </NuxtLink>
+                <em>（{{ ps.num }}）</em>
+              </li>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('brand')
 useHead({ title: '品牌大全 - 电子元器件之家' })
+
 const { data } = await useAsyncData('brand-index', async () => {
   try {
     return await apiGet<any>('/api/webBrand/index')
@@ -40,24 +81,30 @@ const { data } = await useAsyncData('brand-index', async () => {
     return {}
   }
 })
-const letters = computed<string[]>(() => data.value?.letter || [])
-const grouped = computed<Record<string, any[]>>(() => data.value?.alist || {})
-const recommend = computed<any[]>(() => (data.value?.tlist || []).flat())
-</script>
 
-<style scoped>
-.rec-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
-.rec-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; }
-.rec-item img { height: 36px; object-fit: contain; }
-.letter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.letter-nav a { width: 26px; height: 26px; line-height: 26px; text-align: center; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; }
-.letter-nav a:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
-.letter-block { margin-bottom: 10px; }
-.letter { margin: 14px 0 8px; font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-.brand-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.brand-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
-.brand-item img { height: 30px; object-fit: contain; }
-.bname { font-size: 13px; }
-.bnum { font-size: 11px; color: var(--text-3); }
-@media (max-width: 992px) { .rec-grid, .brand-grid { grid-template-columns: repeat(3, 1fr); } }
-</style>
+const letters = computed<string[]>(() => data.value?.letter || [])
+const tlist = computed<any[][]>(() => data.value?.tlist || [])
+const alist = computed<Record<string, any[]>>(() => data.value?.alist || {})
+const keyword = ref('')
+const activeLetter = ref('A')
+
+function match(b: any): boolean {
+  const k = keyword.value.trim().toLowerCase()
+  if (!k) return true
+  return String(b.name || '').toLowerCase().includes(k) || String(b.enname || '').toLowerCase().includes(k)
+}
+function filteredBrands(arr: any[]): any[] {
+  return (arr || []).filter(match)
+}
+function sectionVisible(arr: any[]): boolean {
+  if (!keyword.value.trim()) return true
+  return filteredBrands(arr).length > 0
+}
+function gotoLetter(l: string) {
+  activeLetter.value = l
+  if (l !== 'Oth') {
+    const el = document.getElementById(`id_${l}`)
+    el?.scrollIntoView({ behavior: 'smooth' })
+  }
+}
+</script>

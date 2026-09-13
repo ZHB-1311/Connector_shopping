@@ -1,21 +1,82 @@
 <template>
-  <div class="article-detail">
-    <article class="section">
-      <h1 class="title">{{ info?.title }}</h1>
-      <div class="meta muted">
-        <span>{{ (info?.create_time || '').slice(0, 10) }}</span>
-        <span v-if="cateinfo?.name"> · {{ cateinfo.name }}</span>
+  <div class="container">
+    <div class="goods-cate-menu" style="margin-top:10px;position: relative; margin-bottom: 20px">
+      <NuxtLink to="/">首页</NuxtLink>
+      > {{ cateinfo?.name }}
+      <NuxtLink :to="`/article?cid=${cateinfo?.id}`" style="display: none"> {{ cateinfo?.name }} </NuxtLink> >
+      {{ info?.title }}
+    </div>
+
+    <div class="_clearfix">
+      <div class="l-article_mn">
+        <div class="article_main">
+          <article class="article">
+            <header>
+              <h1>{{ info?.title }}</h1>
+
+              <div class="article_info">
+                <span>
+                  <i class="layui-icon">&#xe60e;</i>
+                  <em>{{ info?.create_time }}</em>
+                </span>
+                <span>
+                  <i class="layui-icon">&#xe6af;</i>
+                  <em>{{ info?.views }}</em>
+                </span>
+
+                <span v-for="(t, i) in tags" :key="i">
+                  <NuxtLink :to="`/article/${id}`">#{{ t }}</NuxtLink>
+                </span>
+              </div>
+            </header>
+            <div class="article_desc">{{ info?.desc }}</div>
+
+            <div class="article_content" v-html="info?.content || ''"></div>
+            <div class="clearfix" style="clear: both;"></div>
+          </article>
+        </div>
       </div>
-      <div class="content" v-html="info?.content || info?.desc || ''" />
-      <div class="prevnext">
-        <NuxtLink v-if="prev?.id" :to="`/article/${prev.id}`">上一篇：{{ prev.title }}</NuxtLink>
-        <NuxtLink v-if="next?.id" :to="`/article/${next.id}`">下一篇：{{ next.title }}</NuxtLink>
+      <div class="l-article_sd">
+        <div class="article_sec">
+          <h1>热门文章</h1>
+          <ul class="article_hots">
+            <li v-for="s in hotnews" :key="s.id"><NuxtLink :to="`/article/${s.id}`">{{ s.title }}</NuxtLink></li>
+          </ul>
+        </div>
+
+        <div class="article_sec">
+          <h1>最新文章</h1>
+          <ul class="article_hots">
+            <li v-for="s in newnews" :key="s.id"><NuxtLink :to="`/article/${s.id}`">{{ s.title }}</NuxtLink></li>
+          </ul>
+        </div>
+
+        <div class="article_PNwrp">
+          <NuxtLink v-if="isArticle(prev)" class="article_PN" :to="`/article/${prev.id}`">
+            <h1>上一篇：</h1>
+            <p>{{ prev.title }}</p>
+          </NuxtLink>
+          <a v-else class="article_PN" href="#">
+            <h1>上一篇：</h1>
+            <p>无</p>
+          </a>
+
+          <NuxtLink v-if="isArticle(next)" class="article_PN" :to="`/article/${next.id}`">
+            <h1>下一篇：</h1>
+            <p>{{ next.title }}</p>
+          </NuxtLink>
+          <a v-else class="article_PN" href="#">
+            <h1>下一篇：</h1>
+            <p>无</p>
+          </a>
+        </div>
       </div>
-    </article>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('news', 'gong')
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
 const { data } = await useAsyncData(`article-${id.value}`, async () => {
@@ -29,13 +90,14 @@ const info = computed(() => data.value?.info)
 const cateinfo = computed(() => data.value?.cateinfo)
 const prev = computed(() => data.value?.prev)
 const next = computed(() => data.value?.next)
+const hotnews = computed<any[]>(() => data.value?.hotnews || [])
+const newnews = computed<any[]>(() => data.value?.newnews || [])
+const tags = computed<any[]>(() => {
+  const t = info.value?.tag
+  return Array.isArray(t) ? t : []
+})
+function isArticle(v: any): boolean {
+  return !!v && typeof v === 'object' && !!v.id
+}
 useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之家` }))
 </script>
-
-<style scoped>
-.title { font-size: 24px; margin: 0 0 10px; }
-.meta { font-size: 13px; margin-bottom: 18px; }
-.content { line-height: 1.9; font-size: 15px; }
-.content :deep(img) { max-width: 100%; height: auto; }
-.prevnext { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; color: var(--text-2); }
-</style>

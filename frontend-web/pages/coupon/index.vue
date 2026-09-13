@@ -1,53 +1,107 @@
 <template>
-  <div class="coupon-page">
-    <section class="section">
-      <h2 class="section-title">领券中心</h2>
-      <div v-if="list.length" class="coupon-grid">
-        <div v-for="c in list" :key="c.id" class="coupon">
-          <div class="left">
-            <div class="val">
-              <template v-if="c.type == 2"><b>{{ c.discount }}</b>折</template>
-              <template v-else><b>¥{{ c.amount }}</b></template>
-            </div>
-            <div class="cond">{{ c.is_threshold == 1 ? `满${c.threshold_amount}可用` : '无门槛' }}</div>
-          </div>
-          <div class="right">
-            <div class="name">{{ c.name }}</div>
-            <div class="muted validity">{{ validity(c) }}</div>
-          </div>
+  <div class="coupon-page" style="background: #f9f9f9">
+    <div class="coupon-slider">
+      <div class="title">
+        <img :src="img('coupon-title.png')" alt="领券中心" />
+      </div>
+      <div class="title-menu" style="display: none">
+        <div class="menu-item" :class="{ active: couponType === 0 }" @click="detail(0)">
+          <span>全部</span>
+        </div>
+        <div class="menu-item" :class="{ active: couponType === 1 }" @click="detail(1)">
+          <span>平台券</span>
+        </div>
+        <div class="menu-item" :class="{ active: couponType === 2 }" style="display: none" @click="detail(2)">
+          <span>商户券</span>
         </div>
       </div>
-      <div v-else class="empty">暂无可领取的优惠券</div>
-    </section>
+    </div>
+
+    <div class="coupon-list">
+      <div v-for="vo in list" :key="vo.id" class="stamp stamp02">
+        <div class="par">
+          <template v-if="vo.type == 1">
+            <sub class="sign">￥</sub>
+            <span>{{ vo.amount }}</span>
+          </template>
+          <template v-else>
+            <span>{{ discountText(vo.discount) }}折</span>
+          </template>
+          <p style="margin-top: 10px">
+            {{ vo.is_threshold == 1 ? `满${vo.threshold_amount}元可用` : '无门槛' }}
+          </p>
+          <div v-if="vo.validity_type == 2" class="date" style="width: 140px; font-size: 12px; margin-top: -14px; color: #fff">
+            <br />有效期:领取后{{ vo.receive_useful_day }}日内有效<br />
+          </div>
+          <div v-else class="date" style="width: 200px; font-size: 12px; margin-top: 5px; color: #fff">
+            有效期:{{ vo.start_time }}至{{ vo.end_time }}
+          </div>
+        </div>
+        <div class="copy">
+          <div style="font-size: 24px" class="line1">
+            {{ vo.name }}
+          </div>
+          <div v-if="vo.received == 0" class="btn" @click="receive(vo.id)">立即领取</div>
+          <div v-else class="btn" style="background: #E4E7ED; color: #606266">已领取</div>
+        </div>
+        <i></i>
+        <div class="ribbon-wrapper-1">
+          <div class="ribbon-1">{{ vo.coupon_type == 1 ? '平台' : '商家' }}</div>
+        </div>
+      </div>
+      <div v-for="n in emptyCount" :key="`empty-${n}`" class="empty"></div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('coupon', 'coupon_center')
 useHead({ title: '领券中心 - 电子元器件之家' })
-const { data } = await useAsyncData('coupon-index', async () => {
+
+const route = useRoute()
+const router = useRouter()
+const { loggedIn } = useAuth()
+
+const img = (n: string) => `/statics/home/default/image/${n}`
+const couponType = computed(() => Number(route.query.coupon_type || 0))
+
+const { data, refresh } = await useAsyncData('coupon-index', async () => {
   try {
-    return await apiGet<any>('/api/webCoupon/index')
+    return await apiGet<any>('/api/webCoupon/index', { coupon_type: couponType.value })
   } catch {
     return []
   }
 })
 const list = computed<any[]>(() => (Array.isArray(data.value) ? data.value : data.value?.list || []))
+const emptyCount = computed(() => (5 - (list.value.length % 5)) % 5)
 
-function validity(c: any) {
-  if (c.validity_type == 1) return `${(c.start_time || '').slice(0, 10)} ~ ${(c.end_time || '').slice(0, 10)}`
-  return `领取后 ${c.receive_useful_day || 0} 天内有效`
+function discountText(d: any) {
+  return String(Number(d || 0) * 10).replace(/\.0$/, '')
 }
-</script>
 
-<style scoped>
-.coupon-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.coupon { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.coupon .left { width: 120px; background: linear-gradient(135deg, #c8102e, #e6435c); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 0; }
-.coupon .val b { font-size: 26px; }
-.coupon .cond { font-size: 12px; opacity: .9; margin-top: 4px; }
-.coupon .right { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
-.coupon .name { font-weight: 600; }
-.validity { font-size: 12px; }
-.empty { text-align: center; color: var(--text-3); padding: 60px 0; }
-@media (max-width: 992px) { .coupon-grid { grid-template-columns: 1fr; } }
-</style>
+function detail(type: number) {
+  router.push({ query: type ? { coupon_type: type } : {} })
+}
+
+async function receive(couponId: number) {
+  if (!loggedIn.value) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+  try {
+    await apiPost('/addons/coupon/api.userCoupon/receive', { id: couponId })
+    alert('领取成功')
+    await refresh()
+  } catch (e: any) {
+    if (e?.code === 403) {
+      await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+      return
+    }
+    alert(e?.message || '领取失败')
+  }
+}
+
+watch(couponType, () => {
+  refresh()
+})
+</script>

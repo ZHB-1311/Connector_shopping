@@ -1,38 +1,135 @@
 <template>
-  <div class="sk-detail">
-    <section v-if="activity" class="section head">
-      <div class="gallery">
-        <img :src="firstImage(activity.pic)" :alt="activity.name" />
+  <div class="seckill-detail-page">
+    <div class="breadcrumb-bar">
+      <div class="container breadcrumb-bar-div">
+        <span class="breadcrumb-home">首页</span>
+        <span class="breadcrumb-separator">>></span>
+        <span class="breadcrumb-current">{{ activity?.name }}</span>
       </div>
-      <div class="info">
-        <h1>{{ activity.name }}</h1>
-        <div class="price-box">
-          <span class="price">¥{{ activity.seckill_price }}</span>
-          <span class="old">原价 ¥{{ activity.original_price }}</span>
-        </div>
-        <div class="muted">库存 {{ activity.stock }} · 已售 {{ activity.sales }} · 限购 {{ activity.once_buy_num || 1 }}</div>
-        <button class="btn btn-primary buy" @click="buy">立即购买</button>
-      </div>
-    </section>
+    </div>
 
-    <section class="section">
-      <h2 class="section-title">规格</h2>
-      <table class="spec">
-        <thead><tr><th>规格</th><th>秒杀价</th><th>库存</th></tr></thead>
-        <tbody>
-          <tr v-for="(r, i) in goodsRuleMap" :key="i">
-            <td>{{ r.sku || r.spec || '-' }}</td>
-            <td class="price">¥{{ r.seckill_price }}</td>
-            <td>{{ r.stock }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div class="content" v-html="content" />
-    </section>
+    <div class="container main-content-wrapper">
+      <div class="row content-row">
+        <div class="col-md-12 main-content">
+          <div class="row product-display-area" style="min-height: 530px">
+            <div class="col-md-5 product-images-section">
+              <div class="main-image-carousel">
+                <img v-if="goodsRuleMap.length" :src="mainImg" class="main-product-image" width="380px" height="380px" />
+              </div>
+              <div class="thumbnail-images-wrapper">
+                <div class="swiper thumbnail-swiper" style="height: 100%; width: 100%">
+                  <div class="swiper-wrapper">
+                    <div
+                      v-for="(vo, i) in goodsRuleMap"
+                      :key="i"
+                      class="swiper-slide thumbnail-slide"
+                      @mouseenter="mainImg = vo.image"
+                    >
+                      <img :src="vo.image" class="thumbnail-image" />
+                    </div>
+                  </div>
+                  <div class="swiper-button-next thumbnail-next"></div>
+                  <div class="swiper-button-prev thumbnail-prev"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-7 product-info-section">
+              <div class="product-title">{{ activity?.name }}</div>
+              <div class="row price-section" style="width: 98%">
+                <div class="col-md-8 price-wrapper">
+                  <span class="original-price-label">原价：</span>
+                  <del class="original-price" id="del-price">￥{{ first?.goods_price }}</del>
+                  <div class="current-price">
+                    ￥ <span class="price-amount" id="price">{{ first?.seckill_price }}</span>
+                  </div>
+                </div>
+                <div class="col-md-4 stock-info">
+                  <span class="stock-label">库存：</span>
+                  <span class="stock-count" id="stock-count">{{ first?.stock }}</span>件
+                </div>
+              </div>
+
+              <div class="purchase-quantity-section">
+                <div class="quantity-control-item">
+                  <ul class="quantity-control-wrapper">
+                    <li><span class="quantity-label">数量</span></li>
+                    <li>
+                      <ul class="quantity-input-group">
+                        <li><span id="num-jian" class="quantity-decrease" @click="dec">-</span></li>
+                        <li><input v-model.number="num" type="number" class="quantity-input" id="input-num" min="1" /></li>
+                        <li><span id="num-jia" class="quantity-increase" @click="inc">+</span></li>
+                      </ul>
+                    </li>
+                    <li><span class="stock-display">（库存:<span id="stock">{{ first?.stock }}</span>）</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="action-buttons-section" style="margin-top: 50px; position: relative">
+                <button class="primary-action-btn btn-buy-now" style="margin-left: 10px" id="buyNow" @click="buy">立即抢购</button>
+                <button class="secondary-action-btn btn-sold-out" style="margin-left: 10px; display: none" id="cannot">已售罄</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="product-detail-section" style="margin-bottom: 80px">
+            <div class="detail-tab-header">
+              <div class="tab-active-item">产品详情</div>
+            </div>
+
+            <div class="detail-content tab-content" id="tab-0">
+              <template v-if="ext == 'pdf'">
+                <div class="pdf-viewer-container" id="pdfshows">
+                  <a :href="pdf" target="_blank" class="product-image-link">查看商品详情 PDF</a>
+                </div>
+              </template>
+              <template v-else>
+                <a v-if="pdf" :href="pdf" target="_blank" class="product-image-link">
+                  <img :src="pdf" class="detail-image" />
+                </a>
+              </template>
+
+              <div class="product-description" v-html="content"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-2 sidebar-section" style="border: 1px solid #efefef; display: none">
+          <div class="sidebar-title"><span>热销推荐</span></div>
+          <div class="recommendation-list">
+            <div v-for="vo in hotSale" :key="vo.id" class="recommendation-item">
+              <div class="recommendation-image">
+                <img :src="vo.img" class="hot-product-image" />
+              </div>
+              <div class="recommendation-content">
+                <div class="product-name">
+                  <NuxtLink :to="`/goods/${vo.id}`" class="hot-product-link">{{ vo.name }}</NuxtLink>
+                </div>
+                <div class="recommendation-footer">
+                  <div class="hot-price">
+                    ￥<span class="price-value">{{ Number(vo.price) > 1000 ? money(vo.price) : vo.price }}</span>
+                  </div>
+                  <div class="sales-count">销量 {{ vo.sales }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hidden-form-container">
+      <form method="post" action="/index/seckill/goodsInfo" class="hidden-order-form">
+        <input type="hidden" name="order_data" id="order_data" />
+        <button type="submit" id="buy_goods" class="hidden-submit-btn"></button>
+      </form>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('seckill-detail')
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
 const { loggedIn } = useAuth()
@@ -45,36 +142,67 @@ const { data } = await useAsyncData(`seckill-${id.value}`, async () => {
     return {}
   }
 })
+
 const activity = computed(() => data.value?.activity)
 const content = computed(() => data.value?.content || '')
 const goodsRuleMap = computed<any[]>(() => data.value?.goodsRuleMap || [])
-useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件之家` }))
+const hotSale = computed<any[]>(() => data.value?.hotSale || [])
+const pdf = computed(() => data.value?.pdf || '')
+const ext = computed(() => data.value?.ext || '')
+const first = computed(() => goodsRuleMap.value[0] || {})
+
+const mainImg = ref('')
+watch(
+  goodsRuleMap,
+  (v) => {
+    if (v.length && !mainImg.value) mainImg.value = v[0].image
+  },
+  { immediate: true }
+)
+
+const num = ref(1)
+const buyLimit = computed(() => Number(activity.value?.once_buy_num || 1))
+
+function inc() {
+  const next = Number(num.value || 1) + 1
+  if (next > buyLimit.value) {
+    alert(`每人最多购买${buyLimit.value}件`)
+    return
+  }
+  num.value = next
+}
+function dec() {
+  num.value = Math.max(1, Number(num.value || 1) - 1)
+}
 
 async function buy() {
   if (!loggedIn.value) return navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
   if (!activity.value?.goods_id) return
+
+  const quantity = Number(num.value) || 1
+  const stock = Number(first.value?.stock || 0)
+
+  if (quantity <= 0) {
+    alert('请选择正确的数量！')
+    return
+  }
+  if (quantity > stock) {
+    alert('您要购买的数量大于该商品的库存数量，请重新选择！')
+    return
+  }
+  if (quantity > buyLimit.value) {
+    alert(`每人最多购买${buyLimit.value}件`)
+    return
+  }
+
   try {
-    await apiPost('/api/cart/add', { goods_id: activity.value.goods_id, num: 1, name: activity.value.name })
+    await apiPost('/api/cart/add', { goods_id: activity.value.goods_id, num: quantity, name: activity.value.name })
     await refreshCart()
     await navigateTo('/cart')
   } catch (e: any) {
     alert(e?.message || '操作失败')
   }
 }
-</script>
 
-<style scoped>
-.head { display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
-.gallery img { width: 100%; border: 1px solid var(--border); border-radius: var(--radius); }
-.info h1 { margin: 0 0 14px; font-size: 22px; }
-.price-box { background: #fff7f8; padding: 14px; border-radius: var(--radius); display: flex; align-items: baseline; gap: 14px; }
-.price-box .price { font-size: 28px; }
-.old { color: var(--text-3); text-decoration: line-through; }
-.buy { margin-top: 20px; padding: 12px 40px; }
-.spec { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-.spec th, .spec td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
-.spec th { background: #fafafa; }
-.content { line-height: 1.9; }
-.content :deep(img) { max-width: 100%; }
-@media (max-width: 768px) { .head { grid-template-columns: 1fr; } }
-</style>
+useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件之家` }))
+</script>

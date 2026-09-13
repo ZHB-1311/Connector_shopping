@@ -1,25 +1,47 @@
 <template>
-  <div class="panel">
-    <h2 class="blk-title">我的BOM</h2>
-    <table class="tbl">
-      <thead><tr><th>BOM编号</th><th>名称</th><th>上传时间</th><th>操作</th></tr></thead>
-      <tbody>
-        <tr v-for="b in list" :key="b.id">
-          <td>{{ b.bh }}</td>
-          <td>{{ b.name || b.oname || '-' }}</td>
-          <td>{{ b.create_time || '-' }}</td>
-          <td class="ops">
-            <NuxtLink :to="`/bom?bom=${b.bh}`">查看</NuxtLink>
-            <a href="javascript:;" class="del" @click="del(b)">删除</a>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <div v-if="!list.length" class="empty">暂无BOM记录</div>
+  <div class="quotation-container" id="quotation-list" style="width: 958px; margin: 0 auto; float: right">
+    <div class="quotation-header">
+      <h2><i class="layui-icon layui-icon-form"></i> 我的BOM</h2>
+    </div>
+    <div class="quotation-list layui-card bom-user">
+      <div class="layui-card-body">
+        <table class="layui-table" lay-size="sm">
+          <thead>
+            <tr>
+              <th width="10%">序号</th>
+              <th width="20%">BOM名</th>
+              <th width="30%">BOM编号</th>
+              <th width="15%">创建时间</th>
+              <th width="13%">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(b, i) in list" :key="b.id">
+              <td>{{ i + 1 }}</td>
+              <td :title="b.name || b.oname">{{ (b.name || b.oname || '').slice(0, 20) }}...</td>
+              <td :title="b.bh">{{ (b.bh || '').slice(0, 45) }}...</td>
+              <td>{{ b.create_time }}</td>
+              <td>
+                <NuxtLink :to="`/bom?bom=${b.bh}`" class="layui-btn-xs layui-btn-primary">
+                  <i class="layui-icon layui-icon-edit"></i> 查看
+                </NuxtLink>
+                <a href="javascript:;" :data-id="b.bh" class="del" @click="del(b)">
+                  <i class="layui-icon layui-icon-delete"></i> 删除
+                </a>
+              </td>
+            </tr>
+            <tr v-if="!list.length">
+              <td colspan="5"><div class="no-res">暂无结果</div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('user')
 const list = ref<any[]>([])
 
 async function load() {
@@ -32,7 +54,7 @@ async function load() {
   }
 }
 async function del(b: any) {
-  if (!confirm('确认删除？')) return
+  if (!confirm('确定删除该数据？')) return
   try {
     await apiGet('/api/webBom/myDel', { id: b.id })
     await load()
@@ -43,14 +65,3 @@ async function del(b: any) {
 useHead({ title: '我的BOM - 电子元器件之家' })
 await load()
 </script>
-
-<style scoped>
-.panel { background: #fff; border-radius: var(--radius); padding: 18px; }
-.blk-title { margin: 0 0 16px; font-size: 16px; }
-.tbl { width: 100%; border-collapse: collapse; }
-.tbl th, .tbl td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
-.tbl th { background: #fafafa; }
-.ops { display: flex; gap: 12px; }
-.ops .del { color: var(--primary); }
-.empty { text-align: center; color: var(--text-3); padding: 50px 0; }
-</style>

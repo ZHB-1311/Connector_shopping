@@ -456,6 +456,7 @@
 </template>
 
 <script setup lang="ts">
+usePageCss('goods', 'viewer')
 import { apiGet, apiPost, firstImage, imageList, money } from '~/composables/useApi'
 
 const route = useRoute()

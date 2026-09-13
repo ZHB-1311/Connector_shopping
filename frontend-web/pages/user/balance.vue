@@ -1,42 +1,79 @@
 <template>
-  <div class="panel">
-    <h2 class="blk-title">我的余额</h2>
-    <div class="balance-bar">
-      <div><span class="muted">账户余额</span><b class="price">¥{{ total.balance }}</b></div>
-      <div><span class="muted">累计充值</span><b>¥{{ total.rechargeAmount }}</b></div>
-      <div><span class="muted">累计消费</span><b>¥{{ total.spendAmount }}</b></div>
-      <button class="btn btn-primary" @click="showRecharge = true">充值</button>
+  <div class="content_detail">
+    <div class="layui-form layui-row layui-col-space16">
+      <div class="layui-col-md3">
+        <select v-model.number="type">
+          <option :value="0">全部</option>
+          <option :value="1">消费</option>
+          <option :value="2">充值</option>
+        </select>
+      </div>
+      <div class="layui-col-md6">
+        <button type="button" class="layui-btn layui-btn-danger" @click="search">
+          <i class="layui-icon layui-icon-search"></i> 搜索
+        </button>
+        <button type="button" class="layui-btn layui-btn-primary" @click="showRecharge = !showRecharge">
+          <i class="layui-icon layui-icon-rmb"></i> 充值
+        </button>
+      </div>
+      <div class="layui-col-md3" style="text-align: center; margin-top: 10px">
+        我的余额:
+        <span style="color: #e93323; font-weight: bold; font-size: 18px" id="money">￥ {{ total.balance }}</span>
+      </div>
     </div>
 
-    <div v-if="showRecharge" class="recharge-form">
-      <input v-model.number="amount" type="number" placeholder="充值金额" />
-      <select v-model.number="payWay">
-        <option :value="1">微信支付</option>
-        <option :value="2">支付宝</option>
-      </select>
-      <button class="btn btn-primary" @click="recharge">确认充值</button>
+    <div v-if="showRecharge" class="layui-form" style="padding: 10px; border: 1px solid #e2e2e2; margin-bottom: 10px">
+      <div class="layui-form-item">
+        <label class="layui-form-label" style="width: 110px">充值金额</label>
+        <div class="layui-input-block">
+          <input v-model.number="amount" type="number" placeholder="请输入" class="layui-input" />
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label" style="width: 110px">支付方式</label>
+        <div class="layui-input-block">
+          <input v-model.number="payWay" type="radio" :value="1" title="微信" />
+          <input v-model.number="payWay" type="radio" :value="2" title="支付宝" />
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button type="button" class="layui-btn" @click="recharge">立即提交</button>
+        </div>
+      </div>
     </div>
 
-    <table class="tbl">
-      <thead><tr><th>时间</th><th>类型</th><th>金额</th><th>说明</th></tr></thead>
+    <table class="layui-table" style="margin-top: 10px">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>类型</th>
+          <th>金额</th>
+          <th>说明</th>
+        </tr>
+      </thead>
       <tbody>
         <tr v-for="r in list" :key="r.id">
           <td>{{ r.create_time }}</td>
           <td>{{ r.type_txt || r.type }}</td>
-          <td :class="Number(r.amount) >= 0 ? 'plus' : 'minus'">¥{{ r.amount }}</td>
+          <td :style="{ color: Number(r.amount) >= 0 ? '#16b777' : '#e93323' }">¥{{ r.amount }}</td>
           <td>{{ r.remark || '-' }}</td>
+        </tr>
+        <tr v-if="!list.length">
+          <td colspan="4"><div class="no-res">暂无余额记录</div></td>
         </tr>
       </tbody>
     </table>
-    <div v-if="!list.length" class="empty">暂无余额记录</div>
     <Pagination :page="page" :last-page="lastPage" @change="go" />
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('user')
 const route = useRoute()
 const router = useRouter()
 const page = computed(() => Number(route.query.page || 1))
+const type = ref(Number(route.query.type || 0))
 const list = ref<any[]>([])
 const lastPage = ref(1)
 const total = reactive({ balance: 0, rechargeAmount: 0, spendAmount: 0 })
@@ -48,13 +85,20 @@ async function load() {
   try {
     const t = await apiGet<any>('/api/balanceLog/getTotalInfo')
     Object.assign(total, t || {})
-    const d = await apiGet<any>('/api/balanceLog/index', { page: page.value, limit: 20 })
+    const d = await apiGet<any>('/api/balanceLog/index', {
+      page: page.value,
+      limit: 20,
+      type: type.value || undefined
+    })
     const p = d.list || d
     list.value = p?.data || []
     lastPage.value = p?.last_page || 1
   } catch {
     list.value = []
   }
+}
+function search() {
+  router.push({ query: { type: type.value || undefined, page: undefined } })
 }
 async function recharge() {
   if (amount.value <= 0) return
@@ -67,26 +111,9 @@ async function recharge() {
   }
 }
 function go(p: number) {
-  router.push({ query: { page: p } })
+  router.push({ query: { ...route.query, page: p } })
 }
 useHead({ title: '我的余额 - 电子元器件之家' })
 await load()
-watch(page, load)
+watch(() => route.query, load)
 </script>
-
-<style scoped>
-.panel { background: #fff; border-radius: var(--radius); padding: 18px; }
-.blk-title { margin: 0 0 12px; font-size: 16px; }
-.balance-bar { background: #fff7f8; border-radius: var(--radius); padding: 16px; display: flex; align-items: center; gap: 40px; margin-bottom: 16px; }
-.balance-bar b { font-size: 22px; margin-left: 8px; }
-.balance-bar .btn { margin-left: auto; }
-.recharge-form { display: flex; gap: 10px; margin-bottom: 16px; max-width: 520px; }
-.recharge-form input, .recharge-form select { height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; }
-.recharge-form input { flex: 1; }
-.tbl { width: 100%; border-collapse: collapse; }
-.tbl th, .tbl td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
-.tbl th { background: #fafafa; }
-.plus { color: #1a9c5b; }
-.minus { color: var(--primary); }
-.empty { text-align: center; color: var(--text-3); padding: 50px 0; }
-</style>

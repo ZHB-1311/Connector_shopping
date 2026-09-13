@@ -318,6 +318,7 @@
 </template>
 
 <script setup lang="ts">
+usePageCss('goods_cate')
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id || 0))

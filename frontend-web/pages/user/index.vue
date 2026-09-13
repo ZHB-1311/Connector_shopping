@@ -1,35 +1,117 @@
 <template>
-  <div class="panel">
-    <div class="overview">
-      <div class="ov-user">
-        <div class="avatar">
-          <img v-if="user?.avatar" :src="user.avatar" alt="" />
-          <span v-else>{{ (user?.nickname || 'U').slice(0, 1) }}</span>
-        </div>
-        <div>
-          <div class="ov-name">{{ user?.nickname || '会员' }}</div>
-          <div class="muted">{{ user?.phone || '' }}</div>
+  <div class="main-content">
+    <div class="content">
+      <div class="page-header">
+        <div class="top-nav">
+          <div class="left-title">用户中心</div>
+          <div class="user-actions">
+            <div style="margin-right: 40px">
+              <NuxtLink
+                v-if="sellerId"
+                target="_blank"
+                class="layui-btn layui-btn-primary"
+                :to="`/store/${sellerId}`"
+                >店铺首页</NuxtLink
+              >
+              <a target="_blank" class="layui-btn layui-btn-primary" href="/merchant/#/login">商户后台</a>
+            </div>
+            <NuxtLink to="/user/note">
+              <div class="notification">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge">{{ noread }}</span>
+              </div>
+            </NuxtLink>
+            <div class="user-dropdown">
+              <img :src="avatar" alt="用户头像" class="user-avatar" />
+              <span>{{ nickname }}</span>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="ov-stats">
-        <div class="stat" v-for="s in stats" :key="s.label">
-          <b>{{ s.value }}</b>
-          <span>{{ s.label }}</span>
-        </div>
-      </div>
-    </div>
 
-    <h3 class="blk-title">我的订单</h3>
-    <div class="order-bar">
-      <NuxtLink v-for="o in orderBar" :key="o.label" :to="o.to" class="order-item">
-        <b>{{ o.value }}</b>
-        <span>{{ o.label }}</span>
-      </NuxtLink>
+      <div class="user-card">
+        <div class="user-basic">
+          <img :src="avatar" alt="用户头像" class="user-avatar-lg" />
+          <div>
+            <h2 class="user-name">{{ nickname }}</h2>
+            <p class="user-desc">{{ uleve }} | 注册时间: {{ info.create_time || '' }}</p>
+            <div class="user-tags">
+              <span class="tag tag-primary">{{ uleve }}用户</span>
+              <span class="tag tag-success">{{ group }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="user-info-grid">
+          <div class="info-item">
+            <div class="info-label">用户名</div>
+            <div class="info-value">{{ info.nickname }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">手机号码</div>
+            <div class="info-value">{{ info.phone }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">电子邮箱</div>
+            <div class="info-value">{{ info.email }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">性别</div>
+            <div class="info-value">{{ info.sex }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">出生日期</div>
+            <div class="info-value">{{ info.birthday }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="function-cards">
+        <NuxtLink to="/user/personal">
+          <div class="function-card">
+            <div class="card-icon card-icon-1"><i class="fas layui-icon">&#xe620;</i></div>
+            <h3 class="card-title">安全设置</h3>
+            <p class="card-desc">修改密码、绑定手机</p>
+          </div>
+        </NuxtLink>
+        <NuxtLink to="/user/order">
+          <div class="function-card">
+            <div class="card-icon card-icon-2"><i class="fas fa-shopping-bag"></i></div>
+            <h3 class="card-title">我的订单</h3>
+            <p class="card-desc">查看所有订单、售后记录</p>
+          </div>
+        </NuxtLink>
+        <NuxtLink to="/user/purchase">
+          <div class="function-card">
+            <div class="card-icon card-icon-3"><i class="fas fa-heart"></i></div>
+            <h3 class="card-title">信息中心</h3>
+            <p class="card-desc">报价单求购单等</p>
+          </div>
+        </NuxtLink>
+        <NuxtLink to="/user/note">
+          <div class="function-card">
+            <div class="card-icon card-icon-4"><i class="fas fa-comment-alt"></i></div>
+            <h3 class="card-title">消息中心</h3>
+            <p class="card-desc">系统消息、私信、通知</p>
+          </div>
+        </NuxtLink>
+      </div>
+
+      <div class="activity-list">
+        <h2 style="margin-bottom: 16px; font-size: 18px">浏览记录</h2>
+        <div v-for="(l, i) in pvlist" :key="i" class="activity-item">
+          <div class="activity-time">{{ l.create_time }}</div>
+          <div class="activity-content">
+            <p class="activity-desc">您浏览了商品 {{ l.name }}</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('user')
 useHead({ title: '个人中心 - 电子元器件之家' })
 const { user, fetchUser } = useAuth()
 
@@ -41,38 +123,12 @@ try {
   await fetchUser()
 }
 
-const stats = computed(() => [
-  { label: '收藏商品', value: data.value?.userCollection ?? 0 },
-  { label: '累计订单', value: data.value?.orderNum ?? 0 }
-])
-
-const orderBar = computed(() => {
-  const b = data.value?.orderBar || {}
-  return [
-    { label: '待付款', value: b.unPaid ?? 0, to: '/user/order?status=0' },
-    { label: '待发货', value: b.unExpress ?? 0, to: '/user/order?status=1' },
-    { label: '待收货', value: b.unReceive ?? 0, to: '/user/order?status=2' },
-    { label: '待评价', value: b.unAppraise ?? 0, to: '/user/order?status=3' },
-    { label: '退款/售后', value: b.refund ?? 0, to: '/user/afterOrder' }
-  ]
-})
+const info = computed<any>(() => data.value?.userInfo || user.value || {})
+const nickname = computed(() => info.value.nickname || info.value.phone || '会员')
+const avatar = computed(() => info.value.avatar || '/statics/home/default/image/avatar.jpeg')
+const uleve = computed(() => data.value?.uleve || info.value.uleve || '普通')
+const group = computed(() => data.value?.group || '普通会员')
+const sellerId = computed(() => info.value.seller_id || 0)
+const noread = computed(() => data.value?.noread ?? 0)
+const pvlist = computed<any[]>(() => data.value?.pvlist || [])
 </script>
-
-<style scoped>
-.panel { background: #fff; border-radius: var(--radius); padding: 20px; }
-.overview { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, #fff3f5, #fff); border-radius: var(--radius); padding: 20px; }
-.ov-user { display: flex; align-items: center; gap: 14px; }
-.avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
-.ov-name { font-size: 18px; font-weight: 700; }
-.ov-stats { display: flex; gap: 40px; }
-.stat { text-align: center; }
-.stat b { display: block; font-size: 22px; color: var(--primary); }
-.stat span { color: var(--text-2); font-size: 13px; }
-.blk-title { margin: 24px 0 12px; font-size: 16px; }
-.order-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.order-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
-.order-item b { display: block; font-size: 20px; color: var(--primary); }
-.order-item span { color: var(--text-2); font-size: 13px; }
-.order-item:hover { border-color: var(--primary); }
-</style>

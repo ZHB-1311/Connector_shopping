@@ -1,35 +1,90 @@
 <template>
-  <div class="panel">
-    <h2 class="blk-title">{{ id ? '编辑求购' : '发布求购' }}</h2>
-    <div class="form">
-      <div class="field"><label>求购标题</label><input v-model="form.title" type="text" placeholder="如：求购 NANO SIM 卡座" /></div>
-      <div class="field"><label>联系电话</label><input v-model="form.tel" type="text" /></div>
-      <div class="field"><label>联系人</label><input v-model="form.name" type="text" /></div>
-
-      <h3 class="sub">产品明细</h3>
-      <div v-for="(p, i) in form.product" :key="i" class="prod-row">
-        <input v-model="p.productname" type="text" placeholder="产品名称" />
-        <input v-model="p.brand" type="text" placeholder="品牌" />
-        <input v-model.number="p.buynum" type="number" placeholder="数量" />
-        <input v-model="p.remark" type="text" placeholder="备注" />
-        <button class="btn del" type="button" @click="removeRow(i)">删除</button>
+  <div class="content_detail">
+    <div class="cgd">采购单</div>
+    <form class="layui-form" @submit.prevent="save">
+      <blockquote class="layui-elem-quote menuP"><span class="xh">*</span> 采购标题</blockquote>
+      <div class="layui-form-item">
+        <input
+          v-model="form.title"
+          type="text"
+          placeholder="请输入采购的主要内容"
+          autocomplete="off"
+          class="layui-input w50f"
+        />
       </div>
-      <button class="btn" type="button" @click="addRow">+ 添加产品</button>
 
-      <div class="field"><label>补充说明</label><textarea v-model="form.content" rows="4" /></div>
-      <div class="actions">
-        <NuxtLink to="/user/purchase" class="btn">返回</NuxtLink>
-        <button class="btn btn-primary" @click="save">保存</button>
+      <blockquote class="layui-elem-quote menuP">采购产品</blockquote>
+      <div class="products-info">
+        <table class="offer-tb">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="first-th" width="219"><span class="xh">*</span> 采购产品</th>
+              <th width="196">所属行业</th>
+              <th width="131"><span class="xh">*</span> 采购量</th>
+              <th width="101">单位</th>
+              <th width="131">目标单价(元)</th>
+              <th width="176">其他备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(p, i) in form.product" :key="i" class="ung">
+              <td class="col0"><i class="remove" @click="removeRow(i)"></i></td>
+              <td class="col1"><input v-model="p.productname" type="text" placeholder="产品名称" /></td>
+              <td class="col2"><input v-model="p.brand" type="text" placeholder="品牌" /></td>
+              <td class="col3"><input v-model.number="p.buynum" type="text" /></td>
+              <td class="col4"><input type="text" /></td>
+              <td class="col5"><input type="text" placeholder="0为面议" /></td>
+              <td class="col6"><textarea v-model="p.remark"></textarea></td>
+            </tr>
+          </tbody>
+        </table>
+        <a class="add-product" href="javascript:;" @click="addRow">
+          <i class="layui-icon" style="font-size: 30px; color: #1e9fff">&#xe61f;</i> 添加产品
+        </a>
       </div>
-    </div>
+
+      <blockquote class="layui-elem-quote menuP">采购需求</blockquote>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label w160">补充说明</label>
+        <div class="layui-input-block ml160">
+          <textarea v-model="form.content" placeholder="请输入内容" class="layui-textarea"></textarea>
+        </div>
+      </div>
+
+      <blockquote class="layui-elem-quote menuP">联系人</blockquote>
+      <div class="layui-form-item">
+        <label class="layui-form-label w160"><span class="xh">*</span> 您的姓名</label>
+        <div class="layui-input-block ml160">
+          <input v-model="form.name" type="text" placeholder="姓名" autocomplete="off" class="layui-input w120 left mr20" />
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label w160"><span class="xh">*</span> 联系电话</label>
+        <div class="layui-input-block ml160">
+          <input v-model="form.tel" type="text" placeholder="手机号" autocomplete="off" class="layui-input w160 left mr20" />
+        </div>
+      </div>
+
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" type="submit">立即提交</button>
+          <button type="button" class="layui-btn layui-btn-primary" @click="navigateTo('/user/purchase')">返回</button>
+        </div>
+      </div>
+    </form>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('user')
 const route = useRoute()
 const id = computed(() => Number(route.query.id || 0))
 const form = reactive<any>({
-  title: '', tel: '', name: '', content: '',
+  title: '',
+  tel: '',
+  name: '',
+  content: '',
   product: [{ productname: '', brand: '', buynum: 1, cid: 0, remark: '' }]
 })
 
@@ -75,17 +130,3 @@ async function save() {
 useHead({ title: '发布求购 - 电子元器件之家' })
 await load()
 </script>
-
-<style scoped>
-.panel { background: #fff; border-radius: var(--radius); padding: 18px; }
-.blk-title { margin: 0 0 16px; font-size: 16px; }
-.form { max-width: 760px; }
-.field { margin-bottom: 14px; }
-.field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-2); }
-.field input, .field textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; font-family: inherit; }
-.sub { font-size: 14px; margin: 18px 0 10px; }
-.prod-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1.5fr auto; gap: 8px; margin-bottom: 8px; }
-.prod-row input { padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; }
-.prod-row .del { color: var(--primary); }
-.actions { margin-top: 20px; display: flex; gap: 10px; }
-</style>

@@ -1,52 +1,70 @@
 <template>
-  <div class="auth-wrap">
-    <div class="auth-card">
-      <h1 class="auth-title">登录</h1>
-      <div class="tabs">
-        <span :class="{ on: mode === 'account' }" @click="mode = 'account'">账号登录</span>
-        <span :class="{ on: mode === 'sms' }" @click="mode = 'sms'">短信登录</span>
+  <div class="login-box">
+    <div class="banner">
+      <h2 class="shop-title">{{ title }}</h2>
+    </div>
+    <div class="login-content-box">
+      <div class="header">
+        <div class="logo">
+          <NuxtLink to="/"><img :src="logo" height="40px" /></NuxtLink>
+        </div>
       </div>
-
-      <form @submit.prevent="submit">
-        <div class="field">
-          <label>手机号 / 账号</label>
-          <input v-model.trim="form.phone" type="text" placeholder="请输入手机号或账号" />
+      <div class="login-form">
+        <div class="login_tab">
+          <div class="login_label label_active">登录</div>
+          <NuxtLink to="/register"><div class="login_label" style="margin-left: 20px">注册</div></NuxtLink>
         </div>
-
-        <div v-if="mode === 'account'" class="field">
-          <label>密码</label>
-          <input v-model="form.password" type="password" placeholder="请输入密码" />
-        </div>
-
-        <div v-else class="field">
-          <label>验证码</label>
-          <div class="sms-row">
-            <input v-model.trim="form.code" type="text" placeholder="短信验证码" />
-            <button type="button" class="btn" :disabled="counting" @click="sendCode">
-              {{ counting ? `${seconds}s后重发` : '获取验证码' }}
-            </button>
+        <div class="login_form_box">
+          <div id="phone_login" :style="{ display: mode === 'account' ? 'block' : 'none' }">
+            <div class="form_input_div">
+              <input v-model.trim="form.phone" type="text" class="form_input login_phone" placeholder="请输入手机号/用户名/邮箱" />
+            </div>
+            <div class="form_input_div" style="margin-top: 20px">
+              <input v-model="form.password" type="password" class="form_input login_pwd" placeholder="请输入密码" />
+            </div>
+          </div>
+          <div id="phone_code_login" :style="{ display: mode === 'sms' ? 'block' : 'none' }">
+            <div class="form_input_div">
+              <input v-model.trim="form.phone" type="text" class="form_input login_code_phone" placeholder="请输入手机号" />
+            </div>
+            <div class="form_input_code_div">
+              <input v-model.trim="form.code" type="text" class="form_input login_code" placeholder="请输入验证码" style="width: 255px" />
+              <button class="code" style="height: 60px; width: 96px" :disabled="counting" @click="sendCode">
+                {{ counting ? `${seconds}s` : '获取验证码' }}
+              </button>
+            </div>
+          </div>
+          <p v-if="error" class="error" style="color: #e93323">{{ error }}</p>
+          <button class="user_login_submit login_btn" :disabled="loading" @click="submit">
+            {{ loading ? '登录中...' : '登 录' }}
+          </button>
+          <div class="login-tool">
+            <div style="margin-left: 26px">
+              <NuxtLink to="/login">忘记密码？</NuxtLink>
+            </div>
+            <div style="float: right; margin-right: 26px">
+              <a href="javascript:;" id="login_type" @click="toggleMode">{{ mode === 'account' ? '免密码登录' : '密码登录' }}</a>
+            </div>
           </div>
         </div>
-
-        <p v-if="error" class="error">{{ error }}</p>
-
-        <button class="btn btn-primary submit" type="submit" :disabled="loading">
-          {{ loading ? '登录中...' : '登录' }}
-        </button>
-      </form>
-
-      <div class="foot">
-        <span class="muted">还没有账号？</span>
-        <NuxtLink to="/register">立即注册</NuxtLink>
+      </div>
+      <div class="footer">
+        <p>Copyright &copy; 2026. 本商城由 {{ title }} 驱动</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-useHead({ title: '登录 - 电子元器件之家' })
+usePageCss('login')
+definePageMeta({ layout: 'blank' })
+useHead({ title: '用户登录 - 电子元器件之家' })
 const route = useRoute()
 const { loginByAccount, loginBySms, sendSms, fetchUser } = useAuth()
+const { conf } = useSite()
+
+const logo = '/statics/home/default/image/logo.png'
+const title = computed(() => conf.value?.title || conf.value?.name || '电子元器件之家')
 
 const mode = ref<'account' | 'sms'>('account')
 const form = reactive({ phone: '', password: '', code: '' })
@@ -54,6 +72,10 @@ const loading = ref(false)
 const error = ref('')
 const counting = ref(false)
 const seconds = ref(60)
+
+function toggleMode() {
+  mode.value = mode.value === 'account' ? 'sms' : 'account'
+}
 
 async function sendCode() {
   if (!form.phone) {
@@ -98,22 +120,3 @@ async function submit() {
   }
 }
 </script>
-
-<style scoped>
-.auth-wrap { display: flex; justify-content: center; padding: 40px 0; }
-.auth-card { width: 400px; background: #fff; border-radius: var(--radius); padding: 28px 32px 32px; box-shadow: 0 6px 24px rgba(0, 0, 0, .06); }
-.auth-title { margin: 0 0 20px; font-size: 22px; }
-.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-.tabs span { padding: 8px 2px; cursor: pointer; color: var(--text-2); border-bottom: 2px solid transparent; }
-.tabs span.on { color: var(--primary); border-color: var(--primary); font-weight: 600; }
-.field { margin-bottom: 16px; }
-.field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-2); }
-.field input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; }
-.field input:focus { border-color: var(--primary); }
-.sms-row { display: flex; gap: 8px; }
-.sms-row input { flex: 1; }
-.sms-row .btn { white-space: nowrap; height: 42px; }
-.submit { width: 100%; height: 44px; margin-top: 6px; }
-.error { color: var(--primary); font-size: 13px; margin: 0 0 10px; }
-.foot { margin-top: 16px; display: flex; gap: 6px; justify-content: center; font-size: 13px; }
-</style>

@@ -145,6 +145,7 @@
 </template>
 
 <script setup lang="ts">
+usePageCss('search', 'goods_cate')
 const route = useRoute()
 const router = useRouter()
 const keyword = computed(() => String(route.query.keyword || route.query.keywords || '').trim())

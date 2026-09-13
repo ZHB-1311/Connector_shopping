@@ -1,47 +1,53 @@
 <template>
-  <div class="replace-page">
-    <section class="section">
-      <h2 class="section-title">替代料号查询</h2>
-      <form class="rep-form" @submit.prevent="search">
-        <input v-model.trim="word" type="text" placeholder="输入原厂料号，查询可替代型号" />
-        <button class="btn btn-primary" type="submit">查询</button>
-      </form>
-      <p class="tip muted">提示：支持输入料号片段进行模糊匹配。</p>
-    </section>
-
-    <section v-if="searched" class="section">
-      <div v-if="list.length" class="grid grid-4">
-        <GoodsCard v-for="g in list" :key="g.id" :goods="g" />
+  <div class="replace">
+    <div class="rep-ban">
+      <div class="container rep">
+        <span class="txt1">电子元器件短缺？如何快速寻找替代料</span>
+        <span class="txt2"></span>
       </div>
-      <div v-else class="empty">{{ message || '未找到可替代的型号' }}</div>
-    </section>
+    </div>
+    <div class="container rep">
+      <div class="rep-box">
+        <div class="rep-form">
+          <img alt="Image" :src="img('logo.png')">
+          <span class="rep-name">替代型号</span>
+          <form class="layui-form" @submit.prevent="search">
+            <input v-model.trim="word" class="layui-input inp" name="word" placeholder="查找型号" type="text">
+            <span class="ser" @click="search">查找</span>
+          </form>
+          <div id="list" class="rlist">
+            <ul>
+              <li v-for="g in list" :key="g.id">
+                <NuxtLink :to="`/goods/${g.id}`" target="_blank">{{ g.sku }}</NuxtLink>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('replace')
+const img = (n: string) => `/statics/home/default/image/${n}`
+
 const word = ref('')
 const list = ref<any[]>([])
-const searched = ref(false)
-const message = ref('')
 
 async function search() {
-  if (!word.value) return
-  message.value = ''
+  if (!word.value) {
+    if (import.meta.client) alert('不能为空！')
+    return
+  }
   try {
     const d = await apiPost<any>('/api/webReplace/find', { word: word.value })
-    list.value = d.list || []
+    list.value = d?.list || []
   } catch (e: any) {
     list.value = []
-    message.value = e?.message || '未找到可替代的型号'
+    if (import.meta.client) alert(e?.message || '暂未找到该型号替代料')
   }
-  searched.value = true
 }
-useHead({ title: '替代料号查询 - 电子元器件之家' })
-</script>
 
-<style scoped>
-.rep-form { display: flex; gap: 10px; max-width: 560px; }
-.rep-form input { flex: 1; height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; }
-.tip { margin-top: 10px; font-size: 12px; }
-.empty { text-align: center; color: var(--text-3); padding: 60px 0; }
-</style>
+useHead({ title: '替代型号 - 电子元器件之家' })
+</script>

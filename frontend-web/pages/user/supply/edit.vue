@@ -1,39 +1,74 @@
 <template>
-  <div class="panel">
-    <h2 class="blk-title">{{ id ? '编辑供货' : '发布供货' }}</h2>
-    <div class="form">
-      <div class="field"><label>供货标题</label><input v-model="form.title" type="text" /></div>
-      <div class="field row">
-        <div><label>价格</label><input v-model="form.price" type="text" /></div>
-        <div><label>数量</label><input v-model="form.num" type="text" /></div>
+  <div class="content_detail" style="padding: 20px 20px">
+    <div class="cgd">供应单</div>
+    <form class="layui-form" @submit.prevent="save">
+      <blockquote class="layui-elem-quote menuP"><span class="xh">*</span> 供应标题</blockquote>
+      <div class="layui-form-item">
+        <input
+          v-model="form.title"
+          autocomplete="off"
+          class="layui-input w50f"
+          placeholder="请输入供应的主要内容"
+          type="text"
+          style="width: 800px"
+        />
       </div>
-      <div class="field row">
-        <div>
-          <label>一级分类</label>
-          <select v-model.number="form.cateid" @change="form.category_id = 0">
-            <option :value="0">请选择</option>
-            <option v-for="c in topCates" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+
+      <blockquote class="layui-elem-quote menuP">供应产品</blockquote>
+      <div class="layui-form-item">
+        <label class="layui-form-label w160"><span class="xh">*</span> 产品分类</label>
+        <div class="layui-input-block ml140">
+          <div class="layui-input-inline" style="width: 200px">
+            <select v-model.number="form.cateid" class="w160" @change="form.category_id = 0">
+              <option :value="0">请选择</option>
+              <option v-for="c in topCates" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </div>
+          <div class="layui-input-inline" style="width: 200px">
+            <select v-model.number="form.category_id">
+              <option :value="0">请选择</option>
+              <option v-for="c in childrenOf(form.cateid)" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label>二级分类</label>
-          <select v-model.number="form.category_id">
-            <option :value="0">请选择</option>
-            <option v-for="c in childrenOf(form.cateid)" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+      </div>
+
+      <div class="layui-form-item">
+        <label class="layui-form-label w160"><span class="xh">*</span>单价(元)：</label>
+        <input v-model="form.price" placeholder="填0则为面议" autocomplete="off" class="layui-input w120" type="text" />
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label w160"><span class="xh">*</span>供应数量：</label>
+        <input v-model="form.num" autocomplete="off" class="layui-input w120" type="text" />
+      </div>
+
+      <blockquote class="layui-elem-quote menuP">联系人</blockquote>
+      <div class="layui-form-item">
+        <label class="layui-form-label w160"><span class="xh">*</span> 联系电话</label>
+        <div class="layui-input-block ml160">
+          <input v-model="form.tel" autocomplete="off" class="layui-input w160 left mr20" placeholder="手机号" type="text" />
         </div>
       </div>
-      <div class="field"><label>联系电话</label><input v-model="form.tel" type="text" /></div>
-      <div class="field"><label>详细说明</label><textarea v-model="form.content" rows="5" /></div>
-      <div class="actions">
-        <NuxtLink to="/user/supply" class="btn">返回</NuxtLink>
-        <button class="btn btn-primary" @click="save">保存</button>
+
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label w160">产品详情：</label>
+        <div class="layui-input-block ml160">
+          <textarea v-model="form.content" class="layui-textarea" style="height: 200px"></textarea>
+        </div>
       </div>
-    </div>
+
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" type="submit">立即提交</button>
+          <button type="button" class="layui-btn layui-btn-primary" @click="navigateTo('/user/supply')">返回</button>
+        </div>
+      </div>
+    </form>
   </div>
 </template>
 
 <script setup lang="ts">
+usePageCss('user')
 const route = useRoute()
 const { topCates, childrenOf, load: loadSite } = useSite()
 const id = computed(() => Number(route.query.id || 0))
@@ -71,14 +106,3 @@ async function save() {
 useHead({ title: '发布供货 - 电子元器件之家' })
 await load()
 </script>
-
-<style scoped>
-.panel { background: #fff; border-radius: var(--radius); padding: 18px; }
-.blk-title { margin: 0 0 16px; font-size: 16px; }
-.form { max-width: 720px; }
-.field { margin-bottom: 14px; }
-.field.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.field label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-2); }
-.field input, .field select, .field textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; font-family: inherit; }
-.actions { margin-top: 20px; display: flex; gap: 10px; }
-</style>
