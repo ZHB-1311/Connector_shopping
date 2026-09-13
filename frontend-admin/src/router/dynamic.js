@@ -19,9 +19,13 @@ export function registerMenuRoutes(menu, router) {
     const cleanPath = String(leaf.path).replace(/^\//, '').split('?')[0]
     if (!cleanPath || registered.has(cleanPath)) continue
     const meta = leaf.meta || {}
-    registered.add(cleanPath)
 
     const customImporter = customScreens[leaf.component] || null
+    // 隐藏节点（hidden=1，通常是新增/编辑等操作路由）仅在登记了定制页时才注册，
+    // 避免生成指向不存在接口的占位路由（旧后台这些是真实弹窗页，新后台改用弹窗，无需路由）。
+    if (Number(leaf.hidden) === 1 && !customImporter) continue
+    registered.add(cleanPath)
+
     const inner = customImporter || (() => import('@/views/dynamic/ListPage.vue'))
     const routeName = cleanPath.split('/').join('-')
     const component = namedAsyncComponent(routeName, inner)

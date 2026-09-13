@@ -9,6 +9,7 @@
           @keyup.enter="reload" @clear="reload" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
+        <el-button type="warning" :loading="reaching" @click="reach(null)">采集全部图片</el-button>
       </div>
     </template>
 
@@ -29,16 +30,22 @@
         <span v-else style="color:#909399">-</span>
       </template>
     </el-table-column>
-    <el-table-column prop="ord" label="排序" width="80" />
+    <el-table-column prop="ord" label="排序" width="110">
+      <template #default="{ row }">
+        <el-input-number :model-value="row.ord" :controls="false" :min="0" size="small"
+          style="width:80px" @change="(v) => updateSort(row, v)" />
+      </template>
+    </el-table-column>
     <el-table-column prop="status" label="状态" width="90">
       <template #default="{ row }">
         <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
       </template>
     </el-table-column>
     <el-table-column prop="create_time" label="创建时间" width="170" />
-    <el-table-column label="操作" width="150" fixed="right">
+    <el-table-column label="操作" width="200" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+        <el-button link type="warning" @click="reach(row)">采集图片</el-button>
         <el-button link type="danger" @click="remove(row)">删除</el-button>
       </template>
     </el-table-column>
@@ -53,6 +60,7 @@
 import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useCrudPage } from '@/composables/useCrudPage'
 import request from '@/utils/request'
 import DataTable from '@/components/DataTable.vue'
@@ -94,6 +102,26 @@ const cates = ref([])
 function cateName(id) {
   const c = cates.value.find((x) => String(x.id) === String(id))
   return c ? c.name : (id || '-')
+}
+
+const reaching = ref(false)
+async function reach(row) {
+  try { await ElMessageBox.confirm(row ? '采集该期刊的远程图片？' : '采集全部期刊的远程图片？', '提示', { type: 'warning' }) } catch (e) { return }
+  reaching.value = true
+  try {
+    await request.post('/admin/journal/reach', { id: row ? row.id : 'all' })
+    ElMessage.success('采集完成')
+    reload()
+  } catch (e) {} finally { reaching.value = false }
+}
+
+async function updateSort(row, ord) {
+  if (ord === null || ord === undefined || ord === row.ord) return
+  try {
+    await request.post('/admin/journal/cateSortUpdate', { name: 'journal', id: row.id, ord })
+    ElMessage.success('排序已更新')
+    reload()
+  } catch (e) {}
 }
 onMounted(async () => {
   try {

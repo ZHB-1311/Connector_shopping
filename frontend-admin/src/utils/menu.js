@@ -51,6 +51,8 @@ export function resolveEndpoint(node) {
 }
 
 // 递归拉平出「可注册为动态路由」的页面叶子，供 addRoute 使用。
+// 注意：这里**不过滤 hidden**——hidden=1 的节点只是不出现在侧边栏，但仍需可路由访问
+// （旧后台即如此：hidden 仅控制菜单展示）。侧边栏展示由 buildMenuTree 单独过滤。
 export function collectPageLeaves(nodes) {
   const out = []
   const walk = (list) => {
@@ -58,10 +60,10 @@ export function collectPageLeaves(nodes) {
       if (isPageLeaf(n) && n.path && !isExternal(n)) {
         out.push(n)
       }
-      if (n.children && n.children.length) walk(visibleChildren(n))
+      if (n.children && n.children.length) walk(n.children)
     }
   }
-  walk(visibleChildren({ children: nodes }))
+  walk(nodes)
   return out
 }
 

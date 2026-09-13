@@ -9,6 +9,7 @@
           @keyup.enter="reload" @clear="reload" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
+        <el-button type="warning" :loading="updatingNum" @click="updateNum">刷新商品数</el-button>
       </div>
     </template>
 
@@ -43,9 +44,12 @@
 
 <script setup>
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { useCrudPage } from '@/composables/useCrudPage'
+import request from '@/utils/request'
 import DataTable from '@/components/DataTable.vue'
 import FormDialog from '@/components/FormDialog.vue'
+import { ref } from 'vue'
 
 const fields = [
   { key: 'name', label: '品牌名', type: 'text', required: true },
@@ -69,6 +73,16 @@ const {
   searchKey: 'name',
   formFields: fields
 })
+
+const updatingNum = ref(false)
+async function updateNum() {
+  updatingNum.value = true
+  try {
+    await request.post('/admin/goodsBrands/updateNum', {})
+    ElMessage.success('商品数已刷新')
+    reload()
+  } catch (e) {} finally { updatingNum.value = false }
+}
 </script>
 
 <style scoped>

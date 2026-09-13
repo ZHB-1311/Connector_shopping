@@ -13,7 +13,12 @@
       <el-table-column prop="level" label="层级" width="100">
         <template #default="{ row }">{{ ['', '一级', '二级', '三级'][row.level] || row.level }}</template>
       </el-table-column>
-      <el-table-column prop="sort" label="排序" width="90" />
+      <el-table-column prop="sort" label="排序" width="110">
+        <template #default="{ row }">
+          <el-input-number :model-value="row.sort" :controls="false" :min="0" size="small"
+            style="width:80px" @change="(v) => updateSort(row, v)" />
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
@@ -144,8 +149,17 @@ async function save() {
 async function remove(row) {
   try { await ElMessageBox.confirm('确定删除该分类？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
-    await request.get('/admin/journal/del', { params: { id: row.id } })
+    await request.get('/admin/journal/catedel', { params: { id: row.id } })
     ElMessage.success('删除成功')
+    load()
+  } catch (e) {}
+}
+
+async function updateSort(row, sort) {
+  if (sort === null || sort === undefined || sort === row.sort) return
+  try {
+    await request.post('/admin/journal/cateSortUpdate', { name: 'cate', id: row.id, sort })
+    ElMessage.success('排序已更新')
     load()
   } catch (e) {}
 }
