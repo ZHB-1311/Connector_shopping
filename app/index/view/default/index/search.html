@@ -165,27 +165,7 @@
         <div class="cate_list showmore" id="l2">
             <ul  id="gimg">
                 {volist name="$goods_list['data']" id="g"}
-                <li>
-
-                    <div class="libox" data-id="{$g.id}">
-                        <div class="img"><div class="low">{$g.low}</div><a    href="/index/goods/detail/id/{$g.id}"><img  src="{$g.slider_image}" /></a></div>
-                        <div class="txtbox"><a title="{if isset($g.title)}{$g.title}{/if}"  href="/index/goods/detail/id/{$g.id}"><div class="title"> <span class="cname">{$g.name|raw}</span><span class="csku">{$g.sku|raw}</span></div></a>
-                            <div class="ppbox"><div class="price-item"><div class="price-units">¥</div><div class="text-main">{$g.pricex}</div></div>
-                                <div class="col-desc_after">{$g.sales}件</div>
-                                <div class="shudi">{$g.bzs}个/{$g.bzdw}</div>
-
-
-                                {if  $group_id==1 }
-                                <button  data-id="{$g.id}"  class="btn btn-primary bjdbnt addPoster"><i class="icontwo icon-jiaruhaibao"></i>加入海报</button>
-                                {/if}
-
-
-                                <div class="imgname">{$g.sellername}</div></div>
-
-                        </div>
-
-
-                </li>
+                {include file="public/goods_card_libox_poster"}
                 {/volist}
 
             </ul>
@@ -197,10 +177,7 @@
     </div>
 
 
-    <div class="list_pagination" id="list_pageWrp">
-        <div class="pagination" id="list_pagination">
-        </div>
-    </div>
+{include file="public/pagination"}
 
 
     <div class="pc-more-goods">{$pages|raw}</div>

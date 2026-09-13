@@ -220,22 +220,7 @@
         <div class="cate_list showmore" id="l2" >
             <ul  id="gimg">
                 {volist name="$info.goods_list" id="g"}
-                <li><div class="img">
-                    <div class="low">1</div>
-                    <a href="/index/goods/detail/{$g.id}">
-                        <img src="{$g.slider_image}"></a>
-                </div>
-                    <a href=" ">
-                        <div class="title">
-                            <span class="cname">{$g.name}</span>
-
-                            <span class="csku">{$g.sku}</span>
-                        </div>
-                    </a>
-                    <div class="ppbox"><div class="price-item"><div class="price-units">¥</div><div class="text-main">
-                        {$g.pricex}</div></div><div class="col-desc_after">{$g.sales}件</div><div class="shudi">{$g.shudiv}</div></div>
-                    <div class="imgname">{$g.sellername}</div>
-                </li>
+                {include file="public/goods_card"}
                 {/volist}
 
             </ul>
@@ -249,11 +234,7 @@
 
 
 
-    <div class="list_pagination" id="list_pageWrp">
-        <div class="pagination" id="list_pagination">
-        </div>
-        <div id="numData"></div>
-    </div>
+{include file="public/pagination"}
 
 
     <div class="pc-more-goods"> </div>
