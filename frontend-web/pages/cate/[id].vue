@@ -1,70 +1,319 @@
 <template>
-  <div class="cate-page">
-    <nav class="crumb">
-      <NuxtLink to="/">首页</NuxtLink>
-      <span>/</span>
-      <span>{{ cateInfo?.name || '全部商品' }}</span>
-    </nav>
+  <div class="container box-height goods_cate">
+    <div class="zm-store">
+      <!-- 顶部标签 -->
+      <div class="one-tab">
+        <NuxtLink v-for="c in firstCates" :key="c.id" :to="`/cate/${c.id}`" :class="{ hover: Number(c.id) === id }">
+          {{ c.name }}
+        </NuxtLink>
+      </div>
 
-    <div class="layout">
-      <!-- 侧栏筛选 -->
-      <aside class="filters">
-        <div v-if="subCates.length" class="f-block">
-          <h4>子分类</h4>
-          <div class="chips">
-            <NuxtLink v-for="c in subCates" :key="c.id" :to="`/cate/${c.id}`" class="chip">{{ c.name }}</NuxtLink>
-          </div>
-        </div>
-        <div v-if="brands.length" class="f-block">
-          <h4>品牌</h4>
-          <div class="chips">
-            <span v-for="b in brands" :key="b.id" class="chip" :class="{ on: filters.brand_id === b.id }" @click="toggleBrand(b.id)">{{ b.name }}</span>
-          </div>
-        </div>
-        <div v-if="sellers.length" class="f-block">
-          <h4>供应商</h4>
-          <div class="chips">
-            <span v-for="s in sellers" :key="s.id" class="chip" :class="{ on: filters.seller_id === s.id }" @click="toggleSeller(s.id)">{{ s.name }}</span>
-          </div>
-        </div>
-        <div class="f-block">
-          <h4>价格区间</h4>
-          <div class="price-range">
-            <input v-model.number="filters.minprice" type="number" placeholder="最低" />
-            <span>-</span>
-            <input v-model.number="filters.maxprice" type="number" placeholder="最高" />
-            <button class="btn" @click="applyFilters">确定</button>
-          </div>
-        </div>
-        <div class="f-block">
-          <h4>库存</h4>
-          <div class="chips">
-            <span class="chip" :class="{ on: filters.stock === 1 }" @click="toggleStock(1)">仅看现货</span>
-          </div>
-        </div>
-        <button class="btn reset" @click="resetFilters">重置筛选</button>
-      </aside>
+      <!-- 面包屑 -->
+      <div class="goods-cate-menu" style="margin-top:10px;position: relative;display: none">
+        <NuxtLink to="/">首页</NuxtLink>
+        > <span>分类目录</span> >
+        <a class="goods-cate-one" href="javascript:;">{{ cateInfo?.name }}
+          <i v-if="cateInfo?.id" class="layui-icon layui-icon-down"></i>
+        </a>
+        <ul class="am-dropdown-content">
+          <li v-for="vo in firstCates" :key="vo.id"><NuxtLink :to="`/cate/${vo.id}/1`">{{ vo.name }}</NuxtLink></li>
+        </ul>
+      </div>
 
-      <!-- 商品区 -->
-      <section class="main">
-        <div class="sortbar">
-          <span class="sort" :class="{ on: sortname === 'views' }" @click="setSort('views', 'desc')">人气</span>
-          <span class="sort" :class="{ on: sortname === 'sales' }" @click="setSort('sales', 'desc')">销量</span>
-          <span class="sort" :class="{ on: sortname === 'price' }" :data-dir="sorttype" @click="setSort('price', sorttype === 'asc' ? 'desc' : 'asc')">
-            价格{{ sortname === 'price' ? (sorttype === 'asc' ? '↑' : '↓') : '' }}
-          </span>
-          <span class="sort" :class="{ on: sortname === 'id' }" @click="setSort('id', 'desc')">最新</span>
-          <span class="total">共 {{ total }} 件</span>
+      <div class="goods_cate_detail" style="margin-top: 10px">
+        <div class="cate_info" style="display: none">
+          <NuxtLink :to="`/cate/${id}`">{{ cateInfo?.name }}</NuxtLink>
+          <font style="font-weight: normal;">({{ oneNum }})</font>
         </div>
 
-        <div v-if="list.length" class="grid grid-4">
-          <GoodsCard v-for="g in list" :key="g.id" :goods="g" />
+        <div v-if="subCates.length" class="sub_cate">
+          <div class="sub_cate_content">
+            <div v-for="vo in subCates" :key="vo.id" class="goods_cate_item">
+              <NuxtLink :title="`${vo.name} (${vo.num})`" :class="{ item_active: Number(vo.id) === cateId }" :to="`/cate/${vo.id}/2`">
+                <span class="color1">{{ vo.name }}</span>({{ vo.num }})
+              </NuxtLink>
+            </div>
+          </div>
         </div>
-        <div v-else class="empty">暂无商品</div>
 
-        <Pagination :page="page" :last-page="lastPage" @change="go" />
-      </section>
+        <div class="filter">
+          <table class="filter_top">
+            <tbody>
+              <tr>
+                <td style="padding: 4px 0;">
+                  <p class="filter_res">过滤结果&nbsp;:&nbsp;<span id="count">{{ total }}</span></p>
+                </td>
+                <td style="width: 100%;">
+                  <div class="filterKw clearfix" id="filter_keys">
+                    <span v-if="filters.brand_id">
+                      品牌：{{ brandName }}
+                      <em class="icon-x-bold" @click="toggleBrand(filters.brand_id)">×</em>
+                    </span>
+                    <span v-if="filters.seller_id">
+                      供应商：{{ sellerName }}
+                      <em class="icon-x-bold" @click="toggleSeller(filters.seller_id)">×</em>
+                    </span>
+                    <span v-if="filters.shudi_id">
+                      产地：{{ shudiName }}
+                      <em class="icon-x-bold" @click="toggleShudi(filters.shudi_id)">×</em>
+                    </span>
+                  </div>
+                  <a v-if="hasFilters" class="filterKw_clear" href="javascript:void(0);" @click="resetFilters">清除筛选</a>
+
+                  <div class="toggle-type">
+                    <span>展示方式：</span>
+                    <a href="javascript:;" class="lo1" :class="{ 'is-active': viewMode === 'grid' }" @click="viewMode = 'grid'">滚动</a>
+                    <a href="javascript:;" class="lo2" :class="{ 'is-active': viewMode === 'table' }" @click="viewMode = 'table'">堆叠</a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="filter-result">
+            <div class="filterWrap filter-type">
+              <div class="filterList" id="filterList">
+                <div v-if="brands.length" class="filterItm">
+                  <h2>品牌</h2>
+                  <div class="filter-opts">
+                    <NuxtLink v-for="b in brands" :key="b.id" class="filter-opt" :class="{ on: filters.brand_id === b.id }" :to="cateLink({ brand_id: filters.brand_id === b.id ? 0 : b.id, page: 1 })">{{ b.name }}</NuxtLink>
+                  </div>
+                </div>
+                <div v-if="sellers.length" class="filterItm">
+                  <h2>供应商</h2>
+                  <div class="filter-opts">
+                    <NuxtLink v-for="s in sellers" :key="s.id" class="filter-opt" :class="{ on: filters.seller_id === s.id }" :to="cateLink({ seller_id: filters.seller_id === s.id ? 0 : s.id, page: 1 })">{{ s.name }}</NuxtLink>
+                  </div>
+                </div>
+                <div v-if="shudiList.length" class="filterItm">
+                  <h2>产地</h2>
+                  <div class="filter-opts">
+                    <NuxtLink v-for="s in shudiList" :key="s.id" class="filter-opt" :class="{ on: filters.shudi_id === s.id }" :to="cateLink({ shudi_id: filters.shudi_id === s.id ? 0 : s.id, page: 1 })">{{ s.name }}</NuxtLink>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
+
+    <div class="listCon">
+      <div class="glbox">
+        <div class="order">
+          <div class="sort_menu">
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'comprehensive' }" @click="setSort('comprehensive', 'desc')">综合排序</div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'price' }" @click="togglePrice">价格 <i class="layui-icon up">&#xe61a;</i></div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'sales' }" @click="setSort('sales', 'desc')">销量 <i class="layui-icon up">&#xe61a;</i></div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'views' }" @click="setSort('views', 'desc')">浏览量 <i class="layui-icon up">&#xe61a;</i></div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'id' }" @click="setSort('id', 'desc')">时间 <i class="layui-icon up">&#xe61a;</i></div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'is_recommend' }" @click="setSort('is_recommend', 'desc')">推荐</div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'is_new' }" @click="setSort('is_new', 'desc')">新品</div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'is_free' }" @click="setSort('is_free', 'desc')">免费赠送</div>
+            <div class="goods_cate_item" :class="{ item_active: sortname === 'is_discount' }" @click="setSort('is_discount', 'desc')">促销打折</div>
+
+            <div class="items-search" @mouseenter="showPrice = true" @mouseleave="showPrice = false">
+              价格库存筛选
+              <div class="chooibox" :style="{ display: showPrice ? 'block' : 'none' }">
+                <div class="chooi-list">
+                  <span>价格范围:</span>
+                  <input v-model="priceForm.minprice" class="minprice" type="text" placeholder="最小值">
+                  <span class="fgfh">-</span>
+                  <input v-model="priceForm.maxprice" class="maxprice" type="text" placeholder="最大值">
+                </div>
+                <div class="chooi-list">
+                  <span>需求数量:</span>
+                  <input v-model="priceForm.bnum" class="bnum" type="text" placeholder="请输入需求数量">
+                </div>
+                <a class="yingyong" href="javascript:;" @click="applyPrice">应用筛选</a>
+                <a class="moren" href="javascript:;" @click="resetPrice">恢复默认</a>
+              </div>
+            </div>
+
+            <div class="goods_box">
+              <input type="checkbox" id="chk" name="chk" :checked="filters.stock === 1" @change="toggleStock">
+              <span>仅显示有货</span>
+            </div>
+            <div class="goods_zhedie" id="zhedie" @click="zhedieOpen = !zhedieOpen">{{ zhedieOpen ? '替代品收起' : '替代品展开' }}</div>
+          </div>
+        </div>
+
+        <div class="gstyle">
+          <div class="resnum">共 <span id="count1">{{ total }}</span> 条</div>
+          <div class="rmore">
+            <span class="list" :class="{ act: viewMode === 'table' }" @click="viewMode = 'table'"><i class="icontwo icon-liebiaozhanshi"></i>列表</span>
+            <span class="gimg" :class="{ act: viewMode === 'grid' }" @click="viewMode = 'grid'"><i class="icontwo icon-tupianzhanshi"></i>图片</span>
+          </div>
+          <div class="res-search-list">
+            <input v-model="resKeyword" placeholder="在结果中再搜索" autocomplete="off" class="res-inp" @keyup.enter="searchInResult">
+            <a href="javascript:;" id="res-close" @click="resKeyword = ''"><i class="layui-icon">&#x1006;</i></a>
+            <a href="javascript:;" id="res-bnt" @click="searchInResult"><i class="layui-icon">&#xe615;</i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 堆叠（列表）视图 -->
+    <div v-show="viewMode === 'table'" class="hidemore" id="l1">
+      <div class="mceng"></div>
+      <table class="layui-table cate_table">
+        <thead class="thead">
+          <tr>
+            <th>产品图</th>
+            <th>品牌型号</th>
+            <th>关键参数</th>
+            <th>价格</th>
+            <th>库存</th>
+            <th>数量</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody class="tbody" id="cate_tr">
+          <tr v-for="g in list" :key="g.id">
+            <td><img :src="firstImage(g.slider_image)" :alt="g.name"></td>
+            <td class="namesku">
+              <NuxtLink :to="`/goods/${g.id}`"><span class="cname">{{ g.name }}</span></NuxtLink>
+              <span class="csku">料号：{{ g.sku }}</span>
+            </td>
+            <td class="attrs"><span class="attr"><i v-for="(a, i) in (g.arrs || [])" :key="i">{{ a.value || a.name }}</i></span></td>
+            <td class="pricebox">
+              <template v-for="(t, i) in (g.listprice || [])" :key="i">
+                <span class="num1 cpr">{{ t.num }}</span><span class="price1 cpr">￥{{ t.price }}</span><br>
+              </template>
+            </td>
+            <td class="stockbox">
+              <span class="stock">库存：{{ g.stock ?? '--' }}</span>
+              <span class="moq">起订量：{{ g.moq }}</span>
+            </td>
+            <td class="numbox"><input v-model.number="qty[g.id]" class="numinp" type="text"></td>
+            <td class="bntbox">
+              <button class="cart cart1" @click="addCart(g)">加入购物车</button>
+              <br>
+              <button class="goods-btn" @click="buyNow(g)">立即购买</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 滚动（图片）视图 -->
+    <div v-show="viewMode === 'grid'" class="cate_list showmore" id="l2">
+      <div class="mceng"></div>
+      <ul id="gimg">
+        <li v-for="g in list" :key="g.id">
+          <div class="libox" :data-id="g.id">
+            <div class="img">
+              <div class="low">{{ g.low }}</div>
+              <NuxtLink :to="`/goods/${g.id}`"><img :src="firstImage(g.slider_image)" :alt="g.name"></NuxtLink>
+            </div>
+            <div class="txtbox">
+              <NuxtLink :to="`/goods/${g.id}`">
+                <div class="title"><span class="cname">{{ g.name }}</span><span class="csku">{{ g.sku }}</span></div>
+              </NuxtLink>
+              <div class="ppbox">
+                <div class="price-item"><div class="price-units">¥</div><div class="text-main">{{ g.pricex ?? g.price }}</div></div>
+                <div class="col-desc_after">{{ g.sales }}件</div>
+                <div class="shudi">{{ g.bzs }}个/{{ g.bzdw }}</div>
+              </div>
+              <div class="imgname">{{ g.sellername }}</div>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- 分页 -->
+    <div class="list_pagination" id="list_pageWrp">
+      <div class="pagination" id="list_pagination">
+        <ul class="pagination">
+          <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
+          <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
+          <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
+        </ul>
+      </div>
+      <div id="numData"></div>
+    </div>
+    <div class="pc-more-goods"></div>
+  </div>
+
+  <!-- 侧边工具栏 -->
+  <span v-show="!toolboxOpen" class="zhankai" @click="toolboxOpen = true">展<br>开</span>
+  <div v-show="toolboxOpen" class="toolbox-unfold">
+    <span class="js-hideIcn toolbox_hideIcn" @click="toolboxOpen = false"><i class="layui-icon">&#x1006;</i></span>
+    <div class="toolbox-funs">
+      <NuxtLink to="/cart" class="toolbox-funsItm" rel="nofollow">
+        <i class="layui-icon c1">&#xe657;</i>
+        <p>购物车</p>
+      </NuxtLink>
+      <NuxtLink to="/user" class="toolbox-funsItm" rel="nofollow">
+        <i class="layui-icon c2">&#xe612;</i>
+        <p>会员中心</p>
+      </NuxtLink>
+      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'supply' ? '' : 'supply'">
+        <i class="layui-icon c3">&#xe705;</i>
+        <p>供应信息</p>
+      </a>
+      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'purchase' ? '' : 'purchase'">
+        <i class="layui-icon c4">&#xe62a;</i>
+        <p>求购信息</p>
+      </a>
+      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'rec' ? '' : 'rec'">
+        <i class="layui-icon c5">&#xe857;</i>
+        <p>推荐产品</p>
+      </a>
+      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'hot' ? '' : 'hot'">
+        <i class="layui-icon c5">&#xe756;</i>
+        <p>热卖产品</p>
+      </a>
+    </div>
+  </div>
+
+  <div class="c-tlBox_list c-sp" id="c-tlBox_his2" :class="{ 'is-show': box === 'supply' }">
+    <h2><i class="icon-arr-dr layui-icon" @click="box = ''">&#xe65a;</i><span>供应产品</span></h2>
+    <ul id="c-tlBox_hisLst">
+      <li v-for="r in supplylist" :key="r.id">
+        <div class="c-tlBox_pro"><div class="c-tlBox_proInfo"><p><NuxtLink :to="`/supply/${r.id}`">{{ r.title }}</NuxtLink></p></div></div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="c-tlBox_list c-sp" id="c-tlBox_his3" :class="{ 'is-show': box === 'purchase' }">
+    <h2><i class="icon-arr-dr layui-icon" @click="box = ''">&#xe65a;</i><span>求购产品</span></h2>
+    <ul id="c-tlBox_hisLst">
+      <li v-for="r in purchaselist" :key="r.id">
+        <div class="c-tlBox_pro"><div class="c-tlBox_proInfo"><p><NuxtLink :to="`/purchase/${r.id}`">{{ r.title }}</NuxtLink></p></div></div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="c-tlBox_list" id="c-tlBox_his" :class="{ 'is-show': box === 'rec' }">
+    <h2><i class="icon-arr-dr layui-icon" @click="box = ''">&#xe65a;</i><span>推荐产品</span></h2>
+    <ul id="c-tlBox_hisLst">
+      <li v-for="r in recList" :key="r.id">
+        <div class="c-tlBox_pro">
+          <div class="c-tlBox_proImg"><img :src="firstImage(r.slider_image)" :alt="r.sku"></div>
+          <div class="c-tlBox_proInfo">
+            <p><NuxtLink :to="`/goods/${r.goods_id || r.id}`">{{ r.sku }}</NuxtLink></p>
+            <p><span class="text-muted">库存：</span><span class="text-danger">{{ r.stock ?? '--' }}</span></p>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="c-tlBox_list" id="c-tlBox_his1" :class="{ 'is-show': box === 'hot' }">
+    <h2><i class="icon-arr-dr layui-icon" @click="box = ''">&#xe65a;</i><span>热销产品</span></h2>
+    <ul id="c-tlBox_hisLst">
+      <li v-for="r in hotSale" :key="r.id">
+        <div class="c-tlBox_pro">
+          <div class="c-tlBox_proImg"><img :src="firstImage(r.slider_image)" :alt="r.sku"></div>
+          <div class="c-tlBox_proInfo">
+            <p><NuxtLink :to="`/goods/${r.id}`">{{ r.sku }}</NuxtLink></p>
+            <p><span class="text-muted">库存：</span><span class="text-danger">{{ r.stock ?? '--' }}</span></p>
+          </div>
+        </div>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -74,31 +323,75 @@ const router = useRouter()
 const id = computed(() => Number(route.params.id || 0))
 
 const cateInfo = ref<any>(null)
+const firstCates = ref<any[]>([])
 const subCates = ref<any[]>([])
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
+const shudiList = ref<any[]>([])
+const recList = ref<any[]>([])
+const hotSale = ref<any[]>([])
+const purchaselist = ref<any[]>([])
+const supplylist = ref<any[]>([])
+const cateId = ref(0)
+const oneNum = ref(0)
+
 const list = ref<any[]>([])
 const total = ref(0)
 const lastPage = ref(1)
-const page = ref(Number(route.query.page || 1))
-const sortname = ref((route.query.sortname as string) || 'views')
-const sorttype = ref((route.query.sorttype as string) || 'desc')
 
-const filters = reactive({
+const viewMode = ref<'grid' | 'table'>('grid')
+const zhedieOpen = ref(false)
+const toolboxOpen = ref(true)
+const box = ref('')
+const showPrice = ref(false)
+const resKeyword = ref('')
+const priceForm = reactive({ minprice: '', maxprice: '', bnum: '' })
+const qty = reactive<Record<number, number>>({})
+
+const page = computed(() => Number(route.query.page || 1))
+const sortname = computed(() => String(route.query.sortname || 'views'))
+const sorttype = computed(() => String(route.query.sorttype || 'desc'))
+const filters = computed(() => ({
   brand_id: Number(route.query.brand_id || 0),
   seller_id: Number(route.query.seller_id || 0),
+  shudi_id: Number(route.query.shudi_id || 0),
   minprice: Number(route.query.minprice || 0),
   maxprice: Number(route.query.maxprice || 0),
+  bnum: Number(route.query.bnum || 0),
   stock: Number(route.query.stock || 0)
+}))
+
+const hasFilters = computed(() => !!(filters.value.brand_id || filters.value.seller_id || filters.value.shudi_id))
+const brandName = computed(() => brands.value.find((b) => Number(b.id) === filters.value.brand_id)?.name || '')
+const sellerName = computed(() => sellers.value.find((s) => Number(s.id) === filters.value.seller_id)?.name || '')
+const shudiName = computed(() => shudiList.value.find((s) => Number(s.id) === filters.value.shudi_id)?.name || '')
+
+const pageList = computed(() => {
+  const last = lastPage.value || 1
+  const cur = page.value
+  let start = Math.max(1, cur - 3)
+  const end = Math.min(last, start + 6)
+  start = Math.max(1, end - 6)
+  const arr: number[] = []
+  for (let i = start; i <= end; i++) arr.push(i)
+  return arr
 })
 
 async function loadMeta() {
   try {
     const d = await apiGet<any>('/api/webCate/index', { id: id.value, level: 1, limit: 20 })
     cateInfo.value = d.cateInfo || null
+    firstCates.value = d.first_cate_list || []
     subCates.value = d.second_level_cate_list || []
     brands.value = (d.gblist || []).slice(0, 20)
     sellers.value = (d.gslist || []).slice(0, 20)
+    shudiList.value = d.shudi || []
+    cateId.value = Number(d.cate_id || 0)
+    oneNum.value = Number(d.oneNum || 0)
+    recList.value = d.rec || []
+    hotSale.value = d.hotSale || []
+    purchaselist.value = d.purchaselist || []
+    supplylist.value = d.supplylist || []
     useHead({ title: `${cateInfo.value?.name || '商品分类'} - 电子元器件之家` })
   } catch {
     /* ignore */
@@ -113,98 +406,117 @@ async function loadGoods() {
       limit: 40,
       sortname: sortname.value,
       sorttype: sorttype.value,
-      ...filters
+      ...filters.value
     })
     const p = d.list
     list.value = p?.data || []
     total.value = p?.total || 0
     lastPage.value = p?.last_page || 1
+    for (const g of list.value) {
+      if (qty[g.id] == null) qty[g.id] = Number(g.moq || 1)
+    }
   } catch {
     list.value = []
   }
 }
 
-function syncQuery() {
-  router.replace({
-    query: {
-      page: page.value,
-      sortname: sortname.value,
-      sorttype: sorttype.value,
-      brand_id: filters.brand_id || undefined,
-      seller_id: filters.seller_id || undefined,
-      minprice: filters.minprice || undefined,
-      maxprice: filters.maxprice || undefined,
-      stock: filters.stock || undefined
-    }
+function cateLink(patch: Record<string, any> = {}) {
+  const q: Record<string, any> = { ...route.query, ...patch }
+  Object.keys(q).forEach((k) => {
+    if (q[k] === 0 || q[k] === '' || q[k] == null) delete q[k]
   })
+  return { path: `/cate/${id.value}`, query: q }
 }
 
-function setSort(n: string, t: string) {
-  sortname.value = n
-  sorttype.value = t
-  page.value = 1
-  syncQuery()
-  loadGoods()
+function pushQuery(patch: Record<string, any>) {
+  router.push(cateLink(patch))
+}
+
+function setSort(name: string, type: string) {
+  pushQuery({ sortname: name, sorttype: type, page: 1 })
+}
+function togglePrice() {
+  const next = sortname.value === 'price' && sorttype.value === 'asc' ? 'desc' : 'asc'
+  pushQuery({ sortname: 'price', sorttype: next, page: 1 })
 }
 function toggleBrand(v: number) {
-  filters.brand_id = filters.brand_id === v ? 0 : v
-  applyFilters()
+  pushQuery({ brand_id: filters.value.brand_id === v ? 0 : v, page: 1 })
 }
 function toggleSeller(v: number) {
-  filters.seller_id = filters.seller_id === v ? 0 : v
-  applyFilters()
+  pushQuery({ seller_id: filters.value.seller_id === v ? 0 : v, page: 1 })
 }
-function toggleStock(v: number) {
-  filters.stock = filters.stock === v ? 0 : v
-  applyFilters()
+function toggleShudi(v: number) {
+  pushQuery({ shudi_id: filters.value.shudi_id === v ? 0 : v, page: 1 })
 }
-function applyFilters() {
-  page.value = 1
-  syncQuery()
-  loadGoods()
+function toggleStock(e: Event) {
+  pushQuery({ stock: (e.target as HTMLInputElement).checked ? 1 : 0, page: 1 })
+}
+function applyPrice() {
+  pushQuery({
+    minprice: Number(priceForm.minprice || 0),
+    maxprice: Number(priceForm.maxprice || 0),
+    bnum: Number(priceForm.bnum || 0),
+    page: 1
+  })
+}
+function resetPrice() {
+  priceForm.minprice = ''
+  priceForm.maxprice = ''
+  priceForm.bnum = ''
+  pushQuery({ minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 function resetFilters() {
-  filters.brand_id = 0
-  filters.seller_id = 0
-  filters.minprice = 0
-  filters.maxprice = 0
-  filters.stock = 0
-  applyFilters()
+  pushQuery({ brand_id: 0, seller_id: 0, shudi_id: 0, page: 1 })
 }
 function go(p: number) {
-  page.value = p
-  syncQuery()
-  loadGoods()
+  if (p < 1 || p > (lastPage.value || 1)) return
+  pushQuery({ page: p })
   if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+function searchInResult() {
+  const kw = resKeyword.value.trim()
+  if (kw) router.push({ path: '/search', query: { keyword: kw } })
+}
+
+const { loggedIn } = useAuth()
+const { refresh } = useCart()
+
+async function addCart(g: any) {
+  if (!loggedIn.value) {
+    await navigateTo('/login')
+    return false
+  }
+  try {
+    await apiPost('/api/cart/add', { goods_id: g.id, num: qty[g.id] ?? Number(g.moq || 1) })
+    await refresh()
+    if (import.meta.client) alert('已加入购物车')
+    return true
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '加入购物车失败')
+    return false
+  }
+}
+async function buyNow(g: any) {
+  if (await addCart(g)) await navigateTo('/cart')
 }
 
 await loadMeta()
 await loadGoods()
 
-watch(id, () => {
-  page.value = 1
-  loadMeta()
-  loadGoods()
-})
+watch(
+  () => route.fullPath,
+  async () => {
+    await loadMeta()
+    await loadGoods()
+  }
+)
 </script>
 
 <style scoped>
-.crumb { display: flex; gap: 8px; color: var(--text-2); padding: 12px 0; font-size: 13px; }
-.layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
-.filters { background: #fff; border-radius: var(--radius); padding: 14px; }
-.f-block { padding: 10px 0; border-bottom: 1px dashed var(--border); }
-.f-block h4 { margin: 0 0 8px; font-size: 13px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { padding: 3px 10px; border: 1px solid var(--border); border-radius: 14px; font-size: 12px; cursor: pointer; }
-.chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
-.price-range { display: flex; align-items: center; gap: 6px; }
-.price-range input { width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; }
-.reset { width: 100%; margin-top: 12px; }
-.main { background: #fff; border-radius: var(--radius); padding: 14px; }
-.sortbar { display: flex; align-items: center; gap: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-.sort { cursor: pointer; color: var(--text-2); }
-.sort.on { color: var(--primary); font-weight: 600; }
-.total { margin-left: auto; color: var(--text-3); font-size: 13px; }
-.empty { text-align: center; color: var(--text-3); padding: 60px 0; }
-@media (max-width: 992px) { .layout { grid-template-columns: 1fr; } }
+.one-tab a { cursor: pointer; }
+.filter-opts { display: flex; flex-wrap: wrap; gap: 6px; max-width: 520px; }
+.filter-opt { padding: 2px 10px; font-size: 12px; border: 1px solid #dfd9d9; border-radius: 4px; color: #555; }
+.filter-opt.on { color: #fff; background: #0094e8; border-color: #0094e8; }
+.cate_list ul li .img img { object-fit: contain; }
+.cate_table .tbody tr td img { max-width: 80px; max-height: 60px; }
 </style>
