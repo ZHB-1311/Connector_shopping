@@ -24,6 +24,8 @@
             <el-button type="primary" :icon="Plus" @click="openEditor()">新增商品</el-button>
             <el-button type="success" :icon="Download" :disabled="!selection.length" @click="doExport">导出</el-button>
             <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
+            <el-button :icon="Search" @click="skuVisible = true">SKU查询</el-button>
+            <el-button v-if="isRecycle" type="danger" :icon="Delete" @click="clearAll">清空回收站</el-button>
           </div>
           <div class="row filters">
             <el-input v-model="filters.name" placeholder="商品名" clearable style="width:150px"
@@ -188,13 +190,27 @@
       <el-progress :percentage="exportProgress" />
       <p class="export-msg">{{ exportMsg }}</p>
     </el-dialog>
+
+    <el-dialog v-model="skuVisible" title="SKU 查询" width="520px">
+      <el-input v-model="skuKeyword" placeholder="输入 SKU / 料号后回车" clearable @keyup.enter="querySku">
+        <template #append><el-button :icon="Search" @click="querySku">查询</el-button></template>
+      </el-input>
+      <el-descriptions v-if="skuResult" :column="2" border style="margin-top:12px">
+        <el-descriptions-item label="ID">{{ skuResult.id }}</el-descriptions-item>
+        <el-descriptions-item label="SKU">{{ skuResult.sku }}</el-descriptions-item>
+        <el-descriptions-item label="商品名" :span="2">{{ skuResult.name }}</el-descriptions-item>
+        <el-descriptions-item label="售价">¥{{ skuResult.price }}</el-descriptions-item>
+        <el-descriptions-item label="库存">{{ skuResult.stock }}</el-descriptions-item>
+      </el-descriptions>
+      <el-empty v-else-if="skuSearched" description="未找到商品" :image-size="60" />
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, Refresh, Download, Document, ArrowDown } from '@element-plus/icons-vue'
+import { Plus, Search, Refresh, Download, Document, ArrowDown, Delete } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
 import DataTable from '@/components/DataTable.vue'
@@ -503,6 +519,30 @@ function pollExport(taskId) {
       clearInterval(exportTimer)
     }
   }, 1500)
+}
+
+async function clearAll() {
+  try { await confirmBox('确定清空回收站？此操作不可恢复', true) } catch (e) { return }
+  try {
+    await request.post('/admin/goods/clearall', { id: selectedIds().join(',') || 'all' })
+    ElMessage.success('回收站已清空')
+    load()
+  } catch (e) {}
+}
+
+const skuVisible = ref(false)
+const skuKeyword = ref('')
+const skuResult = ref(null)
+const skuSearched = ref(false)
+async function querySku() {
+  if (!skuKeyword.value) return
+  skuSearched.value = false
+  try {
+    const res = await request.get('/admin/goods/getBySku', { params: { sku: skuKeyword.value } })
+    const arr = pickList(res)
+    skuResult.value = Array.isArray(arr) ? arr[0] : (res?.id ? res : null)
+    skuSearched.value = true
+  } catch (e) { skuResult.value = null; skuSearched.value = true }
 }
 
 onMounted(load)

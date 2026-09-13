@@ -2148,18 +2148,24 @@ class GoodsService
     public function getBySku(array $params): array
     {
         try {
+            $sku = isset($params['sku']) ? trim((string) $params['sku']) : '';
+            if ($sku === '') {
+                return [];
+            }
 
-            $query = Db::name('goods')
+            $list = Db::name('goods')
                 ->alias('g')
                 ->field('g.id,g.name,g.sku,g.is_open,s.name as seller_name')
                 ->leftJoin('seller s', 'g.seller_id = s.id ')
-                ->where("g.sku = '$params[sku]' and g.is_show = 1 ")
-                ->order('g.id', 'desc');
-            $list =  $query->select()->toArray();
-            return  $list[0];
+                ->where('g.sku', $sku)
+                ->where('g.is_show', 1)
+                ->order('g.id', 'desc')
+                ->select()->toArray();
+
+            return isset($list[0]) ? $list[0] : [];
 
         } catch (\Exception $e) {
-            throw new \Exception(  $e->getMessage());
+            throw new \Exception($e->getMessage());
         }
     }
 
