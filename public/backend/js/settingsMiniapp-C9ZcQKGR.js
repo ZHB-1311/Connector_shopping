@@ -1,0 +1,1 @@
+import{S as t}from"./_SettingsForm-B2o_tnEM.js";import{o as e,m as o}from"./index-DaX2s0Uf.js";import"./request-CM_4AdbX.js";const r={__name:"settingsMiniapp",setup(s){return(a,i)=>(e(),o(t,{endpoint:"/admin/system/miniapp",title:"小程序设置",schema:{}}))}};export{r as default};

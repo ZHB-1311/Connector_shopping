@@ -1,1 +1,0 @@
-import{S as e}from"./_SettingsForm-Cead32Qf.js";import{o as t,m as s}from"./index-DjaFA1oH.js";import"./request-BKh5WeDU.js";const c={__name:"settingsExpress",setup(r){return(o,m)=>(t(),s(e,{endpoint:"/admin/system/express",title:"物流查询配置",schema:{}}))}};export{c as default};
