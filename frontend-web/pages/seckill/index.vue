@@ -61,7 +61,7 @@
                     </div>
                   </div>
                 </div>
-                <p v-if="!list.length" style="text-align: center; margin-top: 200px">暂无秒杀商品</p>
+                <p v-if="!list.length" class="seckill-empty">本场次暂无秒杀商品，请切换其它场次</p>
               </div>
             </div>
             <div id="pages" style="text-align: center; margin-top: 50px">
@@ -135,7 +135,7 @@ function percent(item: any) {
 async function loadTimes() {
   try {
     const d = await apiGet<any>('/api/webSeckill/index')
-    times.value = d?.seckill_time || []
+    times.value = d?.seckill_time || d?.data?.seckill_time || []
     const ongoing = times.value.find((t: any) => timeStatus(t) === 2)
     activeId.value = ongoing?.id || times.value[0]?.id || 0
   } catch {
@@ -169,3 +169,13 @@ await loadTimes()
 await loadList()
 watch(page, loadList)
 </script>
+
+<style scoped>
+.seckill-empty {
+  width: 100%;
+  padding: 90px 0;
+  text-align: center;
+  color: #9aa4ad;
+  font-size: 15px;
+}
+</style>

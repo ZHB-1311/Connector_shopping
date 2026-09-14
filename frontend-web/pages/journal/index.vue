@@ -117,8 +117,19 @@ const pageList = computed<number[]>(() => {
 
 function onImgLoad(e: Event) {
   const img = e.target as HTMLElement
-  img.parentElement?.parentElement?.classList.add('loaded')
+  img.closest('.journal-card__image-container')?.classList.add('loaded')
 }
+
+// SSR/缓存图片可能在 hydration 前已加载完，load 事件不再触发；挂载后补标记
+function markLoaded() {
+  if (!import.meta.client) return
+  document.querySelectorAll<HTMLImageElement>('.journal-card__image').forEach((img) => {
+    if (img.complete && img.naturalWidth > 0) {
+      img.closest('.journal-card__image-container')?.classList.add('loaded')
+    }
+  })
+}
+onMounted(markLoaded)
 
 async function load() {
   try {
@@ -134,6 +145,8 @@ async function load() {
   } catch {
     list.value = []
   }
+  await nextTick()
+  markLoaded()
 }
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return

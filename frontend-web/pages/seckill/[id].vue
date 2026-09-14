@@ -4,11 +4,21 @@
       <div class="container breadcrumb-bar-div">
         <span class="breadcrumb-home">首页</span>
         <span class="breadcrumb-separator">>></span>
-        <span class="breadcrumb-current">{{ activity?.name }}</span>
+        <NuxtLink to="/seckill" class="breadcrumb-current">限时秒杀</NuxtLink>
+        <template v-if="activity?.name">
+          <span class="breadcrumb-separator">>></span>
+          <span class="breadcrumb-current">{{ activity.name }}</span>
+        </template>
       </div>
     </div>
 
-    <div class="container main-content-wrapper">
+    <div v-if="!activity" class="seckill-ended">
+      <i class="layui-icon">&#xe65c;</i>
+      <p>该秒杀活动已结束或不存在</p>
+      <NuxtLink to="/seckill" class="seckill-ended-btn">返回秒杀首页</NuxtLink>
+    </div>
+
+    <div v-else class="container main-content-wrapper">
       <div class="row content-row">
         <div class="col-md-12 main-content">
           <div class="row product-display-area" style="min-height: 530px">
@@ -206,3 +216,35 @@ async function buy() {
 
 useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件之家` }))
 </script>
+
+<style scoped>
+.seckill-ended {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 110px 20px 130px;
+  text-align: center;
+  color: #9aa4ad;
+}
+.seckill-ended i {
+  font-size: 56px;
+  color: #d3dae0;
+}
+.seckill-ended p {
+  margin: 14px 0 22px;
+  font-size: 16px;
+}
+.seckill-ended-btn {
+  display: inline-block;
+  padding: 9px 26px;
+  background: #0094e8;
+  color: #fff;
+  border-radius: 4px;
+}
+.seckill-ended-btn:hover {
+  background: #007bc2;
+  color: #fff;
+}
+.breadcrumb-current a {
+  color: inherit;
+}
+</style>

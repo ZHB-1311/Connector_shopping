@@ -4,10 +4,11 @@
       <div class="l-brand_side">
         <div class="brand_logo">
           <NuxtLink class="brand_logoImg" :to="`/brand/${id}`">
-            <img :alt="info?.name" :src="info?.icon">
+            <img v-if="info?.icon" :alt="info?.name" :src="info?.icon">
+            <span v-else class="brand-logo-ph">{{ (info?.name || '?').charAt(0) }}</span>
           </NuxtLink>
           <NuxtLink :to="`/brand/${id}`">
-            <p class="brand_logoTit">{{ info?.name }}<template v-if="info?.enname">({{ info.enname }})</template></p>
+            <p class="brand_logoTit">{{ info?.name || '品牌' }}<template v-if="info?.enname">({{ info.enname }})</template></p>
           </NuxtLink>
         </div>
         <NuxtLink class="brand_link is-active" data-page="home" :to="`/brand/${id}`">关于品牌<i class="iconfont icon-arr-r"></i></NuxtLink>
@@ -19,6 +20,7 @@
           <div class="brand_introWrd">
             <div class="info">
               <p>{{ info?.desc }}</p>
+              <p v-if="!info" style="color: #999">品牌不存在或已删除</p>
             </div>
           </div>
           <div class="brand_introMr" style="display: none;">
@@ -203,3 +205,19 @@ function go(p: number) {
 await load()
 watch([id, page], load)
 </script>
+
+<style scoped>
+.brand-logo-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  background: #eef4fa;
+  color: #0094e8;
+  font-size: 40px;
+  font-weight: 700;
+  border-radius: 4px;
+}
+</style>

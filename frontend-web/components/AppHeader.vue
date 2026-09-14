@@ -58,7 +58,7 @@
         </div>
         <div class="tops">
           <form class="search-box" @submit.prevent="onSearch">
-            <input v-model="kw" class="form-control" id="search-input" placeholder="请输入您要搜索的产品" type="text" />
+            <input v-model="kw" class="form-control" id="search-input" placeholder="请输入名称/型号/sku等" type="text" />
             <div class="topsearch">
               <a v-for="h in hotlist" :key="h.id" :href="h.url || `/search?keyword=${encodeURIComponent(h.word)}`" target="_blank">{{ h.word }}</a>
             </div>
@@ -117,15 +117,15 @@
           <nav class="navbar navbar-expand-md navbar-light">
             <div class="collapse navbar-collapse mean-menu" id="navbarSupportedContent">
               <ul class="navbar-nav">
-                <li class="nav-item mega-menu top-menu"><NuxtLink class="nav-link" to="/cate/1">全部产品分类</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/cate/1">产品目录</NuxtLink></li>
+                <li class="nav-item mega-menu top-menu"><NuxtLink class="nav-link" to="/cate/cates">全部产品分类</NuxtLink></li>
+                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/cate/cates">产品目录</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/seckill">促销产品</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/brand">宣传栏</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/replace">替代型号</NuxtLink></li>
                 <li class="nav-item mega-menu">
-                  <NuxtLink class="nav-link" to="/supply"><span class="layui-badge">Hot</span>供货&求购</NuxtLink>
+                  <NuxtLink class="nav-link" to="/supply"><span class="layui-badge">Hot</span>供应&求购</NuxtLink>
                 </li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/bom">BOM配单</NuxtLink></li>
+                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/bom">BOM优化配单</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/integral">积分商城</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/store">热销品牌</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/article">新闻资讯</NuxtLink></li>

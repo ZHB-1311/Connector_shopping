@@ -2,12 +2,17 @@
   <div class="container">
     <div class="goods-cate-menu" style="margin-top:10px;position: relative; margin-bottom: 20px">
       <NuxtLink to="/">首页</NuxtLink>
-      > {{ cateinfo?.name }}
-      <NuxtLink :to="`/article?cid=${cateinfo?.id}`" style="display: none"> {{ cateinfo?.name }} </NuxtLink> >
-      {{ info?.title }}
+      <template v-if="cateinfo?.name">
+        &gt; <NuxtLink :to="`/article?cid=${cateinfo.id}`">{{ cateinfo.name }}</NuxtLink>
+      </template>
+      <template v-if="info?.title">&gt; <span>{{ info.title }}</span></template>
     </div>
 
-    <div class="_clearfix">
+    <div v-if="!info" class="no-jres">
+      <div class="no-box"><span>文章不存在或已删除</span></div>
+    </div>
+
+    <div v-else class="_clearfix">
       <div class="l-article_mn">
         <div class="article_main">
           <article class="article">

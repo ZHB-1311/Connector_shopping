@@ -321,14 +321,16 @@ const { data } = await useAsyncData('home', async () => {
 
 const img = (n: string) => `/statics/home/default/image/${n}`
 
-const cateTree = computed(() => data.value?.cate || [])
+const cateTree = computed(() =>
+  (data.value?.cate || []).filter((c: any) => String(c?.name || '').trim())
+)
 const flash = computed(() => data.value?.flash || [])
 const adv = computed(() => data.value?.adv || [])
 const news = computed(() => data.value?.news || [])
 const purlist = computed(() => data.value?.purlist || [])
 const suplist = computed(() => data.value?.suplist || [])
-const storelist = computed(() => data.value?.storelist || [])
-const brandlist = computed(() => data.value?.brandlist || [])
+const storelist = computed(() => (data.value?.storelist || []).filter((b: any) => String(b?.name || '').trim()))
+const brandlist = computed(() => (data.value?.brandlist || []).filter((b: any) => String(b?.name || '').trim()))
 const recent = computed(() => data.value?.array || [])
 const hotbrand = computed(() => data.value?.hotbrand || [])
 const huoban = computed(() => data.value?.huoban || [])

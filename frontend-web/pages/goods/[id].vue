@@ -49,7 +49,7 @@
                       </div>
 
                       <div class="left-bnt">
-                        <button type="button" class="btn btn-primary bjdbnt coll" @click="collect">
+                        <button type="button" style="float: left" class="btn btn-primary bjdbnt coll" @click="collect">
                           <i class="fas fa-star"></i> 收藏
                         </button>
                       </div>
@@ -659,7 +659,27 @@ useHead(() => ({
   height: 900px;
   border: 0;
 }
-.goods-detail-page :deep(img) {
+/* 仅限制图文详情内图片，勿影响主图（.slide_imgs>li>img 需保持 max-width:94%） */
+.detailSpec :deep(img) {
   max-width: 100%;
+}
+/* 收藏按钮：小描边样式（对齐旧站），避免被主题放大成整行大按钮 */
+.left-bnt :deep(.btn.bjdbnt) {
+  display: inline-block;
+  width: auto;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 18px;
+  line-height: 34px;
+  background: #fff;
+  border: 1px solid #dcdcdc;
+  color: #666;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.left-bnt :deep(.btn.bjdbnt:hover) {
+  border-color: #0094e8;
+  color: #0094e8;
+  background: #fff;
 }
 </style>

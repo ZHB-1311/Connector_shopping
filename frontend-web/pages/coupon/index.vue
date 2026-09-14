@@ -50,6 +50,10 @@
         </div>
       </div>
       <div v-for="n in emptyCount" :key="`empty-${n}`" class="empty"></div>
+      <div v-if="!list.length" class="coupon-empty">
+        <i class="layui-icon">&#xe65c;</i>
+        <p>暂无可领取的优惠券</p>
+      </div>
     </div>
   </div>
 </template>
@@ -105,3 +109,24 @@ watch(couponType, () => {
   refresh()
 })
 </script>
+
+<style scoped>
+/* 列表为空时不要撑出大片空白 */
+.coupon-list {
+  min-height: 0;
+}
+.coupon-empty {
+  width: 100%;
+  padding: 70px 0 90px;
+  text-align: center;
+  color: #9aa4ad;
+}
+.coupon-empty i {
+  font-size: 54px;
+  color: #d3dae0;
+}
+.coupon-empty p {
+  margin-top: 12px;
+  font-size: 15px;
+}
+</style>

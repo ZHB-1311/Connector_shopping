@@ -1,11 +1,10 @@
 <template>
   <div class="container box-height goods_cate">
     <div class="zm-store">
-      <!-- 顶部标签 -->
+      <!-- 顶部标签（对齐旧站：连接器 + 当前分类） -->
       <div class="one-tab">
-        <NuxtLink v-for="c in firstCates" :key="c.id" :to="`/cate/${c.id}`" :class="{ hover: Number(c.id) === id }">
-          {{ c.name }}
-        </NuxtLink>
+        <NuxtLink to="/cate/cates">连接器</NuxtLink>
+        <NuxtLink :to="`/cate/${id}`" class="hover">{{ cateInfo?.name }}</NuxtLink>
       </div>
 
       <!-- 面包屑 -->

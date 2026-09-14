@@ -12,8 +12,7 @@ class WebSeckill extends WebBase
 {
     public function index(SeckillService $seckillService)
     {
-        $res = $seckillService->getSeckillTime();
-        return json(dataReturn(0, 'success', $res));
+        return json($seckillService->getSeckillTime());
     }
 
     public function list(SeckillService $seckillService)
