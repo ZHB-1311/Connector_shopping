@@ -5,7 +5,14 @@
       <div class="navbar-category">
         <div class="navbar-category-dropdown show">
           <ul class="goods-cate">
-            <li v-for="vo in cateTree" :key="vo.id" class="cate-one">
+            <li
+              v-for="vo in cateTree"
+              :key="vo.id"
+              class="cate-one"
+              :class="{ 'cate-active': activeCate === vo.id }"
+              @mouseenter="activeCate = vo.id"
+              @mouseleave="activeCate = null"
+            >
               <NuxtLink :to="`/cate/${vo.id}`">
                 {{ vo.name }}({{ Number(vo.amount || 0).toLocaleString() }})
                 <i v-if="vo.children && vo.children.length" class="layui-icon">&#xe602;</i>
@@ -343,6 +350,7 @@ const cArray = computed(() => {
 })
 const activeCid = ref<number>(0)
 const partnerTab = ref(1)
+const activeCate = ref<number | null>(null)
 
 watch(cArray, (v) => {
   if (v.length && !activeCid.value) activeCid.value = v[0].cid
