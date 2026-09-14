@@ -25,6 +25,7 @@ function normalize(payload) {
 export function useCrudPage(config) {
   const {
     listUrl, addUrl, editUrl, delUrl,
+    listMethod = 'post',   // 'post'（默认）| 'get'（部分插件列表接口只接受 GET param）
     delMethod = 'query',
     searchKey = 'name',
     formFields = [],
@@ -74,7 +75,9 @@ export function useCrudPage(config) {
     try {
       const body = { page: page.value, limit: pageSize.value }
       if (keyword.value) body[searchKey] = keyword.value
-      const res = await request.post(listUrl, body)
+      const res = listMethod === 'get'
+        ? await request.get(listUrl, { params: body })
+        : await request.post(listUrl, body)
       const { rows, total: t } = normalize(res)
       list.value = rows || []
       total.value = t != null ? Number(t) : 0

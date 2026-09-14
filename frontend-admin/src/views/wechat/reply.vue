@@ -62,7 +62,8 @@ const {
   dialogVisible, editing, saving, form, formRef, formRules,
   reload, onPagerChange, openForm, save, remove
 } = useCrudPage({
-  listUrl: '/addons/wechat/admin.reply/index',
+  listUrl: '/addons/wechat/admin.reply/keyword',
+  listMethod: 'get',
   addUrl: '/addons/wechat/admin.reply/add',
   editUrl: '/addons/wechat/admin.reply/edit',
   delUrl: '/addons/wechat/admin.reply/del',

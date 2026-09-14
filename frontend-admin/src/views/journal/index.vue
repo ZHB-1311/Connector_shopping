@@ -10,6 +10,7 @@
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
         <el-button type="warning" :loading="reaching" @click="reach(null)">采集全部图片</el-button>
+        <el-button type="success" @click="openPosters(null)">海报列表</el-button>
       </div>
     </template>
 
@@ -42,9 +43,10 @@
       </template>
     </el-table-column>
     <el-table-column prop="create_time" label="创建时间" width="170" />
-    <el-table-column label="操作" width="200" fixed="right">
+    <el-table-column label="操作" width="290" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+        <el-button link type="success" @click="openPosters(row)">海报管理</el-button>
         <el-button link type="warning" @click="reach(row)">采集图片</el-button>
         <el-button link type="danger" @click="remove(row)">删除</el-button>
       </template>
@@ -102,6 +104,12 @@ const cates = ref([])
 function cateName(id) {
   const c = cates.value.find((x) => String(x.id) === String(id))
   return c ? c.name : (id || '-')
+}
+
+// 期刊海报管理：打开后端海报查询页（按期刊过滤）
+function openPosters(row) {
+  const jid = row ? row.id : 0
+  window.open(`/admin/journal/posterSearch?jid=${jid}`, '_blank')
 }
 
 const reaching = ref(false)

@@ -1,60 +1,67 @@
 <template>
-  <el-card shadow="never">
-    <div class="bar">
-      <span class="title">客服工作台</span>
-      <div class="ops">
-        <el-input v-model="keyword" placeholder="关键词" clearable style="width:240px"
-          @keyup.enter="reload" @clear="reload" />
-        <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
-        <el-button :icon="Refresh" @click="reload">刷新</el-button>
+  <div class="workbench">
+    <!-- 左侧：访客列表 -->
+    <div class="side">
+      <div class="side-head">
+        <span class="title">客服工作台</span>
+        <el-button :icon="Refresh" circle size="small" @click="load" />
+      </div>
+      <el-input v-model="keyword" placeholder="访客名称 / 标识" clearable size="default"
+        @keyup.enter="reload" @clear="reload" style="margin-bottom:10px" />
+      <el-scrollbar class="side-list">
+        <div v-for="c in list" :key="c.id" class="cust" :class="{ active: current && current.id === c.id }"
+          @click="selectCustomer(c)">
+          <div class="cust-top">
+            <span class="cust-name">{{ c.customer_name || c.customer_id }}</span>
+            <el-tag size="small" :type="c.online_status === 1 ? 'success' : 'info'">
+              {{ c.online_status === 1 ? '在线' : '离线' }}
+            </el-tag>
+          </div>
+          <div class="cust-sub">{{ [c.province, c.city].filter(Boolean).join(' / ') || c.customer_ip || '-' }}</div>
+          <div class="cust-sub">最近活跃：{{ c.update_time || '-' }}</div>
+        </div>
+        <el-empty v-if="!list.length" description="暂无访客" :image-size="60" />
+      </el-scrollbar>
+      <div class="side-foot">
+        <el-pagination small background layout="prev, pager, next"
+          :total="total" :page-size="pageSize" :current-page="page"
+          @current-change="(p)=>{page=p; load()}" />
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="customer_id" label="访客标识" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="customer_name" label="访客名称" min-width="140" show-overflow-tooltip />
-      <el-table-column prop="customer_ip" label="IP" width="140" />
-      <el-table-column prop="province" label="地区" width="140">
-        <template #default="{ row }">{{ [row.province, row.city].filter(Boolean).join(' / ') || '-' }}</template>
-      </el-table-column>
-      <el-table-column prop="online_status" label="状态" width="90">
-        <template #default="{ row }">
-          <el-tag :type="row.online_status === 1 ? 'success' : 'info'">{{ row.online_status === 1 ? '在线' : '离线' }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="create_time" label="首次访问" width="170" />
-      <el-table-column prop="update_time" label="最近活跃" width="170" />
-      <el-table-column label="操作" width="160" fixed="right">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openLog(row)">会话记录</el-button>
-          <el-button link type="danger" @click="remove(row)">删除</el-button>
-        </template>
-      </el-table-column>
-      <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
-    </el-table>
-    <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
-      :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
-      @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
 
-    <el-dialog v-model="logVisible" title="会话记录" width="720px" destroy-on-close>
-      <div class="chat-log">
-        <div v-for="(m, i) in logs" :key="i" class="chat-item" :class="{ self: m.from_id !== currentId }">
-          <div class="bubble">
-            <div class="meta">{{ m.from_id }} · {{ m.time }}</div>
-            <div class="content">{{ typeof m.content === 'string' ? m.content : JSON.stringify(m.content) }}</div>
+    <!-- 右侧：会话记录 -->
+    <div class="main">
+      <template v-if="current">
+        <div class="main-head">
+          <div class="main-title">
+            {{ current.customer_name || current.customer_id }}
+            <span class="ip">{{ current.customer_ip }}</span>
+          </div>
+          <div class="main-ops">
+            <el-button :icon="Refresh" size="small" @click="loadLog">刷新会话</el-button>
+            <el-button type="danger" plain size="small" @click="remove(current)">删除访客</el-button>
           </div>
         </div>
-        <el-empty v-if="!logs.length" description="暂无会话" :image-size="60" />
-      </div>
-    </el-dialog>
-  </el-card>
+        <el-scrollbar ref="logScroll" class="chat-log" v-loading="logLoading">
+          <div v-for="(m, i) in logs" :key="i" class="chat-item" :class="{ self: isSelf(m) }">
+            <div class="bubble">
+              <div class="meta">{{ isSelf(m) ? '客服' : '访客' }} · {{ msgTime(m) }}</div>
+              <div class="content">{{ msgText(m) }}</div>
+            </div>
+          </div>
+          <el-empty v-if="!logs.length" description="暂无会话记录" :image-size="70" />
+        </el-scrollbar>
+      </template>
+      <el-empty v-else description="请从左侧选择访客查看会话" :image-size="90" />
+    </div>
+  </div>
 </template>
 
 <script setup>
 import { pickList, pickTotal } from '@/utils/list'
-import { ref, onMounted } from 'vue'
+import { ref, nextTick, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh } from '@element-plus/icons-vue'
+import { Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const list = ref([])
@@ -63,6 +70,11 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
+
+const current = ref(null)
+const logs = ref([])
+const logLoading = ref(false)
+const logScroll = ref()
 
 async function load() {
   loading.value = true
@@ -78,25 +90,51 @@ async function load() {
 
 function reload() { page.value = 1; load() }
 
-const logVisible = ref(false)
-const logs = ref([])
-const currentId = ref('')
-async function openLog(row) {
-  currentId.value = row.customer_id
-  logs.value = []
-  logVisible.value = true
+function selectCustomer(c) {
+  current.value = c
+  loadLog()
+}
+
+function isSelf(m) {
+  const v = m.from_id ?? m.from ?? m.type
+  return v === 'admin' || v === 'service' || Number(v) === 0
+}
+function msgTime(m) {
+  return m.time || m.create_time || ''
+}
+function msgText(m) {
+  const c = m.content
+  if (c == null) return ''
+  if (typeof c === 'string') {
+    try {
+      const o = JSON.parse(c)
+      return o.content ?? o.text ?? c
+    } catch { return c }
+  }
+  return c.content ?? c.text ?? JSON.stringify(c)
+}
+
+async function loadLog() {
+  if (!current.value) return
+  logLoading.value = true
   try {
-    const res = await request.get('/addons/chat/admin.index/log', { params: { customerId: row.customer_id, limit: 200 } })
+    const res = await request.get('/addons/chat/admin.index/log', {
+      params: { customerId: current.value.customer_id, limit: 200 }
+    })
     const arr = pickList(res)
-    logs.value = Array.isArray(arr) ? arr : (arr?.data || [])
-  } catch (e) {}
+    logs.value = Array.isArray(arr) ? arr : (res?.data || [])
+    await nextTick()
+    if (logScroll.value) logScroll.value.setScrollTop(logScroll.value.wrapRef?.scrollHeight || 0)
+  } catch (e) { logs.value = [] } finally { logLoading.value = false }
 }
 
 async function remove(row) {
+  if (!row) return
   try { await ElMessageBox.confirm('确定删除该访客及其会话？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
     await request.get('/addons/chat/admin.index/del', { params: { id: row.id } })
     ElMessage.success('删除成功')
+    if (current.value && current.value.id === row.id) { current.value = null; logs.value = [] }
     load()
   } catch (e) {}
 }
@@ -105,15 +143,28 @@ onMounted(load)
 </script>
 
 <style scoped>
-.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
-.ops { margin-left: auto; display: flex; gap: 8px; }
-.pager { margin-top: 12px; display: flex; justify-content: flex-end; }
-.chat-log { max-height: 460px; overflow-y: auto; padding: 8px; background: #f5f7fa; border-radius: 6px; }
-.chat-item { display: flex; margin-bottom: 10px; }
+.workbench { display: flex; gap: 12px; height: calc(100vh - 130px); }
+.side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; background: #fff; border-radius: 6px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.side-head .title { font-size: 16px; font-weight: 600; }
+.side-list { flex: 1; }
+.cust { padding: 10px 12px; border-radius: 6px; cursor: pointer; margin-bottom: 6px; border: 1px solid transparent; transition: all .15s; }
+.cust:hover { background: #f5f7fa; }
+.cust.active { background: #ecf5ff; border-color: #b3d8ff; }
+.cust-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.cust-name { font-size: 14px; font-weight: 500; color: #303133; }
+.cust-sub { font-size: 12px; color: #909399; line-height: 18px; }
+.side-foot { padding-top: 8px; display: flex; justify-content: center; }
+.main { flex: 1; display: flex; flex-direction: column; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.06); overflow: hidden; }
+.main-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #ebeef5; }
+.main-title { font-size: 15px; font-weight: 600; color: #303133; }
+.main-title .ip { font-size: 12px; color: #909399; font-weight: 400; margin-left: 8px; }
+.main-ops { display: flex; gap: 8px; }
+.chat-log { flex: 1; padding: 16px; background: #f5f7fa; }
+.chat-item { display: flex; margin-bottom: 12px; }
 .chat-item.self { justify-content: flex-end; }
 .bubble { max-width: 70%; background: #fff; border-radius: 8px; padding: 8px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .chat-item.self .bubble { background: #d9ecff; }
 .meta { font-size: 12px; color: #909399; margin-bottom: 4px; }
-.content { font-size: 14px; color: #303133; white-space: pre-wrap; word-break: break-all; }
+.content { font-size: 14px; color: #303133; white-space: pre-wrap; word-break: break-word; }
 </style>

@@ -51,6 +51,7 @@ const {
   reload, onPagerChange, openForm, save, remove
 } = useCrudPage({
   listUrl: '/addons/wechat/admin.imageText/index',
+  listMethod: 'get',
   addUrl: '/addons/wechat/admin.imageText/add',
   editUrl: '/addons/wechat/admin.imageText/edit',
   delUrl: '/addons/wechat/admin.imageText/del',
