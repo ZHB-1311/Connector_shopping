@@ -142,6 +142,7 @@
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="wholesale">批发价</el-dropdown-item>
+                    <el-dropdown-item command="poster">生成海报</el-dropdown-item>
                     <el-dropdown-item command="exposure">
                       {{ row.is_open === 1 ? '取消曝光' : '曝光' }}
                     </el-dropdown-item>
@@ -457,6 +458,13 @@ async function onRowCmd(cmd, row) {
       await request.post('/admin/goods/setExposure', { id: row.id, is_open: isOpen })
       ElMessage.success(isOpen === 1 ? '已曝光' : '已取消曝光')
       load()
+    } catch (e) {}
+  } else if (cmd === 'poster') {
+    try {
+      const res = await request.get('/admin/goods/poster', { params: { id: row.id } })
+      const url = res?.url || res?.poster || res?.path || (typeof res === 'string' ? res : '')
+      if (url) window.open(url, '_blank')
+      else ElMessage.info('海报已生成')
     } catch (e) {}
   } else if (cmd === 'del') {
     rowAction('del', row)
