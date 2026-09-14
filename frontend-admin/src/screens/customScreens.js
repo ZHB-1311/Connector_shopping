@@ -127,6 +127,7 @@ export const customScreens = {
 
   // ============ 装修（3） ============
   'diy/edit': () => import('@/views/diy/edit.vue'),
+  'diy/editor': () => import('@/views/diy/editor.vue'),
   'diy/cate': () => import('@/views/diy/cate.vue'),
   'diy/theme': () => import('@/views/diy/theme.vue'),
 

@@ -63,9 +63,12 @@
 <script setup>
 import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Edit, Delete, View } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+
+const router = useRouter()
 
 const list = ref([])
 const loading = ref(false)
@@ -114,8 +117,7 @@ async function delPage(row) {
 }
 
 function goEdit(row) {
-  // 后端装修编辑器是独立页面，在新窗口打开（路由不在前端 admin SPA 内）
-  window.open('/addons/diy/admin.diy/edit?id=' + row.id, '_blank')
+  router.push('/diy/editor?id=' + row.id)
 }
 
 function goPreview(row) {
