@@ -10,5 +10,10 @@
   },
   "devDependencies": {
     "nuxt": "^3.14.159"
+  },
+  "dependencies": {
+    "html2canvas": "^1.4.1",
+    "jszip": "^3.10.1",
+    "sortablejs": "^1.15.6"
   }
 }

@@ -1,0 +1,130 @@
+<template>
+  <div
+    class="top"
+    :style="{ background: headerBackground, padding: '40px', color: headerTextColor, height: form.topHeight + 'px' }"
+  >
+    <div class="header-content" style="max-width: 90%; margin: 0 auto; text-align: center">
+      <div
+        class="name"
+        :style="{ fontSize: form.titleFontSize + 'px', marginBottom: '20px', textShadow: headerTextShadow }"
+      >
+        {{ form.name || '深圳市华宇创精密电子有限公司' }}
+      </div>
+      <div
+        class="title"
+        :style="{ fontSize: form.subtitleFontSize + 'px', lineHeight: '1.5', marginBottom: '20px' }"
+      >
+        {{ form.subtitle || '专注电子连接器二十年，用心做好每一款产品' }}
+      </div>
+      <div
+        class="header-divider"
+        :style="{ height: '2px', width: '100px', background: headerDividerColor, margin: '0 auto 20px' }"
+      ></div>
+      <div class="contact-info" style="display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; font-size: 16px">
+        <div :style="{ fontSize: form.lianxisize + 'px' }">
+          <i class="layui-icon layui-icon-cellphone" :style="{ fontSize: form.lianxisize + 'px' }"></i> 电话: {{ form.phone || '' }}
+        </div>
+        <div :style="{ fontSize: form.lianxisize + 'px' }">
+          <i class="layui-icon layui-icon-email" :style="{ fontSize: form.lianxisize + 'px' }"></i> 邮箱: {{ form.email || '' }}
+        </div>
+        <div :style="{ fontSize: form.lianxisize + 'px' }">
+          <i class="layui-icon layui-icon-website" :style="{ fontSize: form.lianxisize + 'px' }"></i> 网址: {{ form.website || '' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="content"
+    :style="{
+      'grid-template-columns': `repeat(${form.columns}, 1fr)`,
+      gap: form.gap + 'px',
+      padding: '30px',
+      height: form.contentHeight + 'px'
+    }"
+  >
+    <template v-for="group in groups" :key="group.cate_name">
+      <div class="cate-header" :style="{ 'grid-column': `1 / span ${form.columns}` }">
+        <span class="name">{{ group.cate_name || cuname }}</span>
+        <span class="let"></span>
+      </div>
+      <div
+        v-for="(product, index) in group.products"
+        :key="product.id + '-' + index"
+        class="plist"
+        :data-id="product.id"
+        :style="{ height: form.productHeight + 'px' }"
+      >
+        <div class="pimg">
+          <span class="tag">{{ getGlmNumber(product.id) }}</span>
+          <span v-if="price == 2" class="tag-price">￥{{ product.price }}</span>
+          <span v-if="price == 3" class="tag-price3">￥{{ product.price }}</span>
+          <img
+            :style="{ height: form.imageHeight + 'px' }"
+            :src="product.image || ''"
+            :alt="product.name"
+            crossorigin="anonymous"
+          />
+          <div v-if="product.bzs" class="pbzd">{{ product.bzs }}个/{{ product.bzdw }}</div>
+        </div>
+        <span class="psku" :style="{ fontSize: form.skuFontSize + 'px' }">{{ product.sku || 'SKU未设置' }}</span>
+        <span class="pname" :style="{ fontSize: form.nameFontSize + 'px' }">{{ product.name || 'SKU未设置' }}</span>
+      </div>
+    </template>
+  </div>
+
+  <div
+    class="bom"
+    :style="{
+      background: footerBackground,
+      color: footerTextColor,
+      padding: '30px',
+      textAlign: 'center',
+      height: form.bottomHeight + 'px'
+    }"
+  >
+    <div class="footer-content" style="max-width: 90%; margin: 0 auto">
+      <div
+        class="footer-logo"
+        style="font-size: 40px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px"
+      >
+        <i class="layui-icon layui-icon-home"></i>
+        <span>{{ form.name || '华宇创精密电子' }}</span>
+      </div>
+      <div
+        class="footer-divider"
+        :style="{ height: '1px', width: '200px', background: footerDividerColor, margin: '0 auto 15px' }"
+      ></div>
+      <div class="footer-info" :style="{ fontSize: form.footerFontSize + 'px', lineHeight: '1.6' }">
+        <div style="margin-bottom: 10px">{{ form.address || '' }}</div>
+        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap">
+          <div>电话: {{ form.phone || '' }}</div>
+          <div>手机: {{ form.mobile || '' }}</div>
+          <div>邮箱: {{ form.email || '' }}</div>
+        </div>
+      </div>
+      <div v-if="form.qrCode" class="footer-qrcode" style="margin-top: 20px">
+        <div style="display: inline-block; background: #fff; padding: 10px; border-radius: 5px">
+          <img :src="form.qrCode" alt="二维码" style="width: 80px; height: 80px" crossorigin="anonymous" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+defineProps<{
+  form: any
+  groups: any[]
+  price: number
+  cuname: string
+  headerBackground: string
+  headerTextColor: string
+  headerTextShadow: string
+  headerDividerColor: string
+  footerBackground: string
+  footerTextColor: string
+  footerDividerColor: string
+  getGlmNumber: (id: any) => string
+}>()
+</script>
