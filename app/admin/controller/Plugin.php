@@ -12,14 +12,15 @@
 namespace app\admin\controller;
 
 use app\admin\service\PluginService;
-use app\BaseController;
 use think\facade\View;
 
-class Plugin extends BaseController
+class Plugin extends Base
 {
     public function initialize()
     {
         $config = config('shop');
+
+        $this->checkAuth();
 
         View::assign([
             'title' => $config['title'],
