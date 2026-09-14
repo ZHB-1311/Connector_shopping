@@ -30,18 +30,15 @@
     </div>
 
     <div class="container ps-wrap">
-      <!-- 顶部标题 -->
+      <!-- 顶部信息条 -->
       <div class="ps-head">
-        <div class="ps-head-main">
-          <div class="ps-head-icon"><i class="layui-icon layui-icon-template"></i></div>
-          <div>
-            <h1>智能海报生成器</h1>
-            <p>选择分类或供应商，批量挑图、拖拽排序，一键生成并打包下载产品海报</p>
-          </div>
+        <div class="ps-head-l">
+          <h1>智能海报生成器</h1>
+          <p>选择分类或供应商批量挑图，拖动排序后一键生成下载</p>
         </div>
-        <div class="ps-head-stats">
-          <span class="ps-chip">已选 <b>{{ selectedProducts.length }}</b> 个</span>
-          <span class="ps-chip ps-chip-blue">共 <b>{{ totalPosterPages }}</b> 页</span>
+        <div class="ps-head-r">
+          <span class="ps-stat"><b>{{ selectedProducts.length }}</b> 已选产品</span>
+          <span class="ps-stat"><b>{{ totalPosterPages }}</b> 海报页数</span>
         </div>
       </div>
 
@@ -55,7 +52,7 @@
 
           <div class="ps-panes">
             <!-- 基本配置 -->
-            <div v-show="activeTab === 'basic'" class="ps-pane">
+            <div v-show="activeTab === 'basic'" class="ps-pane ps-pane-basic">
               <div class="ps-sec">
                 <div class="ps-sec-title">画布尺寸</div>
                 <div class="ps-row">
@@ -128,7 +125,7 @@
             </div>
 
             <!-- 产品选择 -->
-            <div v-show="activeTab === 'products'" class="ps-pane">
+            <div v-show="activeTab === 'products'" class="ps-pane ps-pane-products">
               <div class="ps-sec">
                 <div class="ps-sec-title">商品范围</div>
                 <div class="ps-row">
@@ -300,13 +297,15 @@
             </div>
 
             <div class="ps-toolbar">
-              <button class="ps-btn ps-btn-primary ps-btn-lg" :disabled="loading" @click="downloadCurrentPoster">
+              <button class="ps-btn ps-btn-primary ps-btn-lg ps-btn-block" :disabled="loading" @click="downloadCurrentPoster">
                 <i class="layui-icon layui-icon-download-circle"></i>{{ loading ? '生成中...' : '下载当前页' }}
               </button>
-              <button class="ps-btn ps-btn-lg" @click="view"><i class="layui-icon layui-icon-search"></i>大图预览</button>
-              <button class="ps-btn ps-btn-dark ps-btn-lg" :disabled="batchGenerateLoading" @click="generateAllPosters">
-                <i class="layui-icon layui-icon-file-zip"></i>{{ batchGenerateLoading ? '生成中...' : '批量生成所有页' }}
-              </button>
+              <div class="ps-toolbar-row">
+                <button class="ps-btn" @click="view"><i class="layui-icon layui-icon-search"></i>大图预览</button>
+                <button class="ps-btn ps-btn-dark" :disabled="batchGenerateLoading" @click="generateAllPosters">
+                  <i class="layui-icon layui-icon-file-zip"></i>{{ batchGenerateLoading ? '生成中...' : '批量生成' }}
+                </button>
+              </div>
             </div>
 
             <!-- 隐藏的真实尺寸海报（导出用） -->
@@ -406,9 +405,14 @@ const styles = ref([
   { value: 'style2', label: '供应商模板', preview: 'linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%)' }
 ])
 
-// 预览舞台尺寸
-const stageW = 560
-const miniScale = computed(() => stageW / form.posterWidth)
+// 预览舞台尺寸：预览列宽见 .ps-layout（380px），扣掉卡片/舞台内边距后按「宽+高」双向约束缩放
+const PREVIEW_COL_W = 380
+const CARD_PAD = 14
+const STAGE_PAD = 12
+const STAGE_MAX_H = 420
+const stageMaxW = PREVIEW_COL_W - CARD_PAD * 2 - STAGE_PAD * 2
+const miniScale = computed(() => Math.min(stageMaxW / form.posterWidth, STAGE_MAX_H / form.posterHeight))
+const stageW = computed(() => Math.round(form.posterWidth * miniScale.value))
 const stageH = computed(() => Math.round(form.posterHeight * miniScale.value))
 
 function toast(msg: string) {
@@ -1146,89 +1150,71 @@ onMounted(async () => {
 
 <style scoped>
 .ps-page {
-  padding: 18px 0 40px;
-}
-.ps-wrap {
-  max-width: 1320px;
+  padding: 16px 0 40px;
 }
 
-/* 顶部标题 */
+/* 顶部信息条：与 header 同宽（.container 1200px），只留标题 + 两个关键数字 */
 .ps-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: linear-gradient(120deg, #0b5f9e 0%, #0a6bb4 55%, #0094e8 100%);
-  border-radius: 14px;
-  padding: 18px 24px;
-  color: #fff;
-  margin-bottom: 18px;
-  box-shadow: 0 12px 30px rgba(10, 107, 180, 0.22);
+  background: #fff;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
 }
-.ps-head-main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.ps-head-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
+.ps-head-l {
+  min-width: 0;
 }
 .ps-head h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: #1f2329;
+  line-height: 1.3;
 }
 .ps-head p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.82);
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #8f959e;
 }
-.ps-head-stats {
+.ps-head-r {
   display: flex;
   gap: 10px;
+  flex: none;
 }
-.ps-chip {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+.ps-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  background: #f4f9fe;
+  border: 1px solid #d9ecfb;
+  color: #5b6570;
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 13px;
+  padding: 5px 14px;
+  font-size: 12px;
   white-space: nowrap;
 }
-.ps-chip b {
+.ps-stat b {
   font-size: 16px;
-  margin: 0 2px;
-}
-.ps-chip-blue {
-  background: rgba(255, 255, 255, 0.92);
-  color: #0a6bb4;
-  border-color: transparent;
-}
-.ps-chip-blue b {
-  color: #0a6bb4;
+  color: #0094e8;
 }
 
-/* 布局 */
+/* 布局：左配置自适应，右预览固定窄列（贴合海报竖版比例，避免舞台留白） */
 .ps-layout {
   display: grid;
-  grid-template-columns: minmax(380px, 440px) 1fr;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 16px;
   align-items: start;
 }
 
 /* 左：配置卡片 */
 .ps-config {
   background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(11, 62, 105, 0.08);
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
   overflow: hidden;
 }
 .ps-tabs {
@@ -1237,15 +1223,18 @@ onMounted(async () => {
   gap: 8px;
   background: #f6f9fc;
   border-bottom: 1px solid #eef2f6;
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 .ps-tab {
   flex: 1;
-  height: 40px;
+  height: 38px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: #5b6570;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
@@ -1253,19 +1242,34 @@ onMounted(async () => {
 .ps-tab.on {
   background: #fff;
   color: #0094e8;
-  box-shadow: 0 4px 12px rgba(0, 148, 232, 0.16);
+  box-shadow: 0 2px 8px rgba(0, 148, 232, 0.16);
 }
 .ps-panes {
-  max-height: calc(100vh - 240px);
-  overflow-y: auto;
-  padding: 16px;
+  padding: 4px 18px 18px;
 }
+/* 分区不再套盒子，改用分隔线，避免卡中卡 */
 .ps-sec {
-  border: 1px solid #eef2f6;
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 14px;
-  background: #fcfdfe;
+  padding: 16px 0;
+  border-top: 1px solid #eef2f6;
+}
+.ps-sec:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+/* 基本配置：标题在左、控件在右的横向分区 */
+.ps-pane-basic .ps-sec {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  column-gap: 18px;
+  align-items: start;
+}
+.ps-pane-basic .ps-sec-title {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 0;
+}
+.ps-pane-basic .ps-sec > *:not(.ps-sec-title) {
+  grid-column: 2;
 }
 .ps-sec-title {
   display: flex;
@@ -1275,9 +1279,9 @@ onMounted(async () => {
   font-weight: 700;
   color: #1f2329;
   margin-bottom: 12px;
-  padding-left: 8px;
+  padding-left: 9px;
   border-left: 3px solid #0094e8;
-  line-height: 1.2;
+  line-height: 18px;
 }
 .ps-sec-sub {
   font-weight: 400;
@@ -1289,13 +1293,14 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
+  min-height: 36px;
 }
 .ps-row:last-child {
   margin-bottom: 0;
 }
 .ps-row > label {
   flex: none;
-  width: 68px;
+  width: 72px;
   font-size: 13px;
   color: #5b6570;
 }
@@ -1307,6 +1312,7 @@ onMounted(async () => {
 .ps-textarea {
   flex: 1;
   min-width: 0;
+  max-width: 360px;
   height: 36px;
   border: 1px solid #dfe5ec;
   border-radius: 8px;
@@ -1328,6 +1334,7 @@ onMounted(async () => {
   width: 96px;
 }
 .ps-textarea {
+  max-width: 560px;
   height: auto;
   padding: 8px 10px;
   resize: vertical;
@@ -1335,6 +1342,7 @@ onMounted(async () => {
 .ps-range {
   flex: 1;
   min-width: 0;
+  max-width: 340px;
   accent-color: #0094e8;
 }
 .ps-val {
@@ -1482,10 +1490,10 @@ onMounted(async () => {
 /* 产品网格（覆盖旧 poster.css） */
 .ps-config .product-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 10px;
   width: auto;
-  max-height: 360px;
+  max-height: 420px;
   overflow-y: auto;
   padding: 2px;
 }
@@ -1607,13 +1615,13 @@ onMounted(async () => {
 /* 右：预览 */
 .ps-preview {
   position: sticky;
-  top: 16px;
+  top: 12px;
 }
 .ps-preview-card {
   background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(11, 62, 105, 0.08);
-  padding: 16px;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  padding: 14px;
 }
 .ps-preview-head {
   display: flex;
@@ -1634,25 +1642,34 @@ onMounted(async () => {
 .ps-stage {
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   background: repeating-conic-gradient(#f2f5f8 0% 25%, #e9eef3 0% 50%) 50% / 22px 22px;
-  border-radius: 12px;
-  padding: 14px;
-  overflow: auto;
+  border-radius: 10px;
+  padding: 12px;
 }
 .ps-stage-inner {
   position: relative;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   background: #fff;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .ps-toolbar {
   display: flex;
+  flex-direction: column;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
-.ps-toolbar .ps-btn {
+.ps-toolbar-row {
+  display: flex;
+  gap: 10px;
+}
+.ps-toolbar-row .ps-btn {
   flex: 1;
+  min-width: 0;
+}
+.ps-btn-block {
+  width: 100%;
 }
 
 /* 弹窗 */
@@ -1738,8 +1755,8 @@ onMounted(async () => {
   .ps-preview {
     position: static;
   }
-  .ps-panes {
-    max-height: none;
+  .ps-pane-basic .ps-sec {
+    display: block;
   }
 }
 </style>
