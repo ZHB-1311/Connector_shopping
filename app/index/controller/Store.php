@@ -30,13 +30,7 @@ class Store extends Base
         if($uid){
 
 
-            $userinfo =   $user->getUserInfo($uid)['data']['userInfo'];
-
-            if($userinfo['group_id'] == 1){
-
-
-
-                $res = $service->getStoreList(input('param.'),1);
+            $res = $service->getStoreList(input('param.'),1);
 
 
                 View::assign([
@@ -54,7 +48,6 @@ class Store extends Base
                 ]);
 
                 return View::fetch();
-            }
         }else{
             return  redirect("/");
         }

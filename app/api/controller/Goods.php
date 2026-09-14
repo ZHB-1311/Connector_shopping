@@ -67,4 +67,43 @@ class Goods extends BaseController
     {
         return json($goodsService->getHot(input('param.')));
     }
+
+    /**
+     * 前台商品信息修改（仅管理员）
+     */
+    public function ajaxsubmit(GoodsService $goodsService)
+    {
+        $this->verifyAdmin();
+        return json($goodsService->ajaxSubmit(input('post.')));
+    }
+
+    /**
+     * 前台商品详情内容修改（仅管理员）
+     */
+    public function ajaxsubmitcont(GoodsService $goodsService)
+    {
+        $this->verifyAdmin();
+        return json($goodsService->ajaxSubmitCont(input('post.')));
+    }
+
+    /**
+     * 校验管理后台登录态与 goods/edit 节点权限
+     */
+    private function verifyAdmin()
+    {
+        $token = cookie('admin_token');
+        if (empty($token)) {
+            $token = getHeaderToken();
+        }
+        $admin = getJWT($token);
+        if (empty($admin)) {
+            exit(json_encode(dataReturn(401, '请先登录管理后台')));
+        }
+        if (intval($admin['role_id'] ?? 0) !== 1) {
+            $authMap = cache('admin_' . $admin['id'] . '_auth_node');
+            if (!isset($authMap['goods/edit'])) {
+                exit(json_encode(dataReturn(403, '您无权限')));
+            }
+        }
+    }
 }

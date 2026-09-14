@@ -142,12 +142,8 @@ class UserOrderService
             return dataReturn(-2, '该订单尚未发货');
         }
 
-        // 查询是否开启会员等级
+        // 经验值体系已停用
         $experience = 0;
-        $vip = getConfByType('shop_user_level');
-        if ($vip['user_level_open'] == 1) {
-            $experience = $this->dealIncUserVip($orderInfo, $vip, $userId);
-        }
 
         $res = $orderModel->updateById([
             'status' => 6,

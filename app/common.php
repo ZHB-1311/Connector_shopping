@@ -649,6 +649,45 @@ function procode($str)
     return 'HYC' . str_pad($str, 6, "0", STR_PAD_LEFT);
 }
 
+/**
+ * 将替代料号值（数组 或 | / 换行 分隔的字符串）拆分为型号数组
+ * @param mixed $value
+ * @return array
+ */
+function rskuToArray($value): array
+{
+    if (is_array($value)) {
+        $items = $value;
+    } elseif (is_string($value)) {
+        $items = preg_split('/[|\r\n]+/', $value);
+    } else {
+        $items = [];
+    }
+    $items = array_map(function ($v) {
+        return trim((string)$v);
+    }, $items);
+    return array_values(array_filter($items, function ($v) {
+        return $v !== '';
+    }));
+}
+
+/**
+ * 规范化替代料号字段为 |a|b| 存储格式；字符串入参保持旧语义
+ * @param mixed $value
+ * @return string
+ */
+function formatRskuField($value): string
+{
+    if (is_string($value)) {
+        return '|' . str_replace("\n", '|', $value) . '|';
+    }
+    $items = rskuToArray($value);
+    if (empty($items)) {
+        return '';
+    }
+    return '|' . implode('|', $items) . '|';
+}
+
 if (!function_exists('dataReturn')) {
 
     function dataReturn($code, $msg = 'success', $data = [])

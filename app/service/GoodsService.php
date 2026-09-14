@@ -649,9 +649,17 @@ class GoodsService
 
             // 处理rsku
             if (isset($param['rsku'])) {
-                $rsku = '|' . str_replace("\n", '|', $param['rsku']) . '|';
+                $rsku = formatRskuField($param['rsku']);
             } else {
                 $rsku = '';
+            }
+
+            // 替代料号显示控制：新表单(rsku 为数组)同步 rsku_hidden；旧入口(rsku 为字符串)不动该字段
+            $syncHidden = (array_key_exists('rsku', $param) && is_array($param['rsku'])) || array_key_exists('rsku_hidden', $param);
+            $rskuHidden = '';
+            if ($syncHidden) {
+                $hiddenList = array_values(array_intersect(rskuToArray($param['rsku_hidden'] ?? []), rskuToArray($rsku)));
+                $rskuHidden = empty($hiddenList) ? '' : '|' . implode('|', $hiddenList) . '|';
             }
 
             // 更新商品信息
@@ -682,10 +690,17 @@ class GoodsService
                 'update_time' => now(),
             ];
 
+            if ($syncHidden) {
+                $goo['rsku_hidden'] = $rskuHidden;
+            }
 
             if(isset($param['is_rsku']) && $param['is_rsku'] == 1 ){
                 $glm =  $goods->where('id',$id)->value('glm');
-                $goods->updateByWhere(['rsku'=>$rsku],['glm'=>$glm]) ;
+                $rskuUpdate = ['rsku'=>$rsku];
+                if ($syncHidden) {
+                    $rskuUpdate['rsku_hidden'] = $rskuHidden;
+                }
+                $goods->updateByWhere($rskuUpdate,['glm'=>$glm]) ;
             }
 
             $goodsResult = $goods->updateById($goo, $id);
@@ -796,14 +811,11 @@ class GoodsService
 
 
         if (file_exists($filename)) {
-            if ($userinfo['group_id'] != 1) {
-                $data['uid'] = $userId;
-                $data['pid'] = $id;
-                $data['proid'] = $ty;
-                $data['create_time'] = time();
-                $down->save($data);
-
-            }
+            $data['uid'] = $userId;
+            $data['pid'] = $id;
+            $data['proid'] = $ty;
+            $data['create_time'] = time();
+            $down->save($data);
  
 
             download1($filename);
@@ -885,9 +897,26 @@ class GoodsService
             return strlen($value) > 0; // 返回长度大于0的字符串
         });
 
+        // 过滤被隐藏的替代料号（PC 前台「替换型号」区块不展示）
+        $rskuHidden = rskuToArray($goodsDetail['rsku_hidden'] ?? '');
 
+        // 编辑表单用：全部型号（含隐藏），并标记隐藏状态
+        $rskuEditList = [];
+        foreach ($rlist as $rm) {
+            $rskuEditList[] = ['model' => $rm, 'hidden' => in_array($rm, $rskuHidden, true)];
+        }
+        $goodsDetail['rsku_list'] = $rskuEditList;
 
-        $goodsDetail['rskus'] = $rlist ;
+        // 管理员可见：被隐藏的替代料号
+        $goodsDetail['rsku_hidden_list'] = $rskuHidden;
+
+        if (!empty($rskuHidden)) {
+            $rlist = array_filter($rlist, function($value) use ($rskuHidden) {
+                return !in_array($value, $rskuHidden, true);
+            });
+        }
+
+        $goodsDetail['rskus'] = array_values($rlist);
         $jsonpin = $goodsDetail['pin'];
         $goodsDetail['pin'] = json_decode($goodsDetail['pin'], true);
         $goodsDetail['jsonpin'] =$jsonpin ;
@@ -1000,6 +1029,7 @@ class GoodsService
 
 
 
+        $goodsDetail['gid_stored'] = $goodsDetail['gid'] ?? 0;
         $goodsDetail['gid']=$gid;
 
 

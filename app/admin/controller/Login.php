@@ -52,6 +52,13 @@ class Login extends BaseController
      */
     public function logout()
     {
+        cookie('admin_token', null, [
+            'expire' => -1,
+            'path' => '/',
+            'httponly' => false,
+            'samesite' => 'lax'
+        ]);
+
         return jsonReturn(0, '退出成功');
     }
 }

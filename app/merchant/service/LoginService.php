@@ -115,7 +115,7 @@ class LoginService
             }
 
             // 记录权限map后续校验用
-            cache($userInfo['id'] . '_auth_node', $authNode);
+            cache('merchant_' . $userInfo['id'] . '_auth_node', $authNode);
         } else {
 
             $isSuper = 1;
@@ -312,7 +312,7 @@ class LoginService
             }
 
             // 记录权限map后续校验用
-            cache($userInfo['id'] . '_auth_node', $authNode);
+            cache('merchant_' . $userInfo['id'] . '_auth_node', $authNode);
         } else {
 
             $isSuper = 1;

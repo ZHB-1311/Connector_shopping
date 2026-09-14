@@ -43,7 +43,7 @@ class Base extends BaseController
 
         if (!isset($skipAuth[$controller . '/*']) && !isset($skipAuth[$routePath]) && $userInfo['isSuper'] != 1) {
             // 读取权限节点对比
-            $authMap = cache($userInfo['id'] . '_auth_node');
+            $authMap = cache('merchant_' . $userInfo['id'] . '_auth_node');
             if (!isset($authMap[$routePath])) {
                 exit(json_encode(dataReturn(403, '您无权限')));
             }

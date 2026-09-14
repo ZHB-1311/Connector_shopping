@@ -344,6 +344,15 @@
             @click.prevent="activeTab = 2"
             >产品详情</a
           >
+          <a
+            v-if="isAdmin"
+            href="javascript:;"
+            class="detailHd_cap edit-tab"
+            :class="{ 'is-active': activeTab === 9 }"
+            title="商品信息修改"
+            @click.prevent="activeTab = 9"
+            ><i class="layui-icon layui-icon-edit"></i></a
+          >
           <a href="javascript:;" class="detailHd_cap" style="display: none">累计评价</a>
 
           <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
@@ -417,6 +426,119 @@
             :class="{ 'is-active': activeTab === 2 }"
             v-html="contentHtml"
           ></div>
+
+          <!-- 商品信息修改（仅管理员可见） -->
+          <div
+            v-if="isAdmin"
+            data-section="9"
+            class="detailQues detailTab_itm edit-panel"
+            :class="{ 'is-active': activeTab === 9 }"
+          >
+            <div class="edit-form">
+              <h3 class="edit-h3">供应商信息</h3>
+              <div class="edit-grid">
+                <label class="edit-item"><span>公司名称</span><input v-model="editForm.company" type="text" /></label>
+                <label class="edit-item"><span>公司别名</span><input v-model="editForm.company1" type="text" /></label>
+                <label class="edit-item edit-col2"><span>公司地址</span><input v-model="editForm.address" type="text" /></label>
+                <label class="edit-item"><span>官网</span><input v-model="editForm.web" type="text" /></label>
+                <label class="edit-item"><span>公司编码</span><input v-model="editForm.code" type="text" /></label>
+                <label class="edit-item"><span>联系人1</span><input v-model="editForm.contacts" type="text" /></label>
+                <label class="edit-item"><span>电话1</span><input v-model="editForm.phone" type="text" /></label>
+                <label class="edit-item"><span>联系人2</span><input v-model="editForm.contacts1" type="text" /></label>
+                <label class="edit-item"><span>电话2</span><input v-model="editForm.phone1" type="text" /></label>
+                <label class="edit-item"><span>固话</span><input v-model="editForm.tel" type="text" /></label>
+                <label class="edit-item"><span>传真</span><input v-model="editForm.fax" type="text" /></label>
+                <label class="edit-item"><span>QQ</span><input v-model="editForm.qq" type="text" /></label>
+                <label class="edit-item"><span>邮箱</span><input v-model="editForm.email" type="text" /></label>
+              </div>
+
+              <h3 class="edit-h3">商品信息</h3>
+              <div class="edit-grid">
+                <label class="edit-item edit-col2"><span>商品名称</span><input v-model="editForm.name" type="text" /></label>
+                <label class="edit-item"><span>商品料号</span><input v-model="editForm.sku" type="text" /></label>
+                <label class="edit-item"><span>原厂料号</span><input v-model="editForm.osku" type="text" /></label>
+                <label class="edit-item"><span>单价</span><input v-model="editForm.price" type="text" /></label>
+                <label class="edit-item"><span>原价</span><input v-model="editForm.original_price" type="text" /></label>
+                <label class="edit-item"><span>产能/交期</span><input v-model="editForm.cost_price" type="text" /></label>
+                <label class="edit-item"><span>销量</span><input v-model="editForm.sales" type="text" /></label>
+                <label class="edit-item"><span>库存</span><input v-model="editForm.stock" type="text" /></label>
+                <label class="edit-item"><span>最小起订量</span><input v-model="editForm.moq" type="text" /></label>
+                <label class="edit-item"><span>生产起订量</span><input v-model="editForm.scmoq" type="text" /></label>
+                <label class="edit-item"><span>最小包装数</span><input v-model="editForm.bzs" type="text" /></label>
+                <label class="edit-item">
+                  <span>包装方式</span>
+                  <select v-model="editForm.bzdw">
+                    <option v-for="u in bzdwOptions" :key="u" :value="u">{{ u }}</option>
+                  </select>
+                </label>
+                <label class="edit-item"><span>配件材质</span><input v-model="editForm.caizhi" type="text" /></label>
+                <label class="edit-item"><span>商品重量(g)</span><input v-model="editForm.weight" type="text" /></label>
+              </div>
+              <div class="edit-checks">
+                <label><input v-model="editForm.is_hot" type="checkbox" /> 热卖</label>
+                <label><input v-model="editForm.is_recommend" type="checkbox" /> 推荐</label>
+                <label><input v-model="editForm.is_new" type="checkbox" /> 新品</label>
+                <label><input v-model="editForm.is_free" type="checkbox" /> 免费赠送</label>
+                <label><input v-model="editForm.is_discount" type="checkbox" /> 促销打折</label>
+              </div>
+              <div class="edit-item edit-col2">
+                <span>备注</span>
+                <textarea v-model="editForm.beizhu" rows="2" />
+              </div>
+
+              <h3 class="edit-h3">替代料号</h3>
+              <div class="edit-rsku">
+                <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-row">
+                  <label class="rsku-show"><input v-model="r.hidden" type="checkbox" /> 隐藏</label>
+                  <input v-model="r.model" type="text" placeholder="请输入替代料号" />
+                  <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
+                </div>
+                <button type="button" class="rsku-add" @click="editForm.rskuRows.push({ model: '', hidden: false })">
+                  + 添加型号
+                </button>
+                <label class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
+              </div>
+
+              <template v-if="ruleItems.length">
+                <h3 class="edit-h3">规格参数</h3>
+                <table class="edit-rule">
+                  <tbody>
+                    <tr v-for="it in ruleItems" :key="it.id">
+                      <th>{{ it.title }}</th>
+                      <td>
+                        <label v-for="v in it.values" :key="v.id" class="rule-opt">
+                          <input v-model="editForm.ruleChecked[v.id]" type="checkbox" /> {{ v.value }}
+                        </label>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </template>
+
+              <h3 class="edit-h3">多图（imglist）</h3>
+              <div class="edit-imgs">
+                <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
+                  <input v-model="editForm.imglist[i]" type="text" />
+                  <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                </div>
+                <button type="button" class="rsku-add" @click="editForm.imglist.push('')">+ 添加图片地址</button>
+              </div>
+
+              <div class="edit-actions">
+                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitEdit">
+                  {{ saving ? '提交中...' : '确定修改' }}
+                </button>
+              </div>
+
+              <h3 class="edit-h3">产品详情内容</h3>
+              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
+              <div class="edit-actions">
+                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
+                  {{ saving ? '提交中...' : '保存详情内容' }}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -468,7 +590,7 @@ const id = Number(route.params.id || 0)
 const { loggedIn } = useAuth()
 const { refresh: refreshCart } = useCart()
 
-const { data } = await useAsyncData(`goods-${id}`, async () => {
+const { data, refresh } = await useAsyncData(`goods-${id}`, async () => {
   const res = await apiGet<any>('/api/goods/detail', { id })
   let recommend: any[] = []
   try {
@@ -647,6 +769,133 @@ function fileName(path: string) {
   return parts[parts.length - 1]
 }
 
+// ===== 管理员：商品信息修改 =====
+const adminToken = useCookie('admin_token')
+const isAdmin = computed(() => !!adminToken.value)
+
+const bzdwOptions = ['编带', '吸塑盘', '袋装', '管装', '盒装', '箱装', '捆', '卷', '本', '--']
+
+const editForm = reactive<any>({
+  seller_id: 0,
+  brand_id: 0,
+  company: '', company1: '', address: '', web: '', code: '',
+  contacts: '', phone: '', contacts1: '', phone1: '', tel: '', fax: '', qq: '', email: '',
+  name: '', sku: '', osku: '', beizhu: '',
+  price: '', original_price: '', cost_price: '', sales: '', stock: '', moq: '', scmoq: '',
+  bzs: '', bzdw: '', caizhi: '', weight: '',
+  is_hot: false, is_recommend: false, is_new: false, is_free: false, is_discount: false,
+  is_rsku: true,
+  gid: 0,
+  imglist: [] as string[],
+  rskuRows: [] as { model: string; hidden: boolean }[],
+  ruleChecked: {} as Record<string, boolean>,
+  content: ''
+})
+
+const ruleItems = computed<any[]>(() => {
+  const d: any = detail.value || {}
+  const out: any[] = []
+  for (const rd of [d.ruleData, d.ruleData1]) {
+    if (rd && Array.isArray(rd.items)) out.push(...rd.items)
+  }
+  return out
+})
+
+function syncEditForm() {
+  const d: any = detail.value
+  if (!d) return
+  const s = d.sellerInfo || {}
+  Object.assign(editForm, {
+    seller_id: s.id || d.seller_id || 0,
+    brand_id: d.brand_id || 0,
+    company: s.name || '', company1: s.name1 || '', address: s.address || '', web: s.web || '', code: s.code || '',
+    contacts: s.contacts || '', phone: s.phone || '', contacts1: s.contacts1 || '', phone1: s.phone1 || '',
+    tel: s.tel || '', fax: s.fax || '', qq: s.qq || '', email: s.email || '',
+    name: d.name || '', sku: d.sku || '', osku: d.osku || '', beizhu: d.beizhu || '',
+    price: d.price || '', original_price: d.original_price || '', cost_price: d.cost_price || '',
+    sales: d.sales || '', stock: d.stock || '', moq: d.moq || '', scmoq: d.scmoq || '',
+    bzs: d.bzs || '', bzdw: d.bzdw || '', caizhi: d.caizhi || '', weight: d.weight || '',
+    is_hot: Number(d.is_hot) === 1, is_recommend: Number(d.is_recommend) === 1,
+    is_new: Number(d.is_new) === 1, is_free: Number(d.is_free) === 1, is_discount: Number(d.is_discount) === 1,
+    gid: Number(d.gid_stored) || 0,
+    imglist: Array.isArray(d.imglist) ? d.imglist.slice() : [],
+    rskuRows: Array.isArray(d.rsku_list) ? d.rsku_list.map((r: any) => ({ model: r.model, hidden: !!r.hidden })) : [],
+    content: d.goodsContent?.content || ''
+  })
+  const ca = d.checkarray || {}
+  const rc: Record<string, boolean> = {}
+  for (const it of ruleItems.value) {
+    const arr = ca[it.id] || []
+    for (const v of it.values || []) {
+      if (arr.includes(v.value)) rc[v.id] = true
+    }
+  }
+  editForm.ruleChecked = rc
+}
+
+watch(detail, syncEditForm, { immediate: true })
+
+const saving = ref(false)
+
+async function submitEdit() {
+  if (!isAdmin.value) return
+  if (import.meta.client && !confirm('确定修改该商品信息？')) return
+  saving.value = true
+  try {
+    const rule: Record<string, string> = {}
+    for (const it of ruleItems.value) {
+      for (const v of it.values || []) {
+        if (editForm.ruleChecked[v.id]) rule[v.id] = v.value
+      }
+    }
+    const payload: any = {
+      id,
+      seller_id: editForm.seller_id,
+      brand_id: editForm.brand_id,
+      company: editForm.company, company1: editForm.company1, address: editForm.address,
+      web: editForm.web, code: editForm.code,
+      contacts: editForm.contacts, phone: editForm.phone, contacts1: editForm.contacts1, phone1: editForm.phone1,
+      tel: editForm.tel, fax: editForm.fax, qq: editForm.qq, email: editForm.email,
+      name: editForm.name, sku: editForm.sku, osku: editForm.osku, beizhu: editForm.beizhu,
+      price: editForm.price, original_price: editForm.original_price, cost_price: editForm.cost_price,
+      sales: editForm.sales, stock: editForm.stock, moq: editForm.moq, scmoq: editForm.scmoq,
+      bzs: editForm.bzs, bzdw: editForm.bzdw, caizhi: editForm.caizhi, weight: editForm.weight,
+      is_hot: editForm.is_hot ? 1 : 2,
+      is_recommend: editForm.is_recommend ? 1 : 2,
+      is_new: editForm.is_new ? 1 : 2,
+      is_free: editForm.is_free ? 1 : 0,
+      is_discount: editForm.is_discount ? 1 : 0,
+      gid: editForm.gid,
+      imglist: editForm.imglist.filter((x: string) => !!x),
+      rsku: editForm.rskuRows.map((r: any) => r.model).filter((x: string) => !!x),
+      rsku_hidden: editForm.rskuRows.filter((r: any) => r.hidden).map((r: any) => r.model).filter((x: string) => !!x),
+      rule
+    }
+    if (editForm.is_rsku) payload.is_rsku = 1
+    await apiPost('/api/goods/ajaxsubmit', payload)
+    if (import.meta.client) alert('商品信息修改成功')
+    await refresh()
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '修改失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function submitContent() {
+  if (!isAdmin.value) return
+  saving.value = true
+  try {
+    await apiPost('/api/goods/ajaxsubmitcont', { id, cont: editForm.content })
+    if (import.meta.client) alert('详情内容修改成功')
+    await refresh()
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '修改失败')
+  } finally {
+    saving.value = false
+  }
+}
+
 useHead(() => ({
   title: detail.value ? `${detail.value.seo_title || detail.value.name} - 电子元器件之家` : '商品详情',
   meta: [
@@ -689,5 +938,153 @@ useHead(() => ({
   border-color: #0094e8;
   color: #0094e8;
   background: #fff;
+}
+
+/* 管理员商品信息修改 */
+.edit-tab .layui-icon {
+  font-size: 16px;
+}
+.edit-panel {
+  padding: 16px 18px;
+}
+.edit-form {
+  max-width: 1100px;
+}
+.edit-h3 {
+  margin: 18px 0 10px;
+  padding-left: 8px;
+  border-left: 3px solid #0094e8;
+  font-size: 15px;
+  color: #333;
+}
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+.edit-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edit-item > span {
+  flex: 0 0 96px;
+  text-align: right;
+  color: #666;
+  font-size: 13px;
+}
+.edit-item input[type='text'],
+.edit-item select,
+.edit-item textarea,
+.edit-col2 textarea {
+  flex: 1;
+  height: 32px;
+  line-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.edit-item textarea,
+.edit-col2 textarea {
+  height: auto;
+  line-height: 1.5;
+  padding: 6px 8px;
+  resize: vertical;
+}
+.edit-col2 {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+}
+.edit-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 12px 0;
+  font-size: 13px;
+  color: #555;
+}
+.edit-rsku,
+.edit-imgs {
+  margin-bottom: 8px;
+}
+.rsku-row,
+.img-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rsku-row input[type='text'],
+.img-row input[type='text'] {
+  flex: 1;
+  max-width: 420px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.rsku-show {
+  flex: 0 0 64px;
+  font-size: 13px;
+  color: #666;
+}
+.rsku-del {
+  padding: 0 8px;
+  height: 26px;
+  font-size: 12px;
+  color: #ff4d4f;
+  background: #fff;
+  border: 1px solid #ff4d4f;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.rsku-add {
+  padding: 0 10px;
+  height: 28px;
+  font-size: 12px;
+  color: #409eff;
+  background: #fff;
+  border: 1px dashed #409eff;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.edit-rule {
+  width: 100%;
+  border-collapse: collapse;
+}
+.edit-rule th,
+.edit-rule td {
+  border: 1px solid #eee;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+.edit-rule th {
+  width: 140px;
+  background: #fafafa;
+  font-weight: normal;
+  color: #666;
+}
+.rule-opt {
+  display: inline-block;
+  margin: 0 14px 6px 0;
+}
+.edit-actions {
+  margin: 16px 0 6px;
+}
+.edit-content {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-family: monospace;
+  resize: vertical;
 }
 </style>

@@ -95,7 +95,7 @@ class LoginService
             }
 
             // 记录权限map后续校验用
-            cache($userInfo['id'] . '_auth_node', $authNode);
+            cache('admin_' . $userInfo['id'] . '_auth_node', $authNode);
         } else {
 
             $authMenu = $adminNodeModel->field($field)
@@ -134,6 +134,13 @@ class LoginService
             'nickname' => $userInfo['nickname'],
             'avatar' => $userInfo['avatar'],
             'code' => $userInfo['code']
+        ]);
+
+        cookie('admin_token', $token, [
+            'expire' => 604800,
+            'path' => '/',
+            'httponly' => false,
+            'samesite' => 'lax'
         ]);
 
         return dataReturn(0, '登录成功', [

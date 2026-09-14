@@ -17,7 +17,7 @@ class Base extends BaseController
     public function initialize()
     {
         crossDomain();
-      //  $this->checkAuth();
+        $this->checkAuth();
     }
 
     /**
@@ -42,8 +42,12 @@ class Base extends BaseController
 
         if (!isset($skipAuth[$controller . '/*']) && !isset($skipAuth[$routePath]) && $userInfo['role_id'] != 1) {
             // 读取权限节点对比
-            $authMap = cache($userInfo['id'] . '_auth_node');
+            $authMap = cache('admin_' . $userInfo['id'] . '_auth_node');
             if (!isset($authMap[$routePath])) {
+                if (!config('auth.node_enforce')) {
+                    \think\facade\Log::record('[auth-shadow] deny ' . $routePath . ' uid=' . $userInfo['id'], 'info');
+                    return;
+                }
                 exit(json_encode(dataReturn(403, '您无权限')));
             }
         }

@@ -11,23 +11,18 @@
 
 return [
 
+    // 节点级鉴权是否强制拦截（false=影子模式，仅记录不拦截）
+    'node_enforce' => false,
+
     // 权限跳过
     'skip_auth' => [
         'index/index' => 1,
         'index/home' => 1,
         'index/myApp' => 1,
-        'comImageCate/index' => 1,
-        'comImages/index' => 1,
-        'articleCate/index' => 1,
         'attachment/uploadOtherFile' => 1,
         'attachment/uploadFile' => 1,
         'attachment/upload' => 1,
-        'goodsCate/index' => 1,
-        'goods/index' => 1,
-        'article/index' => 1,
-        'seller/list' => 1,
-        'index/password' => 1,
-        'notice/index' => 1
+        'index/password' => 1
     ],
 
     // 系统表不允许自动修改

@@ -19,6 +19,9 @@ class WebBase extends BaseController
         if (!empty($u)) {
             $this->user = $u;
             $this->uid = intval($u['id'] ?? 0);
+            if ($this->uid > 0) {
+                session('home_user_id', $this->uid);
+            }
         }
     }
 

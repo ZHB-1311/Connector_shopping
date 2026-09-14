@@ -243,15 +243,9 @@ class CateService
     {
         $sellerModel = new Seller();
 
-        $user = new UserService();
         $uid = session('home_user_id');
-        $gid =0;
-        if($uid > 0) {
-            $userinfo = $user->getUserInfo($uid)['data']['userInfo'];
-            $gid =$userinfo['group_id'];
-        }
 
-        if($gid == 1 ) {
+        if($uid > 0 ) {
             $gslist = $sellerModel->alias('brand')
                 ->field('brand.id,brand.name ')
                 ->join([$goodsModel->getTable() => 'goods'], 'brand.id=goods.seller_id')
@@ -661,10 +655,7 @@ class CateService
 
         $uid = session('home_user_id');
         if ($uid > 0) {
-            $user = new UserService();
-            $userinfo = $user->getUserInfo($uid)['data']['userInfo'];
-            if ($userinfo['group_id'] == 1) {
-                $where1[] = ['seller.name', 'like', '%' . $search . '%'];
+            $where1[] = ['seller.name', 'like', '%' . $search . '%'];
   $where1[] = ['seller.name1', 'like', '%' . $search . '%'];
                 $c =  $seller->where([['name', 'like', '%' . $search . '%']])->count();
   $c1 =  $seller->where([['name1', 'like', '%' . $search . '%']])->count();
@@ -684,8 +675,6 @@ class CateService
                     // 如果找到商家，直接返回商家ID（这里需要根据你的业务逻辑调整）
                     return dataReturn(0, 'success', ['seller_id' => $fname['id']]);
                 }
-
-            }
 
         } else {
             $fname = '';
@@ -855,13 +844,7 @@ class CateService
         $ture = false;
 
         $uid = session('home_user_id');
-        if ($uid > 0) {
-            $user = new UserService();
-            $userinfo = $user->getUserInfo($uid)['data']['userInfo'];
-            if ($userinfo['group_id'] == 1) {
-                $ture = true;
-            }
-        }
+        $ture = $uid > 0;
 
         // 构建搜索条件
         $where = [];

@@ -322,11 +322,8 @@ class RefundService
                     throw new Exception($res['msg']);
                 }
             } else { // 退整体
-                // 退经验值
-                if ($orderInfo['experience'] > 0) {
-                    $this->calcUserVip($orderInfo, $orderInfo['experience']);
-                    $orderParam['experience'] = 0; // 把赠送的经验值全部清空
-                }
+                // 经验值体系已停用
+                $orderParam['experience'] = 0;
 
                 // 减去订单赠送积分
                 if ($orderInfo['integral'] > 0 && $orderInfo['status'] == 6) {

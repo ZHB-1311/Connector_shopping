@@ -237,6 +237,12 @@ class VipOrderService
             'create_time' => now()
         ]);
 
+        // 付费会员：同步用户身份为 VIP 分组
+        (new User())->where('id', $userInfo['id'])->update([
+            'group_id' => 2,
+            'update_time' => now()
+        ]);
+
         return dataReturn(0);
     }
 
