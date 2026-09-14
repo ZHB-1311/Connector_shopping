@@ -52,6 +52,9 @@
                         <button type="button" style="float: left" class="btn btn-primary bjdbnt coll" @click="collect">
                           <i class="fas fa-star"></i> 收藏
                         </button>
+                        <button type="button" style="float: left" title="替代品叠层" class="btn btn-primary bjdbnt replace-bnt" @click="showReplaceTip">
+                          <i class="fas fa-deaf"></i> 替代品叠层
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -585,6 +588,11 @@ async function collect() {
     if (import.meta.client) alert(e?.message || '收藏失败')
   }
 }
+
+function showReplaceTip() {
+  if (import.meta.client) alert('替代品叠层功能正在完善，可在“替代型号”页面查询替代料')
+}
+
 
 function validateQty(): boolean {
   if (qty.value < moq.value) {

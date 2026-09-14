@@ -1,5 +1,11 @@
 <template>
-  <div class="procurement-system">
+  <div v-if="!info" class="detail-empty">
+    <div class="detail-empty__box">
+      <p>该求购信息不存在或已删除</p>
+      <NuxtLink to="/purchase">返回求购列表</NuxtLink>
+    </div>
+  </div>
+  <div v-else class="procurement-system">
     <div class="path-navigation">
       <NuxtLink to="/">首页</NuxtLink>
       > 求购信息
@@ -133,7 +139,7 @@
           </div>
         </div>
 
-        <div class="related-procurement">
+        <div v-if="related.length" class="related-procurement">
           <ul class="related-tabs">
             <li class="active">相关采购</li>
           </ul>
@@ -334,6 +340,26 @@ useHead(() => ({ title: `${info.value?.title || '求购详情'} - 电子元器�
 </script>
 
 <style scoped>
+.detail-empty {
+  max-width: 1200px;
+  margin: 40px auto;
+  padding: 0 12px;
+}
+.detail-empty__box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 80px 20px;
+  text-align: center;
+  color: #666;
+}
+.detail-empty__box p { margin: 0 0 16px; font-size: 16px; }
+.detail-empty__box a {
+  display: inline-block;
+  padding: 8px 22px;
+  background: #0094e8;
+  color: #fff;
+  border-radius: 4px;
+}
 .qf-row { display: flex; align-items: center; gap: 8px; }
 .qf-row > span { width: 84px; color: #666; font-size: 13px; flex: none; }
 .qf-row input,

@@ -15,7 +15,7 @@
             </div>
           </div>
           <div class="ab-li"><span>地址：</span>{{ info?.address }}</div>
-          <div class="ab-li"><span>简介：</span>{{ info?.desc }}</div>
+          <div class="ab-li"><span>简介：</span>{{ info?.desc || '暂无' }}</div>
         </div>
       </div>
 
@@ -79,16 +79,18 @@
     <div class="right-index">
       <section class="featured-section66">
         <div class="section-title66"><h2>公司介绍</h2></div>
-        <div class="abt-cont" v-html="info?.desc" />
+        <div v-if="info?.desc" class="abt-cont" v-html="info.desc" />
+        <div v-else class="abt-empty">暂无介绍</div>
       </section>
 
       <section class="featured-section66 mt20">
         <div class="section-title66"><h2>荣誉资质</h2></div>
-        <div class="abt-cont" id="layer-photos-demo">
+        <div v-if="honors.length" class="abt-cont" id="layer-photos-demo">
           <div v-for="(img, i) in honors" :key="i" class="abt-cont-li">
             <img :src="img" class="corp-intro__honor-image" alt="荣誉资质" />
           </div>
         </div>
+        <div v-else class="abt-empty">暂无资质</div>
         <div class="clear"></div>
       </section>
     </div>
@@ -145,6 +147,7 @@ const honors = computed<string[]>(() => {
 .section-title66 { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 14px; }
 .section-title66 h2 { margin: 0; font-size: 18px; }
 .abt-cont { line-height: 1.9; color: #444; }
+.abt-empty { color: #999; font-size: 13px; padding: 6px 0; }
 .abt-cont :deep(img) { max-width: 100%; }
 .abt-cont-li { display: inline-block; margin: 0 10px 10px 0; }
 .corp-intro__honor-image { max-width: 180px; max-height: 130px; object-fit: contain; }

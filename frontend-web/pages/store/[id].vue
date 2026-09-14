@@ -4,7 +4,8 @@
     <div class="container header-container">
       <div class="logo">
         <NuxtLink :to="`/store/${id}`" :title="info?.name">
-          <img :src="info?.shop_logo || storeLogo" :alt="info?.name" />
+          <img v-if="info?.shop_logo" :src="info.shop_logo" :alt="info?.name" />
+          <div v-else class="logo-placeholder">{{ (info?.name || '店').slice(0, 1) }}</div>
         </NuxtLink>
         <div class="logo-text">
           <h1>{{ info?.name }}</h1>
@@ -43,7 +44,6 @@ const route = useRoute()
 const id = computed(() => Number(route.params.id))
 const { loggedIn } = useAuth()
 
-const storeLogo = '/statics/home/default/image/store-logo.png'
 const kw = ref('')
 const info = ref<any>(null)
 const isFollow = ref(false)
@@ -92,6 +92,18 @@ watch(id, load)
 .main-header .header-container { display: flex; align-items: center; gap: 24px; }
 .main-header .logo { display: flex; align-items: center; gap: 14px; }
 .main-header .logo img { height: 77px; object-fit: contain; }
+.main-header .logo .logo-placeholder {
+  width: 77px;
+  height: 77px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0094e8, #60b8ff);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .main-header .logo-text h1 { margin: 0; font-size: 22px; }
 .main-header .logo-text span { color: #888; font-size: 13px; }
 .main-header .search-cart { margin-left: auto; }

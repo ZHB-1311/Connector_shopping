@@ -56,6 +56,10 @@
                       产地：{{ shudiName }}
                       <em class="icon-x-bold" @click="toggleShudi(filters.shudi_id)">×</em>
                     </span>
+                    <span v-for="c in selectedAttrChips" :key="c.itemId">
+                      {{ c.title }}：{{ c.item }}
+                      <em class="icon-x-bold" @click="removeAttr(c.itemId)">×</em>
+                    </span>
                   </div>
                   <a v-if="hasFilters" class="filterKw_clear" href="javascript:void(0);" @click="resetFilters">清除筛选</a>
 
@@ -88,6 +92,19 @@
                   <h2>产地</h2>
                   <div class="filter-opts">
                     <NuxtLink v-for="s in shudiList" :key="s.id" class="filter-opt" :class="{ on: filters.shudi_id === s.id }" :to="cateLink({ shudi_id: filters.shudi_id === s.id ? 0 : s.id, page: 1 })">{{ s.name }}</NuxtLink>
+                  </div>
+                </div>
+                <div v-for="a in attrs" :key="a.id" class="filterItm">
+                  <h2>{{ a.title }}</h2>
+                  <div class="filter-opts">
+                    <a
+                      v-for="v in a.values"
+                      :key="v.id"
+                      href="javascript:;"
+                      class="filter-opt"
+                      :class="{ on: isAttrOn(a.id, v.id) }"
+                      @click="toggleAttr(a, v)"
+                    >{{ v.value }}</a>
                   </div>
                 </div>
               </div>
@@ -328,6 +345,7 @@ const subCates = ref<any[]>([])
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const shudiList = ref<any[]>([])
+const attrs = ref<any[]>([])
 const recList = ref<any[]>([])
 const hotSale = ref<any[]>([])
 const purchaselist = ref<any[]>([])
@@ -361,10 +379,46 @@ const filters = computed(() => ({
   stock: Number(route.query.stock || 0)
 }))
 
-const hasFilters = computed(() => !!(filters.value.brand_id || filters.value.seller_id || filters.value.shudi_id))
+const hasFilters = computed(() => !!(filters.value.brand_id || filters.value.seller_id || filters.value.shudi_id || Object.keys(selectedAttrMap.value).length))
 const brandName = computed(() => brands.value.find((b) => Number(b.id) === filters.value.brand_id)?.name || '')
 const sellerName = computed(() => sellers.value.find((s) => Number(s.id) === filters.value.seller_id)?.name || '')
 const shudiName = computed(() => shudiList.value.find((s) => Number(s.id) === filters.value.shudi_id)?.name || '')
+
+// 属性筛选：URL 里以 attr=itemId:valId,itemId:valId 形式保存
+const selectedAttrMap = computed<Record<string, string>>(() => {
+  const raw = String(route.query.attr || '')
+  const out: Record<string, string> = {}
+  if (!raw) return out
+  for (const seg of raw.split(',')) {
+    const [k, v] = seg.split(':')
+    if (k && v) out[k] = v
+  }
+  return out
+})
+const selectedAttrChips = computed(() =>
+  Object.entries(selectedAttrMap.value).map(([itemId, valId]) => {
+    const a = attrs.value.find((x) => String(x.id) === itemId)
+    const v = a?.values?.find((vv: any) => String(vv.id) === valId)
+    return { itemId, valId, title: a?.title || '属性', item: v?.value || '' }
+  })
+)
+function isAttrOn(itemId: any, valId: any) {
+  return selectedAttrMap.value[String(itemId)] === String(valId)
+}
+function toggleAttr(a: any, v: any) {
+  const cur = { ...selectedAttrMap.value }
+  if (cur[String(a.id)] === String(v.id)) delete cur[String(a.id)]
+  else cur[String(a.id)] = String(v.id)
+  pushQuery({ attr: buildAttrStr(cur), page: 1 })
+}
+function removeAttr(itemId: string) {
+  const cur = { ...selectedAttrMap.value }
+  delete cur[itemId]
+  pushQuery({ attr: buildAttrStr(cur), page: 1 })
+}
+function buildAttrStr(map: Record<string, string>) {
+  return Object.entries(map).map(([k, v]) => `${k}:${v}`).join(',')
+}
 
 const pageList = computed(() => {
   const last = lastPage.value || 1
@@ -386,6 +440,7 @@ async function loadMeta() {
     brands.value = (d.gblist || []).slice(0, 20)
     sellers.value = (d.gslist || []).slice(0, 20)
     shudiList.value = d.shudi || []
+    attrs.value = Array.isArray(d.arrlist) ? d.arrlist : []
     cateId.value = Number(d.cate_id || 0)
     oneNum.value = Number(d.oneNum || 0)
     recList.value = d.rec || []
@@ -400,14 +455,23 @@ async function loadMeta() {
 
 async function loadGoods() {
   try {
-    const d = await apiGet<any>('/api/webCate/goods', {
+    const params: Record<string, any> = {
       id: id.value,
       page: page.value,
       limit: 40,
       sortname: sortname.value,
       sorttype: sorttype.value,
       ...filters.value
-    })
+    }
+    const utObj: Record<string, any> = {}
+    for (const [itemId, valId] of Object.entries(selectedAttrMap.value)) {
+      const a = attrs.value.find((x) => String(x.id) === itemId)
+      const v = a?.values?.find((vv: any) => String(vv.id) === valId)
+      if (!a || !v) continue
+      utObj[itemId] = { title: [a.title], name: [v.value], id: [String(v.id)] }
+    }
+    if (Object.keys(utObj).length) params.ut = JSON.stringify(utObj)
+    const d = await apiGet<any>('/api/webCate/goods', params)
     const p = d.list
     list.value = p?.data || []
     total.value = p?.total || 0
@@ -466,7 +530,7 @@ function resetPrice() {
   pushQuery({ minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 function resetFilters() {
-  pushQuery({ brand_id: 0, seller_id: 0, shudi_id: 0, page: 1 })
+  pushQuery({ brand_id: 0, seller_id: 0, shudi_id: 0, attr: 0, page: 1 })
 }
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return

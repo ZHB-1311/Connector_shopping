@@ -50,6 +50,10 @@ class WebCate extends WebBase
         $page = intval($this->param('page', 1));
         $se = $this->param('search', '');
         $ut = input('param.ut');
+        if (is_string($ut)) {
+            $decoded = json_decode($ut, true);
+            $ut = is_array($decoded) ? $decoded : [];
+        }
         $brandId = intval($this->param('brand_id', 0));
         $sellerId = intval($this->param('seller_id', 0));
         $shudiId = intval($this->param('shudi_id', 0));

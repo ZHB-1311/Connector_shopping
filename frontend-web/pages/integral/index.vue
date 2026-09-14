@@ -26,8 +26,7 @@
               </div>
               <div class="points-content">
                 <div class="points-title">兑换记录</div>
-                <NuxtLink v-if="loggedIn" to="/user/order" style="z-index: 99; position: relative">查看</NuxtLink>
-                <span v-else>登录后查看完整积分</span>
+                <NuxtLink to="/user/order" style="z-index: 99; position: relative">查看</NuxtLink>
               </div>
             </div>
 

@@ -1,9 +1,21 @@
 <template>
-  <div class="product-page">
+  <div v-if="!info" class="detail-empty">
+    <div class="detail-empty__box">
+      <p>该供货信息不存在或已删除</p>
+      <NuxtLink to="/supply">返回供应列表</NuxtLink>
+    </div>
+  </div>
+  <div v-else class="product-page">
     <nav class="product-breadcrumb">
-      <NuxtLink to="/">首页</NuxtLink><i class="layui-icon">&#xe602;</i>
-      <NuxtLink :to="`/supply?cid=${info?.cate_id || ''}`">{{ info?.catename }}</NuxtLink><i class="layui-icon">&#xe602;</i>
-      <span>{{ info?.title }}</span>
+      <NuxtLink to="/">首页</NuxtLink>
+      <template v-if="info?.catename">
+        <i class="layui-icon">&#xe602;</i>
+        <NuxtLink :to="`/supply?cid=${info?.cate_id || ''}`">{{ info.catename }}</NuxtLink>
+      </template>
+      <template v-if="info?.title">
+        <i class="layui-icon">&#xe602;</i>
+        <span>{{ info.title }}</span>
+      </template>
     </nav>
 
     <section class="product-display">
@@ -423,3 +435,26 @@ async function buyNow() {
 
 useHead(() => ({ title: `${info.value?.title || '供货详情'} - 电子元器件之家` }))
 </script>
+
+<style scoped>
+.detail-empty {
+  max-width: 1200px;
+  margin: 40px auto;
+  padding: 0 12px;
+}
+.detail-empty__box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 80px 20px;
+  text-align: center;
+  color: #666;
+}
+.detail-empty__box p { margin: 0 0 16px; font-size: 16px; }
+.detail-empty__box a {
+  display: inline-block;
+  padding: 8px 22px;
+  background: #0094e8;
+  color: #fff;
+  border-radius: 4px;
+}
+</style>
