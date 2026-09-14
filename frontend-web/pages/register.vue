@@ -1,67 +1,51 @@
 <template>
-  <div class="login-box">
-    <div class="banner">
-      <h2 class="shop-title">{{ title }}</h2>
-    </div>
-    <div class="login-content-box">
-      <div class="header">
-        <div class="logo">
-          <NuxtLink to="/"><img :src="logo" height="40px" /></NuxtLink>
-        </div>
+  <AuthShell active="register">
+    <form class="af-form" @submit.prevent="submit">
+      <div class="af-field">
+        <i class="layui-icon layui-icon-cellphone af-icon"></i>
+        <input v-model.trim="form.phone" type="text" class="af-input reg_phone" placeholder="请输入手机号" autocomplete="tel" />
       </div>
-      <div class="login-form">
-        <div class="login_tab">
-          <NuxtLink to="/login"><div class="login_label">登录</div></NuxtLink>
-          <div class="login_label label_active" style="margin-left: 20px">注册</div>
-        </div>
-        <div class="reg_form_box" style="display: block">
-          <div id="k_login">
-            <div class="form_input_div">
-              <input v-model.trim="form.phone" type="text" class="form_input reg_phone" placeholder="请输入手机号" />
-            </div>
-            <div class="form_input_div" style="margin-top: 20px">
-              <input v-model="form.password" type="password" class="form_input reg_pwd" placeholder="请输入密码" />
-            </div>
-            <div class="form_input_div" style="margin-top: 20px">
-              <input v-model="form.repassword" type="password" class="form_input reg_rpwd1" placeholder="请重复输入密码" />
-            </div>
-            <div class="form_input_code_div">
-              <input v-model.trim="form.code" type="text" class="form_input reg_code" placeholder="请输入验证码" style="width: 255px" />
-              <button class="code" style="height: 60px; width: 96px" :disabled="counting" @click="sendCode">
-                {{ counting ? `${seconds}s` : '获取验证码' }}
-              </button>
-            </div>
-          </div>
-          <div class="user_word">
-            <span><input v-model="agree" type="checkbox" style="height: 20px; width: 20px" class="agree" /></span>
-            <span style="margin-left: 20px">
-              已阅读并同意
-              <a target="_blank" rel="noopener noreferrer" href="/index/agreement?type=1">用户协议</a> 和
-              <a target="_blank" rel="noopener noreferrer" href="/index/agreement?type=2">隐私政策</a>
-            </span>
-          </div>
-          <p v-if="error" class="error" style="color: #e93323">{{ error }}</p>
-          <button class="user_login_submit reg_btn" :disabled="loading" @click="submit">
-            {{ loading ? '注册中...' : '注 册' }}
-          </button>
-        </div>
+
+      <div class="af-field">
+        <i class="layui-icon layui-icon-password af-icon"></i>
+        <input v-model="form.password" type="password" class="af-input reg_pwd" placeholder="设置登录密码（6-20位）" autocomplete="new-password" />
       </div>
-      <div class="footer">
-        <p>Copyright &copy; 2026. 本商城由 {{ title }} 驱动</p>
+
+      <div class="af-field">
+        <i class="layui-icon layui-icon-password af-icon"></i>
+        <input v-model="form.repassword" type="password" class="af-input reg_rpwd1" placeholder="请再次输入密码" autocomplete="new-password" />
       </div>
-    </div>
-  </div>
+
+      <div class="af-field">
+        <i class="layui-icon layui-icon-vercode af-icon"></i>
+        <input v-model.trim="form.code" type="text" class="af-input reg_code" placeholder="短信验证码" autocomplete="one-time-code" />
+        <button type="button" class="af-code" :disabled="counting" @click="sendCode">
+          {{ counting ? `${seconds}s` : '获取验证码' }}
+        </button>
+      </div>
+
+      <label class="af-agree">
+        <input v-model="agree" type="checkbox" class="agree" />
+        <span>
+          已阅读并同意
+          <a target="_blank" rel="noopener noreferrer" href="/index/agreement?type=1">用户协议</a> 和
+          <a target="_blank" rel="noopener noreferrer" href="/index/agreement?type=2">隐私政策</a>
+        </span>
+      </label>
+
+      <p v-if="error" class="af-error">{{ error }}</p>
+
+      <button type="submit" class="af-submit reg_btn" :disabled="loading">
+        {{ loading ? '注册中...' : '注 册' }}
+      </button>
+    </form>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
-usePageCss('login')
 definePageMeta({ layout: 'blank' })
 useHead({ title: '用户注册 - 电子元器件之家' })
 const { register, sendSms, loginByAccount } = useAuth()
-const { conf } = useSite()
-
-const logo = '/statics/home/default/image/logo.png'
-const title = computed(() => conf.value?.title || conf.value?.name || '电子元器件之家')
 
 const form = reactive({ phone: '', code: '', password: '', repassword: '' })
 const loading = ref(false)
