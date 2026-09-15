@@ -282,12 +282,13 @@ onMounted(async () => {
 
 <style scoped>
 /* ==================== 三段式轻盈 Header ==================== */
+/* 复用全局设计令牌，避免 Header 自成一套配色（减少割裂感） */
 .hd {
-  --hd-ink: #0f172a;
+  --hd-ink: var(--c-ink, #0f172a);
   --hd-text: #334155;
-  --hd-muted: #64748b;
-  --hd-line: #eef2f7;
-  --hd-accent: #0094e8;
+  --hd-muted: var(--c-muted, #64748b);
+  --hd-line: var(--c-line, #eef2f7);
+  --hd-accent: var(--c-accent, #0094e8);
   --hd-soft: #f1f5f9;
   background: #fff;
 }

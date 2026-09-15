@@ -1,5 +1,11 @@
-/* 基础工具样式：视觉主体由旧主题 CSS（/statics/home/default/css/*）提供。
-   这里只保留少量与主题不冲突的工具类，避免覆盖主题布局。 */
+/* =========================================================
+   全局设计系统（统一全站视觉，减少模块间的割裂感）
+   基础工具样式：视觉主体由旧主题 CSS（/statics/home/default/css/*）提供。
+   这里只保留与主题不冲突的工具类与设计令牌，避免覆盖主题布局。
+   层次：1) 设计令牌  2) 基础归一  3) 共享工具类  4) 旧主题对齐
+   ========================================================= */
+
+/* ========== 1. 设计令牌 ========== */
 :root {
   --primary: #0094e8;
   --primary-dark: #055888;
@@ -11,39 +17,63 @@
   --radius: 8px;
   --max: 1200px;
 
-  /* ===== 设计令牌（item 7/8） ===== */
+  /* ===== 设计令牌 ===== */
   --c-bg: #f8fafc;
   --c-card: #ffffff;
   --c-ink: #0f172a;
+  --c-ink-2: #1d2129;
   --c-muted: #64748b;
+  --c-label: #86909c;
   --c-line: #eef2f7;
+  --c-line-2: #f2f3f5;
   --c-price: #e65100;
   --c-price-soft: #fff4ec;
   --c-accent: #0094e8;
+  --c-accent-dark: #0079c2;
+  --c-accent-light: #38bdf8;
   --c-accent-soft: #e6f7ff;
   --c-sale: #1890ff;
   --c-sale-soft: #e6f7ff;
   --c-hot: #f5222d;
   --c-hot-soft: #fff1f0;
+  --c-green: #0f9d58;
+  --c-green-soft: #e8f7ef;
+  --c-warn: #fa8c16;
+  --c-warn-soft: #fff8f0;
+  --c-blue-soft: #eef4ff;
+
+  /* 深色区（页脚 / 品牌带）统一令牌 */
+  --c-dark: #0f172a;
+  --c-dark-2: #1e293b;
+  --c-dark-line: rgba(148, 163, 184, 0.16);
+  --c-dark-ink: #e2e8f0;
+  --c-dark-muted: #94a3b8;
+  --c-dark-dim: #64748b;
+
+  /* 圆角 */
+  --r-xs: 6px;
   --r-sm: 10px;
   --r-md: 16px;
   --r-lg: 24px;
+  --r-pill: 999px;
+
+  /* 阴影 */
   --sh-card: 0 4px 24px rgba(15, 23, 42, 0.04);
   --sh-hover: 0 18px 40px rgba(15, 23, 42, 0.12);
-  --ease: all 0.2s ease-in-out;
-  --font-sans: Inter, Roboto, 'HarmonyOS Sans SC', 'HarmonyOS Sans', -apple-system, BlinkMacSystemFont,
-    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  /* 工业科技感：等宽字体 + 弥散阴影（B2B 数据区专用） */
-  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
   --sh-soft: 0 4px 20px rgba(0, 0, 0, 0.04);
   --sh-soft-hover: 0 12px 32px rgba(0, 0, 0, 0.08);
-  --c-ink-2: #1d2129;
-  --c-label: #86909c;
-  --c-green: #0f9d58;
-  --c-green-soft: #e8f7ef;
-  --c-blue-soft: #eef4ff;
+
+  /* 动效 */
+  --ease: all 0.2s ease-in-out;
+
+  /* 字体 */
+  --font-sans: Inter, Roboto, 'HarmonyOS Sans SC', 'HarmonyOS Sans', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  /* 工业科技感：等宽字体（B2B 数据区专用） */
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
+/* ========== 2. 基础归一 ========== */
 /* 数字统一使用等宽数字，料号 / 价格排列更整齐 */
 .site .num,
 .site .sku,
@@ -65,6 +95,157 @@
   background: #fff;
   border-radius: 16px;
   box-shadow: var(--sh-soft);
+}
+/* 统一交互焦点环，避免各页默认 outline 不一致 */
+.site a:focus-visible,
+.site button:focus-visible,
+.site input:focus-visible,
+.site select:focus-visible,
+.site textarea:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+/* 统一选中色 */
+.site ::selection {
+  background: rgba(0, 148, 232, 0.18);
+}
+/* 统一细滚动条（内容区） */
+.site * {
+  scrollbar-width: thin;
+  scrollbar-color: #d7dde6 transparent;
+}
+.site *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.site *::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #d7dde6;
+}
+.site *::-webkit-scrollbar-thumb:hover {
+  background: #c2cad6;
+}
+.site *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ========== 3. 共享工具类（各页可复用，保持一致的观感） ========== */
+/* 区块标题：品牌色竖条 + 粗体 */
+.site .u-section-title {
+  position: relative;
+  margin: 0;
+  padding-left: 14px;
+  color: var(--c-ink);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.site .u-section-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--c-accent);
+}
+/* 胶囊标签 */
+.site .u-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: #f2f3f5;
+  color: #4e5969;
+  font-size: 13px;
+  line-height: 20px;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.site .u-pill:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.site .u-pill.is-on {
+  background: var(--c-accent);
+  color: #fff;
+}
+/* 按钮 */
+.site .u-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  background: #fff;
+  color: #4e5969;
+  font-family: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.site .u-btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.site .u-btn.is-primary {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.site .u-btn.is-primary:hover {
+  border-color: var(--c-accent-dark);
+  background: var(--c-accent-dark);
+  color: #fff;
+}
+/* 价格 */
+.site .u-price {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--c-price);
+}
+.site .u-price b {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.site .u-price i {
+  font-size: 12px;
+  font-style: normal;
+}
+/* 库存状态点 */
+.site .u-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--c-label);
+}
+.site .u-stock::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c9d2dd;
+}
+.site .u-stock.is-in {
+  color: var(--c-green);
+}
+.site .u-stock.is-in::before {
+  background: var(--c-green);
+}
+.site .u-stock.is-low {
+  color: var(--c-warn);
+}
+.site .u-stock.is-low::before {
+  background: var(--c-warn);
 }
 
 /* 骨架屏 */
@@ -180,4 +361,32 @@ html, body { min-height: 100%; }
   border-left: 3px solid var(--primary);
   border-radius: 4px;
   margin-bottom: 14px;
+}
+
+/* ========== 4. 旧主题对齐（把仍在使用旧类名的元素收敛到统一观感） ========== */
+/* 频道页/列表页仍沿用的旧标题：统一字重与颜色 */
+.site .zm-store .one-tab a,
+.site .one-tab-cur {
+  transition: color 0.2s ease;
+}
+/* 旧表格：统一为无竖线、浅分隔 */
+.site .layui-table {
+  border-color: var(--c-line);
+}
+.site .layui-table thead tr {
+  background: #f7f9fc;
+}
+.site .layui-table thead th {
+  color: #4e5969;
+  font-weight: 600;
+}
+/* 旧输入框聚焦统一 */
+.site input:focus,
+.site textarea:focus {
+  border-color: var(--c-accent);
+}
+/* 旧按钮统一圆角与过渡 */
+.site .layui-btn {
+  border-radius: var(--r-xs);
+  transition: var(--ease);
 }

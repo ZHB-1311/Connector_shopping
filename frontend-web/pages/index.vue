@@ -348,7 +348,7 @@
           </header>
 
           <ul v-if="purlist.length" class="mk-list">
-            <li v-for="p in purlist.slice(0, 10)" :key="p.id" class="mk-item">
+            <li v-for="p in purlist.slice(0, 6)" :key="p.id" class="mk-item">
               <NuxtLink class="mk-item__link" :to="`/purchase/${p.id}`">
                 <span class="mk-item__sku sku">{{ purSku(p) || '暂无料号' }}</span>
                 <div class="mk-item__body">
@@ -391,7 +391,7 @@
           </header>
 
           <ul v-if="suplist.length" class="mk-list">
-            <li v-for="p in suplist.slice(0, 10)" :key="p.id" class="mk-item">
+            <li v-for="p in suplist.slice(0, 6)" :key="p.id" class="mk-item">
               <NuxtLink class="mk-item__link" :to="`/supply/${p.id}`">
                 <span class="mk-item__sku sku">{{ supSku(p) }}</span>
                 <div class="mk-item__body">
@@ -920,28 +920,35 @@ function onPickImgError() {
   pickImgFailed.value = true
 }
 
+/* 爆款推荐只展示两排（桌面 5 列 -> 最多 10 个） */
+const HOT_MAX = 10
 const hotList = computed<any[]>(() => {
   const list = [...(activeHotGroup.value?.glist || [])]
   const priceOf = (v: any) => {
     const n = Number(v)
     return Number.isFinite(n) && n > 0 ? n : null
   }
+  let sorted: any[]
   switch (hotSort.value) {
     case 'sales-desc':
-      return list.sort((a, b) => Number(b.sales || 0) - Number(a.sales || 0))
+      sorted = list.sort((a, b) => Number(b.sales || 0) - Number(a.sales || 0))
+      break
     case 'price-asc':
-      return list.sort((a, b) => (priceOf(a.price) ?? Infinity) - (priceOf(b.price) ?? Infinity))
+      sorted = list.sort((a, b) => (priceOf(a.price) ?? Infinity) - (priceOf(b.price) ?? Infinity))
+      break
     case 'price-desc':
-      return list.sort((a, b) => {
+      sorted = list.sort((a, b) => {
         const av = priceOf(a.price)
         const bv = priceOf(b.price)
         if (av === null) return 1
         if (bv === null) return -1
         return bv - av
       })
+      break
     default:
-      return list
+      sorted = list
   }
+  return sorted.slice(0, HOT_MAX)
 })
 
 function hotBadge(l: any): string {
@@ -2733,10 +2740,10 @@ onMounted(() => {
 }
 .mk-item__link {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr) auto;
+  grid-template-columns: 118px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 13px 12px;
+  gap: 12px;
+  padding: 9px 12px;
   text-decoration: none;
 }
 .mk-item__sku {

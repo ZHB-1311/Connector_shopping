@@ -286,12 +286,13 @@ onMounted(() => load())
 <style scoped>
 /* ==================== Dark Prestige Footer ==================== */
 .dk-foot {
-  --dk-bg: #0f172a;
-  --dk-line: rgba(148, 163, 184, 0.16);
-  --dk-ink: #e2e8f0;
-  --dk-muted: #94a3b8;
-  --dk-dim: #64748b;
-  --dk-accent: #38bdf8;
+  /* 复用全局深色区令牌，保证页脚与其它深色模块一致 */
+  --dk-bg: var(--c-dark, #0f172a);
+  --dk-line: var(--c-dark-line, rgba(148, 163, 184, 0.16));
+  --dk-ink: var(--c-dark-ink, #e2e8f0);
+  --dk-muted: var(--c-dark-muted, #94a3b8);
+  --dk-dim: var(--c-dark-dim, #64748b);
+  --dk-accent: var(--c-accent-light, #38bdf8);
 
   position: relative;
   margin-top: 40px;

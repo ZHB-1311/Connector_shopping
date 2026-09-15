@@ -49,7 +49,7 @@
         </ul>
         <div v-if="!sideCates.length" class="ct-side__empty">没有匹配的分类</div>
 
-        <button v-if="sideAll.length > 10 && !sideKw.trim()" class="ct-side__more" type="button" @click="expandNav = !expandNav">
+        <button v-if="sideAll.length > SIDE_VISIBLE && !sideKw.trim()" class="ct-side__more" type="button" @click="expandNav = !expandNav">
           {{ expandNav ? '收起' : `展开全部（${sideAll.length}）` }}
           <svg :class="{ 'is-open': expandNav }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
@@ -145,6 +145,8 @@ const filteredCates = computed(() => {
   )
 })
 
+/* 左侧类目抽屉默认展示条数：拉长列表，减少「展开全部」的折叠感 */
+const SIDE_VISIBLE = 16
 const expandNav = ref(false)
 const sideAll = computed(() => {
   const kw = sideKw.value.trim().toLowerCase()
@@ -156,7 +158,7 @@ const sideAll = computed(() => {
   )
 })
 const sideCates = computed(() =>
-  expandNav.value || sideKw.value.trim() ? sideAll.value : sideAll.value.slice(0, 10)
+  expandNav.value || sideKw.value.trim() ? sideAll.value : sideAll.value.slice(0, SIDE_VISIBLE)
 )
 
 /* ---------- 线性图标 ---------- */
@@ -406,8 +408,10 @@ function fmt(n: any) {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 560px;
+  max-height: calc(100vh - 232px);
+  min-height: 320px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .ct-nav::-webkit-scrollbar {
   width: 5px;
