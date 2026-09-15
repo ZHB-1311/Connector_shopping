@@ -107,35 +107,49 @@
 
             <div class="cart-preview" :class="{ active: cartOpen }">
               <template v-if="cartList.length">
-                <h3>购物车 ({{ cartCount }}件商品)</h3>
-                <div class="cart-items">
-                  <table class="cart-items-table">
-                    <thead>
-                      <tr><th>商品</th><th>SKU</th><th>单价</th><th>数量</th><th>操作</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="c in cartList" :key="c.id">
-                        <td class="item-namebox"><div class="item-name">{{ c.title }}</div></td>
-                        <td class="item-sku">{{ c.sku }}</td>
-                        <td class="item-price">¥{{ c.price }}</td>
-                        <td class="item-quantity">{{ c.goods_num }}</td>
-                        <td class="item-remove" @click.stop="removeCart(c)"><i class="layui-icon">&#xe640;</i></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div class="cart-summary">
-                  <div class="cart-actions">
-                    <NuxtLink class="zs" to="/cart">去结算</NuxtLink>
-                    <div class="fj">合计：<span class="zj">{{ cartAmount }}元</span></div>
-                  </div>
-                </div>
+                <header class="cp-head">
+                  <h3>购物车<span class="cp-head__cnt">{{ cartCount }} 件</span></h3>
+                  <NuxtLink class="cp-head__more" to="/cart">查看全部</NuxtLink>
+                </header>
+
+                <ul class="cp-list">
+                  <li v-for="c in cartList" :key="c.id" class="cp-item">
+                    <NuxtLink class="cp-item__pic" :to="`/goods/${c.goods_id}`">
+                      <img v-if="cpImg(c)" :src="cpImg(c)" :alt="c.title" @error="cpFail(c.id)" />
+                      <span v-else class="cp-item__ph">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+                      </span>
+                    </NuxtLink>
+
+                    <div class="cp-item__info">
+                      <NuxtLink class="cp-item__name" :to="`/goods/${c.goods_id}`" :title="c.title">{{ c.title }}</NuxtLink>
+                      <span class="cp-item__sku sku">{{ c.sku || '—' }}</span>
+                    </div>
+
+                    <div class="cp-item__right">
+                      <span class="cp-item__price"><i>¥</i>{{ money(c.price) }}</span>
+                      <span class="cp-item__num num">× {{ c.goods_num }}</span>
+                    </div>
+
+                    <button class="cp-item__del" type="button" title="删除" @click.stop="removeCart(c)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5.4A1.4 1.4 0 0 1 11.4 4h1.2A1.4 1.4 0 0 1 14 5.4V7M7.5 7l.8 11.2A1.6 1.6 0 0 0 9.9 19.7h4.2a1.6 1.6 0 0 0 1.6-1.5L16.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </button>
+                  </li>
+                </ul>
+
+                <footer class="cp-foot">
+                  <span class="cp-foot__label">合计</span>
+                  <span class="cp-foot__amount num"><i>¥</i>{{ money(cartAmount) }}</span>
+                  <NuxtLink class="cp-foot__btn" to="/cart">去结算</NuxtLink>
+                </footer>
               </template>
-              <div v-else class="empty-cart">
-                <div class="empty-cart-box">
-                  <i class="layui-icon">&#xe657;</i><br />
-                  <span>购物车中还没有商品，赶紧选购吧</span>
-                </div>
+
+              <div v-else class="cp-empty">
+                <span class="cp-empty__ico">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><circle cx="10" cy="20" r="1.4" fill="currentColor" /><circle cx="17.5" cy="20" r="1.4" fill="currentColor" /></svg>
+                </span>
+                <p>购物车中还没有商品</p>
+                <NuxtLink class="cp-empty__btn" to="/cate/cates">去逛逛</NuxtLink>
               </div>
             </div>
           </div>
@@ -180,6 +194,8 @@
 </template>
 
 <script setup lang="ts">
+import { firstImage, money } from '~/composables/useApi'
+
 const props = withDefaults(defineProps<{ variant?: 'index' | 'user' }>(), { variant: 'index' })
 
 const router = useRouter()
@@ -195,6 +211,14 @@ const moreOpen = ref(false)
 const searchFocus = ref(false)
 const cartOpen = ref(false)
 const cartList = ref<any[]>([])
+const cpImgFail = ref<Record<number, boolean>>({})
+function cpImg(c: any): string {
+  if (cpImgFail.value[c.id]) return ''
+  return firstImage(c?.images) || ''
+}
+function cpFail(id: number) {
+  cpImgFail.value[id] = true
+}
 const img = (n: string) => `/statics/home/default/image/${n}`
 
 const navItems = [
@@ -757,5 +781,266 @@ onMounted(async () => {
     padding: 0 14px;
     font-size: 14px;
   }
+}
+
+/* ==================== 购物车预览：卡片流（覆盖主题表格样式） ==================== */
+.cart-preview {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 100;
+  width: 380px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.16);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.cart-preview.active {
+  display: block;
+  opacity: 1;
+}
+.cart-preview::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 34px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  transform: rotate(45deg);
+  box-shadow: -2px -2px 4px rgba(15, 23, 42, 0.04);
+}
+.cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px 12px;
+  border-bottom: 1px solid var(--c-line, #eef2f7);
+}
+.cp-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #1d2129;
+  font-size: 15px;
+  font-weight: 700;
+}
+.cp-head__cnt {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.cp-head__more {
+  color: var(--c-accent, #0094e8);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.cp-head__more:hover {
+  text-decoration: underline;
+}
+.cp-list {
+  max-height: 340px;
+  margin: 0;
+  padding: 6px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+.cp-list::-webkit-scrollbar {
+  width: 5px;
+}
+.cp-list::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #dfe6ee;
+}
+.cp-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 8px;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+.cp-item:hover {
+  background: #f8fafc;
+}
+.cp-item__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+.cp-item__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cp-item__ph {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  color: #c9d2dd;
+}
+.cp-item__ph svg {
+  width: 100%;
+  height: 100%;
+}
+.cp-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cp-item__name {
+  overflow: hidden;
+  color: #1d2129;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cp-item__name:hover {
+  color: var(--c-accent, #0094e8);
+}
+.cp-item__sku {
+  font-size: 11.5px;
+}
+.cp-item__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.cp-item__price {
+  color: var(--c-price, #e65100);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cp-item__price i {
+  margin-right: 1px;
+  font-size: 11px;
+  font-style: normal;
+}
+.cp-item__num {
+  color: #86909c;
+  font-size: 11.5px;
+}
+.cp-item__del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9d2dd;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.cp-item__del svg {
+  width: 15px;
+  height: 15px;
+}
+.cp-item:hover .cp-item__del {
+  color: #b6bfcc;
+}
+.cp-item__del:hover {
+  background: var(--c-hot-soft, #fff1f0);
+  color: var(--c-hot, #f5222d);
+}
+.cp-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 15px;
+  border-top: 1px solid var(--c-line, #eef2f7);
+}
+.cp-foot__label {
+  color: #86909c;
+  font-size: 13px;
+}
+.cp-foot__amount {
+  flex: 1 1 auto;
+  color: var(--c-price, #e65100);
+  font-size: 20px;
+  font-weight: 700;
+}
+.cp-foot__amount i {
+  margin-right: 2px;
+  font-size: 12px;
+  font-style: normal;
+}
+.cp-foot__btn {
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d6fe8, #0094e8);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 38px;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.3);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.cp-foot__btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(0, 148, 232, 0.38);
+}
+.cp-empty {
+  padding: 34px 18px 30px;
+  text-align: center;
+}
+.cp-empty__ico {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  color: #c9d2dd;
+}
+.cp-empty__ico svg {
+  width: 100%;
+  height: 100%;
+}
+.cp-empty p {
+  margin: 0 0 14px;
+  color: #86909c;
+  font-size: 13px;
+}
+.cp-empty__btn {
+  display: inline-block;
+  height: 34px;
+  padding: 0 20px;
+  border: 1px solid var(--c-accent, #0094e8);
+  border-radius: 999px;
+  color: var(--c-accent, #0094e8);
+  font-size: 13px;
+  line-height: 32px;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.cp-empty__btn:hover {
+  background: var(--c-accent-soft, #e6f7ff);
 }
 </style>
