@@ -329,98 +329,166 @@
   <div class="clear"></div>
 
 
-  <!-- 热门采购 / 热门供应 -->
-  <div class="index-supply">
+  <!-- 动态集市流：热门采购 / 热门供应 -->
+  <section class="mk-flow">
     <div class="container">
-      <div class="index-pur">
-        <div class="title">
-          热门采购
-          <NuxtLink class="menu-a-1" target="_blank" :to="loggedIn ? '/user/purchase' : '/login'">我要发布</NuxtLink>
-        </div>
-        <div class="hot-ul-container">
-          <ul class="hot-ul scroll-list">
-            <li v-for="(p, k) in purlist" :key="p.id" :class="{ last: (k + 1) % 2 === 0 }">
-              <h3 class="hot-name"><NuxtLink :to="`/purchase/${p.id}`" class="max-name text-e" :title="p.title">{{ p.title }}</NuxtLink> <i></i></h3>
-              <p class="hot-request text-e">
-                <span class="f2">数量：{{ p.num }}</span>
-                <span class="f1">结束时间：{{ p.ctime }}</span>
-              </p>
-              <p class="hot-company text-e">
-                <NuxtLink :to="`/purchase/${p.id}`" class="max-text c-888">报价</NuxtLink>
-              </p>
+      <div class="mk-flow__grid">
+        <!-- 热门采购 -->
+        <div class="mk-col">
+          <header class="mk-col__head">
+            <div class="mk-col__ttl">
+              <span class="mk-col__bar is-buy"></span>
+              <h2>热门采购</h2>
+              <span class="mk-col__cnt num">{{ purlist.length }}</span>
+            </div>
+            <NuxtLink class="mk-col__pub" :to="loggedIn ? '/user/purchase' : '/login'">
+              我要发布
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </NuxtLink>
+          </header>
+
+          <ul v-if="purlist.length" class="mk-list">
+            <li v-for="p in purlist.slice(0, 10)" :key="p.id" class="mk-item">
+              <NuxtLink class="mk-item__link" :to="`/purchase/${p.id}`">
+                <span class="mk-item__sku sku">{{ purSku(p) || '暂无料号' }}</span>
+                <div class="mk-item__body">
+                  <p class="mk-item__name" :title="p.title">{{ p.title }}</p>
+                  <div class="mk-item__tags">
+                    <span class="mk-tag">数量 <b class="num">{{ p.num }}</b></span>
+                    <span v-if="p.ctime" class="mk-tag">截止 <b class="num">{{ p.ctime }}</b></span>
+                    <span v-if="isUrgent(p.ctime)" class="mk-tag mk-tag--urgent"><i></i>急</span>
+                  </div>
+                </div>
+                <span class="mk-item__act mk-item__act--quote">
+                  立即报价
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+              </NuxtLink>
             </li>
           </ul>
+          <ul v-else class="mk-list">
+            <li v-for="i in 6" :key="i" class="mk-item mk-item--skel"><span class="skeleton" /></li>
+          </ul>
+
+          <NuxtLink class="mk-more" to="/purchase">
+            <span>查看更多采购</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </NuxtLink>
         </div>
-        <div class="clear"></div>
-        <NuxtLink class="more" to="/purchase">查看更多</NuxtLink>
-      </div>
-      <div class="index-pur mrt0">
-        <div class="title">
-          热门供应
-          <NuxtLink class="menu-a-1" :to="loggedIn ? '/user/supply' : '/login'">我要发布</NuxtLink>
-        </div>
-        <div class="hot-ul-container">
-          <ul class="hot-ul scroll-list">
-            <li v-for="(p, k) in suplist" :key="p.id" :class="{ last: (k + 1) % 2 === 0 }">
-              <h3 class="hot-name"><NuxtLink :to="`/supply/${p.id}`" class="max-name text-e" :title="p.title">{{ p.title }}</NuxtLink> <i></i></h3>
-              <p class="hot-request text-e">
-                <span class="f2">数量：{{ p.num }}</span>
-                <span class="f1 supplyprice"><template v-if="Number(p.price) > 0">￥{{ p.price }}</template><template v-else>面议</template></span>
-              </p>
-              <p class="hot-company text-e">
-                <NuxtLink :to="`/supply/${p.id}`" class="max-text c-8889">查看</NuxtLink>
-              </p>
+
+        <!-- 热门供应 -->
+        <div class="mk-col">
+          <header class="mk-col__head">
+            <div class="mk-col__ttl">
+              <span class="mk-col__bar is-sell"></span>
+              <h2>热门供应</h2>
+              <span class="mk-col__cnt num">{{ suplist.length }}</span>
+            </div>
+            <NuxtLink class="mk-col__pub" :to="loggedIn ? '/user/supply' : '/login'">
+              我要发布
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </NuxtLink>
+          </header>
+
+          <ul v-if="suplist.length" class="mk-list">
+            <li v-for="p in suplist.slice(0, 10)" :key="p.id" class="mk-item">
+              <NuxtLink class="mk-item__link" :to="`/supply/${p.id}`">
+                <span class="mk-item__sku sku">{{ supSku(p) }}</span>
+                <div class="mk-item__body">
+                  <p class="mk-item__name" :title="p.title">{{ p.title }}</p>
+                  <div class="mk-item__tags">
+                    <span class="mk-tag">数量 <b class="num">{{ p.num }}</b></span>
+                    <span v-if="Number(p.price) > 0" class="mk-tag mk-tag--stock">现货</span>
+                    <span v-else class="mk-tag">期货</span>
+                  </div>
+                </div>
+                <span class="mk-item__act">
+                  <span v-if="Number(p.price) > 0" class="mk-price num"><i>¥</i>{{ money(p.price) }}</span>
+                  <span v-else class="mk-price mk-price--ask">面议</span>
+                  <em>查看</em>
+                </span>
+              </NuxtLink>
             </li>
           </ul>
+          <ul v-else class="mk-list">
+            <li v-for="i in 6" :key="i" class="mk-item mk-item--skel"><span class="skeleton" /></li>
+          </ul>
+
+          <NuxtLink class="mk-more" to="/supply">
+            <span>查看更多供应</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </NuxtLink>
         </div>
-        <div class="clear"></div>
-        <NuxtLink class="more" to="/supply">查看更多</NuxtLink>
       </div>
     </div>
-  </div>
+  </section>
   <div class="clear"></div>
 
-  <!-- 最新成交 / 品牌商 / 最新入驻会员 -->
-  <div class="index-price-list">
+  <!-- 实时数据信任墙：最新成交 / 品牌商 / 最新入驻会员 -->
+  <section class="tw-wall">
     <div class="container">
-      <div class="title">
-        <div class="index-header one-header"><h2><b>最新成交</b> 真实 | 诚信 | 可靠</h2></div>
-        <div class="index-header two-header"><h2><b>品牌商</b> <NuxtLink class="menu-a-1" target="_blank" to="/user/apply">成为商家</NuxtLink></h2></div>
-        <div class="index-header three-header"><h2><b>最新入驻会员</b> <NuxtLink class="menu-a-1" target="_blank" to="/register">成为会员</NuxtLink></h2></div>
-      </div>
-      <div class="toptitle one-header"><span class="toptime">时间</span><span class="topkehu">客户</span><span class="topsku">料号</span><span class="topnum">数量</span><span class="topprice">金额</span></div>
-      <div class="toptitle two-header"><span class="topsname">品牌商名称</span></div>
-      <div class="toptitle three-header mrt0"><span class="topuname">会员账号</span><span class="topnick">会员昵称</span></div>
-      <div class="product-box">
-        <div class="list-txt">
-          <ul class="i-price-list">
-            <li v-for="(b, k) in recent" :key="k">
-              <a href="javascript:;">
-                <span class="ptime">{{ b.time }}</span>
-                <span class="pkehu">{{ b.tel }}</span>
-                <span class="psku">{{ b.sku }}</span>
-                <span class="pnum">{{ b.num }}/PCS</span>
-                <span class="pprice">¥{{ b.price }}</span>
-              </a>
+      <div class="tw-wall__grid">
+        <!-- 最新成交：垂直无缝走马灯 -->
+        <article class="tw-card tw-card--deal">
+          <header class="tw-card__head">
+            <h2 class="tw-card__ttl"><b>最新成交</b><span>真实 · 诚信 · 可靠</span></h2>
+            <span class="tw-live"><i></i>实时</span>
+          </header>
+          <div class="tw-marquee">
+            <div class="tw-marquee__track" :style="{ '--dur': dealDuration }">
+              <div v-for="(b, k) in dealLoop" :key="k" class="tw-deal">
+                <span class="tw-deal__tel sku">{{ b.tel }}</span>
+                <span class="tw-deal__mid">刚刚采购了 <b class="sku">{{ b.sku }}</b></span>
+                <span class="tw-deal__qty">数量 <b class="num">{{ b.num }}</b> PCS</span>
+                <span class="tw-deal__amt num">¥{{ b.price }}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 品牌商 -->
+        <article class="tw-card">
+          <header class="tw-card__head">
+            <h2 class="tw-card__ttl"><b>品牌商</b></h2>
+            <NuxtLink class="tw-card__more" to="/user/apply">成为商家</NuxtLink>
+          </header>
+          <ul v-if="storelist.length" class="tw-list">
+            <li v-for="b in storelist.slice(0, 7)" :key="b.id" class="tw-row">
+              <NuxtLink class="tw-row__link" :to="`/store/${b.id}`">
+                <span class="tw-row__logo">{{ (b.name || '商').slice(0, 1) }}</span>
+                <span class="tw-row__main">
+                  <span class="tw-row__name" :title="b.name">{{ b.name }}</span>
+                  <span class="tw-row__meta sku">入驻 {{ fmtDate(b.create_time) }}</span>
+                </span>
+                <svg class="tw-row__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </NuxtLink>
             </li>
           </ul>
-        </div>
-        <div class="list-txt1">
-          <ul class="i-seller-list">
-            <li v-for="b in storelist" :key="b.id"><a href="javascript:;"><span class="sname">{{ b.name }}</span></a></li>
-          </ul>
-        </div>
-        <div class="list-txt2">
-          <ul class="i-brand-list">
-            <li v-for="b in brandlist" :key="b.id">
-              <a href="javascript:;"><span class="uname">{{ b.name }}</span><span class="nickname">{{ b.nickname }}</span></a>
+          <div v-else class="tw-empty">暂无入驻商家</div>
+        </article>
+
+        <!-- 最新入驻会员 -->
+        <article class="tw-card">
+          <header class="tw-card__head">
+            <h2 class="tw-card__ttl"><b>最新入驻会员</b></h2>
+            <NuxtLink class="tw-card__more" to="/register">成为会员</NuxtLink>
+          </header>
+          <ul v-if="brandlist.length" class="tw-list">
+            <li v-for="b in brandlist.slice(0, 7)" :key="b.id" class="tw-row">
+              <span class="tw-row__link tw-row__link--static">
+                <span class="tw-row__ava">{{ (b.nickname || '会').slice(0, 1) }}</span>
+                <span class="tw-row__main">
+                  <span class="tw-row__name" :title="b.nickname">{{ b.nickname }}</span>
+                  <span class="tw-row__meta sku">{{ b.name }}</span>
+                </span>
+              </span>
             </li>
           </ul>
-        </div>
+          <div v-else class="tw-empty">暂无入驻会员</div>
+        </article>
       </div>
-      <div class="clear"></div>
     </div>
-  </div>
+  </section>
   <div class="clear"></div>
 
   <template v-if="adv[4] && Number(adv[4].status) === 1">
@@ -624,6 +692,48 @@ const suplist = computed(() => data.value?.suplist || [])
 const storelist = computed(() => (data.value?.storelist || []).filter((b: any) => String(b?.name || '').trim()))
 const brandlist = computed(() => (data.value?.brandlist || []).filter((b: any) => String(b?.name || '').trim()))
 const recent = computed(() => data.value?.array || [])
+
+/* ---------- 动态集市流：料号提取 / 紧急标记 ---------- */
+function codeFrom(text: any): string {
+  const m = String(text || '').match(/HYC[\s\-_A-Za-z0-9]*/i)
+  return m ? m[0].trim() : ''
+}
+/* 采购料号取自 product JSON 的首个 productname（旧数据里才是真实料号） */
+function purSku(p: any): string {
+  const raw = p?.product
+  if (raw) {
+    try {
+      const arr = typeof raw === 'string' ? JSON.parse(raw) : raw
+      const first = Array.isArray(arr) ? arr[0] : null
+      const name = String(first?.productname || '').trim()
+      if (name) return name
+    } catch {
+      /* ignore */
+    }
+  }
+  return codeFrom(p?.title)
+}
+/* 供应没有独立料号字段，从标题里抓 HYC 编码，退化到首个字母型号词 */
+function supSku(p: any): string {
+  const code = codeFrom(p?.title)
+  if (code) return code
+  const m = String(p?.title || '').match(/[A-Za-z][A-Za-z0-9\-.]+/)
+  return m ? m[0] : '—'
+}
+/* 距截止日 7 天内视为「急」 */
+function isUrgent(ctime: any): boolean {
+  const s = String(ctime || '').slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const days = (new Date(`${s}T00:00:00`).getTime() - Date.now()) / 86400000
+  return days >= 0 && days <= 7
+}
+
+/* ---------- 信任墙：成交流水（垂直无缝走马灯） ---------- */
+const dealList = computed<any[]>(() => (recent.value || []).slice(0, 24))
+const dealLoop = computed<any[]>(() =>
+  dealList.value.length > 1 ? [...dealList.value, ...dealList.value] : dealList.value
+)
+const dealDuration = computed(() => `${Math.max(16, dealList.value.length * 1.6)}s`)
 const hotbrand = computed(() => (data.value?.hotbrand || []).filter((b: any) => String(b?.name || '').trim()))
 const huoban = computed(() => (data.value?.huoban || []).filter((b: any) => String(b?.name || '').trim()))
 const companyNews = computed(() => data.value?.companyNews || [])
@@ -2524,6 +2634,521 @@ onMounted(() => {
   color: #86909c;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
+}
+
+/* ================= 动态集市流：热门采购 / 热门供应 ================= */
+.mk-flow {
+  margin-top: 26px;
+}
+.mk-flow__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.mk-col {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 16px;
+  border-radius: var(--r-md, 16px);
+  background: var(--c-card, #fff);
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.mk-col__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--c-line, #eef2f7);
+}
+.mk-col__ttl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mk-col__bar {
+  width: 4px;
+  height: 17px;
+  border-radius: 2px;
+  background: var(--c-accent, #0094e8);
+}
+.mk-col__bar.is-sell {
+  background: var(--c-price, #e65100);
+}
+.mk-col__ttl h2 {
+  margin: 0;
+  color: var(--c-ink, #0f172a);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.mk-col__cnt {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.mk-col__pub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--c-accent, #0094e8);
+  font-size: 13px;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.mk-col__pub svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.2s ease;
+}
+.mk-col__pub:hover svg {
+  transform: translateX(3px);
+}
+.mk-list {
+  flex: 1 1 auto;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-item {
+  border-radius: 12px;
+  transition: background 0.2s ease, box-shadow 0.24s ease, transform 0.24s ease;
+}
+.mk-item:hover {
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+}
+.mk-item + .mk-item {
+  border-top: 1px solid #f6f8fb;
+}
+.mk-item:hover + .mk-item,
+.mk-item:hover {
+  border-top-color: transparent;
+}
+.mk-item__link {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 12px;
+  text-decoration: none;
+}
+.mk-item__sku {
+  overflow: hidden;
+  color: var(--c-ink, #0f172a);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mk-item__body {
+  min-width: 0;
+}
+.mk-item__name {
+  margin: 0 0 6px;
+  overflow: hidden;
+  color: #1d2129;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mk-item__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mk-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: #f7f8fa;
+  color: var(--c-label, #86909c);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.mk-tag b {
+  color: #4e5969;
+  font-weight: 600;
+}
+.mk-tag--urgent {
+  background: var(--c-hot-soft, #fff1f0);
+  color: var(--c-hot, #f5222d);
+  font-weight: 600;
+}
+.mk-tag--urgent i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mk-tag--stock {
+  background: var(--c-green-soft, #e8f7ef);
+  color: var(--c-green, #0f9d58);
+  font-weight: 600;
+}
+.mk-item__act {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 0 auto;
+  color: #86909c;
+}
+.mk-item__act--quote {
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 12px;
+  border: 1px solid #dbe4ee;
+  border-radius: 999px;
+  color: #4e5969;
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.mk-item__act--quote svg {
+  width: 12px;
+  height: 12px;
+}
+.mk-item:hover .mk-item__act--quote {
+  border-color: var(--c-accent, #0094e8);
+  background: var(--c-accent-soft, #e6f7ff);
+  color: var(--c-accent, #0094e8);
+}
+.mk-price {
+  color: var(--c-price, #e65100);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mk-price i {
+  margin-right: 1px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.mk-price--ask {
+  color: #86909c;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mk-item__act em {
+  color: #a8b1bd;
+  font-size: 12px;
+  font-style: normal;
+}
+.mk-item--skel {
+  padding: 13px 12px;
+  border-top: 1px solid #f6f8fb;
+}
+.mk-item--skel .skeleton {
+  display: block;
+  height: 40px;
+}
+.mk-more {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--c-line, #eef2f7);
+  border-radius: 999px;
+  color: #4e5969;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.mk-more::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, var(--c-accent, #0094e8), #35b0f0);
+  transform: translateX(-101%);
+  transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.mk-more span,
+.mk-more svg {
+  position: relative;
+  z-index: 1;
+}
+.mk-more svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.24s ease;
+}
+.mk-more:hover {
+  border-color: transparent;
+  color: #fff;
+}
+.mk-more:hover::before {
+  transform: translateX(0);
+}
+.mk-more:hover svg {
+  transform: translateX(3px);
+}
+
+/* ================= 实时数据信任墙 ================= */
+.tw-wall {
+  margin-top: 20px;
+}
+.tw-wall__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
+  gap: 20px;
+}
+.tw-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 22px;
+  border-radius: var(--r-md, 16px);
+  background: var(--c-card, #fff);
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+  transition: box-shadow 0.24s ease;
+}
+.tw-card:hover {
+  box-shadow: var(--sh-soft-hover, 0 12px 32px rgba(0, 0, 0, 0.08));
+}
+.tw-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--c-line, #eef2f7);
+}
+.tw-card__ttl {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.tw-card__ttl b {
+  color: var(--c-ink, #0f172a);
+  font-size: 17px;
+  font-weight: 700;
+}
+.tw-card__ttl span {
+  color: var(--c-label, #86909c);
+  font-size: 12px;
+}
+.tw-card__more {
+  flex: 0 0 auto;
+  color: var(--c-accent, #0094e8);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.tw-card__more:hover {
+  text-decoration: underline;
+}
+.tw-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  color: var(--c-green, #0f9d58);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tw-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 0 rgba(15, 157, 88, 0.55);
+  animation: tw-pulse 1.8s ease-out infinite;
+}
+@keyframes tw-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(15, 157, 88, 0.5); }
+  70% { box-shadow: 0 0 0 7px rgba(15, 157, 88, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(15, 157, 88, 0); }
+}
+/* 成交流水：垂直无缝滚动 */
+.tw-marquee {
+  position: relative;
+  flex: 1 1 auto;
+  height: 322px;
+  margin-top: 8px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+}
+.tw-marquee__track {
+  display: flex;
+  flex-direction: column;
+  animation: tw-roll var(--dur, 24s) linear infinite;
+}
+.tw-marquee:hover .tw-marquee__track {
+  animation-play-state: paused;
+}
+@keyframes tw-roll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+.tw-deal {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'tel mid mid'
+    'tel qty amt';
+  align-items: center;
+  gap: 2px 10px;
+  padding: 11px 10px;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+.tw-deal:hover {
+  background: #f8fafc;
+}
+.tw-deal__tel {
+  grid-area: tel;
+  color: #4e5969;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tw-deal__mid {
+  grid-area: mid;
+  overflow: hidden;
+  color: #86909c;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tw-deal__mid b {
+  color: #1d2129;
+  font-weight: 600;
+}
+.tw-deal__qty {
+  grid-area: qty;
+  color: #86909c;
+  font-size: 12px;
+}
+.tw-deal__qty b {
+  color: #4e5969;
+  font-weight: 600;
+}
+.tw-deal__amt {
+  grid-area: amt;
+  justify-self: end;
+  color: var(--c-price, #e65100);
+  font-size: 14px;
+  font-weight: 700;
+}
+/* 品牌商 / 会员列表 */
+.tw-list {
+  flex: 1 1 auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tw-row + .tw-row {
+  border-top: 1px solid #f6f8fb;
+}
+.tw-row__link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+.tw-row__link:hover {
+  background: #f8fafc;
+}
+.tw-row__link--static {
+  cursor: default;
+}
+.tw-row__link--static:hover {
+  background: transparent;
+}
+.tw-row__logo,
+.tw-row__ava {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tw-row__logo {
+  background: var(--c-accent-soft, #e6f7ff);
+  color: var(--c-accent, #0094e8);
+}
+.tw-row__ava {
+  border-radius: 50%;
+  background: var(--c-blue-soft, #eef4ff);
+  color: #4e73df;
+}
+.tw-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.tw-row__name {
+  overflow: hidden;
+  color: #1d2129;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tw-row__meta {
+  color: var(--c-label, #86909c);
+  font-size: 11.5px;
+}
+.tw-row__go {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: #c9d2dd;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.tw-row__link:hover .tw-row__go {
+  color: var(--c-accent, #0094e8);
+  transform: translateX(3px);
+}
+.tw-empty {
+  padding: 28px 0;
+  color: #a8b1bd;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .mk-flow__grid,
+  .tw-wall__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .mk-item__link {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mk-item__sku {
+    grid-column: 1 / -1;
+  }
 }
 </style>
 

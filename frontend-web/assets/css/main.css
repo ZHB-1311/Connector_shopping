@@ -33,6 +33,15 @@
   --ease: all 0.2s ease-in-out;
   --font-sans: Inter, Roboto, 'HarmonyOS Sans SC', 'HarmonyOS Sans', -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  /* 工业科技感：等宽字体 + 弥散阴影（B2B 数据区专用） */
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --sh-soft: 0 4px 20px rgba(0, 0, 0, 0.04);
+  --sh-soft-hover: 0 12px 32px rgba(0, 0, 0, 0.08);
+  --c-ink-2: #1d2129;
+  --c-label: #86909c;
+  --c-green: #0f9d58;
+  --c-green-soft: #e8f7ef;
+  --c-blue-soft: #eef4ff;
 }
 
 /* 数字统一使用等宽数字，料号 / 价格排列更整齐 */
@@ -41,6 +50,21 @@
 .site .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
+}
+/* 料号 / 编号使用等宽字体（工业科技感） */
+.site .mono,
+.site .sku {
+  font-family: var(--font-mono);
+  letter-spacing: 0.01em;
+}
+.site .sku {
+  color: var(--c-muted);
+}
+/* 弥散阴影卡片（新重构模块统一使用） */
+.site .soft-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--sh-soft);
 }
 
 /* 骨架屏 */
