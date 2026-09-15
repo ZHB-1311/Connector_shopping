@@ -574,6 +574,10 @@ watch(
 <style scoped>
 .one-tab a { cursor: pointer; }
 
+/* goods_cate.css 中 .hidemore{display:none} 会盖过 v-show 的显示态，
+   导致默认「堆叠」视图下商品列表整块不可见；提升优先级修正（隐藏时仍由 v-show 的内联样式生效）。 */
+.hidemore { display: block; }
+
 /* 页面标题（唯一标签）：与旧 .one-tab a.hover 视觉一致 */
 .one-tab .one-tab-cur {
   display: inline-block;
