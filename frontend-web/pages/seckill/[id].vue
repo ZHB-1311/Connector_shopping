@@ -128,13 +128,6 @@
         </div>
       </div>
     </div>
-
-    <div class="hidden-form-container">
-      <form method="post" action="/index/seckill/goodsInfo" class="hidden-order-form">
-        <input type="hidden" name="order_data" id="order_data" />
-        <button type="submit" id="buy_goods" class="hidden-submit-btn"></button>
-      </form>
-    </div>
   </div>
 </template>
 

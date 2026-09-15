@@ -18,6 +18,7 @@ use app\model\seller\Seller;
 use app\model\seller\SellerCate;
 use app\model\seller\SellerType;
 use app\model\system\Article;
+use app\model\system\ArticleCate;
 use app\model\goods\GoodsBrands;
 use app\model\system\WebsiteSlider;
 use app\model\system\WebsiteAdv;
@@ -143,6 +144,12 @@ class HomeService
 
         $companyNews = $article->getLimitList(['cate_id' => 2], 8)['data'];
         $companyNews1 = $article->getLimitList(['cate_id' => 3], 26)['data'];
+
+        // 行业新闻分类名（供首页新闻模块展示分类标签）
+        $newsCateMap = (new ArticleCate())->where('isc', 1)->column('name', 'id');
+        foreach ($companyNews as $nk => $nv) {
+            $companyNews[$nk]['cate_name'] = $newsCateMap[$nv['cate_id']] ?? '';
+        }
 
         // 精品推荐
         $goodsModel = new Goods();

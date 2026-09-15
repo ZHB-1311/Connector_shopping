@@ -28,8 +28,8 @@
         <input v-model="agree" type="checkbox" class="agree" />
         <span>
           已阅读并同意
-          <a target="_blank" rel="noopener noreferrer" href="/index/index/agreement?type=1">用户协议</a> 和
-          <a target="_blank" rel="noopener noreferrer" href="/index/index/agreement?type=2">隐私政策</a>
+          <a target="_blank" rel="noopener noreferrer" href="/agreement?type=1">用户协议</a> 和
+          <a target="_blank" rel="noopener noreferrer" href="/agreement?type=2">隐私政策</a>
         </span>
       </label>
 
