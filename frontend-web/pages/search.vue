@@ -122,16 +122,7 @@
         </div>
       </div>
 
-      <div class="list_pagination" id="list_pageWrp">
-        <div class="pagination" id="list_pagination">
-          <ul class="pagination">
-            <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
-            <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
-            <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
-          </ul>
-        </div>
-        <div id="numData"></div>
-      </div>
+      <Pagination :page="page" :last-page="lastPage" @change="go" />
 
       <div class="pc-more-goods"></div>
     </template>

@@ -4,7 +4,7 @@
       <!-- 顶部标签（对齐旧站：连接器 + 当前分类） -->
       <div class="one-tab">
         <NuxtLink to="/cate/cates">连接器</NuxtLink>
-        <NuxtLink :to="`/cate/${id}`" class="hover">{{ cateInfo?.name }}</NuxtLink>
+        <NuxtLink :to="`/cate/${id}`" class="hover">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</NuxtLink>
       </div>
 
       <!-- 面包屑 -->
@@ -61,7 +61,7 @@
                       <em class="icon-x-bold" @click="removeAttr(c.itemId)">×</em>
                     </span>
                   </div>
-                  <a v-if="hasFilters" class="filterKw_clear" href="javascript:void(0);" @click="resetFilters">清除筛选</a>
+                  <a v-if="hasFilters" class="filterKw_clear" href="javascript:void(0);" @click="resetFilters">清空所有筛选</a>
 
                   <div class="toggle-type">
                     <span>展示方式：</span>
@@ -239,16 +239,7 @@
     </div>
 
     <!-- 分页 -->
-    <div class="list_pagination" id="list_pageWrp">
-      <div class="pagination" id="list_pagination">
-        <ul class="pagination">
-          <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
-          <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
-          <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
-        </ul>
-      </div>
-      <div id="numData"></div>
-    </div>
+    <Pagination :page="page" :last-page="lastPage" @change="go" />
     <div class="pc-more-goods"></div>
   </div>
 
@@ -337,7 +328,11 @@
 usePageCss('goods_cate')
 const route = useRoute()
 const router = useRouter()
-const id = computed(() => Number(route.params.id || 0))
+const id = computed(() => {
+  const n = Number(route.params.id)
+  return Number.isFinite(n) ? n : 0
+})
+const isAll = computed(() => !id.value)
 
 const cateInfo = ref<any>(null)
 const firstCates = ref<any[]>([])
@@ -357,7 +352,7 @@ const list = ref<any[]>([])
 const total = ref(0)
 const lastPage = ref(1)
 
-const viewMode = ref<'grid' | 'table'>('grid')
+const viewMode = ref<'grid' | 'table'>('table')
 const zhedieOpen = ref(false)
 const toolboxOpen = ref(true)
 const box = ref('')
@@ -447,7 +442,7 @@ async function loadMeta() {
     hotSale.value = d.hotSale || []
     purchaselist.value = d.purchaselist || []
     supplylist.value = d.supplylist || []
-    useHead({ title: `${cateInfo.value?.name || '商品分类'} - 电子元器件之家` })
+    useHead({ title: `${cateInfo.value?.name || (isAll.value ? '全部产品' : '商品分类')} - 电子元器件之家` })
   } catch {
     /* ignore */
   }
@@ -461,6 +456,7 @@ async function loadGoods() {
       limit: 40,
       sortname: sortname.value,
       sorttype: sorttype.value,
+      isxian: Number(route.query.isxian || 0),
       ...filters.value
     }
     const utObj: Record<string, any> = {}
@@ -489,7 +485,7 @@ function cateLink(patch: Record<string, any> = {}) {
   Object.keys(q).forEach((k) => {
     if (q[k] === 0 || q[k] === '' || q[k] == null) delete q[k]
   })
-  return { path: `/cate/${id.value}`, query: q }
+  return { path: route.path, query: q }
 }
 
 function pushQuery(patch: Record<string, any>) {
@@ -578,8 +574,49 @@ watch(
 
 <style scoped>
 .one-tab a { cursor: pointer; }
-.filter-opts { display: flex; flex-wrap: wrap; gap: 6px; max-width: 520px; }
-.filter-opt { padding: 2px 10px; font-size: 12px; border: 1px solid #dfd9d9; border-radius: 4px; color: #555; }
+
+/* 筛选：已选条件陈列区（品牌色胶囊 + 取消） */
+.filterKw > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  float: none;
+  margin: 4px 8px 4px 0;
+  padding: 4px 12px;
+  background: #f2f8ff;
+  border: 1px solid #cfe8ff;
+  border-radius: 14px;
+  color: #055888;
+  font-size: 13px;
+  line-height: 18px;
+}
+.filterKw > span .icon-x-bold { font-style: normal; color: #8fb8d8; cursor: pointer; }
+.filterKw > span .icon-x-bold:hover { color: #0094e8; }
+.filterKw_clear {
+  display: inline-block;
+  margin: 6px 0;
+  padding: 4px 12px;
+  border: 1px solid #ffd6d6;
+  border-radius: 14px;
+  background: #fff6f5;
+  color: #e5533d;
+  font-size: 13px;
+}
+.filterKw_clear:hover { background: #ffeceb; }
+
+/* 筛选：统一标签态 + 呼吸感 */
+.filterItm { margin: 0 10px 12px 0; }
+.filter-opts { display: flex; flex-wrap: wrap; gap: 8px; max-width: none; }
+.filter-opt {
+  padding: 4px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  border: 1px solid #e5e6eb;
+  border-radius: 14px;
+  background: #fff;
+  color: #646a73;
+}
+.filter-opt:hover { border-color: #0094e8; color: #0094e8; }
 .filter-opt.on { color: #fff; background: #0094e8; border-color: #0094e8; }
 .cate_list ul li .img img { object-fit: contain; }
 .cate_table .tbody tr td img { max-width: 80px; max-height: 60px; }

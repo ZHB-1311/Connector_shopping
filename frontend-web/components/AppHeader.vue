@@ -129,15 +129,20 @@
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/integral">积分商城</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/store">热销品牌</NuxtLink></li>
                 <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/article">新闻资讯</NuxtLink></li>
-                <li class="nav-item mega-menu zhedienav" :class="{ open: moreOpen }">
-                  <a class="nav-link menu-op" href="javascript:;" @click="moreOpen = !moreOpen">
-                    {{ moreOpen ? '关闭' : '更多' }}
-                    <i class="layui-icon" v-html="moreOpen ? '&#x1006;' : '&#xe602;'"></i>
+                <li
+                  class="nav-item mega-menu zhedienav"
+                  :class="{ open: moreOpen }"
+                  @mouseenter="moreOpen = true"
+                  @mouseleave="moreOpen = false"
+                >
+                  <a class="nav-link menu-op" href="javascript:;" @click.prevent="moreOpen = !moreOpen">
+                    更多
+                    <i class="layui-icon layui-icon-down"></i>
                   </a>
                   <ul class="un-nav" :class="moreOpen ? 'is_show' : 'is_hide'">
-                    <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/journal">行业期刊</NuxtLink></li>
-                    <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/store">品牌专区</NuxtLink></li>
-                    <li class="nav-item mega-menu"><NuxtLink to="/poster">生成海报</NuxtLink></li>
+                    <li><NuxtLink class="nav-link" to="/journal">行业期刊</NuxtLink></li>
+                    <li><NuxtLink class="nav-link" to="/store">品牌专区</NuxtLink></li>
+                    <li><NuxtLink class="nav-link" to="/poster">生成海报</NuxtLink></li>
                   </ul>
                 </li>
               </ul>
@@ -233,15 +238,28 @@ onMounted(async () => {
   top: 42px;
   right: 0;
   left: auto;
-  width: 150px;
+  width: 168px;
   margin: 0;
-  padding: 6px 0;
+  padding: 8px 0;
   list-style: none;
   background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid #eef1f4;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
   z-index: 1000;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.zhedienav .un-nav::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 26px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border-left: 1px solid #eef1f4;
+  border-top: 1px solid #eef1f4;
+  transform: rotate(45deg);
 }
 .zhedienav .un-nav.is_hide {
   display: none;
@@ -261,14 +279,17 @@ onMounted(async () => {
 }
 .zhedienav .un-nav li a {
   display: block;
-  padding: 9px 18px;
+  padding: 10px 18px;
   margin: 0 !important;
   font-size: 14px;
   font-weight: 500;
   color: #181c1e !important;
+  border-left: 3px solid transparent;
+  transition: all 0.15s ease;
 }
 .zhedienav .un-nav li a:hover {
   color: #0094e8 !important;
   background: #f2f8ff;
+  border-left-color: #0094e8;
 }
 </style>

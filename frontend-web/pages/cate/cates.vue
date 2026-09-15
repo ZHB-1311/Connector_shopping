@@ -3,9 +3,9 @@
     <div class="zm-store">
       <div class="cate-l">
         <div class="one-tab">
-          <a href="javascript:;" class="hover">连接器</a>
-          <a href="javascript:;" style="display: none">线材线束</a>
-          <NuxtLink v-if="isGroup1" to="/cate/catesall">全部产品</NuxtLink>
+          <NuxtLink to="/cate/cates" class="hover">连接器</NuxtLink>
+          <NuxtLink to="/cate/catesall?isxian=1">线材线束</NuxtLink>
+          <NuxtLink to="/cate/catesall">全部产品</NuxtLink>
         </div>
         <div class="zm-store-l">
           <div class="zm-store-l-cate">
@@ -55,9 +55,6 @@
 <script setup lang="ts">
 usePageCss('goods_cate', 'index')
 useHead({ title: '商品分类-电子元器件之家' })
-
-const { loggedIn } = useAuth()
-const isGroup1 = computed(() => loggedIn.value)
 
 const { data } = await useAsyncData('cate-cates', async () => {
   try {

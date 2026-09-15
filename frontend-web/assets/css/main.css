@@ -40,3 +40,63 @@ html, body { min-height: 100%; }
 .btn:hover { border-color: var(--primary); color: var(--primary); }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; }
+
+/* ===== Header 各页统一（对齐产品目录）===== */
+/* 容器宽度：原规则只在产品目录/首页加载的 index.css 中，这里全局生效，
+   避免各页 header 宽度不一致（产品目录 1560px、其它页 1200px）。 */
+@media (min-width: 1200px) {
+  .site .container, .site .container-sm, .site .container-md, .site .container-lg, .site .container-xl { max-width: 1200px; }
+}
+@media (min-width: 1600px) {
+  .site .container, .site .container-sm, .site .container-md, .site .container-lg, .site .container-xl, .site .container-xxl { max-width: 1560px; }
+  .site .middle-header.middle-header-style-two,
+  .site .navbar-area { width: 1560px; }
+  .site .tops { width: 780px; float: left; margin: 24px 15px 0 102px; }
+  .site .middle-header.middle-header-style-two .logo { margin: 21px 0 0 17px; width: 288px; height: 78px; float: left; }
+  .site .middle-header .wish-cart { float: right; width: 250px; margin: 5px 17px 0 0; position: relative; top: -3px; }
+}
+/* 抵消 brand.css 给 header 单独加的下边框，各页保持一致；并给 header 与下方 Banner 留出外边距 */
+.site .header-area { border-bottom: 0; margin-bottom: 20px; }
+/* header 自包含浮动子元素，避免高度塌陷导致下方 Banner 上移/被遮挡 */
+.site .header-area .middle-header::after { content: ''; display: table; clear: both; }
+
+/* ===== 爆款推荐：标题内“更多”链接（避免命中 .more 胶囊按钮样式，被表格遮挡）===== */
+.products-list .container .title .hot-more { float: right; margin: 2px 0 0 20px; color: var(--primary); font-size: 14px; line-height: 22px; }
+.products-list .container .title .hot-more:hover { color: var(--primary-dark); }
+
+/* ===== 分页（统一成产品目录数字分页样式，全局生效）===== */
+.site .list_pagination { text-align: center; margin: 30px 0; }
+.site .list_pagination .pagination { display: inline-block; width: auto; }
+.site .list_pagination ul.pagination {
+  display: inline-flex; align-items: center; gap: 6px;
+  list-style: none; margin: 0; padding: 0;
+}
+.site .list_pagination ul.pagination > li { margin: 0; list-style: none; }
+.site .list_pagination ul.pagination > li > a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 36px; padding: 0 10px;
+  border: 1px solid #e5e6eb; border-radius: 6px; background: #fff;
+  color: #646a73; font-size: 14px; text-decoration: none; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.site .list_pagination ul.pagination > li > a:hover { border-color: #0094e8; color: #0094e8; background: #fff; }
+.site .list_pagination ul.pagination > li.active > a { background: #0094e8; border-color: #0094e8; color: #fff; }
+.site .list_pagination ul.pagination > li.disabled > a {
+  color: #c0c4cc; border-color: #eef0f3; background: #f7f8fa; cursor: not-allowed;
+}
+.site .list_pagination ul.pagination > li > span.delimiter {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 36px; color: #c0c4cc;
+}
+
+/* ===== 产品目录「类别」标题：白底 + 品牌色竖条（原为 #eee 灰底）===== */
+.site .zm-store .zm-store-l .zm-store-l-cate .title {
+  background: #fff;
+  color: #181c1e;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  margin-bottom: 14px;
+}

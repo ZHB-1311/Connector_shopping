@@ -61,6 +61,7 @@ class WebCate extends WebBase
         $minprice = floatval($this->param('minprice', 0));
         $maxprice = floatval($this->param('maxprice', 0));
         $bnum = intval($this->param('bnum', 0));
+        $isxian = intval($this->param('isxian', 0));
         $sortname = $this->param('sortname', 'views');
         $sorttype = $this->param('sorttype', 'desc');
 
@@ -110,6 +111,9 @@ class WebCate extends WebBase
         }
         if ($stock == 1) {
             $whe[] = ['goods.stock', '>', 0];
+        }
+        if ($isxian > 0) {
+            $whe[] = ['goods.isxian', '=', $isxian];
         }
 
         if (is_array($ut)) {

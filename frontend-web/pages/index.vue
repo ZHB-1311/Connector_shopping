@@ -125,7 +125,7 @@
         <b>爆款推荐</b>
         <div class="tab-p-box">
           <span v-for="a in cArray" :key="a.cid" class="tab-p" :class="{ active: activeCid === a.cid }" @click="activeCid = a.cid">{{ a.name }}</span>
-          <NuxtLink class="more" style="float:right;margin:4px 0 0 20px" to="/cate/1">更多&gt;</NuxtLink>
+          <NuxtLink class="hot-more" to="/cate/1">更多&gt;</NuxtLink>
         </div>
       </div>
       <div class="toptitle">
