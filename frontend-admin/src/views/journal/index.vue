@@ -11,6 +11,7 @@
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
         <el-button type="warning" :loading="reaching" @click="reach(null)">采集全部图片</el-button>
         <el-button type="success" @click="openPosters(null)">海报列表</el-button>
+        <el-button type="primary" @click="openGenerator(null)">生成海报</el-button>
       </div>
     </template>
 
@@ -47,6 +48,7 @@
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
         <el-button link type="success" @click="openPosters(row)">海报管理</el-button>
+        <el-button link type="warning" @click="openGenerator(row)">生成海报</el-button>
         <el-button link type="warning" @click="reach(row)">采集图片</el-button>
         <el-button link type="danger" @click="remove(row)">删除</el-button>
       </template>
@@ -61,6 +63,7 @@
 <script setup>
 import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useCrudPage } from '@/composables/useCrudPage'
@@ -100,6 +103,7 @@ const {
   formFields: fields
 })
 
+const router = useRouter()
 const cates = ref([])
 function cateName(id) {
   const c = cates.value.find((x) => String(x.id) === String(id))
@@ -110,6 +114,12 @@ function cateName(id) {
 function openPosters(row) {
   const jid = row ? row.id : 0
   window.open(`/admin/journal/posterSearch?jid=${jid}`, '_blank')
+}
+
+// 生成海报：跳转后台「生成海报」页（内嵌智能海报生成器）
+function openGenerator(row) {
+  const q = row ? `?jid=${row.id}` : ''
+  router.push(`/journal/poster${q}`)
 }
 
 const reaching = ref(false)
