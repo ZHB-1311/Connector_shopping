@@ -10,72 +10,102 @@
   </template>
 
   <!-- 顶部信息条 -->
-  <div class="top-header" :class="{ 'all-top-header': variant === 'user' }">
-    <div class="container">
-      <div class="row align-items-center">
-        <div class="col-lg-5">
-          <ul class="header-left-content">
-            <li><NuxtLink to="/">您好，欢迎来到电子元件之家！</NuxtLink></li>
-            <template v-if="loggedIn">
-              <span style="font-size:13px;color:#333">你好, {{ user?.nickname || user?.name }}</span>&nbsp;&nbsp;&nbsp;
-              <NuxtLink class="user_center" to="/user">用户中心</NuxtLink>&nbsp;&nbsp;&nbsp;
-              <a class="user_out" href="javascript:;" @click="onLogout">退出</a>
-            </template>
-            <template v-else>
-              <NuxtLink to="/login" class="top-login">登陆</NuxtLink>
-              |
-              <NuxtLink to="/register" class="top-reg">注册</NuxtLink>
-            </template>
-          </ul>
-        </div>
-        <div class="col-lg-7">
-          <div class="header-right-content">
-            <ul>
-              <li><NuxtLink to="/user/order">我的订单</NuxtLink></li>
-              <li class="lnx" @mouseenter="lnxOpen = true" @mouseleave="lnxOpen = false">
-                <span>供应商合作 <i class="layui-icon layui-icon-down"></i></span>
-                <div class="topd" :style="{ display: lnxOpen ? 'block' : 'none' }">
-                  <NuxtLink to="/user/apply" target="_blank"><b><i class="layui-icon">&#xe6b2;</i></b>商家入驻</NuxtLink>
-                  <a href="/merchant/#/login" target="_blank"><b><i class="layui-icon">&#xe613;</i></b>供应商登陆</a>
-                </div>
-              </li>
-              <li>
-                <a href="javascript:;" @click="addFavorite"><i class="icontwo icon-shoucang"></i>收藏</a>
-              </li>
-            </ul>
+  <div class="hd-top" :class="{ 'all-top-header': variant === 'user' }">
+    <div class="container hd-top__inner">
+      <ul class="hd-top__left">
+        <li class="hd-top__welcome">
+          <template v-if="loggedIn">你好，{{ user?.nickname || user?.name }}</template>
+          <template v-else>您好，欢迎来到电子元器件之家！</template>
+        </li>
+        <template v-if="loggedIn">
+          <li><NuxtLink class="hd-top__link" to="/user">用户中心</NuxtLink></li>
+          <li><a class="hd-top__link" href="javascript:;" @click="onLogout">退出</a></li>
+        </template>
+        <template v-else>
+          <li><NuxtLink class="hd-top__link hd-top__link--primary" to="/login">登录</NuxtLink></li>
+          <li class="hd-top__sep">|</li>
+          <li><NuxtLink class="hd-top__link" to="/register">注册</NuxtLink></li>
+        </template>
+      </ul>
+
+      <ul class="hd-top__right">
+        <li><NuxtLink class="hd-top__link" to="/user/order">我的订单</NuxtLink></li>
+        <li class="hd-top__lnx" @mouseenter="lnxOpen = true" @mouseleave="lnxOpen = false">
+          <span class="hd-top__link">
+            供应商合作
+            <svg class="hd-caret" :class="{ 'is-open': lnxOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+          <div class="hd-top__drop" :style="{ display: lnxOpen ? 'block' : 'none' }">
+            <NuxtLink to="/user/apply" target="_blank"><b><i class="layui-icon">&#xe6b2;</i></b>商家入驻</NuxtLink>
+            <a href="/merchant/#/login" target="_blank"><b><i class="layui-icon">&#xe613;</i></b>供应商登录</a>
           </div>
-        </div>
-      </div>
+        </li>
+        <li>
+          <a class="hd-top__link" href="javascript:;" @click="addFavorite"><i class="icontwo icon-shoucang"></i>收藏</a>
+        </li>
+      </ul>
     </div>
   </div>
 
-  <!-- 搜索 + logo + 购物车（首页/频道页） -->
-  <header v-if="variant === 'index'" class="header-area">
-    <div class="container">
-      <div class="middle-header middle-header-style-two">
-        <div class="logo">
-          <NuxtLink to="/"><img alt="电子元器件之家" :src="img('logo.png')" /></NuxtLink>
-        </div>
-        <div class="tops">
-          <form class="search-box" @submit.prevent="onSearch">
-            <input v-model="kw" class="form-control" id="search-input" placeholder="请输入名称/型号/sku等" type="text" />
-            <div class="topsearch">
-              <a v-for="h in hotlist" :key="h.id" :href="h.url || `/search?keyword=${encodeURIComponent(h.word)}`" target="_blank">{{ h.word }}</a>
-            </div>
-            <button class="search-btn" type="submit">搜索</button>
+  <header v-if="variant === 'index'" class="header-area hd">
+    <!-- 第一层：Logo + 搜索 + 操作区 -->
+    <div class="hd__bar">
+      <div class="container hd__barinner">
+        <NuxtLink class="hd__logo" to="/" aria-label="电子元器件之家">
+          <img alt="电子元器件之家" :src="img('logo.png')" />
+        </NuxtLink>
+
+        <div class="hd__search">
+          <form class="hd-search" :class="{ 'is-focus': searchFocus }" @submit.prevent="onSearch">
+            <span class="hd-search__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+            </span>
+            <input
+              v-model="kw"
+              class="hd-search__input"
+              id="search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="请输入名称 / 型号 / SKU"
+              @focus="searchFocus = true"
+              @blur="searchFocus = false"
+            />
+            <button class="hd-search__btn" type="submit" aria-label="搜索">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="2.1" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" /></svg>
+            </button>
           </form>
+
+          <div class="hd-hot" v-if="hotlist.length">
+            <span class="hd-hot__label">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c3.9 0 6.5-2.6 6.5-6.2 0-2.5-1.4-4.4-2.6-5.9-1.1-1.4-2.1-2.6-2.1-4.3 0-.9.3-1.7.8-2.4-3.1.7-5.6 3-5.6 6 0 1.2.3 2.1.8 2.9-1 .2-2-.5-2.6-1.4-.7 1.1-1.1 2.4-1.1 3.8C5.9 19.1 8.3 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
+              热门
+            </span>
+            <a
+              v-for="h in hotlist"
+              :key="h.id"
+              class="hd-hot__pill"
+              :href="h.url || `/search?keyword=${encodeURIComponent(h.word)}`"
+              target="_blank"
+            >{{ h.word }}</a>
+          </div>
         </div>
-        <ul class="wish-cart">
-          <NuxtLink to="/bom"><div class="bom1550"><i class="icontwo icon-wenjian"></i> 上传 BOM</div></NuxtLink>
-          <li class="cartbox">
-            <div @click="navigateTo('/cart')">
-              <img :src="img('cart.png')" alt="购物车" />
-              <span class="cart">
-                <span class="wish-icon"><span class="catg1" v-show="cartCount > 0">{{ cartCount }}</span></span>
-                <span class="favorite">购物车</span>
+
+        <div class="hd__actions">
+          <NuxtLink class="hd-ghost" to="/bom">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="m7.5 8.5 4.5-4.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><path d="M4.5 15v3.2A1.8 1.8 0 0 0 6.3 20h11.4a1.8 1.8 0 0 0 1.8-1.8V15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            <span>上传 BOM</span>
+          </NuxtLink>
+
+          <div class="hd-cart cartbox" @mouseenter="cartOpen = true" @mouseleave="cartOpen = false">
+            <button class="hd-ghost hd-ghost--cart" type="button" @click="navigateTo('/cart')">
+              <span class="hd-cart__ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><circle cx="10" cy="20" r="1.5" fill="currentColor" /><circle cx="17.5" cy="20" r="1.5" fill="currentColor" /></svg>
+                <span v-show="cartCount > 0" class="hd-cart__badge">{{ cartCount }}</span>
               </span>
-            </div>
-            <div class="cart-preview">
+              <span>购物车</span>
+            </button>
+
+            <div class="cart-preview" :class="{ active: cartOpen }">
               <template v-if="cartList.length">
                 <h3>购物车 ({{ cartCount }}件商品)</h3>
                 <div class="cart-items">
@@ -108,49 +138,44 @@
                 </div>
               </div>
             </div>
-          </li>
-        </ul>
-      </div>
-
-      <div class="navbar-area navbar-area-style-two">
-        <div class="desktop-nav">
-          <nav class="navbar navbar-expand-md navbar-light">
-            <div class="collapse navbar-collapse mean-menu" id="navbarSupportedContent">
-              <ul class="navbar-nav">
-                <li class="nav-item mega-menu top-menu"><NuxtLink class="nav-link" to="/cate/cates">全部产品分类</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/cate/cates">产品目录</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/seckill">促销产品</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/brand">宣传栏</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/replace">替代型号</NuxtLink></li>
-                <li class="nav-item mega-menu">
-                  <NuxtLink class="nav-link" to="/supply"><span class="layui-badge">Hot</span>供应&求购</NuxtLink>
-                </li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/bom">BOM优化配单</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/integral">积分商城</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/store">热销品牌</NuxtLink></li>
-                <li class="nav-item mega-menu"><NuxtLink class="nav-link" to="/article">新闻资讯</NuxtLink></li>
-                <li
-                  class="nav-item mega-menu zhedienav"
-                  :class="{ open: moreOpen }"
-                  @mouseenter="moreOpen = true"
-                  @mouseleave="moreOpen = false"
-                >
-                  <a class="nav-link menu-op" href="javascript:;" @click.prevent="moreOpen = !moreOpen">
-                    更多
-                    <i class="layui-icon layui-icon-down"></i>
-                  </a>
-                  <ul class="un-nav" :class="moreOpen ? 'is_show' : 'is_hide'">
-                    <li><NuxtLink class="nav-link" to="/journal">行业期刊</NuxtLink></li>
-                    <li><NuxtLink class="nav-link" to="/store">品牌专区</NuxtLink></li>
-                    <li><NuxtLink class="nav-link" to="/poster">生成海报</NuxtLink></li>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </nav>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- 第二层：导航栏 -->
+    <nav class="hd__nav">
+      <div class="container hd__navinner">
+        <ul class="hd-nav">
+          <li>
+            <NuxtLink class="hd-cats" to="/cate/cates">
+              <svg class="hd-cats__burger" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+              <span>全部产品分类</span>
+            </NuxtLink>
+          </li>
+          <li v-for="n in navItems" :key="n.to">
+            <NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive(n) }" :to="n.to">
+              <template v-if="n.hot">
+                <svg class="hd-nav__flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c3.9 0 6.5-2.6 6.5-6.2 0-2.5-1.4-4.4-2.6-5.9-1.1-1.4-2.1-2.6-2.1-4.3 0-.9.3-1.7.8-2.4-3.1.7-5.6 3-5.6 6 0 1.2.3 2.1.8 2.9-1 .2-2-.5-2.6-1.4-.7 1.1-1.1 2.4-1.1 3.8C5.9 19.1 8.3 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+                <em class="hd-nav__hot">{{ n.label }}</em>
+              </template>
+              <template v-else>{{ n.label }}</template>
+            </NuxtLink>
+          </li>
+          <li class="hd-more" :class="{ open: moreOpen }" @mouseenter="moreOpen = true" @mouseleave="moreOpen = false">
+            <a class="hd-nav__link hd-more__op" href="javascript:;" @click.prevent="moreOpen = !moreOpen">
+              更多
+              <svg class="hd-caret" :class="{ 'is-open': moreOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </a>
+            <ul class="hd-more__menu" :class="moreOpen ? 'is_show' : 'is_hide'">
+              <li><NuxtLink to="/journal">行业期刊</NuxtLink></li>
+              <li><NuxtLink to="/store">品牌专区</NuxtLink></li>
+              <li><NuxtLink to="/poster">生成海报</NuxtLink></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </nav>
   </header>
 </template>
 
@@ -158,6 +183,7 @@
 const props = withDefaults(defineProps<{ variant?: 'index' | 'user' }>(), { variant: 'index' })
 
 const router = useRouter()
+const route = useRoute()
 const { loggedIn, user, logout } = useAuth()
 const { count: cartCount, amount: cartAmount, refresh: refreshCart } = useCart()
 const { hotlist, top, load } = useSite()
@@ -166,8 +192,27 @@ const kw = ref('')
 const topClosed = ref(false)
 const lnxOpen = ref(false)
 const moreOpen = ref(false)
+const searchFocus = ref(false)
+const cartOpen = ref(false)
 const cartList = ref<any[]>([])
 const img = (n: string) => `/statics/home/default/image/${n}`
+
+const navItems = [
+  { label: '产品目录', to: '/cate/cates' },
+  { label: '促销产品', to: '/seckill' },
+  { label: '宣传栏', to: '/brand' },
+  { label: '替代型号', to: '/replace' },
+  { label: '供应&求购', to: '/supply', hot: true },
+  { label: 'BOM优化配单', to: '/bom' },
+  { label: '积分商城', to: '/integral' },
+  { label: '热销品牌', to: '/store' },
+  { label: '新闻资讯', to: '/article' }
+]
+
+function isActive(n: { to: string }) {
+  const p = route.path
+  return p === n.to || p.startsWith(`${n.to}/`)
+}
 
 function onSearch() {
   router.push({ path: '/search', query: { keyword: kw.value.trim() } })
@@ -212,84 +257,505 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.zhedienav {
-  position: relative;
-  height: auto !important;
-  line-height: normal !important;
-  margin-top: 0;
-  border: none;
-  background: transparent;
-}
-.zhedienav .menu-op {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  cursor: pointer;
-}
-.zhedienav .menu-op i {
-  font-size: 12px;
-  transition: transform 0.2s ease;
-}
-.zhedienav.open .menu-op i {
-  transform: rotate(180deg);
-}
-.zhedienav .un-nav {
-  position: absolute;
-  top: 42px;
-  right: 0;
-  left: auto;
-  width: 168px;
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
+/* ==================== 三段式轻盈 Header ==================== */
+.hd {
+  --hd-ink: #0f172a;
+  --hd-text: #334155;
+  --hd-muted: #64748b;
+  --hd-line: #eef2f7;
+  --hd-accent: #0094e8;
+  --hd-soft: #f1f5f9;
   background: #fff;
-  border: 1px solid #eef1f4;
-  border-radius: 10px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
-  z-index: 1000;
-  transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.zhedienav .un-nav::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  right: 26px;
+
+/* ---------- 顶部信息条 ---------- */
+.hd-top {
+  height: 34px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--hd-line);
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+.hd-top__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 34px;
+}
+.hd-top__left,
+.hd-top__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+.hd-top__left {
+  min-width: 0;
+  overflow: hidden;
+}
+.hd-top__welcome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hd-top__sep {
+  color: #cbd5e1;
+}
+.hd-top__link {
+  color: var(--hd-muted);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.hd-top__link:hover {
+  color: var(--hd-accent);
+}
+.hd-top__link--primary {
+  color: var(--hd-accent);
+  font-weight: 600;
+}
+.hd-caret {
+  display: inline-block;
   width: 12px;
   height: 12px;
+  vertical-align: -1px;
+  transition: transform 0.22s ease;
+}
+.hd-caret.is-open {
+  transform: rotate(180deg);
+}
+
+.hd-top__lnx {
+  position: relative;
+}
+.hd-top__lnx .hd-top__link {
+  cursor: pointer;
+}
+.hd-top__drop {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  z-index: 1000;
+  width: 186px;
+  padding: 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
   background: #fff;
-  border-left: 1px solid #eef1f4;
-  border-top: 1px solid #eef1f4;
-  transform: rotate(45deg);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
 }
-.zhedienav .un-nav.is_hide {
-  display: none;
+.hd-top__drop a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: var(--hd-ink);
+  font-size: 13.5px;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
 }
-.zhedienav .un-nav.is_show {
+.hd-top__drop a:hover {
+  background: #f2f8ff;
+  color: var(--hd-accent);
+}
+.hd-top__drop a b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e8f6ff;
+  color: var(--hd-accent);
+  font-weight: 400;
+}
+.hd-top__drop a:hover b {
+  background: var(--hd-accent);
+  color: #fff;
+}
+
+/* ---------- 第一层 ---------- */
+.hd__bar {
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+.hd__barinner {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+.hd__logo {
+  flex: 0 0 auto;
   display: block;
-  opacity: 1;
-  transform: translateY(0);
+  text-decoration: none;
 }
-.zhedienav .un-nav li {
-  float: none;
-  width: auto;
+.hd__logo img {
+  display: block;
+  width: 226px;
   height: auto;
-  margin: 0;
-  text-align: left;
-  line-height: normal;
 }
-.zhedienav .un-nav li a {
+
+/* 搜索区（主角） */
+.hd__search {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 62%;
+}
+.hd-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 6px 0 18px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background: var(--hd-soft);
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.hd-search.is-focus {
+  background: #fff;
+  border-color: var(--hd-accent);
+  box-shadow: 0 0 0 4px rgba(24, 144, 255, 0.1);
+}
+.hd-search__ico {
+  flex: 0 0 auto;
+  display: inline-flex;
+  width: 19px;
+  height: 19px;
+  color: #94a3b8;
+  transition: color 0.22s ease;
+}
+.hd-search.is-focus .hd-search__ico {
+  color: var(--hd-accent);
+}
+.hd-search__ico svg {
+  width: 100%;
+  height: 100%;
   display: block;
-  padding: 10px 18px;
-  margin: 0 !important;
+}
+.hd-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--hd-ink);
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.hd-search__input::placeholder {
+  color: #a8b3c2;
+}
+.hd-search__btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #22b0f5, #0094e8);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.32);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hd-search__btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 8px 20px rgba(0, 148, 232, 0.42);
+}
+.hd-search__btn svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+/* 热门搜索胶囊 */
+.hd-hot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-left: 4px;
+}
+.hd-hot__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: #94a3b8;
+  font-size: 12.5px;
+}
+.hd-hot__label svg {
+  width: 13px;
+  height: 13px;
+  color: #fb923c;
+}
+.hd-hot__pill {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.hd-hot__pill:hover {
+  background: #e6f7ff;
+  color: var(--hd-accent);
+}
+
+/* 右侧操作区：幽灵按钮 */
+.hd__actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hd-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--hd-text);
+  font-family: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: #181c1e !important;
-  border-left: 3px solid transparent;
-  transition: all 0.15s ease;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.zhedienav .un-nav li a:hover {
-  color: #0094e8 !important;
+.hd-ghost:hover {
+  background: var(--hd-soft);
+  color: var(--hd-accent);
+}
+.hd-ghost svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+}
+.hd-cart {
+  position: relative;
+}
+.hd-cart__ico {
+  position: relative;
+  display: inline-flex;
+}
+.hd-cart__badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #f5222d;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(245, 34, 45, 0.45);
+}
+
+/* ---------- 第二层：导航 ---------- */
+.hd__nav {
+  background: #fff;
+}
+.hd__navinner {
+  display: flex;
+  align-items: center;
+}
+.hd-nav {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hd-cats {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hd-cats:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3);
+}
+.hd-cats__burger {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.hd-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  color: var(--hd-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.hd-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--hd-accent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.hd-nav__link:hover,
+.hd-nav__link.is-active {
+  color: var(--hd-accent);
+}
+.hd-nav__link:hover::after,
+.hd-nav__link.is-active::after {
+  transform: scaleX(1);
+}
+
+/* Hot：无底色渐变文字 + 火苗 */
+.hd-nav__flame {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #fb923c;
+}
+.hd-nav__hot {
+  font-style: normal;
+  background: linear-gradient(90deg, #fb923c, #ef4444);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #ef4444;
+}
+
+/* 更多 */
+.hd-more {
+  position: relative;
+}
+.hd-more__op {
+  cursor: pointer;
+}
+.hd-more__menu {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  z-index: 1000;
+  width: 168px;
+  margin: 0;
+  padding: 8px;
+  transform: translateX(-50%);
+  list-style: none;
+  border: 1px solid var(--hd-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+}
+.hd-more__menu.is_hide {
+  display: none;
+}
+.hd-more__menu.is_show {
+  display: block;
+}
+.hd-more__menu li a {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--hd-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.hd-more__menu li a:hover {
   background: #f2f8ff;
-  border-left-color: #0094e8;
+  color: var(--hd-accent);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1400px) {
+  .hd__barinner {
+    gap: 26px;
+  }
+  .hd__logo img {
+    width: 190px;
+  }
+  .hd__search {
+    max-width: 58%;
+  }
+  .hd-nav {
+    gap: 24px;
+  }
+}
+@media (max-width: 1100px) {
+  .hd__search {
+    max-width: none;
+  }
+  .hd-hot {
+    display: none;
+  }
+  .hd-ghost span {
+    display: none;
+  }
+  .hd-ghost {
+    padding: 0 10px;
+  }
+  .hd-nav {
+    gap: 18px;
+    overflow-x: auto;
+  }
+}
+@media (max-width: 760px) {
+  .hd-top {
+    display: none;
+  }
+  .hd__barinner {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .hd__search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .hd-cats {
+    padding: 0 14px;
+    font-size: 14px;
+  }
 }
 </style>

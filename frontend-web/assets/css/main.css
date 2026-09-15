@@ -98,6 +98,20 @@ html, body { min-height: 100%; }
   .site .middle-header.middle-header-style-two .logo { margin: 21px 0 0 17px; width: 288px; height: 78px; float: left; }
   .site .middle-header .wish-cart { float: right; width: 250px; margin: 5px 17px 0 0; position: relative; top: -3px; }
 }
+/* 频道页主容器宽度对齐全站 1560 网格（部分频道页自带 max-width:1200px，与 header 不一致） */
+@media (min-width: 1600px) {
+  .site .purchase-listing-container,
+  .site .supply-container,
+  .site .supply-demand-container,
+  .site .product-page,
+  .site .procurement-system,
+  .site .quotation-panel,
+  .site .leftm {
+    width: 1560px !important;
+    max-width: 1560px !important;
+  }
+}
+
 /* 抵消 brand.css 给 header 单独加的下边框，各页保持一致；并给 header 与下方 Banner 留出外边距 */
 .site .header-area { border-bottom: 0; margin-bottom: 20px; }
 /* header 自包含浮动子元素，避免高度塌陷导致下方 Banner 上移/被遮挡 */

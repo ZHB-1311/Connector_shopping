@@ -14,7 +14,7 @@
           <i v-if="cateInfo?.id" class="layui-icon layui-icon-down"></i>
         </a>
         <ul class="am-dropdown-content">
-          <li v-for="vo in firstCates" :key="vo.id"><NuxtLink :to="`/cate/${vo.id}/1`">{{ vo.name }}</NuxtLink></li>
+          <li v-for="vo in firstCates" :key="vo.id"><NuxtLink :to="`/cate/${vo.id}`">{{ vo.name }}</NuxtLink></li>
         </ul>
       </div>
 
@@ -27,7 +27,7 @@
         <div v-if="subCates.length" class="sub_cate">
           <div class="sub_cate_content">
             <div v-for="vo in subCates" :key="vo.id" class="goods_cate_item">
-              <NuxtLink :title="`${vo.name} (${vo.num})`" :class="{ item_active: Number(vo.id) === cateId }" :to="`/cate/${vo.id}/2`">
+              <NuxtLink :title="`${vo.name} (${vo.num})`" :class="{ item_active: Number(vo.id) === cateId }" :to="`/cate/${vo.id}`">
                 <span class="color1">{{ vo.name }}</span>({{ vo.num }})
               </NuxtLink>
             </div>
@@ -353,7 +353,7 @@ const lastPage = ref(1)
 
 const viewMode = ref<'grid' | 'table'>('table')
 const zhedieOpen = ref(false)
-const toolboxOpen = ref(true)
+const toolboxOpen = ref(false)
 const box = ref('')
 const showPrice = ref(false)
 const resKeyword = ref('')
@@ -633,4 +633,10 @@ watch(
 .filter-opt.on { color: #fff; background: #0094e8; border-color: #0094e8; }
 .cate_list ul li .img img { object-fit: contain; }
 .cate_table .tbody tr td img { max-width: 80px; max-height: 60px; }
+
+/* 侧边工具栏：默认收起，避免 position:fixed 的展开面板遮住左侧筛选标签 */
+.zhankai { display: block; }
+.zhankai:hover { background: #0079c2; }
+.toolbox-unfold { left: 0; border-radius: 0 12px 12px 0; }
+.toolbox-funsItm { border-radius: 0 10px 10px 0; }
 </style>

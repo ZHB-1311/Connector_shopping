@@ -564,15 +564,18 @@
       </ul>
     </div>
 
-    <div v-if="recommend.length" class="toolbox-unfold">
-      <span class="js-hideIcn toolbox_hideIcn" @click="hiddenToolbox = true"><i class="layui-icon">&#x1006;</i></span>
-      <div v-show="!hiddenToolbox" class="toolbox-funs">
-        <a href="javascript:;" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="panel = 'rec'">
-          <i class="iconfont icon-history layui-icon c5">&#xe857;</i>
-          <p>推荐产品</p>
-        </a>
+    <template v-if="recommend.length">
+      <span v-show="hiddenToolbox" class="zhankai" @click="hiddenToolbox = false">展<br>开</span>
+      <div v-show="!hiddenToolbox" class="toolbox-unfold">
+        <span class="js-hideIcn toolbox_hideIcn" @click="hiddenToolbox = true"><i class="layui-icon">&#x1006;</i></span>
+        <div class="toolbox-funs">
+          <a href="javascript:;" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="panel = 'rec'">
+            <i class="iconfont icon-history layui-icon c5">&#xe857;</i>
+            <p>推荐产品</p>
+          </a>
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 
   <div v-else class="no-jres">
@@ -1087,4 +1090,10 @@ useHead(() => ({
   font-family: monospace;
   resize: vertical;
 }
+
+/* 侧边工具栏：收起后仍保留「展开」入口（goods_cate.css 里 .zhankai 是 display:none） */
+.zhankai { display: block; }
+.zhankai:hover { background: #0079c2; }
+.toolbox-unfold { left: 0; border-radius: 0 12px 12px 0; }
+.toolbox-funsItm { border-radius: 0 10px 10px 0; }
 </style>

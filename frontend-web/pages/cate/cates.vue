@@ -35,7 +35,7 @@
                   v-for="s in c.children"
                   :key="s.id"
                   :title="`${s.name}(${fmt(s.amount)})`"
-                  :to="`/cate/${s.id}/2`"
+                  :to="`/cate/${s.id}`"
                 >
                   <span>{{ s.name }}</span> ({{ fmt(s.amount) }})
                 </NuxtLink>
