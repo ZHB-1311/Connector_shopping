@@ -1,124 +1,113 @@
 <template>
   <div class="main-content">
     <div class="content">
-      <div class="page-header">
-        <div class="top-nav">
-          <div class="left-title">用户中心</div>
-          <div class="user-actions">
-            <div style="margin-right: 40px">
-              <NuxtLink
-                v-if="sellerId"
-                target="_blank"
-                class="layui-btn layui-btn-primary"
-                :to="`/store/${sellerId}`"
-                >店铺首页</NuxtLink
-              >
-              <a target="_blank" class="layui-btn layui-btn-primary" href="/merchant/#/login">商户后台</a>
-            </div>
-            <NuxtLink to="/user/note">
-              <div class="notification">
-                <i class="fas fa-bell"></i>
-                <span class="notification-badge">{{ noread }}</span>
+      <!-- 沉浸式用户 Banner -->
+      <section class="ud-hero">
+        <div class="ud-hero__glow" aria-hidden="true"></div>
+        <div class="ud-hero__body">
+          <div class="ud-hero__id">
+            <span class="ud-hero__avatar">
+              <img :src="avatar" :alt="nickname" />
+            </span>
+            <div class="ud-hero__meta">
+              <h1 class="ud-hero__name">{{ nickname }}</h1>
+              <div class="ud-hero__tags">
+                <span class="ud-tag ud-tag--vip">{{ levelText }}</span>
+                <span class="ud-tag">{{ group }}</span>
               </div>
+            </div>
+          </div>
+
+          <div class="ud-hero__acts">
+            <NuxtLink v-if="sellerId" class="ud-ghost" target="_blank" :to="`/store/${sellerId}`">店铺首页</NuxtLink>
+            <a class="ud-ghost" target="_blank" href="/merchant/#/login">商户后台</a>
+          </div>
+        </div>
+
+        <dl class="ud-hero__info">
+          <div class="ud-info">
+            <dt>手机号码</dt>
+            <dd>
+              <span class="num">{{ phoneText }}</span>
+              <button class="ud-eye" type="button" :title="showPhone ? '隐藏' : '显示'" @click="showPhone = !showPhone">
+                <svg v-if="showPhone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6" /><circle cx="12" cy="12" r="2.9" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+                <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="M9.6 6.3A9.6 9.6 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a17 17 0 0 1-3.5 4.2M6.4 8.1A17 17 0 0 0 2.5 12S6 18.2 12 18.2c1 0 1.9-.2 2.7-.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+              </button>
+            </dd>
+          </div>
+          <div class="ud-info">
+            <dt>会员编号</dt>
+            <dd class="num">{{ info.code || '—' }}</dd>
+          </div>
+          <div class="ud-info">
+            <dt>账户余额</dt>
+            <dd class="num ud-info--price">¥{{ money(info.balance) }}</dd>
+          </div>
+          <div class="ud-info">
+            <dt>可用积分</dt>
+            <dd class="num">{{ info.integral ?? 0 }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- 订单状态条 -->
+      <section class="ud-orders">
+        <NuxtLink v-for="o in orderStats" :key="o.key" class="ud-order" :to="o.to">
+          <span class="ud-order__ico" v-html="o.icon"></span>
+          <span class="ud-order__cnt num">{{ o.count }}</span>
+          <span class="ud-order__label">{{ o.label }}</span>
+          <span v-if="o.count > 0" class="ud-order__dot"></span>
+        </NuxtLink>
+      </section>
+
+      <!-- 快捷操作 Bento -->
+      <section class="ud-quick">
+        <NuxtLink v-for="q in quickCards" :key="q.to + q.title" class="ud-card" :to="q.to">
+          <span class="ud-card__ico" :class="`is-${q.tone}`" v-html="q.icon"></span>
+          <div class="ud-card__body">
+            <h3 class="ud-card__title">{{ q.title }}</h3>
+            <p class="ud-card__desc" :class="{ 'is-alert': q.alert }">{{ q.desc }}</p>
+          </div>
+          <svg class="ud-card__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </NuxtLink>
+      </section>
+
+      <!-- 浏览记录：时间轴 -->
+      <section class="ud-activity">
+        <header class="ud-activity__head">
+          <h2>浏览记录</h2>
+          <span class="ud-activity__cnt num">{{ pvlist.length }}</span>
+        </header>
+
+        <ul v-if="pvlist.length" class="ud-timeline">
+          <li v-for="(l, i) in pvlist" :key="l.id || i" class="ud-tl-item">
+            <span class="ud-tl-item__line" aria-hidden="true"></span>
+            <NuxtLink class="ud-tl-item__link" :to="`/goods/${l.goods_id}`">
+              <span class="ud-tl-item__pic">
+                <img v-if="picOf(l, i)" :src="picOf(l, i)" :alt="l.name" @error="markFail(i)" />
+                <span v-else class="ud-tl-item__ph">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+                </span>
+              </span>
+              <span class="ud-tl-item__main">
+                <span class="ud-tl-item__name" :title="pvName(l)">{{ pvName(l) }}</span>
+                <span class="ud-tl-item__sku sku">{{ l.sku || '—' }}</span>
+              </span>
+              <time class="ud-tl-item__time">{{ relTime(l.create_time) }}</time>
+              <span class="ud-tl-item__go">查看详情</span>
             </NuxtLink>
-            <div class="user-dropdown">
-              <img :src="avatar" alt="用户头像" class="user-avatar" />
-              <span>{{ nickname }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+          </li>
+        </ul>
 
-      <div class="user-card">
-        <div class="user-basic">
-          <img :src="avatar" alt="用户头像" class="user-avatar-lg" />
-          <div>
-            <h2 class="user-name">{{ nickname }}</h2>
-            <p class="user-desc">{{ uleve }} | 注册时间: {{ info.create_time || '' }}</p>
-            <div class="user-tags">
-              <span class="tag tag-primary">{{ uleve }}用户</span>
-              <span class="tag tag-success">{{ group }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="user-info-grid">
-          <div class="info-item">
-            <div class="info-label">用户名</div>
-            <div class="info-value">{{ info.nickname }}</div>
-          </div>
-          <div class="info-item">
-            <div class="info-label">手机号码</div>
-            <div class="info-value">{{ info.phone }}</div>
-          </div>
-          <div class="info-item">
-            <div class="info-label">电子邮箱</div>
-            <div class="info-value">{{ info.email }}</div>
-          </div>
-          <div class="info-item">
-            <div class="info-label">性别</div>
-            <div class="info-value">{{ info.sex }}</div>
-          </div>
-          <div class="info-item">
-            <div class="info-label">出生日期</div>
-            <div class="info-value">{{ info.birthday }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="function-cards">
-        <NuxtLink to="/user/personal">
-          <div class="function-card">
-            <div class="card-icon card-icon-1"><i class="fas layui-icon">&#xe620;</i></div>
-            <h3 class="card-title">安全设置</h3>
-            <p class="card-desc">修改密码、绑定手机</p>
-          </div>
-        </NuxtLink>
-        <NuxtLink to="/user/order">
-          <div class="function-card">
-            <div class="card-icon card-icon-2"><i class="fas fa-shopping-bag"></i></div>
-            <h3 class="card-title">我的订单</h3>
-            <p class="card-desc">查看所有订单、售后记录</p>
-          </div>
-        </NuxtLink>
-        <NuxtLink to="/user/purchase">
-          <div class="function-card">
-            <div class="card-icon card-icon-3"><i class="fas fa-heart"></i></div>
-            <h3 class="card-title">信息中心</h3>
-            <p class="card-desc">报价单求购单等</p>
-          </div>
-        </NuxtLink>
-        <NuxtLink to="/user/note">
-          <div class="function-card">
-            <div class="card-icon card-icon-4"><i class="fas fa-comment-alt"></i></div>
-            <h3 class="card-title">消息中心</h3>
-            <p class="card-desc">系统消息、私信、通知</p>
-          </div>
-        </NuxtLink>
-      </div>
-
-      <div class="activity-list">
-        <h2 style="margin-bottom: 16px; font-size: 18px">浏览记录</h2>
-        <NuxtLink
-          v-for="(l, i) in pvlist"
-          :key="i"
-          class="activity-item activity-item-link"
-          :to="`/goods/${l.goods_id}`"
-        >
-          <img v-if="l.pic" class="activity-pic" :src="l.pic" :alt="l.name" />
-          <div class="activity-time">{{ l.create_time }}</div>
-          <div class="activity-content">
-            <p class="activity-desc">您浏览了商品 <span class="activity-goods">{{ l.name }}</span></p>
-          </div>
-        </NuxtLink>
-        <p v-if="!pvlist.length" class="activity-empty">暂无浏览记录</p>
-      </div>
+        <p v-else class="ud-activity__empty">暂无浏览记录</p>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 usePageCss('user')
+import { money } from '~/composables/useApi'
 useHead({ title: '个人中心 - 电子元器件之家' })
 const { user, fetchUser } = useAuth()
 
@@ -133,40 +122,566 @@ try {
 const info = computed<any>(() => data.value?.userInfo || user.value || {})
 const nickname = computed(() => info.value.nickname || info.value.phone || '会员')
 const avatar = computed(() => info.value.avatar || '/statics/home/default/image/avatar.jpeg')
-const uleve = computed(() => data.value?.uleve || info.value.uleve || '普通')
 const group = computed(() => data.value?.group || '普通会员')
+const levelText = computed(() => {
+  const v = Number(info.value.vip_level || 0)
+  return v > 0 ? `VIP ${v}` : '普通用户'
+})
 const sellerId = computed(() => info.value.seller_id || 0)
-const noread = computed(() => data.value?.noread ?? 0)
 const pvlist = computed<any[]>(() => data.value?.pvlist || [])
+
+const showPhone = ref(false)
+const phoneText = computed(() => {
+  const p = String(info.value.phone || '')
+  if (!p) return '—'
+  if (showPhone.value) return p
+  return p.length >= 7 ? `${p.slice(0, 3)}****${p.slice(-4)}` : p
+})
+
+const orderBar = computed<any>(() => data.value?.orderBar || {})
+const orderStats = computed(() => [
+  { key: 'unPaid', label: '待付款', count: Number(orderBar.value.unPaid || 0), to: '/user/order', icon: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' },
+  { key: 'unExpress', label: '待发货', count: Number(orderBar.value.unExpress || 0), to: '/user/order', icon: '<svg viewBox="0 0 24 24"><path d="M3.5 8.5 12 4.2l8.5 4.3-8.5 4.3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.5 8.5v7.3L12 20l8.5-4.2V8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' },
+  { key: 'unReceive', label: '待收货', count: Number(orderBar.value.unReceive || 0), to: '/user/order', icon: '<svg viewBox="0 0 24 24"><path d="M2.5 7.5h11v9h-11z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13.5 11h4l3 3v2.5h-7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="6.5" cy="18.4" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="18.4" r="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' },
+  { key: 'unAppraise', label: '待评价', count: Number(orderBar.value.unAppraise || 0), to: '/user/order', icon: '<svg viewBox="0 0 24 24"><path d="M12 4.2 14.3 9l5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9.7 9.7 9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' },
+  { key: 'refund', label: '退款/售后', count: Number(orderBar.value.refund || 0), to: '/user/afterOrder', icon: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M20 4.5V9h-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
+])
+
+const orderNum = computed(() => Number(data.value?.orderNum || 0))
+const collectNum = computed(() => Number(data.value?.userCollection || 0))
+const couponNum = computed(() => Number(info.value.couponNum || 0))
+
+const quickCards = computed(() => [
+  {
+    to: '/user/personal',
+    title: '安全设置',
+    desc: '修改密码 · 绑定手机',
+    tone: 'blue',
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 3.4 19.5 6v6.1c0 4.4-3.1 7.5-7.5 8.5-4.4-1-7.5-4.1-7.5-8.5V6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.3 12.2l2 2 3.5-3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  },
+  {
+    to: '/user/order',
+    title: '我的订单',
+    desc: orderNum.value > 0 ? `共 ${orderNum.value} 笔订单` : '查看所有订单',
+    tone: 'orange',
+    icon: '<svg viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 3.5h6v3H9z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 11h7M8.5 14.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  },
+  {
+    to: '/user/collect',
+    title: '我的收藏',
+    desc: collectNum.value > 0 ? `已收藏 ${collectNum.value} 件` : '收藏的商品',
+    tone: 'rose',
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7 3c0 5-7 9.4-7 9.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+  },
+  {
+    to: '/user/coupon',
+    title: '优惠券',
+    desc: couponNum.value > 0 ? `${couponNum.value} 张可用` : '暂无可用券',
+    tone: 'green',
+    alert: couponNum.value > 0,
+    icon: '<svg viewBox="0 0 24 24"><path d="M3 8.5V6.5h18v2a2.5 2.5 0 0 0 0 5v2H3v-2a2.5 2.5 0 0 0 0-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 8v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2.4" stroke-linecap="round"/></svg>'
+  }
+])
+
+const failMap = ref<Record<number, boolean>>({})
+function picOf(l: any, i: number): string {
+  if (failMap.value[i]) return ''
+  return String(l?.pic || '')
+}
+function markFail(i: number) {
+  failMap.value[i] = true
+}
+/* pvlist 的 name 字段里已把料号拼接在末尾，展示时去掉重复 */
+function pvName(l: any): string {
+  const n = String(l?.name || '')
+  const s = String(l?.sku || '')
+  if (s && n.endsWith(s)) return n.slice(0, -s.length).trim()
+  return n
+}
+onMounted(() => {
+  /* SSR 首屏渲染的图片若在 hydration 前已加载失败，error 事件不会被 Vue 捕获；
+     这里按行轮询兜底（含延迟失败的情况） */
+  const sweep = () => {
+    document.querySelectorAll('.ud-tl-item').forEach((row, i) => {
+      const img = row.querySelector<HTMLImageElement>('.ud-tl-item__pic img')
+      if (img && img.complete && img.naturalWidth === 0) markFail(i)
+    })
+  }
+  sweep()
+  setTimeout(sweep, 1500)
+  setTimeout(sweep, 4000)
+})
+function relTime(v: any): string {
+  const s = String(v || '')
+  if (!s) return ''
+  const t = new Date(s.replace(/-/g, '/')).getTime()
+  if (!Number.isFinite(t)) return s.slice(5, 16)
+  const diff = Date.now() - t
+  const day = 86400000
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`
+  if (diff < day) return `${Math.floor(diff / 3600000)} 小时前`
+  if (diff < day * 2) return '昨天'
+  if (diff < day * 30) return `${Math.floor(diff / day)} 天前`
+  return s.slice(5, 10)
+}
 </script>
 
 <style scoped>
-.activity-item-link {
+/* ---------- 沉浸式 Banner ---------- */
+.ud-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 26px 20px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: linear-gradient(130deg, #101a2e 0%, #16233c 48%, #1b3050 100%);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+}
+.ud-hero__glow {
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 148, 232, 0.34), transparent 68%);
+  pointer-events: none;
+}
+.ud-hero__body {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: inherit;
-  text-decoration: none;
-  border-radius: 10px;
-  transition: background 0.2s ease-in-out;
+  justify-content: space-between;
+  gap: 16px;
 }
-.activity-item-link:hover {
-  background: #f8fafc;
+.ud-hero__id {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
 }
-.activity-pic {
-  width: 48px;
-  height: 48px;
-  object-fit: cover;
-  border-radius: 8px;
+.ud-hero__avatar {
+  position: relative;
+  display: inline-flex;
   flex: 0 0 auto;
-  background: #f1f5f9;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, #35b0f0, #1d6fe8 55%, #7c5cf0);
 }
-.activity-goods {
+.ud-hero__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+}
+.ud-hero__meta {
+  min-width: 0;
+}
+.ud-hero__name {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.ud-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ud-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 11.5px;
+}
+.ud-tag--vip {
+  background: linear-gradient(135deg, #f0b429, #e65100);
+  color: #fff;
+  font-weight: 600;
+}
+.ud-hero__acts {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.ud-ghost {
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  line-height: 32px;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ud-ghost:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.ud-hero__info {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ud-info {
+  margin: 0;
+  min-width: 0;
+}
+.ud-info dt {
+  margin-bottom: 5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11.5px;
+}
+.ud-info dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ud-info--price {
+  color: #ffca7a;
+}
+.ud-eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+}
+.ud-eye svg {
+  width: 14px;
+  height: 14px;
+}
+.ud-eye:hover {
+  color: #fff;
+}
+
+/* ---------- 订单状态条 ---------- */
+.ud-orders {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.ud-order {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-radius: 12px;
+  color: #4e5969;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ud-order:hover {
+  background: #f7f9fc;
+}
+.ud-order__ico {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  color: #86909c;
+  transition: color 0.2s ease;
+}
+.ud-order__ico :deep(svg) {
+  width: 100%;
+  height: 100%;
+}
+.ud-order:hover .ud-order__ico {
+  color: var(--c-accent, #0094e8);
+}
+.ud-order__cnt {
+  color: #1d2129;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ud-order__label {
+  color: #86909c;
+  font-size: 12.5px;
+}
+.ud-order__dot {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 26px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-hot, #f5222d);
+}
+
+/* ---------- 快捷 Bento ---------- */
+.ud-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.ud-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+  text-decoration: none;
+  transition: box-shadow 0.24s ease, transform 0.24s ease;
+}
+.ud-card:hover {
+  box-shadow: var(--sh-soft-hover, 0 12px 32px rgba(0, 0, 0, 0.08));
+  transform: translateY(-2px);
+}
+.ud-card__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.ud-card__ico svg {
+  width: 22px;
+  height: 22px;
+}
+.ud-card__ico.is-blue {
+  background: #e8f2ff;
+  color: #1d6fe8;
+}
+.ud-card__ico.is-orange {
+  background: #fff3e8;
+  color: #e65100;
+}
+.ud-card__ico.is-rose {
+  background: #ffeef0;
+  color: #e6455a;
+}
+.ud-card__ico.is-green {
+  background: #e8f7ef;
+  color: #0f9d58;
+}
+.ud-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ud-card__title {
+  margin: 0 0 3px;
+  color: #1d2129;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ud-card__desc {
+  margin: 0;
+  overflow: hidden;
+  color: #86909c;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ud-card__desc.is-alert {
   color: #e65100;
   font-weight: 600;
 }
-.activity-empty {
-  color: #94a3b8;
-  padding: 12px 0;
+.ud-card__go {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: #c9d2dd;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.ud-card:hover .ud-card__go {
+  color: var(--c-accent, #0094e8);
+  transform: translateX(3px);
+}
+
+/* ---------- 浏览记录时间轴 ---------- */
+.ud-activity {
+  padding: 20px 22px 12px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.ud-activity__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--c-line, #eef2f7);
+}
+.ud-activity__head h2 {
+  margin: 0;
+  color: #1d2129;
+  font-size: 16px;
+  font-weight: 700;
+}
+.ud-activity__cnt {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11.5px;
+}
+.ud-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ud-tl-item {
+  position: relative;
+  padding-left: 16px;
+}
+.ud-tl-item__line {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--c-line, #eef2f7);
+}
+.ud-tl-item:first-child .ud-tl-item__line {
+  top: 26px;
+}
+.ud-tl-item:last-child .ud-tl-item__line {
+  bottom: calc(100% - 26px);
+}
+.ud-tl-item__line::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 22px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #dfe6ee;
+  transition: background 0.2s ease;
+}
+.ud-tl-item__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+.ud-tl-item__link:hover {
+  background: #f7f9fc;
+}
+.ud-tl-item__link:hover .ud-tl-item__line::before {
+  background: var(--c-accent, #0094e8);
+}
+.ud-tl-item__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f7f8fa;
+}
+.ud-tl-item__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ud-tl-item__ph {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  color: #c9d2dd;
+}
+.ud-tl-item__ph svg {
+  width: 100%;
+  height: 100%;
+}
+.ud-tl-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ud-tl-item__name {
+  overflow: hidden;
+  color: #1d2129;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ud-tl-item__sku {
+  font-size: 12px;
+}
+.ud-tl-item__time {
+  flex: 0 0 auto;
+  color: #a8b1bd;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ud-tl-item__go {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--c-accent-soft, #e6f7ff);
+  color: var(--c-accent, #0094e8);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ud-tl-item__link:hover .ud-tl-item__go {
+  opacity: 1;
+  transform: translateX(0);
+}
+.ud-activity__empty {
+  padding: 26px 0;
+  margin: 0;
+  color: #a8b1bd;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .ud-hero__info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ud-quick {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
