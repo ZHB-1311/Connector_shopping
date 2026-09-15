@@ -8,7 +8,7 @@
           <li class="journal-filter-item" :class="{ 'journal-filter-item--active': cid < 1 }">
             <NuxtLink to="/journal" class="journal-filter-link" title="全部期刊">全部 ({{ zs }}) </NuxtLink>
           </li>
-          <li v-for="c in clist" :key="c.id" class="journal-filter-item" :class="{ 'journal-filter-item--active': cid === c.id }" :data-num="c.count">
+          <li v-for="c in clist" :key="c.id" class="journal-filter-item" :class="{ 'journal-filter-item--active': Number(c.id) === cid }" :data-num="c.count">
             <NuxtLink :to="`/journal?cid=${c.id}`" class="journal-filter-link" :title="`${c.name} (${c.count})`">{{ c.name }} ({{ c.count }}) </NuxtLink>
           </li>
         </ul>
@@ -23,7 +23,7 @@
             <NuxtLink to="/journal" class="journal-view-all">全部海报</NuxtLink>
           </div>
           <ul>
-            <li v-for="c in conlist" :key="c.id" :class="{ cur: cid === c.id }">
+            <li v-for="c in conlist" :key="c.id" :class="{ cur: Number(c.id) === cid }">
               <NuxtLink :to="`/journal?cid=${c.id}`" :title="c.name">{{ c.name }} ({{ c.count }}) </NuxtLink>
             </li>
           </ul>
@@ -53,6 +53,7 @@
                     width="220"
                     height="300"
                     @load="onImgLoad"
+                    @error="onImgError"
                   >
                 </picture>
                 <div class="journal-card__loader">
@@ -120,6 +121,13 @@ function onImgLoad(e: Event) {
   img.closest('.journal-card__image-container')?.classList.add('loaded')
 }
 
+const noPic = '/statics/home/default/image/no-pic.jpg'
+function onImgError(e: Event) {
+  const img = e.target as HTMLImageElement
+  if (!img.src.endsWith('no-pic.jpg')) img.src = noPic
+  img.closest('.journal-card__image-container')?.classList.add('loaded')
+}
+
 // SSR/缓存图片可能在 hydration 前已加载完，load 事件不再触发；挂载后补标记
 function markLoaded() {
   if (!import.meta.client) return
@@ -151,6 +159,7 @@ async function load() {
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   router.push({ query: { ...route.query, page: p } })
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 useHead({ title: '行业期刊 - 电子元器件之家' })
 await load()

@@ -91,7 +91,7 @@
                   </h3>
                   <p class="news-excerpt">{{ vo.desc }}</p>
                   <div class="news-meta">
-                    <span><i class="far fa-calendar-alt"></i> {{ vo.create_time }}</span>
+                    <span><i class="far fa-calendar-alt"></i> {{ fmt(vo.create_time) }}</span>
                     <span><i class="far fa-eye"></i> {{ vo.views }}</span>
                   </div>
                 </div>
@@ -99,10 +99,10 @@
             </section>
           </div>
 
-          <div v-if="list.length" class="news-pagination">
+          <div v-if="lastPage > 1" class="news-pagination">
             <ul class="pagination">
               <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
-              <li class="active"><a href="javascript:;">{{ page }}</a></li>
+              <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
               <li :class="{ disabled: !hasNext }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
             </ul>
           </div>
@@ -171,11 +171,26 @@ const list = computed<any[]>(() => data.value?.list || [])
 const ainfo = computed(() => (nid.value ? data.value?.ainfo : null))
 const prev = computed(() => data.value?.prev)
 const next = computed(() => data.value?.next)
-const hasNext = computed(() => list.value.length >= 6)
+const lastPage = computed(() => Number(data.value?.last_page || 1))
+const hasNext = computed(() => page.value < lastPage.value)
+const pageList = computed<number[]>(() => {
+  const last = lastPage.value
+  const cur = page.value
+  let start = Math.max(1, cur - 2)
+  const end = Math.min(last, start + 4)
+  start = Math.max(1, end - 4)
+  const arr: number[] = []
+  for (let i = start; i <= end; i++) arr.push(i)
+  return arr
+})
 
 function go(p: number) {
-  if (p < 1 || (p > page.value && !hasNext.value)) return
+  if (p < 1 || p > lastPage.value) return
   router.push({ query: { ...route.query, page: p } })
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+function fmt(t: string) {
+  return t ? String(t).slice(0, 10) : ''
 }
 </script>
 

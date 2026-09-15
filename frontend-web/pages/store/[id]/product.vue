@@ -98,8 +98,8 @@
           <strong>所有产品</strong>
           <div class="view-wrap">
             <label class="view">
-              <a rel="nofollow" href="javascript:;" :class="{ current: listView }" @click="listView = true"><i class="fas"></i>列表</a>
-              <a rel="nofollow" href="javascript:;" :class="{ current: !listView }" @click="listView = false"><i class="fas"></i>图文</a>
+              <a rel="nofollow" href="javascript:;" :class="{ current: listView }" @click="listView = true"><i class="fas fa-list"></i>列表</a>
+              <a rel="nofollow" href="javascript:;" :class="{ current: !listView }" @click="listView = false"><i class="fas fa-th-large"></i>图文</a>
             </label>
           </div>
         </div>

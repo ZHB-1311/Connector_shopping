@@ -28,16 +28,16 @@
           </div>
         </div>
         <div class="brand_pros">
-          <form id="filter_form" @submit.prevent>
+          <form id="filter_form" @submit.prevent="applySearch">
             <div id="filter_params" style="height: 0;"></div>
             <div class="listHd_wrp" id="listHd_wrp">
               <div class="listHd" style="width: 948px;">
                 <div class="listHd_rgt fr">
                   <div class="listSrh">
-                    <input id="filter-keyword-input" v-model="keyword" placeholder="从结果中搜索" type="text">
+                    <input id="filter-keyword-input" v-model="keyword" placeholder="从结果中搜索" type="text" @keyup.enter="applySearch">
                     <button class="iconfont icon-sou" type="submit"></button>
                   </div>
-                  <span class="fl" style="vertical-align: middle;">共 <em class="fs-14" list-total-num="">{{ total }}</em> 条</span>
+                  <span class="fl" style="vertical-align: middle;">共 <em class="fs-14" list-total-num="">{{ keyword ? filteredList.length : total }}</em> 条</span>
                 </div>
               </div>
               <div class="listHd_fixH" style="width: 968px;">
@@ -55,7 +55,6 @@
                     <th class="js-nr-td"><div class="listPro_th">图片</div></th>
                     <th class="js-nr-td"><div class="listPro_th">商品</div></th>
                     <th class="js-nr-td"><div class="listPro_th">描述</div></th>
-                    <th class="js-nr-td"><div class="listPro_th">关键参数</div></th>
                     <th class="js-nr-td"><div class="listPro_th">单价(含税)</div></th>
                     <th class="js-nr-td"><div class="js-nr-td">库存</div></th>
                   </tr>
@@ -64,9 +63,9 @@
                   <tr v-for="g in filteredList" :key="g.id">
                     <td class="js-nr-td">
                       <div class="listPro_td is-img">
-                        <div class="listPro_tdCon" href="javascript:;">
+                        <div class="listPro_tdCon">
                           <NuxtLink :to="`/goods/${g.id}`" target="_blank">
-                            <img width="100" height="100" :src="firstImage(g.slider_image)" :alt="g.name">
+                            <img width="100" height="100" :src="firstImage(g.slider_image) || noPic" :alt="g.name">
                           </NuxtLink>
                         </div>
                       </div>
@@ -81,16 +80,7 @@
                     <td class="js-nr-td">
                       <div class="listPro_td">
                         <div class="listPro_tdCon">
-                          <div class="listPro_desc">{{ g.sku }}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="js-nr-td">
-                      <div class="listPro_td is-attrs is-similar">
-                        <div class="listPro_tdCon">
-                          <div class="c-attrs">
-                            <div class="c-attrs_con"></div>
-                          </div>
+                          <div class="listPro_desc">{{ g.sub_name || g.sku }}</div>
                         </div>
                       </div>
                     </td>
@@ -120,8 +110,7 @@
                         <div class="listPro_tdCon">
                           库存： {{ g.stock }}
                           <br>
-                          MPQ：{{ g.moq }} <br>
-                          交期：{{ g.original_price }}
+                          MPQ：{{ g.moq }}
                         </div>
                       </div>
                     </td>
@@ -167,6 +156,13 @@ const list = ref<any[]>([])
 const total = ref(0)
 const lastPage = ref(1)
 const keyword = ref('')
+const noPic = '/statics/home/default/image/no-pic.jpg'
+
+function applySearch() {
+  if (import.meta.client) {
+    document.getElementById('list_sclTable')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
 
 const filteredList = computed<any[]>(() => {
   const k = keyword.value.trim().toLowerCase()

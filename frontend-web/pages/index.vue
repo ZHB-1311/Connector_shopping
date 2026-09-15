@@ -10,14 +10,14 @@
               :key="vo.id"
               class="cate-one"
               :class="{ 'cate-active': activeCate === vo.id }"
-              @mouseenter="activeCate = vo.id"
-              @mouseleave="activeCate = null"
+              @mouseenter="openCate(vo.id)"
+              @mouseleave="closeCate"
             >
               <NuxtLink :to="`/cate/${vo.id}`">
                 {{ vo.name }}({{ Number(vo.amount || 0).toLocaleString() }})
                 <i v-if="vo.children && vo.children.length" class="layui-icon">&#xe602;</i>
               </NuxtLink>
-              <div v-if="vo.children && vo.children.length" class="cate-menu" style="margin-left:-16px">
+              <div v-if="vo.children && vo.children.length" class="cate-menu">
                 <ul class="header-sub-menu">
                   <span class="sptitle"><NuxtLink :to="`/cate/${vo.id}`">{{ vo.name }}</NuxtLink> <i class="layui-icon">&#xe602;</i></span>
                   <li v-for="v in vo.children" :key="v.id">
@@ -119,37 +119,88 @@
   <div class="clear"></div>
 
   <!-- 爆款推荐 -->
-  <div class="products-list">
+  <section class="hot-rec">
     <div class="container">
-      <div class="title">
-        <b>爆款推荐</b>
-        <div class="tab-p-box">
-          <span v-for="a in cArray" :key="a.cid" class="tab-p" :class="{ active: activeCid === a.cid }" @click="activeCid = a.cid">{{ a.name }}</span>
-          <NuxtLink class="hot-more" to="/cate/1">更多&gt;</NuxtLink>
+      <header class="hot-rec__head">
+        <h2 class="hot-rec__title">爆款推荐</h2>
+        <div class="hot-rec__tools">
+          <div class="hot-rec__tabs">
+            <button
+              v-for="a in cArray"
+              :key="a.cid"
+              class="hot-tab"
+              :class="{ 'is-active': activeCid === a.cid }"
+              type="button"
+              @click="activeCid = a.cid"
+            >{{ a.name }}</button>
+          </div>
+          <div class="hot-rec__sort">
+            <label for="hot-sort">排序</label>
+            <select id="hot-sort" v-model="hotSort">
+              <option value="default">默认</option>
+              <option value="sales-desc">销量优先</option>
+              <option value="price-asc">价格从低到高</option>
+              <option value="price-desc">价格从高到低</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <div v-if="hotList.length" class="hot-grid">
+        <div v-for="l in hotList" :key="l.id" class="hot-card">
+          <span v-if="hotBadge(l)" class="hot-card__badge" :class="`is-${hotBadge(l) === '热销' ? 'hot' : 'stock'}`">{{ hotBadge(l) }}</span>
+
+          <NuxtLink class="hot-card__media" :to="`/goods/${l.id}`" :title="l.name">
+            <img v-if="l.pic" :src="l.pic" :alt="l.name" loading="lazy" @error="onHotImgError">
+            <svg v-else class="hot-card__ph" viewBox="0 0 100 100" aria-hidden="true">
+              <rect x="12" y="20" width="76" height="60" rx="8" fill="none" stroke="#cbd5e1" stroke-width="2" />
+              <circle cx="36" cy="42" r="7" fill="none" stroke="#cbd5e1" stroke-width="2" />
+              <path d="M18 72l20-20 14 14 12-12 20 20" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" />
+            </svg>
+          </NuxtLink>
+
+          <div class="hot-card__body">
+            <NuxtLink class="hot-card__name" :to="`/goods/${l.id}`" :title="l.name">{{ l.name }}</NuxtLink>
+            <p class="hot-card__sku sku">{{ l.sku }}</p>
+          </div>
+
+          <div class="hot-card__foot">
+            <span class="hot-card__price num">
+              <template v-if="Number(l.price) > 0"><i>￥</i>{{ l.price }}</template>
+              <template v-else>面议</template>
+            </span>
+            <NuxtLink class="hot-card__add" :to="`/goods/${l.id}`" :aria-label="`查看 ${l.name}`">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="10" cy="20" r="1.6" fill="currentColor" />
+                <circle cx="17.5" cy="20" r="1.6" fill="currentColor" />
+              </svg>
+            </NuxtLink>
+          </div>
+
+          <div class="hot-card__ghost">
+            <NuxtLink class="hot-ghost is-primary" :to="`/goods/${l.id}`">查看详情</NuxtLink>
+            <NuxtLink class="hot-ghost" :to="`/goods/${l.id}`">查看规格书</NuxtLink>
+          </div>
         </div>
       </div>
-      <div class="toptitle">
-        <span class="topname">名称</span><span class="topsku">料号</span><span class="topprice">价格</span>
+      <div v-else class="hot-grid">
+        <div v-for="n in 5" :key="n" class="hot-card is-skeleton">
+          <div class="skeleton hot-card__media"></div>
+          <div class="hot-card__body">
+            <div class="skeleton" style="height:16px;width:80%"></div>
+            <div class="skeleton" style="height:12px;width:50%;margin-top:8px"></div>
+          </div>
+        </div>
       </div>
-      <div class="toptitle mrt0">
-        <span class="topname">名称</span><span class="topsku">料号</span><span class="topprice">价格</span>
+
+      <div class="hot-rec__more">
+        <NuxtLink class="hot-more-btn" to="/cate/1">查看更多</NuxtLink>
       </div>
-      <div class="product-box">
-        <ul v-for="a in cArray" :key="a.cid" v-show="activeCid === a.cid" class="hot-ul scroll-list">
-          <li v-for="(l, idx) in a.glist" :key="l.id" :class="{ last: (idx + 1) % 2 === 0 }" class="suplist">
-            <NuxtLink :to="`/goods/${l.id}`">
-              <div class="title1">{{ l.name }}</div>
-              <div class="sku">{{ l.sku }}</div>
-              <div class="price"><template v-if="Number(l.price) > 0">￥{{ l.price }}</template><span v-else>面议</span></div>
-            </NuxtLink>
-          </li>
-        </ul>
-      </div>
-      <div class="clear"></div>
-      <NuxtLink class="more" to="/cate/1">查看更多</NuxtLink>
     </div>
-  </div>
+  </section>
   <div class="clear"></div>
+
 
   <!-- 热门采购 / 热门供应 -->
   <div class="index-supply">
@@ -351,10 +402,63 @@ const cArray = computed(() => {
 const activeCid = ref<number>(0)
 const partnerTab = ref(1)
 const activeCate = ref<number | null>(null)
+let cateCloseTimer: ReturnType<typeof setTimeout> | null = null
+function openCate(id: number) {
+  if (cateCloseTimer) { clearTimeout(cateCloseTimer); cateCloseTimer = null }
+  activeCate.value = id
+}
+function closeCate() {
+  if (cateCloseTimer) clearTimeout(cateCloseTimer)
+  cateCloseTimer = setTimeout(() => { activeCate.value = null }, 150)
+}
 
 watch(cArray, (v) => {
   if (v.length && !activeCid.value) activeCid.value = v[0].cid
 }, { immediate: true })
+
+/* ---------- 爆款推荐：分类 / 排序 / 卡片 ---------- */
+type HotSort = 'default' | 'sales-desc' | 'price-asc' | 'price-desc'
+const hotSort = ref<HotSort>('default')
+
+const activeHotGroup = computed<any>(() =>
+  cArray.value.find((a: any) => a.cid === activeCid.value) || cArray.value[0]
+)
+
+const hotList = computed<any[]>(() => {
+  const list = [...(activeHotGroup.value?.glist || [])]
+  const priceOf = (v: any) => {
+    const n = Number(v)
+    return Number.isFinite(n) && n > 0 ? n : null
+  }
+  switch (hotSort.value) {
+    case 'sales-desc':
+      return list.sort((a, b) => Number(b.sales || 0) - Number(a.sales || 0))
+    case 'price-asc':
+      return list.sort((a, b) => (priceOf(a.price) ?? Infinity) - (priceOf(b.price) ?? Infinity))
+    case 'price-desc':
+      return list.sort((a, b) => {
+        const av = priceOf(a.price)
+        const bv = priceOf(b.price)
+        if (av === null) return 1
+        if (bv === null) return -1
+        return bv - av
+      })
+    default:
+      return list
+  }
+})
+
+function hotBadge(l: any): string {
+  const sales = Number(l.sales || 0)
+  if (sales >= 5000) return '热销'
+  if (sales > 0) return '现货'
+  return ''
+}
+function onHotImgError(e: Event) {
+  const img = e.target as HTMLImageElement
+  img.style.display = 'none'
+}
+
 
 onMounted(async () => {
   load()
@@ -374,3 +478,316 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+/* ================= 爆款推荐（item 7 / 8 设计语言） ================= */
+.hot-rec {
+  background: var(--c-bg, #f8fafc);
+  padding: 36px 0 40px;
+  margin-top: 28px;
+}
+
+.hot-rec__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.hot-rec__title {
+  position: relative;
+  margin: 0;
+  padding-left: 14px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--c-ink, #0f172a);
+}
+.hot-rec__title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--c-accent, #0094e8);
+}
+.hot-rec__tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hot-rec__tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hot-tab {
+  border: 0;
+  cursor: pointer;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--c-muted, #64748b);
+  font-size: 14px;
+  font-family: inherit;
+  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-tab:hover {
+  color: var(--c-accent, #0094e8);
+  transform: translateY(-1px);
+}
+.hot-tab.is-active {
+  background: var(--c-accent, #0094e8);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(0, 148, 232, 0.28);
+}
+.hot-rec__sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--c-muted, #64748b);
+}
+.hot-rec__sort select {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--c-ink, #0f172a);
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-rec__sort select:focus {
+  outline: 2px solid var(--c-accent, #0094e8);
+  outline-offset: 1px;
+}
+
+.hot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 1500px) {
+  .hot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .hot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .hot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .hot-grid { grid-template-columns: 1fr; }
+}
+
+.hot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: var(--r-md, 16px);
+  background: var(--c-card, #fff);
+  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  transition: var(--ease, all 0.2s ease-in-out);
+  overflow: hidden;
+}
+.hot-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
+}
+
+.hot-card__badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+.hot-card__badge.is-hot {
+  background: linear-gradient(135deg, rgba(245, 34, 45, 0.92), rgba(255, 122, 69, 0.8));
+}
+.hot-card__badge.is-stock {
+  background: linear-gradient(135deg, rgba(24, 144, 255, 0.92), rgba(0, 148, 232, 0.78));
+}
+
+.hot-card__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.hot-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-card:hover .hot-card__media img {
+  transform: scale(1.05);
+}
+.hot-card__ph {
+  width: 62%;
+  height: 62%;
+}
+
+.hot-card__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.hot-card__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--c-ink, #0f172a);
+  text-decoration: none;
+}
+.hot-card__name:hover {
+  color: var(--c-accent, #0094e8);
+}
+.hot-card__sku {
+  margin: 8px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  color: var(--c-muted, #64748b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hot-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-line, #eef2f7);
+}
+.hot-card__price {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--c-price, #e65100);
+}
+.hot-card__price i {
+  margin-right: 1px;
+  font-size: 14px;
+  font-style: normal;
+}
+.hot-card__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c-price-soft, #fff4ec);
+  color: var(--c-price, #e65100);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-card__add:hover {
+  background: var(--c-price, #e65100);
+  color: #fff;
+}
+
+.hot-card__ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.86));
+  backdrop-filter: blur(6px);
+  transform: translateY(110%);
+  opacity: 0;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-card:hover .hot-card__ghost {
+  transform: translateY(0);
+  opacity: 1;
+}
+.hot-ghost {
+  flex: 1 1 0;
+  padding: 8px 10px;
+  border: 1px solid var(--c-accent, #0094e8);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--c-accent, #0094e8);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-ghost:hover {
+  background: var(--c-accent-soft, #e6f7ff);
+}
+.hot-ghost.is-primary {
+  background: var(--c-accent, #0094e8);
+  border-color: var(--c-accent, #0094e8);
+  color: #fff;
+}
+.hot-ghost.is-primary:hover {
+  background: #0082cc;
+}
+
+.hot-rec__more {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.hot-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  height: 44px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--c-accent, #0094e8);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.hot-more-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
+  color: #0082cc;
+}
+
+.hot-card.is-skeleton {
+  pointer-events: none;
+}
+</style>
+

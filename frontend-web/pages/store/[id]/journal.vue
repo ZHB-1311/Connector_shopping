@@ -147,6 +147,7 @@ async function load() {
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   router.push({ query: { ...route.query, page: p } })
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 await load()

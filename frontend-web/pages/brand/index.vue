@@ -12,7 +12,7 @@
               <li v-for="b in chunk" :key="b.id">
                 <div class="pic">
                   <NuxtLink :to="`/brand/${b.id}`" target="_blank">
-                    <img v-if="b.icon" :src="b.icon" :alt="b.name">
+                    <img :src="b.icon || noPic" :alt="b.name">
                   </NuxtLink>
                 </div>
                 <div class="title">
@@ -32,9 +32,9 @@
           <span class="BD_srhClrbtn"></span>
         </div>
         <div class="input-group BD_srhFrm">
-          <input id="bd_srhKeyword" v-model="keyword" type="text" class="form-control" placeholder="请输品牌关键字" maxlength="50">
+          <input id="bd_srhKeyword" v-model="keyword" type="text" class="form-control" placeholder="请输品牌关键字" maxlength="50" @keyup.enter="applySearch">
           <i class="iconfont icon-x" @click="keyword = ''"></i>
-          <span class="input-group-btn"><button id="bd_srhSub" class="btn btn-primary" type="button">搜索</button></span>
+          <span class="input-group-btn"><button id="bd_srhSub" class="btn btn-primary" type="button" @click="applySearch">搜索</button></span>
         </div>
       </h2>
       <div class="BD-inxWrp">
@@ -48,7 +48,7 @@
             :class="{ 'is-active': activeLetter === l }"
             @click="gotoLetter(l)"
           >{{ l }}</a>
-          <a data-id="id_Oth" href="javascript:void(0);" @click="gotoLetter('Oth')">#</a>
+          <a data-id="id_Oth" href="javascript:void(0);" :class="{ 'is-active': activeLetter === 'Oth' }" @click="gotoLetter('Oth')">#</a>
         </div>
       </div>
       <div class="BD-lst" id="bandList" style="height: auto;">
@@ -86,7 +86,15 @@ const letters = computed<string[]>(() => data.value?.letter || [])
 const tlist = computed<any[][]>(() => data.value?.tlist || [])
 const alist = computed<Record<string, any[]>>(() => data.value?.alist || {})
 const keyword = ref('')
-const activeLetter = ref('A')
+const noPic = '/statics/home/default/image/no-pic.jpg'
+const activeLetter = ref('')
+
+const otherKey = computed<string>(() => Object.keys(alist.value).find((k) => !letters.value.includes(k)) || '')
+
+watch(letters, (v) => {
+  if (!v.length) return
+  if (!activeLetter.value || !v.includes(activeLetter.value)) activeLetter.value = v[0]
+}, { immediate: true })
 
 function match(b: any): boolean {
   const k = keyword.value.trim().toLowerCase()
@@ -100,11 +108,16 @@ function sectionVisible(arr: any[]): boolean {
   if (!keyword.value.trim()) return true
   return filteredBrands(arr).length > 0
 }
+function applySearch() {
+  if (import.meta.client) {
+    document.getElementById('bandList')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
 function gotoLetter(l: string) {
   activeLetter.value = l
-  if (l !== 'Oth') {
-    const el = document.getElementById(`id_${l}`)
-    el?.scrollIntoView({ behavior: 'smooth' })
-  }
+  if (!import.meta.client) return
+  const key = l === 'Oth' ? otherKey.value : l
+  if (!key) return
+  document.getElementById(`id_${key}`)?.scrollIntoView({ behavior: 'smooth' })
 }
 </script>

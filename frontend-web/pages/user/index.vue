@@ -99,12 +99,19 @@
 
       <div class="activity-list">
         <h2 style="margin-bottom: 16px; font-size: 18px">浏览记录</h2>
-        <div v-for="(l, i) in pvlist" :key="i" class="activity-item">
+        <NuxtLink
+          v-for="(l, i) in pvlist"
+          :key="i"
+          class="activity-item activity-item-link"
+          :to="`/goods/${l.goods_id}`"
+        >
+          <img v-if="l.pic" class="activity-pic" :src="l.pic" :alt="l.name" />
           <div class="activity-time">{{ l.create_time }}</div>
           <div class="activity-content">
-            <p class="activity-desc">您浏览了商品 {{ l.name }}</p>
+            <p class="activity-desc">您浏览了商品 <span class="activity-goods">{{ l.name }}</span></p>
           </div>
-        </div>
+        </NuxtLink>
+        <p v-if="!pvlist.length" class="activity-empty">暂无浏览记录</p>
       </div>
     </div>
   </div>
@@ -132,3 +139,34 @@ const sellerId = computed(() => info.value.seller_id || 0)
 const noread = computed(() => data.value?.noread ?? 0)
 const pvlist = computed<any[]>(() => data.value?.pvlist || [])
 </script>
+
+<style scoped>
+.activity-item-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: background 0.2s ease-in-out;
+}
+.activity-item-link:hover {
+  background: #f8fafc;
+}
+.activity-pic {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: 0 0 auto;
+  background: #f1f5f9;
+}
+.activity-goods {
+  color: #e65100;
+  font-weight: 600;
+}
+.activity-empty {
+  color: #94a3b8;
+  padding: 12px 0;
+}
+</style>

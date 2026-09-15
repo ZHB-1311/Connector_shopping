@@ -68,7 +68,7 @@
           <div class="zm-store-l-cate">
             <div class="title">筛选器</div>
             <div class="search-b">
-              <input v-model="keyword" placeholder="请输入店铺名称" maxlength="50" class="ant-input" type="text" />
+              <input v-model="keyword" placeholder="请输入店铺名称" maxlength="50" class="ant-input" type="text" @keyup.enter="applyKeyword" />
               <span class="ant-input-suffix" @click="applyKeyword"><i class="layui-icon">&#xe615;</i></span>
             </div>
             <div class="cate-name">店铺类型</div>
@@ -78,7 +78,7 @@
                 <input v-model="types" class="type-checkbox-input" data-name="国产" type="checkbox" value="1" /><span class="txt">国产</span>
               </div>
             </div>
-            <div class="cate-name">目录分类(<font id="snum">{{ totalNum }}</font>)</div>
+            <div class="cate-name">目录分类(<font id="snum">{{ cateList.length }}</font>)</div>
             <div class="cate-group">
               <div v-for="l in cateList" :key="l.id" class="cate-group-box">
                 <span class="cate-group-checkbox">
@@ -108,14 +108,13 @@
             <div class="clear"></div>
           </div>
 
-          <div class="title">商家店铺筛选</div>
+          <div class="title">商家店铺筛选({{ totalNum }})</div>
 
           <div class="zm-list">
             <a
-              v-for="(l, i) in letters"
-              :id="`200${l}`"
+              v-for="l in letters"
               :key="l"
-              :class="{ cur: i === 0 }"
+              :class="{ cur: activeLetter === l }"
               href="javascript:;"
               :data-id="l"
               @click="scrollTo(l)"
@@ -123,7 +122,6 @@
           </div>
 
           <div v-if="!sorted" id="note-bnt" @click="sortAll">无排序</div>
-          <div id="note-type" @click="toggleMode">{{ detailMode ? '切换简容易店铺' : '切换复杂店铺' }}</div>
 
           <div v-if="!sorted" id="descs">
             <div v-for="l in letters" :id="`100${l}`" :key="l" class="zm-box" :data-id="l">
@@ -165,25 +163,26 @@ usePageCss('store')
 const banner = '/statics/home/default/image/brand-banner-4.jpg'
 const noPic = '/statics/home/default/image/no-pic.jpg'
 
-const { data } = await useAsyncData('store-index', async () => {
-  try {
-    return await apiGet<any>('/api/webStore/index', { page: 1, limit: 20 })
-  } catch {
-    return {}
-  }
-})
-
-const tseller = computed<any[]>(() => data.value?.tseller || [])
-const nseller = computed<any[]>(() => data.value?.nseller || [])
-const alist = computed<any[]>(() => data.value?.alist || [])
-const cateList = computed<any[]>(() => data.value?.cate_list || [])
-
 const keyword = ref('')
 const applied = ref('')
 const types = ref<string[]>([])
 const cids = ref<number[]>([])
 const sorted = ref(false)
-const detailMode = ref(false)
+const activeLetter = ref('')
+
+const { data } = await useAsyncData(
+  'store-index',
+  () => apiGet<any>('/api/webStore/index', {
+    cids: cids.value.join(','),
+    types: types.value.join(',')
+  }).catch(() => ({})),
+  { watch: [cids, types] }
+)
+
+const tseller = computed<any[]>(() => data.value?.tseller || [])
+const nseller = computed<any[]>(() => data.value?.nseller || [])
+const alist = computed<any[]>(() => data.value?.alist || [])
+const cateList = computed<any[]>(() => data.value?.cate_list || [])
 
 const rawGroups = computed<Record<string, any>>(() => data.value?.slist || {})
 
@@ -207,10 +206,17 @@ const allStores = computed(() => {
   return arr.sort((a, b) => Number(b.id) - Number(a.id))
 })
 
+watch(letters, (v) => {
+  if (!v.length) {
+    activeLetter.value = ''
+    return
+  }
+  if (!v.includes(activeLetter.value)) activeLetter.value = v[0]
+}, { immediate: true })
+
 function fmtMD(t: string) {
   if (!t) return ''
-  const d = String(t).slice(5, 10).replace('-', '-')
-  return d
+  return String(t).slice(5, 10)
 }
 function applyKeyword() {
   applied.value = keyword.value
@@ -221,10 +227,8 @@ function removeCate(id: number) {
 function sortAll() {
   sorted.value = true
 }
-function toggleMode() {
-  detailMode.value = !detailMode.value
-}
 function scrollTo(l: string) {
+  activeLetter.value = l
   if (import.meta.client) {
     const el = document.getElementById(`100${l}`)
     if (el) window.scrollTo({ top: el.offsetTop + 10, behavior: 'smooth' })
@@ -241,7 +245,12 @@ onMounted(async () => {
         grid: { rows: 2 },
         slidesPerGroup: 6,
         spaceBetween: 16,
-        pagination: { el: '.swiper-pagination', clickable: true }
+        pagination: { el: '.swiper-pagination', clickable: true },
+        breakpoints: {
+          0: { slidesPerView: 2, grid: { rows: 2 }, slidesPerGroup: 2, spaceBetween: 10 },
+          768: { slidesPerView: 4, grid: { rows: 2 }, slidesPerGroup: 4, spaceBetween: 12 },
+          1200: { slidesPerView: 6, grid: { rows: 2 }, slidesPerGroup: 6, spaceBetween: 16 }
+        }
       })
     }
   } catch {

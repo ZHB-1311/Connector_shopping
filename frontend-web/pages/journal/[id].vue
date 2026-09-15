@@ -39,30 +39,14 @@
           </button>
         </div>
         <div class="title-desc"> {{ info?.desc1 }}</div>
-        <div class="imgbox">
-          <div class="no-data">
-            <ul id="viewer">
-              <li v-for="(img, key) in address" :key="key" style="width: 0; height: 0">
-                <img
-                  :data-index="key + 1"
-                  :alt="(img.cate_name ? img.cate_name + '-' : '') + img.txt"
-                  width="1"
-                  height="0"
-                  :data-original="img.img"
-                  :src="img.oimg"
-                >
-              </li>
-            </ul>
-          </div>
-        </div>
         <div class="j_cate">
           <div class="j_cate_li">
             <a href="javascript:;">
               <div class="title" :title="`${info?.name}(${address.length})`"> {{ info?.name }} ({{ address.length }}) </div>
             </a>
             <div class="search-b">
-              <input v-model="cname" placeholder="输入公司名称查找" maxlength="50" class="inp" id="cname" type="text">
-              <span class="ant-input-suffix"> <i class="layui-icon">&#xe615;</i> </span>
+              <input v-model="cname" placeholder="输入公司名称查找" maxlength="50" class="inp" id="cname" type="text" @keyup.enter="onSearch">
+              <span class="ant-input-suffix" @click="onSearch"> <i class="layui-icon">&#xe615;</i> </span>
             </div>
             <ul id="plist">
               <li v-for="(img, key) in filteredAddress" :key="key" style="text-indent: 0" :title="img.txt || img.img">
@@ -72,6 +56,7 @@
                   href="javascript:;"
                   :class="linkClass(img)"
                   :data-herf="img.img"
+                  @click.prevent="openLightbox(img.img)"
                 >
                   {{ img.txt || img.img }}
                 </a>
@@ -79,7 +64,7 @@
             </ul>
           </div>
         </div>
-        <div class="no-results" id="no-results">
+        <div v-if="!filteredAddress.length" class="no-results" id="no-results">
           <i class="layui-icon layui-icon-face-cry" style="font-size: 48px; margin-bottom: 10px;"></i>
           <p>未找到相关公司</p>
         </div>
@@ -88,13 +73,14 @@
             <li v-for="(l, key) in pagedAddress" :key="key">
               <div class="img-container img">
                 <div class="loading-spinner"></div>
-                <a :data-index="(page - 1) * perPage + key + 1" href="javascript:;" :data-herf="l.img">
+                <a :data-index="(page - 1) * perPage + key + 1" href="javascript:;" :data-herf="l.img" @click.prevent="openLightbox(l.img)">
                   <img
                     :src="l.oimg"
                     :alt="l.txt"
                     loading="lazy"
                     :data-herf="l.img"
                     @load="onImgLoad"
+                    @error="onImgError"
                   >
                 </a>
                 <NuxtLink v-if="l.seller_id" target="_blank" class="store-a" :to="`/store/${l.seller_id}`">店铺</NuxtLink>
@@ -128,6 +114,10 @@
         <div class="no-box">
           <span>该期刊为空，请查看其它期刊</span>
         </div>
+      </div>
+
+      <div v-if="lightbox" class="jl-lightbox" @click="lightbox = ''">
+        <img :src="lightbox" alt="预览">
       </div>
     </div>
   </div>
@@ -180,7 +170,19 @@ function go(p: number) {
 }
 function onImgLoad(e: Event) {
   const img = e.target as HTMLElement
-  img.parentElement?.classList.remove('loading')
+  img.closest('.img-container')?.classList.add('loaded')
+}
+function onImgError(e: Event) {
+  const img = e.target as HTMLImageElement
+  if (!img.src.endsWith('no-pic.jpg')) img.src = '/statics/home/default/image/no-pic.jpg'
+  img.closest('.img-container')?.classList.add('loaded')
+}
+const lightbox = ref('')
+function openLightbox(src: string) {
+  if (src) lightbox.value = src
+}
+function onSearch() {
+  page.value = 1
 }
 function toggleSort() {
   router.push({ query: { ...route.query, ord: ord.value === 'old' ? 'new' : 'old' } })
@@ -205,3 +207,24 @@ useHead(() => ({ title: `${info.value?.name || '期刊'} - 电子元器件之家
 await load()
 watch([id, ord], load)
 </script>
+
+<style scoped>
+.jl-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0, 0, 0, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  cursor: zoom-out;
+}
+.jl-lightbox img {
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 4px;
+}
+</style>
