@@ -3,8 +3,6 @@
     <div class="zm-store">
       <div class="cate-l">
         <div class="one-tab">
-          <NuxtLink to="/cate/cates" class="hover">连接器</NuxtLink>
-          <NuxtLink to="/cate/catesall?isxian=1">线材线束</NuxtLink>
           <NuxtLink to="/cate/catesall">全部产品</NuxtLink>
         </div>
         <div class="zm-store-l">

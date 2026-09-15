@@ -1,10 +1,9 @@
 <template>
   <div class="container box-height goods_cate">
     <div class="zm-store">
-      <!-- 顶部标签（对齐旧站：连接器 + 当前分类） -->
+      <!-- 顶部标题（原「连接器」标签已移除） -->
       <div class="one-tab">
-        <NuxtLink to="/cate/cates">连接器</NuxtLink>
-        <NuxtLink :to="`/cate/${id}`" class="hover">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</NuxtLink>
+        <span class="one-tab-cur">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</span>
       </div>
 
       <!-- 面包屑 -->
@@ -325,7 +324,7 @@
 </template>
 
 <script setup lang="ts">
-usePageCss('goods_cate')
+usePageCss('goods_cate', 'index')
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => {
@@ -574,6 +573,16 @@ watch(
 
 <style scoped>
 .one-tab a { cursor: pointer; }
+
+/* 页面标题（唯一标签）：与旧 .one-tab a.hover 视觉一致 */
+.one-tab .one-tab-cur {
+  display: inline-block;
+  padding-bottom: 10px;
+  border-bottom: 5px solid #0095e8;
+  color: #0095e8;
+  font-size: 18px;
+  font-weight: 600;
+}
 
 /* 筛选：已选条件陈列区（品牌色胶囊 + 取消） */
 .filterKw > span {
