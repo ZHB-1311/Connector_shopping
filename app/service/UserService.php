@@ -241,7 +241,25 @@ class UserService
         }
 
         $orderBar = compact('unPaid', 'unExpress', 'unReceive', 'unAppraise', 'refund');
-        $data = compact('userInfo', 'config', 'orderBar', 'userCollection', 'orderNum', 'version');
+
+        // 浏览记录（最近12条）
+        $pvlist = (new UserPv())->where(['user_id' => $userId])->limit(12)->order('id desc')->select();
+        $goodsModel = new Goods();
+        foreach ($pvlist as $k => $v) {
+            $g = $goodsModel->findOne(['id' => $v['goods_id']], 'id,name,sku,slider_image')['data'];
+            $g = $g ? $g->toArray() : [];
+            $pic = '';
+            if (!empty($g['slider_image'])) {
+                $decoded = @json_decode($g['slider_image'], true);
+                $pic = is_array($decoded) ? ($decoded[0] ?? '') : $g['slider_image'];
+            }
+            $pvlist[$k]['name'] = ($g['name'] ?? '') . ($g['sku'] ?? '');
+            $pvlist[$k]['sku'] = $g['sku'] ?? '';
+            $pvlist[$k]['pic'] = $pic;
+            $pvlist[$k]['create_time'] = formatDate($v['create_time']);
+        }
+
+        $data = compact('userInfo', 'config', 'orderBar', 'userCollection', 'orderNum', 'version', 'pvlist');
         return dataReturn(0, 'success', $data);
     }
 

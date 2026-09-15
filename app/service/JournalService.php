@@ -129,6 +129,8 @@ class JournalService{
                         ],
                     ]
                 );
+
+                $ocount = $journalModel->where($where)->count();
             }
 
 
@@ -199,7 +201,7 @@ class JournalService{
             'pager'=>$pager,
             'cid'=>$cid,
             'name'=>$name??'',
-            'ocount'=>$ocount??count($list),
+            'ocount'=>$ocount??$list->total(),
             'zs'=>$zs
 
         ]);

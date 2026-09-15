@@ -684,6 +684,9 @@ $ins = arrayReturnString($cateStr);
             'list' => $alist->all(),
             'isFollow' => $isFollow,
             'pages' => $alist->render(),
+            'last_page' => $alist->lastPage(),
+            'total' => $alist->total(),
+            'current_page' => $alist->currentPage(),
             'prev'=>$prev??'',
             'next'=>$next??'',
             'clist'=>$clist
@@ -771,11 +774,6 @@ $ins = arrayReturnString($cateStr);
 
         $clist = buildCategoryTree($qlist, 0, 'cate_id', 'cate_pid');
 
-
-
-
-        $clist = buildCategoryTree($qlist, 0, 'cate_id', 'cate_pid');
-
         //分类
         $goodsList = forDate($goodsList);
         $info['goods_list'] = $goodsList;
@@ -808,82 +806,81 @@ $ins = arrayReturnString($cateStr);
     {
         $limit = $param['limit'] ?? 12;
         $cateId = $param['cid'] ?? 0;
+
+        // 多选筛选参数（逗号分隔）
+        $cids = array_values(array_filter(array_map('intval', explode(',', (string)($param['cids'] ?? '')))));
+        $types = array_values(array_filter(array_map('intval', explode(',', (string)($param['types'] ?? '')))));
+
         $seller = new Seller();
         $articleModel = new Article();
         $goods = new Goods();
-        $where = [];
-        if (!empty($cateId)) {
-            $where[] = ['cate_id', '=', $cateId];
+
+        // 分类统计（同时用于筛选时展开子分类）
+        $cate_list = $this->getCategoryStats();
+
+        $cateIds = [];
+        if (!empty($cids)) {
+            foreach ($cate_list as $node) {
+                if (in_array((int)$node['id'], $cids, true)) {
+                    $cateIds[] = (int)$node['id'];
+                    foreach (($node['children'] ?? []) as $ch) {
+                        $cateIds[] = (int)$ch['id'];
+                    }
+                }
+            }
+            $cateIds = array_values(array_unique($cateIds));
         }
 
         if($type == 1){
-            $list = $seller->getAllList(['status' => 1,'is_xn'=>0  ], 'id,name,code', 'id desc', 10000);
-            $slist = $this->groupByCodePrefix($list['data']);
+            $list = $seller->getAllList(['status' => 1,'is_xn'=>0  ], 'id,name,code,cate_id,type_id', 'id desc', 10000)['data']->toArray();
         }elseif($type == 3 ){
-            $list = $seller->getAllList(['status' => 1  ], 'id,name,code', 'id desc', 10000);
-            $slist = $this->groupByCodePrefix($list['data']);
+            $list = $seller->getAllList(['status' => 1  ], 'id,name,code,cate_id,type_id', 'id desc', 10000)['data']->toArray();
         }elseif($type == 4 ){
-            $list = $seller->field('id,name,code,fname,web')
+            $list = $seller->field('id,name,code,fname,web,cate_id,type_id')
                 ->where(['status' => 1 ])
                 ->whereOr(['open'=>0])
                 ->order('id desc')
                 ->select()->toArray();
-
-            // 优化代码开始
-            $sellerIds = array_column($list, 'id');  // 提取所有ID
-
-            if ($sellerIds) {
-                // 批量查询商品数量
-                $goodsCounts = $goods->where('seller_id', 'in', $sellerIds)
-                    ->group('seller_id')
-                    ->column('COUNT(*) as count', 'seller_id');
-
-                // 赋值到列表中
-                foreach ($list as $k => $v){
-                    $list[$k]['class'] = $v['web'];  // web直接使用
-                    $list[$k]['class1'] = $goodsCounts[$v['id']] ?? 0;
-                }
-            }
-            // 优化代码结束
-
-            $slist = $this->groupByCodePrefix($list);
         }else{
-            //  $list = $seller->field('id,name,code,fname,web')->where(['status' => 1,'is_xn'=>1 ])->whereOr(['open'=>0])->order('id desc')->select();
-            //   foreach ($list as $k=>$v){
-            //  $list[$k]['class'] = $seller->where('id',$v['id'])->value('web');
-            //   $list[$k]['class1'] = $goods->where('seller_id',$v['id'])->count();
-            // }
-            // $slist = $this->groupByCodePrefix($list);
-            $list = $seller->field('id,name,code,fname,web')
+            $list = $seller->field('id,name,code,fname,web,cate_id,type_id')
                 ->where(['status' => 1,'is_xn'=>1 ])
                 ->whereOr(['open'=>0])
                 ->order('id desc')
                 ->select()->toArray();
+        }
 
-            // 优化代码开始
-            $sellerIds = array_column($list, 'id');  // 提取所有ID
-
+        // type 4 / else 分支：批量补充商品数量
+        if ($type != 1 && $type != 3) {
+            $sellerIds = array_column($list, 'id');
             if ($sellerIds) {
-                // 批量查询商品数量
                 $goodsCounts = $goods->where('seller_id', 'in', $sellerIds)
                     ->group('seller_id')
                     ->column('COUNT(*) as count', 'seller_id');
 
-                // 赋值到列表中
                 foreach ($list as $k => $v){
                     $list[$k]['class'] = $v['web'];  // web直接使用
                     $list[$k]['class1'] = $goodsCounts[$v['id']] ?? 0;
                 }
             }
-            // 优化代码结束
-
-            $slist = $this->groupByCodePrefix($list);
         }
 
+        // 目录分类 / 店铺类型 筛选
+        if (!empty($cateIds) || !empty($types)) {
+            $list = array_values(array_filter($list, function ($v) use ($cateIds, $types) {
+                if (!empty($cateIds)) {
+                    $own = array_filter(array_map('intval', explode(',', (string)$v['cate_id'])));
+                    if (!array_intersect($own, $cateIds)) {
+                        return false;
+                    }
+                }
+                if (!empty($types) && !in_array((int)$v['type_id'], $types, true)) {
+                    return false;
+                }
+                return true;
+            }));
+        }
 
-
-        $cate_list = $this->getCategoryStats();
-
+        $slist = $this->groupByCodePrefix($list);
 
         // 所有的商品
         //获取推荐
@@ -898,11 +895,6 @@ $ins = arrayReturnString($cateStr);
         $wh[] = ['seller_id','>',0] ;
         $alist = $articleModel->getAllList($wh, '*', 'id desc', 6);
 
-
-
-
-
-
         $goodsCateModel = new GoodsCate();
 
         $alllist = $goodsCateModel->getAllList([
@@ -912,17 +904,12 @@ $ins = arrayReturnString($cateStr);
         $cclist = $alllist->toArray();
         $blist = $this->buildCategoryTree($cclist, 0);
 
-
-        // 分类列表
-        $cateList = (new SellerCate())->getAllList([], 'id,name', 'id asc')['data'];
-
         return dataReturn(0, 'success', [
 
             'slists' => $blist,
             'clist' => $alllist,
             'alist'=>$alist['data'],
             'cate_id' => $cateId,
-            'cate_list' => $cateList,
             'tseller' => $tseller['data'],
             'nseller' => $nseller['data'],
             'tnseller' => $tnseller['data'],
