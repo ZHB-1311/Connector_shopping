@@ -1,5 +1,5 @@
 <template>
-  <div v-if="detail" class="goods-detail-page">
+  <div v-if="detail" class="gd-page">
     <!-- 面包屑 -->
     <div class="bar">
       <div class="container bar-div">
@@ -9,537 +9,468 @@
       </div>
     </div>
 
-    <div class="container box-height products pro-active" id="p1" :data-gid="detail.id">
-      <div class="detail clearfix">
-        <!-- 左侧：图 + 资料 -->
-        <div class="pro-left" id="lh1">
-          <div class="detailMn">
-            <div class="detailSec">
-              <div class="detailInfo">
-                <div class="detailInfo_l is-multiImg">
-                  <div class="detailImg">
-                    <div class="slide">
-                      <ul class="slide_imgs">
-                        <li style="display: list-item">
-                          <div v-if="Number(detail.is_discount) === 1" class="tagimg">促销</div>
-                          <img class="js-img" :src="mainImg" :alt="detail.name" />
-                        </li>
-                      </ul>
-                      <div class="slide_ftr">
-                        <a class="prev" href="javascript:;" @click.prevent="prevImg">
-                          <i class="slide_prev layui-icon">&#xe603;</i>
-                        </a>
-                        <i class="slide_next layui-icon next" @click="nextImg">&#xe602;</i>
-
-                        <div class="slide_page">
-                          <ul class="page-box">
-                            <li
-                              v-for="(img, i) in images"
-                              :key="i"
-                              :data-index="i"
-                              :class="{ 'is-active': i === activeImg }"
-                              @click="activeImg = i"
-                            >
-                              <div><img :src="img" /></div>
-                            </li>
-                          </ul>
-                        </div>
-
-                        <div class="picts">温馨提醒：图片仅供参考，商品以实物为准</div>
-                      </div>
-
-                      <div class="left-bnt">
-                        <button type="button" style="float: left" class="btn btn-primary bjdbnt coll" @click="collect">
-                          <i class="fas fa-star"></i> 收藏
-                        </button>
-                        <button type="button" style="float: left" title="替代品叠层" class="btn btn-primary bjdbnt replace-bnt" @click="showReplaceTip">
-                          <i class="fas fa-deaf"></i> 替代品叠层
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 商品资料 -->
-                <div class="detailKys">
-                  <h1 class="detailHd" style="padding: 0">
-                    <span class="detailHd_cap" @click="copyText(detail.name)">{{ detail.name }}</span>
-                    <span class="copytxt">点击复制</span>
-                  </h1>
-
-                  <table id="detail_kyTab">
-                    <tbody>
-                      <tr>
-                        <th width="80">商品料号</th>
-                        <td class="ty">
-                          <span @click="copyText(detail.sku)">{{ detail.sku || '--' }}</span>
-                          <i
-                            v-if="loggedIn"
-                            title="点击复制"
-                            class="layui-icon copy-sku"
-                            style="margin: 0 5px; cursor: pointer"
-                            @click="copyText(detail.sku)"
-                            >&#xe630;</i
-                          >
-                        </td>
-                      </tr>
-
-                      <tr v-if="Number(detail.is_open) === 1 && Number(detail.is_copy) !== 1">
-                        <th width="80">品牌名称</th>
-                        <td>
-                          <NuxtLink :to="storeUrl" target="_blank">{{ detail.sellername || detail.bname }}</NuxtLink>
-                        </td>
-                      </tr>
-
-                      <tr>
-                        <th width="80">商品编号</th>
-                        <td>{{ detail.pcode || '--' }}</td>
-                      </tr>
-                      <tr>
-                        <th width="80">包装方式</th>
-                        <td>{{ packaging }}</td>
-                      </tr>
-                      <tr>
-                        <th width="80">商品重量</th>
-                        <td>{{ detail.weight ? detail.weight + '克' : '---' }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-
-                  <textarea style="width: 1px; height: 1px" :value="copyTextValue" readonly />
-
-                  <div class="pdf2">
-                    <a v-if="dataSheetUrl" target="_blank" class="pdf" :href="dataSheetUrl">
-                      <i class="fas fa-file-pdf"></i>数据手册
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
+    <div class="container gd-wrap" id="p1" :data-gid="detail.id">
+      <!-- ============ 上半部分：主从分层 ============ -->
+      <div class="gd-top">
+        <!-- 左：沉浸式图廊 -->
+        <div class="gd-gallery">
+          <div class="gd-gallery__thumbs" :class="{ 'is-single': images.length <= 1 }">
+            <button
+              v-for="(img, i) in images"
+              :key="i"
+              type="button"
+              class="gd-thumb"
+              :class="{ 'is-active': i === activeImg }"
+              @click="activeImg = i"
+            >
+              <img :src="img" :alt="`${detail.name}-${i + 1}`" @error="onThumbError">
+            </button>
           </div>
 
-          <!-- Pin 位分类 -->
-          <div v-if="pins.length" class="detailSec2">
-            <div class="pintitle">按Pin位/脚位分类</div>
-            <div class="pinbox">
-              <ul>
-                <li
-                  v-for="(pin, i) in pins"
-                  :key="i"
-                  class="addpin"
-                  :data-name="pin.name"
-                  :data-no="pin.no"
-                  :class="{ 'is-active': selectedPin && selectedPin.name === pin.name }"
-                  @click="selectPin(pin)"
-                >
-                  <a href="javascript:;" class="">{{ pin.name }}</a>
-                </li>
-              </ul>
-            </div>
-            <div class="clear"></div>
-          </div>
+          <div
+            class="gd-gallery__stage"
+            :class="{ 'is-zoom': zoomOn && !!mainImg && !mainImgFailed }"
+            @mouseenter="zoomOn = true"
+            @mouseleave="zoomOn = false"
+            @mousemove="onZoomMove"
+          >
+            <span v-if="Number(detail.is_discount) === 1" class="gd-gallery__promo">促销</span>
+            <img
+              v-if="mainImg && !mainImgFailed"
+              class="gd-gallery__img"
+              :src="mainImg"
+              :alt="detail.name"
+              :style="{ transformOrigin: zoomOrigin }"
+              @error="onMainImgError"
+            >
+            <span v-else class="gd-gallery__ph">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.2" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" /></svg>
+              <em>暂无图片</em>
+            </span>
 
-          <!-- 参数信息 -->
-          <div class="detailSec2">
-            <div class="pintitle">参数信息</div>
-            <div class="picsbx">
-              <template v-if="attrs.length">
-                <table class="mt10 picbx1" :style="attrs.length <= 6 ? 'width:92%' : ''">
-                  <thead>
-                    <tr>
-                      <th width="240" class="is-1">参数</th>
-                      <th class="is-2">参数值</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(a, i) in attrs.slice(0, 6)" :key="i">
-                      <th class="is-1">{{ a.name }}</th>
-                      <td class="is-2">{{ a.value }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <table v-if="attrs.length > 6" class="mt10 picbx1">
-                  <thead>
-                    <tr>
-                      <th width="240" class="is-1">参数</th>
-                      <th class="is-2">参数值</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(a, i) in attrs.slice(6)" :key="i">
-                      <th class="is-1">{{ a.name }}</th>
-                      <td class="is-2">{{ a.value }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </template>
-
-              <div v-else class="noarr">
-                <div class="txt"><i class="fas fa-gift"></i> <span>参数完善中</span></div>
-              </div>
-            </div>
-            <div class="clear"></div>
+            <span v-if="images.length > 1" class="gd-gallery__idx num">{{ activeImg + 1 }} / {{ images.length }}</span>
+            <span class="gd-gallery__tip">图片仅供参考，以实物为准</span>
           </div>
         </div>
 
-        <!-- 右侧：价格 / 库存 / 购买 -->
-        <div class="detailSide" id="ph1">
-          <div class="detailSec">
-            <div class="mintitle">最新价格</div>
-            <div class="detailPri">
-              <table>
-                <thead>
-                  <tr>
-                    <th class="td-num">价格梯度</th>
-                    <th class="td-num1">{{ Number(detail.zhekou) > 1 ? '折扣价' : '单价' }}</th>
-                    <th v-if="Number(detail.zhekou) > 1 || Number(detail.is_discount) === 1" class="td-num22">原价</th>
-                  </tr>
-                </thead>
-                <tbody class="kprice">
-                  <tr
-                    v-for="(p, i) in listprice"
-                    :key="i"
-                    :data-step="p.number"
-                    :data-price="p.price"
-                    :class="{ 'text-warning': Number(p.number) <= qty }"
-                  >
-                    <td class="td-num">
-                      <a href="javascript:void(0);" class="text-bold" :data-pristep="p.number">{{ p.num }}</a>
-                    </td>
-                    <td>{{ Number(p.price) > 0 ? '￥' + p.price : '面议' }}</td>
-                    <td v-if="Number(detail.zhekou) > 1" style="text-decoration: line-through; color: #888">
-                      {{ Number(p.price) > 0 ? Number(detail.zhekou) * Number(p.price) : '' }}
-                    </td>
-                    <td
-                      v-else-if="Number(detail.is_discount) === 1"
-                      style="text-decoration: line-through; color: #888"
-                    >
-                      {{ Number(p.price) > 0 ? '￥' + Number(p.price) * 1.5 : '' }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+        <!-- 右：核心信息与操作 -->
+        <div class="gd-info">
+          <h1 class="gd-info__title">{{ detail.name }}</h1>
+
+          <!-- 料号 / 编号 / 品牌 -->
+          <div class="gd-codes">
+            <button class="gd-code gd-code--copy" type="button" @click="copyText(detail.sku, 'sku')">
+              <span class="gd-code__k">商品料号</span>
+              <span class="gd-code__v sku">{{ detail.sku || '—' }}</span>
+              <span class="gd-code__ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M15 9V5.8A1.8 1.8 0 0 0 13.2 4H5.8A1.8 1.8 0 0 0 4 5.8v7.4A1.8 1.8 0 0 0 5.8 15H9" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+              </span>
+              <span class="gd-code__tip" :class="{ 'is-show': copiedKey === 'sku' }">复制成功</span>
+            </button>
+
+            <button class="gd-code gd-code--copy" type="button" @click="copyText(detail.pcode, 'pcode')">
+              <span class="gd-code__k">商品编号</span>
+              <span class="gd-code__v sku">{{ detail.pcode || '—' }}</span>
+              <span class="gd-code__ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M15 9V5.8A1.8 1.8 0 0 0 13.2 4H5.8A1.8 1.8 0 0 0 4 5.8v7.4A1.8 1.8 0 0 0 5.8 15H9" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+              </span>
+              <span class="gd-code__tip" :class="{ 'is-show': copiedKey === 'pcode' }">复制成功</span>
+            </button>
+
+            <NuxtLink
+              v-if="Number(detail.is_open) === 1 && Number(detail.is_copy) !== 1 && (detail.sellername || detail.bname)"
+              class="gd-code gd-code--link"
+              :to="storeUrl"
+              target="_blank"
+            >
+              <span class="gd-code__k">品牌</span>
+              <span class="gd-code__v">{{ detail.sellername || detail.bname }}</span>
+              <span class="gd-code__ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+            </NuxtLink>
+          </div>
+
+          <!-- 参数 Bento -->
+          <div class="gd-specs">
+            <div v-for="s in specCards" :key="s.k" class="gd-spec">
+              <span class="gd-spec__k">{{ s.k }}</span>
+              <span class="gd-spec__v">{{ s.v }}</span>
+            </div>
+          </div>
+
+          <!-- 价格 / 库存 -->
+          <div class="gd-price">
+            <div class="gd-price__main">
+              <div class="gd-price__left">
+                <span class="gd-price__label">当前单价 · {{ activeTierNum }}</span>
+                <span class="gd-price__cur">
+                  <i>¥</i><b class="num">{{ unitPrice > 0 ? money(unitPrice) : '面议' }}</b>
+                  <em v-if="detail.unit">/ {{ detail.unit }}</em>
+                </span>
+                <span v-if="origPrice" class="gd-price__orig num">原价 ¥{{ origPrice }}</span>
+              </div>
+              <div class="gd-price__stock">
+                <span class="gd-stock">
+                  <i class="gd-stock__dot" :class="{ 'is-out': stock <= 0 }"></i>
+                  广东仓 <b class="num">{{ fmtNum(stock) }}</b> 个
+                </span>
+                <span class="gd-stock__state" :class="{ 'is-out': stock <= 0 }">
+                  {{ stock > 0 ? '现货充足' : '暂无库存' }}
+                </span>
+              </div>
             </div>
 
-            <div class="mintitle">库存数量</div>
-            <div class="detailPri">
-              <table>
-                <thead>
-                  <tr>
-                    <th class="td-num2">信息</th>
-                    <th class="td-num3" style="color: #69788a">数值（个）</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="text-right td-num2">广东仓</td>
-                    <td class="td-num3">{{ stock || 0 }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <!-- 阶梯价 -->
+            <div v-if="listprice.length" class="gd-tiers">
+              <button
+                v-for="(p, i) in listprice"
+                :key="i"
+                type="button"
+                class="gd-tier"
+                :class="{ 'is-hit': Number(p.number) <= qty, 'is-active': i === activeTierIndex }"
+                @click="qty = Number(p.number)"
+              >
+                <span class="gd-tier__qty num">{{ p.num }}</span>
+                <span class="gd-tier__price num">{{ Number(p.price) > 0 ? '¥' + money(p.price) : '面议' }}</span>
+              </button>
             </div>
+          </div>
 
-            <div class="mintitle mt20">
-              购买数量<span v-if="detail.bzs">({{ detail.bzs }}个/{{ detail.bzdw }},最小购买起订量{{ moq }}个)</span
-              ><span v-else>(最小购买起订量{{ moq }}个)</span>
-            </div>
-
-            <div class="detailAdd" id="detailAdd_hasPrice" style="display: block">
-              <table>
-                <tbody>
-                  <tr>
-                    <td>
-                      <div class="detailAdd_box">
-                        <div class="c-toolTip" style="display: none"></div>
-                        <input type="hidden" :value="moq" />
-                        <input type="hidden" :value="stock" />
-                        <input v-model.number="qty" type="text" class="detailAdd_num" @change="onQtyInput" />
-                        <button type="button" class="detailAdd_add" @click="changeQty(1)">+</button>
-                        <button type="button" class="detailAdd_minus" @click="changeQty(-1)">-</button>
-                      </div>
-                    </td>
-                    <td style="width: 100%">
-                      <div class="detailAdd_ky">
-                        <p>
-                          <em class="text-muted">单价：</em
-                          ><span class="text-bold text-warning"
-                            >￥<em>{{ unitPrice > 0 ? money(unitPrice) : '面议' }}</em></span
-                          >
-                        </p>
-                        <p>
-                          <em class="text-muted">总价：</em
-                          ><span
-                            >￥<em>{{ unitPrice > 0 ? money(qty * unitPrice) : '面议' }}</em></span
-                          >
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div class="numikx">
-                <span class="bb1">购买起订量:{{ moq }}个</span>
-                <span v-if="detail.bzs" class="bb2">{{ detail.bzs }}个/{{ detail.bzdw }}</span>
+          <!-- 操作舱 -->
+          <div class="gd-act">
+            <div class="gd-act__row">
+              <div class="gd-qty">
+                <span class="gd-qty__label">
+                  购买数量
+                  <em v-if="detail.bzs">（{{ detail.bzs }}个/{{ detail.bzdw }}）</em>
+                </span>
+                <div class="gd-step">
+                  <button type="button" aria-label="减少" @click="changeQty(-1)">−</button>
+                  <input v-model.number="qty" type="text" class="num" @change="onQtyInput">
+                  <button type="button" aria-label="增加" @click="changeQty(1)">+</button>
+                </div>
+                <span class="gd-qty__moq">起订 {{ moq }} 个</span>
               </div>
 
-              <div v-if="Number(detail.price) > 0" class="detailAdd_op clearfix">
-                <button type="button" class="btn btn-primary is-add addCart" :disabled="adding" @click="addCart">
-                  加入购物车
+              <div class="gd-sum">
+                <span class="gd-sum__label">合计</span>
+                <span class="gd-sum__val num"><i>¥</i>{{ money(shownTotal) }}</span>
+              </div>
+            </div>
+
+            <div class="gd-actions">
+              <template v-if="Number(detail.price) > 0">
+                <button type="button" class="gd-btn gd-btn--primary" :disabled="adding" @click="buyNow">立即购买</button>
+                <button type="button" class="gd-btn gd-btn--ghost" :disabled="adding" @click="addCart">加入购物车</button>
+              </template>
+              <template v-else>
+                <button type="button" class="gd-btn gd-btn--primary" @click="consult">在线咨询</button>
+              </template>
+
+              <a v-if="dataSheetUrl" class="gd-doc" :href="dataSheetUrl" target="_blank">
+                <span class="gd-doc__ico">PDF</span>
+                <span class="gd-doc__txt">
+                  <b>数据手册</b>
+                  <em>Datasheet</em>
+                </span>
+              </a>
+            </div>
+
+            <div class="gd-mini">
+              <button type="button" class="gd-mini__tag" @click="collect">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7 3c0 5-7 9.4-7 9.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
+                收藏
+              </button>
+              <button type="button" class="gd-mini__tag" @click="showReplaceTip">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h11l-3-3M20 15H9l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                替代品
+              </button>
+              <div class="gd-mini__more" @mouseenter="moreOps = true" @mouseleave="moreOps = false">
+                <button type="button" class="gd-mini__tag">
+                  更多操作
+                  <svg class="gd-mini__caret" :class="{ 'is-open': moreOps }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </button>
-                <button type="button" class="btn btn-primary-bd is-buy" :disabled="adding" @click="buyNow">
-                  立即购买
-                </button>
+                <ul class="gd-mini__menu" :class="{ 'is-show': moreOps }">
+                  <li><a href="javascript:;" @click="addInfoSheet">加入信息单</a></li>
+                  <li><NuxtLink to="/poster">加入海报</NuxtLink></li>
+                </ul>
               </div>
-              <div v-else class="detailAdd_op clearfix">
-                <button type="button" class="btn btn-primary is-add" @click="consult">在线咨询</button>
-                <button type="button" class="btn btn-primary-bd is-buy" @click="consult">在线咨询</button>
-              </div>
+              <span class="gd-mini__sales">近期成交 <b class="num">{{ detail.sales || 0 }}</b> 单</span>
             </div>
-
-            <div class="right-note">
-              <i class="fas fa-volume-up"></i> 近期成交 <span>{{ detail.sales || 0 }}</span> 单
-            </div>
-
-            <div class="viewbnt"></div>
           </div>
 
           <!-- 替换型号 -->
-          <div v-if="rskus.length" class="detailSec2">
-            <div class="pintitle2">替换型号</div>
-            <div class="pinbox" style="padding: 10px 0 0 10px">
-              <div class="tag-cloud">
-                <ul>
-                  <li v-for="(p, i) in rskus" :key="i" class="rlist" :title="p">{{ p }}</li>
-                </ul>
-              </div>
+          <div v-if="rskus.length" class="gd-rsku">
+            <span class="gd-rsku__label">替换型号</span>
+            <div class="gd-rsku__list">
+              <span v-for="(p, i) in rskus" :key="i" class="gd-rsku__tag" :title="p">{{ p }}</span>
             </div>
-            <div class="clear"></div>
           </div>
         </div>
       </div>
 
-      <!-- 底部 Tab -->
-      <div id="detail_tabSec" class="detailSec" style="width: 100%; float: left">
-        <h1 class="detailHd-tab">
-          <a
-            href="javascript:;"
-            class="detailHd_cap"
-            :class="{ 'is-active': activeTab === 5 }"
-            @click.prevent="activeTab = 5"
-            >PDF工程图</a
-          >
-          <a
-            href="javascript:;"
-            class="detailHd_cap"
-            :class="{ 'is-active': activeTab === 1 }"
-            @click.prevent="activeTab = 1"
-            >资料下载</a
-          >
-          <a
-            href="javascript:;"
-            class="detailHd_cap"
-            :class="{ 'is-active': activeTab === 2 }"
-            @click.prevent="activeTab = 2"
-            >产品详情</a
-          >
-          <a
-            v-if="isAdmin"
-            href="javascript:;"
-            class="detailHd_cap edit-tab"
-            :class="{ 'is-active': activeTab === 9 }"
-            title="商品信息修改"
-            @click.prevent="activeTab = 9"
-            ><i class="layui-icon layui-icon-edit"></i></a
-          >
-          <a href="javascript:;" class="detailHd_cap" style="display: none">累计评价</a>
-
-          <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
-            <a :href="pdfUrl" target="_blank">放大查看</a>
+      <!-- ============ 下半部分：数据网格 ============ -->
+      <div class="gd-bottom">
+        <!-- Pin 位分类 -->
+        <section v-if="pins.length" class="gd-block">
+          <header class="gd-block__head">
+            <h2>按 Pin 位 / 脚位分类</h2>
+          </header>
+          <div class="gd-pins">
+            <button
+              v-for="(pin, i) in pins"
+              :key="i"
+              type="button"
+              class="gd-pin"
+              :class="{ 'is-active': selectedPin && selectedPin.name === pin.name }"
+              @click="selectPin(pin)"
+            >{{ pin.name }}</button>
           </div>
-        </h1>
+        </section>
 
-        <div class="detailTab" id="similar">
-          <div
-            data-section="5"
-            class="detailQues detailTab_itm"
-            :class="{ 'is-active': activeTab === 5 }"
-            style="min-height: 300px"
-          >
-            <template v-if="pdfUrl">
-              <iframe v-if="isPdf" :src="pdfUrl" class="pdf-frame" />
-              <a v-else :href="pdfUrl" target="_blank"><img :src="pdfUrl" style="max-width: 100%" /></a>
-            </template>
-          </div>
+        <!-- 技术参数 -->
+        <section class="gd-block">
+          <header class="gd-block__head">
+            <h2>技术参数</h2>
+            <span v-if="attrs.length" class="gd-block__cnt num">{{ attrs.length }}</span>
+          </header>
 
-          <div
-            data-section="1"
-            class="detailQues detailTab_itm"
-            :class="{ 'is-active': activeTab === 1 }"
-          >
-            <div class="detailMedia">
-              <table>
-                <tbody>
-                  <tr v-if="detail.ppdf">
-                    <th width="70">PDF产品图</th>
-                    <td><a :href="detail.ppdf" target="_blank" download>下载</a></td>
-                  </tr>
-                  <tr v-if="detail.img2d">
-                    <th width="70">2D图</th>
-                    <td><a :href="detail.img2d" target="_blank" download>下载</a></td>
-                  </tr>
-                  <tr v-if="detail.img3d">
-                    <th width="70">3D图</th>
-                    <td><a :href="detail.img3d" target="_blank" download>下载</a></td>
-                  </tr>
-                  <tr v-if="img3dlist.length">
-                    <th width="70">3D多图</th>
-                    <td>
-                      <a
-                        v-for="(li, i) in img3dlist"
-                        :key="i"
-                        :href="li"
-                        target="_blank"
-                        download
-                        style="float: left; margin-bottom: 2px; margin-right: 3px"
-                        >{{ fileName(li) }}</a
-                      >
-                    </td>
-                  </tr>
-                  <tr v-if="detail.sgsimg">
-                    <th width="70">完整SGS</th>
-                    <td><a :href="detail.sgsimg" target="_blank" download>下载</a></td>
-                  </tr>
-                  <tr v-if="detail.comimg">
-                    <th width="70">完整承认书</th>
-                    <td><a :href="detail.comimg" target="_blank" download>下载</a></td>
-                  </tr>
-                </tbody>
-              </table>
+          <div v-if="attrs.length" class="gd-spec-grid">
+            <div v-for="(a, i) in attrs" :key="i" class="gd-spec-row" :class="{ 'is-alt': i % 2 === 1 }">
+              <span class="gd-spec-row__k">{{ a.name }}</span>
+              <span class="gd-spec-row__v">{{ a.value }}</span>
             </div>
           </div>
 
-          <div
-            data-section="2"
-            class="detailSpec detailTab_itm"
-            :class="{ 'is-active': activeTab === 2 }"
-            v-html="contentHtml"
-          ></div>
+          <div v-else class="gd-spec-empty">
+            <div class="gd-spec-empty__hint">
+              <span class="gd-spec-empty__ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7L19 9v11.5H6.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M13 3.5V9h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M9.5 13h6M9.5 16.5h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+              </span>
+              <div class="gd-spec-empty__txt">
+                <b>该型号参数完善中</b>
+                <em>可下载数据手册查看完整规格，或参考下列替代型号</em>
+              </div>
+              <a v-if="dataSheetUrl" class="gd-spec-empty__btn" :href="dataSheetUrl" target="_blank">下载数据手册</a>
+            </div>
 
-          <!-- 商品信息修改（仅管理员可见） -->
-          <div
-            v-if="isAdmin"
-            data-section="9"
-            class="detailQues detailTab_itm edit-panel"
-            :class="{ 'is-active': activeTab === 9 }"
-          >
-            <div class="edit-form">
-              <h3 class="edit-h3">供应商信息</h3>
-              <div class="edit-grid">
-                <label class="edit-item"><span>公司名称</span><input v-model="editForm.company" type="text" /></label>
-                <label class="edit-item"><span>公司别名</span><input v-model="editForm.company1" type="text" /></label>
-                <label class="edit-item edit-col2"><span>公司地址</span><input v-model="editForm.address" type="text" /></label>
-                <label class="edit-item"><span>官网</span><input v-model="editForm.web" type="text" /></label>
-                <label class="edit-item"><span>公司编码</span><input v-model="editForm.code" type="text" /></label>
-                <label class="edit-item"><span>联系人1</span><input v-model="editForm.contacts" type="text" /></label>
-                <label class="edit-item"><span>电话1</span><input v-model="editForm.phone" type="text" /></label>
-                <label class="edit-item"><span>联系人2</span><input v-model="editForm.contacts1" type="text" /></label>
-                <label class="edit-item"><span>电话2</span><input v-model="editForm.phone1" type="text" /></label>
-                <label class="edit-item"><span>固话</span><input v-model="editForm.tel" type="text" /></label>
-                <label class="edit-item"><span>传真</span><input v-model="editForm.fax" type="text" /></label>
-                <label class="edit-item"><span>QQ</span><input v-model="editForm.qq" type="text" /></label>
-                <label class="edit-item"><span>邮箱</span><input v-model="editForm.email" type="text" /></label>
+            <div v-if="recommend.length" class="gd-alt">
+              <p class="gd-alt__label">推荐替代型号</p>
+              <div class="gd-alt__row">
+                <NuxtLink v-for="r in recommend.slice(0, 6)" :key="r.id" class="gd-alt__item" :to="`/goods/${r.id}`">
+                  <span class="gd-alt__pic">
+                    <img v-if="!altFail[r.id]" :src="firstImage(r.slider_image)" :alt="r.name" @error="altFail[r.id] = true">
+                    <span v-else class="gd-alt__ph">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+                    </span>
+                  </span>
+                  <span class="gd-alt__name" :title="r.name">{{ r.name }}</span>
+                  <span class="gd-alt__price num">¥{{ money(r.price) }}</span>
+                </NuxtLink>
               </div>
+            </div>
+          </div>
+        </section>
 
-              <h3 class="edit-h3">商品信息</h3>
-              <div class="edit-grid">
-                <label class="edit-item edit-col2"><span>商品名称</span><input v-model="editForm.name" type="text" /></label>
-                <label class="edit-item"><span>商品料号</span><input v-model="editForm.sku" type="text" /></label>
-                <label class="edit-item"><span>原厂料号</span><input v-model="editForm.osku" type="text" /></label>
-                <label class="edit-item"><span>单价</span><input v-model="editForm.price" type="text" /></label>
-                <label class="edit-item"><span>原价</span><input v-model="editForm.original_price" type="text" /></label>
-                <label class="edit-item"><span>产能/交期</span><input v-model="editForm.cost_price" type="text" /></label>
-                <label class="edit-item"><span>销量</span><input v-model="editForm.sales" type="text" /></label>
-                <label class="edit-item"><span>库存</span><input v-model="editForm.stock" type="text" /></label>
-                <label class="edit-item"><span>最小起订量</span><input v-model="editForm.moq" type="text" /></label>
-                <label class="edit-item"><span>生产起订量</span><input v-model="editForm.scmoq" type="text" /></label>
-                <label class="edit-item"><span>最小包装数</span><input v-model="editForm.bzs" type="text" /></label>
-                <label class="edit-item">
-                  <span>包装方式</span>
-                  <select v-model="editForm.bzdw">
-                    <option v-for="u in bzdwOptions" :key="u" :value="u">{{ u }}</option>
-                  </select>
-                </label>
-                <label class="edit-item"><span>配件材质</span><input v-model="editForm.caizhi" type="text" /></label>
-                <label class="edit-item"><span>商品重量(g)</span><input v-model="editForm.weight" type="text" /></label>
-              </div>
-              <div class="edit-checks">
-                <label><input v-model="editForm.is_hot" type="checkbox" /> 热卖</label>
-                <label><input v-model="editForm.is_recommend" type="checkbox" /> 推荐</label>
-                <label><input v-model="editForm.is_new" type="checkbox" /> 新品</label>
-                <label><input v-model="editForm.is_free" type="checkbox" /> 免费赠送</label>
-                <label><input v-model="editForm.is_discount" type="checkbox" /> 促销打折</label>
-              </div>
-              <div class="edit-item edit-col2">
-                <span>备注</span>
-                <textarea v-model="editForm.beizhu" rows="2" />
-              </div>
+        <!-- 资料 / 详情 Tab -->
+        <section id="detail_tabSec" class="gd-block gd-tabs">
+          <h1 class="detailHd-tab">
+            <a
+              href="javascript:;"
+              class="detailHd_cap"
+              :class="{ 'is-active': activeTab === 5 }"
+              @click.prevent="activeTab = 5"
+            >PDF工程图</a>
+            <a
+              href="javascript:;"
+              class="detailHd_cap"
+              :class="{ 'is-active': activeTab === 1 }"
+              @click.prevent="activeTab = 1"
+            >资料下载</a>
+            <a
+              href="javascript:;"
+              class="detailHd_cap"
+              :class="{ 'is-active': activeTab === 2 }"
+              @click.prevent="activeTab = 2"
+            >产品详情</a>
+            <a
+              v-if="isAdmin"
+              href="javascript:;"
+              class="detailHd_cap edit-tab"
+              :class="{ 'is-active': activeTab === 9 }"
+              title="商品信息修改"
+              @click.prevent="activeTab = 9"
+            ><i class="layui-icon layui-icon-edit"></i></a>
 
-              <h3 class="edit-h3">替代料号</h3>
-              <div class="edit-rsku">
-                <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-row">
-                  <label class="rsku-show"><input v-model="r.hidden" type="checkbox" /> 隐藏</label>
-                  <input v-model="r.model" type="text" placeholder="请输入替代料号" />
-                  <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
-                </div>
-                <button type="button" class="rsku-add" @click="editForm.rskuRows.push({ model: '', hidden: false })">
-                  + 添加型号
-                </button>
-                <label class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
-              </div>
+            <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
+              <a :href="pdfUrl" target="_blank">放大查看</a>
+            </div>
+          </h1>
 
-              <template v-if="ruleItems.length">
-                <h3 class="edit-h3">规格参数</h3>
-                <table class="edit-rule">
-                  <tbody>
-                    <tr v-for="it in ruleItems" :key="it.id">
-                      <th>{{ it.title }}</th>
-                      <td>
-                        <label v-for="v in it.values" :key="v.id" class="rule-opt">
-                          <input v-model="editForm.ruleChecked[v.id]" type="checkbox" /> {{ v.value }}
-                        </label>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+          <div class="detailTab" id="similar">
+            <div
+              data-section="5"
+              class="detailQues detailTab_itm"
+              :class="{ 'is-active': activeTab === 5 }"
+              style="min-height: 300px"
+            >
+              <template v-if="pdfUrl">
+                <iframe v-if="isPdf" :src="pdfUrl" class="pdf-frame" />
+                <a v-else :href="pdfUrl" target="_blank"><img :src="pdfUrl" style="max-width: 100%" /></a>
               </template>
+              <p v-else class="gd-tabs__empty">该型号暂未上传工程图</p>
+            </div>
 
-              <h3 class="edit-h3">多图（imglist）</h3>
-              <div class="edit-imgs">
-                <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
-                  <input v-model="editForm.imglist[i]" type="text" />
-                  <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+            <div
+              data-section="1"
+              class="detailQues detailTab_itm"
+              :class="{ 'is-active': activeTab === 1 }"
+            >
+              <div v-if="hasDownloads" class="gd-dl">
+                <a v-if="detail.ppdf" class="gd-dl__item" :href="detail.ppdf" target="_blank" download>
+                  <span class="gd-dl__ico">PDF</span><b>PDF产品图</b><em>点击下载</em>
+                </a>
+                <a v-if="detail.img2d" class="gd-dl__item" :href="detail.img2d" target="_blank" download>
+                  <span class="gd-dl__ico">2D</span><b>2D 图</b><em>点击下载</em>
+                </a>
+                <a v-if="detail.img3d" class="gd-dl__item" :href="detail.img3d" target="_blank" download>
+                  <span class="gd-dl__ico">3D</span><b>3D 图</b><em>点击下载</em>
+                </a>
+                <a v-for="(li, i) in img3dlist" :key="`i3d${i}`" class="gd-dl__item" :href="li" target="_blank" download>
+                  <span class="gd-dl__ico">3D</span><b>{{ fileName(li) }}</b><em>点击下载</em>
+                </a>
+                <a v-if="detail.sgsimg" class="gd-dl__item" :href="detail.sgsimg" target="_blank" download>
+                  <span class="gd-dl__ico">SGS</span><b>完整 SGS</b><em>点击下载</em>
+                </a>
+                <a v-if="detail.comimg" class="gd-dl__item" :href="detail.comimg" target="_blank" download>
+                  <span class="gd-dl__ico">DOC</span><b>完整承认书</b><em>点击下载</em>
+                </a>
+              </div>
+              <p v-else class="gd-tabs__empty">该型号暂无可下载资料</p>
+            </div>
+
+            <div
+              data-section="2"
+              class="detailSpec detailTab_itm"
+              :class="{ 'is-active': activeTab === 2 }"
+              v-html="contentHtml"
+            ></div>
+
+            <!-- 商品信息修改（仅管理员可见） -->
+            <div
+              v-if="isAdmin"
+              data-section="9"
+              class="detailQues detailTab_itm edit-panel"
+              :class="{ 'is-active': activeTab === 9 }"
+            >
+              <div class="edit-form">
+                <h3 class="edit-h3">供应商信息</h3>
+                <div class="edit-grid">
+                  <label class="edit-item"><span>公司名称</span><input v-model="editForm.company" type="text"></label>
+                  <label class="edit-item"><span>公司别名</span><input v-model="editForm.company1" type="text"></label>
+                  <label class="edit-item edit-col2"><span>公司地址</span><input v-model="editForm.address" type="text"></label>
+                  <label class="edit-item"><span>官网</span><input v-model="editForm.web" type="text"></label>
+                  <label class="edit-item"><span>公司编码</span><input v-model="editForm.code" type="text"></label>
+                  <label class="edit-item"><span>联系人1</span><input v-model="editForm.contacts" type="text"></label>
+                  <label class="edit-item"><span>电话1</span><input v-model="editForm.phone" type="text"></label>
+                  <label class="edit-item"><span>联系人2</span><input v-model="editForm.contacts1" type="text"></label>
+                  <label class="edit-item"><span>电话2</span><input v-model="editForm.phone1" type="text"></label>
+                  <label class="edit-item"><span>固话</span><input v-model="editForm.tel" type="text"></label>
+                  <label class="edit-item"><span>传真</span><input v-model="editForm.fax" type="text"></label>
+                  <label class="edit-item"><span>QQ</span><input v-model="editForm.qq" type="text"></label>
+                  <label class="edit-item"><span>邮箱</span><input v-model="editForm.email" type="text"></label>
                 </div>
-                <button type="button" class="rsku-add" @click="editForm.imglist.push('')">+ 添加图片地址</button>
-              </div>
 
-              <div class="edit-actions">
-                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitEdit">
-                  {{ saving ? '提交中...' : '确定修改' }}
-                </button>
-              </div>
+                <h3 class="edit-h3">商品信息</h3>
+                <div class="edit-grid">
+                  <label class="edit-item edit-col2"><span>商品名称</span><input v-model="editForm.name" type="text"></label>
+                  <label class="edit-item"><span>商品料号</span><input v-model="editForm.sku" type="text"></label>
+                  <label class="edit-item"><span>原厂料号</span><input v-model="editForm.osku" type="text"></label>
+                  <label class="edit-item"><span>单价</span><input v-model="editForm.price" type="text"></label>
+                  <label class="edit-item"><span>原价</span><input v-model="editForm.original_price" type="text"></label>
+                  <label class="edit-item"><span>产能/交期</span><input v-model="editForm.cost_price" type="text"></label>
+                  <label class="edit-item"><span>销量</span><input v-model="editForm.sales" type="text"></label>
+                  <label class="edit-item"><span>库存</span><input v-model="editForm.stock" type="text"></label>
+                  <label class="edit-item"><span>最小起订量</span><input v-model="editForm.moq" type="text"></label>
+                  <label class="edit-item"><span>生产起订量</span><input v-model="editForm.scmoq" type="text"></label>
+                  <label class="edit-item"><span>最小包装数</span><input v-model="editForm.bzs" type="text"></label>
+                  <label class="edit-item">
+                    <span>包装方式</span>
+                    <select v-model="editForm.bzdw">
+                      <option v-for="u in bzdwOptions" :key="u" :value="u">{{ u }}</option>
+                    </select>
+                  </label>
+                  <label class="edit-item"><span>配件材质</span><input v-model="editForm.caizhi" type="text"></label>
+                  <label class="edit-item"><span>商品重量(g)</span><input v-model="editForm.weight" type="text"></label>
+                </div>
+                <div class="edit-checks">
+                  <label><input v-model="editForm.is_hot" type="checkbox"> 热卖</label>
+                  <label><input v-model="editForm.is_recommend" type="checkbox"> 推荐</label>
+                  <label><input v-model="editForm.is_new" type="checkbox"> 新品</label>
+                  <label><input v-model="editForm.is_free" type="checkbox"> 免费赠送</label>
+                  <label><input v-model="editForm.is_discount" type="checkbox"> 促销打折</label>
+                </div>
+                <div class="edit-item edit-col2">
+                  <span>备注</span>
+                  <textarea v-model="editForm.beizhu" rows="2" />
+                </div>
 
-              <h3 class="edit-h3">产品详情内容</h3>
-              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
-              <div class="edit-actions">
-                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
-                  {{ saving ? '提交中...' : '保存详情内容' }}
-                </button>
+                <h3 class="edit-h3">替代料号</h3>
+                <div class="edit-rsku">
+                  <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-row">
+                    <label class="rsku-show"><input v-model="r.hidden" type="checkbox"> 隐藏</label>
+                    <input v-model="r.model" type="text" placeholder="请输入替代料号">
+                    <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
+                  </div>
+                  <button type="button" class="rsku-add" @click="editForm.rskuRows.push({ model: '', hidden: false })">
+                    + 添加型号
+                  </button>
+                  <label class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox"> 全部替换（同步到同系列商品）</label>
+                </div>
+
+                <template v-if="ruleItems.length">
+                  <h3 class="edit-h3">规格参数</h3>
+                  <table class="edit-rule">
+                    <tbody>
+                      <tr v-for="it in ruleItems" :key="it.id">
+                        <th>{{ it.title }}</th>
+                        <td>
+                          <label v-for="v in it.values" :key="v.id" class="rule-opt">
+                            <input v-model="editForm.ruleChecked[v.id]" type="checkbox"> {{ v.value }}
+                          </label>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </template>
+
+                <h3 class="edit-h3">多图（imglist）</h3>
+                <div class="edit-imgs">
+                  <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
+                    <input v-model="editForm.imglist[i]" type="text">
+                    <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                  </div>
+                  <button type="button" class="rsku-add" @click="editForm.imglist.push('')">+ 添加图片地址</button>
+                </div>
+
+                <div class="edit-actions">
+                  <button type="button" class="btn btn-primary" :disabled="saving" @click="submitEdit">
+                    {{ saving ? '提交中...' : '确定修改' }}
+                  </button>
+                </div>
+
+                <h3 class="edit-h3">产品详情内容</h3>
+                <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
+                <div class="edit-actions">
+                  <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
+                    {{ saving ? '提交中...' : '保存详情内容' }}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
 
@@ -553,7 +484,7 @@
         <li v-for="r in recommend" :key="r.id">
           <div class="c-tlBox_pro">
             <div class="c-tlBox_proImg">
-              <img :src="firstImage(r.slider_image)" :alt="r.name" />
+              <img :src="firstImage(r.slider_image)" :alt="r.name">
             </div>
             <div class="c-tlBox_proInfo">
               <p><NuxtLink :to="`/goods/${r.id}`">{{ r.name }}</NuxtLink></p>
@@ -581,6 +512,18 @@
   <div v-else class="no-jres">
     <div class="no-box"><span>商品不存在</span></div>
   </div>
+
+  <!-- 悬浮操作舱：主操作区滚出视口后出现 -->
+  <Transition name="gd-dock">
+    <div v-if="detail && showDock" class="gd-dock">
+      <span class="gd-dock__name" :title="detail.name">{{ detail.name }}</span>
+      <span class="gd-dock__meta sku">{{ detail.sku || '—' }}</span>
+      <span class="gd-dock__price num">
+        <i>¥</i>{{ unitPrice > 0 ? money(unitPrice) : '面议' }}
+      </span>
+      <button type="button" class="gd-dock__btn" :disabled="adding" @click="buyNow">立即购买</button>
+    </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">
@@ -627,6 +570,108 @@ const hiddenToolbox = ref(false)
 
 const mainImg = computed(() => images.value[activeImg.value] || firstImage(detail.value?.slider_image))
 
+/* ---------- 图廊：放大镜 / 图片兜底 ---------- */
+const zoomOn = ref(false)
+const zoomOrigin = ref('50% 50%')
+const mainImgFailed = ref(false)
+const altFail = ref<Record<number, boolean>>({})
+watch(mainImg, () => {
+  mainImgFailed.value = false
+})
+function onMainImgError() {
+  mainImgFailed.value = true
+}
+function onThumbError(e: Event) {
+  const img = e.target as HTMLImageElement
+  const btn = img.closest('.gd-thumb') as HTMLElement | null
+  if (btn) btn.style.display = 'none'
+  else img.style.visibility = 'hidden'
+}
+function onZoomMove(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement
+  const r = el.getBoundingClientRect()
+  const x = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))
+  const y = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100))
+  zoomOrigin.value = `${x}% ${y}%`
+}
+
+/* ---------- 复制反馈 ---------- */
+const copiedKey = ref('')
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
+/* ---------- 参数 Bento / 阶梯价 / 合计翻滚 ---------- */
+const fmtNum = (n: any) => Number(n || 0).toLocaleString()
+
+const specCards = computed(() => {
+  const d: any = detail.value || {}
+  return [
+    { k: '包装方式', v: packaging.value },
+    { k: '商品重量', v: Number(d.weight) > 0 ? `${d.weight} g` : '—' },
+    { k: '计量单位', v: d.unit || 'PCS' },
+    { k: '浏览次数', v: fmtNum(d.views) },
+    { k: '近期成交', v: `${fmtNum(d.sales)} 单` },
+    { k: '累计收藏', v: fmtNum(d.collects) }
+  ]
+})
+
+const activeTierIndex = computed(() => {
+  let idx = -1
+  listprice.value.forEach((t: any, i: number) => {
+    if (Number(t.number) <= qty.value) idx = i
+  })
+  return idx
+})
+const activeTierNum = computed(() => {
+  const t = listprice.value[activeTierIndex.value]
+  return t?.num || `${moq.value} 个起`
+})
+
+const origPrice = computed(() => {
+  const d: any = detail.value || {}
+  const base = unitPrice.value
+  if (!(base > 0)) return ''
+  if (Number(d.zhekou) > 1) return money(base * Number(d.zhekou))
+  if (Number(d.is_discount) === 1) return money(base * 1.5)
+  return ''
+})
+
+const totalPrice = computed(() => (unitPrice.value > 0 ? qty.value * unitPrice.value : 0))
+const shownTotal = ref(0)
+const moreOps = ref(false)
+function addInfoSheet() {
+  if (import.meta.client) alert('已加入信息单（可在「用户中心 - 信息中心」查看）')
+}
+
+const hasDownloads = computed(() => {
+  const d: any = detail.value || {}
+  return !!(d.ppdf || d.img2d || d.img3d || d.sgsimg || d.comimg || img3dlist.value.length)
+})
+
+/* ---------- 悬浮操作舱：主操作区滚出视口后出现 ---------- */
+const showDock = ref(false)
+onMounted(() => {
+  /* SSR 首屏渲染的图片若在 hydration 前就已加载失败，error 事件不会被 Vue 捕获，
+     这里主动补发一次 error，让占位兜底生效（含延迟失败的情况） */
+  const sweep = () => {
+    document.querySelectorAll<HTMLImageElement>('.gd-gallery__img, .gd-thumb img, .gd-alt__pic img').forEach((el) => {
+      if (el.complete && el.naturalWidth === 0) el.dispatchEvent(new Event('error'))
+    })
+  }
+  sweep()
+  setTimeout(sweep, 1500)
+  setTimeout(sweep, 4000)
+
+  const el = document.querySelector('.gd-act')
+  if (!el || !('IntersectionObserver' in window)) return
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) showDock.value = !e.isIntersecting && e.boundingClientRect.top < 0
+    },
+    { threshold: 0 }
+  )
+  io.observe(el)
+})
+
 const storeUrl = computed(() => `/store/${detail.value?.seller_id || 0}`)
 
 const pdfUrl = computed(() => {
@@ -672,6 +717,33 @@ const unitPrice = computed(() => {
   return p
 })
 
+/* 合计数字翻滚（在 unitPrice 之后定义，避免 immediate watch 触发 TDZ） */
+watch(
+  totalPrice,
+  (to, from) => {
+    if (!import.meta.client) {
+      shownTotal.value = Number(to || 0)
+      return
+    }
+    const start = Number(from || 0)
+    const end = Number(to || 0)
+    if (start === end) {
+      shownTotal.value = end
+      return
+    }
+    const t0 = performance.now()
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 320)
+      const e = 1 - Math.pow(1 - p, 3)
+      shownTotal.value = start + (end - start) * e
+      if (p < 1) requestAnimationFrame(step)
+      else shownTotal.value = end
+    }
+    requestAnimationFrame(step)
+  },
+  { immediate: true }
+)
+
 function prevImg() {
   if (!images.value.length) return
   activeImg.value = (activeImg.value - 1 + images.value.length) % images.value.length
@@ -696,10 +768,15 @@ function onQtyInput(e: any) {
   qty.value = n
 }
 
-async function copyText(text: any) {
+async function copyText(text: any, key = '') {
   if (!import.meta.client || !text) return
   try {
     await navigator.clipboard.writeText(String(text))
+    if (key) {
+      copiedKey.value = key
+      if (copyTimer) clearTimeout(copyTimer)
+      copyTimer = setTimeout(() => (copiedKey.value = ''), 1600)
+    }
   } catch {
     /* ignore */
   }
@@ -1096,4 +1173,1094 @@ useHead(() => ({
 .zhankai:hover { background: #0079c2; }
 .toolbox-unfold { left: 0; border-radius: 0 12px 12px 0; }
 .toolbox-funsItm { border-radius: 0 10px 10px 0; }
+
+/* ==================== 主从分层：沉浸式图廊 + 核心信息 ==================== */
+.gd-page {
+  padding-bottom: 40px;
+}
+.gd-wrap {
+  padding-top: 18px;
+}
+.gd-top {
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+/* ---------- 左：图廊 ---------- */
+.gd-gallery {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.gd-gallery__thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+.gd-gallery__thumbs.is-single {
+  justify-content: flex-start;
+}
+.gd-gallery__thumbs::-webkit-scrollbar {
+  width: 4px;
+}
+.gd-gallery__thumbs::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: #e2e8f0;
+}
+.gd-thumb {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #f7f8fa;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gd-thumb:hover {
+  border-color: #cfe4f7;
+}
+.gd-thumb.is-active {
+  border-color: var(--c-accent, #0094e8);
+  box-shadow: 0 0 0 3px rgba(0, 148, 232, 0.12);
+}
+.gd-gallery__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 32%, #ffffff 0%, #f7fafd 58%, #eef4fa 100%);
+}
+.gd-gallery__stage.is-zoom {
+  cursor: zoom-in;
+}
+.gd-gallery__img {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.gd-gallery__stage.is-zoom .gd-gallery__img {
+  transform: scale(1.95);
+}
+.gd-gallery__ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #c9d2dd;
+}
+.gd-gallery__ph svg {
+  width: 54px;
+  height: 54px;
+}
+.gd-gallery__ph em {
+  font-size: 12.5px;
+  font-style: normal;
+}
+.gd-gallery__promo {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff5a5f, #e6455a);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.gd-gallery__idx {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #64748b;
+  font-size: 11.5px;
+}
+.gd-gallery__tip {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.04);
+  color: #a8b1bd;
+  font-size: 10.5px;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 右：核心信息 ---------- */
+.gd-info {
+  min-width: 0;
+  padding: 22px 24px 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.gd-info__title {
+  margin: 0 0 14px;
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.36;
+  letter-spacing: 0.01em;
+}
+.gd-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.gd-code {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 158px;
+  padding: 9px 12px;
+  border: 1px solid var(--c-line, #eef2f7);
+  border-radius: 11px;
+  background: #fbfcfe;
+  text-align: left;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+button.gd-code {
+  cursor: pointer;
+  font: inherit;
+}
+.gd-code--copy:hover,
+.gd-code--link:hover {
+  border-color: var(--c-accent, #0094e8);
+  background: #f6fbff;
+}
+.gd-code__k {
+  color: #a8b1bd;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+.gd-code__v {
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gd-code__ico {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  color: #c9d2dd;
+}
+.gd-code__ico svg {
+  width: 100%;
+  height: 100%;
+}
+.gd-code--copy:hover .gd-code__ico,
+.gd-code--link:hover .gd-code__ico {
+  color: var(--c-accent, #0094e8);
+}
+.gd-code__tip {
+  position: absolute;
+  top: -26px;
+  right: 8px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-code__tip.is-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 参数 Bento */
+.gd-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.gd-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #f8fafc;
+}
+.gd-spec__k {
+  color: #a8b1bd;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+.gd-spec__v {
+  overflow: hidden;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 价格 / 库存 */
+.gd-price {
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff9f5, #fff5ee);
+}
+.gd-price__main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.gd-price__left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gd-price__label {
+  color: #b98a6a;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+.gd-price__cur {
+  display: flex;
+  align-items: baseline;
+  color: var(--c-price, #e65100);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.gd-price__cur i {
+  margin-right: 2px;
+  font-size: 16px;
+  font-style: normal;
+}
+.gd-price__cur b {
+  font-size: 34px;
+  letter-spacing: -0.01em;
+}
+.gd-price__cur em {
+  margin-left: 5px;
+  color: #c08a5f;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+.gd-price__orig {
+  color: #a8b1bd;
+  font-size: 12.5px;
+  text-decoration: line-through;
+}
+.gd-price__stock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.gd-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #4e5969;
+  font-size: 13px;
+}
+.gd-stock b {
+  color: #0f172a;
+  font-weight: 700;
+}
+.gd-stock__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-green, #0f9d58);
+  box-shadow: 0 0 0 0 rgba(15, 157, 88, 0.5);
+  animation: gd-pulse 1.9s ease-out infinite;
+}
+.gd-stock__dot.is-out {
+  background: #c9d2dd;
+  animation: none;
+  box-shadow: none;
+}
+@keyframes gd-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(15, 157, 88, 0.45); }
+  70% { box-shadow: 0 0 0 7px rgba(15, 157, 88, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(15, 157, 88, 0); }
+}
+.gd-stock__state {
+  color: var(--c-green, #0f9d58);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.gd-stock__state.is-out {
+  color: #a8b1bd;
+}
+.gd-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #f2ddcd;
+}
+.gd-tier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 92px;
+  padding: 7px 12px;
+  border: 1px solid #f2e2d5;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-tier__qty {
+  color: #a8b1bd;
+  font-size: 11.5px;
+}
+.gd-tier__price {
+  color: #4e5969;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gd-tier:hover {
+  transform: translateY(-1px);
+  border-color: #f0b48a;
+}
+.gd-tier.is-hit {
+  background: #fff4ec;
+  border-color: #ffd9c2;
+}
+.gd-tier.is-hit .gd-tier__price {
+  color: var(--c-price, #e65100);
+}
+.gd-tier.is-active {
+  background: #fff;
+  border-color: var(--c-price, #e65100);
+  box-shadow: 0 4px 14px rgba(230, 81, 0, 0.16);
+}
+.gd-tier.is-active .gd-tier__qty {
+  color: var(--c-price, #e65100);
+}
+
+/* ---------- 操作舱 ---------- */
+.gd-act {
+  padding: 18px;
+  border: 1px solid var(--c-line, #eef2f7);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.05);
+}
+.gd-act__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.gd-qty {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.gd-qty__label {
+  color: #86909c;
+  font-size: 12px;
+}
+.gd-qty__label em {
+  color: #a8b1bd;
+  font-style: normal;
+}
+.gd-qty__moq {
+  color: #a8b1bd;
+  font-size: 11.5px;
+}
+.gd-step {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border-radius: 999px;
+  background: #f2f3f5;
+  overflow: hidden;
+}
+.gd-step button {
+  width: 40px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #4e5969;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-step button:hover {
+  background: #e4e8ee;
+  color: var(--c-accent, #0094e8);
+}
+.gd-step input {
+  width: 76px;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.gd-sum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.gd-sum__label {
+  color: #86909c;
+  font-size: 12px;
+}
+.gd-sum__val {
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 700;
+}
+.gd-sum__val i {
+  margin-right: 2px;
+  font-size: 14px;
+  font-style: normal;
+}
+.gd-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gd-btn {
+  flex: 1 1 140px;
+  height: 48px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.gd-btn--primary {
+  border: 0;
+  background: linear-gradient(135deg, #1d6fe8, #0094e8);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(0, 148, 232, 0.3);
+}
+.gd-btn--primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(0, 148, 232, 0.4);
+}
+.gd-btn--ghost {
+  border: 1px solid var(--c-accent, #0094e8);
+  background: transparent;
+  color: var(--c-accent, #0094e8);
+}
+.gd-btn--ghost:hover:not(:disabled) {
+  background: var(--c-accent-soft, #e6f7ff);
+}
+.gd-doc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 0 18px;
+  border: 1px solid var(--c-line, #eef2f7);
+  border-radius: 14px;
+  background: #fbfcfe;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-doc:hover {
+  border-color: #ffc4c4;
+  background: #fff6f6;
+}
+.gd-doc__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #e6455a;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.gd-doc__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.gd-doc__txt b {
+  color: #1d2129;
+  font-size: 13px;
+}
+.gd-doc__txt em {
+  color: #a8b1bd;
+  font-size: 10.5px;
+  font-style: normal;
+}
+.gd-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-line, #eef2f7);
+}
+.gd-mini__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f6fa;
+  color: #4e5969;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-mini__tag svg {
+  width: 13px;
+  height: 13px;
+}
+.gd-mini__tag:hover {
+  background: var(--c-accent-soft, #e6f7ff);
+  color: var(--c-accent, #0094e8);
+}
+.gd-mini__more {
+  position: relative;
+}
+.gd-mini__caret {
+  transition: transform 0.24s ease;
+}
+.gd-mini__caret.is-open {
+  transform: rotate(180deg);
+}
+.gd-mini__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  min-width: 140px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  list-style: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-mini__menu.is-show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.gd-mini__menu a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #4e5969;
+  font-size: 13px;
+  text-decoration: none;
+}
+.gd-mini__menu a:hover {
+  background: #f4f8fd;
+  color: var(--c-accent, #0094e8);
+}
+.gd-mini__sales {
+  margin-left: auto;
+  color: #a8b1bd;
+  font-size: 12px;
+}
+.gd-mini__sales b {
+  color: #e65100;
+  font-weight: 700;
+}
+
+/* 替换型号 */
+.gd-rsku {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-line, #eef2f7);
+}
+.gd-rsku__label {
+  flex: 0 0 auto;
+  color: #86909c;
+  font-size: 12.5px;
+  line-height: 26px;
+}
+.gd-rsku__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gd-rsku__tag {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #f4f6fa;
+  color: #4e5969;
+  font-size: 12.5px;
+  font-family: var(--font-mono, monospace);
+  cursor: default;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-rsku__tag:hover {
+  background: var(--c-accent-soft, #e6f7ff);
+  color: var(--c-accent, #0094e8);
+}
+
+/* ---------- 下半部分：数据网格 ---------- */
+.gd-bottom {
+  margin-top: 20px;
+}
+.gd-block {
+  padding: 20px 24px 22px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.gd-block__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--c-line, #eef2f7);
+}
+.gd-block__head h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 700;
+}
+.gd-block__cnt {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11.5px;
+}
+.gd-pins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gd-pin {
+  padding: 7px 16px;
+  border: 1px solid var(--c-line, #eef2f7);
+  border-radius: 999px;
+  background: #fbfcfe;
+  color: #4e5969;
+  font-size: 13px;
+  font-family: var(--font-mono, monospace);
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-pin:hover {
+  border-color: #cfe4f7;
+  color: var(--c-accent, #0094e8);
+}
+.gd-pin.is-active {
+  border-color: var(--c-accent, #0094e8);
+  background: var(--c-accent-soft, #e6f7ff);
+  color: var(--c-accent, #0094e8);
+  font-weight: 600;
+}
+
+/* 规格网格：交替行底色 */
+.gd-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 26px;
+}
+.gd-spec-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+.gd-spec-row.is-alt {
+  background: #fafbfd;
+}
+.gd-spec-row__k {
+  flex: 0 0 118px;
+  color: #86909c;
+  font-size: 12.5px;
+}
+.gd-spec-row__v {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #1d2129;
+  font-size: 13.5px;
+  word-break: break-all;
+}
+
+/* 参数空态：数据手册引导 + 替代型号 */
+.gd-spec-empty__hint {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 22px;
+  border: 1px dashed #dbe4ee;
+  border-radius: 14px;
+  background: #fbfcfe;
+}
+.gd-spec-empty__ico {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  color: #a8b1bd;
+}
+.gd-spec-empty__ico svg {
+  width: 100%;
+  height: 100%;
+}
+.gd-spec-empty__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 240px;
+}
+.gd-spec-empty__txt b {
+  color: #1d2129;
+  font-size: 14.5px;
+}
+.gd-spec-empty__txt em {
+  color: #86909c;
+  font-size: 12.5px;
+  font-style: normal;
+}
+.gd-spec-empty__btn {
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d6fe8, #0094e8);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 38px;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.26);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-spec-empty__btn:hover {
+  transform: translateY(-1px);
+}
+.gd-alt {
+  margin-top: 20px;
+}
+.gd-alt__label {
+  margin: 0 0 12px;
+  color: #86909c;
+  font-size: 13px;
+}
+.gd-alt__row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.gd-alt__item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fbfcfe;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-alt__item:hover {
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+.gd-alt__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #f4f7fb;
+}
+.gd-alt__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gd-alt__ph {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  color: #c9d2dd;
+}
+.gd-alt__ph svg {
+  width: 100%;
+  height: 100%;
+}
+.gd-alt__name {
+  overflow: hidden;
+  color: #1d2129;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gd-alt__price {
+  color: var(--c-price, #e65100);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Tabs 区现代化 */
+.gd-tabs {
+  padding: 0 0 22px;
+  overflow: hidden;
+}
+.gd-tabs :deep(.detailHd-tab) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  padding: 0 20px;
+  margin: 0;
+  border-bottom: 1px solid var(--c-line, #eef2f7);
+}
+.gd-tabs :deep(.detailHd-tab .detailHd_cap) {
+  float: none;
+  padding: 15px 16px;
+  border-bottom: 2px solid transparent;
+  color: #4e5969;
+  font-size: 14.5px;
+  text-decoration: none;
+}
+.gd-tabs :deep(.detailHd-tab .detailHd_cap.is-active),
+.gd-tabs :deep(.detailHd-tab .detailHd_cap:hover) {
+  color: var(--c-accent, #0094e8);
+  border-bottom-color: var(--c-accent, #0094e8);
+}
+.gd-tabs :deep(.detailTab) {
+  padding: 22px 24px 4px;
+}
+.gd-tabs__empty {
+  padding: 40px 0;
+  margin: 0;
+  color: #a8b1bd;
+  font-size: 13.5px;
+  text-align: center;
+}
+.gd-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.gd-dl__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-line, #eef2f7);
+  border-radius: 12px;
+  background: #fbfcfe;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-dl__item:hover {
+  border-color: var(--c-accent, #0094e8);
+  background: #f6fbff;
+}
+.gd-dl__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #eef4ff;
+  color: #1d6fe8;
+  font-size: 10px;
+  font-weight: 700;
+}
+.gd-dl__item b {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #1d2129;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gd-dl__item em {
+  flex: 0 0 auto;
+  color: #a8b1bd;
+  font-size: 11.5px;
+  font-style: normal;
+}
+
+/* ---------- 悬浮操作舱 ---------- */
+.gd-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 760px;
+  padding: 10px 12px 10px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.18);
+  backdrop-filter: saturate(1.6) blur(12px);
+  transform: translateX(-50%);
+}
+.gd-dock__name {
+  overflow: hidden;
+  max-width: 260px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gd-dock__meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.gd-dock__price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--c-price, #e65100);
+  font-size: 20px;
+  font-weight: 700;
+}
+.gd-dock__price i {
+  margin-right: 1px;
+  font-size: 12px;
+  font-style: normal;
+}
+.gd-dock__btn {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d6fe8, #0094e8);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.3);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-dock__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.gd-dock__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.gd-dock-enter-active,
+.gd-dock-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.gd-dock-enter-from,
+.gd-dock-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+}
+
+@media (max-width: 1400px) {
+  .gd-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gd-gallery__stage {
+    aspect-ratio: 16 / 11;
+  }
+  .gd-alt__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .gd-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-spec-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gd-alt__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gd-dock {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    transform: none;
+    border-radius: 18px;
+  }
+  .gd-dock-enter-from,
+  .gd-dock-leave-to {
+    transform: translateY(16px);
+  }
+}
 </style>
