@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <!-- 顶部：分类 + 轮播 + 右侧用户/公告 -->
   <div class="index-ban">
     <div class="container" style="border-radius:0 0 16px 16px">
@@ -303,63 +303,127 @@
   </template>
   <div class="clear"></div>
 
-  <!-- 热门品牌 / 合作伙伴 -->
-  <div class="index-huoban" id="index6">
-    <div class="container">
-      <div class="huoban">
-        <div class="title">
-          <h2>
-            <b style="margin-left:60px" :class="{ cur: partnerTab === 1 }" @click="partnerTab = 1">热门品牌</b>
-            <b :class="{ cur: partnerTab === 2 }" @click="partnerTab = 2">合作伙伴</b>
-            <NuxtLink class="more" to="/brand">MORE</NuxtLink>
-          </h2>
+  <!-- 热门品牌 / 合作伙伴：无限流光轨道 -->
+  <section
+    class="brand-flow"
+    id="index6"
+    :style="{ '--gx': glow.x + '%', '--gy': glow.y + '%' }"
+    @mousemove="onBrandMove"
+  >
+    <div class="brand-flow__glow" aria-hidden="true">
+      <span class="brand-flow__blob is-a" :style="blobA" />
+      <span class="brand-flow__blob is-b" :style="blobB" />
+    </div>
+    <div class="container brand-flow__inner">
+      <header class="brand-flow__head">
+        <div class="brand-flow__tabs">
+          <button
+            class="brand-flow__tab"
+            :class="{ 'is-active': brandFocus === 1 }"
+            type="button"
+            @click="brandFocus = 1"
+          >热门品牌</button>
+          <button
+            class="brand-flow__tab"
+            :class="{ 'is-active': brandFocus === 2 }"
+            type="button"
+            @click="brandFocus = 2"
+          >合作伙伴</button>
         </div>
-        <div class="list-pic" :class="{ cur: partnerTab === 1 }">
-          <ul>
-            <li v-for="(bs, k) in hotbrand" :key="bs.id" :style="(k + 1) % 6 === 0 ? 'margin-right:0' : ''">
-              <a :href="bs.url || 'javascript:;'" target="_blank"><img :src="bs.pic" /><span>{{ bs.name }}</span></a>
-            </li>
-          </ul>
+        <NuxtLink class="brand-flow__more" to="/brand">
+          MORE
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </NuxtLink>
+      </header>
+
+      <div v-if="hotbrand.length" class="brand-row" :class="{ 'is-dim': brandFocus !== 1 }">
+        <div class="brand-track">
+          <a
+            v-for="(b, i) in marqueeA"
+            :key="`ba${i}`"
+            class="brand-badge"
+            :href="b.url || 'javascript:;'"
+            target="_blank"
+            rel="noopener"
+            :title="b.name"
+            :style="{ '--brand': brandColor(b.name) }"
+          >
+            <img :src="b.pic" :alt="b.name" loading="lazy" @error="onBrandImgError">
+          </a>
         </div>
-        <div class="list-pic" :class="{ cur: partnerTab === 2 }">
-          <ul>
-            <li v-for="(bs, k) in huoban" :key="bs.id" :style="(k + 1) % 8 === 0 ? 'margin-right:0' : ''">
-              <a :href="bs.url || 'javascript:;'" target="_blank"><img :src="bs.pic" /><span>{{ bs.name }}</span></a>
-            </li>
-          </ul>
+      </div>
+
+      <div v-if="huoban.length" class="brand-row brand-row--reverse" :class="{ 'is-dim': brandFocus !== 2 }">
+        <div class="brand-track">
+          <a
+            v-for="(b, i) in marqueeB"
+            :key="`bb${i}`"
+            class="brand-badge"
+            :href="b.url || 'javascript:;'"
+            target="_blank"
+            rel="noopener"
+            :title="b.name"
+            :style="{ '--brand': brandColor(b.name) }"
+          >
+            <img :src="b.pic" :alt="b.name" loading="lazy" @error="onBrandImgError">
+          </a>
         </div>
       </div>
     </div>
-  </div>
+  </section>
   <div class="clear"></div>
 
-  <!-- 行业新闻 -->
-  <div class="index-news" id="index7">
+
+  <!-- 行业新闻：杂志头版 -->
+  <section class="news-mag" id="index7">
     <div class="container">
-      <div class="buyinfo">
-        <div class="title">行业新闻 <NuxtLink class="more" to="/article">MORE</NuxtLink></div>
-        <div class="buyinfo-list">
-          <div class="buyinfo-l">
-            <div class="buyinfo-ulbox active">
-              <ul class="hot-ul index-1200">
-                <li v-for="(n, k) in companyNews" :key="n.id" :class="{ last: (k + 1) % 3 === 0 }">
-                  <NuxtLink :to="`/article/${n.id}`" class="max-name text-e">
-                    <div class="img"><img :src="n.img || n.pic || img('no-pic.jpg')" /></div>
-                    <div class="dk">
-                      <span class="title2">{{ n.title }}</span>
-                      <div class="desc">{{ n.desc }}</div>
-                    </div>
-                  </NuxtLink>
-                  <span class="progress"></span>
-                </li>
-              </ul>
+      <header class="news-mag__head">
+        <h2 class="news-mag__title">行业新闻</h2>
+        <NuxtLink class="news-mag__more" to="/article">
+          MORE
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </NuxtLink>
+      </header>
+
+      <div v-if="newsHero" class="news-mag__grid">
+        <NuxtLink class="news-hero" :to="`/article/${newsHero.id}`">
+          <div class="news-hero__media">
+            <img :src="newsHero.img || noPic" :alt="newsHero.title" @error="onNewsImgError">
+            <span class="news-hero__tag">头条</span>
+          </div>
+          <div class="news-hero__shade">
+            <h3 class="news-hero__title">{{ newsHero.title }}</h3>
+            <p class="news-hero__desc">{{ newsHero.desc }}</p>
+            <div class="news-hero__meta">
+              <span class="news-hero__cate">{{ newsHero.cate_name || '行业新闻' }}</span>
+              <time class="news-hero__time">{{ fmtDate(newsHero.create_time) }}</time>
+              <span class="news-hero__src">来源：电子元器件之家</span>
             </div>
           </div>
-        </div>
+        </NuxtLink>
+
+        <ul class="news-side">
+          <li v-for="n in newsSide" :key="n.id" class="news-side__item">
+            <NuxtLink class="news-side__link" :to="`/article/${n.id}`">
+              <span class="news-side__thumb">
+                <img :src="n.img || noPic" :alt="n.title" loading="lazy" @error="onNewsImgError">
+              </span>
+              <span class="news-side__title" :title="n.title">{{ n.title }}</span>
+              <span class="news-side__cate">{{ n.cate_name || '行业新闻' }}</span>
+              <time class="news-side__time">{{ fmtDate(n.create_time) }}</time>
+            </NuxtLink>
+          </li>
+        </ul>
       </div>
+      <div v-else class="news-mag__empty">暂无新闻</div>
     </div>
-  </div>
+  </section>
   <div class="clear"></div>
+
 </template>
 
 <script setup lang="ts">
@@ -390,9 +454,111 @@ const suplist = computed(() => data.value?.suplist || [])
 const storelist = computed(() => (data.value?.storelist || []).filter((b: any) => String(b?.name || '').trim()))
 const brandlist = computed(() => (data.value?.brandlist || []).filter((b: any) => String(b?.name || '').trim()))
 const recent = computed(() => data.value?.array || [])
-const hotbrand = computed(() => data.value?.hotbrand || [])
-const huoban = computed(() => data.value?.huoban || [])
+const hotbrand = computed(() => (data.value?.hotbrand || []).filter((b: any) => String(b?.name || '').trim()))
+const huoban = computed(() => (data.value?.huoban || []).filter((b: any) => String(b?.name || '').trim()))
 const companyNews = computed(() => data.value?.companyNews || [])
+
+/* ---------- 热门品牌 / 合作伙伴：无限流光轨道 ---------- */
+const noPic = '/statics/home/default/image/no-pic.jpg'
+
+const brandFocus = ref(1)
+// 双向无缝滚动：列表复制一份，轨道位移 50% 即可无缝衔接
+const marqueeA = computed(() => [...hotbrand.value, ...hotbrand.value])
+const marqueeB = computed(() => [...huoban.value, ...huoban.value])
+
+// 品牌主色映射表（命中即用品牌色发光，未命中用名称哈希取色）
+const BRAND_COLORS: Record<string, string> = {
+  '3M': '#ff0000',
+  LEMO: '#0057b8',
+  AMPHENOL: '#e4002b',
+  MOLEX: '#00a3e0',
+  TE: '#f97316',
+  JAE: '#005bac',
+  HIROSE: '#e60012',
+  JST: '#003d7c',
+  'HUBER+SUHNER': '#e30613',
+  PHOENIXCONTACT: '#009999',
+  WAGO: '#f4a300',
+  WEIDMULLER: '#e2001a',
+  BELDEN: '#e4002b',
+  ITT: '#0033a0',
+  SMK: '#e60012',
+  YAMAICHI: '#0068b7',
+  GLENAIR: '#1b3a6b',
+  CARLISLE: '#c8102e',
+  'I-PEX': '#e60012',
+  FUJIKURA: '#005bac',
+  HOSIDEN: '#00447c',
+  LOTES: '#0a5da6',
+  LEAR: '#0f2a5c',
+  DELPHI: '#005eb8',
+  BIZLINK: '#0067b1',
+  BEL: '#c8102e',
+  COMMSCOPE: '#005eb8',
+  '京瓷': '#da0f1e',
+  '康普': '#005eb8',
+  '中航光电': '#005bac',
+  '得润电子': '#005bac',
+  '华硕': '#00539b',
+  '富士康': '#0066b3',
+  '广达电子': '#005bac',
+  '同洲': '#1e5aa8',
+  '康冠': '#c8102e',
+  '航盛': '#0067b1',
+  '富士通': '#e60012',
+  '海尔': '#0053a0',
+  'GOSPELL': '#c8102e',
+  '小霸王': '#d0202f',
+  'TELTONIKA': '#0054a6',
+  '视源股份': '#005bac',
+  '光宝科技': '#0067b1',
+  '新大陆集团': '#005bac',
+  'TCL': '#e60012',
+  '海信': '#00843d',
+  '美的': '#00a0e9'
+}
+function brandColor(name: string): string {
+  const key = String(name || '').trim().toUpperCase().replace(/\s+/g, '')
+  if (BRAND_COLORS[key]) return BRAND_COLORS[key]
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 360
+  return `hsl(${h} 82% 56%)`
+}
+function onBrandImgError(e: Event) {
+  const el = e.target as HTMLImageElement
+  el.style.visibility = 'hidden'
+}
+
+const glow = reactive({ x: 50, y: 50 })
+function onBrandMove(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement
+  const r = el.getBoundingClientRect()
+  glow.x = Math.round(((e.clientX - r.left) / r.width) * 100)
+  glow.y = Math.round(((e.clientY - r.top) / r.height) * 100)
+}
+const blobA = computed(() => ({
+  transform: `translate3d(${(glow.x - 50) * 0.7}px, ${(glow.y - 50) * 0.5}px, 0)`
+}))
+const blobB = computed(() => ({
+  transform: `translate3d(${(50 - glow.x) * 0.6}px, ${(50 - glow.y) * 0.55}px, 0)`
+}))
+
+/* ---------- 行业新闻：杂志头版 ---------- */
+const newsHero = computed<any>(() => companyNews.value[0] || null)
+const newsSide = computed<any[]>(() => companyNews.value.slice(1, 6))
+function fmtDate(v: any): string {
+  const s = String(v || '')
+  return s.length >= 10 ? s.slice(5, 10) : s
+}
+function onNewsImgError(e: Event) {
+  const el = e.target as HTMLImageElement
+  if (el.dataset.fallback) {
+    el.style.visibility = 'hidden'
+    return
+  }
+  el.dataset.fallback = '1'
+  el.src = noPic
+}
 
 const cArray = computed(() => {
   const arr = data.value?.c_array
@@ -400,7 +566,7 @@ const cArray = computed(() => {
   return Object.values(arr).filter((b: any) => b?.glist?.length)
 })
 const activeCid = ref<number>(0)
-const partnerTab = ref(1)
+
 const activeCate = ref<number | null>(null)
 let cateCloseTimer: ReturnType<typeof setTimeout> | null = null
 function openCate(id: number) {
@@ -788,6 +954,423 @@ onMounted(async () => {
 
 .hot-card.is-skeleton {
   pointer-events: none;
+}
+
+/* ================= 热门品牌 / 合作伙伴：无限流光轨道 ================= */
+.brand-flow {
+  position: relative;
+  margin-top: 28px;
+  padding: 44px 0 48px;
+  overflow: hidden;
+  background: #0f172a;
+  isolation: isolate;
+}
+/* 微弱网格线 */
+.brand-flow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(120% 100% at 50% 0%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 0%, #000 30%, transparent 100%);
+  pointer-events: none;
+}
+/* 背景光晕（跟随鼠标偏移） */
+.brand-flow__glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.brand-flow__blob {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  filter: blur(96px);
+  opacity: 0.5;
+  transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.brand-flow__blob.is-a {
+  top: -180px;
+  left: 4%;
+  background: radial-gradient(circle, rgba(0, 148, 232, 0.85), transparent 68%);
+}
+.brand-flow__blob.is-b {
+  right: 2%;
+  bottom: -240px;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.7), transparent 68%);
+}
+.brand-flow__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.brand-flow__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
+}
+.brand-flow__tabs {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+}
+.brand-flow__tab {
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: rgba(226, 232, 240, 0.5);
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.brand-flow__tab:hover {
+  color: rgba(226, 232, 240, 0.85);
+}
+.brand-flow__tab.is-active {
+  color: #fff;
+  border-bottom-color: #0094e8;
+}
+.brand-flow__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  color: rgba(203, 213, 225, 0.8);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: color 0.2s ease, gap 0.2s ease;
+}
+.brand-flow__more:hover {
+  gap: 10px;
+  color: #fff;
+}
+
+.brand-row {
+  position: relative;
+  overflow: hidden;
+  padding: 6px 0;
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+.brand-row + .brand-row {
+  margin-top: 18px;
+}
+.brand-row.is-dim {
+  opacity: 0.5;
+}
+.brand-row.is-dim:hover {
+  opacity: 1;
+}
+.brand-track {
+  display: flex;
+  width: max-content;
+  animation: brand-flow-left 48s linear infinite;
+}
+.brand-row--reverse .brand-track {
+  animation-name: brand-flow-right;
+  animation-duration: 56s;
+}
+/* 悬停暂停整条轨道 */
+.brand-row:hover .brand-track {
+  animation-play-state: paused;
+}
+@keyframes brand-flow-left {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes brand-flow-right {
+  from { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-track { animation: none; }
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 68px;
+  min-width: 132px;
+  margin-right: 16px;
+  padding: 0 26px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.35);
+  text-decoration: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+  will-change: transform;
+}
+.brand-badge img {
+  display: block;
+  max-width: 120px;
+  height: 36px;
+  object-fit: contain;
+}
+/* 徽章只呈现 Logo（字标本身即品牌名），品牌名通过 title/alt 提供 */
+.brand-badge:hover {
+  transform: scale(1.09);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--brand, #0094e8) 78%, transparent),
+    0 16px 40px color-mix(in srgb, var(--brand, #0094e8) 62%, transparent);
+}
+/* 聚焦效应：悬停某徽章时，同轨道其它徽章变暗模糊 */
+.brand-row:has(.brand-badge:hover) .brand-badge:not(:hover) {
+  opacity: 0.3;
+  filter: blur(2px);
+}
+
+/* ================= 行业新闻：杂志头版 ================= */
+.news-mag {
+  margin-top: 28px;
+  padding: 40px 0 48px;
+  background: #f8fafc;
+}
+.news-mag__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.news-mag__title {
+  position: relative;
+  margin: 0;
+  padding-left: 14px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--c-ink, #0f172a);
+}
+.news-mag__title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--c-accent, #0094e8);
+}
+.news-mag__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-muted, #64748b);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.news-mag__more:hover {
+  gap: 10px;
+  color: var(--c-accent, #0094e8);
+}
+.news-mag__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .news-mag__grid { grid-template-columns: 1fr; }
+}
+.news-mag__empty {
+  padding: 60px 0;
+  text-align: center;
+  color: #9aa4ad;
+}
+
+/* 头条：16:9 大图 + 底部深色渐变遮罩 */
+.news-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md, 16px);
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  text-decoration: none;
+}
+.news-hero__media {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  aspect-ratio: 4 / 3;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.news-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.news-hero:hover .news-hero__media img {
+  transform: scale(1.04);
+}
+.news-hero__tag {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f5222d, #ff7a45);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 16px rgba(245, 34, 45, 0.4);
+}
+.news-hero__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 120px 24px 22px;
+  background: linear-gradient(
+    to top,
+    rgba(2, 6, 23, 0.98) 0%,
+    rgba(2, 6, 23, 0.96) 55%,
+    rgba(2, 6, 23, 0.82) 78%,
+    rgba(2, 6, 23, 0.34) 94%,
+    transparent 100%
+  );
+  color: #fff;
+}
+.news-hero__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+.news-hero:hover .news-hero__title {
+  color: #9fd8ff;
+}
+.news-hero__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 10px 0 0;
+  color: rgba(226, 232, 240, 0.86);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.news-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  color: rgba(203, 213, 225, 0.9);
+  font-size: 12.5px;
+}
+.news-hero__cate {
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* 右侧列表 */
+.news-side {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px 20px;
+  list-style: none;
+  border-radius: var(--r-md, 16px);
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+.news-side__item + .news-side__item {
+  border-top: 1px solid #f2f3f5;
+}
+.news-side__link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 0;
+  text-decoration: none;
+}
+.news-side__thumb {
+  flex: 0 0 auto;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+.news-side__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.news-side__link:hover .news-side__thumb img {
+  transform: scale(1.12);
+}
+.news-side__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--c-ink, #0f172a);
+  font-size: 15px;
+  font-weight: 600;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.news-side__link:hover .news-side__title {
+  color: var(--c-accent, #0094e8);
+}
+.news-side__cate {
+  flex: 0 0 auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef7ff;
+  color: #0094e8;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.news-side__time {
+  flex: 0 0 auto;
+  width: 44px;
+  text-align: right;
+  color: #86909c;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 </style>
 
