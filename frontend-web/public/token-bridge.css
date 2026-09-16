@@ -381,8 +381,10 @@ body,
 /* /replace 替代型号：旧 replace.css 里 `.rep-box` 的居中 margin 被注释掉，
    导致 800px 表单卡片贴在容器左缘。这里在容器内重新居中。 */
 .site .replace .rep-box {
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* /journal 期刊网格：末行单卡片与其它卡片等高（图片容器已由 journal.css
