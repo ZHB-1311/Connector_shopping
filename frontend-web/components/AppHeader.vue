@@ -620,17 +620,17 @@ onMounted(async () => {
   height: 42px;
   padding: 0 22px;
   border-radius: var(--r-sm);
-  background: linear-gradient(135deg, #1e293b, var(--c-ink));
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
   color: #fff;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 8px 20px rgba(10, 111, 214, 0.24);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .hd-cats:hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3);
+  box-shadow: 0 10px 24px rgba(10, 111, 214, 0.32);
 }
 .hd-cats__burger {
   width: 17px;

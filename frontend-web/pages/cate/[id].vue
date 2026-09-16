@@ -1518,7 +1518,7 @@ watch(
   z-index: 2;
   padding: 2px 8px;
   border-radius: var(--r-xs);
-  background: rgba(229, 81, 61, 0.92);
+  background: rgba(11, 31, 51, 0.72);
   color: #fff;
   font-size: 11px;
 }

@@ -589,8 +589,8 @@ function fmt(n: any) {
   flex: 0 0 auto;
   padding: 2px 10px;
   border-radius: var(--r-pill);
-  background: var(--c-ink-2);
-  color: #fff;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.7;

@@ -997,7 +997,7 @@ onMounted(() => {
   height: 52px;
   padding: 0 18px;
   border-radius: var(--r-md, 16px) var(--r-md, 16px) 0 0;
-  background: linear-gradient(135deg, #1e293b, var(--c-ink));
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
   color: #fff;
 }
 .ix-cats__head svg {
@@ -1785,8 +1785,8 @@ onMounted(() => {
   box-shadow: 0 12px 26px rgba(0, 105, 192, 0.3);
 }
 .ix-cta__card.is-seller {
-  background: linear-gradient(135deg, #1e293b, var(--c-ink));
-  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.28);
+  background: linear-gradient(135deg, var(--c-accent-dark), #053e78);
+  box-shadow: 0 12px 26px rgba(7, 87, 168, 0.3);
 }
 .ix-cta__card:hover {
   transform: translateY(-2px);
