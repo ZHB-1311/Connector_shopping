@@ -8,48 +8,48 @@
 /* ========== 1. 设计令牌 ========== */
 :root {
   /* ===== 设计令牌（唯一真源） ===== */
-  --c-bg: #f8fafc;
+  --c-bg: #f4f7fa;
   --c-card: #ffffff;
-  --c-ink: #0f172a;
-  --c-ink-2: #1d2129;
-  --c-muted: #64748b;
-  --c-label: #86909c;
-  --c-line: #eef2f7;
-  --c-line-2: #f2f3f5;
-  --c-price: #e65100;
-  --c-price-soft: #fff4ec;
-  --c-accent: #0094e8;
-  --c-accent-dark: #0079c2;
-  --c-accent-light: #38bdf8;
-  --c-accent-soft: #e6f7ff;
-  --c-sale: #1890ff;
-  --c-hot: #f5222d;
-  --c-hot-soft: #fff1f0;
-  --c-green: #0f9d58;
-  --c-green-soft: #e8f7ef;
-  --c-warn: #fa8c16;
-  --c-warn-soft: #fff8f0;
-  --c-blue-soft: #eef4ff;
+  --c-ink: #0b1f33;
+  --c-ink-2: #16324d;
+  --c-muted: #5a6b80;
+  --c-label: #8b98a9;
+  --c-line: #e4eaf1;
+  --c-line-2: #eef2f7;
+  --c-price: #c2410c;
+  --c-price-soft: #fdf1e7;
+  --c-accent: #0a6fd6;
+  --c-accent-dark: #0757a8;
+  --c-accent-light: #3b9ae8;
+  --c-accent-soft: #e9f1fc;
+  --c-sale: #0a6fd6;
+  --c-hot: #d92d20;
+  --c-hot-soft: #fdeceb;
+  --c-green: #0f8a4d;
+  --c-green-soft: #e6f5ec;
+  --c-warn: #d97706;
+  --c-warn-soft: #fdf6e8;
+  --c-blue-soft: #eaf1fb;
 
   /* 深色区（页脚 / 品牌带）统一令牌 */
-  --c-dark: #0f172a;
+  --c-dark: #0b1f33;
   --c-dark-line: rgba(148, 163, 184, 0.16);
-  --c-dark-ink: #e2e8f0;
-  --c-dark-muted: #94a3b8;
-  --c-dark-dim: #64748b;
+  --c-dark-ink: #dbe6f0;
+  --c-dark-muted: #93a6ba;
+  --c-dark-dim: #5f7488;
 
   /* 圆角 */
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
   --r-pill: 999px;
 
   /* 阴影 */
-  --sh-card: 0 4px 24px rgba(15, 23, 42, 0.04);
-  --sh-hover: 0 18px 40px rgba(15, 23, 42, 0.12);
-  --sh-soft: 0 4px 20px rgba(0, 0, 0, 0.04);
-  --sh-soft-hover: 0 12px 32px rgba(0, 0, 0, 0.08);
+  --sh-card: 0 1px 2px rgba(11, 31, 51, 0.05), 0 4px 16px rgba(11, 31, 51, 0.05);
+  --sh-hover: 0 2px 4px rgba(11, 31, 51, 0.06), 0 12px 32px rgba(11, 31, 51, 0.12);
+  --sh-soft: 0 1px 2px rgba(11, 31, 51, 0.04), 0 4px 14px rgba(11, 31, 51, 0.05);
+  --sh-soft-hover: 0 2px 4px rgba(11, 31, 51, 0.05), 0 10px 26px rgba(11, 31, 51, 0.1);
 
   /* 动效 */
   --ease: all 0.2s ease-in-out;
