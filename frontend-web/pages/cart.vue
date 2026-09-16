@@ -262,7 +262,7 @@ onMounted(() => {
   gap: 16px;
   padding: 18px 22px;
   margin-bottom: 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
@@ -271,15 +271,15 @@ onMounted(() => {
   align-items: center;
   gap: 10px;
   margin: 0;
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 20px;
   font-weight: 700;
 }
 .ct-count {
   padding: 2px 10px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #64748b;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -292,7 +292,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #4e5969;
+  color: var(--c-muted);
   font-size: 13.5px;
   cursor: pointer;
 }
@@ -300,7 +300,7 @@ onMounted(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--c-hot, #f5222d);
+  color: var(--c-hot);
   font-size: 13.5px;
   cursor: pointer;
 }
@@ -308,7 +308,7 @@ onMounted(() => {
   text-decoration: underline;
 }
 .ct-continue {
-  color: var(--c-accent, #0094e8);
+  color: var(--c-accent);
   font-size: 13.5px;
   text-decoration: none;
 }
@@ -329,7 +329,7 @@ onMounted(() => {
   gap: 16px;
   padding: 16px 20px;
   margin-bottom: 12px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
   transition: box-shadow 0.24s ease, transform 0.24s ease;
@@ -351,8 +351,8 @@ onMounted(() => {
   width: 80px;
   height: 80px;
   overflow: hidden;
-  border-radius: 12px;
-  background: #f7f8fa;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
 }
 .ct-card__pic img {
   width: 100%;
@@ -363,7 +363,7 @@ onMounted(() => {
   display: inline-flex;
   width: 34px;
   height: 34px;
-  color: #c9d2dd;
+  color: var(--c-line);
 }
 .ct-card__ph svg {
   width: 100%;
@@ -376,7 +376,7 @@ onMounted(() => {
   display: -webkit-box;
   overflow: hidden;
   margin-bottom: 8px;
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.45;
@@ -385,7 +385,7 @@ onMounted(() => {
   -webkit-line-clamp: 2;
 }
 .ct-card__name:hover {
-  color: var(--c-accent, #0094e8);
+  color: var(--c-accent);
 }
 .ct-card__meta {
   display: flex;
@@ -404,9 +404,9 @@ onMounted(() => {
   width: 20px;
   height: 20px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: transparent;
-  color: #c9d2dd;
+  color: var(--c-line);
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -415,15 +415,15 @@ onMounted(() => {
   height: 13px;
 }
 .ct-copy:hover {
-  background: #eef2f7;
-  color: #4e5969;
+  background: var(--c-line);
+  color: var(--c-muted);
 }
 .ct-copy__tip {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 50%;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: rgba(15, 23, 42, 0.88);
   color: #fff;
   font-size: 11px;
@@ -439,9 +439,9 @@ onMounted(() => {
 }
 .ct-tag {
   padding: 1px 8px;
-  border-radius: 4px;
-  background: #f4f6fa;
-  color: #86909c;
+  border-radius: var(--r-xs);
+  background: var(--c-line-2);
+  color: var(--c-label);
   font-size: 11.5px;
 }
 .ct-card__price {
@@ -451,7 +451,7 @@ onMounted(() => {
   gap: 2px;
 }
 .ct-price {
-  color: var(--c-price, #e65100);
+  color: var(--c-price);
   font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -463,7 +463,7 @@ onMounted(() => {
   font-weight: 600;
 }
 .ct-price__label {
-  color: #a8b1bd;
+  color: var(--c-label);
   font-size: 11px;
 }
 .ct-card__qty {
@@ -474,8 +474,8 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   height: 34px;
-  border-radius: 999px;
-  background: #f2f3f5;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
   overflow: hidden;
 }
 .ct-step button {
@@ -483,15 +483,15 @@ onMounted(() => {
   height: 100%;
   border: 0;
   background: transparent;
-  color: #4e5969;
+  color: var(--c-muted);
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
 .ct-step button:hover {
-  background: #e4e8ee;
-  color: var(--c-accent, #0094e8);
+  background: var(--c-line-2);
+  color: var(--c-accent);
 }
 .ct-step input {
   width: 46px;
@@ -499,7 +499,7 @@ onMounted(() => {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 14px;
   font-weight: 600;
   text-align: center;
@@ -513,14 +513,14 @@ onMounted(() => {
   -webkit-appearance: none;
 }
 .ct-qty-ro {
-  color: #4e5969;
+  color: var(--c-muted);
   font-size: 14px;
 }
 .ct-card__total {
   text-align: right;
 }
 .ct-total {
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 16px;
   font-weight: 700;
 }
@@ -532,9 +532,9 @@ onMounted(() => {
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: transparent;
-  color: #c9d2dd;
+  color: var(--c-line);
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -543,18 +543,18 @@ onMounted(() => {
   height: 17px;
 }
 .ct-card:hover .ct-card__del {
-  color: #b6bfcc;
+  color: var(--c-label);
 }
 .ct-card__del:hover {
-  background: var(--c-hot-soft, #fff1f0);
-  color: var(--c-hot, #f5222d);
+  background: var(--c-hot-soft);
+  color: var(--c-hot);
 }
 .ct-card__del-tip {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 50%;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: rgba(15, 23, 42, 0.88);
   color: #fff;
   font-size: 11px;
@@ -572,7 +572,7 @@ onMounted(() => {
 /* ---------- 空态 ---------- */
 .ct-empty {
   padding: 80px 0;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
   text-align: center;
@@ -582,7 +582,7 @@ onMounted(() => {
   width: 46px;
   height: 46px;
   margin-bottom: 12px;
-  color: #c9d2dd;
+  color: var(--c-line);
 }
 .ct-empty__ico svg {
   width: 100%;
@@ -590,15 +590,15 @@ onMounted(() => {
 }
 .ct-empty p {
   margin: 0 0 16px;
-  color: #86909c;
+  color: var(--c-label);
   font-size: 14px;
 }
 .ct-empty__btn {
   display: inline-block;
   height: 38px;
   padding: 0 26px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #1d6fe8, #0094e8);
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -612,15 +612,15 @@ onMounted(() => {
   position: sticky;
   top: 20px;
   padding: 22px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
 .ct-side__ttl {
   margin: 0 0 18px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--c-line, #eef2f7);
-  color: #1d2129;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-ink-2);
   font-size: 16px;
   font-weight: 700;
 }
@@ -631,16 +631,16 @@ onMounted(() => {
   margin-bottom: 14px;
 }
 .ct-side__label {
-  color: #86909c;
+  color: var(--c-label);
   font-size: 13.5px;
 }
 .ct-side__val {
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 16px;
   font-weight: 700;
 }
 .ct-side__amount {
-  color: var(--c-price, #e65100);
+  color: var(--c-price);
   font-size: 26px;
   font-weight: 700;
 }
@@ -658,8 +658,8 @@ onMounted(() => {
   height: 48px;
   margin-top: 6px;
   border: 0;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #1d6fe8, #0094e8);
+  border-radius: var(--r-lg);
+  background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   color: #fff;
   font-size: 15px;
   font-weight: 600;
@@ -676,13 +676,13 @@ onMounted(() => {
   box-shadow: 0 12px 26px rgba(0, 148, 232, 0.4);
 }
 .ct-side__btn:disabled {
-  background: #d8dee7;
+  background: var(--c-line);
   box-shadow: none;
   cursor: not-allowed;
 }
 .ct-side__note {
   margin: 12px 0 0;
-  color: #a8b1bd;
+  color: var(--c-label);
   font-size: 12px;
   text-align: center;
 }

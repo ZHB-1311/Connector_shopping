@@ -71,12 +71,12 @@ watch(id, load)
 </script>
 
 <style scoped>
-.main-nav { background: #0094e8; height: auto; }
+.main-nav { background: var(--c-accent); height: auto; }
 .main-nav .nav-container { display: flex; align-items: center; height: 46px; gap: 16px; }
 .main-nav .shop-tabs { display: flex; align-items: center; }
 .main-nav .shop-nav-first { padding: 0 24px; line-height: 46px; color: #fff; font-size: 15px; }
 .main-nav .shop-nav-first.active,
-.main-nav .shop-nav-first:hover { background: #007bc2; }
+.main-nav .shop-nav-first:hover { background: var(--c-accent-dark); }
 .main-nav .shop-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .main-nav .search-box { display: flex; }
 .main-nav .search-box input {
@@ -84,7 +84,7 @@ watch(id, load)
   height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 4px 0 0 4px;
+  border-radius: var(--r-xs) 0 0 var(--r-xs);
   outline: none;
 }
 .main-nav .search-box button {
@@ -92,8 +92,8 @@ watch(id, load)
   height: 32px;
   border: 0;
   background: #fff;
-  color: #0094e8;
-  border-radius: 0 4px 4px 0;
+  color: var(--c-accent);
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
   cursor: pointer;
 }
 .main-nav .store-follow {
@@ -102,8 +102,8 @@ watch(id, load)
   border: 1px solid #fff;
   background: transparent;
   color: #fff;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   cursor: pointer;
 }
-.main-nav .store-follow:hover { background: #fff; color: #0094e8; }
+.main-nav .store-follow:hover { background: #fff; color: var(--c-accent); }
 </style>

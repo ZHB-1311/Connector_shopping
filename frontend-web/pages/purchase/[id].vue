@@ -347,7 +347,7 @@ useHead(() => ({ title: `${info.value?.title || '求购详情'} - 电子元器�
 }
 .detail-empty__box {
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   padding: 80px 20px;
   text-align: center;
   color: #666;
@@ -356,9 +356,9 @@ useHead(() => ({ title: `${info.value?.title || '求购详情'} - 电子元器�
 .detail-empty__box a {
   display: inline-block;
   padding: 8px 22px;
-  background: #0094e8;
+  background: var(--c-accent);
   color: #fff;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 .qf-row { display: flex; align-items: center; gap: 8px; }
 .qf-row > span { width: 84px; color: #666; font-size: 13px; flex: none; }
@@ -366,8 +366,8 @@ useHead(() => ({ title: `${info.value?.title || '求购详情'} - 电子元器�
 .qf-row select,
 .qf-row textarea {
   flex: 1;
-  border: 1px solid #e2e2e2;
-  border-radius: 4px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
   padding: 6px 8px;
   font-size: 13px;
   box-sizing: border-box;

@@ -42,7 +42,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
 .auth {
   min-height: 100vh;
   display: flex;
-  background: #eef3f8;
+  background: var(--c-bg);
 }
 .auth-brand {
   position: relative;
@@ -61,7 +61,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   background:
     radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 55%),
     radial-gradient(90% 70% at 100% 100%, rgba(0, 190, 255, 0.35) 0%, rgba(0, 190, 255, 0) 60%),
-    linear-gradient(158deg, #07406f 0%, #0a6bb4 48%, #0094e8 100%);
+    linear-gradient(158deg, #07406f 0%, #0a6bb4 48%, var(--c-accent) 100%);
 }
 .auth-brand-bg::after {
   content: '';
@@ -78,7 +78,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
 .auth-logo {
   display: inline-block;
   background: #fff;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   padding: 12px 18px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
 }
@@ -137,7 +137,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   width: 100%;
   max-width: 430px;
   background: #fff;
-  border-radius: 18px;
+  border-radius: var(--r-md);
   padding: 30px 34px 34px;
   box-shadow: 0 24px 60px rgba(11, 62, 105, 0.14);
 }
@@ -152,7 +152,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   padding: 6px 2px 14px;
   font-size: 21px;
   font-weight: 700;
-  color: #b8bfc7;
+  color: var(--c-label);
   text-decoration: none;
 }
 .auth-tab.on {
@@ -165,13 +165,13 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   right: 0;
   bottom: -1px;
   height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #0094e8, #35baf6);
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg, var(--c-accent), #35baf6);
 }
 .auth-foot {
   margin-top: 22px;
   font-size: 12px;
-  color: #9aa3ad;
+  color: var(--c-label);
 }
 /* ---- è¡¨å•ï¼ˆä½œç”¨äºŽæ’æ§½å†…å®¹ï¼‰ ---- */
 .auth-body :deep(.af-field) {
@@ -179,14 +179,14 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   align-items: center;
   height: 48px;
   border: 1px solid #e3e8ee;
-  border-radius: 10px;
-  background: #fbfcfd;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   margin-bottom: 16px;
   overflow: hidden;
 }
 .auth-body :deep(.af-field:focus-within) {
-  border-color: #0094e8;
+  border-color: var(--c-accent);
   background: #fff;
   box-shadow: 0 0 0 3px rgba(0, 148, 232, 0.12);
 }
@@ -194,7 +194,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   flex: none;
   padding-left: 14px;
   font-size: 18px;
-  color: #9aa3ad;
+  color: var(--c-label);
 }
 .auth-body :deep(.af-input) {
   flex: 1;
@@ -208,7 +208,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   color: #1f2329;
 }
 .auth-body :deep(.af-input::placeholder) {
-  color: #aab2bb;
+  color: var(--c-label);
 }
 .auth-body :deep(.af-code) {
   flex: none;
@@ -218,11 +218,11 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   background: transparent;
   padding: 0 16px;
   font-size: 14px;
-  color: #0094e8;
+  color: var(--c-accent);
   cursor: pointer;
 }
 .auth-body :deep(.af-code:disabled) {
-  color: #9aa3ad;
+  color: var(--c-label);
   cursor: not-allowed;
 }
 .auth-body :deep(.af-error) {
@@ -234,8 +234,8 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   width: 100%;
   height: 48px;
   border: none;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #0094e8, #35baf6);
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--c-accent), #35baf6);
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -262,7 +262,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   font-size: 13px;
 }
 .auth-body :deep(.af-links a) {
-  color: #0094e8;
+  color: var(--c-accent);
   text-decoration: none;
 }
 .auth-body :deep(.af-links a:hover) {
@@ -283,7 +283,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   flex: none;
 }
 .auth-body :deep(.af-agree a) {
-  color: #0094e8;
+  color: var(--c-accent);
   text-decoration: none;
 }
 

@@ -234,7 +234,7 @@ function relTime(v: any): string {
   overflow: hidden;
   padding: 24px 26px 20px;
   margin-bottom: 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: linear-gradient(130deg, #101a2e 0%, #16233c 48%, #1b3050 100%);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
 }
@@ -295,13 +295,13 @@ function relTime(v: any): string {
 }
 .ud-tag {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.86);
   font-size: 11.5px;
 }
 .ud-tag--vip {
-  background: linear-gradient(135deg, #f0b429, #e65100);
+  background: linear-gradient(135deg, #f0b429, var(--c-price));
   color: #fff;
   font-weight: 600;
 }
@@ -314,7 +314,7 @@ function relTime(v: any): string {
   height: 34px;
   padding: 0 16px;
   border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   line-height: 32px;
@@ -367,7 +367,7 @@ function relTime(v: any): string {
   width: 20px;
   height: 20px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: transparent;
   color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
@@ -387,7 +387,7 @@ function relTime(v: any): string {
   gap: 12px;
   padding: 18px 20px;
   margin-bottom: 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
@@ -398,19 +398,19 @@ function relTime(v: any): string {
   align-items: center;
   gap: 6px;
   padding: 8px 0;
-  border-radius: 12px;
-  color: #4e5969;
+  border-radius: var(--r-sm);
+  color: var(--c-muted);
   text-decoration: none;
   transition: var(--ease, all 0.2s ease-in-out);
 }
 .ud-order:hover {
-  background: #f7f9fc;
+  background: var(--c-bg);
 }
 .ud-order__ico {
   display: inline-flex;
   width: 24px;
   height: 24px;
-  color: #86909c;
+  color: var(--c-label);
   transition: color 0.2s ease;
 }
 .ud-order__ico :deep(svg) {
@@ -418,15 +418,15 @@ function relTime(v: any): string {
   height: 100%;
 }
 .ud-order:hover .ud-order__ico {
-  color: var(--c-accent, #0094e8);
+  color: var(--c-accent);
 }
 .ud-order__cnt {
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 18px;
   font-weight: 700;
 }
 .ud-order__label {
-  color: #86909c;
+  color: var(--c-label);
   font-size: 12.5px;
 }
 .ud-order__dot {
@@ -436,7 +436,7 @@ function relTime(v: any): string {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--c-hot, #f5222d);
+  background: var(--c-hot);
 }
 
 /* ---------- 快捷 Bento ---------- */
@@ -451,7 +451,7 @@ function relTime(v: any): string {
   align-items: center;
   gap: 14px;
   padding: 18px 20px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
   text-decoration: none;
@@ -468,27 +468,27 @@ function relTime(v: any): string {
   flex: 0 0 auto;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 .ud-card__ico svg {
   width: 22px;
   height: 22px;
 }
 .ud-card__ico.is-blue {
-  background: #e8f2ff;
+  background: var(--c-accent-soft);
   color: #1d6fe8;
 }
 .ud-card__ico.is-orange {
   background: #fff3e8;
-  color: #e65100;
+  color: var(--c-price);
 }
 .ud-card__ico.is-rose {
   background: #ffeef0;
   color: #e6455a;
 }
 .ud-card__ico.is-green {
-  background: #e8f7ef;
-  color: #0f9d58;
+  background: var(--c-green-soft);
+  color: var(--c-green);
 }
 .ud-card__body {
   flex: 1 1 auto;
@@ -496,38 +496,38 @@ function relTime(v: any): string {
 }
 .ud-card__title {
   margin: 0 0 3px;
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 15px;
   font-weight: 600;
 }
 .ud-card__desc {
   margin: 0;
   overflow: hidden;
-  color: #86909c;
+  color: var(--c-label);
   font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ud-card__desc.is-alert {
-  color: #e65100;
+  color: var(--c-price);
   font-weight: 600;
 }
 .ud-card__go {
   flex: 0 0 auto;
   width: 15px;
   height: 15px;
-  color: #c9d2dd;
+  color: var(--c-line);
   transition: transform 0.2s ease, color 0.2s ease;
 }
 .ud-card:hover .ud-card__go {
-  color: var(--c-accent, #0094e8);
+  color: var(--c-accent);
   transform: translateX(3px);
 }
 
 /* ---------- 浏览记录时间轴 ---------- */
 .ud-activity {
   padding: 20px 22px 12px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
@@ -537,19 +537,19 @@ function relTime(v: any): string {
   gap: 9px;
   padding-bottom: 14px;
   margin-bottom: 6px;
-  border-bottom: 1px solid var(--c-line, #eef2f7);
+  border-bottom: 1px solid var(--c-line);
 }
 .ud-activity__head h2 {
   margin: 0;
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 16px;
   font-weight: 700;
 }
 .ud-activity__cnt {
   padding: 1px 9px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #64748b;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-muted);
   font-size: 11.5px;
 }
 .ud-timeline {
@@ -567,7 +567,7 @@ function relTime(v: any): string {
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--c-line, #eef2f7);
+  background: var(--c-line);
 }
 .ud-tl-item:first-child .ud-tl-item__line {
   top: 26px;
@@ -583,7 +583,7 @@ function relTime(v: any): string {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #dfe6ee;
+  background: var(--c-line);
   transition: background 0.2s ease;
 }
 .ud-tl-item__link {
@@ -592,16 +592,16 @@ function relTime(v: any): string {
   align-items: center;
   gap: 13px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   color: inherit;
   text-decoration: none;
   transition: background 0.2s ease;
 }
 .ud-tl-item__link:hover {
-  background: #f7f9fc;
+  background: var(--c-bg);
 }
 .ud-tl-item__link:hover .ud-tl-item__line::before {
-  background: var(--c-accent, #0094e8);
+  background: var(--c-accent);
 }
 .ud-tl-item__pic {
   display: flex;
@@ -611,8 +611,8 @@ function relTime(v: any): string {
   width: 60px;
   height: 60px;
   overflow: hidden;
-  border-radius: 12px;
-  background: #f7f8fa;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
 }
 .ud-tl-item__pic img {
   width: 100%;
@@ -623,7 +623,7 @@ function relTime(v: any): string {
   display: inline-flex;
   width: 28px;
   height: 28px;
-  color: #c9d2dd;
+  color: var(--c-line);
 }
 .ud-tl-item__ph svg {
   width: 100%;
@@ -638,7 +638,7 @@ function relTime(v: any): string {
 }
 .ud-tl-item__name {
   overflow: hidden;
-  color: #1d2129;
+  color: var(--c-ink-2);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -649,16 +649,16 @@ function relTime(v: any): string {
 }
 .ud-tl-item__time {
   flex: 0 0 auto;
-  color: #a8b1bd;
+  color: var(--c-label);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .ud-tl-item__go {
   flex: 0 0 auto;
   padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--c-accent-soft, #e6f7ff);
-  color: var(--c-accent, #0094e8);
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-size: 12px;
   opacity: 0;
   transform: translateX(-6px);
@@ -671,7 +671,7 @@ function relTime(v: any): string {
 .ud-activity__empty {
   padding: 26px 0;
   margin: 0;
-  color: #a8b1bd;
+  color: var(--c-label);
   font-size: 13px;
   text-align: center;
 }

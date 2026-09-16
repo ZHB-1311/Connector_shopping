@@ -119,11 +119,11 @@ watch(couponType, () => {
   width: 100%;
   padding: 70px 0 90px;
   text-align: center;
-  color: #9aa4ad;
+  color: var(--c-label);
 }
 .coupon-empty i {
   font-size: 54px;
-  color: #d3dae0;
+  color: var(--c-line);
 }
 .coupon-empty p {
   margin-top: 12px;

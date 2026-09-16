@@ -100,7 +100,7 @@ const photos = computed<string[]>(() => {
 .sidebar { float: left; width: 240px; margin-right: 20px; }
 .main { overflow: hidden; }
 .sidebar-shop-info,
-.sidebar-contact { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+.sidebar-contact { background: #fff; border-radius: var(--r-sm); padding: 14px; margin-bottom: 16px; }
 .sidebar-tit { font-size: 16px; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 10px; }
 .sidebar-banner img { width: 100%; display: block; }
 .sidebar-new-info h3 { font-size: 15px; margin: 10px 0 0; }
@@ -109,7 +109,7 @@ const photos = computed<string[]>(() => {
 .contact-tit { color: #999; flex: none; }
 .panel-tit { font-size: 16px; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 10px; }
 .photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.photo-list .imgbox { width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: #f5f5f5; border-radius: 6px; }
+.photo-list .imgbox { width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: var(--c-bg); border-radius: var(--r-xs); }
 .photo-list .imgbox img { width: 100%; height: 100%; object-fit: cover; }
 .no-res { text-align: center; color: #999; padding: 40px 0; }
 @media (max-width: 992px) {

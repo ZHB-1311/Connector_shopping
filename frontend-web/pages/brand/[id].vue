@@ -210,10 +210,10 @@ watch([id, page], load)
   width: 100%;
   height: 100%;
   min-height: 96px;
-  background: #eef4fa;
-  color: #0094e8;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-size: 40px;
   font-weight: 700;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 </style>

@@ -175,7 +175,7 @@ watch(page, loadList)
   width: 100%;
   padding: 90px 0;
   text-align: center;
-  color: #9aa4ad;
+  color: var(--c-label);
   font-size: 15px;
 }
 </style>

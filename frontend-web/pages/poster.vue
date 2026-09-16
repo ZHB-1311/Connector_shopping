@@ -1161,7 +1161,7 @@ onMounted(async () => {
   gap: 16px;
   background: #fff;
   border: 1px solid #eef2f6;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding: 12px 16px;
   margin-bottom: 14px;
 }
@@ -1189,17 +1189,17 @@ onMounted(async () => {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  background: #f4f9fe;
+  background: var(--c-accent-soft);
   border: 1px solid #d9ecfb;
   color: #5b6570;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 5px 14px;
   font-size: 12px;
   white-space: nowrap;
 }
 .ps-stat b {
   font-size: 16px;
-  color: #0094e8;
+  color: var(--c-accent);
 }
 
 /* 布局：左配置自适应，右预览固定窄列（贴合海报竖版比例，避免舞台留白） */
@@ -1214,14 +1214,14 @@ onMounted(async () => {
 .ps-config {
   background: #fff;
   border: 1px solid #eef2f6;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 .ps-tabs {
   display: flex;
   padding: 8px;
   gap: 8px;
-  background: #f6f9fc;
+  background: var(--c-bg);
   border-bottom: 1px solid #eef2f6;
   position: sticky;
   top: 0;
@@ -1231,7 +1231,7 @@ onMounted(async () => {
   flex: 1;
   height: 38px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: #5b6570;
   font-size: 14px;
@@ -1241,7 +1241,7 @@ onMounted(async () => {
 }
 .ps-tab.on {
   background: #fff;
-  color: #0094e8;
+  color: var(--c-accent);
   box-shadow: 0 2px 8px rgba(0, 148, 232, 0.16);
 }
 .ps-panes {
@@ -1280,7 +1280,7 @@ onMounted(async () => {
   color: #1f2329;
   margin-bottom: 12px;
   padding-left: 9px;
-  border-left: 3px solid #0094e8;
+  border-left: 3px solid var(--c-accent);
   line-height: 18px;
 }
 .ps-sec-sub {
@@ -1315,7 +1315,7 @@ onMounted(async () => {
   max-width: 360px;
   height: 36px;
   border: 1px solid #dfe5ec;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   padding: 0 10px;
   font-size: 13px;
   color: #1f2329;
@@ -1326,7 +1326,7 @@ onMounted(async () => {
 .ps-input:focus,
 .ps-num:focus,
 .ps-textarea:focus {
-  border-color: #0094e8;
+  border-color: var(--c-accent);
   box-shadow: 0 0 0 3px rgba(0, 148, 232, 0.12);
 }
 .ps-num {
@@ -1343,19 +1343,19 @@ onMounted(async () => {
   flex: 1;
   min-width: 0;
   max-width: 340px;
-  accent-color: #0094e8;
+  accent-color: var(--c-accent);
 }
 .ps-val {
   flex: none;
   width: 34px;
   text-align: right;
   font-size: 13px;
-  color: #0094e8;
+  color: var(--c-accent);
 }
 .ps-unit {
   flex: none;
   font-size: 12px;
-  color: #9aa3ad;
+  color: var(--c-label);
 }
 
 /* 模板选择 */
@@ -1366,7 +1366,7 @@ onMounted(async () => {
 }
 .ps-style {
   height: 62px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   display: flex;
   align-items: flex-end;
@@ -1383,10 +1383,10 @@ onMounted(async () => {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   background: rgba(0, 0, 0, 0.28);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 .ps-style.on {
-  border-color: #0094e8;
+  border-color: var(--c-accent);
   box-shadow: 0 0 0 3px rgba(0, 148, 232, 0.2);
 }
 
@@ -1398,16 +1398,16 @@ onMounted(async () => {
 .ps-pill {
   border: 1px solid #dfe5ec;
   background: #fff;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 6px 14px;
   font-size: 13px;
   color: #5b6570;
   cursor: pointer;
 }
 .ps-pill.on {
-  border-color: #0094e8;
-  background: #e9f6fe;
-  color: #0094e8;
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-weight: 600;
 }
 
@@ -1420,7 +1420,7 @@ onMounted(async () => {
   height: 38px;
   padding: 0 16px;
   border: 1px solid #dfe5ec;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: #fff;
   color: #3a4550;
   font-size: 14px;
@@ -1428,8 +1428,8 @@ onMounted(async () => {
   transition: all 0.15s;
 }
 .ps-btn:hover {
-  border-color: #0094e8;
-  color: #0094e8;
+  border-color: var(--c-accent);
+  color: var(--c-accent);
 }
 .ps-btn:disabled {
   opacity: 0.5;
@@ -1439,17 +1439,17 @@ onMounted(async () => {
   height: 32px;
   padding: 0 12px;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
 }
 .ps-btn-lg {
   height: 46px;
   padding: 0 20px;
   font-size: 15px;
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 .ps-btn-primary {
-  background: linear-gradient(90deg, #0094e8, #35baf6);
+  background: linear-gradient(90deg, var(--c-accent), #35baf6);
   border-color: transparent;
   color: #fff;
   box-shadow: 0 8px 18px rgba(0, 148, 232, 0.28);
@@ -1500,7 +1500,7 @@ onMounted(async () => {
 .ps-config .product-card {
   width: auto;
   border: 1px solid #eef2f6;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding: 8px;
   cursor: pointer;
   transition: all 0.15s;
@@ -1508,7 +1508,7 @@ onMounted(async () => {
   background: #fff;
 }
 .ps-config .product-card:hover {
-  border-color: #0094e8;
+  border-color: var(--c-accent);
   box-shadow: 0 6px 16px rgba(0, 148, 232, 0.12);
 }
 .ps-config .product-card.selected {
@@ -1557,8 +1557,8 @@ onMounted(async () => {
   max-height: 280px;
   overflow-y: auto;
   padding: 8px;
-  background: #f7fafc;
-  border-radius: 10px;
+  background: var(--c-bg);
+  border-radius: var(--r-sm);
   border: 1px dashed #dfe5ec;
 }
 .ps-config .selected-item {
@@ -1569,7 +1569,7 @@ onMounted(async () => {
   margin-bottom: 8px;
   background: #fff;
   border: 1px solid #eef2f6;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   cursor: move;
   transition: box-shadow 0.15s;
 }
@@ -1577,7 +1577,7 @@ onMounted(async () => {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
 }
 .ps-config .item-handle {
-  color: #b6bec8;
+  color: var(--c-label);
   cursor: move;
 }
 .ps-config .item-info {
@@ -1597,7 +1597,7 @@ onMounted(async () => {
   color: #8f959e;
 }
 .ps-config .remove-btn {
-  color: #c0c4cc;
+  color: var(--c-label);
   cursor: pointer;
   font-size: 18px;
   line-height: 1;
@@ -1607,7 +1607,7 @@ onMounted(async () => {
 }
 .ps-empty {
   text-align: center;
-  color: #b6bec8;
+  color: var(--c-label);
   font-size: 13px;
   padding: 24px 0;
 }
@@ -1620,7 +1620,7 @@ onMounted(async () => {
 .ps-preview-card {
   background: #fff;
   border: 1px solid #eef2f6;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding: 14px;
 }
 .ps-preview-head {
@@ -1644,7 +1644,7 @@ onMounted(async () => {
   justify-content: center;
   align-items: flex-start;
   background: repeating-conic-gradient(#f2f5f8 0% 25%, #e9eef3 0% 50%) 50% / 22px 22px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding: 12px;
 }
 .ps-stage-inner {
@@ -1652,7 +1652,7 @@ onMounted(async () => {
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   background: #fff;
-  border-radius: 3px;
+  border-radius: var(--r-xs);
 }
 .ps-toolbar {
   display: flex;
@@ -1684,7 +1684,7 @@ onMounted(async () => {
 }
 .ps-dialog {
   background: #fff;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   width: 420px;
   max-width: calc(100vw - 32px);
   padding: 20px;
@@ -1717,7 +1717,7 @@ onMounted(async () => {
   height: 56px;
   object-fit: contain;
   border: 1px solid #eef2f6;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
 }
 .ps-file {
   position: relative;
@@ -1726,7 +1726,7 @@ onMounted(async () => {
   height: 36px;
   padding: 0 14px;
   border: 1px dashed #b9c4cf;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   font-size: 13px;
   color: #5b6570;
   cursor: pointer;
@@ -1739,8 +1739,8 @@ onMounted(async () => {
   cursor: pointer;
 }
 .ps-file:hover {
-  border-color: #0094e8;
-  color: #0094e8;
+  border-color: var(--c-accent);
+  color: var(--c-accent);
 }
 
 :deep(.selected-item.highlighted) {

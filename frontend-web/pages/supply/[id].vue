@@ -444,7 +444,7 @@ useHead(() => ({ title: `${info.value?.title || '供货详情'} - 电子元器�
 }
 .detail-empty__box {
   background: #fff;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   padding: 80px 20px;
   text-align: center;
   color: #666;
@@ -453,8 +453,8 @@ useHead(() => ({ title: `${info.value?.title || '供货详情'} - 电子元器�
 .detail-empty__box a {
   display: inline-block;
   padding: 8px 22px;
-  background: #0094e8;
+  background: var(--c-accent);
   color: #fff;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 </style>

@@ -287,12 +287,12 @@ onMounted(() => load())
 /* ==================== Dark Prestige Footer ==================== */
 .dk-foot {
   /* 复用全局深色区令牌，保证页脚与其它深色模块一致 */
-  --dk-bg: var(--c-dark, #0f172a);
+  --dk-bg: var(--c-dark, var(--c-ink));
   --dk-line: var(--c-dark-line, rgba(148, 163, 184, 0.16));
-  --dk-ink: var(--c-dark-ink, #e2e8f0);
-  --dk-muted: var(--c-dark-muted, #94a3b8);
-  --dk-dim: var(--c-dark-dim, #64748b);
-  --dk-accent: var(--c-accent-light, #38bdf8);
+  --dk-ink: var(--c-dark-ink);
+  --dk-muted: var(--c-dark-muted);
+  --dk-dim: var(--c-dark-dim, var(--c-muted));
+  --dk-accent: var(--c-accent-light);
 
   position: relative;
   margin-top: 40px;
@@ -395,7 +395,7 @@ onMounted(() => load())
   display: inline-block;
   margin-top: 18px;
   color: #fff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 29px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -519,7 +519,7 @@ onMounted(() => load())
   height: 148px;
   padding: 10px;
   border: 1px solid rgba(226, 232, 240, 0.28);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: rgba(248, 250, 252, 0.06);
   backdrop-filter: blur(6px);
   transition: border-color 0.25s ease, background 0.25s ease;
@@ -532,7 +532,7 @@ onMounted(() => load())
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   object-fit: contain;
   background: #fff;
 }

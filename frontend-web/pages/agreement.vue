@@ -44,10 +44,10 @@ useHead(() => ({ title: `${title.value} - 电子元器件之家` }))
 .agreement-title {
   margin: 0 0 24px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--c-line, #eef2f7);
+  border-bottom: 1px solid var(--c-line);
   font-size: 22px;
   font-weight: 800;
-  color: var(--c-ink, #0f172a);
+  color: var(--c-ink);
 }
 .agreement-body {
   color: #333;
@@ -65,6 +65,6 @@ useHead(() => ({ title: `${title.value} - 电子元器件之家` }))
 .agreement-empty {
   padding: 60px 0;
   text-align: center;
-  color: #9aa4ad;
+  color: var(--c-label);
 }
 </style>

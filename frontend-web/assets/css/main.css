@@ -7,17 +7,7 @@
 
 /* ========== 1. 设计令牌 ========== */
 :root {
-  --primary: #0094e8;
-  --primary-dark: #055888;
-  --text: #1f2329;
-  --text-2: #646a73;
-  --text-3: #8f959e;
-  --border: #e5e6eb;
-  --bg: #f5f6f7;
-  --radius: 8px;
-  --max: 1200px;
-
-  /* ===== 设计令牌 ===== */
+  /* ===== 设计令牌（唯一真源） ===== */
   --c-bg: #f8fafc;
   --c-card: #ffffff;
   --c-ink: #0f172a;
@@ -33,7 +23,6 @@
   --c-accent-light: #38bdf8;
   --c-accent-soft: #e6f7ff;
   --c-sale: #1890ff;
-  --c-sale-soft: #e6f7ff;
   --c-hot: #f5222d;
   --c-hot-soft: #fff1f0;
   --c-green: #0f9d58;
@@ -44,7 +33,6 @@
 
   /* 深色区（页脚 / 品牌带）统一令牌 */
   --c-dark: #0f172a;
-  --c-dark-2: #1e293b;
   --c-dark-line: rgba(148, 163, 184, 0.16);
   --c-dark-ink: #e2e8f0;
   --c-dark-muted: #94a3b8;
@@ -71,6 +59,17 @@
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   /* 工业科技感：等宽字体（B2B 数据区专用） */
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+  /* 布局 */
+  --max: 1560px;
+
+  /* ===== 兼容别名（旧名 → 规范名；仅为不打断既有引用保留，新代码勿用） ===== */
+  --primary: var(--c-accent);
+  --primary-dark: var(--c-accent-dark);
+  --text: var(--c-ink);
+  --text-3: var(--c-label);
+  --border: var(--c-line);
+  --radius: var(--r-sm);
 }
 
 /* ========== 2. 基础归一 ========== */
@@ -92,8 +91,8 @@
 }
 /* 弥散阴影卡片（新重构模块统一使用） */
 .site .soft-card {
-  background: #fff;
-  border-radius: 16px;
+  background: var(--c-card);
+  border-radius: var(--r-md);
   box-shadow: var(--sh-soft);
 }
 /* 统一交互焦点环，避免各页默认 outline 不一致 */
@@ -158,8 +157,8 @@
   gap: 6px;
   padding: 4px 12px;
   border-radius: var(--r-pill);
-  background: #f2f3f5;
-  color: #4e5969;
+  background: var(--c-line-2);
+  color: var(--c-muted);
   font-size: 13px;
   line-height: 20px;
   text-decoration: none;
@@ -181,10 +180,10 @@
   gap: 6px;
   height: 34px;
   padding: 0 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--c-line);
   border-radius: var(--r-xs);
-  background: #fff;
-  color: #4e5969;
+  background: var(--c-card);
+  color: var(--c-muted);
   font-family: inherit;
   font-size: 13.5px;
   cursor: pointer;
@@ -233,7 +232,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #c9d2dd;
+  background: var(--c-line);
 }
 .site .u-stock.is-in {
   color: var(--c-green);
@@ -254,10 +253,10 @@
   100% { background-position: -100% 0; }
 }
 .site .skeleton {
-  background: linear-gradient(90deg, #eef2f7 25%, #f6f8fb 37%, #eef2f7 63%);
+  background: linear-gradient(90deg, var(--c-line) 25%, var(--c-line-2) 37%, var(--c-line) 63%);
   background-size: 400% 100%;
   animation: skel-shine 1.4s ease infinite;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
 }
 
 .clear { clear: both; }
@@ -277,17 +276,17 @@ html, body { min-height: 100%; }
 .grid-5 { grid-template-columns: repeat(5, 1fr); }
 .grid-4 { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 992px) { .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
-.muted { color: var(--text-3); }
-.price { color: var(--primary); font-weight: 700; }
+.muted { color: var(--c-label); }
+.price { color: var(--c-accent); font-weight: 700; }
 .price .unit { font-size: 12px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 20px; border-radius: var(--radius); border: 1px solid var(--border);
-  background: #fff; color: var(--text); cursor: pointer; font-size: 14px;
+  padding: 9px 20px; border-radius: var(--r-sm); border: 1px solid var(--c-line);
+  background: var(--c-card); color: var(--c-ink); cursor: pointer; font-size: 14px;
 }
-.btn:hover { border-color: var(--primary); color: var(--primary); }
-.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; }
+.btn:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.btn-primary { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+.btn-primary:hover { background: var(--c-accent-dark); border-color: var(--c-accent-dark); color: #fff; }
 
 /* ===== Header 各页统一（对齐产品目录）===== */
 /* 容器宽度：原规则只在产品目录/首页加载的 index.css 中，这里全局生效，
@@ -323,8 +322,8 @@ html, body { min-height: 100%; }
 .site .header-area .middle-header::after { content: ''; display: table; clear: both; }
 
 /* ===== 爆款推荐：标题内“更多”链接（避免命中 .more 胶囊按钮样式，被表格遮挡）===== */
-.products-list .container .title .hot-more { float: right; margin: 2px 0 0 20px; color: var(--primary); font-size: 14px; line-height: 22px; }
-.products-list .container .title .hot-more:hover { color: var(--primary-dark); }
+.products-list .container .title .hot-more { float: right; margin: 2px 0 0 20px; color: var(--c-accent); font-size: 14px; line-height: 22px; }
+.products-list .container .title .hot-more:hover { color: var(--c-accent-dark); }
 
 /* ===== 分页（统一成产品目录数字分页样式，全局生效）===== */
 .site .list_pagination { text-align: center; margin: 30px 0; }
@@ -337,29 +336,29 @@ html, body { min-height: 100%; }
 .site .list_pagination ul.pagination > li > a {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 36px; padding: 0 10px;
-  border: 1px solid #e5e6eb; border-radius: 6px; background: #fff;
-  color: #646a73; font-size: 14px; text-decoration: none; cursor: pointer;
-  transition: all 0.15s ease;
+  border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-card);
+  color: var(--c-muted); font-size: 14px; text-decoration: none; cursor: pointer;
+  transition: var(--ease);
 }
-.site .list_pagination ul.pagination > li > a:hover { border-color: #0094e8; color: #0094e8; background: #fff; }
-.site .list_pagination ul.pagination > li.active > a { background: #0094e8; border-color: #0094e8; color: #fff; }
+.site .list_pagination ul.pagination > li > a:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-card); }
+.site .list_pagination ul.pagination > li.active > a { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
 .site .list_pagination ul.pagination > li.disabled > a {
-  color: #c0c4cc; border-color: #eef0f3; background: #f7f8fa; cursor: not-allowed;
+  color: var(--c-label); border-color: var(--c-line); background: var(--c-bg); cursor: not-allowed;
 }
 .site .list_pagination ul.pagination > li > span.delimiter {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 36px; height: 36px; color: #c0c4cc;
+  min-width: 36px; height: 36px; color: var(--c-label);
 }
 
 /* ===== 产品目录「类别」标题：白底 + 品牌色竖条（原为 #eee 灰底）===== */
 .site .zm-store .zm-store-l .zm-store-l-cate .title {
-  background: #fff;
-  color: #181c1e;
+  background: var(--c-card);
+  color: var(--c-ink);
   font-weight: 700;
   font-size: 15px;
   padding: 10px 12px;
-  border-left: 3px solid var(--primary);
-  border-radius: 4px;
+  border-left: 3px solid var(--c-accent);
+  border-radius: var(--r-xs);
   margin-bottom: 14px;
 }
 
@@ -374,10 +373,10 @@ html, body { min-height: 100%; }
   border-color: var(--c-line);
 }
 .site .layui-table thead tr {
-  background: #f7f9fc;
+  background: var(--c-bg);
 }
 .site .layui-table thead th {
-  color: #4e5969;
+  color: var(--c-muted);
   font-weight: 600;
 }
 /* 旧输入框聚焦统一 */

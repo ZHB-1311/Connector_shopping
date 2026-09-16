@@ -216,11 +216,11 @@ useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件�
   margin: 0 auto;
   padding: 110px 20px 130px;
   text-align: center;
-  color: #9aa4ad;
+  color: var(--c-label);
 }
 .seckill-ended i {
   font-size: 56px;
-  color: #d3dae0;
+  color: var(--c-line);
 }
 .seckill-ended p {
   margin: 14px 0 22px;
@@ -229,12 +229,12 @@ useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件�
 .seckill-ended-btn {
   display: inline-block;
   padding: 9px 26px;
-  background: #0094e8;
+  background: var(--c-accent);
   color: #fff;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 .seckill-ended-btn:hover {
-  background: #007bc2;
+  background: var(--c-accent-dark);
   color: #fff;
 }
 .breadcrumb-current a {

@@ -225,6 +225,6 @@ watch([id, ord], load)
   max-height: 92vh;
   object-fit: contain;
   background: #fff;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 </style>
