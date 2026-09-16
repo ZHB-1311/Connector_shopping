@@ -109,7 +109,9 @@
 
             <div class="ix-banner__stats">
               <div class="ix-stat"><b class="num">2000<sup>+</sup></b><span>现货型号</span></div>
+              <span class="ix-stat__sep" aria-hidden="true" />
               <div class="ix-stat"><b class="num">45<sup>+</sup></b><span>合作品牌</span></div>
+              <span class="ix-stat__sep" aria-hidden="true" />
               <div class="ix-stat"><b class="num">24<sup>h</sup></b><span>极速发货</span></div>
             </div>
           </div>
@@ -205,12 +207,8 @@
             <NuxtLink class="ix-notice__more" to="/article">MORE<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></NuxtLink>
           </div>
           <div class="ix-notice__view">
-            <ul
-              class="ix-notice__track"
-              :class="{ 'is-roll': noticeList.length > 1 }"
-              :style="{ animationDuration: `${Math.max(12, noticeList.length * 4)}s` }"
-            >
-              <li v-for="(n, i) in noticeLoop" :key="`${n.id}-${i}`">
+            <ul class="ix-notice__track">
+              <li v-for="n in noticeList.slice(0, 3)" :key="n.id">
                 <NuxtLink :to="`/article/${n.id}`" rel="nofollow" :title="n.title">{{ n.title }}</NuxtLink>
               </li>
             </ul>
@@ -765,10 +763,6 @@ const quickLinks = [
 const noticeList = computed<any[]>(() =>
   (news.value || []).filter((n: any) => String(n?.title || '').trim())
 )
-/* 走马灯：列表复制一份即可无缝循环 */
-const noticeLoop = computed<any[]>(() =>
-  noticeList.value.length > 1 ? [...noticeList.value, ...noticeList.value] : noticeList.value
-)
 
 /* ---------- 热门品牌 / 合作伙伴：无限流光轨道 ---------- */
 const noPic = '/statics/home/default/image/no-pic.jpg'
@@ -986,28 +980,34 @@ onMounted(() => {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  border-radius: var(--r-md, 16px);
-  background: #fff;
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: none;
 }
 .ix-cats__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 18px;
-  border-radius: var(--r-md, 16px) var(--r-md, 16px) 0 0;
-  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
-  color: #fff;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-card);
+  color: var(--c-ink);
 }
 .ix-cats__head svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
+  color: var(--c-muted);
+}
+.ix-cats__head svg [stroke] {
+  stroke-width: 1.7;
 }
 .ix-cats__head h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -1024,11 +1024,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 42px;
+  height: 40px;
   padding: 0 10px;
   border-radius: var(--r-sm);
-  color: var(--hd-text, #334155);
-  font-size: 13.5px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-sm);
   text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease;
 }
@@ -1047,6 +1047,10 @@ onMounted(() => {
   height: 100%;
   display: block;
 }
+/* 图标线宽归一（同一套图标语言） */
+.ix-cats__icon svg [stroke] {
+  stroke-width: 1.6;
+}
 .ix-cats__name {
   flex: 1 1 auto;
   min-width: 0;
@@ -1056,12 +1060,12 @@ onMounted(() => {
 }
 .ix-cats__tag {
   flex: 0 0 auto;
-  padding: 1px 8px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
   background: var(--c-line-2);
-  color: var(--c-dark-muted);
-  font-size: 11px;
-  line-height: 1.65;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
   transition: background 0.2s ease, color 0.2s ease;
 }
 .ix-cats__item.is-open .ix-cats__link,
@@ -1252,9 +1256,9 @@ onMounted(() => {
   flex-direction: column;
   justify-content: center;
   min-height: 528px;
-  padding: 40px 44px;
-  border-radius: var(--r-md, 16px);
-  background: linear-gradient(135deg, #0b1220 0%, var(--c-ink) 46%, #14203a 100%);
+  padding: 40px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, #0a1119 0%, #101a26 48%, #16202d 100%);
   color: #fff;
   overflow: hidden;
   isolation: isolate;
@@ -1269,6 +1273,7 @@ onMounted(() => {
   display: block;
   width: 100%;
   height: 100%;
+  opacity: 0.5;
 }
 .ix-banner__art::after {
   content: '';
@@ -1289,16 +1294,16 @@ onMounted(() => {
 }
 .ix-banner__eyebrow {
   display: inline-block;
-  padding: 5px 14px;
-  border: 1px solid rgba(56, 189, 248, 0.42);
+  padding: 4px 12px;
+  border: 1px solid rgba(59, 154, 232, 0.4);
   border-radius: var(--r-pill);
-  color: #7dd3fc;
-  font-size: 11.5px;
+  color: var(--c-accent-light);
+  font-size: var(--fs-xs);
   letter-spacing: 0.14em;
 }
 .ix-banner__title {
-  margin: 18px 0 0;
-  font-size: 46px;
+  margin: 16px 0 0;
+  font-size: var(--fs-2xl);
   font-weight: 800;
   line-height: 1.16;
   letter-spacing: -0.02em;
@@ -1306,9 +1311,10 @@ onMounted(() => {
 }
 .ix-banner__desc {
   margin: 16px 0 0;
-  color: rgba(203, 213, 225, 0.88);
-  font-size: 14px;
-  line-height: 1.8;
+  max-width: 460px;
+  color: rgba(203, 213, 225, 0.82);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
 }
 .ix-banner__cta {
   display: flex;
@@ -1321,10 +1327,10 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 46px;
-  padding: 0 26px;
+  height: 44px;
+  padding: 0 24px;
   border-radius: var(--r-pill);
-  font-size: 14.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
@@ -1334,44 +1340,58 @@ onMounted(() => {
   height: 16px;
 }
 .ix-btn--primary {
-  background: linear-gradient(135deg, var(--c-accent-light), var(--c-accent));
+  background: var(--c-accent);
   color: #fff;
-  box-shadow: 0 12px 28px rgba(0, 148, 232, 0.38);
+  box-shadow: 0 10px 24px rgba(10, 111, 214, 0.32);
 }
 .ix-btn--primary:hover {
+  background: var(--c-accent-dark);
   transform: translateY(-2px);
-  box-shadow: 0 16px 34px rgba(0, 148, 232, 0.5);
+  box-shadow: 0 14px 30px rgba(10, 111, 214, 0.42);
 }
 .ix-btn--ghost {
-  border: 1px solid rgba(226, 232, 240, 0.32);
+  border: 1px solid rgba(226, 232, 240, 0.34);
+  background: transparent;
   color: var(--c-dark-ink);
 }
 .ix-btn--ghost:hover {
   background: rgba(226, 232, 240, 0.1);
-  border-color: rgba(226, 232, 240, 0.55);
+  border-color: rgba(226, 232, 240, 0.6);
 }
 .ix-banner__stats {
   display: flex;
-  gap: 34px;
-  flex-wrap: wrap;
-  margin-top: 34px;
+  align-items: center;
+  margin-top: 32px;
+  max-width: 460px;
+}
+.ix-stat {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .ix-stat b {
   display: block;
   color: #fff;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1.1;
 }
 .ix-stat b sup {
-  font-size: 13px;
-  color: #7dd3fc;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-accent-light);
 }
 .ix-stat span {
   display: block;
   margin-top: 4px;
-  color: rgba(148, 163, 184, 0.9);
-  font-size: 12px;
+  color: rgba(148, 163, 184, 0.88);
+  font-size: var(--fs-xs);
+}
+.ix-stat__sep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 28px;
+  margin: 0 20px;
+  background: rgba(226, 232, 240, 0.16);
 }
 .ix-banner__acts {
   position: absolute;
@@ -1420,27 +1440,28 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   padding: 16px;
-  border-radius: var(--r-md, 16px);
-  background: var(--c-card, #fff);
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: none;
   text-decoration: none;
   overflow: hidden;
-  transition: var(--ease, all 0.2s ease-in-out);
+  transition: var(--ease);
 }
 .ix-pick:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
+  border-color: var(--c-accent);
+  box-shadow: var(--sh-soft);
 }
 .ix-pick__label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   align-self: flex-start;
   padding: 3px 10px;
   border-radius: var(--r-pill);
-  background: linear-gradient(135deg, rgba(245, 34, 45, 0.12), rgba(255, 122, 69, 0.12));
+  background: var(--c-hot-soft);
   color: var(--c-hot);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 .ix-pick__label svg {
@@ -1469,52 +1490,53 @@ onMounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 40px;
+  min-height: 42px;
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   line-height: 1.5;
 }
 .ix-pick__sku {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: var(--c-muted);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ix-pick__foot {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-line);
 }
 .ix-pick__price {
   color: var(--c-price);
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1;
 }
 .ix-pick__price i {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-style: normal;
+  font-weight: 700;
 }
 .ix-pick__go {
-  color: var(--c-dark-muted);
-  font-size: 12px;
+  color: var(--c-accent);
+  font-size: var(--fs-xs);
 }
 .ix-trust {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 18px;
-  border-radius: var(--r-md, 16px);
-  background: linear-gradient(135deg, #0ea5e9, #0284c7);
-  color: #fff;
-  box-shadow: 0 12px 28px rgba(2, 132, 199, 0.28);
+  padding: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  color: var(--c-ink);
 }
 .ix-trust__ico {
   display: inline-flex;
@@ -1523,8 +1545,9 @@ onMounted(() => {
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
 }
 .ix-trust__ico svg {
   width: 20px;
@@ -1535,14 +1558,14 @@ onMounted(() => {
 }
 .ix-trust__txt b {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 .ix-trust__txt em {
   display: block;
-  margin-top: 3px;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 12px;
+  margin-top: 2px;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
   font-style: normal;
 }
 
@@ -1553,30 +1576,31 @@ onMounted(() => {
   gap: 16px;
 }
 .ix-user {
-  padding: 18px;
-  border-radius: var(--r-md, 16px);
-  background: var(--c-card, #fff);
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  padding: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: none;
 }
 .ix-user__top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .ix-user__avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--c-accent-soft);
   color: var(--c-accent);
 }
 .ix-user__avatar svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 .ix-user__info {
   min-width: 0;
@@ -1584,7 +1608,7 @@ onMounted(() => {
 .ix-user__info b {
   display: block;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   overflow: hidden;
   white-space: nowrap;
@@ -1592,9 +1616,9 @@ onMounted(() => {
 }
 .ix-user__info em {
   display: block;
-  margin-top: 3px;
-  color: var(--c-dark-muted);
-  font-size: 11.5px;
+  margin-top: 2px;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
   font-style: normal;
   overflow: hidden;
   white-space: nowrap;
@@ -1603,35 +1627,34 @@ onMounted(() => {
 .ix-user__acts {
   display: flex;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .ix-ghost {
   flex: 1 1 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
-  border: 1px solid #cfe6f7;
+  height: 32px;
+  border: 1px solid var(--c-accent);
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
-  transition: var(--ease, all 0.2s ease-in-out);
+  transition: var(--ease);
 }
 .ix-ghost:hover {
   background: var(--c-accent-soft);
-  border-color: var(--c-accent);
 }
 .ix-ghost.is-solid {
-  border-color: transparent;
-  background: linear-gradient(135deg, #22b0f5, var(--c-accent));
+  border-color: var(--c-accent);
+  background: var(--c-accent);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(0, 148, 232, 0.28);
 }
 .ix-ghost.is-solid:hover {
-  box-shadow: 0 10px 22px rgba(0, 148, 232, 0.4);
+  background: var(--c-accent-dark);
+  border-color: var(--c-accent-dark);
 }
 
 .ix-quick {
@@ -1639,11 +1662,12 @@ onMounted(() => {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   margin: 0;
-  padding: 14px 8px;
+  padding: 12px 8px;
   list-style: none;
-  border-radius: var(--r-md, 16px);
-  background: var(--c-card, #fff);
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: none;
 }
 .ix-quick a {
   display: flex;
@@ -1671,15 +1695,16 @@ onMounted(() => {
   display: block;
 }
 .ix-quick__txt {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 
 .ix-notice {
-  padding: 14px 16px 16px;
-  border-radius: var(--r-md, 16px);
-  background: var(--c-card, #fff);
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
+  padding: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: none;
 }
 .ix-notice__head {
   display: flex;
@@ -1722,25 +1747,21 @@ onMounted(() => {
   color: var(--c-accent);
 }
 .ix-notice__view {
-  height: 72px;
-  margin-top: 8px;
+  margin-top: 4px;
   overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
 }
 .ix-notice__track {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ix-notice__track.is-roll {
-  animation-name: ix-notice-roll;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
 .ix-notice__track li {
-  height: 24px;
-  line-height: 24px;
+  height: 34px;
+  line-height: 34px;
+  border-bottom: 1px solid var(--c-line-2);
+}
+.ix-notice__track li:last-child {
+  border-bottom: 0;
 }
 .ix-notice__track a {
   display: block;
@@ -1748,62 +1769,54 @@ onMounted(() => {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 .ix-notice__track a:hover {
   color: var(--c-accent);
 }
-@keyframes ix-notice-roll {
-  from { transform: translateY(0); }
-  to { transform: translateY(-50%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ix-notice__track.is-roll { animation: none; }
-}
 
 .ix-cta {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   margin-top: auto;
 }
 .ix-cta__card {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 18px;
-  border-radius: var(--r-md, 16px);
-  color: #fff;
+  padding: 12px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  color: var(--c-ink);
   text-decoration: none;
-  overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: var(--ease);
 }
-.ix-cta__card.is-buyer {
-  background: linear-gradient(135deg, #22b0f5, #0069c0);
-  box-shadow: 0 12px 26px rgba(0, 105, 192, 0.3);
+.ix-cta__card.is-buyer .ix-cta__ico {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
 }
-.ix-cta__card.is-seller {
-  background: linear-gradient(135deg, var(--c-accent-dark), #053e78);
-  box-shadow: 0 12px 26px rgba(7, 87, 168, 0.3);
+.ix-cta__card.is-seller .ix-cta__ico {
+  background: var(--c-green-soft);
+  color: var(--c-green);
 }
 .ix-cta__card:hover {
-  transform: translateY(-2px);
+  border-color: var(--c-accent);
 }
 .ix-cta__ico {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--r-sm);
-  background: rgba(255, 255, 255, 0.16);
 }
 .ix-cta__ico svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 .ix-cta__txt {
   flex: 1 1 auto;
@@ -1811,26 +1824,26 @@ onMounted(() => {
 }
 .ix-cta__txt b {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 .ix-cta__txt em {
   display: block;
   margin-top: 2px;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 11.5px;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
   font-style: normal;
 }
 .ix-cta__arrow {
   flex: 0 0 auto;
   width: 16px;
   height: 16px;
-  opacity: 0.7;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  color: var(--c-label);
+  transition: transform 0.2s ease, color 0.2s ease;
 }
 .ix-cta__card:hover .ix-cta__arrow {
   transform: translateX(4px);
-  opacity: 1;
+  color: var(--c-accent);
 }
 
 /* ---------- 响应式 ---------- */
@@ -1842,10 +1855,10 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr) 272px;
   }
   .ix-banner {
-    padding: 34px 32px;
+    padding: 32px;
   }
   .ix-banner__title {
-    font-size: 40px;
+    font-size: 36px;
   }
 }
 @media (max-width: 1280px) {
@@ -1885,10 +1898,10 @@ onMounted(() => {
   }
   .ix-banner {
     min-height: 400px;
-    padding: 30px 24px;
+    padding: 24px;
   }
   .ix-banner__title {
-    font-size: 32px;
+    font-size: var(--fs-xl);
   }
   .ix-banner__acts {
     position: static;
@@ -1909,10 +1922,10 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr);
   }
   .ix-banner__title {
-    font-size: 27px;
+    font-size: 24px;
   }
-  .ix-banner__stats {
-    gap: 22px;
+  .ix-stat__sep {
+    margin: 0 12px;
   }
 }
 
