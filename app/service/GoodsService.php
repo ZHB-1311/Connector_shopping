@@ -552,13 +552,31 @@ class GoodsService
         if ($word === '') {
             return dataReturn(-3, '暂未找到改型号替代料', ['list' => []]);
         }
-        // 型号已拆成 sp_goods.aliases 数组，走多值索引（写法必须是 值 MEMBER OF (列->'$[*]')，否则退化为全表扫）
-        $list = Db::name('goods')
-            ->whereRaw('? MEMBER OF (aliases->\'$[*]\')', [$word])
-            ->field('id,name,sku')
-            ->order('id desc')
-            ->limit(20)
-            ->select()->toArray();
+
+        // 优先走 ES（支持型号前缀/子串）；ES 不可用时回退到 aliases 多值索引精确匹配
+        $ids = (new GoodsSearchService())->searchIds($word, 20, ['aliases^4', 'sku^3', 'name^2', 'sub_name']);
+        if ($ids === null) {
+            // 多值索引写法必须是 值 MEMBER OF (列->'$[*]')，否则退化为全表扫
+            $list = Db::name('goods')
+                ->whereRaw('? MEMBER OF (aliases->\'$[*]\')', [$word])
+                ->field('id,name,sku')
+                ->order('id desc')
+                ->limit(20)
+                ->select()->toArray();
+        } else {
+            $list = [];
+            if (!empty($ids)) {
+                $rows = Db::name('goods')->whereIn('id', $ids)
+                    ->field('id,name,sku')->select()->toArray();
+                // 保持 ES 的相关度顺序
+                $map = array_column($rows, null, 'id');
+                foreach ($ids as $id) {
+                    if (isset($map[$id])) {
+                        $list[] = $map[$id];
+                    }
+                }
+            }
+        }
 
         if (count($list) > 0) {
             $code = 0;

@@ -162,7 +162,58 @@ sql_mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERR
 
 手动执行：`php database/maintenance/prune_logs.php [--dry-run]`
 
-## 8. 部署与回滚
+## 8. 检索（Elasticsearch）
+
+复用现成的 `elasticsearch:7.9.1`（容器名 `es`，9200，单节点）。
+
+**索引** `nshop_goods`：1 分片 0 副本（单节点下副本只会让集群一直 yellow），
+2.1MB / 4661 文档。
+
+**分词**：内置 `ngram` tokenizer，`min_gram=2`、`max_gram=10`、`token_chars=[letter,digit]`，
+索引与检索共用同一个 `ngram_analyzer`。这样中英文都能做「前缀 / 子串」检索，**无需 IK 插件**：
+
+| 查询 | 命中 | 说明 |
+|---|---|---|
+| `SIM 6PIN` | 44 | |
+| `6PIN` | 57 | 与 MySQL `name LIKE '%6PIN%'` 完全一致 |
+| `SIM7200`（别名前缀） | 1 → 2818 | MySQL 多值索引做不到前缀 |
+| `HYC02-SIM`（SKU 前缀） | 1 → 2818 | 同上 |
+| `掀盖式` | 8 | |
+
+**同步** `database/etl/es_sync.php`：
+
+```sh
+php database/etl/es_sync.php --create            # 建索引（幂等）
+php database/etl/es_sync.php --full              # 全量重建
+php database/etl/es_sync.php                     # 增量（update_time 水位）
+php database/etl/es_sync.php --query "SIM 6PIN"  # 检索自测
+```
+
+增量水位存在 `sp_sys_setting`（key=`es_sync_watermark`）。crontab 每 10 分钟跑一次：
+
+```
+*/10 * * * * cd /www/wwwroot/new.dzyjzj.com && php -d memory_limit=512M database/etl/es_sync.php >> runtime/es_sync.log 2>&1
+```
+
+**应用接入** `app/service/GoodsSearchService.php`（curl 直连 HTTP，**不引 elasticsearch-php 依赖**）：
+
+- `searchIds($keyword, $limit, $fields)` → 按相关度排序的商品 id 数组；**ES 不可用返回 `null`**
+- 已接入「替代料号查询」`GoodsService::findReplace`：
+  ES 命中 → 按相关度取行；返回 `null` → 回退 MySQL `aliases` 多值索引精确匹配。
+  即 **ES 挂掉只会让「前缀检索」退化为「精确匹配」，功能不中断**。
+
+`.env`：
+
+```ini
+[ES]
+HOST = 127.0.0.1
+PORT = 9200
+INDEX = nshop_goods
+```
+
+> 待办：把分类页 / 搜索页的关键词检索也切到 ES（涉及排序与分页契约，需单独评估）。
+
+## 9. 部署与回滚
 
 - 应用：`/www/wwwroot/new.dzyjzj.com/.env`
 - 切换：`DATABASE = nshop_tp8_v2`、`HOSTPORT = 3307` → `systemctl restart php-fpm-80 php-fpm-74`
@@ -173,7 +224,7 @@ sql_mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERR
 - 全量备份：`/www/wwwroot/backups/nshop_tp8_20260917.sql.gz`（9.3MB）
 - 容器：`/b2b/mysql8/`（`data/` + `conf/my.cnf`），`docker restart mysql8-new`
 
-## 9. 迁移批次回顾
+## 10. 迁移批次回顾
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -185,7 +236,7 @@ sql_mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERR
 | B8 | **商品域合并 19 → 10 表** | ✅ 见 §4 |
 | B9 | ES 二期（ngram 索引 + 增量同步） | ⏳ 未开始 |
 
-## 10. 应用侧改动索引
+## 11. 应用侧改动索引
 
 | 文件 | 说明 |
 |---|---|
@@ -199,9 +250,9 @@ sql_mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERR
 | `app/admin/service/{GoodsAttrService,GoodsEnsureService}.php` | 模板迁 `sp_sys_setting`；保障删除改摘 JSON |
 | `addons/{seckill,bargain,groupon,vip,census}` | content / attr / sku 读取改新列 |
 
-## 11. 二期待办
+## 12. 二期待办
 
-1. ES 索引 + 同步任务。
+1. 分类页 / 搜索页关键词检索切 ES（见 §8 待办）。
 2. 规格模板三表（`rule_tpl`/`_items`/`_values`）与 `rule_value` 的进一步收敛。
-3. 补齐 1176 个未匹配素材目录（多为旧型号）。
+3. 补齐 1176 个未匹配素材目录（多为旧型号，详见 `mapping.md`）。
 4. 新增写入若触发 1366/1292/1406，按严格模式修代码。
