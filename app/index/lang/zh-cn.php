@@ -22,7 +22,7 @@ return [
     'quotation'=>'报价单',
     'sample list'=>'样品单',
     'purchase order'=>'采购单',
-    'search note'=>'请输入名称/型号/sku等'
+    'search note'=>'请输入名称 / 型号 / SKU / 替代型号'
 //    品种齐全，购物轻松
 //    多仓直发，极速配送
 //    正品行货，精致服务

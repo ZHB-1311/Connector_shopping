@@ -449,7 +449,7 @@ function toggleGroup(key: string | number) {
 }
 
 const page = computed(() => Number(route.query.page || 1))
-const sortname = computed(() => String(route.query.sortname || 'views'))
+const sortname = computed(() => String(route.query.sortname || 'comprehensive'))
 const sorttype = computed(() => String(route.query.sorttype || 'desc'))
 const filters = computed(() => ({
   brand_id: Number(route.query.brand_id || 0),

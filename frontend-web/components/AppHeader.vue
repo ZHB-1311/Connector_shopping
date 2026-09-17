@@ -66,7 +66,7 @@
               id="search-input"
               type="text"
               autocomplete="off"
-              placeholder="请输入名称 / 型号 / SKU"
+              placeholder="请输入名称 / 型号 / SKU / 替代型号"
               @focus="searchFocus = true"
               @blur="searchFocus = false"
             />
@@ -176,17 +176,9 @@
               <template v-else>{{ n.label }}</template>
             </NuxtLink>
           </li>
-          <li class="hd-more" :class="{ open: moreOpen }" @mouseenter="moreOpen = true" @mouseleave="moreOpen = false">
-            <a class="hd-nav__link hd-more__op" href="javascript:;" @click.prevent="moreOpen = !moreOpen">
-              更多
-              <svg class="hd-caret" :class="{ 'is-open': moreOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </a>
-            <ul class="hd-more__menu" :class="moreOpen ? 'is_show' : 'is_hide'">
-              <li><NuxtLink to="/journal">行业期刊</NuxtLink></li>
-              <li><NuxtLink to="/store">品牌专区</NuxtLink></li>
-              <li><NuxtLink to="/poster">生成海报</NuxtLink></li>
-            </ul>
-          </li>
+          <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/journal' }) }" to="/journal">行业期刊</NuxtLink></li>
+          <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/store' }) }" to="/store">品牌专区</NuxtLink></li>
+          <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/poster' }) }" to="/poster">生成海报</NuxtLink></li>
         </ul>
       </div>
     </nav>
@@ -207,7 +199,6 @@ const { hotlist, top, load } = useSite()
 const kw = ref('')
 const topClosed = ref(false)
 const lnxOpen = ref(false)
-const moreOpen = ref(false)
 const searchFocus = ref(false)
 const cartOpen = ref(false)
 const cartList = ref<any[]>([])
@@ -229,7 +220,6 @@ const navItems = [
   { label: '供应&求购', to: '/supply', hot: true },
   { label: 'BOM优化配单', to: '/bom' },
   { label: '积分商城', to: '/integral' },
-  { label: '热销品牌', to: '/store' },
   { label: '新闻资讯', to: '/article' }
 ]
 
@@ -436,17 +426,20 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
-  padding: 0 6px 0 18px;
-  border: 1px solid transparent;
-  border-radius: var(--r-lg);
+  height: 46px;
+  padding: 0 5px 0 20px;
+  border: 1px solid var(--hd-line);
+  border-radius: var(--r-pill);
   background: var(--hd-soft);
   transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
+.hd-search:hover {
+  border-color: #cfe0f2;
+}
 .hd-search.is-focus {
-  background: #fff;
   border-color: var(--hd-accent);
-  box-shadow: 0 0 0 4px rgba(24, 144, 255, 0.1);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.12), 0 6px 18px rgba(10, 111, 214, 0.1);
 }
 .hd-search__ico {
   flex: 0 0 auto;
@@ -687,49 +680,6 @@ onMounted(async () => {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: #ef4444;
-}
-
-/* 更多 */
-.hd-more {
-  position: relative;
-}
-.hd-more__op {
-  cursor: pointer;
-}
-.hd-more__menu {
-  position: absolute;
-  top: 46px;
-  left: 50%;
-  z-index: 1000;
-  width: 168px;
-  margin: 0;
-  padding: 8px;
-  transform: translateX(-50%);
-  list-style: none;
-  border: 1px solid var(--hd-line);
-  border-radius: var(--r-sm);
-  background: #fff;
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
-}
-.hd-more__menu.is_hide {
-  display: none;
-}
-.hd-more__menu.is_show {
-  display: block;
-}
-.hd-more__menu li a {
-  display: block;
-  padding: 10px 14px;
-  border-radius: var(--r-sm);
-  color: var(--hd-ink);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-.hd-more__menu li a:hover {
-  background: var(--c-accent-soft);
-  color: var(--hd-accent);
 }
 
 /* ---------- 响应式 ---------- */

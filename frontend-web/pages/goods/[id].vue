@@ -30,9 +30,11 @@
           <div
             class="gd-gallery__stage"
             :class="{ 'is-zoom': zoomOn && !!mainImg && !mainImgFailed }"
+            title="点击查看大图"
             @mouseenter="zoomOn = true"
             @mouseleave="zoomOn = false"
             @mousemove="onZoomMove"
+            @click="openViewer"
           >
             <span v-if="Number(detail.is_discount) === 1" class="gd-gallery__promo">促销</span>
             <img
@@ -236,12 +238,20 @@
             <span v-if="attrs.length" class="gd-block__cnt num">{{ attrs.length }}</span>
           </header>
 
-          <div v-if="attrs.length" class="gd-spec-grid">
-            <div v-for="(a, i) in attrs" :key="i" class="gd-spec-row" :class="{ 'is-alt': i % 2 === 1 }">
-              <span class="gd-spec-row__k">{{ a.name }}</span>
-              <span class="gd-spec-row__v">{{ a.value }}</span>
-            </div>
-          </div>
+          <table v-if="attrs.length" class="gd-attr">
+            <tbody>
+              <tr v-for="(row, ri) in attrRows" :key="ri">
+                <template v-for="(a, ai) in row" :key="ai">
+                  <th scope="row">{{ a.name }}</th>
+                  <td>{{ a.value }}</td>
+                </template>
+                <template v-if="row.length < 2">
+                  <th scope="row" class="is-empty" />
+                  <td class="is-empty" />
+                </template>
+              </tr>
+            </tbody>
+          </table>
 
           <div v-else class="gd-spec-empty">
             <div class="gd-spec-empty__hint">
@@ -524,6 +534,43 @@
       <button type="button" class="gd-dock__btn" :disabled="adding" @click="buyNow">立即购买</button>
     </div>
   </Transition>
+
+  <!-- 图片查看器：点击图廊放大，支持左右旋转 -->
+  <Teleport to="body">
+    <div v-if="viewerOpen" class="gd-viewer" @click="closeViewer">
+      <button type="button" class="gd-viewer__close" aria-label="关闭" @click.stop="closeViewer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+
+      <div class="gd-viewer__stage">
+        <img
+          v-if="mainImg && !mainImgFailed"
+          class="gd-viewer__img"
+          :src="mainImg"
+          :alt="detail.name"
+          :style="{ transform: `rotate(${viewerRotate}deg) scale(${viewerScale})` }"
+        >
+        <span v-else class="gd-viewer__ph">暂无图片</span>
+      </div>
+
+      <div class="gd-viewer__bar" @click.stop>
+        <button type="button" class="gd-viewer__act" aria-label="向左旋转" @click="rotateViewer(-90)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M5 10h8.8a5.4 5.4 0 0 1 0 10.8H9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>左旋转</span>
+        </button>
+
+        <span class="gd-viewer__sku">
+          <b>商品料号</b>
+          <em class="sku">{{ detail.sku || '—' }}</em>
+        </span>
+
+        <button type="button" class="gd-viewer__act" aria-label="向右旋转" @click="rotateViewer(90)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 19 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M19 10H10.2a5.4 5.4 0 0 0 0 10.8h4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>右旋转</span>
+        </button>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -595,6 +642,37 @@ function onZoomMove(e: MouseEvent) {
   zoomOrigin.value = `${x}% ${y}%`
 }
 
+/* ---------- 图片查看器：点击放大 + 左右旋转 ---------- */
+const viewerOpen = ref(false)
+const viewerRotate = ref(0)
+const viewerScale = computed(() => (Math.abs(viewerRotate.value) % 180 === 90 ? 0.66 : 1))
+function openViewer() {
+  if (!mainImg.value || mainImgFailed.value) return
+  viewerRotate.value = 0
+  viewerOpen.value = true
+}
+function closeViewer() {
+  viewerOpen.value = false
+  viewerRotate.value = 0
+}
+function rotateViewer(deg: number) {
+  viewerRotate.value += deg
+}
+function onViewerKey(e: KeyboardEvent) {
+  if (!viewerOpen.value) return
+  if (e.key === 'Escape') closeViewer()
+  else if (e.key === 'ArrowLeft') rotateViewer(-90)
+  else if (e.key === 'ArrowRight') rotateViewer(90)
+}
+
+/* ---------- 技术参数：两列键值对表格 ---------- */
+const attrRows = computed<any[][]>(() => {
+  const list = attrs.value
+  const rows: any[][] = []
+  for (let i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2))
+  return rows
+})
+
 /* ---------- 复制反馈 ---------- */
 const copiedKey = ref('')
 let copyTimer: ReturnType<typeof setTimeout> | null = null
@@ -661,6 +739,8 @@ onMounted(() => {
   setTimeout(sweep, 1500)
   setTimeout(sweep, 4000)
 
+  window.addEventListener('keydown', onViewerKey)
+
   const el = document.querySelector('.gd-act')
   if (!el || !('IntersectionObserver' in window)) return
   const io = new IntersectionObserver(
@@ -670,6 +750,17 @@ onMounted(() => {
     { threshold: 0 }
   )
   io.observe(el)
+})
+
+watch(viewerOpen, (v) => {
+  if (import.meta.client) document.body.style.overflow = v ? 'hidden' : ''
+})
+
+onUnmounted(() => {
+  if (import.meta.client) {
+    window.removeEventListener('keydown', onViewerKey)
+    document.body.style.overflow = ''
+  }
 })
 
 const storeUrl = computed(() => `/store/${detail.value?.seller_id || 0}`)
@@ -1185,10 +1276,10 @@ useHead(() => ({
   display: grid;
   grid-template-columns: 40% minmax(0, 1fr);
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
 
-/* ---------- 左：图廊 ---------- */
+/* ---------- 左：图廊（高度对齐右侧核心信息） ---------- */
 .gd-gallery {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
@@ -1202,7 +1293,7 @@ useHead(() => ({
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 520px;
+  max-height: 100%;
   overflow-y: auto;
 }
 .gd-gallery__thumbs.is-single {
@@ -1244,10 +1335,12 @@ useHead(() => ({
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 400px;
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: var(--r-md);
   background: radial-gradient(circle at 50% 32%, #ffffff 0%, #f7fafd 58%, var(--c-accent-soft) 100%);
+  cursor: zoom-in;
 }
 .gd-gallery__stage.is-zoom {
   cursor: zoom-in;
@@ -1923,33 +2016,53 @@ button.gd-code {
   font-weight: 600;
 }
 
-/* 规格网格：交替行底色 */
-.gd-spec-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 26px;
-}
-.gd-spec-row {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding: 9px 12px;
+/* 技术参数：键值对表格（每行两组，窄屏自动降为单组） */
+.gd-attr {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
-}
-.gd-spec-row.is-alt {
-  background: var(--c-bg);
-}
-.gd-spec-row__k {
-  flex: 0 0 118px;
-  color: var(--c-label);
-  font-size: 12.5px;
-}
-.gd-spec-row__v {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: var(--c-ink-2);
+  overflow: hidden;
   font-size: 13.5px;
+}
+.gd-attr th,
+.gd-attr td {
+  padding: 10px 14px;
+  border-right: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line);
+  text-align: left;
+  vertical-align: top;
   word-break: break-all;
+}
+.gd-attr th {
+  width: 16%;
+  background: var(--c-bg);
+  color: var(--c-label);
+  font-weight: 500;
+}
+.gd-attr td {
+  width: 34%;
+  background: #fff;
+  color: var(--c-ink-2);
+}
+.gd-attr tr:nth-child(even) td {
+  background: #fcfdfe;
+}
+.gd-attr tr:nth-child(even) th {
+  background: #f7f9fc;
+}
+.gd-attr tr:last-child th,
+.gd-attr tr:last-child td {
+  border-bottom: 0;
+}
+.gd-attr th:nth-child(4n),
+.gd-attr td:nth-child(4n) {
+  border-right: 0;
+}
+.gd-attr .is-empty {
+  background: var(--c-bg);
 }
 
 /* 参数空态：数据手册引导 + 替代型号 */
@@ -2230,6 +2343,118 @@ button.gd-code {
   transform: translate(-50%, 16px);
 }
 
+/* ---------- 图片查看器 ---------- */
+.gd-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px;
+  background: rgba(8, 14, 24, 0.92);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.gd-viewer__close {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(226, 232, 240, 0.24);
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.08);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.gd-viewer__close:hover {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+.gd-viewer__close svg {
+  width: 17px;
+  height: 17px;
+}
+.gd-viewer__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.gd-viewer__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.gd-viewer__ph {
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 14px;
+}
+.gd-viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  border-radius: var(--r-pill);
+  background: rgba(15, 23, 42, 0.6);
+}
+.gd-viewer__act {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid rgba(226, 232, 240, 0.2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: #dbe6f0;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.gd-viewer__act:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.gd-viewer__act svg {
+  width: 16px;
+  height: 16px;
+}
+.gd-viewer__sku {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.gd-viewer__sku b {
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 12px;
+  font-weight: 400;
+}
+.gd-viewer__sku em {
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+
 @media (max-width: 1400px) {
   .gd-top {
     grid-template-columns: minmax(0, 1fr);
@@ -2245,8 +2470,17 @@ button.gd-code {
   .gd-specs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .gd-spec-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .gd-attr th:nth-child(3),
+  .gd-attr td:nth-child(3),
+  .gd-attr th:nth-child(4),
+  .gd-attr td:nth-child(4) {
+    display: none;
+  }
+  .gd-attr th {
+    width: 34%;
+  }
+  .gd-attr td {
+    width: 66%;
   }
   .gd-alt__row {
     grid-template-columns: repeat(3, minmax(0, 1fr));

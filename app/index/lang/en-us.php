@@ -22,6 +22,6 @@ return [
     'quotation'=>'Quotation',
     'sample list'=>'Sample list',
     'purchase order'=>'Purchase order',
-    'search note'=>'Please enter name/model/SKU, etc'
+    'search note'=>'Please enter name / model / SKU / alternative model'
 
 ];

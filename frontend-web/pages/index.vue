@@ -56,8 +56,8 @@
 
       <!-- 中：Bento 便当盒主视觉 -->
       <div class="ix-bento">
-        <!-- 主 Banner：抽象电路网格 + 大字号 Slogan -->
-        <div class="ix-banner">
+        <!-- 主 Banner：抽象电路网格 + 多屏轮播 Slogan -->
+        <div class="ix-banner" @mouseenter="bannerPaused = true" @mouseleave="bannerPaused = false">
           <div class="ix-banner__art" aria-hidden="true">
             <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice">
               <defs>
@@ -94,26 +94,61 @@
             </svg>
           </div>
 
-          <div class="ix-banner__body">
-            <span class="ix-banner__eyebrow">CONNECTOR · IN STOCK · 现货直发</span>
-            <h1 class="ix-banner__title">全球连接器<br />现货极速交付</h1>
-            <p class="ix-banner__desc">2000+ 型号现货库存 · 原厂正品保障 · 当日下单当日发 · 支持 BOM 一键配单</p>
+          <div class="ix-banner__slides">
+            <div
+              v-for="(b, bi) in banners"
+              :key="bi"
+              class="ix-banner__slide"
+              :class="{ 'is-active': bi === bannerIdx }"
+              :aria-hidden="bi !== bannerIdx"
+            >
+              <div class="ix-banner__body">
+                <span class="ix-banner__eyebrow">{{ b.eyebrow }}</span>
+                <component :is="bi === 0 ? 'h1' : 'div'" class="ix-banner__title" v-html="b.title" />
+                <p class="ix-banner__desc">{{ b.desc }}</p>
 
-            <div class="ix-banner__cta">
-              <NuxtLink class="ix-btn ix-btn--primary" to="/cate/cates">
-                立即选型
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </NuxtLink>
-              <NuxtLink class="ix-btn ix-btn--ghost" to="/bom">上传 BOM 配单</NuxtLink>
-            </div>
+                <div class="ix-banner__cta">
+                  <NuxtLink class="ix-btn ix-btn--primary" :to="b.primaryTo">
+                    {{ b.primaryText }}
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </NuxtLink>
+                  <NuxtLink class="ix-btn ix-btn--ghost" :to="b.ghostTo">{{ b.ghostText }}</NuxtLink>
+                </div>
 
-            <div class="ix-banner__stats">
-              <div class="ix-stat"><b class="num">2000<sup>+</sup></b><span>现货型号</span></div>
-              <span class="ix-stat__sep" aria-hidden="true" />
-              <div class="ix-stat"><b class="num">45<sup>+</sup></b><span>合作品牌</span></div>
-              <span class="ix-stat__sep" aria-hidden="true" />
-              <div class="ix-stat"><b class="num">24<sup>h</sup></b><span>极速发货</span></div>
+                <div class="ix-banner__stats">
+                  <template v-for="(s, si) in b.stats" :key="si">
+                    <span v-if="si" class="ix-stat__sep" aria-hidden="true" />
+                    <div class="ix-stat">
+                      <b class="num">{{ s.num }}<sup>{{ s.sup }}</sup></b>
+                      <span>{{ s.label }}</span>
+                    </div>
+                  </template>
+                </div>
+              </div>
             </div>
+          </div>
+
+          <div class="ix-banner__ctrl">
+            <div class="ix-banner__dots">
+              <button
+                v-for="(b, bi) in banners"
+                :key="bi"
+                type="button"
+                class="ix-banner__dot"
+                :class="{ 'is-active': bi === bannerIdx }"
+                :aria-label="`切换到第 ${bi + 1} 屏`"
+                @click="goBanner(bi)"
+              />
+            </div>
+          </div>
+
+          <div class="ix-banner__navs">
+            <button type="button" class="ix-banner__nav" aria-label="上一屏" @click="prevBanner">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <button type="button" class="ix-banner__nav" aria-label="下一屏" @click="nextBanner">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
           </div>
 
           <div v-if="flash.length" class="ix-banner__acts">
@@ -247,8 +282,8 @@
   <section class="hot-rec">
     <div class="container">
       <header class="hot-rec__head">
-        <h2 class="hot-rec__title">爆款推荐</h2>
-        <div class="hot-rec__tools">
+        <div class="hot-rec__lead">
+          <h2 class="hot-rec__title">爆款推荐</h2>
           <div class="hot-rec__tabs">
             <button
               v-for="a in cArray"
@@ -259,15 +294,15 @@
               @click="activeCid = a.cid"
             >{{ a.name }}</button>
           </div>
-          <div class="hot-rec__sort">
-            <label for="hot-sort">排序</label>
-            <select id="hot-sort" v-model="hotSort">
-              <option value="default">默认</option>
-              <option value="sales-desc">销量优先</option>
-              <option value="price-asc">价格从低到高</option>
-              <option value="price-desc">价格从高到低</option>
-            </select>
-          </div>
+        </div>
+        <div class="hot-rec__sort">
+          <label for="hot-sort">排序</label>
+          <select id="hot-sort" v-model="hotSort">
+            <option value="default">默认</option>
+            <option value="sales-desc">销量优先</option>
+            <option value="price-asc">价格从低到高</option>
+            <option value="price-desc">价格从高到低</option>
+          </select>
         </div>
       </header>
 
@@ -682,6 +717,65 @@ function cateIcon(name: string): string {
   return ICON_CHIP
 }
 
+/* ---------- 首屏 Banner 轮播 ---------- */
+const banners = [
+  {
+    eyebrow: 'CONNECTOR · IN STOCK · 现货直发',
+    title: '全球连接器<br />现货极速交付',
+    desc: '2000+ 型号现货库存 · 原厂正品保障 · 当日下单当日发 · 支持 BOM 一键配单',
+    primaryText: '立即选型',
+    primaryTo: '/cate/cates',
+    ghostText: '上传 BOM 配单',
+    ghostTo: '/bom',
+    stats: [
+      { num: '2000', sup: '+', label: '现货型号' },
+      { num: '45', sup: '+', label: '合作品牌' },
+      { num: '24', sup: 'h', label: '极速发货' }
+    ]
+  },
+  {
+    eyebrow: 'BOM · 智能配单 · 在线比价',
+    title: '上传 BOM 清单<br />智能配单报价',
+    desc: '整单秒级解析 · 多仓现货自动匹配 · 缺料智能推荐替代型号 · 报价单在线导出',
+    primaryText: '上传 BOM',
+    primaryTo: '/bom',
+    ghostText: '浏览产品目录',
+    ghostTo: '/cate/cates',
+    stats: [
+      { num: '30', sup: 's', label: '清单解析' },
+      { num: '98', sup: '%', label: '现货匹配' },
+      { num: '1', sup: 'v1', label: '专属报价' }
+    ]
+  },
+  {
+    eyebrow: 'ORIGINAL · 原厂正品 · 假一赔十',
+    title: '45+ 原厂品牌<br />全程可溯源',
+    desc: '原厂授权渠道 · 数据手册齐全 · 样品与批量同价 · 支持一站式选型与替代',
+    primaryText: '品牌专区',
+    primaryTo: '/store',
+    ghostText: '行业期刊',
+    ghostTo: '/journal',
+    stats: [
+      { num: '45', sup: '+', label: '授权品牌' },
+      { num: '100', sup: '%', label: '正品保障' },
+      { num: '24', sup: 'h', label: '在线响应' }
+    ]
+  }
+]
+const bannerIdx = ref(0)
+const bannerPaused = ref(false)
+let bannerTimer: ReturnType<typeof setInterval> | null = null
+function goBanner(i: number) {
+  const len = banners.length
+  bannerIdx.value = ((i % len) + len) % len
+}
+function nextBanner() {
+  goBanner(bannerIdx.value + 1)
+}
+function prevBanner() {
+  goBanner(bannerIdx.value - 1)
+}
+
 const flash = computed(() => data.value?.flash || [])
 const adv = computed(() => data.value?.adv || [])
 const news = computed(() => data.value?.news || [])
@@ -959,6 +1053,12 @@ function onHotImgError(e: Event) {
 
 onMounted(() => {
   load()
+  bannerTimer = setInterval(() => {
+    if (!bannerPaused.value) nextBanner()
+  }, 6000)
+})
+onUnmounted(() => {
+  if (bannerTimer) clearInterval(bannerTimer)
 })
 </script>
 
@@ -1254,14 +1354,35 @@ onMounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   min-height: 528px;
-  padding: 40px;
   border-radius: var(--r-md);
   background: linear-gradient(135deg, #0a1119 0%, #101a26 48%, #16202d 100%);
   color: #fff;
   overflow: hidden;
   isolation: isolate;
+}
+.ix-banner__slides {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 528px;
+}
+.ix-banner__slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 40px 56px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(26px);
+  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0.55s;
+}
+.ix-banner__slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
 .ix-banner__art {
   position: absolute;
@@ -1315,6 +1436,7 @@ onMounted(() => {
   color: rgba(203, 213, 225, 0.82);
   font-size: var(--fs-sm);
   line-height: 1.75;
+  text-wrap: pretty;
 }
 .ix-banner__cta {
   display: flex;
@@ -1428,6 +1550,71 @@ onMounted(() => {
   border-radius: 50%;
   background: var(--c-accent-light);
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+/* 轮播控制：左下圆点 + 右侧翻页 */
+.ix-banner__ctrl {
+  position: absolute;
+  left: 40px;
+  bottom: 26px;
+  z-index: 3;
+}
+.ix-banner__dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ix-banner__dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgba(226, 232, 240, 0.32);
+  cursor: pointer;
+  transition: width 0.28s ease, background 0.28s ease;
+}
+.ix-banner__dot:hover {
+  background: rgba(226, 232, 240, 0.6);
+}
+.ix-banner__dot.is-active {
+  width: 22px;
+  background: var(--c-accent-light);
+}
+.ix-banner__navs {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-50%);
+}
+.ix-banner__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(226, 232, 240, 0.22);
+  border-radius: 50%;
+  background: rgba(11, 18, 32, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(226, 232, 240, 0.88);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.ix-banner__nav:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.ix-banner__nav svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* 辅助卡片 */
@@ -1964,11 +2151,12 @@ onMounted(() => {
   border-radius: var(--r-xs);
   background: var(--c-accent);
 }
-.hot-rec__tools {
+.hot-rec__lead {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 .hot-rec__tabs {
   display: flex;
