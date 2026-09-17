@@ -897,6 +897,12 @@ CREATE TABLE `sp_goods` (
   `img3dlist` text COMMENT '3d多文件',
   `sord` int DEFAULT '0' COMMENT '盖楼内部排序',
   `rsku_hidden` text,
+  `content` mediumtext COMMENT 'å›¾æ–‡è¯¦æƒ…ï¼ˆåˆå¹¶è‡ª sp_goods_contentï¼‰',
+  `media` json DEFAULT NULL COMMENT 'åª’ä½“æ–‡ä»¶ï¼ˆåˆå¹¶è‡ª sp_goods_mediaï¼‰',
+  `aliases` json DEFAULT NULL COMMENT 'æ›¿ä»£åž‹å·ï¼ˆåˆå¹¶è‡ª sp_goods_aliasï¼‰',
+  `skus` json DEFAULT NULL COMMENT 'å¤šè§„æ ¼SKUï¼ˆåˆå¹¶è‡ª sp_goods_rule_extendï¼‰',
+  `attrs` json DEFAULT NULL COMMENT 'å•†å“å±žæ€§ï¼ˆåˆå¹¶è‡ª sp_goods_attrï¼‰',
+  `ensure_ids` json DEFAULT NULL COMMENT 'ä¿éšœIDï¼ˆåˆå¹¶è‡ª sp_goods_ensure_relationï¼‰',
   PRIMARY KEY (`id`),
   KEY `idx_seller` (`seller_id`),
   KEY `idx_cate` (`cate_id`),
@@ -913,45 +919,10 @@ CREATE TABLE `sp_goods` (
   KEY `idx_price` (`price`),
   KEY `idx_create` (`create_time`),
   KEY `idx_update` (`update_time`),
+  KEY `mvi_aliases` ((cast(json_extract(`aliases`,_utf8mb4'$[*]') as char(255) array))),
+  KEY `mvi_ensure_ids` ((cast(json_extract(`ensure_ids`,_utf8mb4'$[*]') as unsigned array))),
   FULLTEXT KEY `ft_name_sku` (`name`,`sku`) /*!50100 WITH PARSER `ngram` */ 
 ) ENGINE=InnoDB AUTO_INCREMENT=20573 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_alias` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `goods_id` bigint unsigned NOT NULL DEFAULT '0',
-  `alias` varchar(191) NOT NULL DEFAULT '',
-  `alias_type` enum('rsku','osku','glm','other') NOT NULL DEFAULT 'other',
-  `sort` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_goods_alias` (`goods_id`,`alias`),
-  KEY `idx_alias` (`alias`)
-) ENGINE=InnoDB AUTO_INCREMENT=5062 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品替代型号/别名';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_attr` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT '属性id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户id',
-  `goods_id` int DEFAULT '0' COMMENT '商品id',
-  `name` varchar(155) DEFAULT '' COMMENT '属性名',
-  `value` varchar(255) DEFAULT '' COMMENT '属性值',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_goods` (`goods_id`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=404 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='商品属性表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_attr_tpl` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT '属性id',
-  `name` varchar(155) DEFAULT '' COMMENT '属性模板名',
-  `value` text COMMENT '属性值',
-  `cid` int NOT NULL COMMENT '分类ID',
-  `sort` int NOT NULL COMMENT '排序',
-  PRIMARY KEY (`id`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='商品属性模板表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1042,17 +1013,6 @@ CREATE TABLE `sp_goods_cate_relation` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_content` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT '内容id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户id',
-  `goods_id` int DEFAULT '0' COMMENT '商品id',
-  `content` mediumtext COMMENT '描述内容',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_goods` (`goods_id`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=4367 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='商品内容描述表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `sp_goods_ensure` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
   `seller_id` int DEFAULT '0' COMMENT '关联商户',
@@ -1061,109 +1021,6 @@ CREATE TABLE `sp_goods_ensure` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='保障服务';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_ensure_relation` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '挂链的商户id',
-  `ensure_id` int DEFAULT '0' COMMENT '关联的保障id',
-  `goods_id` int DEFAULT '0' COMMENT '关联的商品id',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_goods` (`ensure_id`,`goods_id`) USING BTREE,
-  KEY `idx_seller` (`ensure_id`,`seller_id`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='保障-商户-商品关联表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_media` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `goods_id` bigint unsigned NOT NULL DEFAULT '0',
-  `seller_id` bigint unsigned NOT NULL DEFAULT '0',
-  `file_type` enum('image','pdf','cad','doc','archive','other') NOT NULL DEFAULT 'other',
-  `source` enum('db','dir') NOT NULL DEFAULT 'dir',
-  `source_field` varchar(32) NOT NULL DEFAULT '' COMMENT '来源字段 slider_image/imglist/epdf...',
-  `file_name` varchar(255) NOT NULL DEFAULT '',
-  `file_path` varchar(500) NOT NULL DEFAULT '' COMMENT '相对 public 的路径',
-  `file_url` varchar(500) NOT NULL DEFAULT '',
-  `file_ext` varchar(16) NOT NULL DEFAULT '',
-  `file_size` bigint unsigned NOT NULL DEFAULT '0',
-  `is_main` tinyint(1) NOT NULL DEFAULT '0',
-  `sort` int NOT NULL DEFAULT '0',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_goods_type` (`goods_id`,`file_type`,`sort`),
-  KEY `idx_goods_main` (`goods_id`,`is_main`,`sort`),
-  KEY `idx_path` (`file_path`(191))
-) ENGINE=InnoDB AUTO_INCREMENT=14653 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品媒体文件';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_rule` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT '商品规格id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户id',
-  `cid` int NOT NULL,
-  `brand_id` int NOT NULL COMMENT '品牌ID',
-  `goods_id` int DEFAULT '0' COMMENT '商品id',
-  `rule` text COMMENT '自定义规格',
-  `rules` text NOT NULL,
-  `item0` varchar(255) NOT NULL,
-  `item1` varchar(255) NOT NULL,
-  `item2` varchar(255) NOT NULL,
-  `item3` varchar(255) NOT NULL,
-  `item4` varchar(255) NOT NULL,
-  `item5` varchar(255) NOT NULL,
-  `item6` varchar(255) NOT NULL,
-  `item7` varchar(255) NOT NULL,
-  `item8` varchar(255) NOT NULL,
-  `item9` varchar(255) NOT NULL,
-  `item10` varchar(20) NOT NULL,
-  `item11` varchar(20) NOT NULL,
-  `item12` varchar(20) NOT NULL,
-  `item13` varchar(20) NOT NULL,
-  `item14` varchar(20) NOT NULL,
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_search` (`goods_id`) USING BTREE,
-  KEY `item0` (`item0`),
-  KEY `item1` (`item1`),
-  KEY `item2` (`item2`),
-  KEY `item3` (`item3`),
-  KEY `item4` (`item4`),
-  KEY `item5` (`item5`),
-  KEY `item6` (`item6`),
-  KEY `item7` (`item7`),
-  KEY `item8` (`item8`),
-  KEY `item9` (`item9`),
-  KEY `item10` (`item10`),
-  KEY `item10_2` (`item10`)
-) ENGINE=InnoDB AUTO_INCREMENT=5938 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='商品规格表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_rule_extend` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT '主键id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户id',
-  `goods_id` int unsigned DEFAULT '0' COMMENT '商品ID',
-  `sku` varchar(191) DEFAULT '0' COMMENT '属性索引',
-  `stock` int unsigned DEFAULT '0' COMMENT '属性对应的库存',
-  `sales` int unsigned DEFAULT '0' COMMENT '销量',
-  `price` decimal(10,2) unsigned DEFAULT '0.00' COMMENT '属性金额',
-  `image` varchar(128) DEFAULT '' COMMENT '图片',
-  `unique` varchar(32) DEFAULT '' COMMENT '唯一值',
-  `cost_price` decimal(10,2) unsigned DEFAULT '0.00' COMMENT '成本价',
-  `bar_code` varchar(50) DEFAULT '' COMMENT '商品条码',
-  `original_price` decimal(10,2) DEFAULT '0.00' COMMENT '原价',
-  `weight` decimal(10,2) DEFAULT '0.00' COMMENT '重量',
-  `volume` decimal(10,2) DEFAULT '0.00' COMMENT '体积',
-  `spu` varchar(155) DEFAULT '' COMMENT '商品编号',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_goods` (`goods_id`) USING BTREE,
-  KEY `idx_suk` (`sku`) USING BTREE,
-  KEY `idx_stock` (`stock`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='商品规格值扩展表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1235,34 +1092,6 @@ CREATE TABLE `sp_goods_rule_values` (
   KEY `idx_rule_tpl_id` (`rule_tpl_id`),
   KEY `idx_seller_id` (`seller_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2691 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品规格值表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_goods_sku` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `goods_id` bigint unsigned NOT NULL DEFAULT '0',
-  `seller_id` bigint unsigned NOT NULL DEFAULT '0',
-  `sku_key` varchar(191) NOT NULL DEFAULT '' COMMENT '规格值id组合，逗号分隔',
-  `spec_value_ids` varchar(255) NOT NULL DEFAULT '',
-  `spec_text` varchar(500) NOT NULL DEFAULT '' COMMENT '规格值文本，如 6PIN/掀盖',
-  `price` decimal(12,3) NOT NULL DEFAULT '0.000',
-  `cost_price` decimal(12,3) NOT NULL DEFAULT '0.000',
-  `original_price` decimal(12,3) NOT NULL DEFAULT '0.000',
-  `stock` int NOT NULL DEFAULT '0',
-  `sales` int NOT NULL DEFAULT '0',
-  `weight` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `volume` decimal(10,2) NOT NULL DEFAULT '0.00',
-  `bar_code` varchar(64) NOT NULL DEFAULT '',
-  `spu` varchar(64) NOT NULL DEFAULT '',
-  `image` varchar(255) NOT NULL DEFAULT '',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_goods_key` (`goods_id`,`sku_key`),
-  KEY `idx_goods` (`goods_id`),
-  KEY `idx_sku` (`sku_key`),
-  KEY `idx_stock` (`stock`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品SKU规格组合';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2653,7 +2482,7 @@ CREATE TABLE `sp_sys_setting` (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `idx_unique` (`key`) USING BTREE,
   KEY `idx_search` (`type`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=147 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='配置表';
+) ENGINE=InnoDB AUTO_INCREMENT=148 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='配置表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

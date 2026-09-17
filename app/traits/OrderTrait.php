@@ -11,7 +11,7 @@
 namespace app\traits;
 
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
+use app\service\GoodsSkuService;
 use app\model\order\Order;
 use app\model\order\OrderAddress;
 use app\model\order\OrderDetail;
@@ -133,7 +133,7 @@ trait OrderTrait
             $goods2Price = [];
             $couponDiscount = 0; // 店铺优惠券累计优惠
             $totalPostage = 0;
-            $ruleModel = new GoodsRuleExtend();
+            $ruleModel = null; // 规格数据已并入 sp_goods.skus，见 GoodsSkuService
 
 
 
@@ -712,7 +712,7 @@ trait OrderTrait
             $goods2Price = [];
             $couponDiscount = 0; // 店铺优惠券累计优惠
             $totalPostage = 0;
-            $ruleModel = new GoodsRuleExtend();
+            $ruleModel = null; // 规格数据已并入 sp_goods.skus，见 GoodsSkuService
 
             // 补全记录参数
             foreach ($sellerGoods as $sellerId => $goods) {
@@ -1333,13 +1333,12 @@ trait OrderTrait
             ])['data'];
 
             $goodsModel = new Goods();
-            $goodsRuleExtendModel = new GoodsRuleExtend();
             foreach ($orderDetailList as $vo) {
                 if (!empty($vo['rule_id'])) {
 
-                    $goodsRuleExtendModel->where('id', $vo['rule_id'])->lock(true)->find();
-                    $goodsRuleExtendModel->where('id', $vo['rule_id'])->inc('stock', $detailId2Num[$vo['id']])
-                        ->dec('sales', $detailId2Num[$vo['id']])->update();
+                    // 回滚规格库存/销量（规格已并入 sp_goods.skus）
+                    GoodsSkuService::adjustStock((int) $vo['goods_id'], (int) $vo['rule_id'],
+                        (int) $detailId2Num[$vo['id']], -(int) $detailId2Num[$vo['id']]);
 
                     $goodsModel->where('id', $vo['goods_id'])->lock(true)->find();
                     $goodsModel->where('id', $vo['goods_id'])->inc('stock', $detailId2Num[$vo['id']])
@@ -1448,14 +1447,8 @@ trait OrderTrait
             $hasDivideAmount = 0;
             $i = 0;
             $total = count($calcParam['coupon']['goods_id']);
-            // 查出商品下全部的规格
-            $goodsRuleList = (new GoodsRuleExtend())->field('id,goods_id')
-                ->whereIn('goods_id', array_unique($calcParam['coupon']['goods_id']))
-                ->column('id,goods_id');
-            $goodsRuleMap = [];
-            foreach ($goodsRuleList as $vo) {
-                $goodsRuleMap[$vo['goods_id']][] = $vo['id'];
-            }
+            // 查出商品下全部的规格（规格已并入 sp_goods.skus）
+            $goodsRuleMap = GoodsSkuService::idMapByGoodsIds(array_unique($calcParam['coupon']['goods_id']));
 
             $tempRuleMap = $goodsRuleMap;
             // 找出符合券的商品总额
@@ -1651,10 +1644,9 @@ trait OrderTrait
             $labels .= $vo['user_label'] . ',';
         }
 
-        // 取规格图片
+        // 取规格图片（规格已并入 sp_goods.skus）
         if ($ruleId > 0) {
-            $ruleInfo = $ruleModel->field('price,weight,volume,image,sku,stock')->where('goods_id', $vo['id'])
-                ->where('id', $ruleId)->find();
+            $ruleInfo = GoodsSkuService::findById((int) $vo['id'], (int) $ruleId);
 
             $sellerPostage[$sellerId]['num'] += $num;
             $sellerPostage[$sellerId]['weight'] += $ruleInfo['weight'] * $num;

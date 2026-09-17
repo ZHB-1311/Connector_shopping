@@ -403,15 +403,13 @@ class BrandsService
     {
 
         $ay = array();
-        $goodsRuleModel = new GoodsRule();
         $goodsModel = new Goods();
         $goodsCateRelationModel = new GoodsCateRelation();
 
 
-        $gids = $goodsCateRelationModel->field('cateRelation.goods_id,rule.item0,rule.item1,rule.item2,rule.item3,rule.item4,rule.item5,rule.item6,rule.item7,rule.item8,rule.seller_id,rule.brand_id')
+        $gids = $goodsCateRelationModel->field('cateRelation.goods_id,goods.seller_id,goods.brand_id')
             ->alias('cateRelation')
             ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-            ->join([$goodsRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id  ')
             ->where("cateRelation.cate_id = $cateId and goods.isbrand = 1 ")
             ->where($string)
             ->select();
@@ -419,7 +417,6 @@ class BrandsService
 
         $goodslist = $goodsCateRelationModel->alias('cateRelation')
             ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-            ->join([$goodsRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id  ')
             ->where("cateRelation.cate_id = $cateId  and goods.isbrand = 1  ")
             ->where($string)
             ->order($orderBy)
@@ -467,7 +464,7 @@ class BrandsService
             foreach ($alist as $k => $v) {
                 $it = 'item' . $k;
                 foreach ($ay as $ks => $vs) {
-                    $clist[$ks] = $vs[$it];
+                    $clist[$ks] = $vs[$it] ?? null;
 
                 }
 
@@ -502,8 +499,6 @@ class BrandsService
         $cateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
-        $gooosRuleModel = new GoodsRule();
-        $goodsRule = new GoodsRule();
         $brand = new GoodsBrands();
         $where[] = ['goods.is_del', '=', 2];
         $where[] = ['goods.is_show', '=', 1];
@@ -521,7 +516,6 @@ class BrandsService
 
             $goodslist = $goodsCateRelation->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-                ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                 ->where("cateRelation.cate_id  > 0 ")
                 ->where($where)
                 ->order($orderBy)
@@ -533,7 +527,6 @@ class BrandsService
         } else {
             $goodslist = $goodsCateRelation->field('b.name as uuname,goods.*,cateRelation.*')->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-                ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                 ->join([$brand->getTable()=>'b'],'b.id = goods.brand_id')
                 ->where("b.id = $cateId and goods.isbrand = 1 ")
                 ->where($where)

@@ -12,7 +12,7 @@ namespace addons\vip\service;
 
 use addons\vip\model\VipGoods;
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
+use app\service\GoodsSkuService;
 use think\facade\Db;
 
 class VipPriceService
@@ -30,7 +30,7 @@ class VipPriceService
         // 规格信息
         $ruleList = [];
         if ($param['spec'] == 2) {
-            $ruleList = (new GoodsRuleExtend())->getAllList(['goods_id' => $param['goods_id']], 'id,sku,price')['data'];
+            $ruleList = GoodsSkuService::listByGoods((int) $param['goods_id']);
         }
 
         // 设置的vip价格信息

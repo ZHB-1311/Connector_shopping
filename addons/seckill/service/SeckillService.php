@@ -14,8 +14,8 @@ use addons\seckill\model\SeckillActivity;
 use addons\seckill\model\SeckillActivityGoods;
 use app\merchant\validate\SeckillValidate;
 use app\model\goods\Goods;
-use app\model\goods\GoodsContent;
 use app\model\marketing\SeckillTime;
+use app\service\GoodsSkuService;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\facade\Db;
@@ -338,7 +338,7 @@ class SeckillService
         ], 'goods_price,image,sales,seckill_price,sku,stock', 'id asc')['data'];
 
         // 商品详情
-        $content = (new GoodsContent())->findOne(['goods_id' => $seckillInfo['goods_id']])['data'];
+        $content = ['content' => Db::name('goods')->where('id', $seckillInfo['goods_id'])->value('content') ?? ''];
 
         $pdf = (new Goods())->where(['id' => $seckillInfo['goods_id']])->value('epdf');
 
@@ -800,8 +800,7 @@ class SeckillService
 
         // 多规格商品
         if ($activityInfo['goods_rule'] == 2) {
-            $goodsRuleExtendModel = new GoodsRuleExtend();
-            $ruleList = $goodsRuleExtendModel->getAllList(['goods_id' => $activityInfo['goods_id']])['data'];
+            $ruleList = GoodsSkuService::listByGoods((int) $activityInfo['goods_id']);
             $sku2Stock = [];
             foreach ($ruleList as $vo) {
                 $sku2Stock[$vo['sku']] = $vo['stock'];

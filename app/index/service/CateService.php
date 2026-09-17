@@ -13,11 +13,9 @@ namespace app\index\service;
 
 use addons\coupon\service\CouponService;
 use app\model\goods\Goods;
-use app\model\goods\GoodsAttr;
 use app\model\goods\GoodsBrands;
 use app\model\goods\GoodsCate;
 use app\model\goods\GoodsCateRelation;
-use app\model\goods\GoodsRule;
 use app\model\goods\GoodsRuleItem;
 use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRuleValue;
@@ -379,14 +377,11 @@ class CateService
     {
         $base =  getConfByType('base');
         $goods = new Goods();
-        $goodsAttrModel = new GoodsAttr();
         $seller = new Seller();
         foreach ($goodslist as $k => $v) {
 
-            // 商品属性
-            $goodslist[$k]['arrs'] = $goodsAttrModel->getAllList([
-                'goods_id' => $v['goods_id']
-            ], ' name,value ', 'id asc')['data']->toArray();
+            // 商品属性（attrs 已并入 sp_goods；部分调用方查询做了 field 限制不含 attrs，故按 goods_id 单查）
+            $goodslist[$k]['arrs'] = json_decode(Db::name('goods')->where('id', $v['goods_id'])->value('attrs') ?? '[]', true) ?: [];
 
             $goodslist[$k]['sellername'] = $seller->where('id', $v['seller_id'])->value('name') ?? '--';
 
@@ -1627,8 +1622,6 @@ private function calculateKeywordWeight($keywordLength)
         $cateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
-        $gooosRuleModel = new GoodsRule();
-        $goodsRule = new GoodsRule();
         $where[] = ['goods.is_del', '=', 2];
         $where[] = ['goods.is_show', '=', 1];
         $where[] = ['goods.is_open', '=', 0];

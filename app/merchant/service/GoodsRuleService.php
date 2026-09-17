@@ -11,8 +11,7 @@
 namespace app\merchant\service;
 
 use app\model\goods\Goods;
-use app\model\goods\GoodsRule;
-use app\model\goods\GoodsRuleExtend;
+use app\service\GoodsSkuService;
 use app\model\goods\GoodsRuleTpl;
 use think\db\exception\DbException;
 use app\model\goods\GoodsRuleItem;
@@ -210,20 +209,16 @@ class GoodsRuleService
      */
     public function getRuleByGoodsId(int $goodsId): array
     {
-        $goodsRuleModel = new GoodsRule();
-        $goodsRuleExtendModel = new GoodsRuleExtend();
         $goodsModel = new Goods();
 
         return dataReturn(0, 'success', [
-            'ruleData' => $goodsRuleModel->findOne([
-                    'goods_id' => $goodsId
-                ])['data'] ?? '{}',
+            // sp_goods_rule 已删除（原表为空壳），规则数据恒为空
+            'ruleData' => [],
             'goods_info' => $goodsModel->findOne([
                 'id' => $goodsId
             ], 'stock')['data'],
-            'extend' => $goodsRuleExtendModel->getAllList([
-                    'goods_id' => $goodsId
-                ], '*', 'id asc')['data'] ?? '{}'
+            // 规格已并入 sp_goods.skus
+            'extend' => GoodsSkuService::listByGoods((int)$goodsId)
         ]);
     }
 

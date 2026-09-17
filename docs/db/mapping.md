@@ -1,74 +1,103 @@
 # 字段映射（旧 → 新）
 
-存量表**列名不变**（见 `README.md` §3 决策 2），本文件只记录**新增表的来源**，
-以及原库中被新表取代的字段。
+存量表**列名不变**（见 `README.md` §3 决策 2）。本文件记录商品域合并后的**列级映射**。
 
-## `sp_goods_media`
+## `sp_goods.media` ← `sp_goods_media`（已删表）
 
-| 来源 | 位置 | 说明 |
-|---|---|---|
-| `slider_image` | `sp_goods` | JSON 数组 `["/storage/Product/.../1.JPG"]` → 多行 |
-| `imglist` | `sp_goods` | JSON 数组 → 多行 |
-| `img3dlist` | `sp_goods` | JSON 数组，3D 文件 → `file_type='cad'` |
-| `logoimg` | `sp_goods` | 单路径 |
-| `img2d` / `img3d` | `sp_goods` | 单路径，dwg/igs → `cad` |
-| `sgsimg` / `comimg` / `epdf` / `ppdf` | `sp_goods` | 单路径，pdf → `pdf` |
-| `public/storage/public/<型号目录>/*` | 文件系统 | `source='dir'`，按商品名匹配目录 |
+元素：`{"type":"image","name":"1.JPG","path":"storage/public/xxx/1.JPG","main":1,"sort":0}`
 
-字段映射：
-
-| 新字段 | 来源 |
+| 新字段 | 旧字段 |
 |---|---|
-| `goods_id` | `sp_goods.id` |
-| `seller_id` | `sp_goods.seller_id` |
-| `file_type` | 由扩展名推断：jpg/png/gif/webp→`image`；pdf→`pdf`；dwg/igs/stp/step→`cad`；doc/xls→`doc`；zip/rar→`archive` |
-| `source` | `db`（历史字段）/ `dir`（目录扫描） |
-| `source_field` | `slider_image` / `imglist` / `logoimg` / … |
-| `file_name` | 文件名 |
-| `file_path` | 相对 `public/` 的路径，如 `storage/public/SIM 6PIN 掀盖/1.JPG` |
-| `file_url` | `/` + `file_path`（读取时逐段 rawurlencode） |
-| `file_ext` | 扩展名（小写） |
-| `file_size` | 实际字节数（0 字节文件不入库） |
-| `is_main` | 每商品至多 1：`slider_image` 优先，否则目录首图 |
-| `sort` | 目录内按「产品图 > 工程图 > 承认书 > SGS > 其他」排序后的序号 |
+| `type` | `file_type`（image/pdf/cad/doc/archive/other） |
+| `name` | `file_name` |
+| `path` | `file_path`（相对 `public/`；读取时逐段 rawurlencode 成 URL） |
+| `main` | `is_main`（每商品至多 1，`slider_image` 优先，否则目录首图） |
+| `sort` | `sort` |
 
-过滤规则（ETL 阶段丢弃）：
-- 文件大小 ≤ 0
-- 文件名含 `副本` 或 `调整`
-- 路径在磁盘上不存在（历史死链 26288 条）
+数据来源两路（`database/etl/media_index.php`）：
 
-## `sp_goods_alias`
+1. `sp_goods` 历史媒体字段：`slider_image`、`imglist`、`img3dlist`、`logoimg`、
+   `img2d`、`img3d`、`sgsimg`、`comimg`、`epdf`、`ppdf`
+2. `public/storage/public/<型号目录>` 实体文件
 
-| 新字段 | 来源 |
+ETL 结果：`goods=4661`，历史路径存活 1303 / 死链 26288，
+目录匹配 2947 / 未匹配 1176，跳过（0 字节、含「副本」「调整」）4918，
+最终 **14652 个文件覆盖 2554 个商品**，其中 2167 个有主图。
+
+## `sp_goods.aliases` ← `sp_goods_alias`（已删表）
+
+扁平字符串数组：`["SIM7200-6-0-18-00-A", ...]`
+
+| 来源列 | 说明 |
 |---|---|
-| `goods_id` | `sp_goods.id` |
-| `alias` | `rsku` / `osku` 按 `\|` 拆行；`glm` 单值 |
-| `alias_type` | `rsku` / `osku` / `glm` |
-| `sort` | 拆行顺序 |
+| `sp_goods.rsku` | `\|` 分隔，拆行 |
+| `sp_goods.osku` | `\|` 分隔，拆行 |
+| `sp_goods.glm` | 单值（盖楼码） |
 
-例：`rsku = "|SIM7200-6-0-18-00-A|"` → `(2818, 'SIM7200-6-0-18-00-A', 'rsku', 0)`
+**替代的旧查询**：
 
-**替代的旧查询**：`$where[] = ['rsku', 'like', "%|$word|%"];`（`GoodsService.php:537`）
-→ 改为 `Db::name('goods_alias')->where('alias', $word)->column('goods_id')`
+```php
+// 旧：全表扫
+$where[] = ['rsku', 'like', "%|$word|%"];
+// 新：走多值索引（路径必须内联）
+Db::name('goods')->whereRaw('? MEMBER OF (aliases->\'$[*]\')', [$word])
+```
 
-## `sp_goods_sku`
+共 5060 条 / 4660 个商品。注意 `rsku` 列**仍然保留**（详情页展示替代料号仍用它）。
 
-| 新字段 | 来源 |
-|---|---|
-| `goods_id` | `sp_goods_rule_extend.goods_id` |
-| `sku_key` | `sp_goods_rule_extend.sku`（规格值 id 组合） |
-| `price` / `cost_price` / `original_price` | 同名列 |
-| `stock` / `sales` / `weight` / `volume` | 同名列 |
-| `bar_code` | `sp_goods_rule_extend.bar_code` |
-| `spu` | `sp_goods_rule_extend.spu` |
-| `image` | `sp_goods_rule_extend.image` |
+## `sp_goods.attrs` ← `sp_goods_attr`（已删表）
 
-**取代**：`sp_goods_rule` 的 `item0`~`item14`（EAV 15 列 + 15 个单列索引）。
-原表 `sp_goods_rule_extend` 在迁移时为空，故 `sp_goods_sku` 当前无数据。
+`[{"name":"内存","value":"128G"}, ...]`，按原 `id asc` 保序。
+
+**替代的旧查询**：`(new GoodsAttr())->getAllList(['goods_id'=>$id],'name,value','id asc')`
+→ `json_decode($goods['attrs'] ?? '[]', true) ?: []`
+
+顺带消除了 `CateService::forDate` 与 `CartService::cartDetail` 里按商品逐个查属性的 N+1。
+
+## `sp_goods.ensure_ids` ← `sp_goods_ensure_relation`（已删表）
+
+整数数组 `[1,2]`；保障名称仍在 `sp_goods_ensure` 表（保留）。
+
+**替代的旧查询**：
+
+```php
+// 旧
+(new GoodsEnsureRelation())->field('ensure_id')->with(['ensure'])
+    ->where('goods_id',$gid)->where('seller_id',$sid)->select();
+// 新：读 sp_goods.ensure_ids，再按 id 批量取 sp_goods_ensure
+```
+
+统计某保障被多少商品使用：`Db::name('goods')->whereRaw('? MEMBER OF (ensure_ids->\'$[*]\')', [$id])->count()`
+
+## `sp_goods.skus` ← `sp_goods_rule_extend` + `sp_goods_sku`（均已删表）
+
+元素：`{"id","sku","price","cost_price","original_price","stock","sales","weight","volume","bar_code","spu","image"}`
+
+- `sku` 用 `※` 连接规格值（如 `红※XL`）
+- `id` 缺省时以数组下标代替（源表为空，尚无真实数据）
+- 访问层：`app/service/GoodsSkuService.php`
+
+## `sp_sys_setting`(key=`goods_attr_tpl`) ← `sp_goods_attr_tpl`（已删表）
+
+原 2 行属性模板迁为 JSON 配置：
+
+```json
+[{"id":20,"name":"商品目录","value":{"id":0,"item":["SD卡连接器"],"value":[""]},"cid":0,"sort":0}]
+```
+
+读写：`app/service/GoodsAttrTplService.php`
+
+## 直接废弃：`sp_goods_rule`
+
+795 行**全部为空壳** —— `item0`~`item14`、`rule`、`rules` 均为空，仅 `goods_id`/`cid`/`brand_id` 有值，
+而这些信息 `sp_goods` 本就有。故直接删除，相关读取改返回 `[]`。
+
+> 唯一真实 JOIN 在 `BrandsService::matchAttr` / `getCateGoods`，读 `rule.item0~item8` 做筛选。
+> 因 `sp_goods.isbrand = 1` 的商品数为 **0**，这些分支本就恒返回空，移除 JOIN 是行为等价的。
 
 ## 未迁移的表（有意丢弃）
 
-17 张备份/垃圾表，占旧库数据量近一半（~40MB）：
+17 张备份/垃圾表：
 
 ```
 crontab_task_log_202401        sp_goods_bak_20260828          sp_goods_bak_20260829
@@ -80,8 +109,7 @@ sp_sys_setting_bak_20260829    sp_user_group_bak_20260914     sp_user_groupid_ba
 sp_admin_node_bak_20260915
 ```
 
-旧库 `nshop_tp8` 中它们**原样保留**，未删除。如需回查：
-`mysqldump nshop_tp8 <表名>`。
+旧库 `nshop_tp8` 中它们**原样保留**，未删除。
 
 ## 规格相关表（保留原名，二期再动）
 
@@ -90,6 +118,6 @@ sp_admin_node_bak_20260915
 | `sp_goods_rule_tpl` | 115 | 规格模板 |
 | `sp_goods_rule_items` | 449 | 模板下的规格项 |
 | `sp_goods_rule_values` | 1831 | 模板下的规格值 |
-| `sp_goods_rule_value` | 39137 | 商品 → 规格值（实际使用中） |
-| `sp_goods_rule` | 795 | 遗留：item0~14 EAV |
-| `sp_goods_rule_extend` | 0 | 遗留：SKU 表（已空） |
+| `sp_goods_rule_value` | 39846 | 商品 → 规格值（实际使用中） |
+| ~~`sp_goods_rule`~~ | ~~795~~ | **已删**（空壳 EAV） |
+| ~~`sp_goods_rule_extend`~~ | ~~0~~ | **已删**（空 SKU 表） |

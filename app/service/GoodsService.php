@@ -26,11 +26,8 @@ use app\model\system\Purchase;
 use app\model\system\Supply;
 use app\model\system\Down;
 use app\model\goods\Goods;
-use app\model\goods\GoodsAttr;
-use app\model\goods\GoodsContent;
 use app\model\goods\GoodsCate;
 use app\model\goods\GoodsCateRelation;
-use app\model\goods\GoodsRule;
 use app\service\UserService;
 use addons\coupon\service\CouponService;
 use Exception;
@@ -43,7 +40,7 @@ use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRuleItem;
 use app\model\goods\GoodsRuleValue;
 use app\model\goods\GoodsRuleValues;
-use app\model\goods\GoodsEnsureRelation;
+use app\model\goods\GoodsEnsure;
 use think\facade\Db;
 
 class GoodsService
@@ -266,23 +263,19 @@ class GoodsService
 
             //  $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'], true);
 
-            // 商品属性
-            $goodsAttrModel = new GoodsAttr();
-            $goodsAttr = $goodsAttrModel->getAllList([
-                'goods_id' => $goodsId
-            ], 'name,value', 'id asc')['data'];
+            // 商品属性（已并入 sp_goods.attrs）
+            $goodsAttr = json_decode($goodsDetail['attrs'] ?? '[]', true) ?: [];
 
-            // 商品详情
-            $goodsContentModel = new GoodsContent();
-            $goodsContent = $goodsContentModel->findOne([
-                'goods_id' => $goodsId
-            ])['data'];
+            // 商品详情（已并入 sp_goods.content）
+            $goodsContent = [
+                'id' => 0,
+                'seller_id' => $goodsDetail['seller_id'] ?? 0,
+                'goods_id' => $goodsId,
+                'content' => $goodsDetail['content'] ?? ''
+            ];
 
-            // 商品规格
-            $goodsRuleModel = new GoodsRule();
-            $goodsRule = $goodsRuleModel->findOne([
-                'goods_id' => $goodsId
-            ])['data'];
+            // 商品规格（原 sp_goods_rule 全表为空壳，已删除）
+            $goodsRule = [];
 
 //            if (!empty($goodsRule)) {
 //                $goodsRule = $goodsRule->toArray();
@@ -370,9 +363,16 @@ class GoodsService
             $sellerInfo = (new Seller())->field('id,name,shop_logo,desc_match,seller_service,express_service')
                 ->where('id', $goodsDetail['seller_id'])->find();
 
-            // 商品服务
-            $ensure = (new GoodsEnsureRelation())->field('ensure_id')->with(['ensure'])->where('goods_id', $goodsId)
-                ->where('seller_id', $goodsDetail['seller_id'])->select()->toArray();
+            // 商品服务（关联已并入 sp_goods.ensure_ids，名称查 sp_goods_ensure）
+            $ensure = [];
+            $ensureIds = json_decode($goodsDetail['ensure_ids'] ?? '[]', true) ?: [];
+            if (!empty($ensureIds)) {
+                $ensureRows = (new GoodsEnsure())->whereIn('id', $ensureIds)
+                    ->where('seller_id', $goodsDetail['seller_id'])->select()->toArray();
+                foreach ($ensureRows as $ensureRow) {
+                    $ensure[] = ['ensure_id' => (int) $ensureRow['id'], 'ensure' => $ensureRow];
+                }
+            }
 
             // 盖楼：同一盖楼码(glm)下的全部商品按楼层排序（与 PC 站 hasGoodsId 的 sord desc, views desc 一致）
             // 前端据此渲染 1F..NF 楼层导航与楼层角标；只有 1 层时前端不展示楼层信息。
@@ -413,15 +413,31 @@ class GoodsService
      */
     public function getGoodsRuleDetail(string $sku, int $goodsId): array
     {
-        $goodsRuleExtendModel = new GoodsRuleExtend();
-        $skuInfo = $goodsRuleExtendModel->findOne([
-            'sku' => $sku,
-            'goods_id' => $goodsId
-        ], 'id,goods_id,sku,stock,original_price,price,image,spu')['data'];
+        // 规格已并入 sp_goods.skus（原 sp_goods_rule_extend 为空表，已删除）
+        $skuInfo = null;
+        $row = (new Goods())->findOne(['id' => $goodsId], 'skus')['data'];
+        if (!empty($row)) {
+            $skus = json_decode($row['skus'] ?? '[]', true) ?: [];
+            foreach ($skus as $i => $item) {
+                if ((string) ($item['sku'] ?? '') === $sku) {
+                    $skuInfo = [
+                        'id' => $item['id'] ?? $i,
+                        'goods_id' => $goodsId,
+                        'sku' => $item['sku'],
+                        'stock' => $item['stock'] ?? 0,
+                        'original_price' => $item['original_price'] ?? 0,
+                        'price' => $item['price'] ?? 0,
+                        'image' => $item['image'] ?? '',
+                        'spu' => $item['spu'] ?? '',
+                    ];
+                    break;
+                }
+            }
+        }
 
         if (!empty($skuInfo)) {
-            $skuInfo['original_price'] = number_format($skuInfo['original_price'], 2);
-            $skuInfo['price'] = number_format($skuInfo['price'], 2);
+            $skuInfo['original_price'] = number_format((float) $skuInfo['original_price'], 2);
+            $skuInfo['price'] = number_format((float) $skuInfo['price'], 2);
         }
 
         return dataReturn(0, 'success', $skuInfo);
@@ -532,10 +548,17 @@ class GoodsService
     public function findReplace($param)
     {
 
-        $goodsModel = new Goods();
         $word = trim($param['word']);
-        $where[] = ['rsku', 'like', "%|$word|%"];
-        $list = $goodsModel->getAllList($where, 'id,name,sku', 'id desc', 20)['data']->toArray();
+        if ($word === '') {
+            return dataReturn(-3, '暂未找到改型号替代料', ['list' => []]);
+        }
+        // 型号已拆成 sp_goods.aliases 数组，走多值索引（写法必须是 值 MEMBER OF (列->'$[*]')，否则退化为全表扫）
+        $list = Db::name('goods')
+            ->whereRaw('? MEMBER OF (aliases->\'$[*]\')', [$word])
+            ->field('id,name,sku')
+            ->order('id desc')
+            ->limit(20)
+            ->select()->toArray();
 
         if (count($list) > 0) {
             $code = 0;
@@ -551,19 +574,8 @@ class GoodsService
 
 
     public function ajaxSubmitCont($param){
-        $goodscont = new GoodsContent();
-        $id = $param['id'];
-        $cont = $param['cont'];
-        $has = $goodscont->checkUnique([
-            'goods_id' => $id
-        ])['data'];
-
-        if($has){
-            $goodscont->where('goods_id',$id)->update(['content'=>$cont]);
-
-        }else{
-            $goodscont->insert(['goods_id'=>$id,'content'=>$cont]);
-        }
+        // 图文详情已并入 sp_goods.content
+        Db::name('goods')->where('id', $param['id'])->update(['content' => $param['cont']]);
 
         return dataReturn(0, '修改成功', []);
     }
@@ -958,23 +970,10 @@ class GoodsService
         $goodsDetail['ext']     = pathinfo($extf, PATHINFO_EXTENSION);
 
 
-        // 商品属性
-        $goodsAttrModel = new GoodsAttr();
-        $goodsDetail['goodsAttr'] = $goodsAttrModel->getAllList([
-            'goods_id' => $goodsId
-        ], '*', 'id asc')['data']->toArray();;
-        // 商品详情
-        $goodsContentModel = new GoodsContent();
-
-        $goodsDetail['goodsContent'] = $goodsContentModel->findOne([
-            'goods_id' => $goodsId
-        ])['data'];;
-
-        if($goodsDetail['goodsContent']){
-            $goodsDetail['goodsContent'] = $goodsDetail['goodsContent']->toArray();
-        }else{
-            $goodsDetail['goodsContent'] ['content'] ='';
-        }
+        // 商品属性（已并入 sp_goods.attrs）
+        $goodsDetail['goodsAttr'] = json_decode($goodsDetail['attrs'] ?? '[]', true) ?: [];
+        // 商品详情（已并入 sp_goods.content）
+        $goodsDetail['goodsContent'] = ['content' => $goodsDetail['content'] ?? ''];
 
 
 
@@ -1023,20 +1022,8 @@ class GoodsService
 
 
 
-        // 商品规格
-        $goodsRuleModel = new GoodsRule();
-        $goodsDetail['goodsRule'] = $goodsRuleModel->findOne([
-            'goods_id' => $goodsId
-        ])['data'];
-
-
-
-
-        if($goodsDetail['goodsRule']){
-            $goodsDetail['goodsRule'] = $goodsDetail['goodsRule']->toArray();
-        }else{
-            $goodsDetail['goodsRule'] =[];
-        }
+        // 商品规格（原 sp_goods_rule 全表为空壳，已删除）
+        $goodsDetail['goodsRule'] = [];
 
         // 规格的具体数据
         $cate =  new GoodsCateRelation();

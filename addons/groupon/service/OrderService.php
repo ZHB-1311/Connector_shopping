@@ -15,9 +15,6 @@ use addons\groupon\model\GrouponActivityGoods;
 use addons\groupon\model\GrouponOrder;
 use addons\groupon\model\GrouponOrderDetail;
 use app\model\goods\Goods;
-use app\model\goods\GoodsAttr;
-use app\model\goods\GoodsContent;
-use app\model\goods\GoodsRuleExtend;
 use app\model\order\Order;
 use app\model\order\OrderAddress;
 use app\model\order\OrderDetail;
@@ -26,6 +23,7 @@ use app\model\order\OrderPayLog;
 use app\model\order\OrderStatusChange;
 use app\model\user\User;
 use app\model\user\UserAddress;
+use app\service\GoodsSkuService;
 use app\traits\OrderTrait;
 use strategy\pay\PayProvider;
 use think\facade\Db;
@@ -72,15 +70,9 @@ class OrderService
                 ->where(['id' => $grouponId])->find();
             $goodsId = $grouponActivityInfo['goods_id'];
             // 商品属性
-            $goodsAttrModel = new GoodsAttr();
-            $goodsAttr = $goodsAttrModel->getAllList([
-                'goods_id' => $goodsId
-            ], 'name,value', 'id asc')['data'];
+            $goodsAttr = json_decode(Db::name('goods')->where('id', $goodsId)->value('attrs') ?? '[]', true) ?: [];
             // 商品详情
-            $goodsContentModel = new GoodsContent();
-            $goodsContent = $goodsContentModel->findOne([
-                'goods_id' => $goodsId
-            ])['data'];
+            $goodsContent = ['content' => Db::name('goods')->where('id', $goodsId)->value('content') ?? ''];
             // 商品详情
             $goodsModel = new Goods();
             $goodsDetail = $goodsModel->findOne([
@@ -596,8 +588,7 @@ class OrderService
         $orderAddressModel = new OrderAddress();
         $orderAddressModel->insert($address);
 
-        $goodsRuleInfo = (new GoodsRuleExtend())->field('id')
-            ->where('goods_id', $orderInfo['goods_id'])->where('sku', $goodsInfo['sku'])->find();
+        $goodsRuleInfo = GoodsSkuService::findBySku((int) $orderInfo['goods_id'], (string) $goodsInfo['sku']);
         // 5、写入订单商品详情
         $orderDetail[] = [
             'order_id' => $orderId,
@@ -606,7 +597,7 @@ class OrderService
             'goods_name' => $param['goods_name'],
             'price' => $goodsInfo['groupon_price'],
             'logo' => $goodsInfo['image'],
-            'rule_id' => empty($goodsRuleInfo) ? 0 : $goodsRuleInfo['id'],
+            'rule_id' => empty($goodsRuleInfo) ? 0 : ($goodsRuleInfo['id'] ?? 0),
             'rule' => $goodsInfo['sku'], // 规格
             'cart_num' => $orderInfo['num'],
             'coupon_amount' => 0,

@@ -13,18 +13,14 @@ namespace app\admin\service;
 use addons\vip\model\VipGoods;
 use app\model\goods\Goods;
 use app\model\goods\Goods as GoodsModel;
-use app\model\goods\GoodsAttr;
-use app\model\goods\GoodsAttrTpl;
 use app\model\goods\GoodsBrands;
 use app\model\goods\GoodsCate;
 use app\model\goods\GoodsCateRelation;
-use app\model\goods\GoodsContent;
-use app\model\goods\GoodsRule;
-use app\model\goods\GoodsRuleExtend;
 use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRuleItem;
 use app\model\goods\GoodsRuleValue;
 use app\model\goods\GoodsRuleValues;
+use app\service\GoodsAttrTplService;
 use app\model\seller\Seller;
 use app\model\system\ShippingTemplates;
 use app\model\user\UserLabel;
@@ -876,29 +872,11 @@ class GoodsService
      */
     private function dealContent(array $param, string $mode): array
     {
-        $contentMap = [
-            'goods_id' => $param['goods_id'],
+        // 图文详情已并入 sp_goods.content
+        $goodsModel = new Goods();
+        $res = $goodsModel->updateById([
             'content' => $param['content']
-        ];
-
-
-        $goodsContentModel = new GoodsContent();
-
-        if ($mode == 'edit') {
-
-            $has = $goodsContentModel->findOne(['goods_id' => $param['goods_id']], 'id')['data'];
-
-            if (empty($has)) {
-                $res = $goodsContentModel->insertOne($contentMap);
-            } else {
-                $res = $goodsContentModel->updateById($contentMap, $param['id'], 'goods_id');
-
-            }
-
-
-        } else {
-            $res = $goodsContentModel->insertOne($contentMap);
-        }
+        ], $param['goods_id']);
 
         if ($res['code'] != 0) {
             return $res;
@@ -954,31 +932,22 @@ class GoodsService
         if ($res['code'] != 0) {
             return $res;
         }
-        $goodsAttrModel = new GoodsAttr();
+        // 属性已并入 sp_goods.attrs（JSON 数组）
+        $attrList = [];
         if (!empty($param['attr_tpl_id']) || (isset($param['attr_item']) && !empty(array_filter($param['attr_item'])))) {
-
-
-            $attrMap = [];
-
             foreach ($param['attr_item'] as $key => $vo) {
-                $attrMap[] = [
-                    'goods_id' => $param['goods_id'],
+                $attrList[] = [
                     'name' => $vo,
                     'value' => $param['attr_value'][$key],
-                    'create_time' => now()
                 ];
             }
+        }
 
-            if ($mode == 'edit') {
-                $goodsAttrModel->delById($param['id'], 'goods_id');
-            }
-
-            $res = $goodsAttrModel->insertBatch($attrMap);
-            if ($res['code'] != 0) {
-                return $res;
-            }
-        }else{
-            $goodsAttrModel->delById($param['goods_id'], 'goods_id');
+        $res = $goodsModel->updateById([
+            'attrs' => $attrList ? json_encode($attrList, JSON_UNESCAPED_UNICODE) : null
+        ], $param['goods_id']);
+        if ($res['code'] != 0) {
+            return $res;
         }
 
         return dataReturn(0);
@@ -1034,10 +1003,7 @@ class GoodsService
     public function getEditParam(int $id): array
     {
         $goodsModel = new GoodsModel();
-        $goodsRuleModel = new GoodsRule();
         $goodsRuleTplModel = new GoodsRuleTpl();
-        $goodsContentModel = new GoodsContent();
-        $goodsAttrModel = new GoodsAttr();
         $value = new GoodsRuleValue();
         $values =  $value->where('goods_id',$id)->select()->toArray();
  
@@ -1079,10 +1045,6 @@ class GoodsService
             $unk = substr($unk, 0, -1);
             $info['rsku'] = str_replace('|', "\n", $unk);
         }
-
-        $ruleData = $goodsRuleModel->findOne([
-            'goods_id' => $id
-        ])['data'];
 
 
         $gid = 0;
@@ -1161,12 +1123,8 @@ class GoodsService
             'ids'=>$ids,
             'pid'=>$cate_id??0,
             'xid'=>$xcate_id??0,
-            'content' => $goodsContentModel->findOne([
-                'goods_id' => $id
-            ])['data'],
-            'attrData' => $goodsAttrModel->getAllList([
-                'goods_id' => $id
-            ], '*', 'id asc')['data'],
+            'content' => ['content' => $info['content'] ?? ''],
+            'attrData' => json_decode($info['attrs'] ?? '[]', true) ?: [],
             'goods_cate' => $goodsCate,
 
         ];
@@ -1224,11 +1182,7 @@ class GoodsService
 
         //
 
-        $goodsAttrModel = new GoodsAttrTpl();
-        $attr = $goodsAttrModel->getAllList([], '*', 'id asc')['data'];
-        foreach ($attr as $vo) {
-            $vo->value = json_decode($vo->value, true);
-        }
+        $attr = GoodsAttrTplService::list();
 
         $labelModel = new UserLabel();
         $labelList = $labelModel->getAllList([], 'id value,name', 'id asc')['data'];

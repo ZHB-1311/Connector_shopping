@@ -10,9 +10,9 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\goods\GoodsAttrTpl;
 use app\model\goods\SellerGoodsAttrTpl;
 use app\model\seller\Seller;
+use app\service\GoodsAttrTplService;
 use think\db\exception\DbException;
 
 class GoodsAttrService
@@ -25,22 +25,11 @@ class GoodsAttrService
      */
     public function getList(array $param): array
     {
-        $limit = $param['limit'];
-        $name = $param['name'];
+        // 属性模板已从 sp_goods_attr_tpl 迁到 sp_sys_setting（配置 KV）
+        $page = (int) ($param['page'] ?? 1);
+        $name = (string) ($param['name'] ?? '');
 
-        $where = [];
-        if (!empty($name)) {
-            $where[] = ['name', 'like', '%' . $name . '%'];
-        }
-
-        $goodsAttrTplModel = new GoodsAttrTpl();
-        $list = $goodsAttrTplModel->where($where)->order('id desc')->paginate($limit)
-            ->each(function ($item, $key) {
-            $item->attr = json_decode($item->value, true);
-        });
-
-
-        return dataReturn(0, 'success', $list);
+        return GoodsAttrTplService::page($page, (int) $param['limit'], $name);
     }
 
     /**
@@ -53,19 +42,11 @@ class GoodsAttrService
         $name = $param['name'];
         unset($param['name']);
 
-        $goodsAttrTplModel = new GoodsAttrTpl();
-        $has = $goodsAttrTplModel->checkUnique([
-            'name' => $name
-        ])['data'];
-
-        if (!empty($has)) {
+        if (GoodsAttrTplService::nameExists($name)) {
             return dataReturn(-2, '该模板名称已经存在');
         }
 
-        $addParam['name'] = $name;
-        $addParam['value'] = json_encode($param);
-
-        return $goodsAttrTplModel->insertOne($addParam);
+        return GoodsAttrTplService::add($name, $param);
     }
 
     /**
@@ -76,23 +57,14 @@ class GoodsAttrService
     public function editGoodsAttr(array $param): array
     {
         $name = $param['name'];
-        $id = $param['id'];
+        $id = (int) $param['id'];
         unset($param['name'], $param['id']);
 
-        $goodsAttrTplModel = new GoodsAttrTpl();
-
-        $where[] = ['id', '<>', $id];
-        $where[] = ['name', '=', $name];
-        $has = $goodsAttrTplModel->checkUnique($where)['data'];
-
-        if (!empty($has)) {
+        if (GoodsAttrTplService::nameExists($name, $id)) {
             return dataReturn(-2, '属性名已经存在');
         }
 
-        $editParam['name'] = $name;
-        $editParam['value'] = json_encode($param);
-
-        return $goodsAttrTplModel->updateById($editParam, $id);
+        return GoodsAttrTplService::update($id, $name, $param);
     }
 
     /**

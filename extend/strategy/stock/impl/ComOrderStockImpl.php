@@ -12,7 +12,7 @@
 namespace strategy\stock\impl;
 
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
+use app\service\GoodsSkuService;
 use app\model\order\OrderDetail;
 use strategy\stock\StockInterface;
 
@@ -33,7 +33,6 @@ class ComOrderStockImpl implements StockInterface
             $rule2Num[$vo['rule_id']] = $vo['cart_num'];
         }
 
-        $goodsRuleExtendModel = new GoodsRuleExtend();
         $goodsModel = new Goods();
         $goodsList = $goodsModel->field('id,sales,spec,stock')->whereIn('id', array_keys($goods2Num))->select();
         foreach ($goodsList as $vo) {
@@ -50,23 +49,28 @@ class ComOrderStockImpl implements StockInterface
                         'update_time' => now()
                     ]);
                 }
-            } else { // 多规格
+            } else { // 多规格（规格已并入 sp_goods.skus）
 
-                $goodsRuleList = $goodsRuleExtendModel->field('id,goods_id,stock,sales')->where('goods_id', $vo['id'])
-                    ->whereIn('id', $goods2Rule[$vo['id']])->select();
+                $skuMap = [];
+                foreach (GoodsSkuService::listByGoods((int) $vo['id']) as $i => $item) {
+                    $skuMap[(int) ($item['id'] ?? $i)] = $item;
+                }
+
                 $totalSale = 0;
-                foreach ($goodsRuleList as $v) {
+                foreach ($goods2Rule[$vo['id']] as $ruleId) {
+                    $ruleId = (int) $ruleId;
+                    if (!isset($skuMap[$ruleId], $rule2Num[$ruleId])) {
+                        continue;
+                    }
 
-                    $totalSale += $rule2Num[$v['id']];
+                    $totalSale += $rule2Num[$ruleId];
 
-                    if ($v['stock'] < $rule2Num[$v['id']]) {
+                    if ($skuMap[$ruleId]['stock'] < $rule2Num[$ruleId]) {
                         $stockNotEnough = true;
                         break;
                     } else {
-                        $goodsRuleExtendModel->where('id', $v['id'])->update([
-                            'sales' => $v['sales'] + $rule2Num[$v['id']],
-                            'stock' => $v['stock'] - $rule2Num[$v['id']]
-                        ]);
+                        GoodsSkuService::adjustStock((int) $vo['id'], $ruleId,
+                            -$rule2Num[$ruleId], $rule2Num[$ruleId]);
                     }
                 }
 

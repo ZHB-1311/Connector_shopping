@@ -13,7 +13,7 @@ namespace addons\seckill\service;
 
 use addons\seckill\model\SeckillActivity;
 use addons\seckill\model\SeckillActivityGoods;
-use app\model\goods\GoodsContent;
+use think\facade\Db;
 
 class SeckillApiService
 {
@@ -123,7 +123,7 @@ class SeckillApiService
             ['stock', '>=', 0]
         ], 'goods_price,image,sales,seckill_price,sku,stock', 'id asc')['data'];
         // 商品详情
-        $content = (new GoodsContent())->findOne(['goods_id' => $seckillInfo['goods_id']])['data'];
+        $content = ['content' => Db::name('goods')->where('id', $seckillInfo['goods_id'])->value('content') ?? ''];
 
         return dataReturn(0, 'success', [
             'content' => $content['content'],

@@ -15,10 +15,8 @@ use app\model\seller\Seller;
 
 class GoodsEnsure extends BaseModel
 {
-    protected function used()
-    {
-        return $this->hasMany(GoodsEnsureRelation::class, 'ensure_id', 'id');
-    }
+    // 注：原 used() 关联（sp_goods_ensure_relation）已并入 sp_goods.ensure_ids，
+    // 需要统计使用量时请用 Db::name('goods')->whereRaw("? MEMBER OF (ensure_ids->'$[*]')", [$id])->count()
 
     public function sellerInfo()
     {

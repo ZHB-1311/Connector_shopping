@@ -11,7 +11,7 @@
 namespace app\merchant\service;
 
 use app\model\goods\GoodsEnsure;
-use app\model\goods\GoodsEnsureRelation;
+use think\facade\Db;
 
 class GoodsEnsureService
 {
@@ -36,9 +36,13 @@ class GoodsEnsureService
             $where[] = ['name', '=', $param['name']];
         }
 
-        $list = $this->goodsEnsureModel->where($where)->withCount(['used' => function ($query) {
-            $query->where('seller_id', $this->sellerBase['seller_id']);
-        }])->order('id desc')->paginate($param['limit']);
+        // 关联已并入 sp_goods.ensure_ids，原来的 withCount(['used']) 改为多值索引统计
+        $list = $this->goodsEnsureModel->where($where)->order('id desc')->paginate($param['limit']);
+        foreach ($list as $item) {
+            $item['used_count'] = Db::name('goods')
+                ->whereRaw('? MEMBER OF (ensure_ids->\'$[*]\')', [(int) $item['id']])
+                ->count();
+        }
 
         return dataReturn(0, 'success', $list);
     }
@@ -103,7 +107,7 @@ class GoodsEnsureService
      */
     public function delEnsure(int $id): array
     {
-        $has = (new GoodsEnsureRelation())->where('ensure_id', $id)->count('id');
+        $has = Db::name('goods')->whereRaw('? MEMBER OF (ensure_ids->\'$[*]\')', [$id])->count();
         if ($has > 0) {
             return dataReturn(-10, '有商品在关联该保障，不可删除');
         }

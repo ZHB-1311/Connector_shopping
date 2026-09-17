@@ -15,7 +15,6 @@ use addons\bargain\model\BargainActivityGoods;
 use addons\bargain\model\BargainOrder;
 use addons\bargain\model\BargainOrderDetail;
 use app\model\goods\Goods;
-use app\model\goods\GoodsContent;
 use EasyWeChat\Factory;
 use EasyWeChat\Kernel\Http\StreamResponse;
 use think\facade\App;
@@ -135,9 +134,7 @@ class BargainService
             unset($activityInfo['self_cut']);
 
             // 商品信息
-            $goodsInfo = (new GoodsContent())->findOne([
-                'id' => $activityInfo['goods_id']
-            ], 'content')['data'];
+            $goodsInfo = ['content' => Db::name('goods')->where('id', $activityInfo['goods_id'])->value('content') ?? ''];
 
             return dataReturn(0, 'success', compact('activityInfo', 'joinInfo', 'goodsInfo', 'canJoin', 'orderId', 'helpFlag', 'canBuy'));
         } catch (\Exception $e) {

@@ -14,7 +14,6 @@ use addons\bargain\model\BargainActivity;
 use addons\bargain\model\BargainActivityGoods;
 use addons\bargain\model\BargainOrder;
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
 use app\model\order\Order;
 use app\model\order\OrderAddress;
 use app\model\order\OrderDetail;
@@ -23,6 +22,7 @@ use app\model\order\OrderPayLog;
 use app\model\order\OrderStatusChange;
 use app\model\user\User;
 use app\model\user\UserAddress;
+use app\service\GoodsSkuService;
 use app\traits\OrderTrait;
 use strategy\pay\PayProvider;
 use think\facade\Db;
@@ -267,8 +267,7 @@ class BargainOrderService
         $orderAddressModel = new OrderAddress();
         $orderAddressModel->insert($address);
 
-        $goodsRuleInfo = (new GoodsRuleExtend())->field('id')
-            ->where('goods_id', $goodsInfo['id'])->where('sku', $goodsInfo['sku'])->find();
+        $goodsRuleInfo = GoodsSkuService::findBySku((int) $goodsInfo['id'], (string) $goodsInfo['sku']);
         // 5、写入订单商品详情
         $orderDetail[] = [
             'order_id' => $orderId,
@@ -277,7 +276,7 @@ class BargainOrderService
             'goods_name' => $goodsInfo['name'],
             'price' => $payPrice,
             'logo' => json_decode($goodsInfo['slider_image'], true)[0],
-            'rule_id' => empty($goodsRuleInfo) ? 0 : $goodsRuleInfo['id'],
+            'rule_id' => empty($goodsRuleInfo) ? 0 : ($goodsRuleInfo['id'] ?? 0),
             'rule' => $goodsInfo['sku'], // 规格
             'cart_num' => 1,
             'coupon_amount' => 0,

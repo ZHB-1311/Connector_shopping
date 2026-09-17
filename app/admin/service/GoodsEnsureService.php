@@ -53,8 +53,18 @@ class GoodsEnsureService
         Db::startTrans();
         try {
 
-            // 删除关联
-            (new GoodsEnsureRelation())->where('ensure_id', $id)->delete();
+            // 关联已并入 sp_goods.ensure_ids：从各商品的数组里摘掉该保障
+            $rows = Db::name('goods')
+                ->whereRaw('? MEMBER OF (ensure_ids->\'$[*]\')', [$id])
+                ->field('id,ensure_ids')->select()->toArray();
+            foreach ($rows as $row) {
+                $ids = json_decode((string) $row['ensure_ids'], true) ?: [];
+                $ids = array_values(array_filter($ids, function ($v) use ($id) {
+                    return (int) $v !== $id;
+                }));
+                Db::name('goods')->where('id', $row['id'])
+                    ->update(['ensure_ids' => $ids ? json_encode($ids) : null]);
+            }
             // 删除保障服务
             $this->ensureModel->where('id', $id)->delete();
             Db::commit();

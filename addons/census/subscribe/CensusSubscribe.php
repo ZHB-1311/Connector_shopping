@@ -13,10 +13,10 @@ namespace addons\census\subscribe;
 use addons\census\model\CensusGoods;
 use addons\census\model\CensusGoodsDetail;
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
 use app\model\order\OrderDetail;
 use app\model\order\OrderRefund;
 use app\model\user\UserPv;
+use app\service\GoodsSkuService;
 
 class CensusSubscribe
 {
@@ -193,7 +193,6 @@ class CensusSubscribe
             $censusGoodsModel = new CensusGoods();
             $censusGoodsDetailModel = new CensusGoodsDetail();
             $goodsModel = new Goods();
-            $goodsRuleExtendModel = new GoodsRuleExtend();
             $sellerId = $param['seller_id'];
 
             $orderInfo = [];
@@ -207,8 +206,8 @@ class CensusSubscribe
                 if ($vo['rule_id'] == 0) {
                     $costPrice = $goodsModel->field('cost_price')->where('id', $vo['goods_id'])->find()->cost_price;
                 } else { // 多规格
-                    $costPrice = $goodsRuleExtendModel->field('cost_price')->where('goods_id', $vo['goods_id'])
-                        ->where('id', $vo['rule_id'])->find()->cost_price;
+                    $ruleInfo = GoodsSkuService::findById((int) $vo['goods_id'], (int) $vo['rule_id']);
+                    $costPrice = $ruleInfo['cost_price'] ?? 0;
                 }
                 
               // if(!$costPrice){

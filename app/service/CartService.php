@@ -11,10 +11,8 @@
 namespace app\service;
 
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
 use app\model\system\Cart;
 use think\db\exception\DbException;
-use app\model\goods\GoodsAttr;
 use think\Model;
 
 class CartService
@@ -386,15 +384,14 @@ class CartService
 
             $cartModel = new Cart();
             $goodsModel = new Goods();
-            $goodsAttrModel = new GoodsAttr();
             $cartList = $cartModel->where(['user_id'=> $userId,'type'=>$type])
                 ->order('id desc')->select()->toArray();
 
             foreach ($cartList as $k=>$v){
 
 
-                $goodsInfo = $goodsModel->findOne(['id'=>$v['goods_id']],'listprice,sku,unit')['data'];
-                $alist = $goodsAttrModel->getAllList(['goods_id'=>$v['goods_id']],'name,value','id asc')['data'];
+                $goodsInfo = $goodsModel->findOne(['id'=>$v['goods_id']],'listprice,sku,unit,attrs')['data'];
+                $alist = json_decode($goodsInfo['attrs'] ?? '[]', true) ?: [];
 
                 $cartList[$k]['listprice'] =  json_decode($goodsInfo['listprice'],true) ;
                 $cartList[$k]['alist'] = $alist ;

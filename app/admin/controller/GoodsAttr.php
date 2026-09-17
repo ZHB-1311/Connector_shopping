@@ -12,7 +12,7 @@
 namespace app\admin\controller;
 
 use app\admin\service\GoodsAttrService;
-use app\model\goods\GoodsAttrTpl;
+use app\service\GoodsAttrTplService;
 
 class GoodsAttr extends Base
 {
@@ -38,31 +38,27 @@ class GoodsAttr extends Base
     /**
      * 编辑
      */
-    public function edit(GoodsAttrService $goodsAttrService, GoodsAttrTpl $goodsAttrTplModel)
+    public function edit(GoodsAttrService $goodsAttrService)
     {
         if (request()->isPost()) {
 
             return json($goodsAttrService->editGoodsAttr(input('post.')));
         }
 
-        $id = input('param.id');
-        $goodsAttrTplModel = new GoodsAttrTpl();
-        $info = $goodsAttrTplModel->findOne([
-            'id' => $id
-        ])['data'];
+        $info = GoodsAttrTplService::find((int) input('param.id'));
 
         return jsonReturn(0, 'success', [
             'info' => $info,
-            'attr' => json_decode($info['value'], true)
+            'attr' => $info['value'] ?? []
         ]);
     }
 
     /**
      * 删除
      */
-    public function del(GoodsAttrTpl $goodsAttrTplModel)
+    public function del()
     {
-        return json($goodsAttrTplModel->delById(input('param.id')));
+        return json(GoodsAttrTplService::delete((int) input('param.id')));
     }
 
     /**

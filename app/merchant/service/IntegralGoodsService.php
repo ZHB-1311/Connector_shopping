@@ -14,9 +14,7 @@ use app\model\marketing\IntegralActivity;
 use app\model\marketing\IntegralActivityGoods;
 use addons\integral\validate\IntegralGoodsValidate;
 use app\model\goods\Goods;
-use app\model\goods\GoodsAttr;
-use app\model\goods\GoodsContent;
-use app\model\goods\GoodsRuleExtend;
+use app\service\GoodsSkuService;
 use think\exception\ValidateException;
 use think\facade\Db;
 
@@ -368,11 +366,7 @@ class IntegralGoodsService
 
         // 多规格商品
         if ($activityInfo['goods_rule'] == 2) {
-            $goodsRuleExtendModel = new GoodsRuleExtend();
-            $ruleList = $goodsRuleExtendModel->getAllList([
-                'goods_id' => $activityInfo['goods_id'],
-                'seller_id' => $this->sellerBase['seller_id']
-            ])['data'];
+            $ruleList = GoodsSkuService::listByGoods((int)$activityInfo['goods_id']);
             $sku2Stock = [];
             foreach ($ruleList as $vo) {
                 $sku2Stock[$vo['sku']] = $vo['stock'];
@@ -412,18 +406,10 @@ class IntegralGoodsService
             $integralActivityInfo = (new IntegralActivity())->with('activityGoods')
                 ->where('seller_id', $this->sellerBase['seller_id'])->where(['id' => $activityId])->find();
             $goodsId = $integralActivityInfo['goods_id'];
-            // 商品属性
-            $goodsAttrModel = new GoodsAttr();
-            $goodsAttr = $goodsAttrModel->getAllList([
-                'goods_id' => $goodsId,
-                'seller_id' => $this->sellerBase['seller_id']
-            ], 'name,value', 'id asc')['data'];
-            // 商品详情
-            $goodsContentModel = new GoodsContent();
-            $goodsContent = $goodsContentModel->findOne([
-                'goods_id' => $goodsId,
-                'seller_id' => $this->sellerBase['seller_id']
-            ])['data'];
+            // 商品属性（attrs 已并入 sp_goods）
+            $goodsAttr = json_decode(Db::name('goods')->where('id', $goodsId)->value('attrs') ?? '[]', true) ?: [];
+            // 商品详情（content 已并入 sp_goods）
+            $goodsContent = ['content' => Db::name('goods')->where('id', $goodsId)->value('content') ?? ''];
             // 商品详情
             $goodsModel = new Goods();
             $goodsDetail = $goodsModel->findOne([

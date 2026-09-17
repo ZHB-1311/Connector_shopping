@@ -10,7 +10,6 @@ use app\model\goods\Goods;
 use app\model\seller\Seller;
 use app\model\ImportTask;
 use app\model\goods\GoodsCateRelation;
-use app\model\goods\GoodsRule;
 use think\Exception;
 use ZipArchive;
 use TCPDF;
@@ -1362,21 +1361,7 @@ class ImportService extends Base
      */
     protected function processGoodsRule(Goods $goods, array $data)
     {
-        $rule = GoodsRule::where('goods_id', $goods->id)->find();
-
-        $ruleData = [
-            'seller_id' => $data['seller_id'],
-            'cid' => $data['cate_id'],
-            'brand_id' => $data['brand_id'],
-            'goods_id' => $goods->id
-        ];
-
-        if ($rule) {
-            $rule->save($ruleData);
-        } else {
-            $rule = new GoodsRule();
-            $rule->save($ruleData);
-        }
+        // sp_goods_rule 表已删除（原表为空壳，规则数据并入 sp_goods.skus），此处不再写库，保留方法签名以兼容调用方
     }
 
     /**

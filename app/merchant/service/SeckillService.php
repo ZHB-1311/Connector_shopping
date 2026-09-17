@@ -15,7 +15,7 @@ use app\model\marketing\SeckillActivityGoods;
 use app\model\marketing\SeckillTime;
 use app\merchant\validate\SeckillValidate;
 use app\model\goods\Goods;
-use app\model\goods\GoodsRuleExtend;
+use app\service\GoodsSkuService;
 use think\exception\ValidateException;
 use think\facade\Db;
 
@@ -564,8 +564,7 @@ class SeckillService
 
         // 多规格商品
         if ($activityInfo['goods_rule'] == 2) {
-            $goodsRuleExtendModel = new GoodsRuleExtend();
-            $ruleList = $goodsRuleExtendModel->getAllList(['goods_id' => $activityInfo['goods_id']])['data'];
+            $ruleList = GoodsSkuService::listByGoods((int) $activityInfo['goods_id']);
             $sku2Stock = [];
             foreach ($ruleList as $vo) {
                 $sku2Stock[$vo['sku']] = $vo['stock'];

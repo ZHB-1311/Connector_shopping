@@ -7,8 +7,8 @@
  *      img2d / img3d / sgsimg / comimg / epdf / ppdf）
  *   B. public/storage/public/<型号目录> 下的实体文件（取代实时扫目录）
  *
- * 产出：sp_goods_media（全量入库，详情页零磁盘 IO）
- *       sp_goods_alias（rsku / osku / glm 拆行，取代 LIKE '%|x|%'）
+ * 产出：sp_goods.media   （JSON 数组，详情页零磁盘 IO）
+ *       sp_goods.aliases （JSON 字符串数组，取代 rsku LIKE '%|x|%'）
  *
  * 用法：php -d memory_limit=1024M media_index.php [--dry]
  */
@@ -193,16 +193,37 @@ echo "total_media_rows=" . count($media) . "\n";
 
 if ($dry) { echo "--dry, 未写入\n"; exit(0); }
 
-// ---------- 写入 ----------
-$pdo->exec('TRUNCATE TABLE sp_goods_media');
-$pdo->exec('TRUNCATE TABLE sp_goods_alias');
+// ---------- 写入 sp_goods.media / sp_goods.aliases（JSON 列） ----------
+// $media 行格式：[gid,sellerId,type,source,source_field,file_name,file_path,file_url,ext,size,is_main,sort]
+$mediaMap = [];
+foreach ($media as $r) {
+    $mediaMap[(int) $r[0]][] = [
+        'type' => (string) $r[2],
+        'name' => (string) $r[5],
+        'path' => (string) $r[6],
+        'main' => (int) $r[10],
+        'sort' => (int) $r[11],
+    ];
+}
+$aliasMap = [];
+foreach ($alias as $r) {
+    $gid = (int) $r[0];
+    $a   = (string) $r[1];
+    if ($a === '') continue;
+    if (isset($aliasMap[$gid]) && in_array($a, $aliasMap[$gid], true)) continue;
+    $aliasMap[$gid][] = $a;
+}
+
 $pdo->beginTransaction();
-$ins = $pdo->prepare('INSERT INTO sp_goods_media
- (goods_id,seller_id,file_type,source,source_field,file_name,file_path,file_url,file_ext,file_size,is_main,sort)
- VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
-foreach ($media as $r) $ins->execute($r);
-$ins2 = $pdo->prepare('INSERT IGNORE INTO sp_goods_alias (goods_id,alias,alias_type,sort) VALUES (?,?,?,?)');
-foreach ($alias as $r) $ins2->execute($r);
+$st = $pdo->prepare('UPDATE sp_goods SET media = ? WHERE id = ?');
+foreach ($mediaMap as $gid => $list) {
+    $st->execute([json_encode($list, JSON_UNESCAPED_UNICODE), $gid]);
+}
+$st2 = $pdo->prepare('UPDATE sp_goods SET aliases = ? WHERE id = ?');
+foreach ($aliasMap as $gid => $list) {
+    $st2->execute([json_encode($list, JSON_UNESCAPED_UNICODE), $gid]);
+}
 $pdo->commit();
 
-echo "INSERTED media=" . count($media) . " alias=" . count($alias) . "\n";
+echo 'UPDATED media goods=' . count($mediaMap) . ' files=' . count($media)
+   . ' alias goods=' . count($aliasMap) . ' aliases=' . count($alias) . "\n";

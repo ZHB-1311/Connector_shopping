@@ -15,7 +15,6 @@ use app\model\system\ComImages;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
 use app\model\goods\GoodsCateRelation;
-use app\model\goods\GoodsRule;
 use app\model\goods\GoodsRuleTpl;
 use Exception;
 use think\facade\App;
@@ -658,44 +657,9 @@ class Attachment extends Base
      */
     private function processGoodsRule(int $goodsId, int $sellerId, int $cateId, int $brandId): void
     {
-        $ruleData = [
-            'seller_id' => $sellerId,
-            'cid'       => $cateId,
-            'brand_id'  => $brandId,
-            'goods_id'=>$goodsId,
-         //   'rules'     => $this->getRuleTemplate($cateId)
-        ];
-
-
-
-
-
-        try {
-            // 查询是否已存在该 SKU 的商品
-           $goodsRule = new GoodsRule();
-            $goodsRule->save($ruleData);
-//            if ($goodsRule) {
-//                // 存在则更新
-//                $goods->save($dbData);
-//            } else {
-//                // 不存在则创建
-//                $goods = new Goods();
-//                $goods->save($dbData);
-//            }
-//            $goodsId = $goods->id;
-        } catch (\Exception $e) {
-            throw new \Exception("商品保存失败: " . $e->getMessage());
-        }
-
-
-
-
-
+        // sp_goods_rule 表已删除（原表为空壳，规则数据并入 sp_goods.skus），此处不再写库，保留方法签名以兼容调用方
     }
 
-    /**
-     * 获取分类对应的规则模板
-     */
     private function getRuleTemplate(int $cateId): string
     {
         $template = GoodsRuleTpl::whereRaw("FIND_IN_SET(?, REPLACE(cid, '*', ''))", [$cateId])

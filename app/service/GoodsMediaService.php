@@ -2,8 +2,8 @@
 // +----------------------------------------------------------------------
 // | 商品素材服务
 // |
-// | 主路径：读取 sp_goods_media（ETL 全量入库，单次索引查询，零磁盘扫描）
-// | 兜底：  若该商品尚无媒体记录，回退到旧的「扫 storage/public 目录」逻辑，
+// | 主路径：读取 sp_goods.media（JSON 列，单次查询零磁盘扫描）
+// | 兜底：  若该商品尚无媒体记录，回退到「扫 storage/public 目录」逻辑，
 // |         保证未入库的商品依旧可展示。
 // |
 // | 设计见 docs/db/README.md；ETL 见 database/etl/media_index.php
@@ -31,8 +31,6 @@ class GoodsMediaService
      */
     public function matchForGoods(array $goods): array
     {
-        $empty = ['images' => [], 'pdfs' => [], 'dir' => ''];
-
         $id = (int) ($goods['id'] ?? 0);
         if ($id > 0) {
             $rows = $this->fromTable($id);
@@ -45,25 +43,24 @@ class GoodsMediaService
     }
 
     /**
-     * 从 sp_goods_media 读取；无记录返回 null（触发兜底）
+     * 从 sp_goods.media（JSON 列）读取；无记录返回 null（触发兜底）
+     *
+     * 元素形如：{"type":"image","name":"1.JPG","path":"storage/public/xxx/1.JPG","main":1,"sort":0}
+     * 由 database/etl/media_index.php 一次性生成。
      */
     protected function fromTable(int $goodsId): ?array
     {
         try {
-            $rows = Db::name('goods_media')
-                ->where('goods_id', $goodsId)
-                ->whereIn('file_type', ['image', 'pdf'])
-                ->field('file_name,file_path,file_url,file_type,is_main,sort')
-                ->order('is_main', 'desc')
-                ->order('sort', 'asc')
-                ->order('id', 'asc')
-                ->limit(300)
-                ->select()->toArray();
+            $json = Db::name('goods')->where('id', $goodsId)->value('media');
         } catch (\Throwable $e) {
             return null;
         }
 
-        if (empty($rows)) {
+        if (empty($json)) {
+            return null;
+        }
+        $rows = json_decode((string) $json, true);
+        if (!is_array($rows) || empty($rows)) {
             return null;
         }
 
@@ -71,17 +68,28 @@ class GoodsMediaService
         $pdfs = [];
         $dir = '';
         foreach ($rows as $r) {
-            $name = (string) $r['file_name'];
-            $url = $this->encodeUrl((string) ($r['file_path'] !== '' ? $r['file_path'] : $r['file_url']));
-            if ($dir === '' && strpos((string) $r['file_path'], 'storage/public/') === 0) {
-                $rest = substr((string) $r['file_path'], strlen('storage/public/'));
+            $type = (string) ($r['type'] ?? '');
+            if ($type !== 'image' && $type !== 'pdf') {
+                continue;
+            }
+            $path = (string) ($r['path'] ?? '');
+            if ($path === '') {
+                continue;
+            }
+            if ($dir === '' && strpos($path, 'storage/public/') === 0) {
+                $rest = substr($path, strlen('storage/public/'));
                 $dir = explode('/', $rest)[0];
             }
-            if ($r['file_type'] === 'image') {
-                $images[] = ['name' => $name, 'url' => $url];
+            $item = ['name' => (string) ($r['name'] ?? ''), 'url' => $this->encodeUrl($path)];
+            if ($type === 'image') {
+                $images[] = $item;
             } else {
-                $pdfs[] = ['name' => $name, 'url' => $url];
+                $pdfs[] = $item;
             }
+        }
+
+        if (empty($images) && empty($pdfs)) {
+            return null;
         }
 
         $this->rankSort($images);
@@ -115,7 +123,7 @@ class GoodsMediaService
             return $empty;
         }
 
-        $abs = $this->basePath() . DS . $hit;
+        $abs = $this->basePath() . DIRECTORY_SEPARATOR . $hit;
         if (!is_dir($abs)) {
             return $empty;
         }
@@ -126,7 +134,7 @@ class GoodsMediaService
             if ($f === '.' || $f === '..') {
                 continue;
             }
-            $path = $abs . DS . $f;
+            $path = $abs . DIRECTORY_SEPARATOR . $f;
             if (!is_file($path) || filesize($path) <= 0) {
                 continue;
             }
@@ -191,7 +199,7 @@ class GoodsMediaService
             if ($it === '.' || $it === '..') {
                 continue;
             }
-            if (is_dir($base . DS . $it)) {
+            if (is_dir($base . DIRECTORY_SEPARATOR . $it)) {
                 $dirs[] = $it;
             }
         }
@@ -247,6 +255,6 @@ class GoodsMediaService
 
     protected function basePath(): string
     {
-        return app()->getRootPath() . 'public' . DS . str_replace('/', DS, $this->baseDir);
+        return app()->getRootPath() . 'public' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $this->baseDir);
     }
 }
