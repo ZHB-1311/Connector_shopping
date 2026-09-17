@@ -1,68 +1,94 @@
 <template>
-  <div class="content_detail" style="padding: 20px 20px">
-    <div class="cgd">供应单</div>
-    <form class="layui-form" @submit.prevent="save">
-      <blockquote class="layui-elem-quote menuP"><span class="xh">*</span> 供应标题</blockquote>
-      <div class="layui-form-item">
-        <input
-          v-model="form.title"
-          autocomplete="off"
-          class="layui-input w50f"
-          placeholder="请输入供应的主要内容"
-          type="text"
-          style="width: 800px"
-        />
+  <div class="content_detail uc-stack">
+    <section class="uc-head">
+      <div class="uc-head__txt">
+        <h1 class="uc-head__ttl">{{ id ? '编辑供应' : '发布供应' }}</h1>
+        <p class="uc-head__sub">填写可供货的产品与联系方式，审核通过后展示给采购方</p>
       </div>
+      <div class="uc-head__acts">
+        <NuxtLink class="u-btn" to="/user/supply">返回列表</NuxtLink>
+      </div>
+    </section>
 
-      <blockquote class="layui-elem-quote menuP">供应产品</blockquote>
-      <div class="layui-form-item">
-        <label class="layui-form-label w160"><span class="xh">*</span> 产品分类</label>
-        <div class="layui-input-block ml140">
-          <div class="layui-input-inline" style="width: 200px">
-            <select v-model.number="form.cateid" class="w160" @change="form.category_id = 0">
-              <option :value="0">请选择</option>
-              <option v-for="c in topCates" :key="c.id" :value="c.id">{{ c.name }}</option>
-            </select>
-          </div>
-          <div class="layui-input-inline" style="width: 200px">
-            <select v-model.number="form.category_id">
-              <option :value="0">请选择</option>
-              <option v-for="c in childrenOf(form.cateid)" :key="c.id" :value="c.id">{{ c.name }}</option>
-            </select>
+    <form class="uc-stack" @submit.prevent="save">
+      <!-- 标题 -->
+      <section class="uc-card">
+        <header class="uc-card__hd"><h2>供应标题</h2></header>
+        <div class="uc-card__bd">
+          <div class="uc-field">
+            <label class="uc-field__label"><span class="uc-req">*</span>标题</label>
+            <div class="uc-field__body">
+              <input v-model="form.title" class="uc-input" type="text" autocomplete="off" placeholder="请输入供应的主要内容" />
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="layui-form-item">
-        <label class="layui-form-label w160"><span class="xh">*</span>单价(元)：</label>
-        <input v-model="form.price" placeholder="填0则为面议" autocomplete="off" class="layui-input w120" type="text" />
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label w160"><span class="xh">*</span>供应数量：</label>
-        <input v-model="form.num" autocomplete="off" class="layui-input w120" type="text" />
-      </div>
-
-      <blockquote class="layui-elem-quote menuP">联系人</blockquote>
-      <div class="layui-form-item">
-        <label class="layui-form-label w160"><span class="xh">*</span> 联系电话</label>
-        <div class="layui-input-block ml160">
-          <input v-model="form.tel" autocomplete="off" class="layui-input w160 left mr20" placeholder="手机号" type="text" />
+      <!-- 供应产品 -->
+      <section class="uc-card">
+        <header class="uc-card__hd"><h2>供应产品</h2></header>
+        <div class="uc-card__bd">
+          <div class="uc-form">
+            <div class="uc-field">
+              <label class="uc-field__label"><span class="uc-req">*</span>产品分类</label>
+              <div class="uc-field__body">
+                <div class="su-cates">
+                  <select v-model.number="form.cateid" class="uc-select" @change="form.category_id = 0">
+                    <option :value="0">请选择一级分类</option>
+                    <option v-for="c in topCates" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  </select>
+                  <select v-model.number="form.category_id" class="uc-select">
+                    <option :value="0">请选择二级分类</option>
+                    <option v-for="c in childrenOf(form.cateid)" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="uc-field">
+              <label class="uc-field__label"><span class="uc-req">*</span>单价(元)</label>
+              <div class="uc-field__body uc-field--sm">
+                <input v-model="form.price" class="uc-input" type="text" autocomplete="off" placeholder="填 0 则为面议" />
+              </div>
+            </div>
+            <div class="uc-field">
+              <label class="uc-field__label"><span class="uc-req">*</span>供应数量</label>
+              <div class="uc-field__body uc-field--sm">
+                <input v-model="form.num" class="uc-input" type="text" autocomplete="off" placeholder="请输入可供货数量" />
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="layui-form-item layui-form-text">
-        <label class="layui-form-label w160">产品详情：</label>
-        <div class="layui-input-block ml160">
-          <textarea v-model="form.content" class="layui-textarea" style="height: 200px"></textarea>
+      <!-- 联系人 -->
+      <section class="uc-card">
+        <header class="uc-card__hd"><h2>联系人</h2></header>
+        <div class="uc-card__bd">
+          <div class="uc-field">
+            <label class="uc-field__label"><span class="uc-req">*</span>联系电话</label>
+            <div class="uc-field__body uc-field--sm">
+              <input v-model="form.tel" class="uc-input" type="text" autocomplete="off" placeholder="请输入手机号" />
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="layui-form-item">
-        <div class="layui-input-block">
-          <button class="layui-btn" type="submit">立即提交</button>
-          <button type="button" class="layui-btn layui-btn-primary" @click="navigateTo('/user/supply')">返回</button>
+      <!-- 详情 -->
+      <section class="uc-card">
+        <header class="uc-card__hd"><h2>产品详情</h2></header>
+        <div class="uc-card__bd">
+          <div class="uc-field">
+            <label class="uc-field__label">详情描述</label>
+            <div class="uc-field__body">
+              <textarea v-model="form.content" class="uc-textarea" rows="7" placeholder="封装、品牌、批次、交期等"></textarea>
+            </div>
+          </div>
         </div>
-      </div>
+        <footer class="uc-card__ft">
+          <NuxtLink class="u-btn" to="/user/supply">取消</NuxtLink>
+          <button class="u-btn is-primary" type="submit">立即提交</button>
+        </footer>
+      </section>
     </form>
   </div>
 </template>
@@ -94,6 +120,11 @@ async function load() {
   }
 }
 async function save() {
+  if (!form.title) return alert('请填写供应标题')
+  if (!form.cateid) return alert('请选择产品分类')
+  if (!form.price) return alert('请填写单价，面议请填 0')
+  if (!form.num) return alert('请填写供应数量')
+  if (!form.tel) return alert('请填写联系电话')
   try {
     if (id.value) (form as any).id = id.value
     await apiPost('/api/webSupply/mySave', { ...form })
@@ -106,3 +137,12 @@ async function save() {
 useHead({ title: '发布供货 - 电子元器件之家' })
 await load()
 </script>
+
+<style scoped>
+.su-cates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 460px;
+}
+</style>

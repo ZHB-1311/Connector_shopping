@@ -19,7 +19,7 @@ const baseCss = [
 export default defineNuxtConfig({
   ssr: true,
   devtools: { enabled: false },
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/user-center.css'],
   runtimeConfig: {
     public: {
       // 生产同源；如需指向独立域名可覆盖

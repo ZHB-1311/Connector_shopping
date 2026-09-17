@@ -1,141 +1,144 @@
 <template>
-  <div v-if="refund" class="content_detail">
-    <h4 style="color: #757575; font-weight: 600; font-size: 20px">退款进度</h4>
-    <div class="actions" style="float: right">
-      <div class="status-btn-box">
-        <NuxtLink to="/user/afterOrder" class="btn-small btn-line-gray" style="margin-left: 10px; margin-top: 0">返回</NuxtLink>
+  <div v-if="refund" class="content_detail uc-stack">
+    <!-- 页头 -->
+    <section class="uc-head">
+      <div class="uc-head__txt">
+        <h1 class="uc-head__ttl">退款进度</h1>
+        <p class="uc-head__sub">{{ refund.refund_type == 2 ? '退货退款' : '仅退款' }}</p>
       </div>
-    </div>
+      <div class="uc-head__acts">
+        <span class="uc-badge" :class="badgeOf(refund.status)">{{ statusText(refund.status) }}</span>
+        <NuxtLink class="u-btn" to="/user/afterOrder">返回售后列表</NuxtLink>
+      </div>
+    </section>
 
-    <ul class="goods-list" style="margin-top: 20px">
-      <li v-if="refund.order_detail">
-        <div class="figure figure-thumb">
-          <NuxtLink :to="`/goods/${refund.order_detail.goods_id || 0}`" target="_blank">
-            <img
-              :src="firstImage(refund.order_detail.logo || refund.order_detail.slider_image || refund.order_detail.image)"
-              width="80"
-              height="80"
-              :alt="refund.order_detail.goods_name || refund.order_detail.name"
-            />
+    <!-- 商品 -->
+    <section v-if="refund.order_detail" class="uc-card">
+      <header class="uc-card__hd"><h2>退款商品</h2></header>
+      <div class="uc-card__bd">
+        <div class="uc-goods">
+          <NuxtLink class="uc-thumb" :to="`/goods/${refund.order_detail.goods_id || 0}`" target="_blank">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            <img :src="goodsImg(refund.order_detail)" :alt="refund.order_detail.goods_name || refund.order_detail.name" />
           </NuxtLink>
-        </div>
-        <div class="order_text">
-          <p class="name" style="margin: 0">
-            <NuxtLink :to="`/goods/${refund.order_detail.goods_id || 0}`" target="_blank" class="order_info">
+          <div class="uc-goods__main">
+            <NuxtLink class="uc-goods__name" :to="`/goods/${refund.order_detail.goods_id || 0}`" target="_blank">
               {{ refund.order_detail.goods_name || refund.order_detail.name }}
-              {{ refund.order_detail.rule ? refund.order_detail.rule : '' }}
             </NuxtLink>
-          </p>
-          <p class="price" style="color: #e9332d">
-            {{ refund.order_detail.price }}元 × {{ refund.order_detail.cart_num || refund.order_detail.num }}
-          </p>
-        </div>
-      </li>
-    </ul>
-
-    <div class="order-progress" style="margin-top: 20px; margin-bottom: 0">
-      <ol class="progress-list clearfix">
-        <li class="step step-done step-first" style="flex: 0 276px">
-          <div class="order_progress"><span class="text">{{ refund.refund_type == 2 ? '1、申请退货退款' : '1、申请仅退款' }}</span></div>
-        </li>
-        <li class="step" :class="{ 'step-done': (refund.step || 0) >= 2 }" style="flex: 0 276px">
-          <div class="order_progress"><span class="text">2、平台审核</span></div>
-        </li>
-        <li v-if="refund.refund_type == 2" class="step" :class="{ 'step-done': (refund.step || 0) >= 3 }" style="flex: 0 276px">
-          <div class="order_progress"><span class="text">3、用户退货</span></div>
-        </li>
-        <li v-if="refund.refund_type == 2" class="step" :class="{ 'step-done': (refund.step || 0) >= 4 }" style="flex: 0 276px">
-          <div class="order_progress"><span class="text">4、平台审核</span></div>
-        </li>
-        <li class="step step-last" :class="{ 'step-done': (refund.step || 0) >= (refund.refund_type == 2 ? 5 : 3) }" style="flex: 0 276px">
-          <div class="order_progress"><span class="text">{{ refund.refund_type == 2 ? '5、退款完毕' : '3、退款完毕' }}</span></div>
-        </li>
-      </ol>
-    </div>
-
-    <div v-if="refund.step == 3 && refund.refund_type == 2" class="am-alert">
-      管理员已确认，请尽快完成退货！
-      <button type="button" class="layui-btn layui-btn-primary layui-border-red layui-btn-sm" @click="showExpress = true">
-        立即退货
-      </button>
-    </div>
-
-    <div style="width: 920px">
-      <table class="layui-table">
-        <thead>
-          <tr><th colspan="2">申请信息</th></tr>
-        </thead>
-        <tbody>
-          <tr v-if="refund.status == 4">
-            <td style="width: 100px">申请状态</td>
-            <td style="color: #ff5722">主动取消</td>
-          </tr>
-          <tr>
-            <td style="width: 100px">申请原因</td>
-            <td>{{ refund.apply_refund_reason || refund.reason }}</td>
-          </tr>
-          <tr>
-            <td style="width: 100px">退款凭证</td>
-            <td>
-              <img v-for="(img, i) in refundImg" :key="i" :src="img" width="80px" height="80px" />
-            </td>
-          </tr>
-          <tr>
-            <td style="width: 100px">退货数量</td>
-            <td>{{ refund.refund_num }}</td>
-          </tr>
-          <tr>
-            <td style="width: 120px">申请退款金额</td>
-            <td style="color: #ff5722">￥{{ refund.refund_price }}</td>
-          </tr>
-          <tr>
-            <td style="width: 120px">实际退款金额</td>
-            <td style="color: #ff5722">￥{{ refund.refunded_price }}</td>
-          </tr>
-          <tr>
-            <td style="width: 100px">退款说明</td>
-            <td>{{ refund.remark }}</td>
-          </tr>
-          <tr>
-            <td style="width: 100px">申请时间</td>
-            <td>{{ refund.create_time }}</td>
-          </tr>
-          <tr>
-            <td style="width: 100px">处理时间</td>
-            <td>{{ refund.refunded_time || '' }}</td>
-          </tr>
-          <tr v-if="refund.unrefund_reason">
-            <td style="width: 100px">拒绝原因</td>
-            <td>{{ refund.unrefund_reason }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div style="display: flex; gap: 10px; margin-top: 14px">
-      <button v-if="refund.status === 1" class="btn-small btn-line-gray" @click="cancel">撤销申请</button>
-      <button v-if="refund.status === 1" class="btn-small btn-line-gray" @click="showExpress = true">填写退货物流</button>
-    </div>
-
-    <div v-if="showExpress" style="padding: 10px; border: 1px solid #e2e2e2; margin-top: 14px">
-      <div class="layui-form-item">
-        <label class="layui-form-label" style="width: 100px">快递名称</label>
-        <div class="layui-input-block" style="margin-left: 100px">
-          <input v-model="expressName" type="text" placeholder="快递名称" class="layui-input" />
+            <div class="uc-goods__meta">
+              <span v-if="refund.order_detail.rule" class="sku">{{ refund.order_detail.rule }}</span>
+            </div>
+          </div>
+          <div class="uc-goods__price">
+            <div class="uc-money"><i>¥</i>{{ refund.order_detail.price }}</div>
+            <div class="uc-muted uc-num">× {{ refund.order_detail.cart_num || refund.order_detail.num }}</div>
+          </div>
         </div>
       </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label" style="width: 100px">快递单号</label>
-        <div class="layui-input-block" style="margin-left: 100px">
-          <input v-model="expressNo" type="text" placeholder="快递单号" class="layui-input" />
+    </section>
+
+    <!-- 流程 -->
+    <section class="uc-card">
+      <header class="uc-card__hd"><h2>处理流程</h2></header>
+      <div class="uc-card__bd">
+        <ol class="rf-steps">
+          <li v-for="(s, i) in steps" :key="s" class="rf-step" :class="{ 'is-done': (refund.step || 0) >= i + 1 }">
+            <span class="rf-step__dot" aria-hidden="true"></span>
+            <span class="rf-step__label">{{ i + 1 }}、{{ s }}</span>
+          </li>
+        </ol>
+
+        <div v-if="refund.step == 3 && refund.refund_type == 2" class="rf-alert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M12 7.6v5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><circle cx="12" cy="16.2" r="1.1" fill="currentColor" /></svg>
+          <span>管理员已确认，请尽快完成退货</span>
+          <button class="u-btn" type="button" @click="showExpress = true">立即退货</button>
         </div>
       </div>
-      <div class="layui-form-item">
-        <div class="layui-input-block">
-          <button class="layui-btn layui-btn-normal" @click="submitExpress">立即提交</button>
+    </section>
+
+    <!-- 申请信息 -->
+    <section class="uc-card">
+      <header class="uc-card__hd"><h2>申请信息</h2></header>
+      <div class="uc-card__bd">
+        <dl class="rf-info">
+          <div v-if="refund.status == 4" class="rf-info__row">
+            <dt>申请状态</dt>
+            <dd><span class="uc-badge uc-badge--muted">主动取消</span></dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>申请原因</dt>
+            <dd>{{ refund.apply_refund_reason || refund.reason || '—' }}</dd>
+          </div>
+          <div v-if="refundImg.length" class="rf-info__row">
+            <dt>退款凭证</dt>
+            <dd>
+              <div class="rf-imgs">
+                <a v-for="(img, i) in refundImg" :key="i" :href="img" target="_blank" class="rf-imgs__item">
+                  <img :src="img" alt="退款凭证" />
+                </a>
+              </div>
+            </dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>退货数量</dt>
+            <dd class="uc-num">{{ refund.refund_num }}</dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>申请退款金额</dt>
+            <dd><span class="uc-money"><i>¥</i>{{ refund.refund_price }}</span></dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>实际退款金额</dt>
+            <dd><span class="uc-money"><i>¥</i>{{ refund.refunded_price }}</span></dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>退款说明</dt>
+            <dd>{{ refund.remark || '—' }}</dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>申请时间</dt>
+            <dd class="uc-num">{{ refund.create_time }}</dd>
+          </div>
+          <div class="rf-info__row">
+            <dt>处理时间</dt>
+            <dd class="uc-num">{{ refund.refunded_time || '—' }}</dd>
+          </div>
+          <div v-if="refund.unrefund_reason" class="rf-info__row">
+            <dt>拒绝原因</dt>
+            <dd class="rf-reject">{{ refund.unrefund_reason }}</dd>
+          </div>
+        </dl>
+      </div>
+      <footer v-if="refund.status === 1" class="uc-card__ft">
+        <button class="u-btn" type="button" @click="cancel">撤销申请</button>
+        <button class="u-btn is-primary" type="button" @click="showExpress = !showExpress">填写退货物流</button>
+      </footer>
+    </section>
+
+    <!-- 退货物流 -->
+    <section v-if="showExpress" class="uc-card">
+      <header class="uc-card__hd"><h3>填写退货物流</h3></header>
+      <div class="uc-card__bd">
+        <div class="uc-form">
+          <div class="uc-field">
+            <label class="uc-field__label">快递名称</label>
+            <div class="uc-field__body uc-field--sm">
+              <input v-model="expressName" class="uc-input" type="text" placeholder="如：顺丰速运" />
+            </div>
+          </div>
+          <div class="uc-field">
+            <label class="uc-field__label">快递单号</label>
+            <div class="uc-field__body uc-field--sm">
+              <input v-model="expressNo" class="uc-input" type="text" placeholder="请输入快递单号" />
+            </div>
+          </div>
+          <div class="uc-form__acts">
+            <button class="u-btn is-primary" type="button" @click="submitExpress">立即提交</button>
+            <button class="u-btn" type="button" @click="showExpress = false">取消</button>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -165,6 +168,24 @@ const refundImg = computed<string[]>(() => {
 })
 useHead({ title: '退款详情 - 电子元器件之家' })
 
+const steps = computed(() => {
+  if (refund.value?.refund_type == 2) return ['申请退货退款', '平台审核', '用户退货', '平台审核', '退款完毕']
+  return ['申请仅退款', '平台审核', '退款完毕']
+})
+
+function statusText(s: number) {
+  return { 1: '待审批', 2: '已通过', 3: '已拒绝', 4: '已取消' }[s] || ''
+}
+function badgeOf(s: number) {
+  if (Number(s) === 2) return 'uc-badge--ok'
+  if (Number(s) === 3) return 'uc-badge--hot'
+  if (Number(s) === 1) return 'uc-badge--wait'
+  return 'uc-badge--muted'
+}
+function goodsImg(g: any): string {
+  return firstImage(g.logo || g.slider_image || g.image)
+}
+
 const showExpress = ref(false)
 const expressName = ref('')
 const expressNo = ref('')
@@ -191,3 +212,128 @@ async function submitExpress() {
   }
 }
 </script>
+
+<style scoped>
+/* 流程 */
+.rf-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rf-step {
+  position: relative;
+  padding-right: 10px;
+}
+.rf-step::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 0;
+  top: 8px;
+  height: 2px;
+  background: var(--c-line);
+}
+.rf-step:last-child::before {
+  display: none;
+}
+.rf-step.is-done::before {
+  background: var(--c-accent);
+}
+.rf-step__dot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--c-line);
+  border-radius: 50%;
+  background: var(--c-card);
+}
+.rf-step.is-done .rf-step__dot {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+.rf-step__label {
+  display: block;
+  margin-top: 10px;
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.rf-step.is-done .rf-step__label {
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.rf-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid #cfe4fb;
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-size: 13.5px;
+}
+.rf-alert svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+}
+.rf-alert span {
+  flex: 1 1 auto;
+}
+
+/* 申请信息 */
+.rf-info {
+  margin: 0;
+}
+.rf-info__row {
+  display: flex;
+  gap: 16px;
+  padding: 9px 0;
+}
+.rf-info__row + .rf-info__row {
+  border-top: 1px dashed var(--c-line);
+}
+.rf-info dt {
+  flex: 0 0 auto;
+  width: 108px;
+  color: var(--c-label);
+  font-size: 13px;
+}
+.rf-info dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: 13.5px;
+  word-break: break-all;
+}
+.rf-reject {
+  color: var(--c-hot);
+}
+.rf-imgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rf-imgs__item {
+  display: block;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+.rf-imgs__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+</style>

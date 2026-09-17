@@ -18,7 +18,14 @@
           <template v-else>您好，欢迎来到电子元器件之家！</template>
         </li>
         <template v-if="loggedIn">
-          <li><NuxtLink class="hd-top__link" to="/user">用户中心</NuxtLink></li>
+          <!-- 商城 ⇄ 用户中心 互跳：已在用户中心时换成「返回商城」，避免「用户中心」重复指向当前页 -->
+          <li v-if="inUser">
+            <NuxtLink class="hd-top__link hd-top__back" to="/">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10.5 5.5-6 6.5 6 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M4.5 12h15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              返回商城
+            </NuxtLink>
+          </li>
+          <li v-else><NuxtLink class="hd-top__link" to="/user">用户中心</NuxtLink></li>
           <li><a class="hd-top__link" href="javascript:;" @click="onLogout">退出</a></li>
         </template>
         <template v-else>
@@ -71,7 +78,8 @@
               @blur="searchFocus = false"
             />
             <button class="hd-search__btn" type="submit" aria-label="搜索">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="2.1" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" /></svg>
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="2.2" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+              <span>搜索</span>
             </button>
           </form>
 
@@ -248,6 +256,8 @@ function isActive(n: { to: string }) {
 }
 
 /* 登录/注册后回跳到「登录前所在的页面」 */
+const inUser = computed(() => route.path === '/user' || route.path.startsWith('/user/'))
+
 const AUTH_PAGES = ['/login', '/register']
 const backTo = computed(() => {
   const full = route.fullPath
@@ -364,6 +374,28 @@ onMounted(async () => {
   color: var(--hd-accent);
   font-weight: 600;
 }
+/* 返回商城：信息条内的显式回跳入口（用户中心没有站点 Logo，需要它作为归途） */
+.hd-top__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 11px 3px 8px;
+  border: 1px solid var(--c-accent-soft);
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--hd-accent);
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.hd-top__back svg {
+  width: 13px;
+  height: 13px;
+}
+.hd-top__back:hover {
+  border-color: var(--hd-accent);
+  background: var(--hd-accent);
+  color: #fff;
+}
 .hd-caret {
   display: inline-block;
   width: 12px;
@@ -458,29 +490,29 @@ onMounted(async () => {
 .hd-search {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 5px 0 20px;
-  border: 1px solid var(--hd-line);
+  gap: 8px;
+  height: 48px;
+  padding: 0 5px 0 18px;
+  border: 1.5px solid var(--hd-line);
   border-radius: var(--r-pill);
-  background: var(--hd-soft);
-  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(11, 31, 51, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .hd-search:hover {
-  border-color: #cfe0f2;
+  border-color: #bcd6f0;
 }
 .hd-search.is-focus {
   border-color: var(--hd-accent);
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.12), 0 6px 18px rgba(10, 111, 214, 0.1);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
 }
 .hd-search__ico {
   flex: 0 0 auto;
   display: inline-flex;
-  width: 19px;
-  height: 19px;
-  color: var(--c-dark-muted);
-  transition: color 0.22s ease;
+  width: 18px;
+  height: 18px;
+  color: var(--c-label);
+  transition: color 0.2s ease;
 }
 .hd-search.is-focus .hd-search__ico {
   color: var(--hd-accent);
@@ -498,34 +530,36 @@ onMounted(async () => {
   background: transparent;
   color: var(--hd-ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   outline: none;
 }
 .hd-search__input::placeholder {
-  color: var(--c-label);
+  color: #a7b4c4;
 }
 .hd-search__btn {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
+  gap: 6px;
   height: 38px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #22b0f5, var(--c-accent));
+  border-radius: var(--r-pill);
+  background: var(--hd-accent);
   color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.32);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.2s ease;
 }
 .hd-search__btn:hover {
-  transform: scale(1.06);
-  box-shadow: 0 8px 20px rgba(0, 148, 232, 0.42);
+  background: var(--c-accent-dark);
 }
 .hd-search__btn svg {
-  width: 19px;
-  height: 19px;
+  width: 16px;
+  height: 16px;
   display: block;
 }
 
@@ -742,6 +776,13 @@ onMounted(async () => {
   }
   .hd-ghost {
     padding: 0 10px;
+  }
+  .hd-search__btn span {
+    display: none;
+  }
+  .hd-search__btn {
+    width: 38px;
+    padding: 0;
   }
   .hd-nav {
     gap: 18px;

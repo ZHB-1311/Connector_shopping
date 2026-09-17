@@ -1,75 +1,102 @@
 <template>
-  <div class="content_detail user-invoice">
-    <div class="content">
-      <div class="layui-tab layui-tab-brief">
-        <ul class="layui-tab-title">
-          <li :class="{ 'layui-this': tab === 1 }" @click="tab = 1">增值税普通发票</li>
-          <li :class="{ 'layui-this': tab === 2 }" @click="tab = 2">增值税专用发票</li>
-        </ul>
-        <div class="layui-tab-content">
-          <div class="layui-tab-item layui-show">
-            <div class="action-buttons">
-              <button class="layui-btn layui-btn-normal" @click="openForm(tab)">
-                <i class="layui-icon">&#xe654;</i> {{ tab === 1 ? '新增普通发票' : '新增专用发票' }}
-              </button>
+  <div class="content_detail uc-stack">
+    <section class="uc-head">
+      <div class="uc-head__txt">
+        <h1 class="uc-head__ttl">开票资料</h1>
+        <p class="uc-head__sub">维护发票抬头信息，下单时可选用</p>
+      </div>
+      <div class="uc-head__acts">
+        <button class="u-btn is-primary" type="button" @click="openForm(tab)">新增{{ tab === 1 ? '普通' : '专用' }}发票</button>
+      </div>
+    </section>
+
+    <section class="uc-card">
+      <header class="uc-card__hd">
+        <div class="uc-tabs">
+          <button type="button" class="uc-tabs__btn" :class="{ 'is-on': tab === 1 }" @click="tab = 1">
+            增值税普通发票<i v-if="countOf(1)">{{ countOf(1) }}</i>
+          </button>
+          <button type="button" class="uc-tabs__btn" :class="{ 'is-on': tab === 2 }" @click="tab = 2">
+            增值税专用发票<i v-if="countOf(2)">{{ countOf(2) }}</i>
+          </button>
+        </div>
+      </header>
+
+      <div class="uc-card__bd uc-card__bd--flush">
+        <table v-if="filtered.length" class="uc-table">
+          <thead>
+            <tr>
+              <th>发票抬头</th>
+              <th>税号</th>
+              <th>内容</th>
+              <th style="width: 150px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="i in filtered" :key="i.id">
+              <td class="uc-strong">{{ i.title }}</td>
+              <td class="sku">{{ i.tax_no || '—' }}</td>
+              <td class="uc-muted">{{ i.content || '—' }}</td>
+              <td class="uc-col-act">
+                <button class="u-btn" type="button" @click="openForm(i.type, i)">编辑</button>
+                <button class="u-btn iv-del" type="button" @click="del(i)">删除</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div v-else class="uc-empty">
+          <span class="uc-empty__ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7L19 9v11.5H6.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M13 3.5V9h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M9.5 13h6M9.5 16.5h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+          </span>
+          <p>暂无{{ tab === 1 ? '普通' : '专用' }}发票信息</p>
+          <button class="u-btn" type="button" @click="openForm(tab)">立即新增</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 表单 -->
+    <section v-if="form.show" class="uc-card">
+      <header class="uc-card__hd">
+        <h2>{{ form.id ? '编辑发票' : '新增发票' }}</h2>
+        <button class="u-btn" type="button" @click="form.show = false">关闭</button>
+      </header>
+      <div class="uc-card__bd">
+        <div class="uc-form">
+          <div class="uc-field">
+            <label class="uc-field__label">发票类型</label>
+            <div class="uc-field__body">
+              <div class="uc-radios">
+                <label><input v-model.number="form.type" type="radio" :value="1" />增值税普通发票</label>
+                <label><input v-model.number="form.type" type="radio" :value="2" />增值税专用发票</label>
+              </div>
             </div>
-            <table class="layui-table">
-              <thead>
-                <tr>
-                  <th>发票抬头</th>
-                  <th>税号</th>
-                  <th>内容</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="i in filtered" :key="i.id">
-                  <td>{{ i.title }}</td>
-                  <td>{{ i.tax_no || '' }}</td>
-                  <td>{{ i.content || '' }}</td>
-                  <td>
-                    <a class="layui-btn layui-btn-xs" @click="openForm(i.type, i)">编辑</a>
-                    <a class="layui-btn layui-btn-danger layui-btn-xs" @click="del(i)">删除</a>
-                  </td>
-                </tr>
-                <tr v-if="!filtered.length">
-                  <td colspan="4"><div class="no-res">暂无发票信息</div></td>
-                </tr>
-              </tbody>
-            </table>
+          </div>
+          <div class="uc-field">
+            <label class="uc-field__label"><span class="uc-req">*</span>发票抬头</label>
+            <div class="uc-field__body">
+              <input v-model="form.title" class="uc-input iv-in" type="text" placeholder="请输入发票抬头" />
+            </div>
+          </div>
+          <div class="uc-field">
+            <label class="uc-field__label">税号</label>
+            <div class="uc-field__body">
+              <input v-model="form.tax_no" class="uc-input iv-in" type="text" placeholder="纳税人识别号" />
+            </div>
+          </div>
+          <div class="uc-field">
+            <label class="uc-field__label">内容</label>
+            <div class="uc-field__body">
+              <input v-model="form.content" class="uc-input iv-in" type="text" placeholder="如：明细" />
+            </div>
+          </div>
+          <div class="uc-form__acts">
+            <button class="u-btn is-primary" type="button" @click="save">保存</button>
+            <button class="u-btn" type="button" @click="form.show = false">取消</button>
           </div>
         </div>
       </div>
-    </div>
-
-    <div v-if="form.show" class="layui-form" style="padding: 20px; border: 1px solid #e2e2e2; margin-top: 16px">
-      <h3>{{ form.id ? '编辑发票' : '新增发票' }}</h3>
-      <div class="layui-form-item">
-        <label class="layui-form-label">发票类型</label>
-        <div class="layui-input-block">
-          <input v-model.number="form.type" type="radio" :value="1" title="普通发票" />
-          <input v-model.number="form.type" type="radio" :value="2" title="增值税专用发票" />
-        </div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">抬头</label>
-        <div class="layui-input-block"><input v-model="form.title" type="text" class="layui-input" /></div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">税号</label>
-        <div class="layui-input-block"><input v-model="form.tax_no" type="text" class="layui-input" /></div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">内容</label>
-        <div class="layui-input-block"><input v-model="form.content" type="text" placeholder="如：明细" class="layui-input" /></div>
-      </div>
-      <div class="layui-form-item">
-        <div class="layui-input-block">
-          <button class="layui-btn" @click="save">保存</button>
-          <button type="button" class="layui-btn layui-btn-primary" @click="form.show = false">取消</button>
-        </div>
-      </div>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -80,6 +107,7 @@ const list = ref<any[]>([])
 const form = reactive<any>({ show: false, id: 0, type: 1, title: '', tax_no: '', content: '' })
 
 const filtered = computed(() => list.value.filter((i) => Number(i.type) === tab.value))
+const countOf = (t: number) => list.value.filter((i) => Number(i.type) === t).length
 
 async function load() {
   try {
@@ -96,6 +124,7 @@ function openForm(type: number, i?: any) {
   )
 }
 async function save() {
+  if (!form.title) return alert('请填写发票抬头')
   try {
     await apiPost('/api/webUser/invoiceSave', { ...form })
     form.show = false
@@ -105,7 +134,7 @@ async function save() {
   }
 }
 async function del(i: any) {
-  if (!confirm('确认删除？')) return
+  if (!confirm('确认删除该发票信息？')) return
   try {
     await apiGet('/api/webUser/invoiceDel', { id: i.id })
     await load()
@@ -116,3 +145,13 @@ async function del(i: any) {
 useHead({ title: '发票管理 - 电子元器件之家' })
 await load()
 </script>
+
+<style scoped>
+.iv-in {
+  max-width: 420px;
+}
+.iv-del:hover {
+  border-color: var(--c-hot);
+  color: var(--c-hot);
+}
+</style>

@@ -1,88 +1,94 @@
 <template>
-  <div class="content_detail">
-    <h4 style="color: #757575; font-weight: 600">商品评价</h4>
-    <div class="actions" style="float: right; position: relative; top: -22px">
-      <div class="status-btn-box">
-        <NuxtLink to="/user" class="btn-small btn-line-gray" style="margin-left: 10px; margin-top: 0">返回</NuxtLink>
+  <div class="content_detail uc-stack">
+    <section class="uc-head">
+      <div class="uc-head__txt">
+        <h1 class="uc-head__ttl">商品评价</h1>
+        <p class="uc-head__sub">您的评价会帮助其他采购者做决策</p>
       </div>
-    </div>
-    <ul class="goods-list" style="margin-top: 10px">
-      <li>
-        <div class="figure figure-thumb">
-          <NuxtLink :to="`/goods/${info.goods_id || 0}`" target="_blank">
-            <img :src="firstImage(info.logo || info.slider_image || info.image)" width="80" height="80" :alt="info.goods_name || info.name" />
+      <div class="uc-head__acts">
+        <NuxtLink class="u-btn" to="/user/order">返回订单列表</NuxtLink>
+      </div>
+    </section>
+
+    <!-- 商品 -->
+    <section class="uc-card">
+      <header class="uc-card__hd"><h2>评价商品</h2></header>
+      <div class="uc-card__bd">
+        <div class="uc-goods">
+          <NuxtLink class="uc-thumb" :to="`/goods/${info.goods_id || 0}`" target="_blank">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            <img :src="goodsImg" :alt="info.goods_name || info.name" />
           </NuxtLink>
-        </div>
-        <div class="order_text">
-          <p class="name" style="margin: 0">
-            <NuxtLink :to="`/goods/${info.goods_id || 0}`" target="_blank" class="order_info">
-              {{ info.goods_name || info.name }}{{ info.rule ? info.rule : '' }}
+          <div class="uc-goods__main">
+            <NuxtLink class="uc-goods__name" :to="`/goods/${info.goods_id || 0}`" target="_blank">
+              {{ info.goods_name || info.name || '—' }}{{ info.rule ? ' ' + info.rule : '' }}
             </NuxtLink>
-          </p>
-          <p class="price" style="color: #e9332d">{{ info.price }}元 × {{ info.cart_num || info.num }}</p>
-        </div>
-      </li>
-    </ul>
-
-    <form class="layui-form" @submit.prevent="submit">
-      <div class="layui-form-item">
-        <label class="layui-form-label">评价</label>
-        <div class="layui-input-block">
-          <span class="iconfont icon-haoping" style="font-size: 16px; position: relative; top: 5px"></span>
-          <input v-model.number="form.type" type="radio" name="type" :value="1" title="好评" />
-          <span class="iconfont icon-chaping" style="font-size: 16px; position: relative; top: 5px"></span>
-          <input v-model.number="form.type" type="radio" name="type" :value="2" title="中评" />
-          <span class="iconfont icon-chaping" style="font-size: 16px; position: relative; top: 5px"></span>
-          <input v-model.number="form.type" type="radio" name="type" :value="3" title="差评" />
-        </div>
-      </div>
-
-      <div class="layui-form-item layui-form-text">
-        <div style="display: flex; align-items: center">
-          <label class="layui-form-label" style="width: 110px">描述相符</label>
-          <div class="layui-input-block" style="margin-left: 10px">
-            <select v-model.number="form.desc_match">
-              <option v-for="n in 5" :key="n" :value="n">{{ n }}分</option>
-            </select>
+          </div>
+          <div v-if="info.price" class="uc-goods__price">
+            <div class="uc-money"><i>¥</i>{{ info.price }}</div>
+            <div class="uc-muted uc-num">× {{ info.cart_num || info.num }}</div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="layui-form-item layui-form-text">
-        <div style="display: flex; align-items: center">
-          <label class="layui-form-label" style="width: 110px">商家服务</label>
-          <div class="layui-input-block" style="margin-left: 10px">
-            <select v-model.number="form.seller_service">
-              <option v-for="n in 5" :key="n" :value="n">{{ n }}分</option>
-            </select>
+    <!-- 评价表单 -->
+    <section class="uc-card">
+      <header class="uc-card__hd"><h2>填写评价</h2></header>
+      <div class="uc-card__bd">
+        <form class="uc-form" @submit.prevent="submit">
+          <div class="uc-field">
+            <label class="uc-field__label">评价</label>
+            <div class="uc-field__body">
+              <div class="uc-tabs ap-tabs">
+                <button
+                  v-for="t in types"
+                  :key="t.value"
+                  type="button"
+                  class="uc-tabs__btn"
+                  :class="{ 'is-on': form.type === t.value }"
+                  @click="form.type = t.value"
+                >
+                  {{ t.label }}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="layui-form-item layui-form-text">
-        <div style="display: flex; align-items: center">
-          <label class="layui-form-label" style="width: 110px">物流服务</label>
-          <div class="layui-input-block" style="margin-left: 10px">
-            <select v-model.number="form.express_service">
-              <option v-for="n in 5" :key="n" :value="n">{{ n }}分</option>
-            </select>
+          <div v-for="s in scores" :key="s.key" class="uc-field">
+            <label class="uc-field__label">{{ s.label }}</label>
+            <div class="uc-field__body">
+              <div class="ap-stars">
+                <button
+                  v-for="n in 5"
+                  :key="n"
+                  type="button"
+                  class="ap-star"
+                  :class="{ 'is-on': Number(form[s.key]) >= n }"
+                  :aria-label="`${n} 分`"
+                  @click="form[s.key] = n"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 14.3 9l5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9.7 9.7 9z" fill="currentColor" /></svg>
+                </button>
+                <span class="ap-score uc-num">{{ form[s.key] }} 分</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="layui-form-item layui-form-text">
-        <label class="layui-form-label">内容</label>
-        <div class="layui-input-block">
-          <textarea v-model="form.content" placeholder="请输入内容" class="layui-textarea" style="height: 200px; width: 660px"></textarea>
-        </div>
-      </div>
+          <div class="uc-field">
+            <label class="uc-field__label"><span class="uc-req">*</span>评价内容</label>
+            <div class="uc-field__body">
+              <textarea v-model="form.content" class="uc-textarea" rows="6" placeholder="说说这个商品的到货速度、包装、品质等"></textarea>
+            </div>
+          </div>
 
-      <div class="layui-form-item">
-        <div class="layui-input-block">
-          <button class="layui-btn" style="background: #e9332d" type="submit">立即提交</button>
-        </div>
+          <div class="uc-form__acts">
+            <button class="u-btn is-primary" type="submit">立即提交</button>
+            <NuxtLink class="u-btn" to="/user/order">稍后再说</NuxtLink>
+          </div>
+        </form>
       </div>
-    </form>
+    </section>
   </div>
 </template>
 
@@ -100,6 +106,17 @@ const form = reactive({
   pictures: [] as string[]
 })
 
+const types = [
+  { label: '好评', value: 1 },
+  { label: '中评', value: 2 },
+  { label: '差评', value: 3 }
+]
+const scores = [
+  { key: 'desc_match', label: '描述相符' },
+  { key: 'seller_service', label: '商家服务' },
+  { key: 'express_service', label: '物流服务' }
+] as const
+
 const info = ref<any>({})
 try {
   const d: any = await apiGet('/api/userOrder/detail', { id: form.order_id })
@@ -108,8 +125,10 @@ try {
 } catch {
   info.value = {}
 }
+const goodsImg = computed(() => firstImage(info.value.logo || info.value.slider_image || info.value.image))
 
 async function submit() {
+  if (!form.content.trim()) return alert('请填写评价内容')
   try {
     await apiPost('/api/userOrder/appraise', { ...form })
     alert('评价成功')
@@ -120,3 +139,45 @@ async function submit() {
 }
 useHead({ title: '商品评价 - 电子元器件之家' })
 </script>
+
+<style scoped>
+.ap-tabs {
+  background: var(--c-bg);
+}
+.ap-stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+}
+.ap-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--c-line);
+  cursor: pointer;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+.ap-star svg {
+  width: 20px;
+  height: 20px;
+}
+.ap-star:hover {
+  transform: scale(1.12);
+  color: #f0b429;
+}
+.ap-star.is-on {
+  color: #f0b429;
+}
+.ap-score {
+  margin-left: 8px;
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+</style>

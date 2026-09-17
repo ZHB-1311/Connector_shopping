@@ -81,7 +81,7 @@
 
         <div class="ct-search">
           <svg class="ct-search__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-          <input v-model="resKeyword" type="text" placeholder="在结果中再搜索" autocomplete="off" @keyup.enter="searchInResult">
+          <input v-model="resKeyword" type="text" placeholder="搜索" autocomplete="off" @keyup.enter="searchInResult">
           <button v-if="resKeyword" type="button" class="ct-search__clear" aria-label="清空" @click="resKeyword = ''">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           </button>
@@ -906,24 +906,30 @@ watch(
   position: relative;
   display: flex;
   align-items: center;
-  width: 220px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--c-line);
+  width: 230px;
+  height: 36px;
+  padding: 0 10px 0 13px;
+  border: 1.5px solid var(--c-line);
   border-radius: var(--r-pill);
-  background: var(--c-bg);
-  transition: var(--ease, all 0.2s ease-in-out);
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ct-search:hover {
+  border-color: #bcd6f0;
 }
 .ct-search:focus-within {
   border-color: var(--c-accent);
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(0, 148, 232, 0.1);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
 }
 .ct-search__ico {
   flex: 0 0 auto;
   width: 15px;
   height: 15px;
   color: var(--c-label);
+  transition: color 0.2s ease;
+}
+.ct-search:focus-within .ct-search__ico {
+  color: var(--c-accent);
 }
 .ct-search input {
   flex: 1 1 auto;
@@ -934,19 +940,29 @@ watch(
   outline: 0;
   background: transparent;
   color: var(--c-ink-2);
+  font-family: inherit;
   font-size: 13px;
+}
+.ct-search input::placeholder {
+  color: #a7b4c4;
 }
 .ct-search__clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 20px;
   height: 20px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: var(--c-label);
+  background: var(--c-line-2);
+  color: var(--c-muted);
   cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-search__clear:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
 }
 .ct-search__clear svg {
   width: 12px;
