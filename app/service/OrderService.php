@@ -10,13 +10,10 @@
 // +----------------------------------------------------------------------
 namespace app\service;
 
-use addons\groupon\model\GrouponOrder;
-use addons\groupon\model\GrouponOrderDetail;
 use addons\vip\model\VipCardUser;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCard;
 use app\model\goods\GoodsRuleExtend;
-use app\model\marketing\BargainOrderDetail;
 use app\model\order\Order;
 use app\model\order\OrderDetail;
 use app\model\order\OrderRefund;
@@ -76,7 +73,7 @@ class OrderService
         $goodsIdList = [];
         $orderModel = new Order();
         $orderList = $orderModel->with(['detail', 'refund', 'sellerInfo'])
-            ->field('id,seller_id,type,status,order_no,pay_way,pay_price,pay_status,user_comments,refund_status,groupon_status,create_time,ctype')
+            ->field('id,seller_id,type,status,order_no,pay_way,pay_price,pay_status,user_comments,refund_status,create_time,ctype')
             ->where('user_id', $userId)
             ->where('is_del', 1)
             ->where('user_del', 1)
@@ -84,16 +81,7 @@ class OrderService
                 if ($item->refund_status > 1) {
                     $item->status_txt = $refundStatus[$item->refund_status] ?? '未知';
                 } else {
-                    if ($item->type == 2 && $item->groupon_status == 1) {
-                        if ($item->pay_status == 1) {
-                            $item->status_txt = $orderStatus[$item->status] ?? '未知';
-                        } else {
-                            $item->status_txt = '拼团中';
-                        }
-                    } else {
-                        $item->status_txt = $orderStatus[$item->status] ?? '未知';
-                    }
-
+                    $item->status_txt = $orderStatus[$item->status] ?? '未知';
                 }
 
                 $item->pay_txt = $payWay[$item->pay_way] ?? '未知';
@@ -314,7 +302,7 @@ class OrderService
 
         // 订单信息
         $field = 'id,seller_id,pid,type,coupon_amount,create_time,order_no,order_price,pay_order_no,pay_postage,pay_price,pay_status,
-        pay_time,pay_way,refund_status,received_time,status,vip_discount,delivery_time,delivery_name,delivery_no,groupon_status,
+        pay_time,pay_way,refund_status,received_time,status,vip_discount,delivery_time,delivery_name,delivery_no,
         integral_discount,third_code,platform_coupon_amount,ctype';
         $orderInfo = $orderModel->with(['detail', 'address', 'refund', 'sellerInfo'])->field($field)
             ->where('id', $id)->where('user_id', $userId)->where('user_del', 1)->find();
@@ -624,15 +612,6 @@ class OrderService
             ], 'id,type,order_no,create_time,pay_way,pay_price,pay_status')['data'];
         } else {
             $info = (new Order())->findOne(['order_no' => $param['order_no']], 'id,type,order_no,create_time,pay_way,pay_price,pay_status')['data'];
-
-            if ($param['type'] == 2) {  // 拼团订单
-                $grouponInfo = (new GrouponOrderDetail())->findOne(['order_id' => $info['id']], 'groupon_order_id')['data'];
-                $info['groupon_order_id'] = $grouponInfo['groupon_order_id'];
-
-                // 拼团订单状态
-                $grouponOrderInfo = (new GrouponOrder())->findOne(['id' => $info['groupon_order_id']], 'status')['data'];
-                $info['groupon_status'] = $grouponOrderInfo['status'];
-            }
         }
 
         return dataReturn(0, 'success', $info);

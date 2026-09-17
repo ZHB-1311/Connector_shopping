@@ -129,38 +129,6 @@ class Index extends BaseController
         return jsonReturn(0, 'success', compact('seckillHour', 'seckillList'));
     }
 
-     /**
-     * 获取拼团列表
-     */
-    public function getGrouponList()
-    {
-        $grouponList = [];
-        $num = 0;
-        // 首页拼团数据
-        $res = event('GrouponHomeData');
-        if (!empty($res)) {
-            $grouponList = $res[0]['data']['list'];
-            $num = convert($res[0]['data']['num']);
-        }
-
-        return jsonReturn(0, 'success', compact('grouponList', 'num'));
-    }
-
-    /**
-     * 获取砍价列表
-     */
-    public function getBargainList()
-    {
-        $bargainList = [];
-        // 首页砍价数据
-        $res = event('BargainHomeData');
-        if (!empty($res)) {
-            $bargainList = $res[0]['data'];
-        }
-
-        return jsonReturn(0, 'success', $bargainList);
-    }
-
     /**
      * 获取最新的主题
      */

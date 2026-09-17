@@ -11,9 +11,7 @@
 
 namespace strategy\stock;
 
-use strategy\stock\impl\BargainOrderStockImpl;
 use strategy\stock\impl\ComOrderStockImpl;
-use strategy\stock\impl\GrouponOrderStockImpl;
 use strategy\stock\impl\SeckillOrderStockImpl;
 
 class StockProvider
@@ -22,23 +20,15 @@ class StockProvider
 
     public function __construct($type)
     {
-        // 订单类型 1:普通订单 2:拼团订单 3:秒杀订单 4:砍价订单
+        // 订单类型 1:普通订单 3:秒杀订单
         switch ($type) {
             // 普通订单
             case 1:
                 $this->strategy = new ComOrderStockImpl();
                 break;
-            // 拼团订单
-            case 2:
-                $this->strategy = new GrouponOrderStockImpl();
-                break;
             // 秒杀订单
             case 3:
                 $this->strategy = new SeckillOrderStockImpl();
-                break;
-            // 砍价订单
-            case 4:
-                $this->strategy = new BargainOrderStockImpl();
                 break;
         }
     }

@@ -10,7 +10,6 @@ return [
         'autoReceive' => 'app\\command\\AutoReceive', // 自动收货
         'autoAppraise' => 'app\\command\\AutoAppraise', // 自动评价
         'autoSettlement' => 'app\\command\\AutoSettlement', // 佣金自动结算
-        'grouponOverTime' => 'app\command\GrouponOverTime', // 拼团超时检测
         'chat' => 'app\\command\\Chat', // 客服socket.io服务
         'seckillActivity' => 'app\\command\\Seckill', // 秒杀开启关闭
         'sellerSettle' => 'app\\command\\SellerSettle', // 商户结算

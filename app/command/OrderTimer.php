@@ -10,8 +10,6 @@
 // +----------------------------------------------------------------------
 namespace app\command;
 
-use addons\groupon\model\GrouponOrder;
-use addons\groupon\model\GrouponOrderDetail;
 use addons\integral\model\IntegralOrder;
 use app\model\BaseModel;
 use app\model\order\Order;
@@ -43,8 +41,6 @@ class OrderTimer extends Command
             $orderModel = new Order();
             $balanceRechargeModel = new UserBalanceRecharge();
             $integralOrderModel = new IntegralOrder();
-            $grouponOrderModel = new GrouponOrder();
-            $grouponOrderDetailModel = new GrouponOrderDetail();
 
             foreach ($overTimeOrderList as $vo) {
 
@@ -54,14 +50,8 @@ class OrderTimer extends Command
                     case 1:
                         $this->dealOrder($vo, $orderModel);
                         break;
-                    case 2:
-                        $this->dealGroupBuyOrder($vo, $grouponOrderModel, $grouponOrderDetailModel, $orderModel);
-                        break;
                     case 3:
                         $this->dealSeckillOrder($vo, $orderModel);
-                        break;
-                    case 4:
-                        $this->dealBargaining($vo);
                         break;
                     case 5:
                         $this->dealBalanceOrder($vo, $balanceRechargeModel);
@@ -92,45 +82,6 @@ class OrderTimer extends Command
     }
 
     /**
-     * 处理团购订单
-     * @param $orderInfo
-     * @param GrouponOrder $grouponOrderModel
-     * @param GrouponOrderDetail $grouponOrderDetailModel
-     * @param Order $orderModel
-     * @return array
-     */
-    protected function dealGroupBuyOrder($orderInfo, GrouponOrder $grouponOrderModel, GrouponOrderDetail $grouponOrderDetailModel, Order $orderModel) : array
-    {
-        $grouponOrderDetailInfo = $grouponOrderDetailModel->findOne([
-            'order_id' => $orderInfo['order_id']
-        ])['data'];
-
-        $grouponOrderDetailModel->updateById([
-            'status' => 4,
-            'update_time' => now()
-        ], $grouponOrderDetailInfo['id']);
-        $orderModel->where('id', $orderInfo['order_id'])->update([
-            'status' => 7, // 已取消
-            'pay_status' => 3, // 已退款
-            'groupon_status' => 3, // 拼团已取消
-            'update_time' => now()
-        ]);
-
-        // 是否需要关闭整个的拼团
-        $hasOther = $grouponOrderDetailModel->where('groupon_order_id', $grouponOrderDetailInfo['groupon_order_id'])
-            ->where('status', 2)
-            ->count('id');
-        if (empty($hasOther)) {
-            $grouponOrderModel->updateByWhere([
-                'status' => 4, // 超时关闭
-                'update_time' => now()
-            ], ['id' => $grouponOrderDetailInfo['groupon_order_id']]);
-        }
-
-        return dataReturn(0);
-    }
-
-    /**
      * 处理秒杀订单
      * @param $orderInfo
      * @param Order $orderModel
@@ -142,16 +93,6 @@ class OrderTimer extends Command
             'status' => 8, // 已关闭
             'close_time' => now()
         ], $orderInfo['order_id']);
-    }
-
-    /**
-     * 处理砍价订单 TODO 待更新
-     * @param $orderInfo
-     * @return array
-     */
-    protected function dealBargaining($orderInfo) : array
-    {
-        return dataReturn(0);
     }
 
     /**

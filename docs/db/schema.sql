@@ -214,21 +214,6 @@ CREATE TABLE `sp_agent_withdrawal` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_analysis_supplier` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `analysis_id` int NOT NULL COMMENT '分析ID',
-  `supplier_id` int NOT NULL COMMENT '供应商ID',
-  `product_id` int DEFAULT NULL COMMENT '产品ID',
-  `supplier_name` varchar(100) DEFAULT NULL COMMENT '供应商名称',
-  `price` decimal(10,2) DEFAULT NULL COMMENT '价格',
-  `score` decimal(3,1) DEFAULT NULL COMMENT '评分',
-  PRIMARY KEY (`id`),
-  KEY `idx_analysis` (`analysis_id`),
-  KEY `idx_supplier` (`supplier_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='分析供应商表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `sp_article` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT '文章id',
   `title` varchar(155) DEFAULT '' COMMENT '文章标题',
@@ -261,91 +246,6 @@ CREATE TABLE `sp_article_cate` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='文章分类表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_bargain_activity` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户的id',
-  `goods_id` int DEFAULT '0' COMMENT '砍价商品id',
-  `goods_rule` tinyint DEFAULT '1' COMMENT '商品规格 1:单规格 2:多规格',
-  `name` varchar(155) DEFAULT '' COMMENT '活动名称',
-  `image` varchar(155) DEFAULT '' COMMENT '砍价主图',
-  `one_person_buy_limit` int DEFAULT '1' COMMENT '单人发起次数',
-  `start_time` datetime DEFAULT NULL COMMENT '活动开始时间',
-  `end_time` datetime DEFAULT NULL COMMENT '活动结束时间',
-  `buy_way` tinyint DEFAULT '1' COMMENT '购买方式 1:砍到任意金额可购买 2:砍到底价价格才可购买',
-  `join_num` int DEFAULT '1' COMMENT '帮砍人数',
-  `one_cut_amount` tinyint DEFAULT '1' COMMENT '1:每刀固定金额 2:每刀任意金额',
-  `self_cut` tinyint DEFAULT '1' COMMENT '是否允许自己砍价 1:允许 2:不允许',
-  `total_amount` decimal(10,2) DEFAULT '0.00' COMMENT '累计成交额',
-  `total_num` int DEFAULT '0' COMMENT '参与砍价订单数',
-  `sales` int DEFAULT '0' COMMENT '累计砍成次数',
-  `status` tinyint DEFAULT '1' COMMENT '活动状态 1:未开始 2:进行中 3:已结束',
-  `check_status` tinyint DEFAULT '1' COMMENT '审核 1:待审核 2:审核通过 3:审核拒绝',
-  `is_show` tinyint DEFAULT '2' COMMENT '是否上架 1:上架 2:下架 3:关闭',
-  `min_bargain_price` decimal(10,2) DEFAULT '0.00' COMMENT '最低砍价金额',
-  `bargain_goods_rule` text COMMENT '砍价商品规格',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_list` (`start_time`,`end_time`,`status`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='砍价设置';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_bargain_activity_goods` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户id',
-  `activity_id` int DEFAULT '0' COMMENT '砍价活动id',
-  `sku` varchar(191) DEFAULT '' COMMENT '砍价商品规格',
-  `goods_id` int DEFAULT '0' COMMENT '商品id',
-  `image` varchar(255) DEFAULT '' COMMENT '规格图片',
-  `goods_price` decimal(10,2) DEFAULT '0.00' COMMENT '商品价格',
-  `first_cut_price` decimal(10,2) DEFAULT '0.00' COMMENT '首刀价格',
-  `min_price` decimal(10,2) DEFAULT '0.00' COMMENT '砍价最低价',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_sku` (`activity_id`,`sku`) USING BTREE COMMENT '商品查询'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='砍价活动商品';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_bargain_order` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户id',
-  `bargain_id` int DEFAULT '0' COMMENT '砍价id',
-  `order_id` int DEFAULT '0' COMMENT '关联的订单id',
-  `user_id` int DEFAULT '0' COMMENT '发起人',
-  `username` varchar(255) DEFAULT '' COMMENT '发起人名',
-  `progress` decimal(6,2) DEFAULT '0.00' COMMENT '砍价进度',
-  `already_cut_amount` decimal(10,2) DEFAULT '0.00' COMMENT '已砍价格',
-  `leave_cut_amount` decimal(10,2) DEFAULT '0.00' COMMENT '剩下的价格',
-  `help_user_num` int DEFAULT '0' COMMENT '帮助砍价的人数',
-  `status` tinyint DEFAULT '1' COMMENT '状态 1:进行中  2:可以购买  3:已购买',
-  `cut_amount_arr` text COMMENT '各名额砍价金额数组',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_user` (`bargain_id`,`user_id`,`status`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='砍价订单';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_bargain_order_detail` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户的id',
-  `bargain_order_id` int DEFAULT '0' COMMENT '砍价订单id',
-  `user_id` int DEFAULT '0' COMMENT '帮砍人id',
-  `username` varchar(255) DEFAULT '' COMMENT '帮看人名',
-  `avatar` varchar(255) DEFAULT '' COMMENT '帮砍人头像',
-  `cut_amount` decimal(10,2) DEFAULT '0.00' COMMENT '砍价金额',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_user` (`bargain_order_id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='砍价订单详情';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -919,6 +819,7 @@ CREATE TABLE `sp_goods` (
   KEY `idx_price` (`price`),
   KEY `idx_create` (`create_time`),
   KEY `idx_update` (`update_time`),
+  KEY `idx_cate_sort` (`cate_id`,`is_del`,`is_show`,`sort`,`sord`),
   KEY `mvi_aliases` ((cast(json_extract(`aliases`,_utf8mb4'$[*]') as char(255) array))),
   KEY `mvi_ensure_ids` ((cast(json_extract(`ensure_ids`,_utf8mb4'$[*]') as unsigned array))),
   FULLTEXT KEY `ft_name_sku` (`name`,`sku`) /*!50100 WITH PARSER `ngram` */ 
@@ -1092,88 +993,6 @@ CREATE TABLE `sp_goods_rule_values` (
   KEY `idx_rule_tpl_id` (`rule_tpl_id`),
   KEY `idx_seller_id` (`seller_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2691 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品规格值表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_groupon_activity` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '商户id',
-  `goods_id` int DEFAULT '0' COMMENT '拼团商品id',
-  `goods_rule` tinyint DEFAULT '1' COMMENT '商品规格 1:单规格 2:多规格',
-  `name` varchar(155) DEFAULT '' COMMENT '活动名称',
-  `image` varchar(155) DEFAULT '' COMMENT '拼团主图',
-  `price` decimal(10,2) DEFAULT '0.00' COMMENT '最低购买价格',
-  `groupon_price` decimal(10,2) DEFAULT '0.00' COMMENT '团购价格',
-  `join_num` int DEFAULT '1' COMMENT '最低参团人数',
-  `start_time` datetime DEFAULT NULL COMMENT '活动开始时间',
-  `end_time` datetime DEFAULT NULL COMMENT '活动结束时间',
-  `once_buy_limit` int DEFAULT '1' COMMENT '单次购买限制',
-  `total_buy_limit` int DEFAULT '1' COMMENT '累计够买限制',
-  `valid_hour` int DEFAULT '24' COMMENT '拼团有效期',
-  `virtually_complete` tinyint DEFAULT '1' COMMENT '是否虚拟成团 1:是 2:否',
-  `sales` int DEFAULT '0' COMMENT '累计成团数',
-  `is_show` tinyint DEFAULT '1' COMMENT '是否上架 1:上架 2:下架 3:关闭',
-  `status` tinyint DEFAULT '1' COMMENT '活动状态 1:未开始 2:进行中 3:已结束',
-  `check_status` tinyint DEFAULT '1' COMMENT '审核 1:待审核 2:审核通过 3:审核拒绝',
-  `reason` varchar(255) DEFAULT '' COMMENT '拒绝原因',
-  `groupon_goods_rule` text COMMENT '拼团商品规格',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_list` (`start_time`,`end_time`,`is_show`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='拼团设置';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_groupon_activity_goods` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '所属商户的id',
-  `activity_id` int DEFAULT '0' COMMENT '拼团活动id',
-  `sku` varchar(191) DEFAULT '' COMMENT '拼团商品规格',
-  `goods_id` int DEFAULT '0' COMMENT '商品id',
-  `image` varchar(255) DEFAULT '' COMMENT '规格图片',
-  `goods_price` decimal(10,2) DEFAULT '0.00' COMMENT '商品价格',
-  `groupon_price` decimal(10,2) DEFAULT '0.00' COMMENT '拼团价格',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_sku` (`activity_id`,`sku`) USING BTREE COMMENT '商品查询'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='拼团活动商品';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_groupon_order` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '商户id',
-  `leader_id` int DEFAULT '0' COMMENT '团长id',
-  `leader_avatar` varchar(155) DEFAULT '' COMMENT '团长头像',
-  `leader_name` varchar(155) DEFAULT '' COMMENT '团长名',
-  `groupon_id` int DEFAULT '0' COMMENT '拼团活动id',
-  `total_num` int DEFAULT '0' COMMENT '成团人数',
-  `left_num` int DEFAULT NULL COMMENT '还剩的人数',
-  `close_time` datetime DEFAULT NULL COMMENT '结束时间',
-  `status` tinyint DEFAULT '0' COMMENT '状态 0:待确认 1:拼团中 2:成团 3:取消 4:超时关闭 5:未成团取消',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_order` (`groupon_id`,`status`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='拼团订单进度';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_groupon_order_detail` (
-  `id` int NOT NULL AUTO_INCREMENT COMMENT 'id',
-  `seller_id` int DEFAULT '0' COMMENT '商户id',
-  `groupon_order_id` int DEFAULT NULL COMMENT '拼团订单id',
-  `user_id` int DEFAULT NULL COMMENT '参团用户id',
-  `avatar` varchar(155) DEFAULT '' COMMENT '参团人头像',
-  `order_id` int DEFAULT '0' COMMENT '订单id',
-  `status` tinyint DEFAULT '1' COMMENT '状态 1:待支付 2:已支付 3:已取消 4:超时关闭 5:未成团取消',
-  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_groupon` (`groupon_order_id`,`order_id`,`status`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='拼团参团订单详情';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1770,41 +1589,6 @@ CREATE TABLE `sp_poster` (
   `page` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='海报';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_price_history` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `product_id` int DEFAULT NULL COMMENT '产品ID',
-  `category_id` int DEFAULT NULL COMMENT '分类ID',
-  `price` decimal(10,2) DEFAULT NULL COMMENT '价格',
-  `change_percent` decimal(5,2) DEFAULT NULL COMMENT '变化百分比',
-  `record_date` date DEFAULT NULL COMMENT '记录日期',
-  `source` varchar(100) DEFAULT NULL COMMENT '来源',
-  `create_time` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_product_id` (`product_id`),
-  KEY `idx_category_id` (`category_id`),
-  KEY `idx_record_date` (`record_date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='价格历史表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_procurement_analysis` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `user_id` int NOT NULL COMMENT '用户ID',
-  `budget` decimal(10,2) NOT NULL COMMENT '预算',
-  `quantity` int NOT NULL COMMENT '数量',
-  `product_type` int NOT NULL COMMENT '产品类型',
-  `avg_price` decimal(10,2) NOT NULL COMMENT '平均单价',
-  `market_avg_price` decimal(10,2) NOT NULL COMMENT '市场平均价',
-  `estimated_savings` decimal(10,2) DEFAULT NULL COMMENT '预计节省',
-  `strategy` text COMMENT '采购策略',
-  `create_time` datetime NOT NULL COMMENT '创建时间',
-  PRIMARY KEY (`id`),
-  KEY `idx_user` (`user_id`),
-  KEY `idx_create_time` (`create_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='采购分析记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2482,7 +2266,7 @@ CREATE TABLE `sp_sys_setting` (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `idx_unique` (`key`) USING BTREE,
   KEY `idx_search` (`type`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=148 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='配置表';
+) ENGINE=InnoDB AUTO_INCREMENT=149 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='配置表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2802,7 +2586,7 @@ CREATE TABLE `sp_user_pv` (
   PRIMARY KEY (`id`) USING BTREE,
   KEY `idx_time` (`date`) USING BTREE,
   KEY `idx_census` (`ip`,`goods_id`,`date`) USING BTREE
-) ENGINE=InnoDB AUTO_INCREMENT=45485 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='用户访问表'
+) ENGINE=InnoDB AUTO_INCREMENT=45486 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='用户访问表'
 /*!50100 PARTITION BY RANGE (`id`)
 (PARTITION p0 VALUES LESS THAN (100000) ENGINE = InnoDB,
  PARTITION p1 VALUES LESS THAN (500000) ENGINE = InnoDB,

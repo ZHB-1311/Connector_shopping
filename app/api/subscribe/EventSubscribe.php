@@ -37,10 +37,6 @@ class EventSubscribe
     {
         // 触发写入分销数据
         event('AddAgentData', $param);
-        // 拼团事件
-        event('GrouponOrderPaid', $param);
-        // 处理砍价事件
-        event('BargainOrderPaid', $param);
         // 统计事件
         event('GoodsPay', $param);
 

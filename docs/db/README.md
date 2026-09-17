@@ -9,7 +9,7 @@
 |---|---|---|
 | 实例 | `mysql` 容器，MySQL **5.7.42**，端口 3306（多站共用） | `mysql8-new` 容器，MySQL **8.0.46**，端口 **3307**（新站专用） |
 | 库 | `nshop_tp8` | `nshop_tp8_v2` |
-| 表数 | 174（含 17 张备份垃圾表） | **152** |
+| 表数 | 174（含 17 张备份垃圾表） | **141** |
 | 引擎 | 158 InnoDB / **16 MyISAM** | **全部 InnoDB** |
 | 字符集 | 表级 utf8/utf8mb4 混用，列级 4 种排序规则混用 | **统一 utf8mb4 / utf8mb4_0900_ai_ci** |
 | `sp_goods` 索引 | 除主键外 **0 个二级索引** | 15 个二级索引 + ngram 全文索引 + 2 个多值索引 |
@@ -250,9 +250,78 @@ INDEX = nshop_goods
 | `app/admin/service/{GoodsAttrService,GoodsEnsureService}.php` | 模板迁 `sp_sys_setting`；保障删除改摘 JSON |
 | `addons/{seckill,bargain,groupon,vip,census}` | content / attr / sku 读取改新列 |
 
-## 12. 二期待办
+## 12. 表数量收敛记录（161 → 141）
+
+| 批次 | 动作 | 表数 |
+|---|---|---|
+| 迁移 | 5.7 全量导入，剔除 17 张备份垃圾表 | 174 → 157 |
+| 004–006 | 商品域合并：附属数据并入 `sp_goods`，删 9 张 | 161 → 152 |
+| 007–008 | 卸载砍价/拼团插件 + 删死表 | 152 → **141** |
+
+### 卸载砍价(bargain)/拼团(groupon)插件（007 + 008）
+
+依据：两插件**全部业务表 0 行**，从未使用过。
+
+- 删除代码 51 个文件（`addons/bargain`、`addons/groupon` 整目录 + 商户端控制器/服务/校验 + 模型 + 库存策略 + 命令）
+- 修补 7 个集成点（`EventSubscribe`、`OrderTimer`、`OrderService`、`UserOrderTrait`、`StockProvider`、`console.php`、`diy/Index`）
+- 清 `sp_admin_node` 13 条 + `sp_seller_node` 14 条菜单
+- 清 `sp_plugins` 4 行（含 **2 条安全扫描垃圾行** `audit_3voo6k`、`codexpoc...`，描述里带 SQL 注入 payload）
+- 清 `crontab_task` 1 条 `php think grouponOverTime`
+- 删 8 张插件表
+
+> ⚠️ **`hasInstalled()` 在 `app/common.php:1367` 被硬编码成 `return true`**，
+> 插件开关实际已失效。所以「禁用插件」靠改 `sp_plugins.status` 是**无效**的，
+> 必须真正删除 `addons/<name>` 目录及其引用。
+
+### 删除的 3 张死表
+
+`sp_analysis_supplier`、`sp_procurement_analysis`、`sp_price_history`
+—— 均 0 行且全局 0 活引用。
+
+### 曾误判、实际保留的表
+
+- `crontab_task` / `crontab_task_lock` —— 是 composer 包 **`cshaptx4869/http-crontab`** 的调度表，
+  由 `app/command/Crontab.php`（Workerman 守护进程）读取执行。**不是死表。**
+
+### 为什么没有继续减到 ~90
+
+剩下的「0 行」表属于**已启用但暂无数据的功能**（积分商城/分销/VIP/BOM/批量议价/样品申请/
+收藏商品/足迹/卡密/价格历史/海报 等）。它们与上次的 `sp_goods_rule_extend` 同理：
+表空但代码是活的，删表即等于**砍功能**。而它们当前只占 0 行，对性能无任何影响。
+
+若确要再减，正确顺序是：**先确认业务不要这个功能 → 再删代码 → 最后删表**，
+不能只删表。
+
+## 13. 100 万商品就绪评估
+
+目标从 30 万上调到 **100 万商品**（当前 4661，约 215 倍）。已核对：
+
+| 随商品线性增长的表 | 当前行数 | 100 万时估算 | 索引 |
+|---|---|---|---|
+| `sp_goods` | 4661 | 100 万 | 19 个（含 ngram 全文 + 2 个多值索引） |
+| `sp_goods_cate_relation` | 9042 | ~190 万 | `idx_cate_goods` / `idx_goods_cate` ✅ |
+| `sp_goods_rule_value` | 39846 | ~850 万 | `goods_id` / `idx_goods_item` ✅ |
+| `sp_goods_rule_values` | 1831 | 不变（模板级） | ✅ |
+
+关键查询 EXPLAIN 全部走索引（`ref`/`range`，无全表扫）。`sp_user_pv`、
+`sp_census_goods_detail` 已按 `RANGE(id)` 分区，由 `prune_logs.php` 自动补分区。
+
+**本次补强**：`009_scale_index` 加了 `idx_cate_sort(cate_id,is_del,is_show,sort,sord)`，
+让分类页主查询在百万级下**消除 filesort**（原先只能靠 `idx_cate` 定位后排序）。
+
+**100 万前还需做的**：
+1. `sp_goods` 的 JSON 列（`media`/`aliases`/`attrs`）会随行数线性增长，
+   单表预计 1.5–2GB，`innodb_buffer_pool_size` 已设 2G，建议届时提到 8–12G。
+2. ES 索引同步在百万级需要分批（脚本已按 1000 一批），全量重建耗时需实测。
+3. 商品导入（`ImportService`）是逐条写库，百万级导入需改批量写入。
+4. 建议届时用真实数据做一次 `sysbench` 或线上慢查询回归。
+
+## 14. 二期待办
 
 1. 分类页 / 搜索页关键词检索切 ES（见 §8 待办）。
 2. 规格模板三表（`rule_tpl`/`_items`/`_values`）与 `rule_value` 的进一步收敛。
 3. 补齐 1176 个未匹配素材目录（多为旧型号，详见 `mapping.md`）。
 4. 新增写入若触发 1366/1292/1406，按严格模式修代码。
+5. **新站的定时任务守护进程当前没在跑**（`php think crontab`，Workerman）——
+   订单超时关闭/自动收货/自动评价/自动结算/秒杀关闭/商户结算这 6 个任务都不会执行。
+   需要时用 `php think crontab` 起守护进程（建议配 systemd 或 supervisor）。

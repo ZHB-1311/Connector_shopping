@@ -138,11 +138,6 @@ trait UserOrderTrait
             return dataReturn(-3, "该订单无法再次申请退款");
         }
 
-        // 如果是拼团订单且未拼成不可以退款
-        if ($orderInfo['type'] == 2 && $orderInfo['groupon_status'] != 2) {
-            return dataReturn(-10, "尚未成团不可以退款");
-        }
-
         // 看是否已过了申请有效期
         if (!empty($orderInfo['received_time'])) {
             $validateDay = getConfByType('shop_refund')['refund_validate_day'] ?? 7;
