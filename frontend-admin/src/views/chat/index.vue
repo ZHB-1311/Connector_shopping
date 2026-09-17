@@ -97,7 +97,8 @@ function selectCustomer(c) {
 
 function isSelf(m) {
   const v = m.from_id ?? m.from ?? m.type
-  return v === 'admin' || v === 'service' || Number(v) === 0
+  if (v === 'admin' || v === 'service' || v === 'kefu' || v === 'system_kefu') return true
+  return Number(v) === 0
 }
 function msgTime(m) {
   return m.time || m.create_time || ''

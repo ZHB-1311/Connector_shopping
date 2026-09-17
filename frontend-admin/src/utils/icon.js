@@ -1,5 +1,12 @@
 // 把后端 meta.icon（aminui 形如 'el-icon-HomeFilled' / 'el-icon-user'）映射到
-// @element-plus/icons-vue 注册的组件名。无法匹配时返回 null（侧边栏不渲染图标）。
+// @element-plus/icons-vue 已注册的组件名。无法匹配时返回 null（侧边栏不渲染图标）。
+//
+// 后端图标名来源很杂：既有 PascalCase（el-icon-AlarmClock），也有全小写短横线
+// （el-icon-chat-line-round / el-icon-user / el-icon-brush）。统一规范成 PascalCase
+// 后再用 ElementPlusIcons 的真实导出名做校验，避免渲染出无效组件（Vue 警告 + 空图标）。
+import * as ElementPlusIcons from '@element-plus/icons-vue'
+
+// 兼容少数「后端名 ≠ 图标名」的历史写法（保持向后兼容）。
 const aliases = {
   HomeFilled: 'HomeFilled', Home: 'Home', Histogram: 'Histogram',
   Goods: 'Goods', GoodsFilled: 'GoodsFilled', Briefcase: 'Briefcase',
@@ -22,10 +29,26 @@ const aliases = {
 
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s }
 
+// 'chat-line-round' -> 'ChatLineRound'；'HomeFilled' -> 'HomeFilled'
+function toPascal(s) {
+  return String(s)
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map(cap)
+    .join('')
+}
+
 export function resolveIcon(name) {
   if (!name) return null
-  let raw = String(name).replace(/^el-icon-/, '')
-  if (aliases[raw]) return aliases[raw]
-  const c = cap(raw)
-  return aliases[c] || null
+  const raw = String(name).replace(/^el-icon-/, '')
+  const candidates = [
+    aliases[raw],
+    aliases[cap(raw)],
+    toPascal(raw),
+    raw
+  ]
+  for (const c of candidates) {
+    if (c && Object.prototype.hasOwnProperty.call(ElementPlusIcons, c)) return c
+  }
+  return null
 }

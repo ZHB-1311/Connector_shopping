@@ -39,14 +39,16 @@ public function getChatLog(array $param) : array
             ]);
         }
 
+        // 会话双方任一侧命中即可：from_id 或 to_id 等于访客标识。
+        // 注意 ThinkPHP 里 where([..])->whereOr([..]) 会被拼成 AND，
+        // 必须用单个 whereOr([条件1, 条件2]) 才能生成 (from_id=X OR to_id=X)。
         $log = (new ChatLog())->where(function ($query) use ($customerId) {
-            $query->where([
-                ['from_id', '=', $customerId]
-            ])->whereOr([
-                ['to_id', '=', $customerId]
+            $query->whereOr([
+                ['from_id', '=', $customerId],
+                ['to_id', '=', $customerId],
             ]);
         })
-        ->order('id desc')
+        ->order('id asc')
         ->paginate($limit)
         ->each(function($item, $key) {
             $item['time'] = date('Y-m-d H:i', strtotime($item['create_time']));
@@ -63,9 +65,6 @@ public function getChatLog(array $param) : array
             return $item;
         })
         ->toArray();
-
-        // 按时间正序排序
-        sort($log['data']);
 
     } catch (\Exception $e) {
         return dataReturn(-3, $e->getMessage());

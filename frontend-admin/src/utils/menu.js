@@ -9,11 +9,30 @@ export function visibleChildren(node) {
   return node.children.filter((c) => Number(c.hidden) !== 1 && !(c.meta && c.meta.hidden === true))
 }
 
+// 后端 sp_admin_node.icon 为空的菜单，按标题兜底一个 Element Plus 图标，
+// 避免侧边栏这些条目「有文字没图标」。图标名需存在于 @element-plus/icons-vue。
+const titleIconFallback = {
+  平台参数: 'Tools',
+  期刊分类: 'Collection',
+  海报列表: 'Picture',
+  期刊列表: 'Reading',
+  BOM管理: 'Memo',
+  报价单管理: 'Tickets',
+  信息单管理: 'List',
+  用户管理: 'User',
+  商户类目: 'List',
+  分销员: 'User',
+  主题风格: 'Brush',
+  管理员管理: 'UserFilled',
+  短信设置: 'ChatDotRound'
+}
+
 function getMeta(node) {
   const m = node.meta || {}
+  const title = m.title || String(node.name || '').split('/')[0] || ''
   return {
-    title: m.title || String(node.name || '').split('/')[0] || '',
-    icon: m.icon || node.icon || '',
+    title,
+    icon: m.icon || node.icon || titleIconFallback[title] || '',
     type: m.type || 'menu'
   }
 }

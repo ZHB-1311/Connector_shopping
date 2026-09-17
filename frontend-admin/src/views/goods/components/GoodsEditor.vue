@@ -1,10 +1,17 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="960px"
-    top="5vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
+  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="1120px"
+    top="4vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
     <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules">
-      <el-tabs v-model="tab">
+      <!-- 顶部锚点导航：点击滚动到对应分区，滚动时高亮当前分区 -->
+      <div class="ed-nav">
+        <button v-for="s in sections" :key="s.name" type="button" class="ed-nav__item"
+          :class="{ active: activeSec === s.name }" @click="scrollTo(s.name)">{{ s.label }}</button>
+      </div>
+      <!-- 所有信息在一页内平铺展示，仅此容器内滚动 -->
+      <div ref="bodyRef" class="ed-body" @scroll.passive="onScroll">
         <!-- 基础信息 -->
-        <el-tab-pane label="基础信息" name="base">
+        <section ref="secBase" class="ed-sec">
+          <div class="ed-sec__title">基础信息</div>
           <el-row :gutter="16">
             <el-col :span="8">
               <el-form-item label="商品类型">
@@ -152,10 +159,11 @@
               </el-form-item>
             </el-col>
           </el-row>
-        </el-tab-pane>
+        </section>
 
         <!-- 规格 -->
-        <el-tab-pane label="规格" name="spec">
+        <section ref="secSpec" class="ed-sec">
+          <div class="ed-sec__title">规格</div>
           <el-form-item label="规格模板">
             <el-select v-model="form.gid" filterable clearable style="width:320px" @change="onGidChange">
               <el-option v-for="r in base.rule" :key="r.id" :label="r.name || ('模板#' + r.id)" :value="r.id" />
@@ -168,10 +176,11 @@
             </el-select>
           </el-form-item>
           <el-alert v-if="!form.gid" type="info" :closable="false" title="未选择规格模板" />
-        </el-tab-pane>
+        </section>
 
         <!-- 参数 -->
-        <el-tab-pane label="参数" name="attr">
+        <section ref="secAttr" class="ed-sec">
+          <div class="ed-sec__title">参数</div>
           <el-form-item label="参数模板">
             <el-select v-model="form.attr_tpl_id" filterable clearable style="width:320px" @change="onAttrTplChange">
               <el-option v-for="a in base.attr" :key="a.id" :label="a.name" :value="a.id" />
@@ -183,10 +192,11 @@
             <el-button link type="danger" @click="attrRows.splice(i, 1)">删除</el-button>
           </div>
           <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加参数</el-button>
-        </el-tab-pane>
+        </section>
 
         <!-- 图片/附件 -->
-        <el-tab-pane label="图片/附件" name="files">
+        <section ref="secFiles" class="ed-sec">
+          <div class="ed-sec__title">图片/附件</div>
           <el-row :gutter="16">
             <el-col :span="12">
               <el-form-item label="产品logo图片"><FileUploader v-model="form.logoimg" tip="上传图片" /></el-form-item>
@@ -210,10 +220,11 @@
               <el-form-item label="PDF产品图"><FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" /></el-form-item>
             </el-col>
           </el-row>
-        </el-tab-pane>
+        </section>
 
         <!-- 价格 -->
-        <el-tab-pane label="价格" name="price">
+        <section ref="secPrice" class="ed-sec">
+          <div class="ed-sec__title">价格</div>
           <el-form-item label="批量价格">
             <div>
               <el-table :data="form.listprice" size="small" border style="width:520px">
@@ -250,18 +261,20 @@
               <el-button link type="primary" style="margin-top:6px" @click="addPin">+ 添加PIN</el-button>
             </div>
           </el-form-item>
-        </el-tab-pane>
+        </section>
 
         <!-- 详情 -->
-        <el-tab-pane label="详情" name="detail">
+        <section ref="secDetail" class="ed-sec">
+          <div class="ed-sec__title">详情</div>
           <el-form-item label="商品详情">
             <el-input v-model="form.content" type="textarea" :rows="16"
               placeholder="支持 HTML 内容" />
           </el-form-item>
-        </el-tab-pane>
+        </section>
 
         <!-- 物流 -->
-        <el-tab-pane label="物流" name="express">
+        <section ref="secExpress" class="ed-sec">
+          <div class="ed-sec__title">物流</div>
           <el-form-item label="运费">
             <el-radio-group v-model="form.freight">
               <el-radio :value="0">包邮</el-radio>
@@ -276,10 +289,11 @@
               <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
             </el-select>
           </el-form-item>
-        </el-tab-pane>
+        </section>
 
         <!-- 其他 -->
-        <el-tab-pane label="其他" name="other">
+        <section ref="secOther" class="ed-sec">
+          <div class="ed-sec__title">其他</div>
           <el-row :gutter="16">
             <el-col v-for="f in flagFields" :key="f.key" :span="12">
               <el-form-item :label="f.label">
@@ -308,8 +322,8 @@
             <el-col :span="24"><el-form-item label="SEO关键词"><el-input v-model="form.seo_keywords" /></el-form-item></el-col>
             <el-col :span="24"><el-form-item label="SEO描述"><el-input v-model="form.seo_desc" type="textarea" :rows="3" /></el-form-item></el-col>
           </el-row>
-        </el-tab-pane>
-      </el-tabs>
+        </section>
+      </div>
     </el-form>
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">取消</el-button>
@@ -319,7 +333,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
@@ -334,7 +348,42 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
-const tab = ref('base')
+// 单页平铺：顶部锚点导航 + 内容区滚动定位
+const sections = [
+  { name: 'base', label: '基础信息' },
+  { name: 'spec', label: '规格' },
+  { name: 'attr', label: '参数' },
+  { name: 'files', label: '图片/附件' },
+  { name: 'price', label: '价格' },
+  { name: 'detail', label: '详情' },
+  { name: 'express', label: '物流' },
+  { name: 'other', label: '其他' }
+]
+const activeSec = ref('base')
+const bodyRef = ref()
+const secBase = ref(); const secSpec = ref(); const secAttr = ref(); const secFiles = ref()
+const secPrice = ref(); const secDetail = ref(); const secExpress = ref(); const secOther = ref()
+const secRefs = { base: secBase, spec: secSpec, attr: secAttr, files: secFiles, price: secPrice, detail: secDetail, express: secExpress, other: secOther }
+
+function scrollTo(name) {
+  const el = secRefs[name]?.value
+  if (!el || !bodyRef.value) return
+  activeSec.value = name
+  bodyRef.value.scrollTo({ top: Math.max(0, el.offsetTop - 6), behavior: 'smooth' })
+}
+
+function onScroll() {
+  const box = bodyRef.value
+  if (!box) return
+  const top = box.scrollTop
+  let cur = sections[0].name
+  for (const s of sections) {
+    const el = secRefs[s.name]?.value
+    if (el && el.offsetTop - 12 <= top) cur = s.name
+  }
+  activeSec.value = cur
+}
+
 const loading = ref(false)
 const saving = ref(false)
 const mode = ref('add')
@@ -476,7 +525,7 @@ function defaultListprice() {
 async function open() {
   loading.value = true
   mode.value = props.row ? 'edit' : 'add'
-  tab.value = 'base'
+  activeSec.value = 'base'
   selectedRules.value = []
   attrRows.value = []
   ruleDetail.value = null
@@ -498,6 +547,7 @@ async function open() {
     }
   } catch (e) { /* ignore */ } finally {
     loading.value = false
+    nextTick(() => { if (bodyRef.value) bodyRef.value.scrollTop = 0 })
   }
 }
 
@@ -597,4 +647,28 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 
 <style scoped>
 .attr-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+
+/* 顶部锚点导航 */
+.ed-nav {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 6px 0 10px; margin-bottom: 6px;
+  background: #fff; border-bottom: 1px solid #ebeef5;
+}
+.ed-nav__item {
+  border: 1px solid #dcdfe6; background: #fff; color: #606266;
+  border-radius: 4px; padding: 5px 12px; font-size: 13px; cursor: pointer;
+  transition: all .15s;
+}
+.ed-nav__item:hover { color: var(--el-color-primary); border-color: var(--el-color-primary); }
+.ed-nav__item.active { background: var(--el-color-primary); border-color: var(--el-color-primary); color: #fff; }
+
+/* 单页滚动容器 */
+.ed-body { position: relative; max-height: 66vh; overflow-y: auto; padding-right: 10px; }
+.ed-sec { padding-bottom: 8px; border-bottom: 1px dashed #ebeef5; margin-bottom: 14px; }
+.ed-sec:last-child { border-bottom: 0; margin-bottom: 0; }
+.ed-sec__title {
+  font-size: 14px; font-weight: 600; color: #303133;
+  margin: 4px 0 12px; padding-left: 8px; border-left: 3px solid var(--el-color-primary);
+}
 </style>
