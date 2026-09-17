@@ -22,14 +22,14 @@
           <li><a class="hd-top__link" href="javascript:;" @click="onLogout">退出</a></li>
         </template>
         <template v-else>
-          <li><NuxtLink class="hd-top__link hd-top__link--primary" to="/login">登录</NuxtLink></li>
+          <li><NuxtLink class="hd-top__link hd-top__link--primary" :to="loginTo">登录</NuxtLink></li>
           <li class="hd-top__sep">|</li>
-          <li><NuxtLink class="hd-top__link" to="/register">注册</NuxtLink></li>
+          <li><NuxtLink class="hd-top__link" :to="registerTo">注册</NuxtLink></li>
         </template>
       </ul>
 
       <ul class="hd-top__right">
-        <li><NuxtLink class="hd-top__link" to="/user/order">我的订单</NuxtLink></li>
+        <li><NuxtLink class="hd-top__link" :to="orderTo">我的订单</NuxtLink></li>
         <li class="hd-top__lnx" @mouseenter="lnxOpen = true" @mouseleave="lnxOpen = false">
           <span class="hd-top__link">
             供应商合作
@@ -96,7 +96,7 @@
             <span>上传 BOM</span>
           </NuxtLink>
 
-          <div class="hd-cart cartbox" @mouseenter="cartOpen = true" @mouseleave="cartOpen = false">
+          <div class="hd-cart cartbox" @mouseenter="openCart" @mouseleave="closeCart">
             <button class="hd-ghost hd-ghost--cart" type="button" @click="navigateTo('/cart')">
               <span class="hd-cart__ico">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><circle cx="10" cy="20" r="1.5" fill="currentColor" /><circle cx="17.5" cy="20" r="1.5" fill="currentColor" /></svg>
@@ -201,6 +201,25 @@ const topClosed = ref(false)
 const lnxOpen = ref(false)
 const searchFocus = ref(false)
 const cartOpen = ref(false)
+/* 鼠标移到按钮与弹窗之间的空隙时不要立刻关闭：延迟 200ms，且中途移回即取消 */
+let cartTimer: ReturnType<typeof setTimeout> | null = null
+function openCart() {
+  if (cartTimer) {
+    clearTimeout(cartTimer)
+    cartTimer = null
+  }
+  cartOpen.value = true
+}
+function closeCart() {
+  if (cartTimer) clearTimeout(cartTimer)
+  cartTimer = setTimeout(() => {
+    cartOpen.value = false
+    cartTimer = null
+  }, 200)
+}
+onUnmounted(() => {
+  if (cartTimer) clearTimeout(cartTimer)
+})
 const cartList = ref<any[]>([])
 const cpImgFail = ref<Record<number, boolean>>({})
 function cpImg(c: any): string {
@@ -227,6 +246,20 @@ function isActive(n: { to: string }) {
   const p = route.path
   return p === n.to || p.startsWith(`${n.to}/`)
 }
+
+/* 登录/注册后回跳到「登录前所在的页面」 */
+const AUTH_PAGES = ['/login', '/register']
+const backTo = computed(() => {
+  const full = route.fullPath
+  if (AUTH_PAGES.includes(route.path)) return '/user'
+  if (!full.startsWith('/') || full.startsWith('//')) return '/user'
+  return full
+})
+const loginTo = computed(() => `/login?redirect=${encodeURIComponent(backTo.value)}`)
+const registerTo = computed(() => `/register?redirect=${encodeURIComponent(backTo.value)}`)
+const orderTo = computed(() =>
+  loggedIn.value ? '/user/order' : `/login?redirect=${encodeURIComponent('/user/order')}`
+)
 
 function onSearch() {
   router.push({ path: '/search', query: { keyword: kw.value.trim() } })
@@ -753,6 +786,15 @@ onMounted(async () => {
 .cart-preview.active {
   display: block;
   opacity: 1;
+}
+/* 悬停桥接：把 10px 空隙纳入弹窗热区，鼠标移向弹窗时不会被判定为离开 */
+.cart-preview::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  height: 12px;
 }
 .cart-preview::before {
   content: '';

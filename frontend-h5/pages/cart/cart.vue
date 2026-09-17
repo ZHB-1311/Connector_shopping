@@ -445,6 +445,7 @@
 		padding-bottom: calc(140upx + 50rpx); /* 减少底部间距避免被自定义tabBar遮挡 */
 		min-height: 100vh;
 		background: #f4f4f4;
+		-webkit-tap-highlight-color: transparent;
 	}
 	
 	/* 空白页 */
@@ -568,7 +569,8 @@
 		display: flex;
 		align-items: flex-start;
 		box-shadow: 0 4upx 20upx rgba(0, 0, 0, 0.04);
-		transition: all 0.3s ease;
+		/* 只过渡颜色/阴影：整卡 transform 动画会让滑动中的点击变得迟钝 */
+		transition: box-shadow 0.2s ease, background 0.2s ease;
 		position: relative;
 		overflow: hidden;
 		
@@ -580,33 +582,35 @@
 			width: 6upx;
 			height: 100%;
 			background: transparent;
-			transition: all 0.3s ease;
+			transition: background 0.2s ease;
 		}
 		
 		&.checked::before {
 			background: linear-gradient(135deg, #e93323 0%, #ff6b6b 100%);
 		}
-		
-		
-		&:active {
-			transform: scale(0.98);
-		}
 	}
 	
+	/* 勾选热区放大到 88upx（约 44px），避免点不中 */
 	.item-checkbox {
-		margin-right: 20upx;
-		padding-top: 10upx;
+		flex: none;
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+		width: 88upx;
+		height: 88upx;
+		margin: 0 6upx 0 -22upx;
+		padding-top: 6upx;
 	}
 	
 	.checkbox-circle {
-		width: 40upx;
-		height: 40upx;
+		width: 44upx;
+		height: 44upx;
 		border-radius: 50%;
 		border: 2px solid #ddd;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: all 0.3s ease;
+		transition: background 0.15s ease, border-color 0.15s ease;
 		
 		&.checked {
 			background: #e93323;
@@ -626,11 +630,11 @@
 			width: 100%;
 			height: 100%;
 			border-radius: 16upx;
-			transition: all 0.3s ease;
+			transition: transform 0.15s ease;
 		}
 		
 		&:active .product-img {
-			transform: scale(0.95);
+			transform: scale(0.96);
 		}
 	}
 	
@@ -668,17 +672,18 @@
 	}
 	
 	.item-delete {
-		width: 40upx;
-		height: 40upx;
+		/* 删除热区放大到 64upx，视觉尺寸不变（靠负外边距抵消） */
+		width: 64upx;
+		height: 64upx;
+		margin: -16upx -16upx 0 0;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		border-radius: 50%;
-		transition: all 0.3s ease;
+		transition: background 0.15s ease;
 		
 		&:active {
 			background: rgba(233, 51, 35, 0.1);
-			transform: scale(0.9);
 		}
 	}
 	

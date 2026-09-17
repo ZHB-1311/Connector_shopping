@@ -91,8 +91,7 @@ async function submit() {
       await loginBySms(form.phone, form.code, 'login_sms_code')
     }
     await fetchUser(true)
-    const redirect = (route.query.redirect as string) || '/user'
-    await navigateTo(redirect)
+    await navigateTo(safeRedirect(route.query.redirect))
   } catch (e: any) {
     error.value = e?.message || '登录失败'
   } finally {

@@ -19,8 +19,8 @@
     <main class="auth-main">
       <div class="auth-card">
         <div class="auth-tabs">
-          <NuxtLink to="/login" class="auth-tab" :class="{ on: active === 'login' }">登录</NuxtLink>
-          <NuxtLink to="/register" class="auth-tab" :class="{ on: active === 'register' }">注册</NuxtLink>
+          <NuxtLink :to="`/login${redirectQuery}`" class="auth-tab" :class="{ on: active === 'login' }">登录</NuxtLink>
+          <NuxtLink :to="`/register${redirectQuery}`" class="auth-tab" :class="{ on: active === 'register' }">注册</NuxtLink>
         </div>
         <div class="auth-body">
           <slot />
@@ -33,6 +33,11 @@
 
 <script setup lang="ts">
 defineProps<{ active: 'login' | 'register' }>()
+const route = useRoute()
+const redirectQuery = computed(() => {
+  const r = route.query.redirect
+  return r ? `?redirect=${encodeURIComponent(String(r))}` : ''
+})
 const logo = '/statics/home/default/image/logo.png'
 const { conf } = useSite()
 const brandTitle = computed(() => conf.value?.title || conf.value?.name || '电子元器件之家')

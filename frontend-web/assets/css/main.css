@@ -255,6 +255,11 @@
   background: var(--c-warn);
 }
 
+/* 加载失败的图片：隐藏破图与 alt 文字，露出容器底色（标记见 app.vue） */
+.site img.is-imgfail {
+  visibility: hidden;
+}
+
 /* 骨架屏 */
 @keyframes skel-shine {
   0% { background-position: 100% 0; }

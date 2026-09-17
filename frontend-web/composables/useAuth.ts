@@ -1,3 +1,13 @@
+/**
+ * 登录/注册成功后的回跳地址。
+ * 只允许站内路径，避免被构造成外站跳转（开放重定向）。
+ */
+export function safeRedirect(raw: unknown, fallback = '/user'): string {
+  const s = String(raw ?? '').trim()
+  if (!s || !s.startsWith('/') || s.startsWith('//')) return fallback
+  return s
+}
+
 // 登录态：JWT 存 cookie，SSR/CSR 通用。
 export function useAuth() {
   const token = useCookie<string | null>('token', { maxAge: 60 * 60 * 24 * 7, path: '/' })

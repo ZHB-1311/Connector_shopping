@@ -1,159 +1,200 @@
 <template>
-  <img class="store-banner" :src="banner" width="100%" />
-  <div class="container box-height store-index">
-    <div class="store-box">
-      <div class="tstore">
-        <div class="title">2000+国内外知名品牌</div>
-        <div class="swiper mySwiper">
-          <div class="swiper-wrapper">
-            <div v-for="vo in tseller" :key="vo.id" class="swiper-slide">
-              <NuxtLink :title="vo.name" :to="`/store/${vo.id}`">
-                <img :src="vo.shop_logo || noPic" :alt="vo.name" />
-                <div class="txt" :title="vo.name">{{ vo.name }}</div>
-              </NuxtLink>
-            </div>
-          </div>
-          <div class="swiper-pagination"></div>
-        </div>
+  <div class="st-page">
+    <div class="st-bar">
+      <div class="container st-bar__in">
+        <NuxtLink to="/">首页</NuxtLink>
+        <span class="st-bar__sep">&gt;</span>
+        <span class="st-bar__cur">品牌专区</span>
       </div>
+    </div>
 
-      <div class="clear"></div>
-      <div class="store-tuijian">
-        <div class="tuijian-l">
-          <div class="title">最新入驻</div>
+    <div class="container st-wrap">
+      <!-- ============ 页头 Banner ============ -->
+      <header class="st-hero">
+        <img v-if="!bannerFail" class="st-hero__bg" :src="banner" alt="" @error="bannerFail = true" />
+        <div class="st-hero__mask"></div>
+        <div class="st-hero__txt">
+          <p class="st-hero__eyebrow">STORES</p>
+          <h1 class="st-hero__ttl">品牌专区</h1>
+          <p class="st-hero__sub">2000+ 国内外知名品牌入驻 · 原厂授权 · 一站直采</p>
+        </div>
+        <ul class="st-hero__stats">
+          <li><b class="num">{{ tseller.length }}</b><span>热门店铺</span></li>
+          <li><b class="num">{{ nseller.length }}</b><span>最新入驻</span></li>
+          <li><b class="num">{{ totalNum }}</b><span>收录店铺</span></li>
+        </ul>
+      </header>
+
+      <!-- ============ 热门店铺 ============ -->
+      <section class="st-sec">
+        <header class="st-sec__hd">
+          <h2 class="u-section-title">热门店铺</h2>
+          <span class="st-sec__hint">按热度推荐</span>
+        </header>
+
+        <div v-if="tseller.length" class="st-shops">
+          <NuxtLink v-for="vo in tseller" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="vo.name">
+            <span class="st-shop__logo">
+              <img v-if="vo.shop_logo && !imgFail[`s${vo.id}`]" :src="vo.shop_logo" :alt="vo.name" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
+              <span v-else class="st-shop__ph">{{ (vo.name || '?').slice(0, 1) }}</span>
+            </span>
+            <span class="st-shop__name">{{ vo.name }}</span>
+          </NuxtLink>
+        </div>
+        <p v-else class="st-empty">暂无热门店铺</p>
+      </section>
+
+      <!-- ============ 最新入驻 + 品牌资讯 ============ -->
+      <div class="st-two">
+        <section class="st-sec">
+          <header class="st-sec__hd">
+            <h2 class="u-section-title">最新入驻</h2>
+          </header>
+
           <template v-for="(s, ks) in nseller" :key="s.id">
-            <div v-if="ks === 0" class="new-one-store">
-              <NuxtLink :to="`/store/${s.id}`">
-                <div class="img"><img :src="s.shop_logo || noPic" :alt="s.name" /></div>
-              </NuxtLink>
-              <div class="one-txt">
-                <NuxtLink :to="`/store/${s.id}`">
-                  <div class="name">{{ s.name }}</div>
-                  <div class="desc">{{ s.desc }}</div>
-                </NuxtLink>
-              </div>
-            </div>
-            <div v-else class="th-store" :style="ks === 3 ? 'margin-right:0' : ''">
-              <NuxtLink :to="`/store/${s.id}`">
-                <div class="name">{{ s.name }}</div>
-                <div class="desc">{{ s.desc }}</div>
-              </NuxtLink>
-            </div>
-          </template>
-        </div>
+            <NuxtLink v-if="ks === 0" class="st-feature" :to="`/store/${s.id}`">
+              <span class="st-feature__pic">
+                <img v-if="s.shop_logo && !imgFail[`n${s.id}`]" :src="s.shop_logo" :alt="s.name" @error="imgFail[`n${s.id}`] = true" />
+                <span v-else class="st-feature__ph">{{ (s.name || '?').slice(0, 1) }}</span>
+              </span>
+              <span class="st-feature__info">
+                <span class="st-feature__name">{{ s.name }}</span>
+                <span class="st-feature__desc">{{ s.desc }}</span>
+              </span>
+            </NuxtLink>
 
-        <div class="tuijian-l" style="margin-right: 0">
-          <div class="title">品牌资讯</div>
-          <template v-for="(s, ks) in alist" :key="s.id">
-            <div v-if="ks === 0" class="stor-new-one">
-              <NuxtLink :to="`/store/${s.seller_id}/news?news-id=${s.id}`">
-                <div class="img"><img :src="s.img || noPic" :alt="s.title" /></div>
-              </NuxtLink>
-              <div class="news-desc">
-                <NuxtLink target="_blank" :to="`/store/${s.seller_id}/news?news-id=${s.id}`">{{ s.title }}</NuxtLink>
-                <div class="desc-one">{{ s.desc }}</div>
-              </div>
-            </div>
-            <div v-else class="two-list">
-              <NuxtLink target="_blank" :to="`/store/${s.seller_id}/news?news-id=${s.id}`"> ○ {{ s.title }}</NuxtLink>
-              <span class="new-time">{{ fmtMD(s.create_time) }}</span>
-            </div>
+            <NuxtLink v-else class="st-line" :to="`/store/${s.id}`">
+              <span class="st-line__name">{{ s.name }}</span>
+              <span class="st-line__desc">{{ s.desc }}</span>
+            </NuxtLink>
           </template>
-        </div>
+
+          <p v-if="!nseller.length" class="st-empty">暂无入驻店铺</p>
+        </section>
+
+        <section class="st-sec">
+          <header class="st-sec__hd">
+            <h2 class="u-section-title">品牌资讯</h2>
+          </header>
+
+          <template v-for="(s, ks) in alist" :key="s.id">
+            <NuxtLink v-if="ks === 0" class="st-news" target="_blank" :to="`/store/${s.seller_id}/news?news-id=${s.id}`">
+              <span class="st-news__pic">
+                <img v-if="s.img && !imgFail[`a${s.id}`]" :src="s.img" :alt="s.title" @error="imgFail[`a${s.id}`] = true" />
+                <span v-else class="st-news__ph">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5h9l4 4v11h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M14 4.5v4.5h4.5M8.5 12.5h7M8.5 16h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+                </span>
+              </span>
+              <span class="st-news__info">
+                <span class="st-news__ttl">{{ s.title }}</span>
+                <span class="st-news__desc">{{ s.desc }}</span>
+              </span>
+            </NuxtLink>
+
+            <NuxtLink v-else class="st-line" target="_blank" :to="`/store/${s.seller_id}/news?news-id=${s.id}`">
+              <span class="st-line__name">{{ s.title }}</span>
+              <span class="st-line__date num">{{ fmtMD(s.create_time) }}</span>
+            </NuxtLink>
+          </template>
+
+          <p v-if="!alist.length" class="st-empty">暂无品牌资讯</p>
+        </section>
       </div>
 
-      <div class="clear"></div>
-      <div class="zm-store">
-        <div class="zm-store-l">
-          <div class="zm-store-l-cate">
-            <div class="title">筛选器</div>
-            <div class="search-b">
-              <input v-model="keyword" placeholder="请输入店铺名称" maxlength="50" class="ant-input" type="text" @keyup.enter="applyKeyword" />
-              <span class="ant-input-suffix" @click="applyKeyword"><i class="layui-icon">&#xe615;</i></span>
-            </div>
-            <div class="cate-name">店铺类型</div>
-            <div class="cate-group">
-              <div class="store-boxs">
-                <input v-model="types" class="type-checkbox-input" data-name="国际" type="checkbox" value="2" /><span class="txt"> 国际</span>
-                <input v-model="types" class="type-checkbox-input" data-name="国产" type="checkbox" value="1" /><span class="txt">国产</span>
-              </div>
-            </div>
-            <div class="cate-name">目录分类(<font id="snum">{{ cateList.length }}</font>)</div>
-            <div class="cate-group">
-              <div v-for="l in cateList" :key="l.id" class="cate-group-box">
-                <span class="cate-group-checkbox">
-                  <input
-                    :id="`checkbox_${l.id}`"
-                    v-model="cids"
-                    class="cate-group-input"
-                    :data-name="l.name"
-                    type="checkbox"
-                    :value="l.id"
-                  />
-                  <label style="cursor: pointer" :for="`checkbox_${l.id}`" class="text">{{ l.name }} ({{ l.shop_count }})</label>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+      <!-- ============ 店铺筛选 ============ -->
+      <section class="st-sec">
+        <header class="st-sec__hd">
+          <h2 class="u-section-title">商家店铺筛选</h2>
+          <span class="st-sec__hint">共 {{ totalNum }} 家店铺</span>
+        </header>
 
-        <div class="zm-store-r">
-          <div v-if="selectedCates.length" class="filter-box-one">
-            <div class="title">筛选条件</div>
-            <div class="filter-boxs">
-              <span v-for="c in selectedCates" :key="c.id" class="txt">
-                {{ c.name }}<i class="icontwo icon-quxiao" @click="removeCate(c.id)"></i>
+        <div class="st-filter">
+          <!-- 左：筛选器 -->
+          <aside class="st-side">
+            <h3 class="st-side__ttl">筛选器</h3>
+
+            <div class="st-srh">
+              <span class="st-srh__ico">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
               </span>
+              <input v-model="keyword" class="st-srh__input" type="text" placeholder="请输入店铺名称" maxlength="50" @keyup.enter="applyKeyword" />
+              <button class="st-srh__btn" type="button" @click="applyKeyword">搜索</button>
             </div>
-            <div class="clear"></div>
-          </div>
 
-          <div class="title">商家店铺筛选({{ totalNum }})</div>
+            <div class="st-side__grp">
+              <h4 class="st-side__k">店铺类型</h4>
+              <label class="st-check">
+                <input v-model="types" type="checkbox" value="2" />
+                <span>国际品牌</span>
+              </label>
+              <label class="st-check">
+                <input v-model="types" type="checkbox" value="1" />
+                <span>国产品牌</span>
+              </label>
+            </div>
 
-          <div class="zm-list">
-            <a
-              v-for="l in letters"
-              :key="l"
-              :class="{ cur: activeLetter === l }"
-              href="javascript:;"
-              :data-id="l"
-              @click="scrollTo(l)"
-            >{{ l }}</a>
-          </div>
+            <div class="st-side__grp">
+              <h4 class="st-side__k">
+                目录分类
+                <em class="num">{{ cateList.length }}</em>
+              </h4>
+              <div class="st-side__scroll">
+                <label v-for="l in cateList" :key="l.id" class="st-check">
+                  <input v-model="cids" type="checkbox" :value="l.id" />
+                  <span>{{ l.name }}</span>
+                  <em class="st-check__n num">{{ l.shop_count }}</em>
+                </label>
+              </div>
+            </div>
+          </aside>
 
-          <div v-if="!sorted" id="note-bnt" @click="sortAll">无排序</div>
+          <!-- 右：店铺列表 -->
+          <div class="st-list">
+            <div v-if="selectedCates.length" class="st-chips">
+              <span class="st-chips__k">已选条件</span>
+              <button v-for="c in selectedCates" :key="c.id" class="st-chip" type="button" @click="removeCate(c.id)">
+                {{ c.name }}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              </button>
+            </div>
 
-          <div v-if="!sorted" id="descs">
-            <div v-for="l in letters" :id="`100${l}`" :key="l" class="zm-box" :data-id="l">
-              <div class="title2 dtext" :data-num="groups[l].num">{{ l }} ({{ groups[l].num }})</div>
-              <div class="zb-box-list">
-                <div class="name">
-                  <NuxtLink
-                    v-for="zs in groups[l].list"
-                    :key="zs.id"
-                    class="store-link"
-                    :data-id="zs.id"
-                    target="_blank"
-                    :to="`/store/${zs.id}`"
-                  >{{ zs.name }}</NuxtLink>
+            <div class="st-index">
+              <a
+                v-for="l in letters"
+                :key="l"
+                class="st-index__l"
+                :class="{ 'is-on': activeLetter === l }"
+                href="javascript:;"
+                @click="scrollTo(l)"
+              >{{ l }}</a>
+              <button v-if="!sorted" class="st-index__sort" type="button" @click="sortAll">按时间排序</button>
+              <button v-else class="st-index__sort is-on" type="button" @click="sorted = false">按字母分组</button>
+            </div>
+
+            <div v-if="!sorted" class="st-groups">
+              <div v-for="l in letters" :id="`100${l}`" :key="l" class="st-group">
+                <h3 class="st-group__hd">
+                  <span class="st-group__l">{{ l }}</span>
+                  <span class="st-group__n num">{{ groups[l].num }}</span>
+                </h3>
+                <div class="st-group__body">
+                  <NuxtLink v-for="zs in groups[l].list" :key="zs.id" class="st-link" target="_blank" :to="`/store/${zs.id}`">
+                    {{ zs.name }}
+                  </NuxtLink>
                 </div>
               </div>
+              <p v-if="!letters.length" class="st-empty">没有匹配的店铺</p>
+            </div>
+
+            <div v-else class="st-combined">
+              <NuxtLink v-for="zs in allStores" :key="zs.id" class="st-link" target="_blank" :to="`/store/${zs.id}`">
+                {{ zs.name }}
+              </NuxtLink>
+              <p v-if="!allStores.length" class="st-empty">暂无店铺</p>
             </div>
           </div>
-          <div v-else class="combined-list">
-            <NuxtLink
-              v-for="zs in allStores"
-              :key="zs.id"
-              class="store-link"
-              :data-id="zs.id"
-              target="_blank"
-              :to="`/store/${zs.id}`"
-            >{{ zs.name }}</NuxtLink>
-          </div>
         </div>
-      </div>
-
-      <div class="clear"></div>
+      </section>
     </div>
   </div>
 </template>
@@ -161,7 +202,6 @@
 <script setup lang="ts">
 usePageCss('store')
 const banner = '/statics/home/default/image/brand-banner-4.jpg'
-const noPic = '/statics/home/default/image/no-pic.jpg'
 
 const keyword = ref('')
 const applied = ref('')
@@ -169,6 +209,9 @@ const types = ref<string[]>([])
 const cids = ref<number[]>([])
 const sorted = ref(false)
 const activeLetter = ref('')
+/* 图片 404 时降级为文字/首字占位，避免破图 + alt 文字 */
+const bannerFail = ref(false)
+const imgFail = ref<Record<string, boolean>>({})
 
 const { data } = await useAsyncData(
   'store-index',
@@ -235,33 +278,697 @@ function scrollTo(l: string) {
   }
 }
 
-onMounted(async () => {
-  try {
-    await loadScript('/statics/home/default/swiper/swiper-bundle.min.js')
-    const S = (window as any).Swiper
-    if (S) {
-      new S('.mySwiper', {
-        slidesPerView: 6,
-        grid: { rows: 2 },
-        slidesPerGroup: 6,
-        spaceBetween: 16,
-        pagination: { el: '.swiper-pagination', clickable: true },
-        breakpoints: {
-          0: { slidesPerView: 2, grid: { rows: 2 }, slidesPerGroup: 2, spaceBetween: 10 },
-          768: { slidesPerView: 4, grid: { rows: 2 }, slidesPerGroup: 4, spaceBetween: 12 },
-          1200: { slidesPerView: 6, grid: { rows: 2 }, slidesPerGroup: 6, spaceBetween: 16 }
-        }
-      })
-    }
-  } catch {
-    /* ignore */
-  }
-})
-
 useHead({ title: '商家专区 - 电子元器件之家' })
 </script>
 
 <style scoped>
-.store-banner { display: block; }
-.combined-list { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; }
+/* ==================== 品牌专区 ==================== */
+.st-page {
+  padding-bottom: 48px;
+  background: var(--c-bg);
+}
+
+/* ---------- 面包屑 ---------- */
+.st-bar {
+  background: var(--c-card);
+  border-bottom: 1px solid var(--c-line);
+}
+.st-bar__in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.st-bar__in a {
+  color: var(--c-label);
+  text-decoration: none;
+}
+.st-bar__in a:hover {
+  color: var(--c-accent);
+}
+.st-bar__sep {
+  color: var(--c-line);
+}
+.st-bar__cur {
+  color: var(--c-muted);
+}
+
+.st-wrap {
+  margin-top: 20px;
+}
+
+/* ---------- 页头 ---------- */
+.st-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  min-height: 176px;
+  padding: 26px 28px;
+  margin-bottom: 16px;
+  border-radius: var(--r-md);
+  background: linear-gradient(120deg, #0a1119 0%, #16202d 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+.st-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.st-hero__mask {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(100deg, rgba(11, 18, 32, 0.94) 0%, rgba(11, 18, 32, 0.78) 46%, rgba(11, 18, 32, 0.34) 100%);
+}
+.st-hero__txt {
+  position: relative;
+  z-index: 2;
+}
+.st-hero__eyebrow {
+  margin: 0 0 4px;
+  color: var(--c-dark-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.st-hero__ttl {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.st-hero__sub {
+  margin: 0;
+  color: var(--c-dark-ink);
+  font-size: 13.5px;
+}
+.st-hero__stats {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-hero__stats li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 22px;
+  border-left: 1px solid var(--c-dark-line);
+}
+.st-hero__stats li:first-child {
+  border-left: 0;
+}
+.st-hero__stats b {
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.st-hero__stats span {
+  color: var(--c-dark-muted);
+  font-size: 12px;
+}
+
+/* ---------- 区块 ---------- */
+.st-sec {
+  padding: 22px 24px 24px;
+  margin-bottom: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+}
+.st-sec__hd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.st-sec__hint {
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.st-empty {
+  padding: 40px 0;
+  margin: 0;
+  color: var(--c-label);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+/* ---------- 热门店铺 ---------- */
+.st-shops {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.st-shop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  text-decoration: none;
+  transition: var(--ease);
+}
+.st-shop:hover {
+  border-color: var(--c-accent-light);
+  box-shadow: var(--sh-soft-hover);
+  transform: translateY(-2px);
+}
+.st-shop__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 62px;
+  border-radius: var(--r-xs);
+  background: var(--c-bg);
+  overflow: hidden;
+}
+.st-shop__logo img {
+  max-width: 84%;
+  max-height: 76%;
+  object-fit: contain;
+  display: block;
+}
+.st-shop__ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+.st-shop__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-shop:hover .st-shop__name {
+  color: var(--c-accent);
+}
+
+/* ---------- 两栏 ---------- */
+.st-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.st-two .st-sec {
+  margin-bottom: 0;
+}
+
+/* 最新入驻 / 品牌资讯 头条 */
+.st-feature,
+.st-news {
+  display: flex;
+  gap: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  text-decoration: none;
+  transition: var(--ease);
+}
+.st-feature:hover,
+.st-news:hover {
+  border-color: var(--c-accent-light);
+  background: var(--c-accent-soft);
+}
+.st-feature__pic,
+.st-news__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 108px;
+  height: 84px;
+  border-radius: var(--r-xs);
+  background: #fff;
+  overflow: hidden;
+}
+.st-feature__pic img,
+.st-news__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.st-feature__ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-size: 18px;
+  font-weight: 700;
+}
+.st-news__ph {
+  color: var(--c-line);
+}
+.st-news__ph svg {
+  width: 30px;
+  height: 30px;
+}
+.st-feature__info,
+.st-news__info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.st-feature__name,
+.st-news__ttl {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.st-feature:hover .st-feature__name,
+.st-news:hover .st-news__ttl {
+  color: var(--c-accent);
+}
+.st-feature__desc,
+.st-news__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* 列表行 */
+.st-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 8px;
+  border-radius: var(--r-xs);
+  text-decoration: none;
+  transition: var(--ease);
+}
+.st-line:hover {
+  background: var(--c-accent-soft);
+}
+.st-line__name {
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-line:hover .st-line__name {
+  color: var(--c-accent);
+}
+.st-line__desc {
+  flex: 0 0 auto;
+  max-width: 42%;
+  overflow: hidden;
+  color: var(--c-label);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-line__date {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 12px;
+}
+
+/* ---------- 筛选区 ---------- */
+.st-filter {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.st-side {
+  padding: 18px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+.st-side__ttl {
+  margin: 0 0 14px;
+  padding-left: 10px;
+  border-left: 3px solid var(--c-accent);
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.st-srh {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-bottom: 18px;
+  padding: 0 4px 0 34px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
+  background: #fff;
+  position: relative;
+  transition: var(--ease);
+}
+.st-srh:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.1);
+}
+.st-srh__ico {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  color: var(--c-label);
+}
+.st-srh__ico svg {
+  width: 100%;
+  height: 100%;
+}
+.st-srh__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+.st-srh__btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--c-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.st-srh__btn:hover {
+  background: var(--c-accent-dark);
+}
+.st-side__grp + .st-side__grp {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-line);
+}
+.st-side__k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--c-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.st-side__k em {
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-label);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+.st-side__scroll {
+  max-height: 240px;
+  overflow-y: auto;
+}
+.st-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  color: var(--c-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.st-check:hover {
+  color: var(--c-accent);
+}
+.st-check input {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  accent-color: var(--c-accent);
+  cursor: pointer;
+}
+.st-check span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-check__n {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 11.5px;
+  font-style: normal;
+}
+
+/* 右：列表 */
+.st-list {
+  min-width: 0;
+}
+.st-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+}
+.st-chips__k {
+  color: var(--c-accent);
+  font-size: 12.5px;
+}
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgba(10, 111, 214, 0.24);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-accent);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.st-chip svg {
+  width: 11px;
+  height: 11px;
+}
+.st-chip:hover {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+
+.st-index {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+.st-index__l {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.st-index__l:hover {
+  border-color: var(--c-accent);
+  background: #fff;
+  color: var(--c-accent);
+}
+.st-index__l.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.st-index__sort {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
+  background: #fff;
+  color: var(--c-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.st-index__sort:hover,
+.st-index__sort.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+
+.st-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.st-group__hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.st-group__l {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--r-xs);
+  background: var(--c-accent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.st-group__n {
+  color: var(--c-label);
+  font-size: 11.5px;
+}
+.st-group__body {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.st-combined {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.st-link {
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: var(--r-xs);
+  color: var(--c-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  transition: var(--ease);
+}
+.st-link:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1400px) {
+  .st-shops {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .st-group__body,
+  .st-combined {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .st-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-shops {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .st-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-side__scroll {
+    max-height: 180px;
+  }
+}
+@media (max-width: 760px) {
+  .st-hero {
+    padding: 18px;
+  }
+  .st-hero__stats li {
+    padding: 0 14px;
+  }
+  .st-sec {
+    padding: 16px;
+  }
+  .st-shops {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .st-group__body,
+  .st-combined {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .st-shops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-group__body,
+  .st-combined {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

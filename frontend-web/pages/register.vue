@@ -46,6 +46,7 @@
 definePageMeta({ layout: 'blank' })
 useHead({ title: '用户注册 - 电子元器件之家' })
 const { register, sendSms, loginByAccount } = useAuth()
+const route = useRoute()
 
 const form = reactive({ phone: '', code: '', password: '', repassword: '' })
 const loading = ref(false)
@@ -94,7 +95,7 @@ async function submit() {
   try {
     await register(form.phone, form.password, form.code, 'reg_sms_code')
     await loginByAccount(form.phone, form.password)
-    await navigateTo('/user')
+    await navigateTo(safeRedirect(route.query.redirect))
   } catch (e: any) {
     error.value = e?.message || '注册失败'
   } finally {
