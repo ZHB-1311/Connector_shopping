@@ -35,22 +35,22 @@
   </div>
 
   <!-- 快捷服务侧栏 -->
-  <div class="right-sidebar ft-side" :class="{ show: sidebarOpen }">
-    <div class="rs-header ft-side__hd">
+  <div class="ft-side" :class="{ show: sidebarOpen }">
+    <div class="ft-side__hd">
       <h3>快捷服务</h3>
-      <button class="rs-close-btn ft-side__close" type="button" aria-label="关闭" @click="sidebarOpen = false">
+      <button class="ft-side__close" type="button" aria-label="关闭" @click="sidebarOpen = false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
     </div>
 
-    <div class="rs-content ft-side__body">
-      <a class="rs-item ft-svc" href="https://www.dzyjzj.com/addons/chat/index.index/index" target="_blank" rel="noopener">
-        <span class="rs-icon ft-svc__ico ft-svc__ico--chat">
+    <div class="ft-side__body">
+      <a class="ft-svc" href="https://www.dzyjzj.com/addons/chat/index.index/index" target="_blank" rel="noopener">
+        <span class="ft-svc__ico ft-svc__ico--chat">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5a2 2 0 0 1-2 2H8l-4 3V5.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
         </span>
-        <span class="rs-info ft-svc__info">
-          <span class="rs-title ft-svc__ttl">在线客服</span>
-          <span class="rs-desc ft-svc__desc">点击开始在线咨询</span>
+        <span class="ft-svc__info">
+          <span class="ft-svc__ttl">在线客服</span>
+          <span class="ft-svc__desc">点击开始在线咨询</span>
         </span>
         <span class="ft-svc__arrow">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -58,70 +58,71 @@
       </a>
 
       <template v-for="c in cus" :key="c.id">
-        <div v-if="Number(c.type) === 1" class="rs-item ft-svc">
-          <span class="rs-icon ft-svc__ico ft-svc__ico--chat">
+        <div v-if="Number(c.type) === 1" class="ft-svc">
+          <span class="ft-svc__ico ft-svc__ico--chat">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5a2 2 0 0 1-2 2H8l-4 3V5.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           </span>
-          <span class="rs-info ft-svc__info">
-            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
-            <span class="rs-desc ft-svc__desc">点击开始在线咨询</span>
+          <span class="ft-svc__info">
+            <span class="ft-svc__ttl">{{ c.name }}</span>
+            <span class="ft-svc__desc">点击开始在线咨询</span>
           </span>
         </div>
 
-        <button v-else-if="Number(c.type) === 2" class="rs-item ft-svc kfkf" type="button" @click="openQr(c)">
-          <span class="rs-icon ft-svc__ico ft-svc__ico--wx">
+        <button v-else-if="Number(c.type) === 2" class="ft-svc" type="button" @click="openQr(c)">
+          <span class="ft-svc__ico ft-svc__ico--wx">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 4C5.3 4 2 6.7 2 10c0 1.9 1.1 3.6 2.9 4.7l-.7 2.2 2.5-1.3c.7.2 1.5.3 2.3.3h.5a5.3 5.3 0 0 1-.2-1.3c0-3 3-5.5 6.6-5.5h.5C15.7 6.4 12.8 4 9.3 4Zm-2.5 3.4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm5 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M22 15.1c0-2.8-2.8-5-6.2-5s-6.2 2.2-6.2 5 2.8 5 6.2 5c.7 0 1.4-.1 2-.3l2.1 1.1-.6-1.8c1.6-1 2.7-2.4 2.7-4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
           </span>
-          <span class="rs-info ft-svc__info">
-            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
-            <span class="rs-desc ft-svc__desc">扫码添加微信</span>
+          <span class="ft-svc__info">
+            <span class="ft-svc__ttl">{{ c.name }}</span>
+            <span class="ft-svc__desc">扫码添加微信</span>
           </span>
           <span class="ft-svc__arrow">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </span>
         </button>
 
-        <button v-else-if="Number(c.type) === 3" class="rs-item ft-svc kfkf" type="button" @click="openQr(c)">
-          <span class="rs-icon ft-svc__ico ft-svc__ico--qq">
+        <button v-else-if="Number(c.type) === 3" class="ft-svc" type="button" @click="openQr(c)">
+          <span class="ft-svc__ico ft-svc__ico--qq">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.3 0 5.6 2.3 5.6 5.6 0 1.4.3 2 .9 3 .7 1.2 1.3 2.1 1.3 3.3 0 1.2-.7 1.8-1.6 1.8-.7 0-1.2-.3-1.6-.8-.4 1.1-1.4 2-2.6 2.4l.6 1.2h-5.2l.6-1.2c-1.2-.4-2.2-1.3-2.6-2.4-.4.5-.9.8-1.6.8-.9 0-1.6-.6-1.6-1.8 0-1.2.6-2.1 1.3-3.3.6-1 .9-1.6.9-3 0-3.3 2.3-5.6 5.6-5.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
           </span>
-          <span class="rs-info ft-svc__info">
-            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
-            <span class="rs-desc ft-svc__desc">点击联系 QQ 客服</span>
+          <span class="ft-svc__info">
+            <span class="ft-svc__ttl">{{ c.name }}</span>
+            <span class="ft-svc__desc">点击联系 QQ 客服</span>
           </span>
           <span class="ft-svc__arrow">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </span>
         </button>
 
-        <a v-else-if="Number(c.type) === 4" class="rs-item ft-svc" :href="`tel:${c.url}`">
-          <span class="rs-icon ft-svc__ico ft-svc__ico--tel">
+        <a v-else-if="Number(c.type) === 4" class="ft-svc" :href="`tel:${c.url}`">
+          <span class="ft-svc__ico ft-svc__ico--tel">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h3l1.6 4-2 1.4a12 12 0 0 0 6.5 6.5l1.4-2 4 1.6v3a1.5 1.5 0 0 1-1.6 1.5C11.6 19.4 4.6 12.4 4 6.6A1.5 1.5 0 0 1 5.5 4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
           </span>
-          <span class="rs-info ft-svc__info">
-            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
-            <span class="rs-desc ft-svc__desc">{{ c.url }}</span>
+          <span class="ft-svc__info">
+            <span class="ft-svc__ttl">{{ c.name }}</span>
+            <span class="ft-svc__desc">{{ c.url }}</span>
           </span>
         </a>
 
-        <a v-else-if="Number(c.type) === 5" class="rs-item ft-svc" :href="`mailto:${c.url}`">
-          <span class="rs-icon ft-svc__ico ft-svc__ico--mail">
+        <a v-else-if="Number(c.type) === 5" class="ft-svc" :href="`mailto:${c.url}`">
+          <span class="ft-svc__ico ft-svc__ico--mail">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="m3.6 6.6 8.4 6.2 8.4-6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           </span>
-          <span class="rs-info ft-svc__info">
-            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
-            <span class="rs-desc ft-svc__desc">{{ c.url }}</span>
+          <span class="ft-svc__info">
+            <span class="ft-svc__ttl">{{ c.name }}</span>
+            <span class="ft-svc__desc">{{ c.url }}</span>
           </span>
         </a>
       </template>
     </div>
 
-    <div class="rs-footer ft-side__ft">工作时间：周一至周六 8:30-18:00</div>
+    <div class="ft-side__ft">工作时间：周一至周六 8:30-18:00</div>
   </div>
 
   <!-- 二维码弹层 -->
-  <div v-for="c in qrList" :key="'qr' + c.id" class="qrcode-popup ft-qr" :style="{ display: qrShow === c.id ? 'block' : 'none' }">
-    <button class="close-btn ft-qr__close" type="button" aria-label="关闭" @click="qrShow = 0">
+  <div v-if="qrShow" class="ft-qr-mask" @click="qrShow = 0" />
+  <div v-for="c in qrList" :key="'qr' + c.id" class="ft-qr" :style="{ display: qrShow === c.id ? 'block' : 'none' }">
+    <button class="ft-qr__close" type="button" aria-label="关闭" @click="qrShow = 0">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     </button>
     <h4 class="ft-qr__ttl">{{ Number(c.type) === 2 ? '微信客服' : 'QQ 客服' }}</h4>
@@ -582,7 +583,22 @@ onMounted(() => load())
 }
 
 /* ---------- 二维码弹层 ---------- */
+/* 旧主题的 .qrcode-popup 已不再复用，定位/遮罩全部由这里自己给 */
+.ft-qr-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(8, 14, 24, 0.48);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
 .ft-qr {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 1310;
+  width: 300px;
+  transform: translate(-50%, -50%);
   padding: 24px 24px 20px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);

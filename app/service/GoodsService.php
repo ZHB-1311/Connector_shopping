@@ -374,8 +374,32 @@ class GoodsService
             $ensure = (new GoodsEnsureRelation())->field('ensure_id')->with(['ensure'])->where('goods_id', $goodsId)
                 ->where('seller_id', $goodsDetail['seller_id'])->select()->toArray();
 
+            // 盖楼：同一盖楼码(glm)下的全部商品按楼层排序（与 PC 站 hasGoodsId 的 sord desc, views desc 一致）
+            // 前端据此渲染 1F..NF 楼层导航与楼层角标；只有 1 层时前端不展示楼层信息。
+            $floorList = [];
+            $glm = trim((string)($goodsDetail['glm'] ?? ''));
+            if ($glm !== '') {
+                $floorRows = Db::query(
+                    "SELECT g.id, g.name, g.sku, g.price
+                     FROM sp_goods g
+                     WHERE g.glm = :glm AND g.is_show = 1 AND g.is_del = 2
+                     ORDER BY g.sord DESC, g.views DESC",
+                    ['glm' => $glm]
+                );
+                foreach ($floorRows as $i => $row) {
+                    $floorList[] = [
+                        'id' => (int)$row['id'],
+                        'name' => $row['name'],
+                        'sku' => $row['sku'],
+                        'price' => $row['price'],
+                        'floor' => $i + 1,
+                        'current' => ((int)$row['id'] === $goodsId) ? 1 : 0
+                    ];
+                }
+            }
+
             return dataReturn(0, 'success', compact('goodsDetail', 'goodsAttr', 'goodsContent',
-                'goodsRule',  'commentTotal', 'goodPercent', 'favorite', 'svip', 'sellerInfo', 'ensure'));
+                'goodsRule',  'commentTotal', 'goodPercent', 'favorite', 'svip', 'sellerInfo', 'ensure', 'floorList'));
         } catch (Exception $e) {
             Log::error('mobile试算失败:' . formatError($e));
             return dataReturn(-10, '系统错误');

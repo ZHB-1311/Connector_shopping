@@ -1,0 +1,165 @@
+/* ============================================================================
+ * 供应商中心（商户端）主题
+ * 与 /backend 管理后台刻意区分：
+ *   管理后台 = 深色(#001529)侧栏 + 蓝色主色 + 紧凑表格
+ *   供应商中心 = 浅色侧栏 + 青绿主色 + 圆角卡片，整体更"工作台"
+ * 这里同时覆盖 Element Plus 的主色变量，避免只改自己的组件而 EP 组件仍是蓝色。
+ * ========================================================================== */
+
+:root {
+  /* 品牌色（青绿） */
+  --m-brand: #0e9384;
+  --m-brand-dark: #0b7a6e;
+  --m-brand-soft: #e4f5f2;
+  --m-brand-ring: rgba(14, 147, 132, 0.16);
+
+  /* 中性色 */
+  --m-ink: #0f172a;
+  --m-ink-2: #334155;
+  --m-muted: #64748b;
+  --m-label: #94a3b8;
+  --m-line: #e6ebf1;
+  --m-line-2: #f1f5f9;
+  --m-bg: #f3f6f9;
+  --m-card: #ffffff;
+
+  /* 语义色 */
+  --m-ok: #16a34a;
+  --m-warn: #d97706;
+  --m-hot: #dc2626;
+  --m-info: #2563eb;
+
+  /* 圆角 / 阴影 */
+  --m-r-xs: 6px;
+  --m-r-sm: 9px;
+  --m-r-md: 14px;
+  --m-r-lg: 20px;
+  --m-sh-soft: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --m-sh-card: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --m-ease: all 0.2s ease-in-out;
+
+  /* ---- Element Plus 主色改写 ---- */
+  --el-color-primary: #0e9384;
+  --el-color-primary-light-3: #4fb3a8;
+  --el-color-primary-light-5: #87ccc4;
+  --el-color-primary-light-7: #bfe5e1;
+  --el-color-primary-light-8: #d7efec;
+  --el-color-primary-light-9: #eff8f7;
+  --el-color-primary-dark-2: #0b7a6e;
+  --el-color-success: #16a34a;
+  --el-color-warning: #d97706;
+  --el-color-danger: #dc2626;
+  --el-border-radius-base: 8px;
+  --el-font-size-base: 13.5px;
+  --el-text-color-primary: #0f172a;
+  --el-text-color-regular: #334155;
+  --el-border-color: #e6ebf1;
+  --el-border-color-lighter: #eef2f6;
+  --el-fill-color-blank: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--m-bg);
+  color: var(--m-ink-2);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 13.5px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 通用卡片 */
+.m-card {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: var(--m-card);
+  box-shadow: var(--m-sh-soft);
+}
+
+/* 数字统一等宽，金额/统计对齐更整齐 */
+.m-num,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Element Plus 组件微调 ---------- */
+.el-card {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  box-shadow: var(--m-sh-soft) !important;
+}
+.el-card__header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--m-line-2);
+  font-weight: 600;
+}
+.el-button {
+  border-radius: var(--m-r-sm);
+  font-weight: 500;
+}
+.el-button--primary {
+  --el-button-bg-color: var(--m-brand);
+  --el-button-border-color: var(--m-brand);
+  --el-button-hover-bg-color: var(--m-brand-dark);
+  --el-button-hover-border-color: var(--m-brand-dark);
+}
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--m-r-sm);
+}
+.el-table {
+  --el-table-border-color: var(--m-line-2);
+  --el-table-header-bg-color: #f7fafc;
+  --el-table-header-text-color: var(--m-ink-2);
+  font-size: 13px;
+}
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+.el-table .el-table__cell {
+  padding: 9px 0;
+}
+.el-pagination {
+  --el-pagination-button-bg-color: transparent;
+}
+.el-dialog {
+  border-radius: var(--m-r-md);
+  overflow: hidden;
+}
+.el-dialog__header {
+  margin-right: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--m-line-2);
+}
+.el-dialog__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.el-dialog__body {
+  padding: 18px 20px;
+}
+.el-dialog__footer {
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--m-line-2);
+}
+.el-message-box {
+  border-radius: var(--m-r-md);
+}
+.el-empty__description p {
+  color: var(--m-label);
+  font-size: 13px;
+}
+.el-dropdown-menu__item {
+  font-size: 13.5px;
+}

@@ -10,6 +10,19 @@
     </div>
 
     <div class="container gd-wrap" id="p1" :data-gid="detail.id">
+      <!-- 盖楼导航：同一盖楼码(glm)下的商品按楼层排列，仅当存在多层时展示 -->
+      <nav v-if="hasFloors" class="gd-floors" aria-label="同款楼层">
+        <span class="gd-floors__cap">同款<br>楼层</span>
+        <NuxtLink
+          v-for="f in floorList"
+          :key="f.id"
+          class="gd-floors__item"
+          :class="{ 'is-active': f.id === detail.id }"
+          :to="`/goods/${f.id}`"
+          :title="`${f.floor}F · ${f.name}`"
+        >{{ f.floor }}F</NuxtLink>
+      </nav>
+
       <!-- ============ 上半部分：主从分层 ============ -->
       <div class="gd-top">
         <!-- 左：沉浸式图廊 -->
@@ -57,7 +70,24 @@
 
         <!-- 右：核心信息与操作 -->
         <div class="gd-info">
+          <!-- 楼层角标：盖楼码相同即为同一「楼」，此处显示当前是第几层 -->
+          <span v-if="hasFloors" class="gd-info__floor num">{{ currentFloor }}F</span>
+
           <h1 class="gd-info__title">{{ detail.name }}</h1>
+
+          <!-- 楼层条（窄屏时替代左侧固定楼层导航） -->
+          <div v-if="hasFloors" class="gd-floors-inline">
+            <span class="gd-floors-inline__cap">同款楼层</span>
+            <NuxtLink
+              v-for="f in floorList"
+              :key="f.id"
+              class="gd-floors-inline__item"
+              :class="{ 'is-active': f.id === detail.id }"
+              :to="`/goods/${f.id}`"
+              :title="f.name"
+            >{{ f.floor }}F</NuxtLink>
+          </div>
+
 
           <!-- 料号 / 编号 / 品牌 -->
           <div class="gd-codes">
@@ -535,40 +565,85 @@
     </div>
   </Transition>
 
-  <!-- 图片查看器：点击图廊放大，支持左右旋转 -->
+  <!-- 站内轻提示 -->
+  <Teleport to="body">
+    <Transition name="gd-toast">
+      <div v-if="toast" class="gd-toast" role="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.4 4.4L18.5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>{{ toast }}</span>
+        <NuxtLink class="gd-toast__link" to="/cart">去购物车</NuxtLink>
+      </div>
+    </Transition>
+  </Teleport>
+
+  <!-- 图片查看器：点击图廊放大，支持缩放 / 旋转 / 拖拽 -->
   <Teleport to="body">
     <div v-if="viewerOpen" class="gd-viewer" @click="closeViewer">
       <button type="button" class="gd-viewer__close" aria-label="关闭" @click.stop="closeViewer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
 
-      <div class="gd-viewer__stage">
+      <div
+        class="gd-viewer__stage"
+        :class="{ 'is-grabbing': viewerDragging }"
+        @click.stop
+        @wheel.prevent="onViewerWheel"
+        @mousedown="onViewerDown"
+        @mousemove="onViewerMove"
+        @mouseup="onViewerUp"
+        @mouseleave="onViewerUp"
+        @dblclick="resetViewer"
+      >
         <img
           v-if="mainImg && !mainImgFailed"
           class="gd-viewer__img"
           :src="mainImg"
           :alt="detail.name"
-          :style="{ transform: `rotate(${viewerRotate}deg) scale(${viewerScale})` }"
+          :style="viewerStyle"
+          draggable="false"
         >
         <span v-else class="gd-viewer__ph">暂无图片</span>
       </div>
 
       <div class="gd-viewer__bar" @click.stop>
+        <button type="button" class="gd-viewer__act" aria-label="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <span>缩小</span>
+        </button>
+
+        <span class="gd-viewer__zoom num">{{ Math.round(viewerZoom * 100) }}%</span>
+
+        <button type="button" class="gd-viewer__act" aria-label="放大" :disabled="viewerZoom >= 5" @click="zoomViewer(0.25)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8M11 7.6v6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <span>放大</span>
+        </button>
+
+        <span class="gd-viewer__sep" />
+
         <button type="button" class="gd-viewer__act" aria-label="向左旋转" @click="rotateViewer(-90)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M5 10h8.8a5.4 5.4 0 0 1 0 10.8H9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
           <span>左旋转</span>
+        </button>
+
+        <button type="button" class="gd-viewer__act" aria-label="向右旋转" @click="rotateViewer(90)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 19 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M19 10H10.2a5.4 5.4 0 0 0 0 10.8h4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>右旋转</span>
+        </button>
+
+        <span class="gd-viewer__sep" />
+
+        <button type="button" class="gd-viewer__act" aria-label="复位" @click="resetViewer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-2.6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M20 6v5.5h-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>复位</span>
         </button>
 
         <span class="gd-viewer__sku">
           <b>商品料号</b>
           <em class="sku">{{ detail.sku || '—' }}</em>
         </span>
-
-        <button type="button" class="gd-viewer__act" aria-label="向右旋转" @click="rotateViewer(90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 19 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M19 10H10.2a5.4 5.4 0 0 0 0 10.8h4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span>右旋转</span>
-        </button>
       </div>
+
+      <p class="gd-viewer__hint">滚轮缩放 · 按住拖动 · 双击复位 · Esc 关闭</p>
     </div>
   </Teleport>
 </template>
@@ -602,6 +677,13 @@ const contentHtml = computed(() => detail.value?.goodsContent?.content || '<p cl
 const listprice = computed<any[]>(() => detail.value?.listprice || [])
 const pins = computed<any[]>(() => (Array.isArray(detail.value?.pin) ? detail.value.pin : []))
 const rskus = computed<string[]>(() => (Array.isArray(detail.value?.rskus) ? detail.value.rskus : []))
+/* 盖楼：同一盖楼码(glm)下的商品集合。1 层时不展示任何楼层信息 */
+const floorList = computed<any[]>(() => (Array.isArray(data.value?.res?.floorList) ? data.value!.res.floorList : []))
+const hasFloors = computed(() => floorList.value.length > 1)
+const currentFloor = computed(() => {
+  const hit = floorList.value.find((f: any) => Number(f.id) === id)
+  return Number(hit?.floor) || 1
+})
 const img3dlist = computed<string[]>(() => (Array.isArray(detail.value?.img3dlist) ? detail.value.img3dlist : []))
 
 const moq = computed(() => Number(detail.value?.moq || 1))
@@ -642,27 +724,74 @@ function onZoomMove(e: MouseEvent) {
   zoomOrigin.value = `${x}% ${y}%`
 }
 
-/* ---------- 图片查看器：点击放大 + 左右旋转 ---------- */
+/* ---------- 图片查看器：点击放大 + 缩放 + 左右旋转 + 拖拽平移 ---------- */
 const viewerOpen = ref(false)
 const viewerRotate = ref(0)
-const viewerScale = computed(() => (Math.abs(viewerRotate.value) % 180 === 90 ? 0.66 : 1))
+const viewerZoom = ref(1)
+const viewerPanX = ref(0)
+const viewerPanY = ref(0)
+const viewerDragging = ref(false)
+const ZOOM_MIN = 0.25
+const ZOOM_MAX = 5
+/* 旋转 90/270 度时图片被转置，先按 0.66 缩一档避免超出舞台 */
+const viewerFit = computed(() => (Math.abs(viewerRotate.value) % 180 === 90 ? 0.66 : 1))
+const viewerStyle = computed(() => ({
+  transform: `translate(${viewerPanX.value}px, ${viewerPanY.value}px) rotate(${viewerRotate.value}deg) scale(${viewerFit.value * viewerZoom.value})`
+}))
+
 function openViewer() {
   if (!mainImg.value || mainImgFailed.value) return
-  viewerRotate.value = 0
+  resetViewer()
   viewerOpen.value = true
 }
 function closeViewer() {
   viewerOpen.value = false
-  viewerRotate.value = 0
+  resetViewer()
 }
 function rotateViewer(deg: number) {
   viewerRotate.value += deg
+}
+function zoomViewer(delta: number) {
+  const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number((viewerZoom.value + delta).toFixed(2))))
+  viewerZoom.value = next
+  if (next <= 1) {
+    viewerPanX.value = 0
+    viewerPanY.value = 0
+  }
+}
+function resetViewer() {
+  viewerRotate.value = 0
+  viewerZoom.value = 1
+  viewerPanX.value = 0
+  viewerPanY.value = 0
+  viewerDragging.value = false
+}
+function onViewerWheel(e: WheelEvent) {
+  zoomViewer(e.deltaY < 0 ? 0.2 : -0.2)
+}
+let dragStart: { x: number; y: number; px: number; py: number } | null = null
+function onViewerDown(e: MouseEvent) {
+  if (e.button !== 0) return
+  dragStart = { x: e.clientX, y: e.clientY, px: viewerPanX.value, py: viewerPanY.value }
+  viewerDragging.value = true
+}
+function onViewerMove(e: MouseEvent) {
+  if (!dragStart) return
+  viewerPanX.value = dragStart.px + (e.clientX - dragStart.x)
+  viewerPanY.value = dragStart.py + (e.clientY - dragStart.y)
+}
+function onViewerUp() {
+  dragStart = null
+  viewerDragging.value = false
 }
 function onViewerKey(e: KeyboardEvent) {
   if (!viewerOpen.value) return
   if (e.key === 'Escape') closeViewer()
   else if (e.key === 'ArrowLeft') rotateViewer(-90)
   else if (e.key === 'ArrowRight') rotateViewer(90)
+  else if (e.key === '+' || e.key === '=') zoomViewer(0.25)
+  else if (e.key === '-' || e.key === '_') zoomViewer(-0.25)
+  else if (e.key === '0') resetViewer()
 }
 
 /* ---------- 技术参数：两列键值对表格 ---------- */
@@ -716,8 +845,17 @@ const origPrice = computed(() => {
 const totalPrice = computed(() => (unitPrice.value > 0 ? qty.value * unitPrice.value : 0))
 const shownTotal = ref(0)
 const moreOps = ref(false)
+
+/* 站内轻提示（加入购物车等操作后不再跳页，改用提示反馈） */
+const toast = ref('')
+let toastTimer: ReturnType<typeof setTimeout> | null = null
+function showToast(msg: string) {
+  toast.value = msg
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = ''), 2200)
+}
 function addInfoSheet() {
-  if (import.meta.client) alert('已加入信息单（可在「用户中心 - 信息中心」查看）')
+  if (import.meta.client) showToast('已加入信息单（可在「用户中心 - 信息中心」查看）')
 }
 
 const hasDownloads = computed(() => {
@@ -760,6 +898,7 @@ onUnmounted(() => {
   if (import.meta.client) {
     window.removeEventListener('keydown', onViewerKey)
     document.body.style.overflow = ''
+    if (toastTimer) clearTimeout(toastTimer)
   }
 })
 
@@ -922,10 +1061,13 @@ async function submitCart(): Promise<boolean> {
   }
 }
 
+/* 加入购物车：留在当前页（旧逻辑会直接跳到购物车，属于误跳），只给一次轻提示 */
 async function addCart() {
-  if (await submitCart()) await navigateTo('/cart')
+  if (!(await submitCart())) return
+  if (import.meta.client) showToast('已加入购物车')
 }
 
+/* 立即购买：直接进购物车结算 */
 async function buyNow() {
   if (await submitCart()) await navigateTo('/cart')
 }
@@ -1406,11 +1548,141 @@ useHead(() => ({
 
 /* ---------- 右：核心信息 ---------- */
 .gd-info {
+  position: relative;
   min-width: 0;
   padding: 22px 24px 20px;
   border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+/* 楼层角标：盖楼码相同即为同一「楼」，此处显示当前是第几层 */
+.gd-info__floor {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm) 0 var(--r-sm) 0;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+}
+/* 盖楼导航：固定在左侧，仅多层时出现 */
+.gd-floors {
+  position: fixed;
+  left: 14px;
+  top: 50%;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-height: 74vh;
+  padding: 8px 6px;
+  overflow-y: auto;
+  transform: translateY(-50%);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+}
+.gd-floors::-webkit-scrollbar {
+  width: 4px;
+}
+.gd-floors::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: var(--c-line);
+}
+.gd-floors__cap {
+  padding: 2px 0 5px;
+  color: var(--c-label);
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.gd-floors__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 30px;
+  border-radius: var(--r-pill);
+  color: var(--c-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.gd-floors__item:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.gd-floors__item.is-active {
+  background: var(--c-accent);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(10, 111, 214, 0.3);
+}
+@media (max-width: 1500px) {
+  .gd-floors {
+    display: none;
+  }
+}
+/* 楼层条：窄屏时的楼层入口（宽屏用左侧固定导航） */
+.gd-floors-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 16px;
+  padding: 8px 10px;
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+.gd-floors-inline__cap {
+  margin-right: 2px;
+  color: var(--c-label);
+  font-size: 12px;
+}
+.gd-floors-inline__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: var(--ease);
+}
+.gd-floors-inline__item:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.gd-floors-inline__item.is-active {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+@media (min-width: 1501px) {
+  .gd-floors-inline {
+    display: none;
+  }
 }
 .gd-info__title {
   margin: 0 0 14px;
@@ -2391,12 +2663,23 @@ button.gd-code {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  overflow: hidden;
+  cursor: zoom-in;
+  user-select: none;
+}
+.gd-viewer__stage.is-grabbing {
+  cursor: grabbing;
 }
 .gd-viewer__img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+/* 拖拽过程中去掉过渡，避免跟手延迟 */
+.gd-viewer__stage.is-grabbing .gd-viewer__img {
+  transition: none;
 }
 .gd-viewer__ph {
   color: rgba(148, 163, 184, 0.9);
@@ -2405,7 +2688,7 @@ button.gd-code {
 .gd-viewer__bar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex: 0 0 auto;
   padding: 8px 14px;
   border: 1px solid rgba(226, 232, 240, 0.16);
@@ -2427,14 +2710,38 @@ button.gd-code {
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.gd-viewer__act:hover {
+.gd-viewer__act:hover:not(:disabled) {
   border-color: var(--c-accent);
   background: var(--c-accent);
   color: #fff;
 }
+.gd-viewer__act:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
 .gd-viewer__act svg {
   width: 16px;
   height: 16px;
+}
+.gd-viewer__zoom {
+  min-width: 52px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gd-viewer__sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(226, 232, 240, 0.2);
+}
+.gd-viewer__hint {
+  flex: 0 0 auto;
+  margin: 0;
+  color: rgba(148, 163, 184, 0.85);
+  font-size: 12px;
+  letter-spacing: 0.02em;
 }
 .gd-viewer__sku {
   display: inline-flex;
@@ -2453,6 +2760,52 @@ button.gd-code {
   font-size: 14px;
   font-style: normal;
   font-weight: 600;
+}
+
+/* ---------- 站内轻提示 ---------- */
+.gd-toast {
+  position: fixed;
+  left: 50%;
+  top: 96px;
+  z-index: 3200;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 12px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.gd-toast > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--c-green);
+}
+.gd-toast__link {
+  padding-left: 10px;
+  border-left: 1px solid var(--c-line);
+  color: var(--c-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.gd-toast__link:hover {
+  text-decoration: underline;
+}
+.gd-toast-enter-active,
+.gd-toast-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.gd-toast-enter-from,
+.gd-toast-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px);
 }
 
 @media (max-width: 1400px) {

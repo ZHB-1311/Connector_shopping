@@ -1,0 +1,1 @@
+import{s as o}from"./request-BPhlBR6C.js";const e=s=>o.post("/merchant/login/index",s),a=()=>o.get("/merchant/login/captcha"),c=()=>Promise.resolve(),n=()=>o.post("/merchant/index/home"),r=s=>o.post("/merchant/index/password",s);export{c as a,a as c,r as e,n as g,e as l};

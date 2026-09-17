@@ -8,4 +8,7 @@ export const captcha = () => request.get('/merchant/login/captcha')
 // 商户端无独立 logout 动作，仅前端清理登录态
 export const logout = () => Promise.resolve()
 
-export const getHomeStat = () => request.get('/merchant/index')
+// 仪表盘：Index::home → { sellData, orderData, orderChartsData }
+export const getHomeStat = () => request.post('/merchant/index/home')
+// 修改当前登录账号密码：Index::password（old_pwd / new_pwd）
+export const editPassword = (data) => request.post('/merchant/index/password', data)

@@ -37,14 +37,33 @@
 
       <ul class="hd-top__right">
         <li><NuxtLink class="hd-top__link" :to="orderTo">我的订单</NuxtLink></li>
-        <li class="hd-top__lnx" @mouseenter="lnxOpen = true" @mouseleave="lnxOpen = false">
+        <li class="hd-top__lnx" @mouseenter="openLnx" @mouseleave="closeLnx">
           <span class="hd-top__link">
             供应商合作
             <svg class="hd-caret" :class="{ 'is-open': lnxOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </span>
-          <div class="hd-top__drop" :style="{ display: lnxOpen ? 'block' : 'none' }">
-            <NuxtLink to="/user/apply" target="_blank"><b><i class="layui-icon">&#xe6b2;</i></b>商家入驻</NuxtLink>
-            <a href="/merchant/#/login" target="_blank"><b><i class="layui-icon">&#xe613;</i></b>供应商登录</a>
+          <!-- 弹层顶部留出 10px 透明「桥」，鼠标移向弹层时不会掉进空隙导致收起 -->
+          <div class="hd-top__drop" :class="{ 'is-open': lnxOpen }">
+            <div class="hd-top__dropcard">
+              <NuxtLink class="hd-top__dropitem" to="/user/apply" target="_blank">
+                <b class="hd-top__dropico">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.6 4.5h12.8L20 9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 9.5h16v9.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 18.7z" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M9.5 20v-5.6h5V20" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
+                </b>
+                <span class="hd-top__droptxt">
+                  <em>商家入驻</em>
+                  <i>提交资料，开通供应商账号</i>
+                </span>
+              </NuxtLink>
+              <a class="hd-top__dropitem" href="/merchant/#/login" target="_blank">
+                <b class="hd-top__dropico">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                </b>
+                <span class="hd-top__droptxt">
+                  <em>供应商登录</em>
+                  <i>进入供应商中心后台</i>
+                </span>
+              </a>
+            </div>
           </div>
         </li>
         <li>
@@ -229,6 +248,27 @@ onUnmounted(() => {
   if (cartTimer) clearTimeout(cartTimer)
 })
 const cartList = ref<any[]>([])
+/* 供应商合作弹层：进入立即展开，离开延迟 180ms 收起。
+   原来的问题是触发区只有文字本身（li 高度仅 18px），弹层 top:28px 与 li 底部之间有约 10px 空隙，
+   鼠标移向弹层时先触发 mouseleave 就收起了。现在弹层自带上边距作桥 + 延迟收起，双重兜底。 */
+let lnxTimer: ReturnType<typeof setTimeout> | null = null
+function openLnx() {
+  if (lnxTimer) {
+    clearTimeout(lnxTimer)
+    lnxTimer = null
+  }
+  lnxOpen.value = true
+}
+function closeLnx() {
+  if (lnxTimer) clearTimeout(lnxTimer)
+  lnxTimer = setTimeout(() => {
+    lnxOpen.value = false
+    lnxTimer = null
+  }, 180)
+}
+onUnmounted(() => {
+  if (lnxTimer) clearTimeout(lnxTimer)
+})
 const cpImgFail = ref<Record<number, boolean>>({})
 function cpImg(c: any): string {
   if (cpImgFail.value[c.id]) return ''
@@ -431,53 +471,94 @@ onMounted(async () => {
 
 .hd-top__lnx {
   position: relative;
+  /* 加大触发区：li 原本只有文字高度（约 18px），鼠标很难停准 */
+  padding: 8px 0;
+  margin: -8px 0;
 }
 .hd-top__lnx .hd-top__link {
   cursor: pointer;
 }
 .hd-top__drop {
   position: absolute;
-  top: 28px;
+  top: 100%;
   left: 50%;
   z-index: 1000;
-  width: 186px;
-  padding: 8px;
+  /* 顶部 10px 透明区把「文字 → 弹层」的空隙一起纳入热区，鼠标经过不会掉出 hover */
+  padding-top: 10px;
   transform: translateX(-50%);
-  border: 1px solid var(--hd-line);
-  border-radius: var(--r-sm);
-  background: #fff;
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s;
 }
-.hd-top__drop a {
+.hd-top__drop.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+.hd-top__dropcard {
+  width: 232px;
+  padding: 8px;
+  border: 1px solid var(--hd-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+}
+.hd-top__dropitem {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
   border-radius: var(--r-sm);
   color: var(--hd-ink);
-  font-size: 13.5px;
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease;
 }
-.hd-top__drop a:hover {
-  background: var(--c-accent-soft);
-  color: var(--hd-accent);
+.hd-top__dropitem + .hd-top__dropitem {
+  margin-top: 2px;
 }
-.hd-top__drop a b {
+.hd-top__dropitem:hover {
+  background: var(--c-accent-soft);
+}
+.hd-top__dropico {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
   background: var(--c-accent-soft);
   color: var(--hd-accent);
   font-weight: 400;
+  transition: background 0.18s ease, color 0.18s ease;
 }
-.hd-top__drop a:hover b {
+.hd-top__dropico svg {
+  width: 17px;
+  height: 17px;
+}
+.hd-top__dropitem:hover .hd-top__dropico {
   background: var(--hd-accent);
   color: #fff;
+}
+.hd-top__droptxt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hd-top__droptxt em {
+  color: var(--hd-ink);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+.hd-top__dropitem:hover .hd-top__droptxt em {
+  color: var(--hd-accent);
+}
+.hd-top__droptxt i {
+  color: var(--c-label);
+  font-size: 11.5px;
+  font-style: normal;
+  white-space: nowrap;
 }
 
 /* ---------- 第一层 ---------- */
