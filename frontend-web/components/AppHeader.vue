@@ -83,18 +83,18 @@
             </button>
           </form>
 
-          <div class="hd-hot" v-if="hotlist.length">
+          <div class="hd-hot" v-if="hotPills.length">
             <span class="hd-hot__label">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c3.9 0 6.5-2.6 6.5-6.2 0-2.5-1.4-4.4-2.6-5.9-1.1-1.4-2.1-2.6-2.1-4.3 0-.9.3-1.7.8-2.4-3.1.7-5.6 3-5.6 6 0 1.2.3 2.1.8 2.9-1 .2-2-.5-2.6-1.4-.7 1.1-1.1 2.4-1.1 3.8C5.9 19.1 8.3 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
               热门
             </span>
-            <a
-              v-for="h in hotlist"
+            <NuxtLink
+              v-for="h in hotPills"
               :key="h.id"
               class="hd-hot__pill"
-              :href="h.url || `/search?keyword=${encodeURIComponent(h.word)}`"
+              :to="h.to"
               target="_blank"
-            >{{ h.word }}</a>
+            >{{ h.word }}</NuxtLink>
           </div>
         </div>
 
@@ -238,6 +238,28 @@ function cpFail(id: number) {
   cpImgFail.value[id] = true
 }
 const img = (n: string) => `/statics/home/default/image/${n}`
+
+/* 热门搜索词：后台配置的 url 仍指向旧站（www.dzyjzj.com），这里归一化到新站路由；
+   同时过滤掉 word 为空的条目（旧站会渲染出空胶囊）。 */
+const hotPills = computed(() =>
+  (hotlist.value || [])
+    .filter((h: any) => String(h.word || '').trim())
+    .map((h: any) => ({ id: h.id, word: String(h.word).trim(), to: hotLink(h) }))
+)
+function hotLink(h: any): string {
+  const raw = String(h.url || '').trim()
+  const word = String(h.word || '').trim()
+  if (raw) {
+    // 优惠券：旧站 /index/coupon.html → 新站 /coupon
+    if (/coupon/i.test(raw)) return '/coupon'
+    // 商品详情：旧站 /index/goods/detail/?id=2818 → 新站 /goods/2818
+    const m = raw.match(/[?&]id=(\d+)/)
+    if (m && /goods|detail/i.test(raw)) return `/goods/${m[1]}`
+    // 已是站内相对路径则原样沿用
+    if (raw.startsWith('/') && !raw.startsWith('//')) return raw
+  }
+  return `/search?keyword=${encodeURIComponent(word)}`
+}
 
 const navItems = [
   { label: '产品目录', to: '/cate/cates' },

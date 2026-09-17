@@ -1,127 +1,59 @@
 <template>
-  <div class="container">
-    <!-- 左栏（旧 public/store_left.html） -->
-    <div class="dual-column-section left-index">
-      <div class="index-about">
-        <div class="catename">诚信档案</div>
-        <div class="index-cont">
-          <div class="ab-name">{{ info?.name }}</div>
-          <div class="ab-li"><span>店铺类型：</span>{{ Number(info?.type_id) === 2 ? '企业用户' : '个人用户' }}</div>
-          <div class="ab-li">
-            <span>认证模式：</span>
-            <div class="mode">
-              <i class="fas fa-address-card"></i>
-              {{ Number(info?.type_id) === 2 ? '已核验企业营业执照' : '已实名认证' }}
-            </div>
-          </div>
-          <div class="ab-li"><span>地址：</span>{{ info?.address }}</div>
-          <div class="ab-li"><span>简介：</span>{{ info?.desc }}</div>
-        </div>
-      </div>
+  <div class="sj">
+    <section class="sj-card">
+      <header class="sj-card__hd">
+        <h2 class="u-section-title">店铺期刊</h2>
+        <span class="sj-card__hint">共 {{ total }} 期</span>
+      </header>
 
-      <div class="left-cate">
-        <div class="catename">产品分类</div>
-        <div v-for="vo in clist" :key="vo.cate_id" class="category-card">
-          <NuxtLink class="category-link" :to="`/store/${id}/product?cate_id=${vo.cate_id}`">{{ vo.name }} （{{ vo.num }}）</NuxtLink>
-        </div>
-      </div>
+      <ul v-if="list.length" class="sj-list">
+        <li v-for="j in list" :key="j.id" class="sj-item">
+          <NuxtLink class="sj-item__link" :to="`/journal/${j.id}`" target="_blank">
+            <span class="sj-item__pic">
+              <img v-if="j.pic && !imgFail[j.id]" :src="j.pic" :alt="j.name" loading="lazy" @error="imgFail[j.id] = true" />
+              <span v-else class="sj-item__ph">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l4 4v13h-12z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M14.5 3.5v4h4M9.5 12.5h5M9.5 16h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+              </span>
+            </span>
+            <span class="sj-item__body">
+              <span class="sj-item__name" :title="j.name">{{ j.name }}</span>
+              <span class="sj-item__meta">
+                <span v-if="j.count" class="sj-item__cnt"><b class="num">{{ j.count }}</b> 家企业</span>
+                <span class="sj-item__go">
+                  查看
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+              </span>
+            </span>
+          </NuxtLink>
+        </li>
+      </ul>
 
-      <div class="column66">
-        <div class="left-column">
-          <h2 class="title888">我们的优势</h2>
-          <ul class="feature-list">
-            <li>
-              <div class="feature-icon"><i class="fas fa-award"></i></div>
-              <div><h3>品质保证</h3><p>所有产品均通过ISO9001质量体系认证，严格把控生产流程</p></div>
-            </li>
-            <li>
-              <div class="feature-icon"><i class="fas fa-cogs"></i></div>
-              <div><h3>专业制造</h3><p>20年行业经验，拥有先进生产设备和专业技术团队</p></div>
-            </li>
-            <li>
-              <div class="feature-icon"><i class="fas fa-shipping-fast"></i></div>
-              <div><h3>快速交付</h3><p>常规产品72小时发货，紧急订单24小时加急处理</p></div>
-            </li>
-            <li>
-              <div class="feature-icon"><i class="fas fa-headset"></i></div>
-              <div><h3>专业服务</h3><p>7×24小时客服在线，一对一技术支持和售后服务</p></div>
-            </li>
-          </ul>
-        </div>
-      </div>
+      <p v-else class="sj-empty">该店铺暂无期刊</p>
 
-      <div class="column66">
-        <div class="left-column">
-          <h2 class="title888">联系我们</h2>
-          <div class="contact-info">
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
-              <div><h3>公司地址</h3><p>{{ info?.address }}</p></div>
-            </div>
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
-              <div><h3>联系电话</h3><p>{{ info?.phone || info?.tel }}</p></div>
-            </div>
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-envelope"></i></div>
-              <div><h3>电子邮箱</h3><p>{{ info?.email }}</p></div>
-            </div>
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-clock"></i></div>
-              <div><h3>工作时间</h3><p>周一至周五: 9:00 - 18:00</p></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 右栏（旧 journal.html） -->
-    <div class="right-index">
-      <section class="featured-section66" style="text-align: center">
-        <div class="section-title66"><h2>期刊</h2></div>
-
-        <div v-if="list.length" class="gallery">
-          <div v-for="l in list" :key="l.id" class="card">
-            <div class="card-img">
-              <NuxtLink :to="`/journal/${l.id}`">
-                <img :src="l.pic" :alt="l.name" />
-              </NuxtLink>
-            </div>
-            <div class="card-content">
-              <h3 class="card-title">
-                <NuxtLink :to="`/journal/${l.id}`">{{ l.name }}</NuxtLink>
-              </h3>
-            </div>
-          </div>
-
-          <div class="pc-more-goods">
-            <ul class="pagination">
-              <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
-              <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
-              <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
-            </ul>
-          </div>
-        </div>
-
-        <div v-else class="no-res">暂无期刊</div>
-      </section>
-    </div>
+      <nav v-if="lastPage > 1" class="list_pagination">
+        <ul class="pagination">
+          <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
+          <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
+          <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
+        </ul>
+      </nav>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-usePageCss('store')
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id))
 const page = computed(() => Number(route.query.page || 1))
 
 const list = ref<any[]>([])
-const clist = ref<any[]>([])
-const info = ref<any>(null)
 const lastPage = ref(1)
+const total = ref(0)
+const imgFail = ref<Record<number, boolean>>({})
 
-const pageList = computed(() => {
+const pageList = computed<number[]>(() => {
   const last = lastPage.value || 1
   const cur = page.value
   let start = Math.max(1, cur - 3)
@@ -135,12 +67,13 @@ const pageList = computed(() => {
 async function load() {
   try {
     const d = await apiGet<any>('/api/webStore/journal', { id: id.value, page: page.value })
-    info.value = d.info
-    clist.value = d.clist || []
-    list.value = d.list?.data || []
-    lastPage.value = d.list?.last_page || 1
+    const p = d.list
+    list.value = p?.data || []
+    lastPage.value = p?.last_page || 1
+    total.value = p?.total ?? list.value.length
   } catch {
     list.value = []
+    total.value = 0
   }
 }
 
@@ -155,42 +88,157 @@ watch(() => route.query, load)
 </script>
 
 <style scoped>
-.dual-column-section { float: left; width: 240px; margin-right: 20px; }
-.right-index { overflow: hidden; }
-.index-about,
-.left-cate { background: #fff; border-radius: var(--r-sm); padding: 14px; margin-bottom: 16px; }
-.catename { font-size: 16px; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 10px; }
-.ab-name { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
-.ab-li { font-size: 13px; color: #555; line-height: 1.9; }
-.ab-li > span { color: #999; }
-.category-card { padding: 6px 0; font-size: 13px; }
-.category-link { color: #555; }
-.category-link:hover { color: var(--c-accent); }
-.left-column { background: #fff; border-radius: var(--r-sm); padding: 14px; margin-bottom: 16px; }
-.title888 { font-size: 15px; margin: 0 0 10px; }
-.feature-list { list-style: none; margin: 0; padding: 0; }
-.feature-list li { display: flex; gap: 10px; margin-bottom: 12px; }
-.feature-list h3 { margin: 0; font-size: 14px; }
-.feature-list p { margin: 2px 0 0; font-size: 12px; color: #888; }
-.feature-icon { color: var(--c-accent); }
-.contact-item { display: flex; gap: 10px; margin-bottom: 12px; }
-.contact-item h3 { margin: 0; font-size: 14px; }
-.contact-item p { margin: 2px 0 0; font-size: 12px; color: #888; }
-.contact-icon { color: var(--c-accent); }
-.featured-section66 { background: #fff; border-radius: var(--r-sm); padding: 18px; }
-.section-title66 { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 14px; }
-.section-title66 h2 { margin: 0; font-size: 18px; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; text-align: left; }
-.card { border: 1px solid var(--c-line); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
-.card-img { aspect-ratio: 3 / 4; background: var(--c-bg); }
-.card-img img { width: 100%; height: 100%; object-fit: cover; }
-.card-content { padding: 10px; }
-.card-title { margin: 0; font-size: 14px; }
-.card-title a { color: #333; }
-.card-title a:hover { color: var(--c-accent); }
-.pc-more-goods { grid-column: 1 / -1; }
-.no-res { text-align: center; color: #999; padding: 40px 0; }
-@media (max-width: 992px) {
-  .dual-column-section { float: none; width: 100%; margin-right: 0; }
+.sj {
+  min-width: 0;
+}
+.sj-card {
+  padding: 22px 24px 24px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
+}
+.sj-card__hd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--c-line-2);
+}
+.sj-card__hd .u-section-title {
+  font-size: 18px;
+  padding-left: 12px;
+}
+.sj-card__hd .u-section-title::before {
+  width: 3px;
+  height: 18px;
+}
+.sj-card__hint {
+  margin-left: auto;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+
+.sj-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sj-item__link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  overflow: hidden;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.sj-item__link:hover {
+  border-color: var(--c-accent);
+  box-shadow: var(--sh-soft-hover);
+  transform: translateY(-2px);
+}
+.sj-item__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  background: var(--c-bg);
+  overflow: hidden;
+}
+.sj-item__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+.sj-item__link:hover .sj-item__pic img {
+  transform: scale(1.04);
+}
+.sj-item__ph {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  color: var(--c-label);
+  opacity: 0.45;
+}
+.sj-item__ph svg {
+  width: 100%;
+  height: 100%;
+}
+.sj-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  padding: 12px 14px 14px;
+}
+.sj-item__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.sj-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px dashed var(--c-line-2);
+}
+.sj-item__cnt {
+  color: var(--c-label);
+  font-size: 11.5px;
+}
+.sj-item__cnt b {
+  color: var(--c-accent);
+}
+.sj-item__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--c-label);
+  font-size: 12px;
+  transition: var(--ease);
+}
+.sj-item__go svg {
+  width: 13px;
+  height: 13px;
+}
+.sj-item__link:hover .sj-item__go {
+  color: var(--c-accent);
+}
+
+.sj-empty {
+  margin: 0;
+  padding: 70px 0;
+  color: var(--c-label);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .sj-card {
+    padding: 16px;
+  }
+  .sj-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
 }
 </style>

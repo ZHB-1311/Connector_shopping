@@ -1,96 +1,135 @@
 <template>
-  <!-- 右侧浮动工具栏（登录用户） -->
-  <div v-if="loggedIn" class="fot-right">
-    <li class="mega-menu">
-      <NuxtLink to="/poster">
-        <span class="layui-badge"><font id="postercount">{{ posterCount }}</font></span>
-        <i class="fas fa-image"></i>
-        <span class="kol">海报</span>
+  <!-- ================= 右侧浮动工具栏 ================= -->
+  <div class="ft-dock">
+    <template v-if="loggedIn">
+      <NuxtLink class="ft-item" to="/poster" title="我的海报">
+        <span class="ft-item__ico">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" /><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="m4.5 17 4.6-4.2 3.4 3 3-2.6 4 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <span class="ft-item__txt">海报</span>
+        <span v-show="posterCount > 0" class="ft-item__badge"><font id="postercount">{{ posterCount }}</font></span>
       </NuxtLink>
-    </li>
-    <li class="mega-menu">
-      <NuxtLink to="/cart?type=2">
-        <span class="layui-badge" v-show="type2Cart > 0"><font id="cartType2Count">{{ type2Cart }}</font></span>
-        <i class="fas fa-file-alt"></i>
-        <span class="kol">信息单</span>
+
+      <NuxtLink class="ft-item" to="/cart?type=2" title="信息单">
+        <span class="ft-item__ico">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l4 4v13h-12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M14.5 3.5v4h4M9.5 12.5h5M9.5 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </span>
+        <span class="ft-item__txt">信息单</span>
+        <span v-show="type2Cart > 0" class="ft-item__badge"><font id="cartType2Count">{{ type2Cart }}</font></span>
       </NuxtLink>
-    </li>
+    </template>
+
+    <button class="ft-item" :class="{ 'is-on': sidebarOpen }" type="button" title="在线客服" @click="sidebarOpen = !sidebarOpen">
+      <span class="ft-item__ico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13v-1.2a7.5 7.5 0 0 1 15 0V13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><rect x="3" y="12.6" width="3.4" height="5.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6" /><rect x="17.6" y="12.6" width="3.4" height="5.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M19.3 18v.6a2.4 2.4 0 0 1-2.4 2.4H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+      </span>
+      <span class="ft-item__txt">客服</span>
+    </button>
+
+    <button class="ft-item" type="button" title="回到顶部" @click="backTop">
+      <span class="ft-item__ico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5V5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="m6 10.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </span>
+      <span class="ft-item__txt">顶部</span>
+    </button>
   </div>
 
   <!-- 快捷服务侧栏 -->
-  <div class="right-sidebar" :class="{ show: sidebarOpen }">
-    <div class="rs-header">
-      <h3 style="color:#fff">快捷服务</h3>
-      <div class="rs-close-btn" @click="sidebarOpen = false"><i class="layui-icon">&#x1006;</i></div>
+  <div class="right-sidebar ft-side" :class="{ show: sidebarOpen }">
+    <div class="rs-header ft-side__hd">
+      <h3>快捷服务</h3>
+      <button class="rs-close-btn ft-side__close" type="button" aria-label="关闭" @click="sidebarOpen = false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
     </div>
-    <div class="rs-content">
-      <div class="rs-item" id="customer-service">
-        <a href="https://www.dzyjzj.com/addons/chat/index.index/index" target="_blank">
-          <div class="rs-icon"><i class="fas fa-headset"></i></div>
-        </a>
-        <a href="https://www.dzyjzj.com/addons/chat/index.index/index" target="_blank">
-          <div class="rs-info">
-            <div class="rs-title">在线客服</div>
-            <div class="rs-desc">点击开始在线咨询</div>
-          </div>
-        </a>
-      </div>
+
+    <div class="rs-content ft-side__body">
+      <a class="rs-item ft-svc" href="https://www.dzyjzj.com/addons/chat/index.index/index" target="_blank" rel="noopener">
+        <span class="rs-icon ft-svc__ico ft-svc__ico--chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5a2 2 0 0 1-2 2H8l-4 3V5.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+        </span>
+        <span class="rs-info ft-svc__info">
+          <span class="rs-title ft-svc__ttl">在线客服</span>
+          <span class="rs-desc ft-svc__desc">点击开始在线咨询</span>
+        </span>
+        <span class="ft-svc__arrow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+      </a>
 
       <template v-for="c in cus" :key="c.id">
-        <div v-if="Number(c.type) === 1" class="rs-item">
-          <div class="rs-icon"><i class="fas fa-headset"></i></div>
-          <div class="rs-info">
-            <div class="rs-title">{{ c.name }}</div>
-            <div class="rs-desc">点击开始在线咨询</div>
-          </div>
+        <div v-if="Number(c.type) === 1" class="rs-item ft-svc">
+          <span class="rs-icon ft-svc__ico ft-svc__ico--chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5a2 2 0 0 1-2 2H8l-4 3V5.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          </span>
+          <span class="rs-info ft-svc__info">
+            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
+            <span class="rs-desc ft-svc__desc">点击开始在线咨询</span>
+          </span>
         </div>
-        <div v-else-if="Number(c.type) === 2" class="rs-item kfkf" @click="openQr(c)">
-          <div class="rs-icon" style="background-color:#07C160"><i class="fab fa-weixin"></i></div>
-          <div class="rs-info">
-            <div class="rs-title">{{ c.name }}</div>
-            <div class="rs-desc">扫码添加微信</div>
-          </div>
-        </div>
-        <div v-else-if="Number(c.type) === 3" class="rs-item kfkf" @click="openQr(c)">
-          <div class="rs-icon" style="background-color:#12b7f5"><i class="fab fa-qq"></i></div>
-          <div class="rs-info">
-            <div class="rs-title">{{ c.name }}</div>
-            <div class="rs-desc">点击联系QQ客服</div>
-          </div>
-        </div>
-        <div v-else-if="Number(c.type) === 4" class="rs-item">
-          <div class="rs-icon" style="background-color:#e74c3c"><i class="fas fa-phone-alt"></i></div>
-          <div class="rs-info">
-            <div class="rs-title">{{ c.name }}</div>
-            <div class="rs-desc">{{ c.url }}</div>
-          </div>
-        </div>
-        <div v-else-if="Number(c.type) === 5" class="rs-item">
-          <div class="rs-icon" style="background-color:#9b59b6"><i class="fas fa-envelope"></i></div>
-          <div class="rs-info">
-            <div class="rs-title">{{ c.name }}</div>
-            <div class="rs-desc">{{ c.url }}</div>
-          </div>
-        </div>
+
+        <button v-else-if="Number(c.type) === 2" class="rs-item ft-svc kfkf" type="button" @click="openQr(c)">
+          <span class="rs-icon ft-svc__ico ft-svc__ico--wx">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 4C5.3 4 2 6.7 2 10c0 1.9 1.1 3.6 2.9 4.7l-.7 2.2 2.5-1.3c.7.2 1.5.3 2.3.3h.5a5.3 5.3 0 0 1-.2-1.3c0-3 3-5.5 6.6-5.5h.5C15.7 6.4 12.8 4 9.3 4Zm-2.5 3.4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm5 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M22 15.1c0-2.8-2.8-5-6.2-5s-6.2 2.2-6.2 5 2.8 5 6.2 5c.7 0 1.4-.1 2-.3l2.1 1.1-.6-1.8c1.6-1 2.7-2.4 2.7-4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+          </span>
+          <span class="rs-info ft-svc__info">
+            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
+            <span class="rs-desc ft-svc__desc">扫码添加微信</span>
+          </span>
+          <span class="ft-svc__arrow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+        </button>
+
+        <button v-else-if="Number(c.type) === 3" class="rs-item ft-svc kfkf" type="button" @click="openQr(c)">
+          <span class="rs-icon ft-svc__ico ft-svc__ico--qq">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.3 0 5.6 2.3 5.6 5.6 0 1.4.3 2 .9 3 .7 1.2 1.3 2.1 1.3 3.3 0 1.2-.7 1.8-1.6 1.8-.7 0-1.2-.3-1.6-.8-.4 1.1-1.4 2-2.6 2.4l.6 1.2h-5.2l.6-1.2c-1.2-.4-2.2-1.3-2.6-2.4-.4.5-.9.8-1.6.8-.9 0-1.6-.6-1.6-1.8 0-1.2.6-2.1 1.3-3.3.6-1 .9-1.6.9-3 0-3.3 2.3-5.6 5.6-5.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
+          </span>
+          <span class="rs-info ft-svc__info">
+            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
+            <span class="rs-desc ft-svc__desc">点击联系 QQ 客服</span>
+          </span>
+          <span class="ft-svc__arrow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+        </button>
+
+        <a v-else-if="Number(c.type) === 4" class="rs-item ft-svc" :href="`tel:${c.url}`">
+          <span class="rs-icon ft-svc__ico ft-svc__ico--tel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h3l1.6 4-2 1.4a12 12 0 0 0 6.5 6.5l1.4-2 4 1.6v3a1.5 1.5 0 0 1-1.6 1.5C11.6 19.4 4.6 12.4 4 6.6A1.5 1.5 0 0 1 5.5 4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+          </span>
+          <span class="rs-info ft-svc__info">
+            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
+            <span class="rs-desc ft-svc__desc">{{ c.url }}</span>
+          </span>
+        </a>
+
+        <a v-else-if="Number(c.type) === 5" class="rs-item ft-svc" :href="`mailto:${c.url}`">
+          <span class="rs-icon ft-svc__ico ft-svc__ico--mail">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="m3.6 6.6 8.4 6.2 8.4-6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          </span>
+          <span class="rs-info ft-svc__info">
+            <span class="rs-title ft-svc__ttl">{{ c.name }}</span>
+            <span class="rs-desc ft-svc__desc">{{ c.url }}</span>
+          </span>
+        </a>
       </template>
     </div>
-    <div class="rs-footer">
-      <div class="rs-worktime">工作时间: 周一至周六 8:00-18:00</div>
-    </div>
-  </div>
 
-  <div class="rs-toggle-btn" :class="{ notoole: !loggedIn }" @click="sidebarOpen = !sidebarOpen">
-    <i class="fas fa-comments"></i><br v-if="loggedIn" />
-    <span>{{ loggedIn ? '客服' : '客服服务' }}</span>
+    <div class="rs-footer ft-side__ft">工作时间：周一至周六 8:30-18:00</div>
   </div>
 
   <!-- 二维码弹层 -->
-  <div v-for="c in qrList" :key="'qr' + c.id" class="qrcode-popup" :style="{ display: qrShow === c.id ? 'block' : 'none' }">
-    <div class="close-btn" @click="qrShow = 0"><i class="fas fa-times"></i></div>
-    <h4>{{ Number(c.type) === 2 ? '微信客服' : 'QQ客服' }}</h4>
-    <img :src="c.img" :alt="c.name" />
-    <p>{{ Number(c.type) === 2 ? '扫码添加微信客服' : '扫码添加QQ客服' }}</p>
-    <p v-if="Number(c.type) === 3 && c.url">或直接添加QQ: {{ c.url }}</p>
+  <div v-for="c in qrList" :key="'qr' + c.id" class="qrcode-popup ft-qr" :style="{ display: qrShow === c.id ? 'block' : 'none' }">
+    <button class="close-btn ft-qr__close" type="button" aria-label="关闭" @click="qrShow = 0">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </button>
+    <h4 class="ft-qr__ttl">{{ Number(c.type) === 2 ? '微信客服' : 'QQ 客服' }}</h4>
+    <div class="ft-qr__box">
+      <img :src="c.img" :alt="c.name" />
+    </div>
+    <p class="ft-qr__tip">{{ Number(c.type) === 2 ? '扫码添加微信客服' : '扫码添加 QQ 客服' }}</p>
+    <p v-if="Number(c.type) === 3 && c.url" class="ft-qr__sub">或直接添加 QQ：{{ c.url }}</p>
   </div>
 
   <div class="clear"></div>
@@ -231,6 +270,10 @@ function openQr(c: any) {
   qrShow.value = c.id
 }
 
+function backTop() {
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 /* ---------- Dark Prestige Footer ---------- */
 const promises = [
   {
@@ -284,6 +327,328 @@ onMounted(() => load())
 </script>
 
 <style scoped>
+/* ==================== 右侧浮动工具栏 ==================== */
+.ft-dock {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  transform: translateY(-50%);
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  background: var(--c-card);
+  box-shadow: 0 10px 34px rgba(11, 31, 51, 0.16);
+}
+.ft-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 62px;
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--c-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.ft-item + .ft-item::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 1px;
+  background: var(--c-line-2);
+}
+.ft-item__ico {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  color: var(--c-label);
+  transition: var(--ease);
+}
+.ft-item__ico svg {
+  width: 100%;
+  height: 100%;
+}
+.ft-item__txt {
+  line-height: 1.2;
+}
+.ft-item:hover,
+.ft-item.is-on {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ft-item:hover .ft-item__ico,
+.ft-item.is-on .ft-item__ico {
+  color: var(--c-accent);
+}
+.ft-item__badge {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(217, 45, 32, 0.4);
+}
+.ft-item__badge font {
+  font-size: inherit;
+}
+
+/* ---------- 快捷服务侧栏 ---------- */
+.ft-side {
+  position: fixed;
+  right: -360px;
+  top: 50%;
+  z-index: 1210;
+  width: 340px;
+  max-width: calc(100vw - 70px);
+  transform: translateY(-50%);
+  border: 1px solid var(--c-line);
+  border-right: 0;
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  background: var(--c-card);
+  box-shadow: -14px 0 46px rgba(11, 31, 51, 0.18);
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  transition: right 0.28s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.24s ease, visibility 0.24s;
+}
+.ft-side.show {
+  right: 0;
+  opacity: 1;
+  visibility: visible;
+}
+.ft-side__hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
+  color: #fff;
+}
+.ft-side__hd h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ft-side__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.ft-side__close svg {
+  width: 14px;
+  height: 14px;
+}
+.ft-side__close:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: none;
+}
+.ft-side__body {
+  max-height: 56vh;
+  padding: 8px;
+  overflow-y: auto;
+}
+.ft-side__ft {
+  padding: 11px 18px;
+  border-top: 1px solid var(--c-line-2);
+  border-radius: 0;
+  background: var(--c-bg);
+  color: var(--c-label);
+  font-size: 11.5px;
+}
+
+/* ---------- 服务条目 ---------- */
+.ft-svc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.ft-svc + .ft-svc {
+  border-bottom: 0;
+}
+.ft-svc:hover {
+  background: var(--c-bg);
+}
+.ft-svc__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  border-radius: var(--r-sm);
+  color: #fff;
+}
+.ft-svc__ico svg {
+  width: 20px;
+  height: 20px;
+}
+.ft-svc__ico--chat {
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
+}
+.ft-svc__ico--wx {
+  background: #07c160;
+}
+.ft-svc__ico--qq {
+  background: #12b7f5;
+}
+.ft-svc__ico--tel {
+  background: var(--c-hot);
+}
+.ft-svc__ico--mail {
+  background: #7c5cd6;
+}
+.ft-svc__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ft-svc__ttl {
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ft-svc__desc {
+  overflow: hidden;
+  margin: 0;
+  color: var(--c-label);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ft-svc__arrow {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--c-line);
+  transition: var(--ease);
+}
+.ft-svc__arrow svg {
+  width: 100%;
+  height: 100%;
+}
+.ft-svc:hover .ft-svc__arrow {
+  color: var(--c-accent);
+  transform: translateX(2px);
+}
+
+/* ---------- 二维码弹层 ---------- */
+.ft-qr {
+  padding: 24px 24px 20px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: 0 22px 60px rgba(11, 31, 51, 0.24);
+  text-align: center;
+}
+.ft-qr__close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-label);
+  cursor: pointer;
+  transition: var(--ease);
+}
+.ft-qr__close svg {
+  width: 14px;
+  height: 14px;
+}
+.ft-qr__close:hover {
+  background: var(--c-hot-soft);
+  color: var(--c-hot);
+}
+.ft-qr__ttl {
+  margin: 0 0 16px;
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ft-qr__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 170px;
+  height: 170px;
+  padding: 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+.ft-qr__box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+.ft-qr__tip {
+  margin: 14px 0 0;
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.ft-qr__sub {
+  margin: 5px 0 0;
+  color: var(--c-label);
+  font-size: 12px;
+}
+
 /* ==================== Dark Prestige Footer ==================== */
 .dk-foot {
   /* 复用全局深色区令牌，保证页脚与其它深色模块一致 */
@@ -674,6 +1039,13 @@ onMounted(() => load())
   }
   .dk-brand__tel {
     font-size: 25px;
+  }
+  .ft-item {
+    width: 52px;
+    padding: 8px 2px;
+  }
+  .ft-item__txt {
+    display: none;
   }
 }
 </style>

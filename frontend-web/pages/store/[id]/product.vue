@@ -1,164 +1,121 @@
 <template>
-  <div class="container">
-    <!-- 左栏（旧 public/store_left.html） -->
-    <div class="dual-column-section left-index">
-      <div class="index-about">
-        <div class="catename">诚信档案</div>
-        <div class="index-cont">
-          <div class="ab-name">{{ info?.name }}</div>
-          <div class="ab-li"><span>店铺类型：</span>{{ Number(info?.type_id) === 2 ? '企业用户' : '个人用户' }}</div>
-          <div class="ab-li">
-            <span>认证模式：</span>
-            <div class="mode">
-              <i class="fas fa-address-card"></i>
-              {{ Number(info?.type_id) === 2 ? '已核验企业营业执照' : '已实名认证' }}
-            </div>
-          </div>
-          <div class="ab-li"><span>地址：</span>{{ info?.address }}</div>
-          <div class="ab-li"><span>简介：</span>{{ info?.desc }}</div>
+  <div class="spr">
+    <!-- 分类筛选 -->
+    <section class="spr-card">
+      <header class="spr-card__hd">
+        <h2 class="u-section-title">产品中心</h2>
+        <span class="spr-card__hint">共 <b class="num">{{ total }}</b> 款产品</span>
+      </header>
+
+      <div class="spr-filter">
+        <NuxtLink class="spr-chip" :class="{ 'is-on': cid === 0 }" :to="`/store/${id}/product${wdQuery}`">全部</NuxtLink>
+        <template v-for="c in clist" :key="c.cate_id">
+          <NuxtLink
+            class="spr-chip"
+            :class="{ 'is-on': cid === Number(c.cate_id) }"
+            :to="`/store/${id}/product?cate_id=${c.cate_id}${wdParam}`"
+            :title="c.name"
+          >{{ c.name }} <em class="num">{{ c.num }}</em></NuxtLink>
+          <NuxtLink
+            v-for="s in (c.children || [])"
+            :key="s.cate_id"
+            class="spr-chip spr-chip--sub"
+            :class="{ 'is-on': cid === Number(s.cate_id) }"
+            :to="`/store/${id}/product?cate_id=${s.cate_id}${wdParam}`"
+            :title="s.name"
+          >{{ s.name }} <em class="num">{{ s.num }}</em></NuxtLink>
+        </template>
+      </div>
+
+      <div class="spr-toolbar">
+        <form class="spr-srh" @submit.prevent="doSearch">
+          <span class="spr-srh__ico">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          </span>
+          <input v-model="keyword" class="spr-srh__input" type="text" maxlength="100" placeholder="输入产品名称 / 型号" @keyup.enter="doSearch" />
+          <button class="spr-srh__btn" type="submit">搜索</button>
+        </form>
+
+        <div class="spr-view">
+          <button class="spr-view__btn" :class="{ 'is-on': !listView }" type="button" title="图文视图" @click="listView = false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
+          </button>
+          <button class="spr-view__btn" :class="{ 'is-on': listView }" type="button" title="列表视图" @click="listView = true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          </button>
         </div>
       </div>
 
-      <div class="left-cate">
-        <div class="catename">产品分类</div>
-        <div v-for="vo in clist" :key="vo.cate_id" class="category-card">
-          <NuxtLink class="category-link" :to="`/store/${id}/product?cate_id=${vo.cate_id}`">{{ vo.name }} （{{ vo.num }}）</NuxtLink>
-        </div>
-      </div>
+      <p v-if="wd" class="spr-wd">
+        搜索「<b>{{ wd }}</b>」的结果 <NuxtLink :to="`/store/${id}/product`">清除</NuxtLink>
+      </p>
+    </section>
 
-      <div class="column66">
-        <div class="left-column">
-          <h2 class="title888">我们的优势</h2>
-          <ul class="feature-list">
-            <li>
-              <div class="feature-icon"><i class="fas fa-award"></i></div>
-              <div><h3>品质保证</h3><p>所有产品均通过ISO9001质量体系认证，严格把控生产流程</p></div>
-            </li>
-            <li>
-              <div class="feature-icon"><i class="fas fa-cogs"></i></div>
-              <div><h3>专业制造</h3><p>20年行业经验，拥有先进生产设备和专业技术团队</p></div>
-            </li>
-            <li>
-              <div class="feature-icon"><i class="fas fa-shipping-fast"></i></div>
-              <div><h3>快速交付</h3><p>常规产品72小时发货，紧急订单24小时加急处理</p></div>
-            </li>
-            <li>
-              <div class="feature-icon"><i class="fas fa-headset"></i></div>
-              <div><h3>专业服务</h3><p>7×24小时客服在线，一对一技术支持和售后服务</p></div>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="column66">
-        <div class="left-column">
-          <h2 class="title888">联系我们</h2>
-          <div class="contact-info">
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
-              <div><h3>公司地址</h3><p>{{ info?.address }}</p></div>
-            </div>
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
-              <div><h3>联系电话</h3><p>{{ info?.phone || info?.tel }}</p></div>
-            </div>
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-envelope"></i></div>
-              <div><h3>电子邮箱</h3><p>{{ info?.email }}</p></div>
-            </div>
-            <div class="contact-item">
-              <div class="contact-icon"><i class="fas fa-clock"></i></div>
-              <div><h3>工作时间</h3><p>周一至周五: 9:00 - 18:00</p></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 右栏（旧 product.html） -->
-    <div class="right-index">
-      <section class="featured-section66">
-        <div class="section-title66">
-          <h2>产品列表<span>(共<font style="color: #ff0000">{{ total }}</font>个产品)</span></h2>
-        </div>
-
-        <div class="filter-bar">
-          <NuxtLink :to="`/store/${id}/product`">全部({{ total }})</NuxtLink>
-          <NuxtLink v-for="vo in clist" :key="vo.cate_id" :to="`/store/${id}/product?cate_id=${vo.cate_id}`">
-            {{ vo.name }}({{ vo.num }})
+    <!-- 产品列表 -->
+    <section class="spr-card">
+      <ul v-if="list.length" class="spr-list" :class="{ 'is-list': listView }">
+        <li v-for="g in list" :key="g.id" class="spr-item">
+          <NuxtLink class="spr-item__pic" :to="`/goods/${g.id}`" target="_blank">
+            <img v-if="picOf(g) && !imgFail[g.id]" :src="picOf(g)" :alt="g.name" loading="lazy" @error="imgFail[g.id] = true" />
+            <span v-else class="spr-item__ph">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            </span>
           </NuxtLink>
-        </div>
 
-        <div class="cate-search">
-          <input v-model="keyword" type="text" class="txt txt-xl" maxlength="100" placeholder="请输入产品名称" @keyup.enter="doSearch" />
-          <button class="btn-m" :data-id="id" @click="doSearch">搜索</button>
-        </div>
-
-        <div id="showtype" class="all-prod-hd clear">
-          <strong>所有产品</strong>
-          <div class="view-wrap">
-            <label class="view">
-              <a rel="nofollow" href="javascript:;" :class="{ current: listView }" @click="listView = true"><i class="fas fa-list"></i>列表</a>
-              <a rel="nofollow" href="javascript:;" :class="{ current: !listView }" @click="listView = false"><i class="fas fa-th-large"></i>图文</a>
-            </label>
-          </div>
-        </div>
-
-        <div class="products-grid" :class="{ 'is-list': listView }">
-          <div v-for="vo in list" :key="vo.id" class="product-card">
-            <div class="product-image">
-              <NuxtLink target="_blank" :to="`/goods/${vo.id}`">
-                <img :alt="vo.name" :src="firstImage(vo.slider_image) || no1" />
+          <div class="spr-item__body">
+            <NuxtLink class="spr-item__name" :to="`/goods/${g.id}`" target="_blank" :title="g.name">{{ g.name }}</NuxtLink>
+            <div class="spr-item__meta">
+              <span class="sku">{{ g.sku || '—' }}</span>
+              <span v-if="g.cate_name" class="spr-item__cate">{{ g.cate_name }}</span>
+              <span v-if="g.brand_name && g.brand_name !== '---'" class="spr-item__brand">{{ g.brand_name }}</span>
+            </div>
+            <div class="spr-item__foot">
+              <span class="spr-item__price"><i>¥</i>{{ money(g.price) }}</span>
+              <NuxtLink class="spr-item__go" :to="`/goods/${g.id}`" target="_blank">
+                查看详情
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </NuxtLink>
             </div>
-            <div class="product-info">
-              <span class="product-category">
-                <NuxtLink :to="`/goods/${vo.id}`">{{ vo.cate_name }}</NuxtLink>
-              </span>
-              <h3 class="product-title22">
-                <NuxtLink target="_blank" :to="`/goods/${vo.id}`">{{ vo.name }}</NuxtLink>
-              </h3>
-              <p class="product-description">{{ vo.sku }}</p>
-              <div class="product-footer"></div>
-            </div>
           </div>
-        </div>
+        </li>
+      </ul>
 
-        <div v-if="!list.length" class="no-res">暂无产品</div>
+      <p v-else class="spr-empty">没有找到符合条件的产品</p>
 
-        <div class="pagination">
-          <ul class="pagination">
-            <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
-            <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
-            <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
-          </ul>
-        </div>
-      </section>
-    </div>
+      <nav v-if="lastPage > 1" class="list_pagination">
+        <ul class="pagination">
+          <li :class="{ disabled: page <= 1 }"><a href="javascript:;" @click="go(page - 1)">上一页</a></li>
+          <li v-for="p in pageList" :key="p" :class="{ active: p === page }"><a href="javascript:;" @click="go(p)">{{ p }}</a></li>
+          <li :class="{ disabled: page >= lastPage }"><a href="javascript:;" @click="go(page + 1)">下一页</a></li>
+        </ul>
+      </nav>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-usePageCss('store')
-import { firstImage } from '~/composables/useApi'
+import { firstImage, money } from '~/composables/useApi'
 
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id))
 const page = computed(() => Number(route.query.page || 1))
 const cid = computed(() => Number(route.query.cate_id || 0))
+const wd = computed(() => String(route.query.wd || ''))
 
-const no1 = '/statics/home/default/image/no1.jpg'
-const keyword = ref(String(route.query.wd || ''))
-const listView = ref(true)
+const keyword = ref(wd.value)
+const listView = ref(false)
 
 const list = ref<any[]>([])
 const clist = ref<any[]>([])
-const info = ref<any>(null)
 const total = ref(0)
 const lastPage = ref(1)
+const imgFail = ref<Record<number, boolean>>({})
 
-const pageList = computed(() => {
+const wdParam = computed(() => (wd.value ? `&wd=${encodeURIComponent(wd.value)}` : ''))
+const wdQuery = computed(() => (wd.value ? `?wd=${encodeURIComponent(wd.value)}` : ''))
+
+const pageList = computed<number[]>(() => {
   const last = lastPage.value || 1
   const cur = page.value
   let start = Math.max(1, cur - 3)
@@ -169,17 +126,20 @@ const pageList = computed(() => {
   return arr
 })
 
+function picOf(g: any) {
+  return firstImage(g?.slider_image) || ''
+}
+
 async function load() {
-  keyword.value = String(route.query.wd || '')
+  keyword.value = wd.value
   try {
     const d = await apiGet<any>('/api/webStore/product', {
       id: id.value,
       page: page.value,
       limit: 30,
       cid: cid.value,
-      wd: keyword.value || undefined
+      wd: wd.value || undefined
     })
-    info.value = d.info
     clist.value = d.clist || []
     const p = d.list
     list.value = p?.data || []
@@ -187,11 +147,13 @@ async function load() {
     total.value = p?.total ?? list.value.length
   } catch {
     list.value = []
+    clist.value = []
+    total.value = 0
   }
 }
 
 function doSearch() {
-  router.push({ query: { ...route.query, wd: keyword.value || undefined, page: 1 } })
+  router.push({ query: { ...route.query, wd: keyword.value || undefined, page: undefined } })
 }
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
@@ -204,57 +166,380 @@ watch(() => route.query, load)
 </script>
 
 <style scoped>
-.dual-column-section { float: left; width: 240px; margin-right: 20px; }
-.right-index { overflow: hidden; }
-.index-about,
-.left-cate { background: #fff; border-radius: var(--r-sm); padding: 14px; margin-bottom: 16px; }
-.catename { font-size: 16px; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 10px; }
-.ab-name { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
-.ab-li { font-size: 13px; color: #555; line-height: 1.9; }
-.ab-li > span { color: #999; }
-.category-card { padding: 6px 0; font-size: 13px; }
-.category-link { color: #555; }
-.category-link:hover { color: var(--c-accent); }
-.left-column { background: #fff; border-radius: var(--r-sm); padding: 14px; margin-bottom: 16px; }
-.title888 { font-size: 15px; margin: 0 0 10px; }
-.feature-list { list-style: none; margin: 0; padding: 0; }
-.feature-list li { display: flex; gap: 10px; margin-bottom: 12px; }
-.feature-list h3 { margin: 0; font-size: 14px; }
-.feature-list p { margin: 2px 0 0; font-size: 12px; color: #888; }
-.feature-icon { color: var(--c-accent); }
-.contact-item { display: flex; gap: 10px; margin-bottom: 12px; }
-.contact-item h3 { margin: 0; font-size: 14px; }
-.contact-item p { margin: 2px 0 0; font-size: 12px; color: #888; }
-.contact-icon { color: var(--c-accent); }
-.featured-section66 { background: #fff; border-radius: var(--r-sm); padding: 18px; }
-.section-title66 { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 14px; }
-.section-title66 h2 { margin: 0; font-size: 18px; }
-.section-title66 span { font-size: 13px; color: #999; margin-left: 8px; }
-.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.filter-bar a { padding: 4px 12px; border: 1px solid var(--c-line); border-radius: var(--r-xs); font-size: 13px; color: #555; }
-.filter-bar a:hover { color: var(--c-accent); border-color: var(--c-accent); }
-.cate-search { display: flex; margin-bottom: 14px; }
-.cate-search .txt { flex: 1; height: 38px; padding: 0 12px; border: 1px solid var(--c-line); border-right: 0; border-radius: var(--r-xs) 0 0 var(--r-xs); outline: none; }
-.cate-search .btn-m { width: 80px; border: 0; background: var(--c-accent); color: #fff; border-radius: 0 var(--r-xs) var(--r-xs) 0; cursor: pointer; }
-.all-prod-hd { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 14px; }
-.view-wrap .view a { margin-left: 12px; color: #888; font-size: 13px; }
-.view-wrap .view a.current { color: var(--c-accent); }
-.products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-.products-grid.is-list { grid-template-columns: 1fr; }
-.product-card { border: 1px solid var(--c-line); border-radius: var(--r-xs); overflow: hidden; background: #fff; }
-.products-grid.is-list .product-card { display: flex; }
-.products-grid.is-list .product-image { width: 160px; flex: none; }
-.product-image { padding-top: 75%; position: relative; background: var(--c-bg); }
-.products-grid.is-list .product-image { padding-top: 0; height: 120px; }
-.product-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.product-info { padding: 12px; }
-.product-category { font-size: 12px; color: #999; }
-.product-title22 { font-size: 14px; margin: 6px 0; line-height: 1.4; }
-.product-title22 a { color: #333; }
-.product-title22 a:hover { color: var(--c-accent); }
-.product-description { font-size: 12px; color: #888; margin: 0; }
-.no-res { text-align: center; color: #999; padding: 40px 0; }
-@media (max-width: 992px) {
-  .dual-column-section { float: none; width: 100%; margin-right: 0; }
+.spr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.spr-card {
+  padding: 22px 24px 24px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
+}
+.spr-card__hd {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--c-line-2);
+}
+.spr-card__hd .u-section-title {
+  font-size: 18px;
+  padding-left: 12px;
+}
+.spr-card__hd .u-section-title::before {
+  width: 3px;
+  height: 18px;
+}
+.spr-card__hint {
+  margin-left: auto;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.spr-card__hint b {
+  color: var(--c-price);
+  font-size: 14px;
+}
+
+/* ---------- 分类筛选 ---------- */
+.spr-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.spr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  padding: 6px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-size: 13px;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.spr-chip em {
+  color: var(--c-label);
+  font-size: 11.5px;
+  font-style: normal;
+}
+.spr-chip:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.spr-chip.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.spr-chip.is-on em {
+  color: rgba(255, 255, 255, 0.8);
+}
+.spr-chip--sub {
+  padding: 4px 12px;
+  border-style: dashed;
+  font-size: 12.5px;
+}
+
+/* ---------- 工具条 ---------- */
+.spr-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.spr-srh {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 300px;
+  max-width: 420px;
+  height: 40px;
+  padding: 0 4px 0 38px;
+  border: 1.5px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  transition: var(--ease);
+}
+.spr-srh:hover {
+  border-color: #bcd6f0;
+}
+.spr-srh:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
+}
+.spr-srh__ico {
+  position: absolute;
+  left: 14px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: var(--c-label);
+}
+.spr-srh__ico svg {
+  width: 100%;
+  height: 100%;
+}
+.spr-srh__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+.spr-srh__btn {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.spr-srh__btn:hover {
+  background: var(--c-accent-dark);
+}
+.spr-view {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+.spr-view__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--c-label);
+  cursor: pointer;
+  transition: var(--ease);
+}
+.spr-view__btn svg {
+  width: 16px;
+  height: 16px;
+}
+.spr-view__btn:hover {
+  color: var(--c-accent);
+}
+.spr-view__btn.is-on {
+  background: var(--c-card);
+  color: var(--c-accent);
+  box-shadow: var(--sh-soft);
+}
+.spr-wd {
+  margin: 12px 0 0;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.spr-wd b {
+  color: var(--c-accent);
+}
+.spr-wd a {
+  margin-left: 8px;
+  color: var(--c-accent);
+}
+
+/* ---------- 产品 ---------- */
+.spr-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.spr-item {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  overflow: hidden;
+  transition: var(--ease);
+}
+.spr-item:hover {
+  border-color: var(--c-accent);
+  box-shadow: var(--sh-soft-hover);
+  transform: translateY(-2px);
+}
+.spr-item__pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  background: var(--c-bg);
+  overflow: hidden;
+}
+.spr-item__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+.spr-item:hover .spr-item__pic img {
+  transform: scale(1.05);
+}
+.spr-item__ph {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  color: var(--c-label);
+  opacity: 0.45;
+}
+.spr-item__ph svg {
+  width: 100%;
+  height: 100%;
+}
+.spr-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1 1 auto;
+  padding: 12px 14px 14px;
+}
+.spr-item__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.spr-item__name:hover {
+  color: var(--c-accent);
+}
+.spr-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  overflow: hidden;
+}
+.spr-item__cate,
+.spr-item__brand {
+  overflow: hidden;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.spr-item__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px dashed var(--c-line-2);
+}
+.spr-item__price {
+  color: var(--c-price);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.spr-item__price i {
+  margin-right: 1px;
+  font-size: 11px;
+  font-style: normal;
+}
+.spr-item__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--c-label);
+  font-size: 12px;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.spr-item__go svg {
+  width: 13px;
+  height: 13px;
+}
+.spr-item__go:hover {
+  color: var(--c-accent);
+}
+
+/* ---------- 列表视图 ---------- */
+.spr-list.is-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.spr-list.is-list .spr-item {
+  flex-direction: row;
+  align-items: stretch;
+}
+.spr-list.is-list .spr-item:hover {
+  transform: none;
+}
+.spr-list.is-list .spr-item__pic {
+  flex: 0 0 170px;
+  height: 130px;
+}
+.spr-list.is-list .spr-item__body {
+  padding: 14px 18px;
+}
+.spr-list.is-list .spr-item__name {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+
+.spr-empty {
+  margin: 0;
+  padding: 70px 0;
+  color: var(--c-label);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .spr-card {
+    padding: 16px;
+  }
+  .spr-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .spr-list.is-list .spr-item__pic {
+    flex: 0 0 110px;
+    height: 100px;
+  }
+  .spr-srh {
+    max-width: none;
+  }
 }
 </style>

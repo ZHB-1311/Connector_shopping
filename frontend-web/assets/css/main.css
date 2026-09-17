@@ -358,6 +358,13 @@ html, body { min-height: 100%; }
 .site .list_pagination ul.pagination > li.disabled > a {
   color: var(--c-label); border-color: var(--c-line); background: var(--c-bg); cursor: not-allowed;
 }
+/* 部分旧主题 CSS（如 journal.css）会给 li.active 直接上背景与内边距，
+   导致当前页出现「双层蓝块」。这里收敛为「样式只由 a 承担」。 */
+.site .list_pagination ul.pagination > li.active {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
 .site .list_pagination ul.pagination > li > span.delimiter {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 36px; color: var(--c-label);
