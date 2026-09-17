@@ -45,9 +45,9 @@
 - **`sp_goods_card` 保留未删**：它是卡密库存（下单后发货时核销 `card_no/card_secret`），
   属订单履约数据而非商品信息，且支付流程 `OrderService::dealCardGoods` 依赖它。
   当前 `sp_goods.type` 全为 1（无卡密商品，表 0 行），功能处于闲置状态。
-- **`sql_mode`**：源库是 `NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`（**未开 ONLY_FULL_GROUP_BY**），
-  应用现有 `GROUP BY goods.id` 查询依赖宽松模式。新实例设为 `sql_mode=NO_ENGINE_SUBSTITUTION`。
-  另注：`sp_goods.update_time` 有 11 行 `'0000-00-00 00:00:00'`，开 `NO_ZERO_DATE` 会拒绝写入。
+- **`sql_mode` 已收紧为 MySQL 8 默认严格模式**（见 §6）。源库是
+  `NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION`（**未开 ONLY_FULL_GROUP_BY**），
+  迁移初期曾对齐为宽松模式；现已在清理零值日期后全量启用严格模式并跑通全站。
 
 ## 4. 商品域合并（19 → 10 表）
 
@@ -115,15 +115,54 @@ mvi_ensure_ids 多值索引 on CAST(ensure_ids->'$[*]' AS UNSIGNED ARRAY)
 > `media` **不做**多值索引：多值索引对每行索引值总长有 3072 字节硬上限，商品文件一多就超限
 > （实测报 `ERROR 3906`）。详情页是读整行 JSON，不需要按文件路径反查。
 
-## 6. 日志保留
+## 6. sql_mode 与数据质量
 
-```sql
-ALTER TABLE sp_user_pv REORGANIZE PARTITION pmax INTO (
-  PARTITION p3 VALUES LESS THAN (10000000), PARTITION pmax VALUES LESS THAN MAXVALUE);
-ALTER TABLE sp_user_pv DROP PARTITION p0;
+新实例 `my.cnf` 现为 MySQL 8 默认严格模式：
+
+```
+sql_mode=ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 ```
 
-## 7. 部署与回滚
+启用前做了两件事，缺一不可：
+
+1. **清理历史零值日期**：源库在非严格模式下积累了 `'0000-00-00 00:00:00'`
+   （`sp_goods.update_time` 11 行）。开 `NO_ZERO_DATE` 后**连 SELECT 该字面量都会报 1525**，
+   所以必须先用 `database/maintenance/fix_zero_dates.php` 清掉。
+2. **全站接口回归**：71 处 `GROUP BY` 在 `ONLY_FULL_GROUP_BY` 下全部通过
+   （MySQL 8 的函数依赖推导覆盖了 `GROUP BY <主键>` + `SELECT *` 的写法）。
+   验证范围：21 个前台/后台页面 + 主要 API + 真实 UPDATE 写入，全部 200 无错误。
+
+> 回滚：`cp /b2b/mysql8/conf/my.cnf.bak_sqlmode /b2b/mysql8/conf/my.cnf && docker restart mysql8-new`
+> 之后若再有新增写入报 1366/1292/1406，说明某处依赖宽松模式，需修代码而非退回宽松模式。
+
+## 7. 日志保留
+
+脚本 `database/maintenance/prune_logs.php`，crontab 每日 04:00 执行：
+
+```
+0 4 * * * cd /www/wwwroot/new.dzyjzj.com && php -d memory_limit=512M database/maintenance/prune_logs.php >> runtime/prune_logs.log 2>&1
+```
+
+保留策略：
+
+| 表 | 时间列 | 保留 |
+|---|---|---|
+| `sp_user_pv` | `create_time` | 180 天 |
+| `sp_user_search` | `create_time` | 90 天 |
+| `sp_census_goods_detail` | `create_time` | 365 天 |
+| `sp_census_goods` | `create_time` | 365 天 |
+| `sp_chat_log` | `create_time` | 365 天 |
+| `sp_seller_log` | `ctime` | 365 天 |
+
+删除走 `DELETE ... LIMIT 5000` 分批，避免长事务。订单、资金、消息正文等业务数据**不清理**。
+
+脚本还会维护 `sp_user_pv` / `sp_census_goods_detail` 的 `RANGE(id)` 分区：
+当 `MAX(id)` 逼近最后一个具名分区上界时，把 `pmax` 拆出一个新分区（上界 ×5），
+保证 `pmax` 之前始终有空闲分区（`pmax` 本身不可 `DROP`）。
+
+手动执行：`php database/maintenance/prune_logs.php [--dry-run]`
+
+## 8. 部署与回滚
 
 - 应用：`/www/wwwroot/new.dzyjzj.com/.env`
 - 切换：`DATABASE = nshop_tp8_v2`、`HOSTPORT = 3307` → `systemctl restart php-fpm-80 php-fpm-74`
@@ -134,7 +173,7 @@ ALTER TABLE sp_user_pv DROP PARTITION p0;
 - 全量备份：`/www/wwwroot/backups/nshop_tp8_20260917.sql.gz`（9.3MB）
 - 容器：`/b2b/mysql8/`（`data/` + `conf/my.cnf`），`docker restart mysql8-new`
 
-## 8. 迁移批次回顾
+## 9. 迁移批次回顾
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
@@ -146,7 +185,7 @@ ALTER TABLE sp_user_pv DROP PARTITION p0;
 | B8 | **商品域合并 19 → 10 表** | ✅ 见 §4 |
 | B9 | ES 二期（ngram 索引 + 增量同步） | ⏳ 未开始 |
 
-## 9. 应用侧改动索引
+## 10. 应用侧改动索引
 
 | 文件 | 说明 |
 |---|---|
@@ -160,10 +199,9 @@ ALTER TABLE sp_user_pv DROP PARTITION p0;
 | `app/admin/service/{GoodsAttrService,GoodsEnsureService}.php` | 模板迁 `sp_sys_setting`；保障删除改摘 JSON |
 | `addons/{seckill,bargain,groupon,vip,census}` | content / attr / sku 读取改新列 |
 
-## 10. 二期待办
+## 11. 二期待办
 
 1. ES 索引 + 同步任务。
-2. 收紧 `sql_mode`（先跑通全站接口）。
-3. 日志保留定时任务。
-4. 规格模板三表（`rule_tpl`/`_items`/`_values`）与 `rule_value` 的进一步收敛。
-5. 补齐 1176 个未匹配素材目录（多为旧型号）。
+2. 规格模板三表（`rule_tpl`/`_items`/`_values`）与 `rule_value` 的进一步收敛。
+3. 补齐 1176 个未匹配素材目录（多为旧型号）。
+4. 新增写入若触发 1366/1292/1406，按严格模式修代码。
