@@ -1,16 +1,23 @@
 <?php
 // +----------------------------------------------------------------------
-// | 商品素材匹配：把 public/storage/public/<型号目录> 下的图片/PDF
-// | 按「商品名 ≈ 目录名」实时匹配给商品详情（不改数据库）。
+// | 商品素材服务
+// |
+// | 主路径：读取 sp_goods_media（ETL 全量入库，单次索引查询，零磁盘扫描）
+// | 兜底：  若该商品尚无媒体记录，回退到旧的「扫 storage/public 目录」逻辑，
+// |         保证未入库的商品依旧可展示。
+// |
+// | 设计见 docs/db/README.md；ETL 见 database/etl/media_index.php
 // +----------------------------------------------------------------------
 namespace app\service;
 
+use think\facade\Db;
+
 class GoodsMediaService
 {
-    /** 素材根目录（相对 public） */
+    /** 素材根目录（相对 public），仅兜底逻辑使用 */
     protected string $baseDir = 'storage/public';
 
-    /** 目录名列表缓存秒数 */
+    /** 目录名列表缓存秒数（仅兜底逻辑使用） */
     protected int $cacheTtl = 600;
 
     /** 最多返回的图片 / PDF 数量 */
@@ -19,13 +26,81 @@ class GoodsMediaService
 
     /**
      * 按商品匹配图片与 PDF
-     * @param array $goods 商品数据（至少含 name）
+     * @param array $goods 商品数据（至少含 id，兜底需要 name）
      * @return array{images: array, pdfs: array, dir: string}
      */
     public function matchForGoods(array $goods): array
     {
         $empty = ['images' => [], 'pdfs' => [], 'dir' => ''];
-        $name = trim((string) ($goods['name'] ?? ''));
+
+        $id = (int) ($goods['id'] ?? 0);
+        if ($id > 0) {
+            $rows = $this->fromTable($id);
+            if ($rows !== null) {
+                return $rows;
+            }
+        }
+
+        return $this->fromDir((string) ($goods['name'] ?? ''));
+    }
+
+    /**
+     * 从 sp_goods_media 读取；无记录返回 null（触发兜底）
+     */
+    protected function fromTable(int $goodsId): ?array
+    {
+        try {
+            $rows = Db::name('goods_media')
+                ->where('goods_id', $goodsId)
+                ->whereIn('file_type', ['image', 'pdf'])
+                ->field('file_name,file_path,file_url,file_type,is_main,sort')
+                ->order('is_main', 'desc')
+                ->order('sort', 'asc')
+                ->order('id', 'asc')
+                ->limit(300)
+                ->select()->toArray();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        if (empty($rows)) {
+            return null;
+        }
+
+        $images = [];
+        $pdfs = [];
+        $dir = '';
+        foreach ($rows as $r) {
+            $name = (string) $r['file_name'];
+            $url = $this->encodeUrl((string) ($r['file_path'] !== '' ? $r['file_path'] : $r['file_url']));
+            if ($dir === '' && strpos((string) $r['file_path'], 'storage/public/') === 0) {
+                $rest = substr((string) $r['file_path'], strlen('storage/public/'));
+                $dir = explode('/', $rest)[0];
+            }
+            if ($r['file_type'] === 'image') {
+                $images[] = ['name' => $name, 'url' => $url];
+            } else {
+                $pdfs[] = ['name' => $name, 'url' => $url];
+            }
+        }
+
+        $this->rankSort($images);
+        $this->rankSort($pdfs);
+
+        return [
+            'images' => array_slice($images, 0, $this->maxImages),
+            'pdfs' => array_slice($pdfs, 0, $this->maxPdfs),
+            'dir' => $dir,
+        ];
+    }
+
+    /**
+     * 兜底：实时扫目录（旧逻辑）
+     */
+    protected function fromDir(string $name): array
+    {
+        $empty = ['images' => [], 'pdfs' => [], 'dir' => ''];
+        $name = trim($name);
         if ($name === '') {
             return $empty;
         }
@@ -47,8 +122,7 @@ class GoodsMediaService
 
         $images = [];
         $pdfs = [];
-        $files = @scandir($abs) ?: [];
-        foreach ($files as $f) {
+        foreach (@scandir($abs) ?: [] as $f) {
             if ($f === '.' || $f === '..') {
                 continue;
             }
@@ -56,7 +130,6 @@ class GoodsMediaService
             if (!is_file($path) || filesize($path) <= 0) {
                 continue;
             }
-            // 过滤「副本 / 调整」等重复图
             if (preg_match('/副本|调整/u', $f)) {
                 continue;
             }
@@ -69,21 +142,34 @@ class GoodsMediaService
             }
         }
 
-        // 图片排序：产品图 > 工程图 > 其他；PDF 同理
-        $rank = function (array $a): int {
-            if (mb_strpos($a['name'], '产品图') !== false) return 0;
-            if (mb_strpos($a['name'], '工程图') !== false) return 1;
-            if (mb_strpos($a['name'], '承认书') !== false) return 2;
-            return 3;
-        };
-        usort($images, fn($a, $b) => $rank($a) <=> $rank($b) ?: strcmp($a['name'], $b['name']));
-        usort($pdfs, fn($a, $b) => $rank($a) <=> $rank($b) ?: strcmp($a['name'], $b['name']));
+        $this->rankSort($images);
+        $this->rankSort($pdfs);
 
         return [
             'images' => array_slice($images, 0, $this->maxImages),
             'pdfs' => array_slice($pdfs, 0, $this->maxPdfs),
             'dir' => $hit,
         ];
+    }
+
+    /** 图片/PDF 排序：产品图 > 工程图 > 承认书 > 其他 */
+    protected function rankSort(array &$list): void
+    {
+        $rank = function (array $a): int {
+            if (mb_strpos($a['name'], '产品图') !== false) return 0;
+            if (mb_strpos($a['name'], '工程图') !== false) return 1;
+            if (mb_strpos($a['name'], '承认书') !== false) return 2;
+            return 3;
+        };
+        usort($list, fn($a, $b) => $rank($a) <=> $rank($b) ?: strcmp($a['name'], $b['name']));
+    }
+
+    /** 路径 → URL（逐段编码，保留 /） */
+    protected function encodeUrl(string $path): string
+    {
+        $path = '/' . ltrim(str_replace('\\', '/', $path), '/');
+        $parts = array_filter(explode('/', $path), fn($p) => $p !== '');
+        return '/' . implode('/', array_map('rawurlencode', $parts));
     }
 
     /**
@@ -101,8 +187,7 @@ class GoodsMediaService
 
         $base = $this->basePath();
         $dirs = [];
-        $items = @scandir($base) ?: [];
-        foreach ($items as $it) {
+        foreach (@scandir($base) ?: [] as $it) {
             if ($it === '.' || $it === '..') {
                 continue;
             }
