@@ -25,7 +25,14 @@ class Goods extends BaseController
      */
     public function detail(GoodsService $goodsService)
     {
-        return json($goodsService->getMobileGoodsDetail(input('param.id')));
+        $res = $goodsService->getMobileGoodsDetail(input('param.id'));
+        // 实时匹配 public/storage/public/<型号目录> 下的图片/PDF，供前台详情页展示
+        if (($res['code'] ?? -1) === 0 && !empty($res['data']['goodsDetail'])) {
+            $media = (new \app\service\GoodsMediaService())->matchForGoods($res['data']['goodsDetail']);
+            $res['data']['goodsDetail']['mediaImages'] = $media['images'];
+            $res['data']['goodsDetail']['mediaPdfs'] = $media['pdfs'];
+        }
+        return json($res);
     }
 
     /**

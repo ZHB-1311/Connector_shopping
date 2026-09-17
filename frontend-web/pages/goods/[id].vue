@@ -386,6 +386,9 @@
                 <a v-if="detail.comimg" class="gd-dl__item" :href="detail.comimg" target="_blank" download>
                   <span class="gd-dl__ico">DOC</span><b>完整承认书</b><em>点击下载</em>
                 </a>
+                <a v-for="(p, i) in mediaPdfs" :key="`mp${i}`" class="gd-dl__item" :href="p.url" target="_blank" download>
+                  <span class="gd-dl__ico">PDF</span><b>{{ p.name }}</b><em>点击下载</em>
+                </a>
               </div>
               <p v-else class="gd-tabs__empty">该型号暂无可下载资料</p>
             </div>
@@ -671,7 +674,20 @@ const { data, refresh } = await useAsyncData(`goods-${id}`, async () => {
 
 const detail = computed(() => data.value?.res?.goodsDetail || null)
 const recommend = computed<any[]>(() => data.value?.recommend || [])
-const images = computed<string[]>(() => imageList(detail.value?.slider_image))
+/* storage/public/<型号目录> 匹配到的图片/PDF 素材（后端实时匹配） */
+const mediaImages = computed<string[]>(() => {
+  const list = (detail.value as any)?.mediaImages
+  return Array.isArray(list) ? list.map((m: any) => m?.url).filter(Boolean) : []
+})
+const mediaPdfs = computed<any[]>(() => {
+  const list = (detail.value as any)?.mediaPdfs
+  return Array.isArray(list) ? list : []
+})
+const images = computed<string[]>(() => {
+  const base = imageList(detail.value?.slider_image)
+  const extra = mediaImages.value.filter((u) => u && !base.includes(u))
+  return [...base, ...extra]
+})
 const attrs = computed<any[]>(() => detail.value?.goodsAttr || data.value?.res?.goodsAttr || [])
 const contentHtml = computed(() => detail.value?.goodsContent?.content || '<p class="muted">暂无详情</p>')
 const listprice = computed<any[]>(() => detail.value?.listprice || [])
@@ -708,6 +724,12 @@ watch(mainImg, () => {
   mainImgFailed.value = false
 })
 function onMainImgError() {
+  // 历史商品图可能 404（storage/Product 已缺失）：自动切到下一张可用图，
+  // 全部失败才显示占位。
+  if (activeImg.value < images.value.length - 1) {
+    activeImg.value += 1
+    return
+  }
   mainImgFailed.value = true
 }
 function onThumbError(e: Event) {
@@ -860,7 +882,7 @@ function addInfoSheet() {
 
 const hasDownloads = computed(() => {
   const d: any = detail.value || {}
-  return !!(d.ppdf || d.img2d || d.img3d || d.sgsimg || d.comimg || img3dlist.value.length)
+  return !!(d.ppdf || d.img2d || d.img3d || d.sgsimg || d.comimg || img3dlist.value.length || mediaPdfs.value.length)
 })
 
 /* ---------- 悬浮操作舱：主操作区滚出视口后出现 ---------- */
@@ -906,7 +928,11 @@ const storeUrl = computed(() => `/store/${detail.value?.seller_id || 0}`)
 
 const pdfUrl = computed(() => {
   const d = detail.value || {}
-  return loggedIn.value ? d.ppdf || '' : d.epdf || ''
+  const own = loggedIn.value ? d.ppdf || '' : d.epdf || ''
+  if (own) return own
+  // 无自带 PDF 时，回退到素材目录里的「工程图」，否则取第一份
+  const eng = mediaPdfs.value.find((p: any) => /工程图/.test(p.name || '')) || mediaPdfs.value[0]
+  return eng?.url || ''
 })
 const dataSheetUrl = computed(() => pdfUrl.value)
 const isPdf = computed(() => {
