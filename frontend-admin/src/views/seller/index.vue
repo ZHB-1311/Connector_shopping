@@ -1,7 +1,7 @@
 <template>
   <div class="seller-page">
     <!-- ===== 简码统计 ===== -->
-    <el-card v-if="codeList.length" shadow="hover" class="code-card">
+    <el-card v-if="Object.keys(codeList).length" shadow="hover" class="code-card">
       <div class="code-head">
         <span class="code-title">
           <el-icon><DocumentCopy /></el-icon>

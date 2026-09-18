@@ -11,7 +11,6 @@
 namespace app\admin\service;
 
 use app\model\order\Order;
-use app\model\system\AdminUser;
 use app\model\user\User;
 use app\model\user\UserPv;
 use think\facade\Db;
@@ -332,7 +331,8 @@ class HomeService
             return dataReturn(-3, '旧密码或新密码不能为空');
         }
 
-        $adminModel = new AdminUser();
+        // 管理员账号已统一为 sp_user(group_id=1)
+        $adminModel = new User();
         $adminInfo = getUserInfo();
 
         $info = $adminModel->findOne(['id' => $adminInfo['id']])['data'];
@@ -340,14 +340,12 @@ class HomeService
             return dataReturn(-1, '管理员信息不存在');
         }
 
-        if ($info['password'] != makePassword($param['old_pwd'], $info['salt'])) {
+        if ($info['password'] != makePassword($param['old_pwd'])) {
             return dataReturn(-2, '旧密码错误');
         }
 
-        $salt = uniqid();
         $adminModel->updateById([
-            'password' => makePassword($param['new_pwd'], $salt),
-            'salt' => $salt
+            'password' => makePassword($param['new_pwd'])
         ], $info['id']);
 
         return dataReturn(0, '修改成功');

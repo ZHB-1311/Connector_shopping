@@ -3,14 +3,26 @@
     @change="onPagerChange">
     <template #toolbar>
       <span class="title">用户管理</span>
+      <div class="ops">
+        <el-button type="primary" :icon="Plus" @click="openForm()">新增用户</el-button>
+      </div>
+
+      <div class="group-tabs">
+        <button type="button" class="g-tab" :class="{ active: filters.group_id === '' }" @click="setGroup('')">
+          全部用户
+        </button>
+        <button v-for="g in groups" :key="g.id" type="button" class="g-tab"
+          :class="{ active: filters.group_id === g.id }" @click="setGroup(g.id)">
+          {{ groupLabel(g) }}
+        </button>
+        <span class="g-hint">「管理员」分组的账号可直接登录后台</span>
+      </div>
+
       <div class="filters">
         <el-input v-model="filters.nickname" placeholder="昵称（模糊）" clearable style="width:150px"
           @keyup.enter="reload" @clear="reload" />
         <el-input v-model="filters.phone" placeholder="手机号（精确）" clearable style="width:150px"
           @keyup.enter="reload" @clear="reload" />
-        <el-select v-model="filters.group_id" placeholder="用户分组" clearable style="width:120px" @change="reload">
-          <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
-        </el-select>
         <el-select v-model="filters.source_id" placeholder="注册来源" clearable style="width:120px" @change="reload">
           <el-option v-for="(label, val) in sources" :key="val" :label="label" :value="Number(val)" />
         </el-select>
@@ -20,9 +32,6 @@
           range-separator="~" start-placeholder="访问开始" end-placeholder="访问结束" style="width:330px" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="resetFilters">重置</el-button>
-      </div>
-      <div class="ops">
-        <el-button type="primary" :icon="Plus" @click="openForm()">新增用户</el-button>
       </div>
     </template>
 
@@ -38,8 +47,12 @@
       <template #default="{ row }">{{ row.username || '-' }}</template>
     </el-table-column>
     <el-table-column prop="phone" label="手机号" width="130" />
-    <el-table-column prop="group_id" label="分组" width="90">
-      <template #default="{ row }">{{ groupName(row) }}</template>
+    <el-table-column prop="group_id" label="分组" width="110">
+      <template #default="{ row }">
+        <el-tag :type="row.group_id === 1 ? 'danger' : (row.group_id === 2 ? 'warning' : 'info')" size="small">
+          {{ groupName(row) }}
+        </el-tag>
+      </template>
     </el-table-column>
     <el-table-column prop="balance" label="余额" width="100">
       <template #default="{ row }">¥{{ row.balance || 0 }}</template>
@@ -51,14 +64,12 @@
       </template>
     </el-table-column>
     <el-table-column prop="register_time" label="注册时间" width="170" />
-    <el-table-column prop="last_visit_time" label="最后访问" width="170">
-      <template #default="{ row }">{{ row.last_visit_time || '-' }}</template>
-    </el-table-column>
-    <el-table-column label="操作" width="260" fixed="right">
+    <el-table-column label="操作" width="300" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
         <el-button link type="warning" @click="openBalance(row)">修改余额</el-button>
-        <el-button v-if="hasAgent" link type="success" @click="setAgent(row)">设为分销员</el-button>
+        <el-button v-if="row.group_id !== 1" link type="danger" @click="setAdmin(row)">设为管理员</el-button>
+        <el-button v-else link type="success" @click="unsetAdmin(row)">取消管理员</el-button>
         <el-button link :type="row.status === 1 ? 'danger' : 'success'" @click="toggleStatus(row)">
           {{ row.status === 1 ? '禁用' : '启用' }}
         </el-button>
@@ -101,6 +112,8 @@ import { pickList, pickTotal } from '@/utils/list'
 import DataTable from '@/components/DataTable.vue'
 import FormDialog from '@/components/FormDialog.vue'
 
+const ADMIN_GROUP_ID = 1
+
 const list = ref([])
 const loading = ref(false)
 const total = ref(0)
@@ -122,7 +135,7 @@ const filters = reactive({
 // 仅「昵称 / 用户名 / 密码 / 手机号」必填，其余选填
 const fields = [
   { key: 'nickname', label: '昵称', type: 'text', required: true },
-  { key: 'username', label: '用户名', type: 'text', required: true },
+  { key: 'username', label: '用户名', type: 'text', required: true, placeholder: '用于后台登录' },
   { key: 'password', label: '密码', type: 'password', required: true, hideOnEdit: true },
   { key: 'phone', label: '手机号', type: 'text', required: true },
   { key: 'email', label: '邮箱', type: 'text', placeholder: '选填' },
@@ -131,7 +144,7 @@ const fields = [
     options: [{ label: '未知', value: 0 }, { label: '男', value: 1 }, { label: '女', value: 2 }] },
   { key: 'real_name', label: '真实姓名', type: 'text', placeholder: '选填' },
   { key: 'group_id', label: '分组', type: 'select', default: 3,
-    options: () => groups.value.map((g) => ({ label: g.name, value: g.id })) },
+    options: () => groups.value.map((g) => ({ label: groupLabel(g), value: g.id })) },
   { key: 'balance', label: '余额', type: 'number', default: 0, min: 0, precision: 2 },
   { key: 'integral', label: '积分', type: 'number', default: 0, min: 0 },
   { key: 'status', label: '状态', type: 'select', default: 1,
@@ -151,6 +164,15 @@ const formRules = computed(() => {
   }
   return r
 })
+
+function groupLabel(g) {
+  const id = typeof g === 'object' ? g.id : g
+  const name = typeof g === 'object' ? g.name : ''
+  if (id === 1) return '管理员'
+  if (id === 2) return 'VIP'
+  if (id === 3) return '普通用户'
+  return name || ('分组' + id)
+}
 
 function defaults() {
   const d = {}
@@ -215,6 +237,10 @@ async function load() {
 }
 
 function reload() { page.value = 1; load() }
+function setGroup(id) {
+  filters.group_id = id
+  reload()
+}
 function resetFilters() {
   filters.nickname = ''
   filters.phone = ''
@@ -231,9 +257,8 @@ function onPagerChange(p, s) {
 }
 
 function groupName(row) {
-  if (row.group_v2 && row.group_v2.name) return row.group_v2.name
-  const g = groups.value.find((x) => x.id === row.group_id)
-  return g ? g.name : (row.group_id || '-')
+  if (row.group_id) return groupLabel({ id: row.group_id, name: row.group_v2?.name })
+  return '-'
 }
 
 async function save() {
@@ -253,6 +278,34 @@ async function save() {
   } catch (e) { /* 拦截器已提示 */ } finally {
     saving.value = false
   }
+}
+
+// 设为/取消管理员：管理员 = group_id=1，可直接登录后台
+async function changeGroup(row, groupId, tip) {
+  try { await ElMessageBox.confirm(tip, '提示', { type: 'warning' }) } catch (e) { return }
+  try {
+    await request.post('/admin/user/edit', {
+      id: row.id,
+      nickname: row.nickname,
+      phone: row.phone,
+      group_id: groupId
+    })
+    ElMessage.success('操作成功')
+    load()
+  } catch (e) {}
+}
+
+async function setAdmin(row) {
+  if (!row.username || !row.password) {
+    ElMessage.warning('该用户缺少用户名或密码，请先编辑补齐后再设为管理员')
+    openForm(row)
+    return
+  }
+  await changeGroup(row, ADMIN_GROUP_ID, `确定将「${row.nickname}」设为管理员？设为管理员后可用其用户名/手机号登录后台。`)
+}
+
+async function unsetAdmin(row) {
+  await changeGroup(row, 3, `确定取消「${row.nickname}」的管理员身份？将变为普通用户。`)
 }
 
 const balanceVisible = ref(false)
@@ -301,6 +354,12 @@ onMounted(load)
 
 <style scoped>
 .title { font-size: 16px; font-weight: 600; }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
+.group-tabs { width: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.g-tab { padding: 5px 14px; font-size: 13px; color: #606266; background: #f4f4f5;
+  border: 1px solid #e4e7ed; border-radius: 999px; cursor: pointer; transition: all .15s; }
+.g-tab:hover { color: #409eff; border-color: #409eff; }
+.g-tab.active { color: #fff; background: #409eff; border-color: #409eff; }
+.g-hint { margin-left: 6px; font-size: 12px; color: #909399; }
+.filters { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>

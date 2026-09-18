@@ -12,8 +12,7 @@ namespace app\admin\service;
 
 use app\admin\validate\LoginValidate;
 use app\model\system\AdminNode;
-use app\model\system\AdminRole;
-use app\model\system\AdminUser;
+use app\model\user\User;
 use think\exception\ValidateException;
 use utils\Captcha;
 
@@ -21,6 +20,10 @@ class LoginService
 {
     /**
      * 处理登陆
+     *
+     * 后台管理员已统一为 sp_user 中 group_id = 1（管理员分组）的账号，
+     * 支持用 用户名 / 手机号 / 邮箱 登录，拥有全部菜单权限。
+     *
      * @param array $param
      * @return array
      */
@@ -46,16 +49,23 @@ class LoginService
             return dataReturn(-5, '验证码错误');
         }
 
-        $userModel = new AdminUser();
-        $userInfo = $userModel->findOne([
-            'name' => $param['username']
-        ])['data'];
+        $account = trim($param['username']);
+
+        // 管理员 = sp_user 中 group_id=1 的账号
+        $userModel = new User();
+        $userInfo = $userModel->where('group_id', 1)
+            ->where(function ($query) use ($account) {
+                $query->where('username', $account)
+                    ->whereOr('phone', $account)
+                    ->whereOr('email', $account);
+            })->find();
 
         if (empty($userInfo)) {
             return dataReturn(-2, '用户名密码错误');
         }
+        $userInfo = $userInfo->toArray();
 
-        if ($userInfo['password'] != makePassword($param['password'], $userInfo['salt'])) {
+        if ($userInfo['password'] != makePassword($param['password'])) {
             return dataReturn(-3, '用户名密码错误');
         }
 
@@ -63,54 +73,21 @@ class LoginService
             return dataReturn(-4, '您已被禁用');
         }
 
-        $authNode = [];
-        $authMenu = [];
-        $adminNodeModel = new AdminNode();
+        // 管理员拥有全部可见菜单
         $field = 'id,pid,name,auth,path,icon,component,hidden,is_menu';
-
-        // 角色信息
-        if ($userInfo['role_id'] != 1) {
-
-            $roleModel = new AdminRole();
-            $roleInfo = $roleModel->findOne([
-                'id' => $userInfo['role_id']
-            ])['data'];
-
-            if ($roleInfo['status'] == 2) {
-                return dataReturn(-5, '您的账号角色被禁用');
-            }
-
-            $nodeList = $adminNodeModel->field($field)->where('status', 1)
-                ->whereIn('id', explode(',', $roleInfo['role_node']))->order('sort desc')->select();
-            if (!empty($nodeList)) {
-                $nodeList = $nodeList->toArray();
-            }
-
-            foreach ($nodeList as $vo) {
-                $authNode[$vo['auth']] = 1;
-
-                if ($vo['is_menu'] == 2) {
-                    $authMenu[] = $vo;
-                }
-            }
-
-            // 记录权限map后续校验用
-            cache('admin_' . $userInfo['id'] . '_auth_node', $authNode);
-        } else {
-
-            $authMenu = $adminNodeModel->field($field)
-                ->where('status', 1)->where('is_menu', 2)->order('sort desc')->select()->toArray();
-        }
+        $adminNodeModel = new AdminNode();
+        $authMenu = $adminNodeModel->field($field)
+            ->where('status', 1)->where('is_menu', 2)->order('sort desc')->select()->toArray();
 
         foreach ($authMenu as $key => $vo) {
             $authMenu[$key]['meta'] = [
                 'icon' => $vo['icon'],
                 'title' => $vo['name'],
-                'type' => strpos($vo['path'],'http')===0?'iframe':'menu',
+                'type' => strpos($vo['path'], 'http') === 0 ? 'iframe' : 'menu',
                 'hidden' => $vo['hidden'] == 1
             ];
             // 确保名称唯一
-            $authMenu[$key]['name'] = strpos($vo['path'],'http')===0 ? $vo['name'].'_'.$vo['id'] : $vo['name'].$vo['path'];
+            $authMenu[$key]['name'] = strpos($vo['path'], 'http') === 0 ? $vo['name'] . '_' . $vo['id'] : $vo['name'] . $vo['path'];
 
             if ($vo['pid'] == 0) {
                 unset($authMenu[$key]['component']);
@@ -120,17 +97,13 @@ class LoginService
         // 权限菜单
         $authMenu = makeTree($authMenu);
 
-        $updateParam = [
-            'last_login_ip' => request()->ip(),
-            'last_login_time' => now(),
-            'last_login_agent' => request()->header()['user-agent']
-        ];
-
-        $userModel->updateById($updateParam, $userInfo['id']);
+        $userModel->updateById([
+            'last_visit_time' => now()
+        ], $userInfo['id']);
 
         $token = setJWT([
             'id' => $userInfo['id'],
-            'role_id' => $userInfo['role_id'],
+            'role_id' => 1,
             'nickname' => $userInfo['nickname'],
             'avatar' => $userInfo['avatar'],
             'code' => $userInfo['code']
@@ -146,7 +119,7 @@ class LoginService
         return dataReturn(0, '登录成功', [
             'userInfo' => [
                 'id' => $userInfo['id'],
-                'role_id' => $userInfo['role_id'],
+                'role_id' => 1,
                 'userName' => $userInfo['nickname'],
                 'avatar' => $userInfo['avatar'],
                 'code' => $userInfo['code']

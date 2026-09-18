@@ -27,8 +27,6 @@ export const customScreens = {
   'system/temp': () => import('@/views/system/settingsTemp.vue'),
 
   // ============ 网站（12） ============
-  'admin/index': () => import('@/views/admin/index.vue'),
-  'role/index': () => import('@/views/role/index.vue'),
   'menu/index': () => import('@/views/menu/index.vue'),
   'articleCate/index': () => import('@/views/articleCate/index.vue'),
   'article/index': () => import('@/views/article/index.vue'),
