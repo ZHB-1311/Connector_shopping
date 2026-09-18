@@ -25,8 +25,8 @@ class UserGroupService
      */
     public function getList(array $param): array
     {
-        $limit = $param['limit'];
-        $name = $param['name'];
+        $limit = isset($param['limit']) ? $param['limit'] : 20;
+        $name = isset($param['name']) ? $param['name'] : '';
 
         $where = [];
         if (!empty($name)) {

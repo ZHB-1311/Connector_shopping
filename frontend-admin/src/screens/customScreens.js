@@ -49,7 +49,6 @@ export const customScreens = {
 
   // ============ 用户（6） ============
   'userGroup/index': () => import('@/views/userGroup/index.vue'),
-  'userLevel/index': () => import('@/views/userLevel/index.vue'),
   'label/index': () => import('@/views/label/index.vue'),
   'user/index': () => import('@/views/user/index.vue'),
   'message/index': () => import('@/views/message/index.vue'),

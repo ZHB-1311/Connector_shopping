@@ -137,7 +137,7 @@ class LoginService
                     'password' => makePassword($param['password']),
                     'register_time' => now(),
                     'create_time' => now(),
-                    'group_id'=>4
+                    'group_id'=>3
                 ];
 
                 $res = $userModel->insertOne($regParam);
@@ -199,7 +199,7 @@ class LoginService
                     'password' => makePassword($param['password']),
                     'register_time' => now(),
                     'create_time' => now(),
-                    'group_id'=>4
+                    'group_id'=>3
                 ];
 
                 $res = $userModel->insertOne($regParam);

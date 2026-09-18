@@ -3,55 +3,117 @@
     @change="onPagerChange">
     <template #toolbar>
       <span class="title">用户分组</span>
+      <span class="tip">系统内置 admin(管理员) / VIP(会员) / user(用户) 三个分组，不可新增删除</span>
       <div class="ops">
-        <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
-        <el-input v-model="keyword" placeholder="分组名称" clearable style="width:200px"
-          @keyup.enter="reload" @clear="reload" />
-        <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
     </template>
 
     <el-table-column prop="id" label="ID" width="80" />
-    <el-table-column prop="name" label="分组名称" min-width="180" show-overflow-tooltip />
-    <el-table-column prop="create_time" label="创建时间" width="170" />
-    <el-table-column label="操作" width="150" fixed="right">
+    <el-table-column label="分组名称" min-width="180">
+      <template #default="{ row }">
+        <el-tag :type="tagType(row.name)" effect="dark">{{ label(row.name) }}</el-tag>
+        <span class="code">{{ row.name }}</span>
+      </template>
+    </el-table-column>
+    <el-table-column label="操作权限" min-width="320" show-overflow-tooltip>
+      <template #default="{ row }">
+        <span v-if="row.auth" style="color:#606266">{{ row.auth }}</span>
+        <span v-else style="color:#c0c4cc">未配置</span>
+      </template>
+    </el-table-column>
+    <el-table-column label="操作" width="120" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openForm(row)">编辑</el-button>
-        <el-button link type="danger" @click="remove(row)">删除</el-button>
       </template>
     </el-table-column>
   </DataTable>
 
-  <FormDialog ref="formRef" v-model="dialogVisible" :editing="editing"
-    :title="(editing ? '编辑' : '新增') + ' · 用户分组'" width="520px"
-    :model="form" :fields="fields" :rules="formRules" :loading="saving" @submit="save" />
+  <el-dialog v-model="dialogVisible" :title="'编辑 · ' + label(form.name)" width="560px">
+    <el-form label-width="90px">
+      <el-form-item label="分组名称">
+        <el-input v-model="form.name" disabled />
+      </el-form-item>
+      <el-form-item label="操作权限">
+        <el-input v-model="form.auth" type="textarea" :rows="6"
+          placeholder="菜单节点id，逗号分隔，如 1,2,3" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
-import { Plus, Search, Refresh } from '@element-plus/icons-vue'
-import { useCrudPage } from '@/composables/useCrudPage'
+import { ref, reactive, onMounted } from 'vue'
+import { Refresh } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import request from '@/utils/request'
+import { pickList, pickTotal } from '@/utils/list'
 import DataTable from '@/components/DataTable.vue'
-import FormDialog from '@/components/FormDialog.vue'
 
-const fields = [{ key: 'name', label: '分组名称', type: 'text', required: true }]
+const list = ref([])
+const loading = ref(false)
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
 
-const {
-  list, loading, total, page, pageSize, keyword,
-  dialogVisible, editing, saving, form, formRef, formRules,
-  reload, onPagerChange, openForm, save, remove
-} = useCrudPage({
-  listUrl: '/admin/userGroup/index',
-  addUrl: '/admin/userGroup/add',
-  editUrl: '/admin/userGroup/edit',
-  delUrl: '/admin/userGroup/del',
-  delMethod: 'query',
-  searchKey: 'name',
-  formFields: fields
-})
+const dialogVisible = ref(false)
+const saving = ref(false)
+const form = reactive({ id: 0, name: '', auth: '' })
+
+const NAME_MAP = { admin: '管理员', VIP: '会员', user: '用户' }
+const label = (n) => NAME_MAP[n] || n
+const tagType = (n) => (n === 'admin' ? 'danger' : n === 'VIP' ? 'warning' : 'info')
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await request.post('/admin/userGroup/index', { page: page.value, limit: pageSize.value })
+    list.value = pickList(res)
+    total.value = Number(pickTotal(res, 0))
+  } catch (e) {
+    list.value = []
+    total.value = 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload() { page.value = 1; load() }
+function onPagerChange(p, s) {
+  if (s !== undefined && s !== null) pageSize.value = s
+  page.value = p
+  load()
+}
+
+function openForm(row) {
+  form.id = row.id
+  form.name = row.name
+  form.auth = row.auth || ''
+  dialogVisible.value = true
+}
+
+async function save() {
+  saving.value = true
+  try {
+    await request.post('/admin/userGroup/edit', { id: form.id, name: form.name, auth: form.auth })
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    load()
+  } catch (e) { /* 拦截器已提示 */ } finally {
+    saving.value = false
+  }
+}
+
+onMounted(load)
 </script>
 
 <style scoped>
 .title { font-size: 16px; font-weight: 600; }
+.tip { margin-left: 12px; font-size: 12px; color: #909399; }
+.code { margin-left: 8px; color: #909399; font-size: 12px; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 </style>

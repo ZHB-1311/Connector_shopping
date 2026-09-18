@@ -54,7 +54,7 @@ class LoginService
             $userInfo = $regParam = [
                 'code' => uniqid(),
                 'source_id' => 4,
-                'group_id' => 1,
+                'group_id' => 3,
                 'nickname' => $param['phone'],
                 'phone' => $param['phone'],
                 'avatar' => $domain['website_url'] . '/statics/admin/default/image/avatar.png',
@@ -141,7 +141,7 @@ class LoginService
             $regParam = [
                 'code' => uniqid(),
                 'source_id' => 4,
-                'group_id' => 1,
+                'group_id' => 3,
                 'nickname' => $param['phone'],
                 'phone' => $param['phone'],
                 'avatar' => $domain['website_url'] . '/statics/admin/default/image/avatar.png',
@@ -210,7 +210,7 @@ class LoginService
             $regParam = [
                 'code' => uniqid(),
                 'source_id' => 2, // 微信小程序
-                'group_id' => 1,
+                'group_id' => 3,
                 'open_id' => $result['openid'],
                 'nickname' => $nickName,
                 'phone' => $phone,
