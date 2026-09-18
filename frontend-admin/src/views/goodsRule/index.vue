@@ -42,7 +42,7 @@
       <el-table-column label="规格项" min-width="180">
         <template #default="{ row }">
           <el-button link type="primary" @click="toggleExpand(row)">
-            展开规格项 ({{ (row.items || []).length }})
+            {{ isExpanded(row) ? '收起规格项' : '展开规格项' }} ({{ (row.items || []).length }})
           </el-button>
         </template>
       </el-table-column>
@@ -137,10 +137,13 @@ function onExpand(row, expanded) {
   expandedKeys.value = [...set]
 }
 
+function isExpanded(row) {
+  return expandedKeys.value.includes(row.id)
+}
+
 function toggleExpand(row) {
-  const set = new Set(expandedKeys.value)
-  if (set.has(row.id)) set.delete(row.id); else set.add(row.id)
-  expandedKeys.value = [...set]
+  // 用 el-table 自身 API 切换，避免与 expand-row-keys 双向状态冲突导致关不掉
+  tableRef.value?.toggleRowExpansion(row)
 }
 
 function openForm(row, presetCid) {

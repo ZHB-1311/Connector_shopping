@@ -517,39 +517,6 @@
       </div>
     </div>
 
-    <!-- 推荐产品浮层 -->
-    <div v-if="recommend.length" class="c-tlBox_list" id="c-tlBox_his" :class="{ 'is-show': panel === 'rec' }">
-      <h2>
-        <i class="iconfont icon-arr-dr layui-icon" @click="panel = null">&#xe65a;</i>
-        <span>推荐产品</span>
-      </h2>
-      <ul id="c-tlBox_hisLst">
-        <li v-for="r in recommend" :key="r.id">
-          <div class="c-tlBox_pro">
-            <div class="c-tlBox_proImg">
-              <img :src="firstImage(r.slider_image)" :alt="r.name">
-            </div>
-            <div class="c-tlBox_proInfo">
-              <p><NuxtLink :to="`/goods/${r.id}`">{{ r.name }}</NuxtLink></p>
-              <p><span class="text-muted">价格：</span><span class="text-danger">￥{{ r.price }}</span></p>
-            </div>
-          </div>
-        </li>
-      </ul>
-    </div>
-
-    <template v-if="recommend.length">
-      <span v-show="hiddenToolbox" class="zhankai" @click="hiddenToolbox = false">展<br>开</span>
-      <div v-show="!hiddenToolbox" class="toolbox-unfold">
-        <span class="js-hideIcn toolbox_hideIcn" @click="hiddenToolbox = true"><i class="layui-icon">&#x1006;</i></span>
-        <div class="toolbox-funs">
-          <a href="javascript:;" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="panel = 'rec'">
-            <i class="iconfont icon-history layui-icon c5">&#xe857;</i>
-            <p>推荐产品</p>
-          </a>
-        </div>
-      </div>
-    </template>
   </div>
 
   <div v-else class="no-jres">

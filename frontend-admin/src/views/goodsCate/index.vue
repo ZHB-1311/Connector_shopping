@@ -1,89 +1,117 @@
 <template>
-  <el-card shadow="never" class="cate-card">
-    <!-- 顶部 -->
-    <header class="head">
-      <div class="head__txt">
-        <h2>商品分类</h2>
-        <p>共 {{ total }} 个分类 · 拖拽「拖动」列可调整同级排序，松手自动保存</p>
-      </div>
-      <div class="head__ops">
-        <el-button :icon="Refresh" :loading="numLoading" @click="updateNum">更新产品数</el-button>
-        <el-button type="primary" :icon="Plus" @click="openForm(null, 0)">添加顶级分类</el-button>
-      </div>
-    </header>
+  <div class="cate-page">
+    <!-- ================= 一级分类：总览 ================= -->
+    <template v-if="view === 'top'">
+      <header class="page-head">
+        <div class="page-head__txt">
+          <h2>商品分类</h2>
+          <p>共 <b>{{ topCates.length }}</b> 个一级分类 · 点击分类卡片查看其二级分类</p>
+        </div>
+        <div class="page-head__ops">
+          <el-button :icon="Refresh" :loading="numLoading" @click="updateNum">更新产品数</el-button>
+          <el-button type="primary" :icon="Plus" @click="openForm(null, 0)">添加一级分类</el-button>
+        </div>
+      </header>
 
-    <!-- 工具栏 -->
-    <div class="toolbar">
-      <el-input v-model="keyword" placeholder="搜索分类名称" clearable :prefix-icon="Search" class="toolbar__search" />
-      <el-button :icon="Sort" @click="toggleExpandAll">{{ expandAll ? '全部折叠' : '全部展开' }}</el-button>
-      <span class="toolbar__tip">提示：只能在同一级分类之间拖拽排序</span>
-    </div>
+      <el-input v-model="keyword" placeholder="搜索一级分类" clearable :prefix-icon="Search" class="top-search" />
 
-    <!-- 列表 -->
-    <el-table
-      ref="tableRef"
-      v-loading="loading"
-      :data="filteredList"
-      row-key="id"
-      :tree-props="{ children: 'children' }"
-      :expand-row-keys="expandedKeys"
-      @expand-change="onExpand"
-      class="cate-table"
-    >
-      <el-table-column label="" width="52" align="center">
-        <template #default>
-          <el-icon class="drag-handle" title="拖拽调整同级排序"><Rank /></el-icon>
-        </template>
-      </el-table-column>
-      <el-table-column label="分类名称" min-width="300">
-        <template #default="{ row }">
-          <div class="cate-name">
-            <span class="cate-name__txt">{{ row.name }}</span>
-            <el-tag size="small" :type="row.pid === 0 ? 'primary' : 'info'" effect="plain" class="cate-name__tag">
-              {{ row.pid === 0 ? '主分类' : '子分类' }}
+      <div v-loading="loading" class="top-grid">
+        <button v-for="c in filteredTop" :key="c.id" type="button" class="top-card" @click="openSub(c)">
+          <div class="top-card__hd">
+            <span class="top-card__name">{{ c.name }}</span>
+            <el-tag size="small" :type="Number(c.status) === 1 ? 'success' : 'info'" effect="plain">
+              {{ Number(c.status) === 1 ? '显示' : '隐藏' }}
             </el-tag>
-            <span v-if="row.children && row.children.length" class="cate-name__sub">{{ row.children.length }} 个子类</span>
           </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="产品数" width="120" align="center">
-        <template #default="{ row }">
-          <span class="num">{{ Number(row.amount) || 0 }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="品牌产品" width="110" align="center">
-        <template #default="{ row }">
-          <span class="num muted">{{ Number(row.bmount) || 0 }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="排序" width="130" align="center">
-        <template #default="{ row }">
-          <el-input-number :model-value="Number(row.sort) || 0" size="small" :controls="false" :min="0"
-            style="width:88px" @change="(v) => saveSort(row, v)" />
-        </template>
-      </el-table-column>
-      <el-table-column label="是否显示" width="100" align="center">
-        <template #default="{ row }">
-          <el-switch :model-value="Number(row.status) === 1" @change="() => toggleStatus(row)" />
-        </template>
-      </el-table-column>
-      <el-table-column prop="create_time" label="添加时间" width="170" />
-      <el-table-column label="操作" width="210" fixed="right" align="center">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openForm(null, row.id)">子分类</el-button>
-          <el-button link type="primary" @click="openForm(row)">编辑</el-button>
-          <el-button link type="danger" @click="remove(row)">删除</el-button>
-        </template>
-      </el-table-column>
-      <template #empty><el-empty description="暂无分类" :image-size="70" /></template>
-    </el-table>
+          <div class="top-card__stats">
+            <span class="stat"><b>{{ Number(c.amount) || 0 }}</b><em>产品</em></span>
+            <span class="stat"><b>{{ (c.children || []).length }}</b><em>二级分类</em></span>
+            <span class="stat"><b>{{ Number(c.bmount) || 0 }}</b><em>品牌产品</em></span>
+          </div>
+          <div class="top-card__ft">
+            <span class="top-card__more">查看二级分类</span>
+            <el-icon><ArrowRight /></el-icon>
+          </div>
+          <span class="top-card__ops" @click.stop>
+            <el-button link type="primary" @click="openForm(c)">编辑</el-button>
+            <el-button link type="danger" @click="remove(c)">删除</el-button>
+          </span>
+        </button>
+        <el-empty v-if="!loading && !filteredTop.length" description="暂无一级分类" :image-size="80" />
+      </div>
+    </template>
+
+    <!-- ================= 二级分类：详情 ================= -->
+    <template v-else>
+      <header class="page-head">
+        <div class="page-head__txt">
+          <div class="crumb">
+            <button type="button" class="crumb__back" @click="backTop">
+              <el-icon><ArrowLeft /></el-icon>返回一级分类
+            </button>
+            <span class="crumb__sep">/</span>
+            <h2>{{ activeTop?.name }}</h2>
+            <el-tag size="small" :type="Number(activeTop?.status) === 1 ? 'success' : 'info'" effect="plain">
+              {{ Number(activeTop?.status) === 1 ? '显示' : '隐藏' }}
+            </el-tag>
+          </div>
+          <p>
+            产品 <b>{{ Number(activeTop?.amount) || 0 }}</b> 个 ·
+            品牌产品 <b>{{ Number(activeTop?.bmount) || 0 }}</b> 个 ·
+            二级分类 <b>{{ subCates.length }}</b> 个
+          </p>
+        </div>
+        <div class="page-head__ops">
+          <el-button :icon="Edit" @click="openForm(activeTop)">编辑本级</el-button>
+          <el-button type="danger" plain :icon="Delete" @click="remove(activeTop)">删除本级</el-button>
+          <el-button type="primary" :icon="Plus" @click="openForm(null, activeTop.id)">添加二级分类</el-button>
+        </div>
+      </header>
+
+      <el-card shadow="never" class="sub-card">
+        <el-table :data="subCates" v-loading="loading" class="sub-table">
+          <el-table-column label="二级分类" min-width="240">
+            <template #default="{ row }">
+              <span class="sub-name">{{ row.name }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="产品数" width="120" align="center">
+            <template #default="{ row }"><span class="num">{{ Number(row.amount) || 0 }}</span></template>
+          </el-table-column>
+          <el-table-column label="品牌产品" width="110" align="center">
+            <template #default="{ row }"><span class="num muted">{{ Number(row.bmount) || 0 }}</span></template>
+          </el-table-column>
+          <el-table-column label="排序" width="130" align="center">
+            <template #default="{ row }">
+              <el-input-number :model-value="Number(row.sort) || 0" size="small" :controls="false" :min="0"
+                style="width:88px" @change="(v) => saveSort(row, v)" />
+            </template>
+          </el-table-column>
+          <el-table-column label="是否显示" width="100" align="center">
+            <template #default="{ row }">
+              <el-switch :model-value="Number(row.status) === 1" @change="() => toggleStatus(row)" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="create_time" label="添加时间" width="170" />
+          <el-table-column label="操作" width="150" fixed="right" align="center">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+              <el-button link type="danger" @click="remove(row)">删除</el-button>
+            </template>
+          </el-table-column>
+          <template #empty>
+            <el-empty description="该分类下暂无二级分类" :image-size="70" />
+          </template>
+        </el-table>
+      </el-card>
+    </template>
 
     <!-- 新增/编辑 -->
     <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 商品分类'" width="640px" destroy-on-close>
       <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
         <el-form-item label="上级分类" prop="pid">
           <el-tree-select v-model="form.pid" :data="treeSelectData" check-strictly :render-after-expand="false"
-            style="width:100%" placeholder="顶级分类" />
+            style="width:100%" placeholder="一级分类" />
         </el-form-item>
         <el-form-item label="分类名" prop="name"><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="副标题" prop="sub_name"><el-input v-model="form.sub_name" /></el-form-item>
@@ -112,17 +140,15 @@
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+  </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Rank, Search, Sort } from '@element-plus/icons-vue'
-import Sortable from 'sortablejs'
+import { Plus, Refresh, Edit, Delete, Search, ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList } from '@/utils/list'
-import { toFormBody } from '@/utils/formBody'
 
 const list = ref([])
 const loading = ref(false)
@@ -132,51 +158,21 @@ const editing = ref(false)
 const saving = ref(false)
 const form = reactive({})
 const formRef = ref()
-const tableRef = ref()
 const keyword = ref('')
-const expandAll = ref(true)
-const expandedKeys = ref([])
+const view = ref('top')
+const activeTop = ref(null)
 
 const formRules = {
   name: [{ required: true, message: '请填写分类名', trigger: 'blur' }]
 }
 
-const total = computed(() => {
-  let n = 0
-  const walk = (nodes) => { for (const x of nodes || []) { n++; if (x.children?.length) walk(x.children) } }
-  walk(list.value)
-  return n
-})
-
-// 关键字过滤：保留命中节点及其祖先
-const filteredList = computed(() => {
+const topCates = computed(() => list.value.filter((n) => Number(n.pid) === 0))
+const filteredTop = computed(() => {
   const kw = keyword.value.trim()
-  if (!kw) return list.value
-  const walk = (nodes) => {
-    const out = []
-    for (const n of nodes || []) {
-      const kids = walk(n.children)
-      if (String(n.name || '').includes(kw) || kids.length) {
-        out.push({ ...n, children: kids })
-      }
-    }
-    return out
-  }
-  return walk(list.value)
+  if (!kw) return topCates.value
+  return topCates.value.filter((n) => String(n.name || '').includes(kw))
 })
-
-// 当前渲染行序列（与 el-table 先序一致），供拖拽定位
-const flatVisible = computed(() => {
-  const out = []
-  const walk = (nodes) => {
-    for (const n of nodes || []) {
-      out.push(n)
-      if (n.children?.length && expandedKeys.value.includes(n.id)) walk(n.children)
-    }
-  }
-  walk(filteredList.value)
-  return out
-})
+const subCates = computed(() => activeTop.value?.children || [])
 
 const treeSelectData = computed(() => {
   const excludeId = editing.value ? form.id : null
@@ -190,7 +186,7 @@ const treeSelectData = computed(() => {
     }
     return out
   }
-  return [{ value: 0, label: '顶级分类' }, ...strip(list.value)]
+  return [{ value: 0, label: '一级分类' }, ...strip(list.value)]
 })
 
 async function load() {
@@ -198,26 +194,20 @@ async function load() {
   try {
     const res = await request.post('/admin/goodsCate/index', { page: 1, limit: 9999 })
     list.value = pickList(res)
-    if (expandAll.value) expandedKeys.value = collectIds(list.value)
+    if (activeTop.value) {
+      activeTop.value = list.value.find((n) => n.id === activeTop.value.id) || null
+      if (!activeTop.value) view.value = 'top'
+    }
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
-function collectIds(nodes) {
-  const out = []
-  const walk = (ns) => { for (const n of ns || []) { if (n.children?.length) { out.push(n.id); walk(n.children) } } }
-  walk(nodes)
-  return out
+function openSub(cate) {
+  activeTop.value = cate
+  view.value = 'sub'
 }
-
-function onExpand(row, expanded) {
-  const set = new Set(expandedKeys.value)
-  if (expanded) set.add(row.id); else set.delete(row.id)
-  expandedKeys.value = [...set]
-}
-
-function toggleExpandAll() {
-  expandAll.value = !expandAll.value
-  expandedKeys.value = expandAll.value ? collectIds(filteredList.value) : []
+function backTop() {
+  view.value = 'top'
+  activeTop.value = null
 }
 
 function fillForm(row, presetPid) {
@@ -271,10 +261,12 @@ async function toggleStatus(row) {
 }
 
 async function remove(row) {
-  try { await ElMessageBox.confirm('确定删除该分类？子分类会一并处理', '提示', { type: 'warning' }) } catch (e) { return }
+  if (!row) return
+  try { await ElMessageBox.confirm('确定删除该分类？其子分类会一并处理', '提示', { type: 'warning' }) } catch (e) { return }
   try {
     await request.get('/admin/goodsCate/del', { params: { id: row.id } })
     ElMessage.success('删除成功')
+    if (activeTop.value && row.id === activeTop.value.id) backTop()
     load()
   } catch (e) {}
 }
@@ -296,82 +288,48 @@ async function updateNum() {
   } catch (e) {} finally { numLoading.value = false }
 }
 
-// —— 拖拽同级排序 ——
-let sortable = null
-function initSortable() {
-  const tbody = tableRef.value?.$el?.querySelector('.el-table__body-wrapper tbody')
-  if (!tbody || sortable) return
-  sortable = Sortable.create(tbody, {
-    handle: '.drag-handle',
-    animation: 150,
-    ghostClass: 'drag-ghost',
-    onEnd: async ({ oldIndex, newIndex }) => {
-      if (oldIndex === newIndex) return
-      const rows = flatVisible.value
-      const from = rows[oldIndex]
-      const to = rows[newIndex]
-      if (!from || !to || from.pid !== to.pid) {
-        ElMessage.warning('只能在同级分类之间拖拽排序')
-        load()
-        return
-      }
-      const siblings = from.pid === 0 ? list.value : (findNode(list.value, from.pid)?.children || [])
-      const fi = siblings.findIndex((n) => n.id === from.id)
-      const ti = siblings.findIndex((n) => n.id === to.id)
-      if (fi < 0 || ti < 0) { load(); return }
-      const [moved] = siblings.splice(fi, 1)
-      siblings.splice(ti, 0, moved)
-      const total = siblings.length
-      const sortData = siblings.map((n, i) => ({ id: n.id, sort: total - i, pid: n.pid }))
-      siblings.forEach((n, i) => { n.sort = total - i })
-      try {
-        await request.post('/admin/goodsCate/batchSortUpdate', toFormBody({ sort_data: sortData }))
-        ElMessage.success('排序已保存')
-      } catch (e) {
-        load()
-      }
-    }
-  })
-}
-
-function findNode(nodes, id) {
-  for (const n of nodes || []) {
-    if (n.id === id) return n
-    if (n.children?.length) {
-      const r = findNode(n.children, id)
-      if (r) return r
-    }
-  }
-  return null
-}
-
-onMounted(async () => {
-  await load()
-  await nextTick()
-  initSortable()
-})
-onBeforeUnmount(() => { if (sortable) { sortable.destroy(); sortable = null } })
+onMounted(load)
 </script>
 
 <style scoped>
-.cate-card :deep(.el-card__body) { padding: 18px 20px; }
-.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.head__txt h2 { margin: 0; font-size: 20px; color: #1f2d3d; }
-.head__txt p { margin: 6px 0 0; font-size: 13px; color: #909399; }
-.head__ops { display: flex; gap: 10px; }
+.cate-page { display: flex; flex-direction: column; gap: 14px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.page-head__txt h2 { margin: 0; font-size: 20px; color: #1f2d3d; }
+.page-head__txt p { margin: 6px 0 0; font-size: 13px; color: #909399; }
+.page-head__txt p b { color: #409eff; }
+.page-head__ops { display: flex; gap: 10px; flex-wrap: wrap; }
 
-.toolbar { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; flex-wrap: wrap; }
-.toolbar__search { width: 260px; }
-.toolbar__tip { margin-left: auto; font-size: 12px; color: #a8abb2; }
+.top-search { width: 300px; }
 
-.cate-table { width: 100%; }
-.drag-handle { cursor: move; color: #c0c4cc; font-size: 18px; }
-.drag-handle:hover { color: #409eff; }
-.cate-name { display: flex; align-items: center; gap: 8px; }
-.cate-name__txt { color: #303133; font-weight: 500; }
-.cate-name__tag { flex-shrink: 0; }
-.cate-name__sub { color: #909399; font-size: 12px; }
+.top-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.top-card {
+  position: relative; text-align: left; cursor: pointer; border: 1px solid #ebeef5;
+  background: #fff; border-radius: 10px; padding: 16px 18px; font-family: inherit;
+  transition: all .18s ease; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.top-card:hover { border-color: #a9d3ff; box-shadow: 0 8px 24px rgba(31,111,235,.12); transform: translateY(-2px); }
+.top-card__hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.top-card__name { font-size: 16px; font-weight: 600; color: #1f2d3d; }
+.top-card__stats { display: flex; gap: 20px; margin: 16px 0 14px; }
+.top-card__stats .stat { display: flex; flex-direction: column; gap: 2px; }
+.top-card__stats .stat b { font-size: 20px; font-weight: 700; color: #1f6feb; font-variant-numeric: tabular-nums; }
+.top-card__stats .stat em { font-style: normal; font-size: 12px; color: #909399; }
+.top-card__ft { display: flex; align-items: center; justify-content: space-between; color: #409eff; font-size: 13px; }
+.top-card__more { color: #409eff; }
+.top-card__ops { position: absolute; top: 10px; right: 12px; display: none; }
+.top-card:hover .top-card__ops { display: inline-flex; }
+.top-card:hover .top-card__hd .el-tag { visibility: hidden; }
+
+.crumb { display: flex; align-items: center; gap: 10px; }
+.crumb__back {
+  display: inline-flex; align-items: center; gap: 4px; border: 1px solid #dcdfe6; background: #fff;
+  color: #606266; border-radius: 6px; padding: 5px 12px; font-size: 13px; cursor: pointer; transition: all .15s;
+}
+.crumb__back:hover { color: #409eff; border-color: #a9d3ff; }
+.crumb__sep { color: #c0c4cc; }
+
+.sub-card :deep(.el-card__body) { padding: 8px 12px; }
+.sub-name { color: #303133; font-weight: 500; }
 .num { font-variant-numeric: tabular-nums; color: #1f6feb; font-weight: 600; }
 .num.muted { color: #909399; font-weight: 400; }
-.drag-ghost { background: #ecf5ff !important; }
 </style>
