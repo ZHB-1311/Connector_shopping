@@ -136,7 +136,7 @@ const filters = reactive({
 const fields = [
   { key: 'nickname', label: '昵称', type: 'text', required: true },
   { key: 'username', label: '用户名', type: 'text', required: true, placeholder: '用于后台登录' },
-  { key: 'password', label: '密码', type: 'password', required: true, hideOnEdit: true },
+  { key: 'password', label: '密码', type: 'password', required: true, hideOnEdit: false },
   { key: 'phone', label: '手机号', type: 'text', required: true },
   { key: 'email', label: '邮箱', type: 'text', placeholder: '选填' },
   { key: 'avatar', label: '头像', type: 'text', placeholder: '选填，图片URL' },
