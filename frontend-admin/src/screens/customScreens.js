@@ -12,7 +12,6 @@ export const customScreens = {
   'shipping/index': () => import('@/views/shipping/index.vue'),
   'sellerType/index': () => import('@/views/sellerType/index.vue'),
   'city/index': () => import('@/views/city/index.vue'),
-  'comImages/index': () => import('@/views/comImages/index.vue'),
   'crontabApi/index': () => import('@/views/crontabApi/index.vue'),
   'customer/index': () => import('@/views/customer/index.vue'),
   // 设置-系统配置（9 屏，统一走 SystemSettings 通用配置壳，按 settingType 区分）
