@@ -1,36 +1,61 @@
 <template>
   <div class="order-page">
     <el-card shadow="never" class="filter-card">
-      <el-tabs v-model="tab" @tab-change="onTabChange">
-        <el-tab-pane v-for="t in tabs" :key="t.name" :name="t.name">
-          <template #label>
-            <span class="tab-label">
-              {{ t.label }}
-              <el-badge v-if="t.name === 'undelivered' && stats.unDelivery" :value="stats.unDelivery" :max="999" class="tab-badge" />
-            </span>
-          </template>
-        </el-tab-pane>
-      </el-tabs>
-
-      <div class="bar">
-        <el-input v-model="query.order_no" placeholder="订单号" clearable style="width:190px" @keyup.enter="reload" @clear="reload" />
-        <el-input v-model="query.pay_order_no" placeholder="支付单号" clearable style="width:190px" @keyup.enter="reload" @clear="reload" />
-        <el-input v-model="query.user_id" placeholder="用户ID" clearable style="width:110px" @keyup.enter="reload" @clear="reload" />
-        <el-select v-model="query.pay_way" placeholder="支付方式" clearable style="width:130px" @change="reload">
-          <el-option label="微信" :value="1" />
-          <el-option label="支付宝" :value="2" />
-          <el-option label="余额" :value="3" />
-        </el-select>
-        <el-date-picker v-model="query.create_time" type="daterange" value-format="YYYY-MM-DD"
-          range-separator="至" start-placeholder="下单开始" end-placeholder="下单结束" style="width:250px" @change="reload" />
-        <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
-        <el-button :icon="Refresh" @click="reset">重置</el-button>
-        <el-button :icon="Download" :loading="exporting" @click="doExport">导出</el-button>
-      </div>
+      <el-form :inline="true" class="filter-form" @submit.prevent>
+        <el-form-item label="订单类型">
+          <el-select v-model="query.order_type" placeholder="全部" clearable style="width:130px">
+            <el-option label="普通订单" :value="1" />
+            <el-option label="拼团订单" :value="2" />
+            <el-option label="秒杀订单" :value="3" />
+            <el-option label="砍价订单" :value="4" />
+            <el-option label="供应订单" :value="6" />
+            <el-option label="回收站" :value="5" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="订单状态">
+          <el-select v-model="query.status" placeholder="全部" clearable style="width:130px">
+            <el-option v-for="(t, k) in ORDER_STATUS" :key="k" :label="t" :value="Number(k)" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="支付状态">
+          <el-select v-model="query.pay_status" placeholder="全部" clearable style="width:130px">
+            <el-option v-for="(t, k) in PAY_STATUS" :key="k" :label="t" :value="Number(k)" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="订单号">
+          <el-input v-model="query.order_no" placeholder="订单号(D开头)" clearable style="width:190px" @keyup.enter="reload" />
+        </el-form-item>
+        <el-form-item label="支付单号">
+          <el-input v-model="query.pay_order_no" placeholder="支付单号(P开头)" clearable style="width:190px" @keyup.enter="reload" />
+        </el-form-item>
+        <el-form-item label="下单时间">
+          <el-date-picker v-model="query.create_time" type="daterange" value-format="YYYY-MM-DD"
+            range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width:250px" />
+        </el-form-item>
+        <el-form-item label="支付方式">
+          <el-select v-model="query.pay_way" placeholder="全部" clearable style="width:120px">
+            <el-option label="微信" :value="1" />
+            <el-option label="支付宝" :value="2" />
+            <el-option label="余额" :value="3" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="下单人ID">
+          <el-input v-model="query.user_id" placeholder="下单人ID" clearable style="width:120px" @keyup.enter="reload" />
+        </el-form-item>
+        <el-form-item label="商户名称">
+          <SellerSelect v-model="query.seller_id" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
+          <el-button :icon="Refresh" @click="reset">重置</el-button>
+          <el-button :icon="Download" :loading="exporting" @click="doExport">导出</el-button>
+        </el-form-item>
+      </el-form>
+      <div v-if="stats.unDelivery" class="hint">待发货订单：<b>{{ stats.unDelivery }}</b></div>
     </el-card>
 
     <el-card shadow="never" class="table-card">
-      <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 330px)">
+      <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 390px)">
         <el-table-column label="订单信息" min-width="230">
           <template #default="{ row }">
             <div class="oc">
@@ -266,18 +291,11 @@ import axios from 'axios'
 import request from '@/utils/request'
 import { appConfig } from '@/config'
 import { pickList, pickTotal } from '@/utils/list'
+import SellerSelect from '@/components/SellerSelect.vue'
 
-const tabs = [
-  { name: 'all', label: '全部' },
-  { name: 'unpaid', label: '待付款' },
-  { name: 'undelivered', label: '待发货' },
-  { name: 'unreceived', label: '待收货' },
-  { name: 'completed', label: '已完成' },
-  { name: 'canceled', label: '已取消' },
-  { name: 'supply', label: '供应订单' },
-  { name: 'recycle', label: '回收站' }
-]
-const tab = ref('all')
+const ORDER_STATUS = { 1: '待确认', 2: '待支付', 3: '待发货', 4: '待收货', 5: '部分发货', 6: '交易完成', 7: '已取消', 8: '已关闭', 9: '库存不足' }
+const PAY_STATUS = { 1: '待支付', 2: '已支付', 3: '已退款', 4: '部分退款', 5: '部分支付', 6: '支付异常' }
+
 const list = ref([])
 const loading = ref(false)
 const total = ref(0)
@@ -286,26 +304,26 @@ const pageSize = ref(20)
 const stats = reactive({ unDelivery: 0 })
 const exporting = ref(false)
 
-const query = reactive({ order_no: '', pay_order_no: '', user_id: '', pay_way: '', create_time: [] })
+const query = reactive({
+  order_type: '', status: '', pay_status: '',
+  order_no: '', pay_order_no: '', pay_way: '',
+  user_id: '', seller_id: '', create_time: []
+})
 
 function buildBody() {
   const body = { page: page.value, limit: pageSize.value }
+  if (query.order_type !== '' && query.order_type != null) body.type = query.order_type
+  if (query.status !== '' && query.status != null) body.status = query.status
+  if (query.pay_status !== '' && query.pay_status != null) body.pay_status = query.pay_status
   if (query.order_no) body.order_no = query.order_no
   if (query.pay_order_no) body.pay_order_no = query.pay_order_no
-  if (query.user_id) body.user_id = query.user_id
   if (query.pay_way !== '' && query.pay_way != null) body.pay_way = query.pay_way
+  if (query.user_id) body.user_id = query.user_id
+  if (query.seller_id !== '' && query.seller_id != null) body.seller_id = query.seller_id
   if (query.create_time?.length === 2) {
     body['create_time[0]'] = query.create_time[0]
     body['create_time[1]'] = query.create_time[1]
   }
-  // 状态页签
-  if (tab.value === 'unpaid') body.pay_status = 1
-  else if (tab.value === 'undelivered') body.status = 3
-  else if (tab.value === 'unreceived') body.status = 4
-  else if (tab.value === 'completed') body.status = 6
-  else if (tab.value === 'canceled') body.status = 7
-  else if (tab.value === 'supply') body.type = 6
-  else if (tab.value === 'recycle') body.type = 5
   return body
 }
 
@@ -321,9 +339,11 @@ async function load() {
 }
 
 function reload() { page.value = 1; load() }
-function onTabChange() { page.value = 1; load() }
 function reset() {
-  query.order_no = ''; query.pay_order_no = ''; query.user_id = ''; query.pay_way = ''; query.create_time = []
+  Object.assign(query, {
+    order_type: '', status: '', pay_status: '', order_no: '', pay_order_no: '',
+    pay_way: '', user_id: '', seller_id: '', create_time: []
+  })
   page.value = 1; load()
 }
 
@@ -525,11 +545,12 @@ onMounted(load)
 
 <style scoped>
 .order-page { display: flex; flex-direction: column; gap: 12px; }
-.filter-card :deep(.el-card__body) { padding-bottom: 6px; }
+.filter-card :deep(.el-card__body) { padding-bottom: 4px; }
 .table-card :deep(.el-card__body) { padding-top: 8px; }
-.tab-label { display: inline-flex; align-items: center; gap: 6px; }
-.tab-badge :deep(.el-badge__content) { transform: translateY(-1px); }
-.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0 10px; }
+.filter-form { display: flex; flex-wrap: wrap; }
+.filter-form :deep(.el-form-item) { margin-bottom: 12px; margin-right: 14px; }
+.hint { font-size: 12px; color: #909399; padding: 0 0 8px 2px; }
+.hint b { color: #e6a23c; }
 .oc-no { display: flex; align-items: center; gap: 4px; }
 .mono { font-family: ui-monospace, Consolas, monospace; color: #303133; }
 .copy { cursor: pointer; color: #909399; }
