@@ -77,10 +77,11 @@ export const customScreens = {
   'quotation/index': () => import('@/views/quotation/index.vue'),
   'cart/index': () => import('@/views/cart/index.vue'),
 
-  // ============ 期刊（3） ============
+  // ============ 期刊（4） ============
   'journal/index': () => import('@/views/journal/index.vue'),
   'journal/cates': () => import('@/views/journalCates/index.vue'),
   'journal/poster': () => import('@/views/journal/poster.vue'),
+  'journal/posters': () => import('@/views/journal/posters.vue'),
 
   // ============ 首页（1） ============
   'index/home': () => import('@/views/home/index.vue'),
