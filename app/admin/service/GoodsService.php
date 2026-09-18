@@ -183,55 +183,62 @@ class GoodsService
             $od =  'update_time desc, sort desc,id desc';
         }
 
-        $list = $goodsModel->where($where)->order($od)->paginate($limit)->each(function ($item) use ($goodsCateRelation, $goodsCateModel, $hasVip, $sellerModel, $goodsBrandsModel) {
-           $gid =  GoodsRuleValue::where('goods_id',$item->id)->value('id');
-            if($gid  > 0){
-            $item->fl = 1;
-            }else{
-            $item->fl=0;
-            }
-            $cateList = $goodsCateRelation->where('goods_id', $item->id)->select();
-            $cateIds = [];
-            foreach ($cateList as $vo) {
-                $cateIds[] = $vo['cate_id'];
-            }
+        $list = $goodsModel->where($where)->order($od)->paginate($limit);
+        $items = $list->items();
+        $ids = array_column($items, 'id');
 
-            $cateInfo = $goodsCateModel->whereIn('id', $cateIds)->column('name');
-            $pid = $goodsCateModel->whereIn('id', $cateIds)->column('pid');
+        // 批量预取关联数据，避免逐行查询（原实现每行 5~6 次查询，20 行约 120 次）
+        $flIds = [];
+        if ($ids) {
+            $flIds = GoodsRuleValue::whereIn('goods_id', $ids)->group('goods_id')->column('goods_id');
+        }
+        $flSet = array_flip($flIds);
 
-
-            $item->cate = implode(',', $cateInfo);
-            if(count($cateInfo) < 1  ){
-                $item->color =1;
-            }else{
-                $item->color =0;
+        $relMap = [];
+        $allCateIds = [];
+        if ($ids) {
+            $rels = $goodsCateRelation->whereIn('goods_id', $ids)->field('goods_id,cate_id')->select();
+            foreach ($rels as $r) {
+                $relMap[$r['goods_id']][] = $r['cate_id'];
+                $allCateIds[] = $r['cate_id'];
             }
-            $item->cate = implode(',', $cateInfo);
+        }
+        $cateNameMap = $allCateIds ? $goodsCateModel->whereIn('id', array_unique($allCateIds))->column('name', 'id') : [];
+
+        $sellerIds = array_values(array_unique(array_filter(array_column($items, 'seller_id'))));
+        $sellerMap = $sellerIds ? $sellerModel->whereIn('id', $sellerIds)->column('name', 'id') : [];
+
+        $brandIds = array_values(array_unique(array_filter(array_column($items, 'brand_id'))));
+        $brandMap = $brandIds ? $goodsBrandsModel->whereIn('id', $brandIds)->column('name', 'id') : [];
+
+        $vipSet = [];
+        if ($hasVip && $ids) {
+            $vipSet = array_flip((new VipGoods())->whereIn('goods_id', $ids)->group('goods_id')->column('goods_id'));
+        }
+
+        foreach ($items as $item) {
+            $item->fl = isset($flSet[$item->id]) ? 1 : 0;
+
+            $cids = $relMap[$item->id] ?? [];
+            $names = [];
+            foreach ($cids as $cid) {
+                if (isset($cateNameMap[$cid])) $names[] = $cateNameMap[$cid];
+            }
+            $item->cate = implode(',', $names);
+            $item->color = count($names) < 1 ? 1 : 0;
 
             // 是否设置了付费会员价
-            $item->vip = 2;
-            if ($hasVip) {
-                $has = (new VipGoods())->where('goods_id', $item->id)->count('id');
-                $item->vip = $has > 0 ? 1 : 2;
-            }
+            $item->vip = $hasVip ? (isset($vipSet[$item->id]) ? 1 : 2) : 2;
+
             if ($item->seller_id === 0) {
                 $item->seller_name = '自营';
             } else {
-                // 所属商户
-                $item->seller_name = @$sellerModel->where('id', $item->seller_id)->find()['name'];
-
+                $item->seller_name = $sellerMap[$item->seller_id] ?? null;
                 if ($item->brand_id) {
-                    $item->brand = @$goodsBrandsModel->where('id', $item->brand_id)->find()['name'];
+                    $item->brand = $brandMap[$item->brand_id] ?? null;
                 }
-
-
-                return $item;
-
             }
-
-
-        });
-
+        }
 
         return dataReturn(0, 'success', [
             'list' => $list,
@@ -241,84 +248,30 @@ class GoodsService
 
     private function censusNum(Goods $goodsModel)
     {
+        // 原来 9 次独立 count，改为一次聚合查询
+        $row = (new Goods())->fieldRaw(
+            "SUM(CASE WHEN is_show=1 AND is_del=2 AND status=2 THEN 1 ELSE 0 END) AS sellNum,"
+            . "SUM(CASE WHEN is_show=2 AND is_del=2 AND status=2 THEN 1 ELSE 0 END) AS storeNum,"
+            . "SUM(CASE WHEN is_del=2 AND is_show=1 AND stock<10 AND status=2 THEN 1 ELSE 0 END) AS warningNum,"
+            . "SUM(CASE WHEN is_del=1 THEN 1 ELSE 0 END) AS delNum,"
+            . "SUM(CASE WHEN status=1 AND is_del=2 THEN 1 ELSE 0 END) AS checkNum,"
+            . "SUM(CASE WHEN status=3 AND is_del=2 THEN 1 ELSE 0 END) AS denyNum,"
+            . "SUM(CASE WHEN is_del=2 AND is_open=1 THEN 1 ELSE 0 END) AS bgNum,"
+            . "SUM(CASE WHEN is_del=2 AND isc=1 THEN 1 ELSE 0 END) AS bg1Num,"
+            . "SUM(CASE WHEN status=2 AND is_wholesale=1 THEN 1 ELSE 0 END) AS wNum"
+        )->find();
 
-        $goodsModel = new Goods();
-        // 正在销售的数量
-
-        $where[] = ['is_show', '=', 1];
-        $where[] = ['is_del', '=', 2];
-        $where[] = ['status', '=', 2];
-
-        $sellNum = $goodsModel->where($where)->count('id');
-
-        // 库存中的数量
-        $where = [];
-
-        $where[] = ['is_show', '=', 2];
-        $where[] = ['is_del', '=', 2];
-        $where[] = ['status', '=', 2];
-        $storeNum = $goodsModel->where($where)->count('id');
-
-        // 警告的数量
-        $where = [];
-
-        $where[] = ['is_del', '=', 2];
-        $where[] = ['is_show', '=', 1];
-        $where[] = ['stock', '<', 10]; // todo 预警动态
-        $where[] = ['status', '=', 2];
-        $warningNum = $goodsModel->where($where)->count('id');
-
-        // 回收站中的数量
-        $where = [];
-
-        $where[] = ['is_del', '=', 1];
-        $delNum = $goodsModel->where($where)->count('id');
-
-        // 审核中的数量
-        $where = [];
-
-        $where[] = ['status', '=', 1];
-        $where[] = ['is_del', '=', 2];
-        $checkNum = $goodsModel->where($where)->count('id');
-
-        // 审核拒绝的数量
-        $where = [];
-
-        $where[] = ['status', '=', 3];
-        $where[] = ['is_del', '=', 2];
-        $denyNum = $goodsModel->where($where)->count('id');
-
-        //曝光
-        $where = [];
-
-        // $where[] = ['status', '=', 2];
-        // $where[] = ['is_open', '=', 1];
-        // $bgNum = $goodsModel->where($where)->count('id');
-        
-                     $where[] = ['is_del', '=', 2];
-        $where[] = ['is_open', '=', 1];
-        $bgNum = $goodsModel->where($where)->count('id');
-
-
-        $where = [];
-
-        // $where[] = ['status', '=', 2];
-        // $where[] = ['isc', '=', 1];
-        // $bg1Num = $goodsModel->where($where)->count('id');
-        
-                      $where[] = ['is_del', '=', 2];
-        $where[] = ['isc', '=', 1];
-        $bg1Num = $goodsModel->where($where)->count('id');
-
-        $where = [];
-
-        $where[] = ['status', '=', 2];
-        $where[] = ['is_wholesale', '=', 1];
-        $wNum = $goodsModel->where($where)->count('id');
-
-        return compact('sellNum', 'storeNum', 'warningNum', 'delNum', 'checkNum', 'denyNum','bgNum','bg1Num','wNum');
-
-
+        return [
+            'sellNum' => (int) ($row['sellNum'] ?? 0),
+            'storeNum' => (int) ($row['storeNum'] ?? 0),
+            'warningNum' => (int) ($row['warningNum'] ?? 0),
+            'delNum' => (int) ($row['delNum'] ?? 0),
+            'checkNum' => (int) ($row['checkNum'] ?? 0),
+            'denyNum' => (int) ($row['denyNum'] ?? 0),
+            'bgNum' => (int) ($row['bgNum'] ?? 0),
+            'bg1Num' => (int) ($row['bg1Num'] ?? 0),
+            'wNum' => (int) ($row['wNum'] ?? 0),
+        ];
     }
 
     /**

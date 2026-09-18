@@ -1,163 +1,186 @@
 <template>
   <div class="goods-page">
-    <div class="goods-layout">
-      <!-- 左侧：商品分类筛选（对齐旧后台） -->
-      <aside class="cate-panel">
-        <div class="cate-head">商品分类</div>
-        <el-input v-model="cateKeyword" placeholder="输入关键字过滤" clearable size="small" style="margin-bottom:8px" />
-        <div class="cate-all" :class="{ active: !filters.cate_id }" @click="pickCate(null)">全部分类</div>
-        <el-scrollbar class="cate-tree">
-          <el-tree ref="cateTreeRef" :data="cateTree" node-key="id"
-            :props="{ label: 'name', children: 'children' }" :filter-node-method="filterCate"
-            :expand-on-click-node="false" highlight-current @node-click="pickCate" />
-        </el-scrollbar>
-      </aside>
+    <!-- 顶部标题 + 全局操作 -->
+    <header class="page-head">
+      <div class="page-head__txt">
+        <h2>商品管理</h2>
+        <p>共 <b class="num">{{ total }}</b> 件商品 · 当前分类：{{ cateLabel }}</p>
+      </div>
+      <div class="page-head__ops">
+        <el-button type="primary" :icon="Plus" @click="openEditor()">添加商品</el-button>
+        <el-button :icon="Upload" @click="doImport">产品导入</el-button>
+        <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
+        <el-button :icon="Search" @click="skuVisible = true">SKU 查询</el-button>
+      </div>
+    </header>
 
-      <!-- 右侧：列表主体 -->
-      <section class="goods-main">
-        <el-card shadow="never" class="tabs-card">
-          <div class="tab-row">
-            <button v-for="t in tabs" :key="t.type" type="button" class="tab-btn"
-              :class="{ active: activeTab === t.type }" @click="onTabChange(t.type)">
-              {{ t.label }}<template v-if="countOf(t) > 0">({{ countOf(t) }})</template>
-            </button>
-            <span class="glm">最新盖楼码：<b>{{ latestGlm || '-' }}</b></span>
+    <!-- 状态页签 -->
+    <section class="panel tabs-panel">
+      <div class="tabs">
+        <button v-for="t in tabs" :key="t.type" type="button" class="tab"
+          :class="{ active: activeTab === t.type }" @click="onTabChange(t.type)">
+          {{ t.label }}
+          <span v-if="countOf(t) > 0" class="tab__num">{{ countOf(t) }}</span>
+        </button>
+      </div>
+      <div class="latest">最新盖楼码：<b>{{ latestGlm || '-' }}</b></div>
+    </section>
+
+    <!-- 筛选 -->
+    <section class="panel filter-panel">
+      <div class="filter-grid">
+        <div class="field">
+          <label>商品名称</label>
+          <el-input v-model="filters.name" placeholder="商品名称" clearable @keyup.enter="reload" @clear="reload" />
+        </div>
+        <div class="field">
+          <label>SKU</label>
+          <el-input v-model="filters.sku" placeholder="SKU" clearable @keyup.enter="reload" @clear="reload" />
+        </div>
+        <div class="field">
+          <label>盖楼码</label>
+          <el-input v-model="filters.glm" placeholder="盖楼码" clearable @keyup.enter="reload" @clear="reload" />
+        </div>
+        <div class="field">
+          <label>商户</label>
+          <SellerSelect v-model="filters.seller_id" />
+        </div>
+        <div class="field">
+          <label>商品分类</label>
+          <el-tree-select v-model="filters.cate_id" :data="cateTree" node-key="id"
+            :props="{ label: 'name', children: 'children' }" check-strictly clearable
+            placeholder="全部分类" style="width:100%" />
+        </div>
+        <div class="field">
+          <label>添加时间</label>
+          <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD"
+            range-separator="~" start-placeholder="开始" end-placeholder="结束" style="width:100%" />
+        </div>
+        <div class="filter-ops">
+          <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
+          <el-button :icon="Refresh" @click="reset">重置</el-button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 列表 -->
+    <section class="panel table-panel">
+      <DataTable ref="tableRef" :data="list" :loading="loading" :total="total" :page="page"
+        :page-size="pageSize" height="calc(100vh - 430px)" @change="onPagerChange"
+        @selection-change="onSelect">
+        <template #toolbar>
+          <div class="toolbar">
+            <div class="toolbar__left">
+              <el-button :icon="Download" :disabled="!selection.length" @click="doExport">导出</el-button>
+              <el-button :icon="Operation" :disabled="!selection.length" @click="openPrivilege()">批量设置</el-button>
+              <el-button :type="filters.sort === 1 ? 'primary' : 'default'" @click="setTimeSort(1)">时间↓</el-button>
+              <el-button :type="filters.sort === 2 ? 'primary' : 'default'" @click="setTimeSort(2)">时间↑</el-button>
+            </div>
+            <div class="toolbar__right">
+              <span v-if="selection.length" class="sel">已选 {{ selection.length }} 项</span>
+              <template v-if="isRecycle">
+                <el-button size="small" type="primary" :disabled="!selection.length" @click="batch('recover')">批量恢复</el-button>
+                <el-button size="small" type="danger" :disabled="!selection.length" @click="batch('delgoods')">彻底删除</el-button>
+                <el-button size="small" type="danger" plain :icon="Delete" @click="clearAll">清空回收站</el-button>
+              </template>
+              <template v-else-if="isCheck">
+                <el-button size="small" type="success" :disabled="!selection.length" @click="batchExamine">批量审核通过</el-button>
+              </template>
+              <template v-else>
+                <el-button size="small" :disabled="!selection.length" @click="batchShelf(1)">上架</el-button>
+                <el-button size="small" :disabled="!selection.length" @click="batchShelf(2)">下架</el-button>
+                <el-button size="small" type="warning" :disabled="!selection.length" @click="batchExposure">曝光审核</el-button>
+                <el-button size="small" type="danger" :disabled="!selection.length" @click="batch('del')">删除</el-button>
+              </template>
+            </div>
           </div>
-        </el-card>
+        </template>
 
-        <DataTable ref="tableRef" :data="list" :loading="loading" :total="total" :page="page"
-          :page-size="pageSize" height="calc(100vh - 320px)" @change="onPagerChange"
-          @selection-change="onSelect">
-          <template #toolbar>
-            <div class="toolbar">
-              <div class="row filters">
-                <span class="lb">商品名称</span>
-                <el-input v-model="filters.name" placeholder="商品名称" clearable style="width:170px"
-                  @keyup.enter="reload" @clear="reload" />
-                <span class="lb">SKU</span>
-                <el-input v-model="filters.sku" placeholder="SKU" clearable style="width:130px"
-                  @keyup.enter="reload" @clear="reload" />
-                <span class="lb">盖楼码</span>
-                <el-input v-model="filters.glm" placeholder="盖楼码" clearable style="width:130px"
-                  @keyup.enter="reload" @clear="reload" />
-                <span class="lb">商户名称</span>
-                <SellerSelect v-model="filters.seller_id" />
-                <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
-                <el-button :icon="Refresh" @click="reset">重置</el-button>
+        <el-table-column type="selection" width="46" />
+        <el-table-column label="商品" min-width="280">
+          <template #default="{ row }">
+            <div class="gcell">
+              <el-image v-if="firstImg(row)" :src="firstImg(row)" class="gcell__img" fit="cover"
+                :preview-src-list="imgList(row)" preview-teleported />
+              <div v-else class="gcell__img gcell__img--ph">
+                <el-icon><Picture /></el-icon>
               </div>
-              <div class="row actions">
-                <el-button type="primary" :icon="Plus" @click="openEditor()">添加商品</el-button>
-                <el-button :icon="Bottom" :disabled="!selection.length" @click="batchShelf(2)">批量下架</el-button>
-                <el-button type="danger" :icon="Delete" :disabled="!selection.length" @click="batch('del')">批量删除</el-button>
-                <el-button :icon="Upload" @click="doImport">产品导入</el-button>
-                <el-button :icon="Download" :disabled="!selection.length" @click="doExport">产品导出</el-button>
-                <el-button :icon="Operation" :disabled="!selection.length" @click="openPrivilege()">批量设置</el-button>
-                <el-button :type="filters.sort === 1 ? 'primary' : 'default'" @click="setTimeSort(1)">
-                  时间排序↓
-                </el-button>
-                <el-button :type="filters.sort === 2 ? 'primary' : 'default'" @click="setTimeSort(2)">
-                  时间排序↑
-                </el-button>
-                <span class="spacer" />
-                <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
-                <el-button :icon="Search" @click="skuVisible = true">SKU查询</el-button>
-                <el-button v-if="isRecycle" type="danger" :icon="Delete" @click="clearAll">清空回收站</el-button>
-              </div>
-              <div v-if="selection.length" class="row batch">
-                <span class="sel">已选 {{ selection.length }} 项</span>
-                <template v-if="isRecycle">
-                  <el-button size="small" type="primary" @click="batch('recover')">批量恢复</el-button>
-                  <el-button size="small" type="danger" @click="batch('delgoods')">批量彻底删除</el-button>
-                </template>
-                <template v-else-if="isCheck">
-                  <el-button size="small" type="success" @click="batchExamine">批量审核通过</el-button>
-                </template>
-                <template v-else>
-                  <el-button size="small" @click="batchShelf(1)">批量上架</el-button>
-                  <el-button size="small" @click="batchShelf(2)">批量下架</el-button>
-                  <el-button size="small" type="warning" @click="batchExposure">批量曝光审核</el-button>
-                  <el-button size="small" @click="openPrivilege()">批量设置</el-button>
-                  <el-button size="small" type="danger" @click="batch('del')">批量删除</el-button>
-                </template>
+              <div class="gcell__body">
+                <div class="gcell__name" :title="row.name">{{ row.name }}</div>
+                <div class="gcell__meta">
+                  <span class="sku">{{ row.sku || '-' }}</span>
+                  <el-tag v-if="Number(row.fl) === 0" size="small" type="warning" effect="plain">未设置参数</el-tag>
+                  <el-tag v-if="Number(row.vip) === 1" size="small" type="danger" effect="plain">会员价</el-tag>
+                </div>
               </div>
             </div>
           </template>
-
-          <el-table-column type="selection" width="46" />
-          <el-table-column prop="id" label="商品ID" width="86" />
-          <el-table-column label="商品图" width="76">
-            <template #default="{ row }">
-              <el-image v-if="firstImg(row)" :src="firstImg(row)" style="width:48px;height:48px" fit="cover"
-                :preview-src-list="imgList(row)" preview-teleported />
-            </template>
-          </el-table-column>
-          <el-table-column label="商品名称" min-width="220">
-            <template #default="{ row }">
-              <div class="gname">{{ row.name }}</div>
-              <div v-if="Number(row.fl) === 0" class="warn-text">[未设置参数]</div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="seller_name" label="所属商户" width="150" show-overflow-tooltip />
-          <el-table-column prop="cate" label="商品分类" width="150" show-overflow-tooltip />
-          <el-table-column prop="glm" label="料号" width="130" show-overflow-tooltip />
-          <el-table-column label="商品售价" width="96">
-            <template #default="{ row }">{{ Number(row.price || 0).toFixed(3) }}</template>
-          </el-table-column>
-          <el-table-column label="历史最高价" width="104">
-            <template #default="{ row }">{{ Number(row.highest_price || 0).toFixed(3) }}</template>
-          </el-table-column>
-          <el-table-column prop="sales" label="销量" width="80" />
-          <el-table-column prop="stock" label="库存" width="84">
-            <template #default="{ row }">
-              <span :class="{ warn: Number(row.stock) < 10 }">{{ row.stock }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column v-if="!isRecycle" label="盖楼排序" width="100">
-            <template #default="{ row }">
+        </el-table-column>
+        <el-table-column prop="id" label="ID" width="84" />
+        <el-table-column prop="seller_name" label="所属商户" width="140" show-overflow-tooltip />
+        <el-table-column prop="cate" label="商品分类" width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.cate || '未分类' }}</template>
+        </el-table-column>
+        <el-table-column prop="glm" label="料号" width="120" show-overflow-tooltip />
+        <el-table-column label="价格" width="104" align="right">
+          <template #default="{ row }">
+            <div class="price num">￥{{ Number(row.price || 0).toFixed(3) }}</div>
+            <div class="price-sub num">高 {{ Number(row.highest_price || 0).toFixed(3) }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="销量/库存" width="110" align="center">
+          <template #default="{ row }">
+            <div class="num">{{ row.sales || 0 }}</div>
+            <div class="stock" :class="{ warn: Number(row.stock) < 10 }">库存 {{ row.stock ?? 0 }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="!isRecycle" label="排序" width="150" align="center">
+          <template #default="{ row }">
+            <div class="sort-cell">
               <el-input-number :model-value="Number(row.sord) || 0" size="small" :controls="false" :min="0"
-                style="width:80px" @change="(v) => saveSort(row, 'sord', v)" />
-            </template>
-          </el-table-column>
-          <el-table-column v-if="!isRecycle" label="排序" width="100">
-            <template #default="{ row }">
+                style="width:58px" @change="(v) => saveSort(row, 'sord', v)" />
               <el-input-number :model-value="Number(row.sort) || 0" size="small" :controls="false" :min="0"
-                style="width:80px" @change="(v) => saveSort(row, 'sort', v)" />
+                style="width:58px" @change="(v) => saveSort(row, 'sort', v)" />
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag :type="statusType(row)" size="small" effect="light">{{ statusText(row) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="140" fixed="right" align="center">
+          <template #default="{ row }">
+            <template v-if="isRecycle">
+              <el-button link type="primary" @click="rowAction('recover', row)">恢复</el-button>
+              <el-button link type="danger" @click="rowAction('delgoods', row)">彻底删除</el-button>
             </template>
-          </el-table-column>
-          <el-table-column label="状态" width="90">
-            <template #default="{ row }">
-              <el-tag :type="statusType(row)" size="small">{{ statusText(row) }}</el-tag>
+            <template v-else-if="isCheck">
+              <el-button link type="success" @click="rowExamine(row)">审核通过</el-button>
+              <el-button link @click="viewDetail(row)">详情</el-button>
             </template>
-          </el-table-column>
-          <el-table-column label="操作" width="230" fixed="right">
-            <template #default="{ row }">
-              <template v-if="isRecycle">
-                <el-button link type="primary" @click="rowAction('recover', row)">恢复</el-button>
-                <el-button link type="danger" @click="rowAction('delgoods', row)">彻底删除</el-button>
-                <el-button link @click="viewDetail(row)">详情</el-button>
-              </template>
-              <template v-else-if="isCheck">
-                <el-button link type="success" @click="rowExamine(row)">审核通过</el-button>
-                <el-button link @click="viewDetail(row)">详情</el-button>
-              </template>
-              <template v-else>
-                <div class="row-ops">
-                  <el-button link type="primary" @click="openEditor(row)">编辑</el-button>
-                  <el-button link type="danger" @click="rowAction('del', row)">删除</el-button>
-                  <el-button link type="primary" @click="openWholesale(row)">设置批发价</el-button>
-                  <el-button link type="primary" @click="openPrivilege(row)">权限设置</el-button>
-                </div>
-              </template>
+            <template v-else>
+              <el-button link type="primary" @click="openEditor(row)">编辑</el-button>
+              <el-dropdown trigger="click" @command="(c) => onRowCommand(c, row)">
+                <el-button link type="primary">更多<el-icon><ArrowDown /></el-icon></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="detail">查看详情</el-dropdown-item>
+                    <el-dropdown-item command="wholesale">设置批发价</el-dropdown-item>
+                    <el-dropdown-item command="privilege">权限设置</el-dropdown-item>
+                    <el-dropdown-item command="del" divided>删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
-          </el-table-column>
-        </DataTable>
-      </section>
-    </div>
+          </template>
+        </el-table-column>
+      </DataTable>
+    </section>
 
     <DescriptionsDialog v-model="detailVisible" title="商品详情" :data="current" :fields="detailFields" />
 
-    <WholesaleDialog v-model="wholesaleVisible" :goods-id="wholesaleId" :goods-name="wholesaleName"
-      @saved="load" />
+    <WholesaleDialog v-model="wholesaleVisible" :goods-id="wholesaleId" :goods-name="wholesaleName" @saved="load" />
 
     <LogDialog v-model="logVisible" />
 
@@ -210,7 +233,7 @@
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  Plus, Search, Refresh, Download, Upload, Document, Bottom, Delete, Operation
+  Plus, Search, Refresh, Download, Upload, Document, Delete, Operation, Picture, ArrowDown
 } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
@@ -221,18 +244,16 @@ import WholesaleDialog from './components/WholesaleDialog.vue'
 import LogDialog from './components/LogDialog.vue'
 import GoodsEditor from './components/GoodsEditor.vue'
 
-// tab_type 对应后端 GoodsService::getList 的分支；数量取自 goodsNum。
-// 顺序对齐旧后台：销售中/批发产品/曝光产品/仓库中/曝光审核/预警中/回收站中/待审核/审核未通过。
 const tabs = [
-  { label: '销售中', type: 2, countKey: 'sellNum', tagType: 'success' },
+  { label: '销售中', type: 2, countKey: 'sellNum' },
   { label: '批发产品', type: 10, countKey: 'wNum' },
   { label: '曝光产品', type: 8, countKey: 'bgNum' },
   { label: '仓库中', type: 3, countKey: 'storeNum' },
   { label: '曝光审核', type: 9, countKey: 'bg1Num' },
-  { label: '预警中', type: 4, countKey: 'warningNum', tagType: 'warning' },
+  { label: '预警中', type: 4, countKey: 'warningNum' },
   { label: '回收站中', type: 5, countKey: 'delNum' },
-  { label: '待审核', type: 6, countKey: 'checkNum', tagType: 'warning' },
-  { label: '审核未通过', type: 7, countKey: 'denyNum', tagType: 'danger' }
+  { label: '待审核', type: 6, countKey: 'checkNum' },
+  { label: '审核未通过', type: 7, countKey: 'denyNum' }
 ]
 
 const activeTab = ref(2)
@@ -244,8 +265,6 @@ const pageSize = ref(20)
 const goodsNum = ref({})
 const latestGlm = ref('')
 const cateTree = ref([])
-const cateKeyword = ref('')
-const cateTreeRef = ref()
 const selection = ref([])
 const tableRef = ref()
 
@@ -275,6 +294,22 @@ let exportTimer = null
 
 const isRecycle = computed(() => activeTab.value === 5)
 const isCheck = computed(() => activeTab.value === 6)
+
+const cateLabel = computed(() => {
+  if (!filters.cate_id) return '全部分类'
+  const hit = findCate(cateTree.value, filters.cate_id)
+  return hit ? hit.name : '全部分类'
+})
+function findCate(nodes, id) {
+  for (const n of nodes || []) {
+    if (String(n.id) === String(id)) return n
+    if (n.children?.length) {
+      const r = findCate(n.children, id)
+      if (r) return r
+    }
+  }
+  return null
+}
 
 function countOf(t) {
   return Number(goodsNum.value?.[t.countKey] || 0)
@@ -341,7 +376,7 @@ async function load() {
     total.value = pickTotal(res, list.value.length)
     if (res?.goodsNum) goodsNum.value = res.goodsNum
     if (res?.glm !== undefined) latestGlm.value = res.glm
-    if (Array.isArray(res?.cate)) cateTree.value = res.cate
+    if (Array.isArray(res?.cate) && res.cate.length) cateTree.value = res.cate
   } catch (e) {
     list.value = []
     total.value = 0
@@ -356,7 +391,6 @@ function reload() { page.value = 1; load() }
 function reset() {
   Object.assign(filters, { name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0 })
   dateRange.value = []
-  cateTreeRef.value?.setCurrentKey(null)
   reload()
 }
 function onTabChange(type) { activeTab.value = type; page.value = 1; load() }
@@ -364,18 +398,15 @@ function onPagerChange(p, s) { page.value = p; pageSize.value = s; load() }
 function onSelect(rows) { selection.value = rows }
 function setTimeSort(sort) { filters.sort = sort; reload() }
 
-function pickCate(node) {
-  filters.cate_id = node?.id ?? ''
-  reload()
-}
-function filterCate(value, data) {
-  if (!value) return true
-  return String(data.name || '').includes(value)
-}
-watch(cateKeyword, (v) => cateTreeRef.value?.filter(v))
-
 function viewDetail(row) { current.value = row; detailVisible.value = true }
 function openEditor(row) { editorRow.value = row || null; editorVisible.value = true }
+
+function onRowCommand(cmd, row) {
+  if (cmd === 'detail') viewDetail(row)
+  else if (cmd === 'wholesale') openWholesale(row)
+  else if (cmd === 'privilege') openPrivilege(row)
+  else if (cmd === 'del') rowAction('del', row)
+}
 
 function openWholesale(row) {
   wholesaleId.value = row.id
@@ -561,46 +592,66 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.goods-page { width: 100%; }
-.goods-layout { display: flex; gap: 12px; align-items: flex-start; }
-.cate-panel {
-  width: 240px; flex-shrink: 0; background: #fff; border-radius: 6px;
-  padding: 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
-  display: flex; flex-direction: column;
+.goods-page { display: flex; flex-direction: column; gap: 14px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.page-head__txt h2 { margin: 0; font-size: 20px; color: #1f2d3d; }
+.page-head__txt p { margin: 6px 0 0; font-size: 13px; color: #909399; }
+.page-head__txt p b { color: #409eff; }
+.page-head__ops { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.panel { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.tabs-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab {
+  border: 0; background: transparent; color: #606266; cursor: pointer;
+  padding: 6px 12px; border-radius: 16px; font-size: 13px; transition: all .15s;
+  display: inline-flex; align-items: center; gap: 5px;
 }
-.cate-head { font-size: 15px; font-weight: 600; color: #303133; margin-bottom: 10px; }
-.cate-all {
-  padding: 8px 10px; border-radius: 4px; cursor: pointer; color: #606266;
-  font-size: 13px; margin-bottom: 4px;
+.tab:hover { background: #f2f6fc; color: #409eff; }
+.tab.active { background: #409eff; color: #fff; }
+.tab__num {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: rgba(0,0,0,.08); font-size: 11px; line-height: 18px; text-align: center;
 }
-.cate-all:hover { background: #f5f7fa; }
-.cate-all.active { background: #ecf5ff; color: var(--el-color-primary); font-weight: 600; }
-.cate-tree { height: calc(100vh - 300px); }
-.goods-main { flex: 1; min-width: 0; }
-.tabs-card { margin-bottom: 12px; }
-.tabs-card :deep(.el-card__body) { padding: 10px 16px; }
-.tab-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tab-btn {
-  border: 1px solid #dcdfe6; background: #fff; color: #606266;
-  border-radius: 4px; padding: 5px 12px; font-size: 13px; cursor: pointer; transition: all .15s;
-}
-.tab-btn:hover { color: var(--el-color-primary); border-color: var(--el-color-primary); }
-.tab-btn.active { background: var(--el-color-primary); border-color: var(--el-color-primary); color: #fff; }
-.tab-row .glm { margin-left: auto; font-size: 13px; color: #606266; }
-.tab-row .glm b { color: #f56c6c; font-weight: 600; }
-.toolbar { width: 100%; }
-.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.row.filters { margin-bottom: 12px; }
-.row.actions { padding-top: 12px; border-top: 1px solid #ebeef5; }
-.row.batch { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ebeef5; }
-.row .lb { font-size: 13px; color: #606266; }
-.row .spacer { flex: 1; }
-.sel { font-size: 14px; color: #606266; }
-.gname { color: #303133; line-height: 18px; }
-.warn-text { font-size: 12px; color: #f56c6c; }
-.row-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.row-ops :deep(.el-button + .el-button) { margin-left: 0; }
-.row-ops :deep(.el-button) { padding: 0; }
-.warn { color: #f56c6c; font-weight: 600; }
+.tab.active .tab__num { background: rgba(255,255,255,.28); }
+.latest { font-size: 13px; color: #909399; }
+.latest b { color: #f56c6c; }
+
+.filter-panel { padding: 14px 16px; }
+.filter-grid { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 12px 16px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12px; color: #909399; }
+.filter-ops { display: flex; gap: 8px; grid-column: -2 / -1; justify-content: flex-end; }
+
+.table-panel { padding: 14px 16px; }
+.table-panel :deep(.el-card) { border: 0; box-shadow: none; }
+.table-panel :deep(.el-card__body) { padding: 0; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%; }
+.toolbar__left, .toolbar__right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sel { font-size: 13px; color: #606266; }
+
+.gcell { display: flex; align-items: center; gap: 10px; }
+.gcell__img { width: 46px; height: 46px; border-radius: 6px; flex-shrink: 0; }
+.gcell__img--ph { display: flex; align-items: center; justify-content: center; background: #f5f7fa; color: #c0c4cc; }
+.gcell__body { min-width: 0; }
+.gcell__name { color: #303133; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gcell__meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.gcell__meta .sku { font-size: 12px; color: #909399; }
+
+.price { color: #1f6feb; font-weight: 600; }
+.price-sub { font-size: 12px; color: #a8abb2; }
+.stock { font-size: 12px; color: #909399; }
+.stock.warn { color: #f56c6c; font-weight: 600; }
+.sort-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .export-msg { margin-top: 10px; color: #606266; }
+
+@media (max-width: 1400px) {
+  .filter-grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .filter-grid { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+  .filter-ops { grid-column: auto; justify-content: flex-start; }
+}
 </style>

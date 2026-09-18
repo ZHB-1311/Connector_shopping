@@ -168,21 +168,34 @@ class goodsCateService
         $goodsCateRelation = new GoodsCateRelation();
         $goods = new Goods();
 
-        $catelist = $goodsCateModel->select()->toArray();
-        foreach ($catelist as $k=>$v){
+        // 原来每个分类 2 次 count（227 个分类约 454 次查询），改为一次分组聚合
+        $rows = $goodsCateRelation->alias('c')
+            ->join([$goods->getTable() => 'goods'], 'c.goods_id = goods.id')
+            ->fieldRaw(
+                'c.cate_id,'
+                . 'SUM(CASE WHEN goods.isbrand=0 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS amount,'
+                . 'SUM(CASE WHEN goods.isbrand=1 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS bmount'
+            )
+            ->group('c.cate_id')
+            ->select()->toArray();
 
-            $count =  $goodsCateRelation->alias('c')
-                ->join([$goods->getTable()=>'goods'],'c.goods_id = goods.id')
-                ->where(['c.cate_id'=>$v['id'],'goods.isbrand'=>0,'goods.is_del'=>2,'goods.is_show'=>1,'goods.is_open'=>0 ])->count('goods.id');
-
-            $count1 =  $goodsCateRelation->alias('c')
-                ->join([$goods->getTable()=>'goods'],'c.goods_id = goods.id')
-                ->where(['c.cate_id'=>$v['id'],'goods.isbrand'=>1,'goods.is_del'=>2,'goods.is_show'=>1,'goods.is_open'=>0])->count('goods.id');
-
-            $param['amount'] = $count;
-            $param['bmount'] = $count1;
-            $goodsCateModel->updateById($param, $v['id']);
+        $hitIds = [];
+        foreach ($rows as $r) {
+            $hitIds[] = (int) $r['cate_id'];
+            $goodsCateModel->updateById([
+                'amount' => (int) $r['amount'],
+                'bmount' => (int) $r['bmount'],
+            ], (int) $r['cate_id']);
         }
+
+        // 没有任何商品的分类清零
+        $reset = ['amount' => 0, 'bmount' => 0];
+        if (!empty($hitIds)) {
+            $goodsCateModel->whereNotIn('id', $hitIds)->update($reset);
+        } else {
+            $goodsCateModel->where('id', '>', 0)->update($reset);
+        }
+
         return dataReturn(0, '更新成功',[]);
 
     }

@@ -114,7 +114,6 @@ const menu = [
     links: [
       { to: '/user/coupon', label: '优惠券' },
       { to: '/user/integral', label: '我的积分' },
-      { to: '/user/note', label: '消息中心' },
       { to: '/user/bom', label: '历史BOM' },
       { to: '/user/collect', label: '我的收藏' },
       { to: '/user/personal', label: '个人资料' },
