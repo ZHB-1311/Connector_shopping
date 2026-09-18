@@ -136,7 +136,7 @@ const filters = reactive({
 const fields = [
   { key: 'nickname', label: '昵称', type: 'text', required: true },
   { key: 'username', label: '用户名', type: 'text', required: true, placeholder: '用于后台登录' },
-  { key: 'password', label: '密码', type: 'password', required: true, hideOnEdit: false },
+  { key: 'password', label: '密码', type: 'password', required: true, hideOnEdit: false, placeholder: '留空则不修改' },
   { key: 'phone', label: '手机号', type: 'text', required: true },
   { key: 'email', label: '邮箱', type: 'text', placeholder: '选填' },
   { key: 'avatar', label: '头像', type: 'text', placeholder: '选填，图片URL' },
@@ -160,6 +160,8 @@ const formRef = ref()
 const formRules = computed(() => {
   const r = {}
   for (const f of fields) {
+    // 编辑时密码留空表示不修改，不做必填校验
+    if (f.key === 'password' && editing.value) continue
     if (f.required) r[f.key] = [{ required: true, message: `请填写${f.label}`, trigger: ['blur', 'change'] }]
   }
   return r
@@ -190,6 +192,8 @@ function openForm(row) {
   const d = defaults()
   if (row) {
     for (const f of fields) {
+      // 密码不回填哈希：编辑时留空即不修改
+      if (f.key === 'password') { d[f.key] = ''; continue }
       if (row[f.key] !== undefined && row[f.key] !== null) d[f.key] = row[f.key]
     }
     d.id = row.id
@@ -276,6 +280,8 @@ async function save() {
     const payload = {}
     for (const f of fields) {
       if (editing.value && f.hideOnEdit) continue
+      // 编辑时密码留空则不改密码
+      if (editing.value && f.key === 'password' && !form[f.key]) continue
       payload[f.key] = form[f.key]
     }
     if (editing.value) payload.id = form.id
