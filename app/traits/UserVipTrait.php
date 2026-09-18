@@ -40,18 +40,8 @@ trait UserVipTrait
             return dataReturn(0, 'success', $vipDiscount);
         }
 
-        // 查询对应的折扣
-        $userLevelModel = new UserLevel();
-        $vipDiscountInfo = $userLevelModel->findOne([
-            'level' => $userInfo['vip_level']
-        ], 'discount')['data'];
-        if (empty($vipDiscountInfo)) {
-            $vipDiscountInfo['discount'] = 0;
-        }
-
-        $vipDiscount = round($payAmount - $payAmount * ($vipDiscountInfo['discount'] / 100), 2);
-
-        return dataReturn(0, 'success', $vipDiscount);
+        // 用户等级功能已下线，不再计算等级折扣
+        return dataReturn(0, 'success', 0);
     }
 
     /**

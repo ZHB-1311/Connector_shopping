@@ -722,9 +722,8 @@ class RefundService
             'create_time' => now()
         ]);
 
-        // 等级梯度
-        $userLevelModel = new UserLevel();
-        $userLevelInfo = $userLevelModel->getAllList([], 'level,experience', 'level asc')['data'];
+        // 等级梯度（用户等级功能已下线，空数组兼容）
+        $userLevelInfo = [];
 
         // 用户基础信息
         $userModel = new User();

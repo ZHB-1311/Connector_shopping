@@ -170,8 +170,8 @@ class UserService
      */
     public function buildBaseParam(): array
     {
-        $userLevelModel = new UserLevel();
-        $levelList = $userLevelModel->getAllList([], 'id,title,level', 'id asc')['data'];
+        // 用户等级功能已下线
+        $levelList = [];
 
         $userGroupModel = new UserGroup();
         $groupList = $userGroupModel->getAllList([], 'id,name', 'id asc')['data'];

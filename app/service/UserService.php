@@ -59,8 +59,8 @@ class UserService
             $userInfo['sex'] = '女';
         }
 
-        $userLevel = new UserLevel();
-        $uleve =  $userLevel->where(['id'=>$userInfo['vip_level']])->value('title');
+        // 用户等级功能已下线
+        $uleve = '';
         $usergroup =  new UserGroup();
         $group =  $usergroup->where(['id'=>$userInfo['group_id']])->value('name');
         $pv = new UserPv();
@@ -347,18 +347,11 @@ class UserService
         $userModel = new User();
         $userInfo = $userModel->findOne(['id' => $userInfo['id']])['data'];
 
-        // 用户等级基础信息
-        $useLevelModel = new UserLevel();
-        $nextExperience = $useLevelModel->field('experience')->where('status', 1)->order('level asc')->find();
-        if ($userInfo['vip_level'] == 0) {
-            $levelInfo = [
-                'level' => 0,
-                'next_experience' => empty($nextExperience) ? 0 : $nextExperience['experience']
-            ];
-        } else {
-            $levelList = $useLevelModel->getAllList([
-                'status' => 1
-            ], '*', 'level asc')['data'];
+        // 用户等级功能已下线
+        $levelInfo = ['level' => 0, 'next_experience' => 0];
+        $levelList = [];
+        if (false) {
+            $levelList = [];
 
             // 下一等级经验值
             $levelInfo = [];

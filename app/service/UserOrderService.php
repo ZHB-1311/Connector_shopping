@@ -368,9 +368,8 @@ class UserOrderService
             'id' => $userId
         ])['data'];
 
-        // 等级梯度
-        $userLevelModel = new UserLevel();
-        $userLevelInfo = $userLevelModel->getAllList([], 'level,experience', 'level asc')['data'];
+        // 等级梯度（用户等级功能已下线，空数组兼容）
+        $userLevelInfo = [];
 
         // 计算此次后的等级
         $nowExperience = $userInfo['experience'] + $experience;
