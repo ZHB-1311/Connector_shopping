@@ -288,6 +288,7 @@ async function changeGroup(row, groupId, tip) {
       id: row.id,
       nickname: row.nickname,
       phone: row.phone,
+      status: row.status,
       group_id: groupId
     })
     ElMessage.success('操作成功')
