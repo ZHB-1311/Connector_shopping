@@ -177,6 +177,96 @@ class Journal extends Base
     }
 
     /**
+     * 期刊海报 列表（JSON，供后台 Vue 弹窗使用）
+     */
+    public function posterList()
+    {
+        $name  = trim((string)input('param.name', ''));
+        $jid   = (int)input('param.jid', 0);
+        $dup   = trim((string)input('param.dup', ''));
+        $page  = max(1, (int)input('param.page', 1));
+        $limit = max(1, (int)input('param.limit', 20));
+
+        $normImg = function ($u) {
+            $u = strtolower(trim((string)$u));
+            $u = preg_replace('#^https?://(www\.)?#i', '', $u);
+            $u = preg_replace('#^//#', '', $u);
+            $q = strpos($u, '?');
+            if ($q !== false) { $u = substr($u, 0, $q); }
+            $h = strpos($u, '#');
+            if ($h !== false) { $u = substr($u, 0, $h); }
+            return rtrim($u, '/');
+        };
+        $normName = function ($t) {
+            return trim(preg_replace('/\s+/u', ' ', trim((string)$t)));
+        };
+
+        $rows = Db::name('journal')->field('id,name,address')->where([
+            ['status', '=', 1],
+            ['sid', '=', 0],
+        ])->order('ord asc, id desc')->select();
+
+        $allPosters = [];
+        $imgCount = [];
+        $nameCount = [];
+        foreach ($rows as $j) {
+            $address = json_decode($j['address'], true);
+            if (!is_array($address)) {
+                continue;
+            }
+            foreach ($address as $idx => $item) {
+                $img = isset($item['img']) ? $item['img'] : '';
+                $txt = isset($item['txt']) ? $item['txt'] : '';
+                $nimg = $img !== '' ? $normImg($img) : '';
+                $ntxt = $txt !== '' ? $normName($txt) : '';
+                $allPosters[] = [
+                    'jid'   => $j['id'],
+                    'jname' => $j['name'],
+                    'idx'   => $idx,
+                    'txt'   => $txt,
+                    'img'   => $img,
+                    'nimg'  => $nimg,
+                    'ntxt'  => $ntxt,
+                    'time'  => isset($item['time']) ? $item['time'] : '',
+                ];
+                if ($nimg !== '') {
+                    $imgCount[$nimg] = isset($imgCount[$nimg]) ? $imgCount[$nimg] + 1 : 1;
+                }
+                if ($ntxt !== '') {
+                    $nameCount[$ntxt] = isset($nameCount[$ntxt]) ? $nameCount[$ntxt] + 1 : 1;
+                }
+            }
+        }
+
+        $results = [];
+        foreach ($allPosters as $p) {
+            if ($jid > 0 && (int)$p['jid'] != $jid) {
+                continue;
+            }
+            if ($name !== '' && stripos($p['txt'], $name) === false) {
+                continue;
+            }
+            if ($dup === 'img' && ($p['nimg'] === '' || (isset($imgCount[$p['nimg']]) && $imgCount[$p['nimg']] < 2))) {
+                continue;
+            }
+            if ($dup === 'name' && ($p['ntxt'] === '' || (isset($nameCount[$p['ntxt']]) && $nameCount[$p['ntxt']] < 2))) {
+                continue;
+            }
+            $results[] = $p;
+        }
+
+        $total = count($results);
+        $pageSlice = array_slice($results, ($page - 1) * $limit, $limit);
+
+        return jsonReturn(0, 'success', [
+            'list'  => $pageSlice,
+            'total' => $total,
+            'page'  => $page,
+            'limit' => $limit,
+        ]);
+    }
+
+    /**
      * 期刊下的海报 查询（独立页，自包含 HTML，分页 + 按期刊筛选）
      */
     public function posterSearch()

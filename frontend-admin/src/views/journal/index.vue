@@ -150,11 +150,57 @@
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="postersVisible" title="海报列表" width="960px" top="5vh" destroy-on-close>
+      <div class="poster-filter">
+        <el-select v-model="posterQuery.jid" placeholder="全部期刊" clearable filterable style="width:220px">
+          <el-option v-for="j in journals" :key="j.id" :label="j.name" :value="j.id" />
+        </el-select>
+        <el-input v-model="posterQuery.name" placeholder="海报名称/公司名" clearable style="width:220px" @keyup.enter="posterReload" />
+        <el-button :type="posterQuery.dup === 'img' ? 'primary' : 'default'" @click="toggleDup('img')">图片重复</el-button>
+        <el-button :type="posterQuery.dup === 'name' ? 'primary' : 'default'" @click="toggleDup('name')">名称重复</el-button>
+        <el-button type="primary" :icon="Search" @click="posterReload">查询</el-button>
+      </div>
+      <el-table v-loading="posterLoading" :data="posters" border stripe max-height="460">
+        <el-table-column prop="jname" label="期刊" min-width="160" show-overflow-tooltip />
+        <el-table-column label="图片" width="100">
+          <template #default="{ row }">
+            <el-image v-if="row.img" :src="row.img" style="width:60px;height:60px" fit="cover"
+              :preview-src-list="[row.img]" preview-teleported />
+          </template>
+        </el-table-column>
+        <el-table-column prop="txt" label="名称" min-width="220" show-overflow-tooltip />
+        <el-table-column label="时间" width="160">
+          <template #default="{ row }">{{ fmtTime(row.time) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="240" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="renamePoster(row)">重命名</el-button>
+            <el-button link type="warning" @click="openMove(row, 'mv')">移动</el-button>
+            <el-button link type="success" @click="openMove(row, 'cp')">复制</el-button>
+            <el-button link type="danger" @click="deletePoster(row)">删除</el-button>
+          </template>
+        </el-table-column>
+        <template #empty><el-empty description="暂无海报" :image-size="60" /></template>
+      </el-table>
+      <el-pagination class="poster-pager" background layout="total, prev, pager, next"
+        :total="posterTotal" :page-size="posterLimit" :current-page="posterPage" @current-change="onPosterPage" />
+    </el-dialog>
+
+    <el-dialog v-model="moveVisible" :title="moveMode === 'mv' ? '移动到其他期刊' : '复制到其他期刊'" width="420px">
+      <el-select v-model="moveTarget" placeholder="请选择目标期刊" filterable style="width:100%">
+        <el-option v-for="j in targetJournals" :key="j.id" :label="j.name" :value="j.id" />
+      </el-select>
+      <template #footer>
+        <el-button @click="moveVisible = false">取消</el-button>
+        <el-button type="primary" :loading="moving" @click="confirmMove">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
@@ -176,6 +222,22 @@ const pageSize = ref(20)
 const query = reactive({ name: '', cate_id: '' })
 const cateOptions = ref([])
 const reaching = ref(false)
+
+// ---- 海报列表 ----
+const journals = ref([])
+const postersVisible = ref(false)
+const posterLoading = ref(false)
+const posters = ref([])
+const posterTotal = ref(0)
+const posterPage = ref(1)
+const posterLimit = ref(20)
+const posterQuery = reactive({ jid: '', name: '', dup: '' })
+const moveVisible = ref(false)
+const moving = ref(false)
+const moveMode = ref('mv')
+const moveTarget = ref('')
+const currentPoster = ref(null)
+const targetJournals = computed(() => journals.value.filter((j) => Number(j.id) !== Number(currentPoster.value?.jid)))
 
 const dialogVisible = ref(false)
 const editing = ref(false)
@@ -342,7 +404,95 @@ async function updateSort(row, ord) {
 }
 
 function openPosters(row) {
-  window.open(`/admin/journal/posterSearch?jid=${row ? row.id : 0}`, '_blank')
+  posterQuery.jid = row ? row.id : ''
+  posterQuery.name = ''
+  posterQuery.dup = ''
+  posterPage.value = 1
+  postersVisible.value = true
+  loadJournals()
+  loadPosters()
+}
+
+async function loadJournals() {
+  try {
+    const res = await request.get('/admin/journal/cate')
+    journals.value = pickList(res)
+  } catch (e) {
+    journals.value = []
+  }
+}
+
+async function loadPosters() {
+  posterLoading.value = true
+  try {
+    const params = { page: posterPage.value, limit: posterLimit.value }
+    if (posterQuery.jid !== '' && posterQuery.jid != null) params.jid = posterQuery.jid
+    if (posterQuery.name) params.name = posterQuery.name
+    if (posterQuery.dup) params.dup = posterQuery.dup
+    const res = await request.get('/admin/journal/posterList', { params })
+    posters.value = pickList(res)
+    posterTotal.value = Number(pickTotal(res, 0))
+  } catch (e) {
+    posters.value = []
+    posterTotal.value = 0
+  } finally {
+    posterLoading.value = false
+  }
+}
+function posterReload() { posterPage.value = 1; loadPosters() }
+function onPosterPage(p) { posterPage.value = p; loadPosters() }
+function toggleDup(d) { posterQuery.dup = posterQuery.dup === d ? '' : d; posterReload() }
+function fmtTime(t) {
+  if (!t) return '-'
+  const n = Number(t)
+  if (!n) return String(t)
+  const d = new Date(n * 1000)
+  const p = (x) => String(x).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+async function renamePoster(p) {
+  let val
+  try {
+    const r = await ElMessageBox.prompt('请输入新的名称', '重命名海报', { inputValue: p.txt || '' })
+    val = (r.value || '').trim()
+  } catch (e) { return }
+  if (!val) { ElMessage.warning('名称不能为空'); return }
+  try {
+    await request.post('/admin/journal/posterRename', { jid: p.jid, idx: p.idx, txt: val })
+    ElMessage.success('已重命名')
+    loadPosters()
+  } catch (e) { /* ignore */ }
+}
+
+async function deletePoster(p) {
+  try { await ElMessageBox.confirm('确定要删除该海报吗？', '提示', { type: 'warning' }) } catch (e) { return }
+  try {
+    await request.post('/admin/journal/posterDelete', { jid: p.jid, idx: p.idx })
+    ElMessage.success('已删除')
+    loadPosters()
+  } catch (e) { /* ignore */ }
+}
+
+function openMove(p, mode) {
+  currentPoster.value = p
+  moveMode.value = mode
+  moveTarget.value = ''
+  moveVisible.value = true
+}
+
+async function confirmMove() {
+  if (!moveTarget.value) { ElMessage.warning('请选择目标期刊'); return }
+  moving.value = true
+  try {
+    const url = moveMode.value === 'mv' ? '/admin/journal/posterMove' : '/admin/journal/posterCopy'
+    await request.post(url, { jid: currentPoster.value.jid, idx: currentPoster.value.idx, target_jid: moveTarget.value })
+    ElMessage.success(moveMode.value === 'mv' ? '已移动' : '已复制')
+    moveVisible.value = false
+    loadPosters()
+  } catch (e) { /* ignore */ } finally {
+    moving.value = false
+  }
 }
 function openGenerator(row) {
   router.push(`/journal/poster${row ? `?jid=${row.id}` : ''}`)
@@ -366,4 +516,6 @@ onMounted(() => {
 .poster-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #ebeef5; border-radius: 4px; margin-bottom: 8px; }
 .poster-idx { width: 22px; text-align: center; color: #909399; font-size: 12px; }
 .poster-ops { white-space: nowrap; }
+.poster-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.poster-pager { margin-top: 12px; justify-content: flex-end; }
 </style>
