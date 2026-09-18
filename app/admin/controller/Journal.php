@@ -28,7 +28,7 @@ class Journal extends Base
     public function index(JournalService $journalService)
     {
 
-        $list = $journalService->getJournalList(input('get.'));
+        $list = $journalService->getJournalList(input('param.'));
 
         return jsonReturn(0, 'success',  $list['data']  );
     }

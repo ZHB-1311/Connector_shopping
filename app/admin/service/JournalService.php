@@ -15,12 +15,15 @@ class JournalService
     {
         $name = isset($param['name']) ? trim($param['name']) : '';
         $limit = isset($param['limit']) ? $param['limit'] : 18;
-        $cateId = $param['cate_id'];
+        $cateId = $param['cate_id'] ?? [];
+        if (!is_array($cateId)) {
+            $cateId = array_filter(explode(',', (string)$cateId));
+        }
+        $cateId = array_values(array_filter($cateId));
         $goodsCateModel = new JournalCate();
         $journalModel = new Journal();
 
-
-
+        $where = [];
         if (!empty($cateId)) {
             $where[] =  ['cate_id', 'regexp', '\\b'.implode(',',$cateId).'\\b'];
         }
@@ -39,7 +42,7 @@ class JournalService
         $goodsCateModel = new JournalCate();
         foreach ($list as $k => $v) {
             $ids = json_decode($v->cate_id, true);
-            $cateInfo = $goodsCateModel->whereIn('id', $ids)->column('name');
+            $cateInfo = is_array($ids) && !empty($ids) ? $goodsCateModel->whereIn('id', $ids)->column('name') : [];
             $list[$k]->cate = implode(',', $cateInfo);
         }
 
@@ -120,6 +123,10 @@ class JournalService
 
         $journal = new Journal();
 
+        $addressInput = $param['address'] ?? [];
+        if (!is_array($addressInput)) {
+            $addressInput = [];
+        }
 
         $newArray = [];
 //        foreach ($param['address'] as $key => $value) {
@@ -137,7 +144,7 @@ class JournalService
 //            }
 //        }
 
-        foreach ($param['address'] as $key => $value) {
+        foreach ($addressInput as $key => $value) {
             if (is_string($value)) {
                 // 字符串元素：直接转换格式
                 $newArray[$key] = ['img' => $value, 'txt' => '', 'time' => time()];
@@ -157,12 +164,22 @@ class JournalService
         }
 
 
+        $cateIdInput = $param['cate_id'] ?? [];
+        if (!is_array($cateIdInput)) {
+            $cateIdInput = array_filter(explode(',', (string)$cateIdInput));
+        }
+        $cateIdInput = array_values(array_filter($cateIdInput));
+        $picInput = $param['pic'] ?? '';
+        if (is_array($picInput)) {
+            $picInput = $picInput[0] ?? '';
+        }
+
         $baseParam = [
             'name' => $param['name'] ?? '',  // 默认空字符串兜底
-            'cate_id' => $param['cate_id'] > 0 ? json_encode($param['cate_id']) : '',
+            'cate_id' => !empty($cateIdInput) ? json_encode($cateIdInput) : '',
             'desc1' => $param['desc'] ?? '',
-            'address' => isset($newArray) ? json_encode($newArray) : '[]', // 防止未定义变量
-            'pic' => $param['pic'] ?? [],
+            'address' => json_encode($newArray), // 防止未定义变量
+            'pic' => $picInput,
             'create_time' => now(),
             'seller_id' => $param['seller_id'] ?? 0,
             'seo_title' => $param['seo_title'] ?? '',
@@ -170,7 +187,7 @@ class JournalService
             'seo_keywords' => $param['seo_keywords'] ?? '',
             'ord' => $param['ord'] ?? 0,
             'is_recommend' => $param['is_recommend'] ?? 0,
-            'status' => $param['status'],
+            'status' => $param['status'] ?? 1,
         ];
 
         if ($mode == 'edit') {
