@@ -82,17 +82,22 @@ class LoginService
      */
     public function doLoginByAccount(array $param): array
     {
-        if (empty($param['phone']) || empty($param['password'])) {
+        $account = trim((string)($param['phone'] ?? ''));
+        if ($account === '' || empty($param['password'])) {
             return dataReturn(-1, '手机号或密码不能为空');
         }
 
+        // 支持 手机号 / 用户名 / 邮箱 登录（后台管理员账号 group_id=1 也可登录前台）
         $userModel = new User();
-        $userInfo = $userModel->findOne([
-            'phone' => $param['phone']
-        ])['data'];
+        $userInfo = $userModel->where(function ($query) use ($account) {
+            $query->where('phone', $account)
+                ->whereOr('username', $account)
+                ->whereOr('email', $account);
+        })->find();
         if (empty($userInfo)) {
             return dataReturn(-2, '用户名密码错误');
         }
+        $userInfo = $userInfo->toArray();
 
         if ($userInfo['status'] == 2) {
             return dataReturn(-3, '该账号已经禁用');
