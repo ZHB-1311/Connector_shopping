@@ -240,17 +240,23 @@ async function send() {
     msg_type: 'text'
   }
 
-  // 先落库到后台所在库，保证会话记录可见
+  // 实时通道在线：由 socket 服务统一落库并投递给访客（避免与 HTTP 落库重复）
+  if (socket && socket.connected) {
+    try {
+      socket.emit('S2C', encodeURI(JSON.stringify(payload)))
+      logs.value.push({ ...payload, time: nowStr() })
+      draft.value = ''
+      scrollToBottom()
+      return
+    } catch (e) { /* 落到下面的 HTTP 兜底 */ }
+  }
+
+  // 实时通道不可用：走 HTTP 落库，保证消息不丢
   try {
     await request.post('/addons/chat/admin.index/send', payload)
   } catch (e) {
     ElMessage.error('发送失败，请检查网络')
     return
-  }
-
-  // 若实时通道已连接，再投递给访客
-  if (socket && socket.connected) {
-    try { socket.emit('S2C', encodeURI(JSON.stringify(payload))) } catch (e) {}
   }
 
   logs.value.push({ ...payload, time: nowStr() })
