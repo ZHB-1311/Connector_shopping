@@ -15,6 +15,7 @@ use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
 use think\exception\ValidateException;
 use app\model\goods\GoodsCateRelation;
+use think\facade\Db;
 
 class goodsCateService
 {
@@ -169,15 +170,15 @@ class goodsCateService
         $goods = new Goods();
 
         // 原来每个分类 2 次 count（227 个分类约 454 次查询），改为一次分组聚合
-        $rows = $goodsCateRelation->alias('c')
-            ->join([$goods->getTable() => 'goods'], 'c.goods_id = goods.id')
-            ->fieldRaw(
-                'c.cate_id,'
-                . 'SUM(CASE WHEN goods.isbrand=0 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS amount,'
-                . 'SUM(CASE WHEN goods.isbrand=1 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS bmount'
-            )
-            ->group('c.cate_id')
-            ->select()->toArray();
+        $cateTable = $goodsCateRelation->getTable();
+        $goodsTable = $goods->getTable();
+        $rows = Db::query(
+            "SELECT c.cate_id,"
+            . " SUM(CASE WHEN goods.isbrand=0 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS amount,"
+            . " SUM(CASE WHEN goods.isbrand=1 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS bmount"
+            . " FROM `{$cateTable}` c JOIN `{$goodsTable}` goods ON c.goods_id = goods.id"
+            . " GROUP BY c.cate_id"
+        );
 
         $hitIds = [];
         foreach ($rows as $r) {

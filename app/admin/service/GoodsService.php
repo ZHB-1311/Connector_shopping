@@ -249,8 +249,10 @@ class GoodsService
     private function censusNum(Goods $goodsModel)
     {
         // 原来 9 次独立 count，改为一次聚合查询
-        $row = (new Goods())->fieldRaw(
-            "SUM(CASE WHEN is_show=1 AND is_del=2 AND status=2 THEN 1 ELSE 0 END) AS sellNum,"
+        $table = (new Goods())->getTable();
+        $rows = Db::query(
+            "SELECT "
+            . "SUM(CASE WHEN is_show=1 AND is_del=2 AND status=2 THEN 1 ELSE 0 END) AS sellNum,"
             . "SUM(CASE WHEN is_show=2 AND is_del=2 AND status=2 THEN 1 ELSE 0 END) AS storeNum,"
             . "SUM(CASE WHEN is_del=2 AND is_show=1 AND stock<10 AND status=2 THEN 1 ELSE 0 END) AS warningNum,"
             . "SUM(CASE WHEN is_del=1 THEN 1 ELSE 0 END) AS delNum,"
@@ -259,7 +261,9 @@ class GoodsService
             . "SUM(CASE WHEN is_del=2 AND is_open=1 THEN 1 ELSE 0 END) AS bgNum,"
             . "SUM(CASE WHEN is_del=2 AND isc=1 THEN 1 ELSE 0 END) AS bg1Num,"
             . "SUM(CASE WHEN status=2 AND is_wholesale=1 THEN 1 ELSE 0 END) AS wNum"
-        )->find();
+            . " FROM `{$table}`"
+        );
+        $row = $rows[0] ?? [];
 
         return [
             'sellNum' => (int) ($row['sellNum'] ?? 0),
