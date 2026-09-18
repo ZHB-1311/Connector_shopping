@@ -470,11 +470,12 @@ class CateService
     }
 
     /**
-     * ONLY_FULL_GROUP_BY 兼容：按 glm 分组时，排序字段也要包一层 ANY_VALUE()。
+     * ONLY_FULL_GROUP_BY 兼容：按 glm 分组时，排序改用 select 中的 ANY_VALUE 别名
+     * （去掉 goods. 前缀，直接引用 anyGoodsFields() 生成的同名列）。
      */
     private function anyValueOrder($orderBy)
     {
-        return preg_replace('/\bgoods\.([A-Za-z0-9_]+)/', 'ANY_VALUE(goods.$1)', (string) $orderBy);
+        return preg_replace('/\bgoods\.([A-Za-z0-9_]+)/', '$1', (string) $orderBy);
     }
 
     public function getSinfo($cateId)
