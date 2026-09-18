@@ -928,11 +928,15 @@ const storeUrl = computed(() => `/store/${detail.value?.seller_id || 0}`)
 
 const pdfUrl = computed(() => {
   const d = detail.value || {}
+  // 优先素材目录里的「工程图」（storage/public，线上存在且已做 URL 编码）
+  const eng = mediaPdfs.value.find((p: any) => /工程图/.test(p.name || ''))
+  if (eng?.url) return eng.url
+  // 其次商品自带 PDF（ppdf/epdf，storage/Product）
   const own = loggedIn.value ? d.ppdf || '' : d.epdf || ''
   if (own) return own
-  // 无自带 PDF 时，回退到素材目录里的「工程图」，否则取第一份
-  const eng = mediaPdfs.value.find((p: any) => /工程图/.test(p.name || '')) || mediaPdfs.value[0]
-  return eng?.url || ''
+  // 最后退到素材目录里的「产品图」或第一份
+  const first = mediaPdfs.value.find((p: any) => /产品图/.test(p.name || '')) || mediaPdfs.value[0]
+  return first?.url || ''
 })
 const dataSheetUrl = computed(() => pdfUrl.value)
 const isPdf = computed(() => {

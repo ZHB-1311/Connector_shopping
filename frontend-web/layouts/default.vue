@@ -3,7 +3,6 @@
     <AppHeader :variant="headerVariant" />
     <main class="site-main"><slot /></main>
     <AppFooter />
-    <GoTop />
   </div>
 </template>
 

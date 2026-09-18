@@ -11,8 +11,8 @@
 
 return [
 
-    // 端口
-    'ws_port' => 9172,
+    // 端口（new 站独立实例，与 test 站的 9172 隔离）
+    'ws_port' => 9173,
 
     // 是否开启ssl
     'open_ssl' => true,
@@ -20,11 +20,11 @@ return [
     // 是否开启自签名 自签名证书需要开启此处
     'is_self_ssl' => true,
 
-    // ssl配置文件
+    // ssl配置文件（new 站证书，SAN 覆盖 new.dzyjzj.com）
     'context' => [
         'ssl' => [
-            'local_cert'  => '/www/server/panel/vhost/cert/test.dzyjzj.com/fullchain.pem',
-            'local_pk'    => '/www/server/panel/vhost/cert/test.dzyjzj.com/privkey.pem',
+            'local_cert'  => '/www/server/panel/vhost/cert/new.dzyjzj.com/fullchain.pem',
+            'local_pk'    => '/www/server/panel/vhost/cert/new.dzyjzj.com/privkey.pem',
             'verify_peer' => false,
         ]
     ]

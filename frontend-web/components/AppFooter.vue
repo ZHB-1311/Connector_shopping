@@ -44,7 +44,7 @@
     </div>
 
     <div class="ft-side__body">
-      <a class="ft-svc" href="https://www.dzyjzj.com/addons/chat/index.index/index" target="_blank" rel="noopener">
+      <a class="ft-svc" href="/addons/chat/index.index/index" target="_blank" rel="noopener">
         <span class="ft-svc__ico ft-svc__ico--chat">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5a2 2 0 0 1-2 2H8l-4 3V5.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M8.5 9h7M8.5 12.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
         </span>

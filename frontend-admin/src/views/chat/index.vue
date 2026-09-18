@@ -133,7 +133,7 @@ async function initSocket() {
   }
   if (!window.io) return
   const proto = location.protocol === 'https:' ? 'https' : 'http'
-  const url = `${proto}://${location.hostname}:9172`
+  const url = `${proto}://${location.hostname}:9173`
   try {
     socket = window.io(url, {
       transports: ['websocket'],
