@@ -98,6 +98,7 @@ const saving = ref(false)
 const dialogVisible = ref(false)
 const editing = ref(false)
 const formRef = ref()
+const tableRef = ref()
 const expandedKeys = ref([])
 
 const form = reactive({ id: null, name: '', cid: '', items: [] })

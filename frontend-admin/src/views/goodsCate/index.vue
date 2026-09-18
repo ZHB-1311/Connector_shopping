@@ -24,9 +24,7 @@
             </el-tag>
           </div>
           <div class="top-card__stats">
-            <span class="stat"><b>{{ Number(c.amount) || 0 }}</b><em>产品</em></span>
             <span class="stat"><b>{{ (c.children || []).length }}</b><em>二级分类</em></span>
-            <span class="stat"><b>{{ Number(c.bmount) || 0 }}</b><em>品牌产品</em></span>
           </div>
           <div class="top-card__ft">
             <span class="top-card__more">查看二级分类</span>
