@@ -1,3 +1,3 @@
-commit: restore-msg+tabsbar+rule-fix+cate-cards
+commit: fix-rule-expand-collapse
 built: 2026-09-18
 builder: local

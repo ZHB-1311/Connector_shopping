@@ -6,7 +6,7 @@
     </div>
 
     <el-table ref="tableRef" v-loading="loading" :data="list" border row-key="id"
-      :tree-props="{ children: 'children' }" :expand-row-keys="expandedKeys" @expand-change="onExpand"
+      :tree-props="{ children: 'children' }" @expand-change="onExpand"
       height="calc(100vh - 230px)">
       <el-table-column type="expand" width="46">
         <template #default="{ row }">
@@ -133,6 +133,11 @@ async function load() {
 }
 
 function onExpand(row, expanded) {
+  // 展开列(type=expand)：第二个参数是“当前已展开的行数组”；树表则是 boolean
+  if (Array.isArray(expanded)) {
+    expandedKeys.value = expanded.map((r) => r.id)
+    return
+  }
   const set = new Set(expandedKeys.value)
   if (expanded) set.add(row.id); else set.delete(row.id)
   expandedKeys.value = [...set]
