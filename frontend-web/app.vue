@@ -5,6 +5,12 @@
 </template>
 
 <script setup lang="ts">
+// 全局拉取一次登录用户信息（含 group_id），供各页/头部/浮动栏判断 管理员(1)/运维(2)
+const { token, user, fetchUser } = useAuth()
+if (token.value && !user.value) {
+  await fetchUser(true)
+}
+
 /*
  * 图片兜底：SSR 阶段就加载失败的图片，error 事件发生在 Vue 接管之前，
  * 组件的 @error 收不到，浏览器会直接渲染「破图图标 + alt 文字」，把卡片撑乱。

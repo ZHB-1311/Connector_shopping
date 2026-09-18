@@ -205,7 +205,7 @@
           </li>
           <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/journal' }) }" to="/journal">行业期刊</NuxtLink></li>
           <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/store' }) }" to="/store">品牌专区</NuxtLink></li>
-          <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/poster' }) }" to="/poster">生成海报</NuxtLink></li>
+          <li v-if="isStaff"><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/poster' }) }" to="/poster">生成海报</NuxtLink></li>
         </ul>
       </div>
     </nav>
@@ -220,6 +220,8 @@ const props = withDefaults(defineProps<{ variant?: 'index' | 'user' }>(), { vari
 const router = useRouter()
 const route = useRoute()
 const { loggedIn, user, logout } = useAuth()
+// 海报：仅 管理员(1) / 运维(2) 可用
+const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 const { count: cartCount, amount: cartAmount, refresh: refreshCart } = useCart()
 const { hotlist, top, load } = useSite()
 

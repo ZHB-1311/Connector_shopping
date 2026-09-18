@@ -15,7 +15,7 @@
           :class="{ active: filters.group_id === g.id }" @click="setGroup(g.id)">
           {{ groupLabel(g) }}
         </button>
-        <span class="g-hint">「管理员」分组的账号可直接登录后台</span>
+        <span class="g-hint">「管理员」分组可直接登录后台；「运维」分组不能登录后台，仅可在前台使用商品信息修改与海报/信息单</span>
       </div>
 
       <div class="filters">
@@ -49,7 +49,7 @@
     <el-table-column prop="phone" label="手机号" width="130" />
     <el-table-column prop="group_id" label="分组" width="110">
       <template #default="{ row }">
-        <el-tag :type="row.group_id === 1 ? 'danger' : (row.group_id === 2 ? 'warning' : 'info')" size="small">
+        <el-tag :type="groupTagType(row.group_id)" size="small">
           {{ groupName(row) }}
         </el-tag>
       </template>
@@ -143,7 +143,7 @@ const fields = [
   { key: 'sex', label: '性别', type: 'select', default: 0,
     options: [{ label: '未知', value: 0 }, { label: '男', value: 1 }, { label: '女', value: 2 }] },
   { key: 'real_name', label: '真实姓名', type: 'text', placeholder: '选填' },
-  { key: 'group_id', label: '分组', type: 'select', default: 3,
+  { key: 'group_id', label: '分组', type: 'select', default: 4,
     options: () => groups.value.map((g) => ({ label: groupLabel(g), value: g.id })) },
   { key: 'balance', label: '余额', type: 'number', default: 0, min: 0, precision: 2 },
   { key: 'integral', label: '积分', type: 'number', default: 0, min: 0 },
@@ -169,8 +169,9 @@ function groupLabel(g) {
   const id = typeof g === 'object' ? g.id : g
   const name = typeof g === 'object' ? g.name : ''
   if (id === 1) return '管理员'
-  if (id === 2) return 'VIP'
-  if (id === 3) return '普通用户'
+  if (id === 2) return '运维'
+  if (id === 3) return 'VIP'
+  if (id === 4) return '用户'
   return name || ('分组' + id)
 }
 
@@ -261,6 +262,13 @@ function groupName(row) {
   return '-'
 }
 
+function groupTagType(id) {
+  if (id === 1) return 'danger'
+  if (id === 2) return 'warning'
+  if (id === 3) return 'success'
+  return 'info'
+}
+
 async function save() {
   try { await formRef.value?.validate() } catch (e) { return }
   saving.value = true
@@ -306,7 +314,7 @@ async function setAdmin(row) {
 }
 
 async function unsetAdmin(row) {
-  await changeGroup(row, 3, `确定取消「${row.nickname}」的管理员身份？将变为普通用户。`)
+  await changeGroup(row, 4, `确定取消「${row.nickname}」的管理员身份？将变为普通用户。`)
 }
 
 const balanceVisible = ref(false)

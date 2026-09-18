@@ -11,6 +11,7 @@
 namespace app\api\controller;
 
 use app\BaseController;
+use app\model\user\User;
 use app\service\GoodsService;
 
 class Goods extends BaseController
@@ -94,17 +95,27 @@ class Goods extends BaseController
     }
 
     /**
-     * 校验管理后台登录态与 goods/edit 节点权限
+     * 校验权限：前台 管理员(group_id=1) / 运维(group_id=2)，或后台登录态 + goods/edit 节点
      */
     private function verifyAdmin()
     {
+        // 前台登录用户：管理员 / 运维 放行
+        $front = getJWT(getHeaderToken());
+        if (!empty($front['id'])) {
+            $group = User::where('id', $front['id'])->value('group_id');
+            if (in_array(intval($group), [1, 2], true)) {
+                return;
+            }
+        }
+
+        // 后台管理登录态
         $token = cookie('admin_token');
         if (empty($token)) {
             $token = getHeaderToken();
         }
         $admin = getJWT($token);
         if (empty($admin)) {
-            exit(json_encode(dataReturn(401, '请先登录管理后台')));
+            exit(json_encode(dataReturn(401, '请先登录')));
         }
         if (intval($admin['role_id'] ?? 0) !== 1) {
             $authMap = cache('admin_' . $admin['id'] . '_auth_node');

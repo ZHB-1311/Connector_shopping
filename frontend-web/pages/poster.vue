@@ -336,6 +336,7 @@
 
 <script setup lang="ts">
 usePageCss('poster')
+definePageMeta({ middleware: 'staff' })
 useHead({ title: '海报生成页面 - 电子元器件之家' })
 
 const activeTab = ref('products')

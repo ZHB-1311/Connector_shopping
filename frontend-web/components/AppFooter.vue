@@ -2,7 +2,7 @@
   <!-- ================= 右侧浮动工具栏 ================= -->
   <div class="ft-dock">
     <template v-if="loggedIn">
-      <NuxtLink class="ft-item" to="/poster" title="我的海报">
+      <NuxtLink v-if="isStaff" class="ft-item" to="/poster" title="我的海报">
         <span class="ft-item__ico">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" /><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="m4.5 17 4.6-4.2 3.4 3 3-2.6 4 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </span>
@@ -10,7 +10,7 @@
         <span v-show="posterCount > 0" class="ft-item__badge"><font id="postercount">{{ posterCount }}</font></span>
       </NuxtLink>
 
-      <NuxtLink class="ft-item" to="/cart?type=2" title="信息单">
+      <NuxtLink v-if="isStaff" class="ft-item" to="/cart?type=2" title="信息单">
         <span class="ft-item__ico">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h8l4 4v13h-12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M14.5 3.5v4h4M9.5 12.5h5M9.5 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
         </span>
@@ -264,6 +264,8 @@ const qrShow = ref(0)
 const img = (n: string) => `/statics/home/default/image/${n}`
 
 const qrList = computed(() => cus.value.filter((c: any) => [2, 3].includes(Number(c.type))))
+// 海报 / 信息单：仅 管理员(1) / 运维(2) 可用
+const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 const posterCount = computed(() => Number(user.value?.poster_count || 0))
 const type2Cart = computed(() => Number(config.value?.type2Cart || 0))
 

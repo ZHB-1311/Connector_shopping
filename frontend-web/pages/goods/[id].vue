@@ -218,7 +218,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h11l-3-3M20 15H9l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 替代品
               </button>
-              <div class="gd-mini__more" @mouseenter="moreOps = true" @mouseleave="moreOps = false">
+              <div v-if="isAdmin" class="gd-mini__more" @mouseenter="moreOps = true" @mouseleave="moreOps = false">
                 <button type="button" class="gd-mini__tag">
                   更多操作
                   <svg class="gd-mini__caret" :class="{ 'is-open': moreOps }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -341,7 +341,7 @@
               :class="{ 'is-active': activeTab === 9 }"
               title="商品信息修改"
               @click.prevent="activeTab = 9"
-            ><i class="layui-icon layui-icon-edit"></i></a>
+            >商品详情</a>
 
             <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
               <a :href="pdfUrl" target="_blank">放大查看</a>
@@ -625,7 +625,7 @@ import { apiGet, apiPost, firstImage, imageList, money } from '~/composables/use
 const route = useRoute()
 const id = Number(route.params.id || 0)
 
-const { loggedIn } = useAuth()
+const { loggedIn, user } = useAuth()
 const { refresh: refreshCart } = useCart()
 
 const { data, refresh } = await useAsyncData(`goods-${id}`, async () => {
@@ -1079,9 +1079,11 @@ function fileName(path: string) {
   return parts[parts.length - 1]
 }
 
-// ===== 管理员：商品信息修改 =====
-const adminToken = useCookie('admin_token')
-const isAdmin = computed(() => !!adminToken.value)
+// ===== 商品信息修改：仅 管理员(group_id=1) / 运维(group_id=2) 可见 =====
+const isAdmin = computed(() => {
+  const g = Number(user.value?.group_id || 0)
+  return g === 1 || g === 2
+})
 
 const bzdwOptions = ['编带', '吸塑盘', '袋装', '管装', '盒装', '箱装', '捆', '卷', '本', '--']
 
