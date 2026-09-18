@@ -10,6 +10,7 @@
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
+      <div class="hint">位置选「PC」的轮播图会按排序值显示在首页主 Banner（图片铺满整屏，点击跳转链接地址）</div>
     </template>
 
     <el-table-column prop="id" label="ID" width="80" />
@@ -75,4 +76,5 @@ const {
 <style scoped>
 .title { font-size: 16px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
+.hint { width: 100%; margin-top: 2px; font-size: 12px; color: #909399; }
 </style>

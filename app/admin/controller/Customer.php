@@ -12,46 +12,47 @@
 namespace app\admin\controller;
 
 use app\admin\service\CustomerService;
-use app\model\system\WebsiteSlider;
+use app\model\system\Customer as CustomerModel;
 
 class Customer extends Base
 {
     /**
      * 获取列表
      */
-    public function index(CustomerService $sliderService)
+    public function index(CustomerService $customerService)
     {
-        return json($sliderService->getList(input('param.')));
+        return json($customerService->getList(input('param.')));
     }
 
     /**
      * 添加
      */
-    public function add(CustomerService $sliderService)
+    public function add(CustomerService $customerService)
     {
         if (request()->isPost()) {
 
-            return json($sliderService->addSlider(input('post.')));
+            return json($customerService->addSlider(input('post.')));
         }
     }
 
     /**
      * 编辑
      */
-    public function edit(CustomerService $sliderService, WebsiteSlider $websiteSliderModel)
+    public function edit(CustomerService $customerService)
     {
         if (request()->isPost()) {
 
-            return json($sliderService->editSlider(input('post.')));
+            return json($customerService->editSlider(input('post.')));
         }
     }
 
     /**
      * 删除
+     * 注意：必须注入模型（delById 是模型方法），注入 Service 会报
+     * Call to undefined method CustomerService::delById() -> 500
      */
-    public function del(CustomerService $websiteSliderModel)
+    public function del(CustomerModel $customerModel)
     {
-        return json($websiteSliderModel->delById(input('param.id')));
+        return json($customerModel->delById(input('param.id')));
     }
 }
-

@@ -96,13 +96,25 @@
 
           <div class="ix-banner__slides">
             <div
-              v-for="(b, bi) in banners"
+              v-for="(b, bi) in bannerSlides"
               :key="bi"
               class="ix-banner__slide"
-              :class="{ 'is-active': bi === bannerIdx }"
+              :class="{ 'is-active': bi === bannerIdx, 'is-pic': b.kind === 'image' }"
               :aria-hidden="bi !== bannerIdx"
             >
-              <div class="ix-banner__body">
+              <!-- 图片轮播：数据来自后台「网站轮播」(PC) -->
+              <a
+                v-if="b.kind === 'image'"
+                class="ix-banner__pic"
+                :href="b.to"
+                :target="b.external ? '_blank' : '_self'"
+                rel="noopener"
+              >
+                <img :src="b.img" :alt="b.title || '轮播图'" loading="lazy" />
+                <span v-if="b.title" class="ix-banner__piccap">{{ b.title }}</span>
+              </a>
+
+              <div v-else class="ix-banner__body">
                 <span class="ix-banner__eyebrow">{{ b.eyebrow }}</span>
                 <component :is="bi === 0 ? 'h1' : 'div'" class="ix-banner__title" v-html="b.title" />
                 <p class="ix-banner__desc">{{ b.desc }}</p>
@@ -131,7 +143,7 @@
           <div class="ix-banner__ctrl">
             <div class="ix-banner__dots">
               <button
-                v-for="(b, bi) in banners"
+                v-for="(b, bi) in bannerSlides"
                 :key="bi"
                 type="button"
                 class="ix-banner__dot"
@@ -151,19 +163,6 @@
             </button>
           </div>
 
-          <div v-if="flash.length" class="ix-banner__acts">
-            <a
-              v-for="f in flash.slice(0, 3)"
-              :key="f.id"
-              class="ix-act"
-              :href="f.target_url || 'javascript:;'"
-              target="_blank"
-              :title="f.name"
-            >
-              <span class="ix-act__dot" />
-              {{ f.name }}
-            </a>
-          </div>
         </div>
 
         <!-- 右侧辅助卡片 -->
@@ -766,7 +765,7 @@ const bannerIdx = ref(0)
 const bannerPaused = ref(false)
 let bannerTimer: ReturnType<typeof setInterval> | null = null
 function goBanner(i: number) {
-  const len = banners.length
+  const len = bannerSlides.value.length || 1
   bannerIdx.value = ((i % len) + len) % len
 }
 function nextBanner() {
@@ -777,6 +776,30 @@ function prevBanner() {
 }
 
 const flash = computed(() => data.value?.flash || [])
+
+/* 主 Banner 轮播数据源：优先用后台「网站轮播」(position=PC) 的图片，无则用内置文案 */
+function resolveImg(u: string): string {
+  const s = String(u || '').trim()
+  if (!s) return ''
+  if (/^(https?:)?\/\//i.test(s) || s.startsWith('data:')) return s
+  return s.startsWith('/') ? s : '/' + s
+}
+const bannerSlides = computed<any[]>(() => {
+  const list = (data.value?.flash || []).filter((f: any) => String(f?.pic_url || '').trim())
+  if (list.length) {
+    return list.map((f: any) => {
+      const to = String(f.target_url || '').trim() || '/'
+      return {
+        kind: 'image',
+        img: resolveImg(f.pic_url),
+        title: String(f.name || '').trim(),
+        to,
+        external: /^https?:\/\//i.test(to)
+      }
+    })
+  }
+  return banners.map((b) => ({ kind: 'slogan', ...b }))
+})
 const adv = computed(() => data.value?.adv || [])
 const news = computed(() => data.value?.news || [])
 const purlist = computed(() => data.value?.purlist || [])
@@ -1054,7 +1077,7 @@ function onHotImgError(e: Event) {
 onMounted(() => {
   load()
   bannerTimer = setInterval(() => {
-    if (!bannerPaused.value) nextBanner()
+    if (!bannerPaused.value && bannerSlides.value.length > 1) nextBanner()
   }, 6000)
 })
 onUnmounted(() => {
@@ -1383,6 +1406,38 @@ onUnmounted(() => {
   opacity: 1;
   visibility: visible;
   transform: none;
+}
+/* 图片轮播（后台「网站轮播」）：铺满整屏 */
+.ix-banner__slide.is-pic {
+  padding: 0;
+}
+.ix-banner__pic {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  overflow: hidden;
+}
+.ix-banner__pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.ix-banner__piccap {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  z-index: 3;
+  padding: 5px 14px;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  color: #fff;
+  background: rgba(11, 18, 32, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
 }
 .ix-banner__art {
   position: absolute;
