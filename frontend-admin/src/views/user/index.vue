@@ -158,10 +158,10 @@ const form = reactive({})
 const formRef = ref()
 
 const formRules = computed(() => {
+  // 编辑态不做任何必填校验：只看不改也能保存
+  if (editing.value) return {}
   const r = {}
   for (const f of fields) {
-    // 编辑时密码留空表示不修改，不做必填校验
-    if (f.key === 'password' && editing.value) continue
     if (f.required) r[f.key] = [{ required: true, message: `请填写${f.label}`, trigger: ['blur', 'change'] }]
   }
   return r
