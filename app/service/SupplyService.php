@@ -1381,7 +1381,7 @@ class SupplyService
         $cate = new GoodsCate();
 
         $slist = $supply->alias('s')
-            ->field('s.cate_id,c.id,c.name')
+            ->field('ANY_VALUE(s.cate_id) as cate_id,c.id,c.name')
             ->join([$cate->getTable() => 'c'], 'c.id = s.cate_id')
             ->where(['s.status' => 1])->group('c.id')->select();
         $com = new CompanyLicense();
@@ -1531,7 +1531,7 @@ class SupplyService
         $supply = new Supply();
         $cate = new GoodsCate();
         $slist = $supply->alias('s')
-            ->field('s.cate_id,c.id,c.name')
+            ->field('ANY_VALUE(s.cate_id) as cate_id,c.id,c.name')
             ->join([$cate->getTable() => 'c'], 'c.id = s.cate_id')
             ->where(['s.status' => 1])->group('c.id')->select();
 

@@ -44,7 +44,7 @@ class BrandsService
         $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
         $brand = new GoodsBrands();
-        $firstLevelCateList = $goodsCateRelation->field('r.cate_id,c.id,c.name,c.bmount')->alias('r')
+        $firstLevelCateList = $goodsCateRelation->field('ANY_VALUE(r.cate_id) as cate_id,c.id,c.name,c.bmount')->alias('r')
             ->join([$goodsModel->getTable() => 'g'], 'g.id = r.goods_id')
             ->join([$brand->getTable() => 'b'], 'b.id =g.brand_id')
             ->join([$cateModel->getTable() => 'c'], 'r.cate_id=c.id')
@@ -516,16 +516,17 @@ class BrandsService
 
             $goodslist = $goodsCateRelation->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+                ->field('goods.*, goods.id as goods_id')
                 ->where("cateRelation.cate_id  > 0 ")
                 ->where($where)
                 ->order($orderBy)
-                ->group('cateRelation.goods_id')
+                ->group('goods.id')
                 ->paginate([
                     'list_rows' => $limit,
                 ]);
 
         } else {
-            $goodslist = $goodsCateRelation->field('b.name as uuname,goods.*,cateRelation.*')->alias('cateRelation')
+            $goodslist = $goodsCateRelation->field('ANY_VALUE(b.name) as uuname,goods.*,goods.id as goods_id,ANY_VALUE(cateRelation.cate_id) as cate_id,ANY_VALUE(cateRelation.cate_pid) as cate_pid')->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
                 ->join([$brand->getTable()=>'b'],'b.id = goods.brand_id')
                 ->where("b.id = $cateId and goods.isbrand = 1 ")
@@ -732,6 +733,7 @@ class BrandsService
         $goods_list = $cater->alias('r')
             ->join([$goods->getTable() => 'g'], 'g.id = r.goods_id')
             ->join([$brand->getTable() => 'b'], 'b.id =g.brand_id')
+            ->field('b.name as name, ANY_VALUE(b.code) as code, ANY_VALUE(b.id) as id')
             ->where(['r.cate_id' => $parm])
             ->group('b.name')
             ->select();

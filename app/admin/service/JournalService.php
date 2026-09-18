@@ -22,7 +22,7 @@ class JournalService
 
 
         if (!empty($cateId)) {
-            $where[] =  ['cate_id', 'regexp', '[[:<:]]'.implode(',',$cateId).'[[:>:]]'];
+            $where[] =  ['cate_id', 'regexp', '\\b'.implode(',',$cateId).'\\b'];
         }
 
 

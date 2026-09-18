@@ -65,7 +65,8 @@ class WebCate extends WebBase
         $sortname = $this->param('sortname', 'views');
         $sorttype = $this->param('sorttype', 'desc');
 
-        $order = $sortname ? ('goods.' . $sortname . ' ' . $sorttype) : 'goods.id asc';
+        // comprehensive（综合）没有对应列，getCateGoods 会改用 composite_score 排序；此处给属性筛选路径一个合法列
+        $order = ($sortname && $sortname !== 'comprehensive') ? ('goods.' . $sortname . ' ' . $sorttype) : 'goods.id desc';
 
         $whe = [];
         $ids = [];

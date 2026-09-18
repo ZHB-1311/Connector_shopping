@@ -74,7 +74,7 @@ class Brands extends Base
         $stock = input('stock');
 
 
-        if ($sortname) {
+        if ($sortname && $sortname !== 'comprehensive') {
             $order = 'goods.' . $sortname . ' ' . $sorttype;
         } else {
             $order = input('param.order', 'goods.id desc');

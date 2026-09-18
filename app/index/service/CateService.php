@@ -445,6 +445,38 @@ class CateService
         return $goodslist;
     }
 
+    /**
+     * ONLY_FULL_GROUP_BY 兼容：按 glm 归并时，非分组列统一 ANY_VALUE() 取任意一行，
+     * 等价 MySQL 5.7 宽松模式下的 GROUP BY glm 行为。
+     */
+    private function anyGoodsFields()
+    {
+        static $field = null;
+        if ($field !== null) {
+            return $field;
+        }
+        $table = (new Goods())->getTable();
+        $cols = Db::query("SHOW COLUMNS FROM `{$table}`");
+        $parts = [];
+        foreach ($cols as $c) {
+            $n = $c['Field'];
+            $parts[] = "ANY_VALUE(goods.`{$n}`) AS `{$n}`";
+        }
+        $parts[] = "ANY_VALUE(goods.`id`) AS `goods_id`";
+        $parts[] = "ANY_VALUE(cateRelation.`cate_id`) AS `cate_id`";
+        $parts[] = "ANY_VALUE(cateRelation.`cate_pid`) AS `cate_pid`";
+        $field = implode(',', $parts);
+        return $field;
+    }
+
+    /**
+     * ONLY_FULL_GROUP_BY 兼容：按 glm 分组时，排序字段也要包一层 ANY_VALUE()。
+     */
+    private function anyValueOrder($orderBy)
+    {
+        return preg_replace('/\bgoods\.([A-Za-z0-9_]+)/', 'ANY_VALUE(goods.$1)', (string) $orderBy);
+    }
+
     public function getSinfo($cateId)
     {
         //推荐
@@ -1324,6 +1356,7 @@ private function calculateKeywordWeight($keywordLength)
                 
                $gids = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id  and goods.is_open = 0')
+                ->field($this->anyGoodsFields())
                 ->where("cateRelation.cate_id = $cateId")
                 ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
                     $query->table($goodsRuleModel->getTable())
@@ -1333,10 +1366,11 @@ private function calculateKeywordWeight($keywordLength)
                         ->having('COUNT(DISTINCT val_id) = ' . count($ids));
                 })
                 ->where($string)
-                ->group('glm')
+                ->group('goods.glm')
                 ->select();
             $goodslist = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id and goods.is_open = 0')
+                ->field($this->anyGoodsFields())
                 ->where("cateRelation.cate_id = $cateId")
                 ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
                     $query->table($goodsRuleModel->getTable())
@@ -1346,9 +1380,9 @@ private function calculateKeywordWeight($keywordLength)
                         ->having('COUNT(DISTINCT val_id) = ' . count($ids));
                 })
                 ->where($string)
-                ->order($orderBy)
+                ->order($this->anyValueOrder($orderBy))
                 //->group('goods.id')
-                  ->group('glm')
+                  ->group('goods.glm')
                 ->paginate([
                     'list_rows' => $limit,
                     'query' => [
@@ -1373,6 +1407,7 @@ private function calculateKeywordWeight($keywordLength)
                 ->select();
             $goodslist = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id and goods.is_open = 0')
+                ->field('goods.*, goods.id as goods_id')
                 ->where("cateRelation.cate_id = $cateId")
                 ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
                     $query->table($goodsRuleModel->getTable())
@@ -1404,21 +1439,21 @@ private function calculateKeywordWeight($keywordLength)
             $gids = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0 ')
                 //  ->join([$goodsRuleModel->getTable() => 'value'], 'goods.id=value.goods_id  ')
+                ->field('goods.seller_id,goods.brand_id,goods.shudi')
                 ->where("cateRelation.cate_id = $cateId ")
                 ->where($string)
                 ->group('goods.id')
-                 ->group('glm')
                 ->select();
 
 
             $goodslist = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0')
                 //    ->join([$goodsRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id  ')
+                ->field('goods.*, goods.id as goods_id')
                 ->where("cateRelation.cate_id = $cateId ")
                 ->where($string)
                 ->order($orderBy)
                 ->group('goods.id')
-                 ->group('glm')
                 ->paginate([
                     'list_rows' => $limit,
                     'query' => [
@@ -1433,6 +1468,7 @@ private function calculateKeywordWeight($keywordLength)
             $gids = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0 ')
                 //  ->join([$goodsRuleModel->getTable() => 'value'], 'goods.id=value.goods_id  ')
+                ->field('goods.seller_id,goods.brand_id,goods.shudi')
                 ->where("cateRelation.cate_id = $cateId ")
                 ->where($string)
                 ->group('goods.id')
@@ -1442,6 +1478,7 @@ private function calculateKeywordWeight($keywordLength)
             $goodslist = $goodsCateRelationModel->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0')
                 //    ->join([$goodsRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id  ')
+                ->field('goods.*, goods.id as goods_id')
                 ->where("cateRelation.cate_id = $cateId ")
                 ->where($string)
                 ->order($orderBy)
@@ -1640,10 +1677,11 @@ private function calculateKeywordWeight($keywordLength)
             $goodslist = $goodsCateRelation->alias('cateRelation')
                 ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
                 // ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
+                ->field('goods.*, goods.id as goods_id')
                 ->where("cateRelation.cate_id  > 0 ")
                 ->where($where)
                 ->order($orderBy)
-                ->group('cateRelation.goods_id')
+                ->group('goods.id')
                 ->paginate([
                     'list_rows' => $limit,
                 ]);
@@ -1656,14 +1694,13 @@ private function calculateKeywordWeight($keywordLength)
                if($is_v == 1){ //综合排序
                     $orderBy ='composite_score desc';
 
-                    $goodslist = $goodsCateRelation->field('cateRelation.*,goods.*,(goods.sales * 0.3 + goods.views * 0.2   +
- goods.is_wholesale*100 +  goods.stock*0.1)   as  composite_score')->alias('cateRelation')
+                    $goodslist = $goodsCateRelation->field($this->anyGoodsFields() . ',(ANY_VALUE(goods.sales) * 0.3 + ANY_VALUE(goods.views) * 0.2 + ANY_VALUE(goods.is_wholesale) * 100 + ANY_VALUE(goods.stock) * 0.1) as composite_score')->alias('cateRelation')
                         ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
                         //  ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                         ->where("cateRelation.cate_id = $cateId ")
                         ->where($where)
                         ->order($orderBy)
-                            ->group('glm')
+                            ->group('goods.glm')
                         ->paginate([
                             'list_rows' => $limit,
                             'query' => [
@@ -1677,11 +1714,11 @@ private function calculateKeywordWeight($keywordLength)
                 }else{
                      $goodslist = $goodsCateRelation->alias('cateRelation')
                     ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-
+                    ->field($this->anyGoodsFields())
                     ->where("cateRelation.cate_id = $cateId ")
                     ->where($where)
-                    ->order($orderBy)
-                    ->group('glm')
+                    ->order($this->anyValueOrder($orderBy))
+                    ->group('goods.glm')
                     ->paginate([
                         'list_rows' => $limit,
                         'query' => [
@@ -1897,7 +1934,7 @@ private function calculateKeywordWeight($keywordLength)
         if ($currentCate['pid'] == 0) {
             // 1. 先获取该大类直接关联的产品（如果存在）
             if($type == 1) {  // 叠层
-                $mainCategoryProducts = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                $mainCategoryProducts = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
                     ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                     ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -1956,7 +1993,7 @@ private function calculateKeywordWeight($keywordLength)
 
                     if($type == 1){  // 叠层
 
-                        $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                        $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                             ->alias('goods')
                             ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                             ->where(['cate.cate_id' => $subCate['id'], 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2016,7 +2053,7 @@ private function calculateKeywordWeight($keywordLength)
         } else {
             // 子分类直接获取产品
             if($type == 1) {  // 叠层
-                $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
                     ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                     ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])

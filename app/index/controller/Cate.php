@@ -116,7 +116,7 @@ class Cate extends Base
         $qid = input('param.qid', 0); // 促销
 
 
-        if ($sortname) {
+        if ($sortname && $sortname !== 'comprehensive') {
             $order = 'goods.' . $sortname . ' ' . $sorttype;
         } else {
             $order = input('param.order', 'goods.id asc');

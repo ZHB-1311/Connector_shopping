@@ -290,7 +290,7 @@ class StoreService
         $goodsCateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
 
-        $qlist = $goodsCateRelation->field('cate_id,cate_pid')->where(['seller_id' => $param['id']])->group('cate_id')->select()->toArray();
+        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $param['id']])->group('cate_id')->select()->toArray();
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
@@ -529,7 +529,7 @@ $ins = arrayReturnString($cateStr);
         $goodsCateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
 
-        $qlist = $goodsCateRelation->field('cate_id,cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
@@ -571,7 +571,7 @@ $ins = arrayReturnString($cateStr);
         $info = $this->getStoreInfo($param);
         $goodsCateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
-        $qlist = $goodsCateRelation->field('cate_id,cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
             $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->where(['cate_id' => $v['cate_id'], 'seller_id' => $param['id']])->count();
@@ -666,7 +666,7 @@ $ins = arrayReturnString($cateStr);
         $goodsCateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
 
-        $qlist = $goodsCateRelation->field('cate_id,cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
@@ -761,7 +761,7 @@ $ins = arrayReturnString($cateStr);
         $goodsModel = new Goods();
 
 
-        $qlist = $goodsCateRelation->field('cate_id,cate_pid')->where(['seller_id' => $param['id']])->group('cate_id')->select()->toArray();
+        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $param['id']])->group('cate_id')->select()->toArray();
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
@@ -1256,6 +1256,7 @@ $ins = arrayReturnString($cateStr);
             $allCateIds = $this->getAllChildIds($cateId, $goodsCateModel);
 
             $goodsQuery->join('goods_cate_relation gcr', 'gcr.goods_id = g.id')
+                ->field('g.*, g.id as goods_id')
                 ->where('gcr.cate_id', 'in', $allCateIds)
                 ->group('g.id');
         }
@@ -1511,6 +1512,7 @@ $ins = arrayReturnString($cateStr);
         $goodslist = $goodsCateRelationModel->alias('cateRelation')
             ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_del =2 and goods.is_show = 1  ')
             ->join([$goodsRuleModel->getTable() => 'seller'], 'goods.seller_id=seller.id  ')
+            ->field('goods.*, goods.id as goods_id, ANY_VALUE(seller.name) as sellername')
             ->where(" $uk seller.id = $sid ")
             ->where($string)
 
@@ -1548,7 +1550,7 @@ $ins = arrayReturnString($cateStr);
         foreach ($goodslist as $k => $v) {
 
             // 商品属性
-            $goodslist[$k]['sellername'] = $v['name'];
+            $goodslist[$k]['sellername'] = $v['sellername'] ?? $v['name'];
             $goodslist[$k]['name'] = $goods->where('id',$v['goods_id'])->value('name')??'--';
 
             $base =  getConfByType('base');
@@ -1695,7 +1697,7 @@ $ins = arrayReturnString($cateStr);
 
 
 
-        $qlist = $goodsCateRelation->field('cate_id,cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];

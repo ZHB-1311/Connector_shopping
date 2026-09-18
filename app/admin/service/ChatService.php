@@ -56,6 +56,7 @@ class ChatService
             } else {
                 // 历史服务用户（最近7天）
                 $customerRes = (new ChatServiceLog())
+                    ->field('customer_id, ANY_VALUE(customer_name) as customer_name, ANY_VALUE(customer_avatar) as customer_avatar, ANY_VALUE(start_time) as start_time, ANY_VALUE(status) as status, MAX(id) as id')
                     ->where(['kefu_code' => $kefuInfo['code']])
                     ->where('start_time', '>', date('Y-m-d', strtotime('-7 days')) . ' 00:00:00')
                     ->group('customer_id')

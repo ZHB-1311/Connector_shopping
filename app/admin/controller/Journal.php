@@ -95,7 +95,7 @@ class Journal extends Base
 
         foreach($list  as $k=>$v){
 
-            $list[$k]['count'] =$jou->where([['cate_id', 'regexp', '[[:<:]]'.$v['id'].'[[:>:]]'],['sid','=',0]])->count();
+            $list[$k]['count'] =$jou->where([['cate_id', 'regexp', '\\b'.$v['id'].'\\b'],['sid','=',0]])->count();
 
 
 

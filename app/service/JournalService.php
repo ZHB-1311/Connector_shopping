@@ -16,7 +16,7 @@ class JournalService{
 
 
         if($cid>0){
-            $where[] =  ['cate_id', 'regexp', '[[:<:]]'.$cid.'[[:>:]]'];
+            $where[] =  ['cate_id', 'regexp', '\\b'.$cid.'\\b'];
 
         }
 
@@ -40,7 +40,7 @@ class JournalService{
 
         if( $sname['pid'] != 0 ){
             $iname = $goodsCate->where(['id'=>$sname['pid']])->column('name,pid')[0];
-            $ocount =$journalModel->where([ ['cate_id', 'regexp', '[[:<:]]'.$iname['pid'].'[[:>:]]'] ])->count();
+            $ocount =$journalModel->where([ ['cate_id', 'regexp', '\\b'.$iname['pid'].'\\b'] ])->count();
         }
 
         if($cid>0){
@@ -61,7 +61,7 @@ class JournalService{
         }
 
         foreach ($clist as $k=>$v){
-            $clist[$k]['count'] = $journalModel->where([ ['cate_id', 'regexp', '[[:<:]]'.$v['id'].'[[:>:]]'] ])->count();
+            $clist[$k]['count'] = $journalModel->where([ ['cate_id', 'regexp', '\\b'.$v['id'].'\\b'] ])->count();
         }
         foreach ($list as $k=>$v){
             $list[$k]['pic'] =  '/img_cache/220/'.$this->extractFileName($v['pic']).'.webp';
@@ -107,8 +107,8 @@ class JournalService{
             if($pid['pid'] > 0 ){
 
                 $u['pid']=$pid['pid'];
-                $where[] =  ['cate_id', 'regexp', '[[:<:]]'.$cid.'[[:>:]]'];
-                $ocount =$journalModel->where([ ['cate_id', 'regexp', '[[:<:]]'.$pid['pid'].'[[:>:]]'],['sid','=',0] ])->count();
+                $where[] =  ['cate_id', 'regexp', '\\b'.$cid.'\\b'];
+                $ocount =$journalModel->where([ ['cate_id', 'regexp', '\\b'.$pid['pid'].'\\b'],['sid','=',0] ])->count();
                 $list =  $journalModel->where($where)->order('ord asc,id desc')->paginate(
                     [
                         'list_rows' => $limit,
@@ -119,7 +119,7 @@ class JournalService{
                 );
             }else{
                 $u['pid']=$cid;
-                $where[] =  ['cate_id', 'regexp', '[[:<:]]'.$cid.'[[:>:]]'];
+                $where[] =  ['cate_id', 'regexp', '\\b'.$cid.'\\b'];
 
                 $list =  $journalModel->where($where)->order('ord asc,id desc')->paginate(
                     [
@@ -142,7 +142,7 @@ class JournalService{
 
 
             foreach ($conlist as $k=>$v){
-                $conlist[$k]['count'] = $journalModel->where([ ['cate_id', 'regexp', '[[:<:]]'.$v['id'].'[[:>:]]'] ,['sid','=',0]])->count();
+                $conlist[$k]['count'] = $journalModel->where([ ['cate_id', 'regexp', '\\b'.$v['id'].'\\b'] ,['sid','=',0]])->count();
             }
 
         }else{
@@ -177,7 +177,7 @@ class JournalService{
 
         $zs = 0;
         foreach ($cclist as $k=>$v1){
-            $cclist[$k]['count']  = $journalModel->where([ ['cate_id', 'regexp', '[[:<:]]'.$v1['id'].'[[:>:]]'] ,['sid','=',0]])->count();
+            $cclist[$k]['count']  = $journalModel->where([ ['cate_id', 'regexp', '\\b'.$v1['id'].'\\b'] ,['sid','=',0]])->count();
             $zs += $cclist[$k]['count'];
         }
 
@@ -297,7 +297,7 @@ class JournalService{
         $cclist = $alllist->toArray();
         $zs = 0;
         foreach ($cclist as $k=>$v1){
-            $cclist[$k]['count']  = $journalModel->where([ ['cate_id', 'regexp', '[[:<:]]'.$v1['id'].'[[:>:]]'] ,['sid','=',0]])->count();
+            $cclist[$k]['count']  = $journalModel->where([ ['cate_id', 'regexp', '\\b'.$v1['id'].'\\b'] ,['sid','=',0]])->count();
             $zs += $cclist[$k]['count'];
         }
         $clist = $this->buildCategoryTree($cclist, 0);
@@ -494,7 +494,7 @@ private function extractFileName($url)
             $zs = 0;
             foreach ($cclist as &$v1) {
                 $count = $journalModel->where([
-                    ['cate_id', 'regexp', '[[:<:]]'.$v1['id'].'[[:>:]]'],
+                    ['cate_id', 'regexp', '\\b'.$v1['id'].'\\b'],
                     ['sid', '=', 0]
                 ])->cache(true, 300)->count(); // 缓存5分钟
 
