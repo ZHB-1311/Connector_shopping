@@ -40,6 +40,14 @@ export const useTabsStore = defineStore('tabs', {
       const next = this.tabs[i - 1] || this.tabs[i] || HOME
       return next.path
     },
+    // 关闭除当前页与首页外的全部标签
+    closeOthers(path) {
+      this.tabs = this.tabs.filter((t) => t.path === path || t.path === HOME.path)
+    },
+    // 关闭全部，仅保留首页
+    closeAll() {
+      this.tabs = [{ ...HOME }]
+    },
     reset() {
       this.tabs = [{ ...HOME }]
     }

@@ -24,8 +24,9 @@ class QualityService{
     {   $user = new User();
         $where[] = ['q.id', '>', 0];
 
-        if (!empty($param['status'])) {
-            $where[] = ['q.status', '=', $param['status']];
+        // status=0（待审核）也是有效筛选值，不能用 empty 判断
+        if (isset($param['status']) && $param['status'] !== '') {
+            $where[] = ['q.status', '=', intval($param['status'])];
         }
 
         if (!empty($param['time'])) {
@@ -46,7 +47,7 @@ class QualityService{
         return dataReturn(0, 'success', [
             'list' => $list,
 
-            'prePass' => $this->qualityModel->where('status', 1)->count('id')
+            'prePass' => $this->qualityModel->where('status', 0)->count('id')
         ]);
     }
 

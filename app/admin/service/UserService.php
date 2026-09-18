@@ -76,6 +76,10 @@ class UserService
         }
 
         $param['create_time'] = now();
+        // 注册时间未填时兜底为当前时间
+        if (empty($param['register_time'])) {
+            $param['register_time'] = now();
+        }
         $param['code'] = uniqid();
         $param['password'] = makePassword($param['password']);
         return $userModel->insertOne($param);
@@ -220,19 +224,9 @@ class UserService
             $where[] = ['phone', '=', $param['phone']];
         }
 
-        // 昵称
+        // 昵称（模糊匹配）
         if (!empty($param['nickname'])) {
-            $where[] = ['nickname', '=', $param['nickname']];
-        }
-
-        // 成交次数
-        if (!empty($param['start_total_times']) && !empty($param['end_total_times'])) {
-            $where[] = ['total_times', 'between', [$param['start_total_times'], $param['end_total_times']]];
-        }
-
-        // 消费金额
-        if (!empty($param['start_total_spend']) && !empty($param['end_total_spend'])) {
-            $where[] = ['total_spend', 'between', [$param['start_total_spend'], $param['end_total_spend']]];
+            $where[] = ['nickname', 'like', '%' . $param['nickname'] . '%'];
         }
 
         // 注册时间
@@ -250,16 +244,7 @@ class UserService
 
     private function filterParam(array $param): array
     {
-        $res = $this->checkRangeCondition($param['start_total_times'], $param['end_total_times'], '成交次数');
-        if ($res['code'] != 0) {
-            return $res;
-        }
-
-        $res = $this->checkRangeCondition($param['start_total_spend'], $param['end_total_spend'], '消费金额');
-        if ($res['code'] != 0) {
-            return $res;
-        }
-
+        // 该表没有 total_times / total_spend 字段，相关范围筛选已移除
         return dataReturn(0);
     }
 
