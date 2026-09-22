@@ -72,6 +72,7 @@
             :id="`k100${c.id}`"
             :key="c.id"
             class="ct-card"
+            :class="{ 'is-active': activeId === c.id }"
             :data-id="c.id"
           >
             <header class="ct-card__head">
@@ -308,11 +309,6 @@ function fmt(n: any) {
   border-radius: var(--r-pill);
   background: var(--c-bg);
   transition: var(--ease, all 0.2s ease-in-out);
-}
-.ct-search:focus-within {
-  border-color: var(--c-accent);
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(0, 148, 232, 0.1);
 }
 .ct-search__ico {
   flex: 0 0 auto;
@@ -552,6 +548,11 @@ function fmt(n: any) {
   border-color: var(--c-accent);
   box-shadow: var(--sh-soft-hover, 0 12px 32px rgba(0, 0, 0, 0.08));
   transform: translateY(-2px);
+}
+/* 左侧类目抽屉选中/定位到的卡片：常亮蓝色边框（对齐首页卡片悬浮提示） */
+.ct-card.is-active {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent-soft), var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
 .ct-card__head {
   display: flex;

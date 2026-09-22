@@ -336,4 +336,82 @@ async function submitExpress() {
   height: 100%;
   object-fit: cover;
 }
+
+/* 响应式 */
+@media (max-width: 980px) {
+  /* 页头竖排，步骤文字缩小 */
+  .uc-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .uc-head__acts {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .rf-step__label {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  /* 步骤条横向转纵向，连接线改竖向 */
+  .rf-steps {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .rf-step {
+    padding: 0 0 18px 28px;
+  }
+  .rf-step::before {
+    left: 8px;
+    right: auto;
+    top: 10px;
+    bottom: -2px;
+    width: 2px;
+    height: auto;
+  }
+  .rf-step__dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .rf-step__label {
+    margin-top: 0;
+    line-height: 18px;
+  }
+  /* 提示条可换行 */
+  .rf-alert {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  /* 申请信息标签与值竖排；小尺寸输入框占满宽度 */
+  .rf-info__row {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rf-info dt {
+    width: auto;
+  }
+  .uc-field {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .uc-field__label {
+    width: auto;
+    padding-top: 0;
+    text-align: left;
+  }
+  .uc-field--sm .uc-input {
+    width: 100%;
+  }
+  .rf-imgs__item {
+    width: 64px;
+    height: 64px;
+  }
+  .uc-form__acts {
+    flex-wrap: wrap;
+  }
+}
 </style>

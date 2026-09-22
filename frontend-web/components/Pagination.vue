@@ -39,3 +39,24 @@ function go(p: number) {
   if (p >= 1 && p <= (props.lastPage || 1) && p !== props.page) emit('change', p)
 }
 </script>
+
+<style scoped>
+/* 响应式：窄屏分页允许换行、收小点击区（用 .site 前缀提高优先级以覆盖全局分页样式） */
+@media (max-width: 760px) {
+  .site .list_pagination ul.pagination {
+    flex-wrap: wrap;
+  }
+  .site .list_pagination ul.pagination > li > a {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 480px) {
+  .site .list_pagination ul.pagination > li > a {
+    min-width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+}
+</style>

@@ -80,4 +80,31 @@ await load()
   border-color: var(--c-hot);
   color: var(--c-hot);
 }
+
+/* 响应式 */
+@media (max-width: 980px) {
+  /* 页头改为竖排，操作区左对齐 */
+  .uc-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .uc-head__acts {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 760px) {
+  /* 收小页头内边距，表格容器允许横向滚动 */
+  .uc-head {
+    padding: 15px 16px;
+  }
+  .uc-card__bd--flush {
+    overflow-x: auto;
+  }
+  .uc-table {
+    min-width: 560px;
+  }
+}
 </style>

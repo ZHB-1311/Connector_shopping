@@ -392,3 +392,60 @@ watch(bom, (v) => {
   if (v) loadBom()
 })
 </script>
+
+<style scoped>
+/* 平板：BOM 明细大表外层横向滚动，弹窗表格同样可滚动 */
+@media (max-width: 980px) {
+  .bomLst {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bomLstTab {
+    min-width: 900px;
+  }
+  .bomProDia {
+    width: 94%;
+    max-width: 94%;
+  }
+  .bomProDia_wrp {
+    overflow-x: auto;
+  }
+  .c-table-pro.is-dia {
+    min-width: 720px;
+  }
+}
+/* 窄屏：上传区竖排、页头按钮不再右浮动、标题字号收小 */
+@media (max-width: 760px) {
+  .upload-div {
+    display: flex;
+    flex-direction: column;
+  }
+  .bomHdCap {
+    font-size: 18px;
+  }
+  .bomHdCon {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .bomHd .ft {
+    float: none;
+    display: inline-block;
+    margin: 6px 8px 0 0;
+  }
+  .bomTabs {
+    flex-wrap: wrap;
+  }
+}
+/* 手机：表格再收窄，查询输入框占满整行 */
+@media (max-width: 480px) {
+  .bomLstTab {
+    min-width: 780px;
+  }
+  .bomHdCap {
+    font-size: 16px;
+  }
+  .rep-code .inp {
+    width: 100%;
+  }
+}
+</style>

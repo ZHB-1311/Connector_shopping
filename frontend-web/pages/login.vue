@@ -99,3 +99,21 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>
+/* 窄屏：登录表单字号、按钮高度略收，底部链接允许换行 */
+@media (max-width: 480px) {
+  .af-form .af-input {
+    font-size: 14px;
+  }
+  .af-form .af-submit {
+    height: 44px;
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+  .af-form .af-links {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+</style>

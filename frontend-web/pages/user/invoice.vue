@@ -154,4 +154,55 @@ await load()
   border-color: var(--c-hot);
   color: var(--c-hot);
 }
+
+/* 响应式 */
+@media (max-width: 980px) {
+  /* 页头竖排，Tab 与操作可换行 */
+  .uc-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .uc-head__acts {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .uc-tabs {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  /* 输入框占满宽度，发票表格横向滚动 */
+  .iv-in {
+    max-width: 100%;
+  }
+  .uc-card__bd--flush {
+    overflow-x: auto;
+  }
+  .uc-table {
+    min-width: 560px;
+  }
+}
+@media (max-width: 480px) {
+  /* 表单项标签与内容竖排；单选框竖排 */
+  .uc-field {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .uc-field__label {
+    width: auto;
+    padding-top: 0;
+    text-align: left;
+  }
+  .uc-radios {
+    flex-direction: column;
+    align-items: flex-start;
+    height: auto;
+    gap: 8px;
+  }
+  .uc-form__acts {
+    flex-wrap: wrap;
+  }
+}
 </style>

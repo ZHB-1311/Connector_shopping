@@ -240,4 +240,38 @@ useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件�
 .breadcrumb-current a {
   color: inherit;
 }
+
+/* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
+@media (max-width: 980px) {
+  /* 图片区与信息区由左右两列改为上下堆叠 */
+  .product-images-section,
+  .product-info-section {
+    width: 100%;
+    float: none;
+    padding: 0;
+  }
+  .product-images-section { margin-bottom: 20px; }
+  /* 展示区最小高度收小（内联样式需 !important 覆盖） */
+  .product-display-area { min-height: 0 !important; }
+}
+@media (max-width: 760px) {
+  /* 价格区左右两列堆叠 */
+  .price-section,
+  .price-wrapper,
+  .stock-info { width: 100%; float: none; }
+  .stock-info { text-align: left; margin-top: 10px; }
+  /* 抢购按钮区上边距收小（内联样式需 !important 覆盖） */
+  .action-buttons-section { margin-top: 24px !important; }
+  .product-detail-section { margin-bottom: 30px !important; }
+  .detail-content { padding: 16px; }
+  .pdf-viewer-container { height: 60vh; }
+}
+@media (max-width: 480px) {
+  .product-title { font-size: 16px; }
+  .price-amount { font-size: 24px; }
+  /* 按钮占满整行（内联 margin-left 需 !important 覆盖） */
+  .primary-action-btn,
+  .secondary-action-btn { width: 100%; margin-left: 0 !important; }
+  .thumbnail-image { height: 60px; }
+}
 </style>

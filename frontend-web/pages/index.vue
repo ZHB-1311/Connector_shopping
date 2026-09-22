@@ -10,8 +10,9 @@
         </div>
 
         <ul class="ix-cats__list">
+          <!-- 首屏平铺核心分类 + 按可用高度补足的后续分类（不重复），均支持悬浮展开子分类 -->
           <li
-            v-for="vo in cateTop"
+            v-for="vo in cateShow"
             :key="vo.id"
             class="ix-cats__item"
             :class="{ 'is-open': activeCate === vo.id }"
@@ -35,14 +36,6 @@
                 </li>
               </ul>
             </div>
-          </li>
-          <!-- 按可用高度继续展示后续分类（不重复），填满左栏剩余空白 -->
-          <li v-for="(vo, i) in cateFill" :key="`fill-${i}`" class="ix-cats__item">
-            <NuxtLink class="ix-cats__link" :to="`/cate/${vo.id}`">
-              <span class="ix-cats__icon" v-html="cateIcon(vo.name)"></span>
-              <span class="ix-cats__name">{{ vo.name }}</span>
-              <span class="ix-cats__tag num">{{ Number(vo.amount || 0) }}</span>
-            </NuxtLink>
           </li>
         </ul>
 
@@ -682,6 +675,8 @@ const navRef = ref<HTMLElement | null>(null)
 const cateFillCount = ref(0)
 const cateFill = computed(() => cateAll.value.slice(10, 10 + cateFillCount.value))
 const cateRest = computed(() => cateAll.value.slice(10 + cateFillCount.value))
+/* 实际渲染的左侧分类：核心 + 补足，统一支持悬浮子分类 */
+const cateShow = computed(() => [...cateTop.value, ...cateFill.value])
 function calcCateFill() {
   const el = navRef.value
   if (!el) return

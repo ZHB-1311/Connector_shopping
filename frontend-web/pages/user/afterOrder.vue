@@ -218,4 +218,25 @@ watch(() => route.query, load)
   gap: 8px;
   flex: 0 0 auto;
 }
+
+/* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
+@media (max-width: 760px) {
+  /* 订单卡头/尾允许换行，避免状态与操作互相挤压 */
+  .ao__hd,
+  .ao__ft { flex-wrap: wrap; }
+  .ao__hd { align-items: flex-start; }
+  .ao__acts { margin-left: auto; }
+}
+@media (max-width: 480px) {
+  /* 内边距收小 */
+  .ao__hd,
+  .ao__ft { padding: 10px 12px; }
+  .ao__goods { padding: 4px 12px; }
+  /* 卡尾改为竖排 */
+  .ao__ft { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .ao__acts { margin-left: 0; }
+  /* 商品行金额换行到下一行 */
+  .uc-goods { flex-wrap: wrap; }
+  .uc-goods__price { width: 100%; text-align: left; }
+}
 </style>

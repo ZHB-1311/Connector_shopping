@@ -129,4 +129,51 @@ watch(couponType, () => {
   margin-top: 12px;
   font-size: 15px;
 }
+
+/* 平板：券列表允许换行，避免横向溢出 */
+@media (max-width: 980px) {
+  .coupon-list {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stamp {
+    max-width: 100%;
+  }
+}
+/* 窄屏：标题图自适应，卡片与文案字号收小 */
+@media (max-width: 760px) {
+  .coupon-slider .title img {
+    max-width: 100%;
+    height: auto;
+  }
+  .coupon-list {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .stamp .copy .line1 {
+    font-size: 18px;
+  }
+  .coupon-empty {
+    padding: 48px 0 60px;
+  }
+}
+/* 手机：进一步收窄留白与字号 */
+@media (max-width: 480px) {
+  .coupon-list {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .stamp {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .coupon-empty i {
+    font-size: 42px;
+  }
+  /* 有效期文字带内联固定宽度，窄屏用 !important 覆盖以防溢出 */
+  .stamp .date {
+    width: auto !important;
+    max-width: 100%;
+  }
+}
 </style>

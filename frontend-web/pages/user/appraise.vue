@@ -180,4 +180,25 @@ useHead({ title: '商品评价 - 电子元器件之家' })
   color: var(--c-muted);
   font-size: 12.5px;
 }
+
+/* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
+@media (max-width: 760px) {
+  /* 表单字段标签改为输入框上方显示 */
+  .uc-field { flex-direction: column; gap: 6px; }
+  .uc-field__label { width: auto; padding-top: 0; text-align: left; }
+  .uc-field__body { width: 100%; }
+  .uc-textarea { width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 480px) {
+  /* 页头操作换行占满整行 */
+  .uc-head { flex-wrap: wrap; }
+  .uc-head__acts { width: 100%; }
+  /* 商品行金额换行到下一行 */
+  .uc-goods { flex-wrap: wrap; }
+  .uc-goods__price { width: 100%; text-align: left; }
+  /* 表单操作按钮换行 */
+  .uc-form__acts { flex-wrap: wrap; }
+  /* 星级按钮放大便于点击 */
+  .ap-star { width: 34px; height: 34px; }
+}
 </style>

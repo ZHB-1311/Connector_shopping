@@ -216,4 +216,35 @@ watch([id, page], load)
   font-weight: 700;
   border-radius: var(--r-xs);
 }
+
+/* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
+@media (max-width: 980px) {
+  /* 侧栏与主区由左右浮动改为上下堆叠 */
+  .l-brand_side,
+  .l-brand_main {
+    float: none;
+    width: 100%;
+  }
+  .l-brand_side { margin-bottom: 16px; }
+  /* 表头/固定表头内联宽度收为自适应（内联样式需 !important 覆盖） */
+  .listHd,
+  .listHd_fixH { width: 100% !important; }
+  /* 商品表格允许横向滚动 */
+  .listScroll { overflow-x: auto; }
+  .listTable { min-width: 720px; }
+}
+@media (max-width: 760px) {
+  /* 搜索框与计数换行、搜索框占满整行 */
+  .listHd_rgt { float: none; height: auto; }
+  .listHd_rgt .listSrh { float: none; width: 100%; box-sizing: border-box; }
+  .listSrh > input { width: 100%; box-sizing: border-box; }
+  /* 分页区宽度改为自适应 */
+  .pc-more-goods { width: auto; margin-left: 0; }
+  .brand_intro { padding: 10px 14px 16px; }
+}
+@media (max-width: 480px) {
+  .brand_logoTit { font-size: 14px; }
+  .brand_logoImg { height: 52px; line-height: 52px; }
+  .listTable { min-width: 640px; }
+}
 </style>

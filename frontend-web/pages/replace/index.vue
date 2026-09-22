@@ -51,3 +51,55 @@ async function search() {
 
 useHead({ title: '替代型号 - 电子元器件之家' })
 </script>
+
+<style scoped>
+/* 平板：横幅标题与表单内边距收小 */
+@media (max-width: 980px) {
+  .rep-ban .txt1 {
+    font-size: 22px;
+  }
+  .rep-form {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+/* 窄屏：横幅标题换行居中，搜索输入框随宽度伸缩，图片自适应 */
+@media (max-width: 760px) {
+  .rep-ban .txt1 {
+    display: block;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .rep-form {
+    padding: 20px 16px;
+  }
+  .rep-form > img {
+    max-width: 120px;
+    height: auto;
+  }
+  .rep-name {
+    font-size: 18px;
+  }
+  .rep-form .layui-form {
+    display: flex;
+  }
+  .rep-form .layui-form .inp {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+}
+/* 手机：搜索框与结果列表占满宽度 */
+@media (max-width: 480px) {
+  .rep-ban .txt1 {
+    font-size: 16px;
+  }
+  .rep-form .layui-form .inp {
+    width: 100%;
+  }
+  .rlist {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+</style>

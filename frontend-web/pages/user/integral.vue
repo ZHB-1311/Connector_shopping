@@ -160,4 +160,41 @@ watch(page, load)
 .in-amt.is-out {
   color: var(--c-hot);
 }
+
+/* 响应式 */
+@media (max-width: 980px) {
+  /* 页头竖排 */
+  .uc-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .uc-head__acts {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 760px) {
+  /* 积分卡内容竖排、数字缩小；明细表横向滚动 */
+  .in-panel__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 18px;
+  }
+  .in-panel__num {
+    font-size: 32px;
+  }
+  .in-panel__glow {
+    width: 180px;
+    height: 180px;
+  }
+  .uc-card__bd--flush {
+    overflow-x: auto;
+  }
+  .uc-table {
+    min-width: 520px;
+  }
+}
 </style>

@@ -457,4 +457,58 @@ useHead(() => ({ title: `${info.value?.title || '供货详情'} - 电子元器�
   color: #fff;
   border-radius: var(--r-xs);
 }
+
+/* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
+@media (max-width: 980px) {
+  /* 外层容器宽度改为自适应 */
+  .leftm { width: 100%; }
+  /* 左栏（商家/分类）与右栏（详情）上下堆叠 */
+  .column_left,
+  .column_right {
+    float: none;
+    width: 100%;
+  }
+  .column_right { border-top: 1px solid #ccc; }
+  /* 侧栏推荐位每行两个 */
+  .recommend_ul li { width: calc(50% - 5px); margin-right: 10px; }
+  .recommend_ul li:nth-child(2n) { margin-right: 0; }
+  .recommend_ul img { width: 100%; height: auto; }
+  /* 产品推荐每行两个 */
+  .product_tj li { width: calc(50% - 10px); margin-right: 10px; }
+  .product_tj li:nth-child(2n) { margin-right: 0; }
+  .product_tj img { width: 100%; height: auto; }
+}
+@media (max-width: 760px) {
+  /* 图片区与摘要堆叠时缩小间距与内边距 */
+  .product-display { gap: 16px; }
+  .featured-image { min-height: 0; max-height: none; padding: 10px; }
+  .image-thumbnails { flex-wrap: wrap; }
+  /* 规格表允许横向滚动，避免挤压 */
+  .specifications { overflow-x: auto; }
+  .spec-table { min-width: 480px; }
+  /* 联系方式卡片宽度自适应 */
+  .contact_left,
+  .personal_xx { width: 100%; float: none; }
+  .personal_top { width: auto; margin-left: 0; }
+  /* 免责声明图标区改为上下排列 */
+  .warn { padding: 70px 16px 16px; }
+  .warn-pic { left: 16px; top: 10px; margin-top: 0; }
+  /* 商品锚点导航改为静态、允许换行 */
+  .nav_box { position: static; }
+  .menu_a { padding: 0 16px; }
+  .Update_time { position: static; display: block; padding: 0 16px 8px; }
+  /* 弹窗宽度自适应 */
+  .price-modal-content,
+  .consult-content { width: 92vw; max-width: 92vw; box-sizing: border-box; }
+  .form-input { width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 480px) {
+  .product-pricing { flex-direction: column; gap: 8px; }
+  .product-attributes li { flex-wrap: wrap; }
+  .attribute-name { width: 84px; }
+  /* 推荐位改为单列 */
+  .product_tj li,
+  .recommend_ul li { width: 100%; margin-right: 0; }
+  .product-bnt2 { flex-wrap: wrap; }
+}
 </style>

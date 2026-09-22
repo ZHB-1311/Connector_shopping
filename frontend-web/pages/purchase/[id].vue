@@ -372,4 +372,34 @@ useHead(() => ({ title: `${info.value?.title || '求购详情'} - 电子元器�
   font-size: 13px;
   box-sizing: border-box;
 }
+
+/* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
+@media (max-width: 980px) {
+  /* 主内容与侧栏堆叠（平板即开始） */
+  .layout-container { flex-direction: column; }
+  .aside-section { width: 100%; }
+  /* 询价表格外层允许横向滚动 */
+  .table-wrapper { overflow-x: auto; }
+  .info-table { min-width: 640px; }
+}
+@media (max-width: 760px) {
+  /* 报价提示条可换行，内容区内边距收小 */
+  .notice-bar { flex-wrap: wrap; gap: 10px; }
+  .content-section,
+  .box-header { padding: 14px; }
+  .contact-notice,
+  .disclaimer-box { margin: 14px; padding: 14px; }
+  /* 采购要求表标签列不再固定宽度 */
+  .field-label { width: auto; }
+  /* 报价弹窗表单两列 grid 收为单列（内联样式需 !important 覆盖） */
+  div[style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 480px) {
+  .procurement-system { padding: 10px; }
+  .box-title { font-size: 17px; }
+  /* 报价表单字段标签换行到输入框上方 */
+  .qf-row { flex-wrap: wrap; }
+  .qf-row > span { width: 100%; }
+  .detail-item { flex-wrap: wrap; }
+}
 </style>

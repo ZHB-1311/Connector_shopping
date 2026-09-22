@@ -145,4 +145,47 @@ await load()
   gap: 10px;
   max-width: 460px;
 }
+
+/* 响应式：窄屏页头换行、表单标签改上下排布、小控件满宽，避免横向溢出 */
+@media (max-width: 980px) {
+  .uc-head {
+    flex-wrap: wrap;
+  }
+  .uc-field {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .uc-field__label {
+    width: auto;
+    padding-top: 0;
+    text-align: left;
+  }
+  .uc-field--sm .uc-input,
+  .uc-field--sm .uc-select {
+    width: 100%;
+  }
+  .su-cates {
+    max-width: none;
+  }
+}
+/* 响应式：收小卡片内边距 */
+@media (max-width: 760px) {
+  .uc-card__bd {
+    padding: 14px;
+  }
+  .uc-card__hd,
+  .uc-card__ft {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+/* 响应式：分类选择器单列、底部按钮可换行 */
+@media (max-width: 480px) {
+  .su-cates {
+    grid-template-columns: 1fr;
+  }
+  .uc-card__ft {
+    flex-wrap: wrap;
+  }
+}
 </style>

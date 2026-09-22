@@ -20,3 +20,17 @@ onMounted(() => {
 })
 onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
+
+<style scoped>
+/* 响应式：窄屏缩小回顶按钮，避免遮挡内容 */
+@media (max-width: 760px) {
+  .go-top {
+    transform: scale(0.85);
+  }
+}
+@media (max-width: 480px) {
+  .go-top {
+    transform: scale(0.75);
+  }
+}
+</style>

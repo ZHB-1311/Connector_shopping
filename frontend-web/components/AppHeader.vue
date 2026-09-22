@@ -14,18 +14,11 @@
     <div class="container hd-top__inner">
       <ul class="hd-top__left">
         <li class="hd-top__welcome">
-          <template v-if="loggedIn">你好，{{ user?.nickname || user?.name }}</template>
+          <!-- 商城 → 个人中心：点击昵称新开窗口进入用户中心 -->
+          <template v-if="loggedIn">你好，<NuxtLink class="hd-top__link hd-top__me" to="/user" target="_blank" rel="noopener">{{ user?.nickname || user?.name }}</NuxtLink></template>
           <template v-else>您好，欢迎来到电子元器件之家！</template>
         </li>
         <template v-if="loggedIn">
-          <!-- 商城 ⇄ 用户中心 互跳：已在用户中心时换成「返回商城」，避免「用户中心」重复指向当前页 -->
-          <li v-if="inUser">
-            <NuxtLink class="hd-top__link hd-top__back" to="/">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10.5 5.5-6 6.5 6 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><path d="M4.5 12h15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-              返回商城
-            </NuxtLink>
-          </li>
-          <li v-else><NuxtLink class="hd-top__link" to="/user">用户中心</NuxtLink></li>
           <li><a class="hd-top__link" href="javascript:;" @click="onLogout">退出</a></li>
         </template>
         <template v-else>
@@ -314,8 +307,6 @@ function isActive(n: { to: string }) {
 }
 
 /* 登录/注册后回跳到「登录前所在的页面」 */
-const inUser = computed(() => route.path === '/user' || route.path.startsWith('/user/'))
-
 const AUTH_PAGES = ['/login', '/register']
 const backTo = computed(() => {
   const full = route.fullPath
@@ -422,27 +413,10 @@ onMounted(async () => {
   color: var(--hd-accent);
   font-weight: 600;
 }
-/* 返回商城：信息条内的显式回跳入口（用户中心没有站点 Logo，需要它作为归途） */
-.hd-top__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 11px 3px 8px;
-  border: 1px solid var(--c-accent-soft);
-  border-radius: var(--r-pill);
-  background: var(--c-accent-soft);
-  color: var(--hd-accent);
+/* 欢迎语中的昵称：点击新开窗口进入个人中心 */
+.hd-top__me {
+  color: var(--hd-ink);
   font-weight: 600;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-.hd-top__back svg {
-  width: 13px;
-  height: 13px;
-}
-.hd-top__back:hover {
-  border-color: var(--hd-accent);
-  background: var(--hd-accent);
-  color: #fff;
 }
 .hd-caret {
   display: inline-block;
@@ -590,10 +564,6 @@ onMounted(async () => {
 }
 .hd-search:hover {
   border-color: #bcd6f0;
-}
-.hd-search.is-focus {
-  border-color: var(--hd-accent);
-  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
 }
 .hd-search__ico {
   flex: 0 0 auto;

@@ -128,3 +128,32 @@ defineProps<{
   getGlmNumber: (id: any) => string
 }>()
 </script>
+
+<style scoped>
+/* 响应式：海报的列数/内边距由 script 以内联 style 控制，需用 !important 覆盖才能自适应。
+   仅调整列数与内边距，不改动桌面端（媒体查询外无规则）。 */
+@media (max-width: 980px) {
+  .top,
+  .bom {
+    padding: 20px !important; /* 覆盖内联 padding:30/40px，窄屏收小留白 */
+  }
+  .content {
+    padding: 16px !important; /* 覆盖内联 padding:30px */
+  }
+}
+/* 响应式：窄屏网格降为 2 列 */
+@media (max-width: 760px) {
+  .content {
+    grid-template-columns: repeat(2, 1fr) !important; /* 覆盖内联列数 */
+  }
+}
+/* 响应式：手机端单列、商品图自适应宽度 */
+@media (max-width: 480px) {
+  .content {
+    grid-template-columns: 1fr !important; /* 覆盖内联列数 */
+  }
+  .plist .pimg img {
+    max-width: 100%;
+  }
+}
+</style>

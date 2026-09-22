@@ -555,7 +555,7 @@
                 <button type="button" class="rsku-add" @click="editForm.rskuRows.push({ model: '', hidden: false })">
                   + 添加型号
                 </button>
-                <label class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
+                <label v-if="isFloorFirst" class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
               </div>
 
               <h3 class="edit-h3">多图（imglist）</h3>
@@ -759,6 +759,8 @@ const currentFloor = computed(() => {
   const hit = floorList.value.find((f: any) => Number(f.id) === id)
   return Number(hit?.floor) || 1
 })
+/* 全部替换（同步到同系列商品）仅盖楼第一个商品可用 */
+const isFloorFirst = computed(() => hasFloors.value && currentFloor.value === 1)
 const img3dlist = computed<string[]>(() => (Array.isArray(detail.value?.img3dlist) ? detail.value.img3dlist : []))
 
 const moq = computed(() => Number(detail.value?.moq || 1))
@@ -1233,7 +1235,7 @@ const editForm = reactive<any>({
   price: '', original_price: '', cost_price: '', sales: '', stock: '', moq: '', scmoq: '',
   bzs: '', bzdw: '', caizhi: '', weight: '',
   is_hot: false, is_recommend: false, is_new: false, is_free: false, is_discount: false,
-  is_rsku: true,
+  is_rsku: false,
   gid: 0,
   imglist: [] as string[],
   rskuRows: [] as { model: string; hidden: boolean }[],
@@ -1266,6 +1268,7 @@ function syncEditForm() {
     bzs: d.bzs || '', bzdw: d.bzdw || '', caizhi: d.caizhi || '', weight: d.weight || '',
     is_hot: Number(d.is_hot) === 1, is_recommend: Number(d.is_recommend) === 1,
     is_new: Number(d.is_new) === 1, is_free: Number(d.is_free) === 1, is_discount: Number(d.is_discount) === 1,
+    is_rsku: isFloorFirst.value,
     gid: Number(d.gid_stored) || 0,
     imglist: Array.isArray(d.imglist) ? d.imglist.slice() : [],
     rskuRows: Array.isArray(d.rsku_list) ? d.rsku_list.map((r: any) => ({ model: r.model, hidden: !!r.hidden })) : [],
@@ -1331,7 +1334,7 @@ async function submitEdit() {
     if (editForm.is_rsku) payload.is_rsku = 1
     await apiPost('/api/goods/ajaxsubmit', payload)
     await apiPost('/api/goods/ajaxsubmitcont', { id, cont: editForm.content })
-    if (import.meta.client) alert('更新成功')
+    if (import.meta.client) showToast('更新成功')
     await refresh()
   } catch (e: any) {
     if (import.meta.client) alert(e?.message || '修改失败')

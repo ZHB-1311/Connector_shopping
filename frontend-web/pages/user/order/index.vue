@@ -373,4 +373,62 @@ watch(() => route.query, load)
   gap: 8px;
   flex: 0 0 auto;
 }
+
+/* 响应式 */
+@media (max-width: 980px) {
+  /* 页头竖排，搜索框自适应拉伸 */
+  .uc-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .uc-head__acts {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .uo-search {
+    flex: 1 1 200px;
+    width: auto;
+    min-width: 180px;
+  }
+}
+@media (max-width: 760px) {
+  /* 订单头/底栏改竖排，商品行允许换行 */
+  .uc-head {
+    padding: 15px 16px;
+  }
+  .uo__hd {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .uo__goods {
+    padding: 6px 14px;
+  }
+  .uo__ft {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .uo__acts {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .uc-goods {
+    flex-wrap: wrap;
+  }
+  .uc-tabs {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  /* 搜索框与操作按钮占满整行 */
+  .uo-search {
+    width: 100%;
+  }
+  .uo__acts {
+    justify-content: flex-start;
+  }
+}
 </style>

@@ -112,4 +112,32 @@ watch(page, load)
   border-color: var(--c-hot);
   color: var(--c-hot);
 }
+
+/* 响应式：窄屏页头操作区换行 */
+@media (max-width: 980px) {
+  .uc-head {
+    flex-wrap: wrap;
+  }
+}
+/* 响应式：表格外层横向滚动，保证列不被挤压 */
+@media (max-width: 760px) {
+  .uc-card__bd--flush {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .uc-table {
+    min-width: 560px;
+  }
+  .uc-card__ft {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+/* 响应式：进一步收小单元格内边距 */
+@media (max-width: 480px) {
+  .uc-table th,
+  .uc-table td {
+    padding: 10px;
+  }
+}
 </style>
