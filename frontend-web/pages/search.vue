@@ -196,33 +196,31 @@ async function load() {
     lastPage.value = 1
     return
   }
+  let d: any
   try {
-    const d = await apiGet<any>('/api/webCate/search', {
+    d = await apiGet<any>('/api/webCate/search', {
       keywords: keyword.value,
       cid: cid.value,
-      limit: 40,
+      limit: 42,
       page: page.value
     })
-    if (d?.goods_id) {
-      await navigateTo(`/goods/${d.goods_id}`)
-      return
-    }
-    if (d?.seller_id) {
-      await navigateTo(`/store/${d.seller_id}`)
-      return
-    }
-    const p = d?.goods_list
-    list.value = p?.data || []
-    total.value = p?.total || 0
-    lastPage.value = p?.last_page || 1
-    cateList.value = d?.cate_list || []
-    fname.value = d?.fname || ''
-    for (const g of list.value) {
-      if (qty[g.id] == null) qty[g.id] = Number(g.moq || 1)
-    }
   } catch {
     list.value = []
     total.value = 0
+    lastPage.value = 1
+    return
+  }
+  // 唯一命中：直接跳详情/店铺。必须放在 try 外，否则 SSR 的重定向异常会被 catch 吞掉导致空结果
+  if (d?.goods_id) return navigateTo(`/goods/${d.goods_id}`)
+  if (d?.seller_id) return navigateTo(`/store/${d.seller_id}`)
+  const p = d?.goods_list
+  list.value = p?.data || []
+  total.value = p?.total || 0
+  lastPage.value = p?.last_page || 1
+  cateList.value = d?.cate_list || []
+  fname.value = d?.fname || ''
+  for (const g of list.value) {
+    if (qty[g.id] == null) qty[g.id] = Number(g.moq || 1)
   }
 }
 
@@ -242,10 +240,10 @@ async function addCart(g: any) {
   try {
     await apiPost('/api/cart/add', { goods_id: g.id, num: qty[g.id] ?? Number(g.moq || 1) })
     await refresh()
-    if (import.meta.client) alert('已加入购物车')
+    toast('已加入购物车')
     return true
   } catch (e: any) {
-    if (import.meta.client) alert(e?.message || '加入购物车失败')
+    toast(e?.message || '加入购物车失败', 'error')
     return false
   }
 }

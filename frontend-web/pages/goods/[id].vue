@@ -601,8 +601,20 @@
     </div>
   </div>
 
-  <div v-else class="no-jres">
-    <div class="no-box"><span>商品不存在</span></div>
+  <div v-else class="gd-empty">
+    <span class="gd-empty__ico">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M4 8.5 12 13l8-4.5M12 13v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        <path d="M9 6.3 17 10.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+    </span>
+    <h2 class="gd-empty__title">商品不存在</h2>
+    <p class="gd-empty__desc">该商品可能已下架，或链接已失效</p>
+    <div class="gd-empty__acts">
+      <NuxtLink class="gd-empty__btn gd-empty__btn--primary" to="/">返回首页</NuxtLink>
+      <NuxtLink class="gd-empty__btn" to="/cate/cates">浏览全部商品</NuxtLink>
+    </div>
   </div>
 
   <!-- 悬浮操作舱：主操作区滚出视口后出现 -->
@@ -1957,6 +1969,87 @@ useHead(() => ({
   opacity: 0;
   transform: translateX(-50%) translateY(-10px);
 }
+/* ---------- 商品不存在：空态卡片 ---------- */
+.gd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+  margin: 80px auto;
+  padding: 48px 28px 44px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+  text-align: center;
+}
+.gd-empty__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.gd-empty__ico svg {
+  width: 38px;
+  height: 38px;
+}
+.gd-empty__title {
+  margin: 0 0 8px;
+  color: var(--c-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+.gd-empty__desc {
+  margin: 0 0 24px;
+  color: var(--c-label);
+  font-size: 13.5px;
+}
+.gd-empty__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.gd-empty__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 26px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.gd-empty__btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.gd-empty__btn--primary {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.gd-empty__btn--primary:hover {
+  border-color: var(--c-accent-dark);
+  background: var(--c-accent-dark);
+  color: #fff;
+}
+@media (max-width: 900px) {
+  .gd-empty {
+    margin: 40px 12px;
+    padding: 36px 18px 32px;
+  }
+}
+
 @media (max-width: 900px) {
   .gd-dock {
     left: 12px;

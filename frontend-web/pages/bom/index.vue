@@ -380,9 +380,9 @@ async function addSelected() {
       })
     })
     await refreshCart()
-    if (import.meta.client) alert('已加入购物车')
+    toast('已加入购物车')
   } catch (e: any) {
-    if (import.meta.client) alert(e?.message || '加入失败')
+    toast(e?.message || '加入失败', 'error')
   }
 }
 

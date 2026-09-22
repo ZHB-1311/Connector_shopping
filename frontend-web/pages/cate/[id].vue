@@ -607,10 +607,10 @@ async function addCart(g: any) {
   try {
     await apiPost('/api/cart/add', { goods_id: g.id, num: qty[g.id] ?? Number(g.moq || 1) })
     await refresh()
-    if (import.meta.client) alert('已加入购物车')
+    toast('已加入购物车')
     return true
   } catch (e: any) {
-    if (import.meta.client) alert(e?.message || '加入购物车失败')
+    toast(e?.message || '加入购物车失败', 'error')
     return false
   }
 }

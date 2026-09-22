@@ -1,6 +1,6 @@
 <template>
   <nav v-if="lastPage > 1" class="list_pagination" aria-label="分页">
-    <div class="pagination">
+    <div class="pg">
       <ul class="pagination">
         <li :class="{ disabled: page <= 1 }">
           <a href="javascript:;" @click.prevent="go(page - 1)">上一页</a>
@@ -13,13 +13,13 @@
           <a href="javascript:;" @click.prevent="go(page + 1)">下一页</a>
         </li>
       </ul>
-    </div>
-    <!-- 跳页：输入页码后回车或点确定 -->
-    <div class="page-jump">
-      <span>共 {{ lastPage }} 页，跳至第</span>
-      <input v-model="jump" type="text" inputmode="numeric" aria-label="页码" @keyup.enter="doJump">
-      <span>页</span>
-      <button type="button" @click="doJump">确定</button>
+
+      <!-- 跳页：与分页同一行展示，输入页码回车或点跳转 -->
+      <div class="page-jump">
+        <span>共 {{ lastPage }} 页</span>
+        <input v-model="jump" type="text" inputmode="numeric" aria-label="页码" @keyup.enter="doJump">
+        <button type="button" @click="doJump">跳转</button>
+      </div>
     </div>
   </nav>
 </template>
@@ -53,25 +53,47 @@ function doJump() {
   jump.value = ''
   if (!Number.isFinite(n) || n <= 0) return
   const last = Math.max(1, props.lastPage || 1)
-  const p = Math.min(Math.max(1, Math.trunc(n)), last)
-  go(p)
+  go(Math.min(Math.max(1, Math.trunc(n)), last))
 }
 </script>
 
 <style scoped>
-/* 跳页模块 */
-.page-jump {
+/* 分页 + 跳页：始终单行居中，不换行 */
+.list_pagination {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 4px;
+}
+.pg {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 12px;
+  max-width: 100%;
+}
+.pg .pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pg .pagination > li {
+  float: none;
+}
+.page-jump {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  margin-top: 10px;
+  flex: 0 0 auto;
+  white-space: nowrap;
   color: var(--c-label);
   font-size: 13px;
 }
 .page-jump input {
-  width: 54px;
+  width: 50px;
   height: 30px;
   padding: 0 6px;
   border: 1px solid var(--c-line);
@@ -104,22 +126,40 @@ function doJump() {
   border-color: var(--c-accent-dark);
 }
 
-/* 响应式：窄屏分页允许换行、收小点击区（用 .site 前缀提高优先级以覆盖全局分页样式） */
+/* 响应式：窄屏只缩小尺寸与间距，仍保持一行 */
 @media (max-width: 760px) {
-  .site .list_pagination ul.pagination {
-    flex-wrap: wrap;
+  .pg {
+    gap: 8px;
+  }
+  .page-jump span:first-child {
+    display: none;
   }
   .site .list_pagination ul.pagination > li > a {
-    min-width: 32px;
-    height: 32px;
+    min-width: 30px;
+    height: 30px;
     padding: 0 8px;
   }
 }
 @media (max-width: 480px) {
+  .pg {
+    gap: 6px;
+  }
   .site .list_pagination ul.pagination > li > a {
-    min-width: 28px;
-    height: 28px;
+    min-width: 26px;
+    height: 26px;
     font-size: 12px;
+    padding: 0 6px;
+  }
+  .page-jump {
+    font-size: 12px;
+  }
+  .page-jump input {
+    width: 42px;
+    height: 26px;
+  }
+  .page-jump button {
+    height: 26px;
+    padding: 0 10px;
   }
 }
 </style>
