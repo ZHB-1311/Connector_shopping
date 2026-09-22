@@ -283,6 +283,8 @@ async function generateExcel() {
     p.set('pay', form.pay)
     p.set('address1', form.address1)
   }
+  // 加时间戳避免浏览器缓存旧的 Excel
+  p.set('_t', String(Date.now()))
   const url = `/index/cart/excel/type/${cartType.value}/ctype/${form.ctype}?${p.toString()}`
   window.open(url, '_blank')
 }

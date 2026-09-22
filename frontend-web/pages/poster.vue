@@ -337,6 +337,7 @@
 <script setup lang="ts">
 usePageCss('poster')
 definePageMeta({ middleware: 'staff' })
+const { load: loadSite } = useSite()
 useHead({ title: '海报生成页面 - 电子元器件之家' })
 
 const activeTab = ref('products')
@@ -568,6 +569,7 @@ async function clearSavedProducts() {
     await apiPost('/api/goods/clearSavedProducts')
     savedProducts.value = []
     selectedProducts.value = []
+    await loadSite(true)
     toast('已清空保存的产品')
   } catch (e) {
     toast('清空保存产品失败')

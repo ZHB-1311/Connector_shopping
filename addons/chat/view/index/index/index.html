@@ -156,8 +156,24 @@
         },
         mounted() {
             this.initSocket();
+            // 确保有customer_id
+          if (!this.customerInfo.customer_id) {
+                this.customerInfo.customer_id = this.getGuestId();
+              
+             }
+            
         },
         methods: {
+             // 获取或生成游客ID
+    getGuestId() {
+        let guestId = localStorage.getItem('guest_id');
+        if (!guestId) {
+            guestId = 'guest_'+Math.random().toString(36).substr(2, 9)+'_'+Date.now();
+            localStorage.setItem('guest_id', guestId);
+            document.cookie = `guest_id=${guestId}; max-age=${30*24*3600}; path=/`;
+        }
+        return guestId;
+    },
             async initSocket() {
                 let res = await request.get('/addons/chat/index.Index/index', {goods_id: {$goodsId}});
                 this.offset = (res.data.server_time * 1000) - Date.now();
@@ -167,7 +183,7 @@
                     customer_id: res.data.userInfo.id,
                     customer_name: res.data.userInfo.name,
                     customer_avatar: res.data.userInfo.avatar,
-                    seller_id: (res.data.goodsInfo && res.data.goodsInfo.seller_id) || 0
+                    seller_id: res.data.goodsInfo.seller_id
                 }
           
                 this.nowUser = res.data.userInfo.id
@@ -317,8 +333,14 @@
             },
             // 展示聊天记录
             async showChatLog(type) {
+                 // 确保customer_id存在
+        if (!this.logPage.customer_id) {
+            this.logPage.customer_id = this.getGuestId();
+        }
+               
                 this.logPage.customer_id = this.customerInfo.customer_id
                 let res = await request.get('/addons/chat/index.Index/getChatLog', this.logPage)
+               
 
                 if (type === 2) {
                     this.chatLog = res.data.data.concat(this.chatLog);
@@ -336,6 +358,11 @@
                 })
 
                 this.totalPages = res.data.last_page
+                         setTimeout(() => {
+  this.$nextTick(() => this.showChatLog()); 
+}, 2000); 
+    
+                
             },
             // 选择图标
             face(item) {
