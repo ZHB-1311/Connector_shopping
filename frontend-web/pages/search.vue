@@ -140,6 +140,8 @@
 usePageCss('search', 'goods_cate')
 const route = useRoute()
 const router = useRouter()
+/* 保存 Nuxt 上下文：load() 在 await 之后调用 navigateTo 时上下文已丢失，需用它恢复 */
+const nuxtApp = useNuxtApp()
 const keyword = computed(() => String(route.query.keyword || route.query.keywords || '').trim())
 const cid = computed(() => Number(route.query.cid || 0))
 const page = computed(() => Number(route.query.page || 1))
@@ -210,9 +212,10 @@ async function load() {
     lastPage.value = 1
     return
   }
-  // 唯一命中：直接跳详情/店铺。必须放在 try 外，否则 SSR 的重定向异常会被 catch 吞掉导致空结果
-  if (d?.goods_id) return navigateTo(`/goods/${d.goods_id}`)
-  if (d?.seller_id) return navigateTo(`/store/${d.seller_id}`)
+  // 唯一命中：直接跳详情/店铺。必须放在 try 外，且用 runWithContext 恢复上下文，
+  // 否则 await 之后 navigateTo 会报 “nuxt instance unavailable”，SSR 返回 500。
+  if (d?.goods_id) return nuxtApp.runWithContext(() => navigateTo(`/goods/${d.goods_id}`))
+  if (d?.seller_id) return nuxtApp.runWithContext(() => navigateTo(`/store/${d.seller_id}`))
   const p = d?.goods_list
   list.value = p?.data || []
   total.value = p?.total || 0
