@@ -3,7 +3,7 @@
   <section class="ix-hero">
     <div class="container ix-hero__grid">
       <!-- 左：商品分类导航 -->
-      <nav class="ix-cats">
+      <nav ref="navRef" class="ix-cats">
         <div class="ix-cats__head">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           <h2>全部分类</h2>
@@ -36,6 +36,14 @@
               </ul>
             </div>
           </li>
+          <!-- 循环重复一级分类，填满左栏剩余空白 -->
+          <li v-for="(vo, i) in cateFill" :key="`fill-${i}`" class="ix-cats__item">
+            <NuxtLink class="ix-cats__link" :to="`/cate/${vo.id}`">
+              <span class="ix-cats__icon" v-html="cateIcon(vo.name)"></span>
+              <span class="ix-cats__name">{{ vo.name }}</span>
+              <span class="ix-cats__tag num">{{ Number(vo.amount || 0) }}</span>
+            </NuxtLink>
+          </li>
         </ul>
 
         <div v-if="cateRest.length" class="ix-cats__more">
@@ -57,8 +65,8 @@
       <!-- 中：Bento 便当盒主视觉 -->
       <div class="ix-bento">
         <!-- 主 Banner：抽象电路网格 + 多屏轮播 Slogan -->
-        <div class="ix-banner" @mouseenter="bannerPaused = true" @mouseleave="bannerPaused = false">
-          <div class="ix-banner__art" aria-hidden="true">
+        <div class="ix-banner" :class="{ 'is-pic-mode': hasPicSlides }" @mouseenter="bannerPaused = true" @mouseleave="bannerPaused = false">
+          <div v-if="!hasPicSlides" class="ix-banner__art" aria-hidden="true">
             <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice">
               <defs>
                 <linearGradient id="ixb-trace" x1="0" y1="0" x2="1" y2="1">
@@ -111,7 +119,7 @@
                 rel="noopener"
               >
                 <img :src="b.img" :alt="b.title || '轮播图'" loading="lazy" />
-                <span v-if="b.title" class="ix-banner__piccap">{{ b.title }}</span>
+                <span class="ix-banner__scrim" aria-hidden="true" />
               </a>
 
               <div v-else class="ix-banner__body">
@@ -147,20 +155,11 @@
                 :key="bi"
                 type="button"
                 class="ix-banner__dot"
-                :class="{ 'is-active': bi === bannerIdx }"
+                :class="{ 'is-active': bi === bannerIdx, 'is-paused': bannerPaused }"
                 :aria-label="`切换到第 ${bi + 1} 屏`"
                 @click="goBanner(bi)"
               />
             </div>
-          </div>
-
-          <div class="ix-banner__navs">
-            <button type="button" class="ix-banner__nav" aria-label="上一屏" @click="prevBanner">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </button>
-            <button type="button" class="ix-banner__nav" aria-label="下一屏" @click="nextBanner">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </button>
           </div>
 
         </div>
@@ -679,6 +678,41 @@ const cateAll = computed(() =>
 const cateTop = computed(() => cateAll.value.slice(0, 10))
 const cateRest = computed(() => cateAll.value.slice(10))
 
+/* 左栏分类列表按可用高度循环重复一级分类，填满「查看更多分类」上方的空白 */
+const navRef = ref<HTMLElement | null>(null)
+const cateFillCount = ref(0)
+const cateFill = computed(() => {
+  const n = cateFillCount.value
+  const base = cateTop.value
+  if (n <= 0 || !base.length) return [] as any[]
+  const out: any[] = []
+  for (let i = 0; i < n; i++) out.push(base[i % base.length])
+  return out
+})
+function calcCateFill() {
+  const el = navRef.value
+  if (!el) return
+  const list = el.querySelector<HTMLElement>('.ix-cats__list')
+  const head = el.querySelector<HTMLElement>('.ix-cats__head')
+  const more = el.querySelector<HTMLElement>('.ix-cats__more')
+  const link = el.querySelector<HTMLElement>('.ix-cats__link')
+  if (!list || !head || !link) return
+  const itemH = link.offsetHeight || 40
+  const ls = getComputedStyle(list)
+  const padY = (parseFloat(ls.paddingTop) || 0) + (parseFloat(ls.paddingBottom) || 0)
+  const moreH = more ? more.offsetHeight : 0
+  const avail = el.clientHeight - head.offsetHeight - moreH - padY
+  const slots = Math.floor(avail / itemH)
+  cateFillCount.value = Math.max(0, slots - cateTop.value.length)
+}
+onMounted(() => {
+  calcCateFill()
+  window.addEventListener('resize', calcCateFill)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', calcCateFill)
+})
+
 /* 分类线性图标：按关键词匹配，未命中用通用芯片图标 */
 const ICON_CHIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 const ICON_USB = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="13" height="6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 10.5h3.4A1.6 1.6 0 0 1 21 12.1v.8a1.6 1.6 0 0 1-1.6 1.6H16" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.4 9V7.2M10 9V7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
@@ -800,6 +834,7 @@ const bannerSlides = computed<any[]>(() => {
   }
   return banners.map((b) => ({ kind: 'slogan', ...b }))
 })
+const hasPicSlides = computed(() => bannerSlides.value.some((b) => b.kind === 'image'))
 const adv = computed(() => data.value?.adv || [])
 const news = computed(() => data.value?.news || [])
 const purlist = computed(() => data.value?.purlist || [])
@@ -1425,10 +1460,22 @@ onUnmounted(() => {
   object-fit: cover;
   object-position: center;
 }
+.ix-banner__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(8, 14, 24, 0.82) 0%,
+    rgba(8, 14, 24, 0.42) 34%,
+    rgba(8, 14, 24, 0) 68%
+  );
+}
 .ix-banner__piccap {
   position: absolute;
   left: 22px;
-  bottom: 18px;
+  top: 18px;
   z-index: 3;
   padding: 5px 14px;
   font-size: 14px;
@@ -1610,66 +1657,97 @@ onUnmounted(() => {
 /* 轮播控制：左下圆点 + 右侧翻页 */
 .ix-banner__ctrl {
   position: absolute;
-  left: 40px;
-  bottom: 26px;
-  z-index: 3;
+  left: 34px;
+  bottom: 24px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ix-banner__count {
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.ix-banner__count b {
+  color: #fff;
+  font-size: 15px;
 }
 .ix-banner__dots {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 .ix-banner__dot {
-  width: 7px;
-  height: 7px;
+  position: relative;
+  width: 22px;
+  height: 5px;
   padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: var(--r-pill);
-  background: rgba(226, 232, 240, 0.32);
+  background: rgba(226, 232, 240, 0.26);
   cursor: pointer;
-  transition: width 0.28s ease, background 0.28s ease;
+  transition: width 0.3s ease, background 0.3s ease;
 }
 .ix-banner__dot:hover {
-  background: rgba(226, 232, 240, 0.6);
+  background: rgba(226, 232, 240, 0.5);
 }
 .ix-banner__dot.is-active {
-  width: 22px;
+  width: 42px;
+  background: rgba(226, 232, 240, 0.3);
+}
+.ix-banner__dot.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--c-accent-light);
+  transform-origin: left center;
+  animation: ix-dot-fill 6s linear both;
+}
+.ix-banner__dot.is-active.is-paused::after {
+  animation-play-state: paused;
+}
+@keyframes ix-dot-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 .ix-banner__navs {
   position: absolute;
   right: 22px;
-  top: 50%;
-  z-index: 3;
+  bottom: 16px;
+  z-index: 4;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transform: translateY(-50%);
+  flex-direction: row;
+  gap: 10px;
 }
 .ix-banner__nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 38px;
+  height: 38px;
   padding: 0;
-  border: 1px solid rgba(226, 232, 240, 0.22);
+  border: 1px solid rgba(226, 232, 240, 0.24);
   border-radius: 50%;
   background: rgba(11, 18, 32, 0.42);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  color: rgba(226, 232, 240, 0.88);
+  color: rgba(226, 232, 240, 0.9);
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 .ix-banner__nav:hover {
   border-color: var(--c-accent);
   background: var(--c-accent);
   color: #fff;
+  transform: translateY(-1px);
 }
 .ix-banner__nav svg {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
 }
 
 /* 辅助卡片 */
@@ -2288,6 +2366,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   padding: 16px;
+  border: 1px solid transparent;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
   box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
@@ -2295,6 +2374,7 @@ onUnmounted(() => {
   overflow: hidden;
 }
 .hot-card:hover {
+  border-color: var(--c-accent);
   transform: translateY(-6px);
   box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
 }
