@@ -13,6 +13,8 @@ namespace app\api\controller;
 use app\BaseController;
 use app\model\user\User;
 use app\service\GoodsService;
+use app\index\service\CateService;
+use think\facade\Db;
 
 class Goods extends BaseController
 {
@@ -92,6 +94,26 @@ class Goods extends BaseController
     {
         $this->verifyAdmin();
         return json($goodsService->ajaxSubmitCont(input('post.')));
+    }
+
+    /**
+     * 加入海报：把商品存入 saved_products（供 /poster 生成海报）
+     * 沿用旧站 /index/index/addToPoster 逻辑，返回已保存数量
+     */
+    public function addPoster()
+    {
+        $u = getJWT(getHeaderToken());
+        $uid = intval($u['id'] ?? 0);
+        if (!$uid) {
+            return json(dataReturn(403, '请登录'));
+        }
+        // 同步旧站 session，保证 /poster 页（走 /index/index/savedProducts）能读到
+        session('home_user_id', $uid);
+
+        $goodsId = intval(input('param.id'));
+        $ok = (new CateService())->addProduct($goodsId, $uid);
+        $count = Db::name('saved_products')->where('uid', $uid)->count();
+        return json(dataReturn($ok ? 0 : -1, $ok ? 'success' : '加入失败', $count));
     }
 
     /**

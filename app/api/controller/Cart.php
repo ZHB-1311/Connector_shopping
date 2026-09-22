@@ -27,11 +27,16 @@ class Cart extends Base
     }
 
     /**
-     * 添加购物车
+     * 添加购物车 / 信息单 / 样品单 / 采购单
+     * type: 1 购物车(默认) 2 信息单 3 样品单 4 采购单
      */
     public function add(CartService $cartService)
     {   $post = input('post.');
-        $post['type']=1;
+        $type = intval($post['type'] ?? 1);
+        if (!in_array($type, [1, 2, 3, 4], true)) {
+            $type = 1;
+        }
+        $post['type'] = $type;
         return json($cartService->addCart($post, $this->user['id']));
     }
 

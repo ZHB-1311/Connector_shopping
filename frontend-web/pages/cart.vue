@@ -8,7 +8,7 @@
       <div class="ct-main">
         <header class="ct-main__head">
           <h1 class="ct-main__ttl">
-            购物车
+            {{ cartType === 2 ? '信息单' : '购物车' }}
             <span class="ct-count">{{ list.length }} 件商品</span>
           </h1>
           <div class="ct-main__acts">
@@ -78,7 +78,7 @@
           <span class="ct-empty__ico">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /><circle cx="10" cy="20" r="1.4" fill="currentColor" /><circle cx="17.5" cy="20" r="1.4" fill="currentColor" /></svg>
           </span>
-          <p>购物车为空</p>
+          <p>{{ cartType === 2 ? '信息单为空' : '购物车为空' }}</p>
           <NuxtLink class="ct-empty__btn" to="/cate/cates">去选购商品</NuxtLink>
         </div>
       </div>

@@ -294,6 +294,7 @@ const navItems = [
   { label: '产品目录', to: '/cate/cates' },
   { label: '促销产品', to: '/seckill' },
   { label: '宣传栏', to: '/brand' },
+  { label: '热销品牌', to: '/store/type' },
   { label: '替代型号', to: '/replace' },
   { label: '供应&求购', to: '/supply', hot: true },
   { label: 'BOM优化配单', to: '/bom' },

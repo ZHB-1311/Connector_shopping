@@ -74,8 +74,14 @@
                       </div>
 
                       <div class="left-bnt">
-                        <button type="button" style="float: left" class="btn btn-primary bjdbnt coll" @click="collect">
-                          <i class="fas fa-star"></i> 收藏
+                        <button
+                          type="button"
+                          style="float: left"
+                          class="btn btn-primary bjdbnt coll"
+                          :class="{ 'is-on': favorite }"
+                          @click="collect"
+                        >
+                          <i class="fas fa-star"></i> {{ favorite ? '已收藏' : '收藏' }}
                         </button>
                         <button
                           type="button"
@@ -350,12 +356,12 @@
             </div>
 
             <div v-if="isAdmin" class="viewbnt">
-              <button type="button" class="btn btn-primary bjdbnt addCart" @click="addInfoSheet">
+              <button type="button" class="btn btn-primary bjdbnt addCart" :disabled="addingInfo" @click="addInfoSheet">
                 <i class="fas fa-qrcode"></i> 加入信息单
               </button>
-              <NuxtLink to="/poster" class="btn btn-primary bjdbnt addPoster">
+              <button type="button" class="btn btn-primary bjdbnt addPoster" :disabled="addingPoster" @click="addPoster">
                 <i class="fas fa-plus-circle"></i>加入海报
-              </NuxtLink>
+              </button>
             </div>
           </div>
 
@@ -955,8 +961,35 @@ function showToast(msg: string) {
   if (toastTimer) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (toast.value = ''), 2200)
 }
-function addInfoSheet() {
-  if (import.meta.client) showToast('已加入信息单（可在「用户中心 - 信息中心」查看）')
+const addingInfo = ref(false)
+async function addInfoSheet() {
+  const d: any = detail.value || {}
+  if (!d.id) return
+  addingInfo.value = true
+  try {
+    await apiPost('/api/cart/add', { goods_id: d.id, num: qty.value || moq.value, type: 2 })
+    showToast('已加入信息单')
+  } catch (e: any) {
+    showToast(e?.message || '加入信息单失败')
+  } finally {
+    addingInfo.value = false
+  }
+}
+
+/* 加入海报：写入 saved_products，可在 /poster 生成海报 */
+const addingPoster = ref(false)
+async function addPoster() {
+  const d: any = detail.value || {}
+  if (!d.id) return
+  addingPoster.value = true
+  try {
+    await apiPost('/api/goods/addPoster', { id: d.id })
+    showToast('已加入海报')
+  } catch (e: any) {
+    showToast(e?.message || '加入海报失败')
+  } finally {
+    addingPoster.value = false
+  }
 }
 
 const hasDownloads = computed(() => {
@@ -1163,12 +1196,36 @@ async function copyText(text: any, key = '') {
   showToast(ok ? '复制成功' : '复制失败，请手动选择复制')
 }
 
+/* 收藏状态：来自详情接口 favorite，操作后本地即时更新 */
+const favorite = ref(false)
+watch(
+  () => data.value?.res?.favorite,
+  (v: any) => {
+    favorite.value = !!v
+  },
+  { immediate: true }
+)
+
 async function collect() {
   if (!loggedIn.value) return navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+  const d: any = detail.value || {}
   try {
-    await apiPost('/api/userCollect/add', { goods_id: id })
+    if (favorite.value) {
+      await apiPost('/api/userCollect/removeByGoodsId', { goods_id: id })
+      favorite.value = false
+      showToast('已取消收藏')
+    } else {
+      await apiPost('/api/userCollect/add', {
+        goods_id: id,
+        goods_name: d.name || '',
+        goods_pic: firstImage(d.slider_image) || firstImage(d.logoimg) || '/statics/home/default/image/no-pic.jpg',
+        price: Number(d.price || 0)
+      })
+      favorite.value = true
+      showToast('收藏成功')
+    }
   } catch (e: any) {
-    if (import.meta.client) alert(e?.message || '收藏失败')
+    showToast(e?.message || '操作失败，请稍后重试')
   }
 }
 
@@ -1969,6 +2026,237 @@ useHead(() => ({
   opacity: 0;
   transform: translateX(-50%) translateY(-10px);
 }
+/* ===== 右侧购买面板：布局不变，重绘为新版卡片风格 ===== */
+.detailSide .detailSec,
+.detailSide .detailSec2 {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+.detailSide .loug {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  padding: 2px 12px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.detailSide .mintitle {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--c-accent);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.detailSide .mintitle.mt20 {
+  margin-top: 18px;
+}
+.detailSide .pintitle2 {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--c-accent);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+/* 价格 / 库存表 */
+.detailSide .detailPri table {
+  width: 100%;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+.detailSide .detailPri thead th {
+  padding: 8px 10px;
+  border: 0;
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.detailSide .detailPri thead th:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.detailSide .detailPri thead th:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.detailSide .detailPri tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px dashed var(--c-line-2);
+  color: var(--c-ink-2);
+  font-size: 13px;
+}
+.detailSide .detailPri tbody tr:last-child td {
+  border-bottom: 0;
+}
+.detailSide .detailPri tbody tr.text-warning td {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.detailSide .detailPri tbody tr.text-warning td:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.detailSide .detailPri tbody tr.text-warning td:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.detailSide .detailPri a {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+/* 购买数量 */
+.detailSide .detailAdd {
+  margin-top: 6px;
+  padding: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+}
+.detailSide .detailAdd table {
+  width: 100%;
+}
+.detailSide .detailAdd_box {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+.detailSide .detailAdd_num {
+  width: 64px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+  font-size: 14px;
+  text-align: center;
+  outline: 0;
+}
+.detailSide .detailAdd_add,
+.detailSide .detailAdd_minus {
+  width: 34px;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.detailSide .detailAdd_add:hover,
+.detailSide .detailAdd_minus:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.detailSide .detailAdd_ky p {
+  margin: 0 0 5px;
+  font-size: 13px;
+}
+.detailSide .detailAdd_ky p:last-child {
+  margin-bottom: 0;
+}
+.detailSide .numikx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.detailSide .numikx span {
+  padding: 2px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.detailSide .detailAdd_op {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.detailSide .detailAdd_op .btn {
+  flex: 1 1 0;
+  height: 42px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.detailSide .detailAdd_op .is-add {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.detailSide .detailAdd_op .is-add:hover {
+  background: #d6ebff;
+}
+.detailSide .detailAdd_op .is-buy {
+  background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(10, 111, 214, 0.28);
+}
+.detailSide .detailAdd_op .is-buy:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(10, 111, 214, 0.34);
+}
+.detailSide .right-note {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.detailSide .right-note span {
+  color: var(--c-hot);
+  font-weight: 700;
+}
+/* 加入信息单 / 加入海报 */
+.detailSide .viewbnt {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.detailSide .viewbnt .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  height: 38px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted) !important;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.detailSide .viewbnt .btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent) !important;
+}
+.detailSide .viewbnt .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* 收藏按钮激活态（goods.css 的 .bjdbnt 用了 !important 强制色，这里同步提权） */
+.goods-detail-page .coll.is-on {
+  background: var(--c-accent) !important;
+  color: #fff !important;
+}
+
 /* ---------- 商品不存在：空态卡片 ---------- */
 .gd-empty {
   display: flex;
