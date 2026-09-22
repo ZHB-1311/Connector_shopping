@@ -894,6 +894,9 @@ class CateService
             foreach ($keywords as $keyword) {
                 if (!empty(trim($keyword))) {
                     $nameConditions[] = ['goods.name', 'like', '%' . trim($keyword) . '%'];
+                    // 替代料号 / 原厂料号：搜替代料号等同于搜主料号
+                    $nameConditions[] = ['goods.rsku', 'like', '%' . trim($keyword) . '%'];
+                    $nameConditions[] = ['goods.osku', 'like', '%' . trim($keyword) . '%'];
                     $skuConditions[] = ['goods.sku', 'like', '%' . trim($keyword) . '%'];
                     if ($ture) {
                         $sellerConditions[] = ['seller.name', 'like', '%' . trim($keyword) . '%'];
@@ -915,6 +918,8 @@ class CateService
             // 如果拆词后只有一个关键词，回退到普通搜索
             $where[] = ['goods.name', 'like', '%' . $search . '%'];
             $where1[] = ['goods.sku', 'like', '%' . $search . '%'];
+            $where1[] = ['goods.rsku', 'like', '%' . $search . '%'];
+            $where1[] = ['goods.osku', 'like', '%' . $search . '%'];
             if ($ture) {
                 $where1[] = ['seller.name', 'like', '%' . $search . '%'];
             }
