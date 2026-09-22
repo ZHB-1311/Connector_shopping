@@ -97,6 +97,7 @@
           <button v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" type="button" class="ct-filters__clear" @click="resetFilters">清空</button>
         </div>
 
+        <div class="ct-filters__row">
         <!-- 品牌 -->
         <section v-if="brands.length" class="ct-group">
           <h2 class="ct-group__title">品牌</h2>
@@ -176,6 +177,7 @@
         </section>
 
         <p v-if="!brands.length && !sellers.length && !shudiList.length && !attrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
+        </div>
       </aside>
 
       <!-- ===== 右侧：商品列表 ===== -->
@@ -909,10 +911,7 @@ watch(
 /* ===== 顶部筛选区 ===== */
 .ct-filters {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px;
+  display: block;
   margin-bottom: 16px;
   padding: 14px 16px;
   border-radius: var(--r-md);
@@ -921,14 +920,29 @@ watch(
 }
 .ct-filters__head {
   display: flex;
-  flex: 0 0 100%;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin-bottom: 0;
+  margin-bottom: 10px;
   color: var(--c-ink);
   font-size: 14px;
   font-weight: 700;
+}
+/* 筛选卡片排成一行，超出横向滚动；卡片等高 */
+.ct-filters__row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.ct-filters__row::-webkit-scrollbar {
+  height: 5px;
+}
+.ct-filters__row::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--c-line);
 }
 .ct-filters__clear {
   border: 0;
@@ -939,11 +953,14 @@ watch(
 }
 .ct-filters__empty {
   flex: 0 0 100%;
+  width: 100%;
   margin: 0;
   color: var(--c-label);
   font-size: 12.5px;
 }
 .ct-group {
+  display: flex;
+  flex-direction: column;
   flex: 0 0 220px;
   width: 220px;
   padding: 10px 12px;
@@ -1011,6 +1028,7 @@ watch(
   pointer-events: none;
 }
 .ct-group__list {
+  flex: 1 1 auto;
   max-height: 190px;
   overflow-y: auto;
 }
