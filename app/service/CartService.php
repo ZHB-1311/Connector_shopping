@@ -115,26 +115,22 @@ class CartService
             $cartModel = new Cart();
             // 多规格
 
+            if ($type == 1) {
+                // 查询购物车是否有相同的商品
+                $hasGoods = $cartModel->findOne([
+                    'user_id' => $userId,
+                    'goods_id' => $param['goods_id'],
+                    'type'=>$type,
+                    'pin'=>$name
+                ], 'id,goods_num,price')['data'];
 
-
-            // 查询购物车是否有相同的商品
-            $hasGoods = $cartModel->findOne([
-                'user_id' => $userId,
-                'goods_id' => $param['goods_id'],
-                'type'=>$type,
-                'pin'=>$name
-            ], 'id,goods_num,price')['data'];
-
-            if (!empty($hasGoods)) {
-
-                $cartModel->updateById([
-                    'goods_num' => $hasGoods['goods_num'] + $param['num'],
-                    'total_amount' => $hasGoods['price'] * ($param['num']+$hasGoods['goods_num']),
-                    'update_time' => now()
-                ], $hasGoods['id']);
-            } else {
-
-                if($type == 1){
+                if (!empty($hasGoods)) {
+                    $cartModel->updateById([
+                        'goods_num' => $hasGoods['goods_num'] + $param['num'],
+                        'total_amount' => $hasGoods['price'] * ($param['num']+$hasGoods['goods_num']),
+                        'update_time' => now()
+                    ], $hasGoods['id']);
+                } else {
                     $param = [
                         'user_id' => $userId,
                         'goods_id' => $param['goods_id'],
@@ -155,42 +151,51 @@ class CartService
                     if ($res['code'] != 0) {
                         return $res;
                     }
-                }else{
-
-                    for ($i=2;$i<=4;$i++){
-
-                        if($i == 2){
-                            $goodsNum =1;
-                        }else{
-                            $goodsNum = $param['num'];
-                        }
-                        $param1[] = [
+                }
+            } else {
+                // 信息单/样品单/采购单(2/3/4)：同一商品在三个单据各保留一条，
+                // 重复加入只累加数量，避免出现重复行。
+                $pin = $name ? $name : '';
+                $existing = $cartModel->where([
+                    'user_id' => $userId,
+                    'goods_id' => $param['goods_id'],
+                    'pin' => $pin,
+                ])->whereIn('type', [2, 3, 4])->select()->toArray();
+                $existMap = [];
+                foreach ($existing as $e) {
+                    $existMap[$e['type']] = $e;
+                }
+                $insertRows = [];
+                foreach ([2, 3, 4] as $i) {
+                    $numI = ($i == 2) ? 1 : $goodsNum;
+                    if (isset($existMap[$i])) {
+                        $row = $existMap[$i];
+                        $cartModel->updateById([
+                            'goods_num' => $row['goods_num'] + $numI,
+                            'total_amount' => $row['price'] * ($row['goods_num'] + $numI),
+                            'update_time' => now(),
+                        ], $row['id']);
+                    } else {
+                        $insertRows[] = [
                             'user_id' => $userId,
                             'goods_id' => $param['goods_id'],
                             'title' => $title,
-                            'sku' =>$sku,
-                            'images' =>json_decode($goodsInfo['slider_image'], true) !=null ?json_decode($goodsInfo['slider_image'], true)[0]:'',
+                            'sku' => $sku,
+                            'images' => json_decode($goodsInfo['slider_image'], true) != null ? json_decode($goodsInfo['slider_image'], true)[0] : '',
                             'original_price' => $goodsInfo['original_price'],
                             'price' => $price,
-                            'goods_num' =>$goodsNum,
-                            'total_amount' => $goodsNum * $price,
+                            'goods_num' => $numI,
+                            'total_amount' => $numI * $price,
                             'rule_id' => 0,
                             'create_time' => now(),
-                            'type'=>$i,
-                            'pin'=>$name?$name:'',
+                            'type' => $i,
+                            'pin' => $pin,
                         ];
                     }
-
-
-
-                    $res = $cartModel->insertAll($param1);
-
-
                 }
-
-
-
-
+                if (!empty($insertRows)) {
+                    $res = $cartModel->insertAll($insertRows);
+                }
             }
 
 

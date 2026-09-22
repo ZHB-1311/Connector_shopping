@@ -117,6 +117,40 @@ class Goods extends BaseController
     }
 
     /**
+     * 获取已加入海报的商品（JWT，避免依赖旧站 session）
+     */
+    public function savedProducts()
+    {
+        $u = getJWT(getHeaderToken());
+        $uid = intval($u['id'] ?? 0);
+        if (!$uid) {
+            return json(dataReturn(403, '请登录'));
+        }
+        $rows = Db::name('saved_products')->where('uid', $uid)->order('create_time', 'desc')->select()->toArray();
+        $list = [];
+        foreach ($rows as $r) {
+            $p = json_decode($r['product_data'] ?? '', true) ?: [];
+            $p['id'] = $p['id'] ?? (int)$r['product_id'];
+            $list[] = $p;
+        }
+        return json(dataReturn(0, 'success', $list));
+    }
+
+    /**
+     * 清空已加入海报的商品（JWT）
+     */
+    public function clearSavedProducts()
+    {
+        $u = getJWT(getHeaderToken());
+        $uid = intval($u['id'] ?? 0);
+        if (!$uid) {
+            return json(dataReturn(403, '请登录'));
+        }
+        Db::name('saved_products')->where('uid', $uid)->delete();
+        return json(dataReturn(0, 'success', []));
+    }
+
+    /**
      * 校验权限：前台 管理员(group_id=1) / 运维(group_id=2)，或后台登录态 + goods/edit 节点
      */
     private function verifyAdmin()

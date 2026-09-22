@@ -553,8 +553,8 @@ async function handleSellerChange() {
 // ---------- 已保存产品 ----------
 async function fetchSavedProducts() {
   try {
-    const res = await api('/index/index/savedProducts')
-    savedProducts.value = res?.data || []
+    const res = await apiGet<any>('/api/goods/savedProducts')
+    savedProducts.value = res || []
     selectedProducts.value = [...savedProducts.value]
     toast(`已加载 ${savedProducts.value.length} 个已保存产品`)
   } catch (e) {
@@ -565,8 +565,9 @@ async function fetchSavedProducts() {
 async function clearSavedProducts() {
   if (!confirm('确定清空已保存的产品？')) return
   try {
-    await api('/index/index/clearSavedProducts')
+    await apiPost('/api/goods/clearSavedProducts')
     savedProducts.value = []
+    selectedProducts.value = []
     toast('已清空保存的产品')
   } catch (e) {
     toast('清空保存产品失败')
