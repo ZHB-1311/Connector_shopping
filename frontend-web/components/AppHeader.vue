@@ -66,9 +66,6 @@
             </div>
           </div>
         </li>
-        <li>
-          <a class="hd-top__link" href="javascript:;" @click="addFavorite"><i class="icontwo icon-shoucang"></i>收藏</a>
-        </li>
       </ul>
     </div>
   </div>
@@ -337,16 +334,6 @@ function onSearch() {
 }
 function onLogout() {
   logout('/')
-}
-function addFavorite() {
-  const url = location.href
-  const title = document.title
-  try {
-    ;(window as any).external?.addFavorite(url, title)
-    ;(window as any).sidebar?.addPanel?.(title, url, '')
-  } catch {
-    alert('请使用 Ctrl+D 收藏本站')
-  }
 }
 async function loadCart() {
   if (!loggedIn.value) return
