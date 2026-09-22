@@ -36,7 +36,7 @@
               </ul>
             </div>
           </li>
-          <!-- 循环重复一级分类，填满左栏剩余空白 -->
+          <!-- 按可用高度继续展示后续分类（不重复），填满左栏剩余空白 -->
           <li v-for="(vo, i) in cateFill" :key="`fill-${i}`" class="ix-cats__item">
             <NuxtLink class="ix-cats__link" :to="`/cate/${vo.id}`">
               <span class="ix-cats__icon" v-html="cateIcon(vo.name)"></span>
@@ -676,19 +676,12 @@ const cateAll = computed(() =>
 )
 /* 首屏只平铺 8-10 个核心分类，其余收进「查看更多分类」 */
 const cateTop = computed(() => cateAll.value.slice(0, 10))
-const cateRest = computed(() => cateAll.value.slice(10))
 
-/* 左栏分类列表按可用高度循环重复一级分类，填满「查看更多分类」上方的空白 */
+/* 左栏分类列表按可用高度继续展示后续分类（保证不重复），剩余收进「查看更多分类」 */
 const navRef = ref<HTMLElement | null>(null)
 const cateFillCount = ref(0)
-const cateFill = computed(() => {
-  const n = cateFillCount.value
-  const base = cateTop.value
-  if (n <= 0 || !base.length) return [] as any[]
-  const out: any[] = []
-  for (let i = 0; i < n; i++) out.push(base[i % base.length])
-  return out
-})
+const cateFill = computed(() => cateAll.value.slice(10, 10 + cateFillCount.value))
+const cateRest = computed(() => cateAll.value.slice(10 + cateFillCount.value))
 function calcCateFill() {
   const el = navRef.value
   if (!el) return
@@ -1113,7 +1106,7 @@ onMounted(() => {
   load()
   bannerTimer = setInterval(() => {
     if (!bannerPaused.value && bannerSlides.value.length > 1) nextBanner()
-  }, 6000)
+  }, 2000)
 })
 onUnmounted(() => {
   if (bannerTimer) clearInterval(bannerTimer)
@@ -1654,15 +1647,17 @@ onUnmounted(() => {
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
 }
 
-/* 轮播控制：左下圆点 + 右侧翻页 */
+/* 轮播控制：底部居中圆点 */
 .ix-banner__ctrl {
   position: absolute;
-  left: 34px;
+  left: 50%;
   bottom: 24px;
   z-index: 4;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 14px;
+  transform: translateX(-50%);
 }
 .ix-banner__count {
   color: rgba(226, 232, 240, 0.72);
@@ -1705,7 +1700,7 @@ onUnmounted(() => {
   border-radius: inherit;
   background: var(--c-accent-light);
   transform-origin: left center;
-  animation: ix-dot-fill 6s linear both;
+  animation: ix-dot-fill 2s linear both;
 }
 .ix-banner__dot.is-active.is-paused::after {
   animation-play-state: paused;
