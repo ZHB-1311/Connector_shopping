@@ -90,119 +90,88 @@
     </div>
 
     <div class="ct-body">
-      <!-- ===== 左侧：筛选抽屉 ===== -->
+      <!-- ===== 筛选条件（对齐 test 站：卡片 + 纵向可搜索列表，上下堆叠） ===== -->
       <aside class="ct-filters">
         <div class="ct-filters__head">
           <span>筛选条件</span>
           <button v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" type="button" class="ct-filters__clear" @click="resetFilters">清空</button>
         </div>
 
-        <!-- 价格 / 数量 -->
-        <section class="ct-group" :class="{ 'is-open': openGroups.price }">
-          <button type="button" class="ct-group__head" @click="toggleGroup('price')">
-            <span>价格 / 需求数量</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-          <div v-show="openGroups.price" class="ct-group__body">
-            <div class="ct-range">
-              <input v-model="priceForm.minprice" type="text" placeholder="最低价">
-              <span class="ct-range__sep">—</span>
-              <input v-model="priceForm.maxprice" type="text" placeholder="最高价">
-            </div>
-            <input v-model="priceForm.bnum" class="ct-range__full" type="text" placeholder="需求数量">
-            <div class="ct-range__acts">
-              <button type="button" class="ct-btn ct-btn--primary" @click="applyPrice">应用</button>
-              <button type="button" class="ct-btn" @click="resetPrice">重置</button>
-            </div>
-          </div>
-        </section>
-
         <!-- 品牌 -->
-        <section v-if="brands.length" class="ct-group" :class="{ 'is-open': openGroups.brand }">
-          <button type="button" class="ct-group__head" @click="toggleGroup('brand')">
-            <span>品牌</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-          <div v-show="openGroups.brand" class="ct-group__body">
-            <div class="ct-pills">
-              <NuxtLink
-                v-for="b in brands"
-                :key="b.id"
-                class="ct-opt"
-                :class="{ 'is-on': filters.brand_id === b.id }"
-                :to="cateLink({ brand_id: filters.brand_id === b.id ? 0 : b.id, page: 1 })"
-              >{{ b.name }}</NuxtLink>
-            </div>
+        <section v-if="brands.length" class="ct-group">
+          <h2 class="ct-group__title">品牌</h2>
+          <div class="ct-group__search">
+            <input v-model="groupKw.brand" type="text" placeholder="搜索品牌">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          </div>
+          <div class="ct-group__list">
+            <NuxtLink
+              v-for="b in filterBy(brands, groupKw.brand, 'name')"
+              :key="b.id"
+              class="ct-opt-row"
+              :class="{ 'is-on': filters.brand_id === b.id }"
+              :to="cateLink({ brand_id: filters.brand_id === b.id ? 0 : b.id, page: 1 })"
+            >{{ b.name }}</NuxtLink>
+            <p v-if="!filterBy(brands, groupKw.brand, 'name').length" class="ct-group__empty">没有匹配的品牌</p>
           </div>
         </section>
 
-        <!-- 供应商：带搜索的下拉 -->
-        <section v-if="sellers.length" class="ct-group" :class="{ 'is-open': openGroups.seller }">
-          <button type="button" class="ct-group__head" @click="toggleGroup('seller')">
-            <span>供应商</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-          <div v-show="openGroups.seller" class="ct-group__body">
-            <div class="ct-picker">
-              <div class="ct-picker__trigger" @click="sellerOpen = !sellerOpen">
-                <span :class="{ 'is-ph': !sellerName }">{{ sellerName || '选择供应商' }}</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </div>
-              <div v-show="sellerOpen" class="ct-picker__panel">
-                <div class="ct-picker__search">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-                  <input v-model="sellerKw" type="text" placeholder="搜索供应商">
-                </div>
-                <ul class="ct-picker__list">
-                  <li v-for="s in sellerFiltered" :key="s.id">
-                    <label class="ct-picker__item" :class="{ 'is-on': filters.seller_id === s.id }">
-                      <input type="checkbox" :checked="filters.seller_id === s.id" @change="toggleSeller(filters.seller_id === s.id ? 0 : s.id)">
-                      <span class="ct-picker__name">{{ s.name }}</span>
-                    </label>
-                  </li>
-                  <li v-if="!sellerFiltered.length" class="ct-picker__empty">没有匹配的供应商</li>
-                </ul>
-              </div>
-            </div>
+        <!-- 供应商 -->
+        <section v-if="sellers.length" class="ct-group">
+          <h2 class="ct-group__title">供应商</h2>
+          <div class="ct-group__search">
+            <input v-model="groupKw.seller" type="text" placeholder="搜索供应商">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          </div>
+          <div class="ct-group__list">
+            <label
+              v-for="s in filterBy(sellers, groupKw.seller, 'name')"
+              :key="s.id"
+              class="ct-opt-row"
+              :class="{ 'is-on': filters.seller_id === s.id }"
+            >
+              <input type="checkbox" :checked="filters.seller_id === s.id" @change="toggleSeller(filters.seller_id === s.id ? 0 : s.id)">
+              <span class="ct-opt-row__name">{{ s.name }}</span>
+            </label>
+            <p v-if="!filterBy(sellers, groupKw.seller, 'name').length" class="ct-group__empty">没有匹配的供应商</p>
           </div>
         </section>
 
         <!-- 产地 -->
-        <section v-if="shudiList.length" class="ct-group" :class="{ 'is-open': openGroups.shudi }">
-          <button type="button" class="ct-group__head" @click="toggleGroup('shudi')">
-            <span>产地</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-          <div v-show="openGroups.shudi" class="ct-group__body">
-            <div class="ct-pills">
-              <NuxtLink
-                v-for="s in shudiList"
-                :key="s.id"
-                class="ct-opt"
-                :class="{ 'is-on': filters.shudi_id === s.id }"
-                :to="cateLink({ shudi_id: filters.shudi_id === s.id ? 0 : s.id, page: 1 })"
-              >{{ s.name }}</NuxtLink>
-            </div>
+        <section v-if="shudiList.length" class="ct-group">
+          <h2 class="ct-group__title">产地</h2>
+          <div class="ct-group__search">
+            <input v-model="groupKw.shudi" type="text" placeholder="搜索产地">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          </div>
+          <div class="ct-group__list">
+            <NuxtLink
+              v-for="s in filterBy(shudiList, groupKw.shudi, 'name')"
+              :key="s.id"
+              class="ct-opt-row"
+              :class="{ 'is-on': filters.shudi_id === s.id }"
+              :to="cateLink({ shudi_id: filters.shudi_id === s.id ? 0 : s.id, page: 1 })"
+            >{{ s.name }}</NuxtLink>
+            <p v-if="!filterBy(shudiList, groupKw.shudi, 'name').length" class="ct-group__empty">没有匹配的产地</p>
           </div>
         </section>
 
         <!-- 属性筛选 -->
-        <section v-for="a in attrs" :key="a.id" class="ct-group" :class="{ 'is-open': openGroups[a.id] }">
-          <button type="button" class="ct-group__head" @click="toggleGroup(a.id)">
-            <span>{{ a.title }}</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-          <div v-show="openGroups[a.id]" class="ct-group__body">
-            <div class="ct-pills">
-              <a
-                v-for="v in a.values"
-                :key="v.id"
-                href="javascript:;"
-                class="ct-opt"
-                :class="{ 'is-on': isAttrOn(a.id, v.id) }"
-                @click="toggleAttr(a, v)"
-              >{{ v.value }}</a>
-            </div>
+        <section v-for="a in attrs" :key="a.id" class="ct-group">
+          <h2 class="ct-group__title">{{ a.title }}</h2>
+          <div class="ct-group__search">
+            <input v-model="groupKw['attr' + a.id]" type="text" placeholder="搜索">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          </div>
+          <div class="ct-group__list">
+            <a
+              v-for="v in filterBy(a.values, groupKw['attr' + a.id], 'value')"
+              :key="v.id"
+              href="javascript:;"
+              class="ct-opt-row"
+              :class="{ 'is-on': isAttrOn(a.id, v.id) }"
+              @click="toggleAttr(a, v)"
+            >{{ v.value }}</a>
           </div>
         </section>
 
@@ -286,7 +255,7 @@
         <div v-else class="ct-grid">
           <article v-for="g in list" :key="g.id" class="ct-card">
             <NuxtLink class="ct-card__media" :to="`/goods/${g.id}`">
-              <span v-if="g.low" class="ct-card__low">{{ g.low }}</span>
+              <span v-if="Number(g.low) > 1" class="ct-card__low">{{ g.low }}</span>
               <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
             </NuxtLink>
             <div class="ct-card__body">
@@ -321,38 +290,6 @@
     </div>
 
     <div class="pc-more-goods"></div>
-  </div>
-
-  <!-- 侧边工具栏 -->
-  <span v-show="!toolboxOpen" class="zhankai" @click="toolboxOpen = true">展<br>开</span>
-  <div v-show="toolboxOpen" class="toolbox-unfold">
-    <span class="js-hideIcn toolbox_hideIcn" @click="toolboxOpen = false"><i class="layui-icon">&#x1006;</i></span>
-    <div class="toolbox-funs">
-      <NuxtLink to="/cart" class="toolbox-funsItm" rel="nofollow">
-        <i class="layui-icon c1">&#xe657;</i>
-        <p>购物车</p>
-      </NuxtLink>
-      <NuxtLink to="/user" class="toolbox-funsItm" rel="nofollow">
-        <i class="layui-icon c2">&#xe612;</i>
-        <p>会员中心</p>
-      </NuxtLink>
-      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'supply' ? '' : 'supply'">
-        <i class="layui-icon c3">&#xe705;</i>
-        <p>供应信息</p>
-      </a>
-      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'purchase' ? '' : 'purchase'">
-        <i class="layui-icon c4">&#xe62a;</i>
-        <p>求购信息</p>
-      </a>
-      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'rec' ? '' : 'rec'">
-        <i class="layui-icon c5">&#xe857;</i>
-        <p>推荐产品</p>
-      </a>
-      <a href="javascript:void(0);" class="js-showZuji toolbox-funsItm" rel="nofollow" @click="box = box === 'hot' ? '' : 'hot'">
-        <i class="layui-icon c5">&#xe756;</i>
-        <p>热卖产品</p>
-      </a>
-    </div>
   </div>
 
   <div class="c-tlBox_list c-sp" id="c-tlBox_his2" :class="{ 'is-show': box === 'supply' }">
@@ -440,12 +377,13 @@ const resKeyword = ref('')
 const priceForm = reactive({ minprice: '', maxprice: '', bnum: '' })
 const qty = reactive<Record<number, number>>({})
 const priceTip = ref(0)
-const sellerOpen = ref(false)
-const sellerKw = ref('')
-const openGroups = reactive<Record<string, boolean>>({ price: true, brand: true })
+/* 各筛选分组的搜索关键词（对齐 test 站卡片内的搜索框） */
+const groupKw = reactive<Record<string, string>>({})
 
-function toggleGroup(key: string | number) {
-  openGroups[key] = !openGroups[key]
+function filterBy(list: any[], kw: string, key: string) {
+  const k = String(kw || '').trim().toLowerCase()
+  if (!k) return list || []
+  return (list || []).filter((it) => String(it?.[key] ?? '').toLowerCase().includes(k))
 }
 
 const page = computed(() => Number(route.query.page || 1))
@@ -465,11 +403,6 @@ const hasFilters = computed(() => !!(filters.value.brand_id || filters.value.sel
 const brandName = computed(() => brands.value.find((b) => Number(b.id) === filters.value.brand_id)?.name || '')
 const sellerName = computed(() => sellers.value.find((s) => Number(s.id) === filters.value.seller_id)?.name || '')
 const shudiName = computed(() => shudiList.value.find((s) => Number(s.id) === filters.value.shudi_id)?.name || '')
-const sellerFiltered = computed(() => {
-  const kw = sellerKw.value.trim().toLowerCase()
-  if (!kw) return sellers.value
-  return sellers.value.filter((s) => String(s.name || '').toLowerCase().includes(kw))
-})
 
 const sortOptions = [
   { name: 'comprehensive', label: '综合' },
@@ -618,7 +551,6 @@ function toggleBrand(v: number) {
   pushQuery({ brand_id: filters.value.brand_id === v ? 0 : v, page: 1 })
 }
 function toggleSeller(v: number) {
-  sellerOpen.value = false
   pushQuery({ seller_id: filters.value.seller_id === v ? 0 : v, page: 1 })
 }
 function toggleShudi(v: number) {
@@ -969,28 +901,31 @@ watch(
   height: 12px;
 }
 
-/* ===== 主体两栏 ===== */
+/* ===== 主体：筛选在上、列表在下（上下布局，对齐 test 站） ===== */
 .ct-body {
-  display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
+  display: block;
 }
 
-/* ===== 左侧筛选抽屉 ===== */
+/* ===== 顶部筛选区 ===== */
 .ct-filters {
-  position: sticky;
-  top: 74px;
-  padding: 16px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
   border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
 .ct-filters__head {
   display: flex;
+  flex: 0 0 100%;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  width: 100%;
+  margin-bottom: 0;
   color: var(--c-ink);
   font-size: 14px;
   font-weight: 700;
@@ -1003,22 +938,25 @@ watch(
   cursor: pointer;
 }
 .ct-filters__empty {
-  margin: 12px 0 0;
+  flex: 0 0 100%;
+  margin: 0;
   color: var(--c-label);
   font-size: 12.5px;
 }
 .ct-group {
-  border-bottom: 1px solid var(--c-line);
-}
-.ct-group:last-child {
-  border-bottom: 0;
+  flex: 0 0 220px;
+  width: 220px;
+  padding: 10px 12px;
+  border: 1px solid #dfd9d9;
+  border-radius: 10px;
+  background: #fcfcfc;
 }
 .ct-group__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 13px 2px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--c-ink-2);
@@ -1036,7 +974,90 @@ watch(
   transform: rotate(180deg);
 }
 .ct-group__body {
-  padding: 0 2px 14px;
+  padding: 10px 0 0;
+}
+.ct-group__title {
+  margin: 0 0 8px;
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.ct-group__search {
+  position: relative;
+  margin-bottom: 8px;
+}
+.ct-group__search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--c-ink-2);
+  font-size: 13px;
+  outline: 0;
+}
+.ct-group__search input:focus {
+  border-color: var(--c-accent);
+}
+.ct-group__search svg {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  color: var(--c-label);
+  pointer-events: none;
+}
+.ct-group__list {
+  max-height: 190px;
+  overflow-y: auto;
+}
+.ct-group__list::-webkit-scrollbar {
+  width: 4px;
+}
+.ct-group__list::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: var(--c-line);
+}
+.ct-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  color: var(--c-muted);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ct-opt-row:hover {
+  background: var(--c-bg);
+  color: var(--c-accent);
+}
+.ct-opt-row.is-on {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.ct-opt-row input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+}
+.ct-opt-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ct-group__empty {
+  margin: 6px 0 0;
+  color: var(--c-label);
+  font-size: 12.5px;
+  text-align: center;
 }
 .ct-pills {
   display: flex;
@@ -1403,6 +1424,7 @@ watch(
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -1410,6 +1432,7 @@ watch(
 }
 .ct-row:hover {
   background: var(--c-bg);
+  border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
 .ct-row__media {
@@ -1501,6 +1524,7 @@ watch(
   position: relative;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -1509,6 +1533,7 @@ watch(
 }
 .ct-card:hover {
   transform: translateY(-3px);
+  border-color: var(--c-accent);
   box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
 }
 .ct-card__media {
@@ -1623,12 +1648,6 @@ watch(
   margin: 0;
   font-size: 14px;
 }
-
-/* ===== 侧边工具栏 ===== */
-.zhankai { display: block; }
-.zhankai:hover { background: var(--c-accent-dark); }
-.toolbox-unfold { left: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-.toolbox-funsItm { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 
 @media (max-width: 1200px) {
   .ct-body {
