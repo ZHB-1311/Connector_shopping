@@ -41,84 +41,85 @@
           </ul>
         </div>
 
-        <div class="listCon">
-          <div class="glbox">
-            <div class="res-search">搜索结果</div>
-            <div class="order"></div>
-
-            <div class="gstyle">
-              <div class="resnum">共 {{ total }} 条</div>
-              <div class="rmore">
-                <span class="list" style="display: none" :class="{ act: viewMode === 'table' }" @click="viewMode = 'table'"><i class="layui-icon">&#xe63c;</i></span>
-                <span class="gimg" :class="{ act: viewMode === 'grid' }" @click="viewMode = 'grid'"><i class="layui-icon">&#xe60d;</i></span>
-              </div>
-            </div>
+        <div class="sr-bar">
+          <div class="sr-bar__count">共 <b class="num">{{ total }}</b> 条</div>
+          <div class="ct-seg" role="group" aria-label="视图切换">
+            <button type="button" class="ct-seg__btn" :class="{ 'is-on': viewMode === 'grid' }" aria-label="图片视图" @click="viewMode = 'grid'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" /></svg>
+            </button>
+            <button type="button" class="ct-seg__btn" :class="{ 'is-on': viewMode === 'table' }" aria-label="列表视图" @click="viewMode = 'table'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </button>
           </div>
         </div>
 
-        <div v-show="viewMode === 'table'" class="hidemore" id="l1">
-          <table class="layui-table cate_table">
-            <thead class="thead">
-              <tr>
-                <th>图片</th>
-                <th>品牌型号</th>
-                <th>关键参数</th>
-                <th>价格</th>
-                <th>库存</th>
-                <th>数量</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody class="tbody" id="cate_tr">
-              <tr v-for="g in list" :key="g.id">
-                <td><img :src="firstImage(g.slider_image)" :alt="g.sku"></td>
-                <td class="namesku">
-                  <NuxtLink :to="`/goods/${g.id}`"><span class="cname" v-html="g.name || ''"></span></NuxtLink>
-                  <span class="csku" v-html="`料号：${g.sku || ''}`"></span>
-                </td>
-                <td class="attrs"><span class="attr"><i v-for="(a, i) in (g.arrs || [])" :key="i">{{ a.value || a.name }}</i></span></td>
-                <td class="pricebox">
-                  <template v-for="(t, i) in (g.listprice || [])" :key="i">
-                    <span class="num1 cpr">{{ t.num }}</span><span class="price1 cpr">￥{{ t.price }}</span><br>
-                  </template>
-                </td>
-                <td class="stockbox">
-                  <span class="stock">库存：{{ g.stock ?? '--' }}</span>
-                  <span class="moq">起订量：{{ g.moq }}</span>
-                </td>
-                <td class="numbox"><input v-model.number="qty[g.id]" class="numinp" type="text"></td>
-                <td class="bntbox">
-                  <button class="cart cart1" @click="addCart(g)">加入购物车</button>
-                  <br>
-                  <button class="goods-btn" @click="buyNow(g)">立即购买</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div v-if="viewMode === 'table'" class="ct-list">
+          <article v-for="g in list" :key="g.id" class="ct-row">
+            <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
+              <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
+            </NuxtLink>
+            <div class="ct-row__info">
+              <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
+              <p class="ct-row__sku">料号：{{ g.sku || '—' }}</p>
+              <div v-if="(g.arrs || []).length" class="ct-row__attrs">
+                <span v-for="(a, i) in (g.arrs || []).slice(0, 4)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
+              </div>
+            </div>
+            <div class="ct-row__price">
+              <div class="ct-price">
+                <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
+              </div>
+              <p class="ct-row__moq">起订量 {{ g.moq || 1 }}</p>
+            </div>
+            <div class="ct-row__stock">
+              <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
+              <span class="ct-row__stocknum num">{{ g.stock ?? '--' }}</span>
+            </div>
+            <div class="ct-row__qty">
+              <div class="ct-stepper">
+                <button type="button" aria-label="减少" @click="decQty(g)">−</button>
+                <input v-model.number="qty[g.id]" type="text">
+                <button type="button" aria-label="增加" @click="incQty(g)">+</button>
+              </div>
+            </div>
+            <div class="ct-row__acts">
+              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
+              <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
+            </div>
+          </article>
         </div>
 
-        <div v-show="viewMode === 'grid'" class="cate_list showmore" id="l2">
-          <ul id="gimg">
-            <li v-for="g in list" :key="g.id">
-              <div class="libox" :data-id="g.id">
-                <div class="img">
-                  <div class="low">{{ g.low }}</div>
-                  <NuxtLink :to="`/goods/${g.id}`"><img :src="firstImage(g.slider_image)" :alt="g.sku"></NuxtLink>
-                </div>
-                <div class="txtbox">
-                  <NuxtLink :to="`/goods/${g.id}`">
-                    <div class="title"><span class="cname" v-html="g.name || ''"></span><span class="csku" v-html="g.sku || ''"></span></div>
-                  </NuxtLink>
-                  <div class="ppbox">
-                    <div class="price-item"><div class="price-units">¥</div><div class="text-main">{{ g.pricex ?? g.price }}</div></div>
-                    <div class="col-desc_after">{{ g.sales }}件</div>
-                    <div class="shudi">{{ g.bzs }}个/{{ g.bzdw }}</div>
-                  </div>
-                  <div class="imgname">{{ g.sellername }}</div>
-                </div>
+        <div v-else class="ct-grid">
+          <article v-for="g in list" :key="g.id" class="ct-card">
+            <NuxtLink class="ct-card__media" :to="`/goods/${g.id}`">
+              <span v-if="Number(g.low) > 1" class="ct-card__low">{{ g.low }}</span>
+              <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
+            </NuxtLink>
+            <div class="ct-card__body">
+              <NuxtLink class="ct-card__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
+              <p class="ct-card__sku">{{ g.sku || '—' }}</p>
+              <div v-if="(g.arrs || []).length" class="ct-card__attrs">
+                <span v-for="(a, i) in (g.arrs || []).slice(0, 3)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
               </div>
-            </li>
-          </ul>
+              <div class="ct-card__meta">
+                <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
+                <span class="ct-card__sales num">{{ g.sales || 0 }} 件</span>
+              </div>
+            </div>
+            <div class="ct-card__foot">
+              <div class="ct-price">
+                <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
+              </div>
+              <div class="ct-stepper ct-stepper--sm">
+                <button type="button" aria-label="减少" @click="decQty(g)">−</button>
+                <input v-model.number="qty[g.id]" type="text">
+                <button type="button" aria-label="增加" @click="incQty(g)">+</button>
+              </div>
+            </div>
+            <div class="ct-card__hover">
+              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
+            </div>
+          </article>
         </div>
       </div>
 
@@ -151,6 +152,28 @@ const fname = ref<any>('')
 const showMoreCates = ref(false)
 const viewMode = ref<'grid' | 'table'>('grid')
 const qty = reactive<Record<number, number>>({})
+
+function priceOf(g: any): number {
+  const n = Number(g?.pricex ?? g?.price ?? 0)
+  return Number.isFinite(n) ? n : 0
+}
+function stockLevel(g: any): string {
+  const s = Number(g?.stock)
+  if (!Number.isFinite(s) || s <= 0) return 'is-out'
+  return s < 100 ? 'is-low' : 'is-in'
+}
+function stockText(g: any): string {
+  const lv = stockLevel(g)
+  return lv === 'is-in' ? '现货' : (lv === 'is-low' ? '紧张' : '无货')
+}
+function incQty(g: any) {
+  qty[g.id] = Number(qty[g.id] || 0) + 1
+}
+function decQty(g: any) {
+  const min = Number(g.moq || 1)
+  const cur = Number(qty[g.id] || min)
+  qty[g.id] = cur <= min ? min : cur - 1
+}
 
 const topCateList = computed(() => cateList.value.slice(0, 10))
 const moreCates = computed(() => cateList.value.slice(10))
@@ -237,6 +260,413 @@ watch(() => route.fullPath, load)
 
 <style scoped>
 .catelist li a { cursor: pointer; }
-.cate_list ul li .img img { object-fit: contain; }
-.cate_table .tbody tr td img { max-width: 80px; max-height: 60px; }
+
+/* ===== 结果头：条数 + 视图切换 ===== */
+.sr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 14px;
+}
+.sr-bar__count {
+  color: var(--c-label);
+  font-size: 13px;
+}
+.sr-bar__count b {
+  color: var(--c-accent);
+  font-size: 15px;
+}
+.ct-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--c-line-2);
+}
+.ct-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-label);
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-seg__btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.ct-seg__btn.is-on {
+  background: #fff;
+  color: var(--c-accent);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+/* ===== 通用按钮 ===== */
+.ct-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.ct-btn--primary {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.ct-btn--primary:hover {
+  border-color: var(--c-accent-dark);
+  background: var(--c-accent-dark);
+  color: #fff;
+}
+.ct-btn--ghost {
+  border-color: #cfe8ff;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ct-btn--ghost:hover {
+  border-color: var(--c-accent);
+}
+
+/* ===== 库存点 ===== */
+.ct-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.ct-stock i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-line);
+}
+.ct-stock.is-in {
+  color: var(--c-green);
+}
+.ct-stock.is-in i {
+  background: var(--c-green);
+}
+.ct-stock.is-low {
+  color: var(--c-warn);
+}
+.ct-stock.is-low i {
+  background: var(--c-warn);
+}
+.ct-stock.is-out {
+  color: var(--c-label);
+}
+
+/* ===== 步进器 ===== */
+.ct-stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  border-radius: var(--r-sm);
+  background: var(--c-line-2);
+  overflow: hidden;
+}
+.ct-stepper button {
+  width: 30px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--c-muted);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ct-stepper button:hover {
+  background: var(--c-line-2);
+  color: var(--c-accent);
+}
+.ct-stepper input {
+  width: 44px;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  text-align: center;
+}
+.ct-stepper--sm {
+  height: 30px;
+}
+.ct-stepper--sm button {
+  width: 26px;
+}
+.ct-stepper--sm input {
+  width: 36px;
+}
+
+/* ===== 价格 ===== */
+.ct-price {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--c-price);
+}
+.ct-price__cur {
+  font-size: 12px;
+}
+.ct-price b {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.ct-price__from {
+  margin-left: 2px;
+  color: var(--c-label);
+  font-size: 11px;
+}
+
+/* ===== 列表视图 ===== */
+.ct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ct-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 120px 96px 130px 168px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-row:hover {
+  background: var(--c-bg);
+  border-color: var(--c-accent);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+.ct-row__media {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--c-bg);
+}
+.ct-row__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.28s ease;
+}
+.ct-row:hover .ct-row__media img {
+  transform: scale(1.05);
+}
+.ct-row__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.ct-row__title:hover {
+  color: var(--c-accent);
+}
+.ct-row__sku {
+  margin: 5px 0 0;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+.ct-row__attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ct-attr {
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--c-line-2);
+  color: var(--c-label);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.ct-row__moq {
+  margin: 6px 0 0;
+  color: var(--c-label);
+  font-size: 12px;
+}
+.ct-row__stock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ct-row__stocknum {
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.ct-row__acts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ct-row__acts .ct-btn {
+  width: 100%;
+  opacity: 0.92;
+}
+.ct-row:hover .ct-row__acts .ct-btn {
+  opacity: 1;
+}
+
+/* ===== 网格视图 ===== */
+.ct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  gap: 16px;
+}
+.ct-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--c-accent);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+}
+.ct-card__media {
+  position: relative;
+  display: block;
+  height: 190px;
+  padding: 14px;
+  background: var(--c-bg);
+}
+.ct-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+.ct-card:hover .ct-card__media img {
+  transform: scale(1.05);
+}
+.ct-card__low {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: rgba(11, 31, 51, 0.72);
+  color: #fff;
+  font-size: 11px;
+}
+.ct-card__body {
+  flex: 1 1 auto;
+  padding: 12px 14px 6px;
+}
+.ct-card__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
+  color: var(--c-ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.42;
+  text-decoration: none;
+}
+.ct-card__title:hover {
+  color: var(--c-accent);
+}
+.ct-card__sku {
+  margin: 6px 0 0;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ct-card__attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ct-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.ct-card__sales {
+  color: var(--c-label);
+  font-size: 12px;
+}
+.ct-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+.ct-card__hover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 40%);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-card:hover .ct-card__hover {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.ct-card__hover .ct-btn {
+  width: 100%;
+}
+
+@media (max-width: 1200px) {
+  .ct-row {
+    grid-template-columns: 80px minmax(0, 1fr) 120px;
+    row-gap: 10px;
+  }
+  .ct-row__media {
+    width: 80px;
+    height: 80px;
+  }
+}
 </style>
