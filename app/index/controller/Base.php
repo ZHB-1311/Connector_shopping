@@ -29,12 +29,13 @@ class Base extends BaseController
     public function initialize()
     {
         // JWT → session 桥接：新站登录态存于 cookie token，旧 index 控制器依赖 session。
-        // 浏览器访问 /index/* 时（如导出 Excel）自动用 token 建立 session，避免被 pcLoginCheck 拦截。
-        if (!session('home_user_id')) {
-            $token = cookie('token');
-            if (empty($token)) {
-                $token = getHeaderToken();
-            }
+        // 浏览器访问 /index/* 时（如导出 Excel）始终以 token 为准刷新 session，
+        // 避免残留的旧 session（home_user_id 指向别的用户）导致取到错误的数据。
+        $token = cookie('token');
+        if (empty($token)) {
+            $token = getHeaderToken();
+        }
+        if (!empty($token)) {
             $u = getJWT($token);
             if (!empty($u['id'])) {
                 session('home_user_id', intval($u['id']));
