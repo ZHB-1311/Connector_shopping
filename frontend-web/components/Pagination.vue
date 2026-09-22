@@ -14,6 +14,13 @@
         </li>
       </ul>
     </div>
+    <!-- 跳页：输入页码后回车或点确定 -->
+    <div class="page-jump">
+      <span>共 {{ lastPage }} 页，跳至第</span>
+      <input v-model="jump" type="text" inputmode="numeric" aria-label="页码" @keyup.enter="doJump">
+      <span>页</span>
+      <button type="button" @click="doJump">确定</button>
+    </div>
   </nav>
 </template>
 
@@ -38,9 +45,65 @@ const pages = computed<(number | '...')[]>(() => {
 function go(p: number) {
   if (p >= 1 && p <= (props.lastPage || 1) && p !== props.page) emit('change', p)
 }
+
+/* 跳页输入：非法值忽略，超范围收敛到 [1, lastPage] */
+const jump = ref('')
+function doJump() {
+  const n = Number(String(jump.value).trim())
+  jump.value = ''
+  if (!Number.isFinite(n) || n <= 0) return
+  const last = Math.max(1, props.lastPage || 1)
+  const p = Math.min(Math.max(1, Math.trunc(n)), last)
+  go(p)
+}
 </script>
 
 <style scoped>
+/* 跳页模块 */
+.page-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--c-label);
+  font-size: 13px;
+}
+.page-jump input {
+  width: 54px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+  outline: 0;
+  transition: border-color 0.2s ease;
+}
+.page-jump input:focus {
+  border-color: var(--c-accent);
+}
+.page-jump button {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--r-sm);
+  background: var(--c-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.page-jump button:hover {
+  background: var(--c-accent-dark);
+  border-color: var(--c-accent-dark);
+}
+
 /* 响应式：窄屏分页允许换行、收小点击区（用 .site 前缀提高优先级以覆盖全局分页样式） */
 @media (max-width: 760px) {
   .site .list_pagination ul.pagination {

@@ -60,7 +60,7 @@
             </NuxtLink>
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
-              <p class="ct-row__sku">料号：{{ g.sku || '—' }}</p>
+              <p class="ct-row__sku">料号：<span v-html="g.sku || '—'"></span></p>
               <div v-if="(g.arrs || []).length" class="ct-row__attrs">
                 <span v-for="(a, i) in (g.arrs || []).slice(0, 4)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
               </div>
@@ -97,7 +97,7 @@
             </NuxtLink>
             <div class="ct-card__body">
               <NuxtLink class="ct-card__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
-              <p class="ct-card__sku">{{ g.sku || '—' }}</p>
+              <p class="ct-card__sku" v-html="g.sku || '—'"></p>
               <div v-if="(g.arrs || []).length" class="ct-card__attrs">
                 <span v-for="(a, i) in (g.arrs || []).slice(0, 3)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
               </div>
@@ -260,6 +260,50 @@ watch(() => route.fullPath, load)
 
 <style scoped>
 .catelist li a { cursor: pointer; }
+
+/* ===== 修复旧站 search.css 的 float 排版：父级未清浮动导致下方区域被挤压/溢出 ===== */
+.catelist {
+  float: none;
+  overflow: hidden;
+}
+.catelist ul.oneul {
+  float: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.catelist ul.oneul > .lm {
+  float: none;
+  margin-right: 6px;
+}
+.catelist ul.oneul > li {
+  float: none;
+  padding: 3px 14px 3px 0;
+}
+/* 全部 / 展开：独立成行靠右，避免与类目挤在一起 */
+.catelist ul.oneul > .lmpos {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.catelist ul.oneul > .lmpos span.all,
+.catelist ul.oneul > .lmpos span.zk {
+  float: none;
+}
+/* 展开的更多分类：旧站写死 width:1150px 会溢出，改为自适应换行 */
+.catelist ul.oneul > .xfl {
+  flex: 1 1 100%;
+  float: none;
+  width: auto;
+  box-sizing: border-box;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+}
 
 /* ===== 结果头：条数 + 视图切换 ===== */
 .sr-bar {

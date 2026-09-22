@@ -181,7 +181,7 @@
       </aside>
 
       <!-- ===== 右侧：商品列表 ===== -->
-      <main class="ct-main">
+      <main ref="listRef" class="ct-main">
         <!-- 已选条件 -->
         <div v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" class="ct-chips">
           <span v-if="filters.brand_id" class="ct-chip">品牌：{{ brandName }}<em @click="toggleBrand(filters.brand_id)">×</em></span>
@@ -370,6 +370,8 @@ const oneNum = ref(0)
 const list = ref<any[]>([])
 const total = ref(0)
 const lastPage = ref(1)
+/* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
+const listRef = ref<HTMLElement | null>(null)
 
 const viewMode = ref<'grid' | 'table'>('grid')
 const zhedieOpen = ref(false)
@@ -503,7 +505,7 @@ async function loadGoods() {
     const params: Record<string, any> = {
       id: id.value,
       page: page.value,
-      limit: 40,
+      limit: 42,
       sortname: sortname.value,
       sorttype: sorttype.value,
       isxian: Number(route.query.isxian || 0),
@@ -584,7 +586,10 @@ function resetFilters() {
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   pushQuery({ page: p })
-  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (import.meta.client && listRef.value) {
+    const top = listRef.value.getBoundingClientRect().top + window.pageYOffset - 76
+    window.scrollTo({ top, behavior: 'smooth' })
+  }
 }
 function searchInResult() {
   const kw = resKeyword.value.trim()
