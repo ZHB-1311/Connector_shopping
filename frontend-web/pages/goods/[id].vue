@@ -513,9 +513,8 @@
                 <label class="edit-item edit-col2"><span>商品名称</span><input v-model="editForm.name" type="text" /></label>
                 <label class="edit-item"><span>商品料号</span><input v-model="editForm.sku" type="text" /></label>
                 <label class="edit-item"><span>原厂料号</span><input v-model="editForm.osku" type="text" /></label>
-                <label class="edit-item"><span>单价</span><input v-model="editForm.price" type="text" /></label>
-                <label class="edit-item"><span>原价</span><input v-model="editForm.original_price" type="text" /></label>
-                <label class="edit-item"><span>产能/交期</span><input v-model="editForm.cost_price" type="text" /></label>
+                <label class="edit-item"><span>原价</span><input v-model="editForm.price" type="text" /></label>
+                <label class="edit-item"><span>交期</span><input v-model="editForm.cost_price" type="text" /></label>
                 <label class="edit-item"><span>销量</span><input v-model="editForm.sales" type="text" /></label>
                 <label class="edit-item"><span>库存</span><input v-model="editForm.stock" type="text" /></label>
                 <label class="edit-item"><span>最小起订量</span><input v-model="editForm.moq" type="text" /></label>
@@ -531,6 +530,7 @@
                 <label class="edit-item"><span>商品重量(g)</span><input v-model="editForm.weight" type="text" /></label>
               </div>
               <div class="edit-checks">
+                <span class="edit-checks__label">商品推荐：</span>
                 <label><input v-model="editForm.is_hot" type="checkbox" /> 热卖</label>
                 <label><input v-model="editForm.is_recommend" type="checkbox" /> 推荐</label>
                 <label><input v-model="editForm.is_new" type="checkbox" /> 新品</label>
@@ -541,6 +541,9 @@
                 <span>备注</span>
                 <textarea v-model="editForm.beizhu" rows="2" />
               </div>
+
+              <h3 class="edit-h3">产品详情内容</h3>
+              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
 
               <h3 class="edit-h3">替代料号</h3>
               <div class="edit-rsku">
@@ -553,6 +556,15 @@
                   + 添加型号
                 </button>
                 <label class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
+              </div>
+
+              <h3 class="edit-h3">多图（imglist）</h3>
+              <div class="edit-imgs">
+                <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
+                  <input v-model="editForm.imglist[i]" type="text" />
+                  <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                </div>
+                <button type="button" class="rsku-add" @click="editForm.imglist.push('')">+ 添加图片地址</button>
               </div>
 
               <template v-if="ruleItems.length">
@@ -571,26 +583,15 @@
                 </table>
               </template>
 
-              <h3 class="edit-h3">多图（imglist）</h3>
-              <div class="edit-imgs">
-                <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
-                  <input v-model="editForm.imglist[i]" type="text" />
-                  <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
-                </div>
-                <button type="button" class="rsku-add" @click="editForm.imglist.push('')">+ 添加图片地址</button>
+              <h3 class="edit-h3">时间信息</h3>
+              <div class="edit-grid">
+                <div class="edit-item"><span>最新更新时间</span><em class="edit-ro">{{ lastUpdateTime }}</em></div>
+                <div class="edit-item"><span>创建时间</span><em class="edit-ro">{{ detail.create_time || '--' }}</em></div>
               </div>
 
               <div class="edit-actions">
                 <button type="button" class="btn btn-primary" :disabled="saving" @click="submitEdit">
-                  {{ saving ? '提交中...' : '确定修改' }}
-                </button>
-              </div>
-
-              <h3 class="edit-h3">产品详情内容</h3>
-              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
-              <div class="edit-actions">
-                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
-                  {{ saving ? '提交中...' : '保存详情内容' }}
+                  {{ saving ? '提交中...' : '保存更新内容' }}
                 </button>
               </div>
             </div>
@@ -1285,9 +1286,17 @@ watch(detail, syncEditForm, { immediate: true })
 
 const saving = ref(false)
 
+/* 最新更新时间：update_time 有效则用它，否则回退 create_time */
+const lastUpdateTime = computed(() => {
+  const d: any = detail.value || {}
+  const up = String(d.update_time || '')
+  if (up && up !== '1970-01-01 00:00:00') return up
+  return String(d.create_time || '') || '--'
+})
+
 async function submitEdit() {
   if (!isAdmin.value) return
-  if (import.meta.client && !confirm('确定修改该商品信息？')) return
+  if (import.meta.client && !confirm('确定保存该商品的更新内容？')) return
   saving.value = true
   try {
     const rule: Record<string, string> = {}
@@ -1321,21 +1330,8 @@ async function submitEdit() {
     }
     if (editForm.is_rsku) payload.is_rsku = 1
     await apiPost('/api/goods/ajaxsubmit', payload)
-    if (import.meta.client) alert('商品信息修改成功')
-    await refresh()
-  } catch (e: any) {
-    if (import.meta.client) alert(e?.message || '修改失败')
-  } finally {
-    saving.value = false
-  }
-}
-
-async function submitContent() {
-  if (!isAdmin.value) return
-  saving.value = true
-  try {
     await apiPost('/api/goods/ajaxsubmitcont', { id, cont: editForm.content })
-    if (import.meta.client) alert('详情内容修改成功')
+    if (import.meta.client) alert('更新成功')
     await refresh()
   } catch (e: any) {
     if (import.meta.client) alert(e?.message || '修改失败')
@@ -1481,10 +1477,43 @@ useHead(() => ({
 .edit-checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  align-items: center;
+  gap: 8px 20px;
   margin: 12px 0;
   font-size: 13px;
   color: #555;
+}
+.edit-checks__label {
+  flex: 0 0 auto;
+  color: #666;
+}
+.edit-checks > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.edit-checks > label input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.edit-ro {
+  flex: 1;
+  height: 32px;
+  line-height: 30px;
+  padding: 0 8px;
+  border: 1px dashed #e0e0e0;
+  border-radius: var(--r-xs);
+  background: #fafafa;
+  color: #666;
+  font-size: 13px;
+  font-style: normal;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .edit-rsku,
 .edit-imgs {
