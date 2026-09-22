@@ -95,8 +95,9 @@ public function getChatLog()
     $customerId = input('param.customer_id');
     $limit = input('param.limit', 15);
     
-    // 如果是游客，使用cookie中的guest_id
-    if (empty($customerId) || strpos($customerId, 'guest_') === 0) {
+    // 如果是游客，优先使用前端传入的 customer_id（与 index() 返回的 id 一致），
+    // 仅当未传时才回退到 cookie，避免旧 cookie 串到别人的会话。
+    if (empty($customerId)) {
         $customerId = cookie('guest_id');
         if (empty($customerId)) {
             // 如果既没有传入customer_id也没有cookie，返回空记录

@@ -1,7 +1,15 @@
 <template>
   <div class="cart-detail-page">
     <div class="bar">
-      <div class="container bar-div">首页 &gt;&gt; {{ cartType === 2 ? '信息单' : '购物车' }}</div>
+      <div class="container bar-div">首页 &gt;&gt; {{ pageName }}</div>
+    </div>
+
+    <!-- 报价单 / 样品单 / 采购单 切换（非购物车） -->
+    <div v-if="cartType !== 1" class="container ct-tabs">
+      <NuxtLink class="ct-tab" :class="{ 'is-on': cartType === 2 }" :to="{ path: '/cart', query: { type: 2 } }">报价单信息</NuxtLink>
+      <NuxtLink class="ct-tab" :class="{ 'is-on': cartType === 3 }" :to="{ path: '/cart', query: { type: 3 } }">样品单信息</NuxtLink>
+      <NuxtLink class="ct-tab" :class="{ 'is-on': cartType === 4 }" :to="{ path: '/cart', query: { type: 4 } }">采购单信息</NuxtLink>
+      <button v-if="list.length" class="ct-delall" type="button" @click="clearAll">全部清空</button>
     </div>
 
     <div class="container ct-wrap">
@@ -99,6 +107,102 @@
         </button>
         <p class="ct-side__note">已选 {{ selected.length }} / {{ list.length }} 件商品</p>
       </aside>
+
+      <!-- 非购物车：报价单/样品单/采购单 信息填写 -->
+      <aside v-else class="ct-side ct-side--info">
+        <h2 class="ct-side__ttl">{{ pageName }}</h2>
+        <div class="ct-side__row">
+          <span class="ct-side__label">已选件数</span>
+          <b class="ct-side__val num">{{ selectedCount }}</b>
+        </div>
+        <div class="ct-side__row">
+          <span class="ct-side__label">累计金额</span>
+          <b class="ct-side__amount num"><i>¥</i>{{ selectedTotal }}</b>
+        </div>
+
+        <div class="ct-form">
+          <label class="ct-field">
+            <span>公司名称</span>
+            <input v-model="form.name" type="text" autocomplete="off" placeholder="输入公司名搜索或选择" @input="onCompanyInput" @focus="onCompanyFocus">
+            <div v-if="companyHits.length" class="ct-field__hits">
+              <a v-for="h in companyHits" :key="h.id" href="javascript:;" @click="pickHit(h)">{{ h.name }}</a>
+            </div>
+          </label>
+
+          <label v-if="cartType === 4" class="ct-field">
+            <span>订单编号</span>
+            <input v-model="form.po" type="text">
+          </label>
+
+          <label class="ct-field">
+            <span>{{ cartType === 3 ? '申请人' : '联系人' }}</span>
+            <input v-model="form.username" type="text">
+          </label>
+          <label class="ct-field">
+            <span>联系电话</span>
+            <input v-model="form.tel" type="text">
+          </label>
+          <label class="ct-field">
+            <span>传真电话</span>
+            <input v-model="form.fax" type="text">
+          </label>
+          <label class="ct-field">
+            <span>联系地址</span>
+            <textarea v-model="form.address" rows="2" />
+          </label>
+          <label v-if="cartType !== 4" class="ct-field">
+            <span>网络联系方式</span>
+            <input v-model="form.po" type="text">
+          </label>
+
+          <template v-if="cartType === 2">
+            <label class="ct-field">
+              <span>交货地址</span>
+              <textarea v-model="form.address1" rows="2" />
+            </label>
+            <label class="ct-field">
+              <span>付款地址</span>
+              <textarea v-model="form.address2" rows="2" />
+            </label>
+          </template>
+
+          <template v-if="cartType === 4">
+            <label class="ct-field">
+              <span>税务选项</span>
+              <select v-model="form.tax">
+                <option value="">--请选择--</option>
+                <option value="1">含13%增值税</option>
+                <option value="2">未税</option>
+                <option value="3">含税普通发票</option>
+              </select>
+            </label>
+            <label class="ct-field">
+              <span>付款选项</span>
+              <select v-model="form.pay">
+                <option value="">--请选择--</option>
+                <option value="1">款到发货</option>
+                <option value="2">货到验收合格后支付全款</option>
+                <option value="3">合同生效后3天内预付70%，验收后7个工作日内付尾款</option>
+                <option value="4">其他 月结30天</option>
+                <option value="5">其他 月结60天</option>
+              </select>
+            </label>
+            <label class="ct-field">
+              <span>收货地址</span>
+              <textarea v-model="form.address1" rows="2" />
+            </label>
+          </template>
+
+          <div class="ct-tpl">
+            <span>模板：</span>
+            <label><input v-model="form.ctype" type="radio" :value="1"> 模板一</label>
+            <label><input v-model="form.ctype" type="radio" :value="2"> 模板二</label>
+          </div>
+        </div>
+
+        <button class="ct-side__btn" type="button" @click="generateExcel">生成{{ shortName }}</button>
+        <p class="ct-side__note">共 {{ list.length }} 条，已选 {{ selected.length }} 条</p>
+      </aside>
     </div>
   </div>
 </template>
@@ -109,6 +213,99 @@ import { firstImage, money } from '~/composables/useApi'
 definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const cartType = computed(() => Number(route.query.type || 1))
+const pageName = computed(() => {
+  if (cartType.value === 2) return '报价单信息'
+  if (cartType.value === 3) return '样品单信息'
+  if (cartType.value === 4) return '采购单信息'
+  return '购物车'
+})
+const shortName = computed(() => (cartType.value === 2 ? '报价单' : cartType.value === 3 ? '样品单' : '采购单'))
+
+/* 信息单表单 */
+const form = reactive({
+  name: '', po: '', username: '', tel: '', fax: '',
+  address: '', address1: '', address2: '', tax: '', pay: '', ctype: 1
+})
+const companyHits = ref<any[]>([])
+let companyTimer: ReturnType<typeof setTimeout> | null = null
+
+function onCompanyInput() {
+  if (companyTimer) clearTimeout(companyTimer)
+  const kw = form.name.trim()
+  companyTimer = setTimeout(() => searchCompany(kw), 300)
+}
+function onCompanyFocus() {
+  if (!companyHits.value.length) searchCompany(form.name.trim())
+}
+async function searchCompany(kw: string) {
+  try {
+    const res: any = await $fetch('/index/cart/searchCartList', { params: { name: kw, type: cartType.value } })
+    companyHits.value = res?.data || []
+  } catch {
+    companyHits.value = []
+  }
+}
+function pickHit(h: any) {
+  form.name = h.name || ''
+  form.username = h.username || ''
+  form.tel = h.tel || ''
+  form.fax = h.fax || ''
+  form.address = h.address || ''
+  form.po = h.po || ''
+  form.address1 = h.address1 || ''
+  form.address2 = h.address2 || ''
+  if (h.tax) form.tax = String(h.tax)
+  if (h.pay) form.pay = String(h.pay)
+  companyHits.value = []
+}
+
+/* 生成 Excel：走旧站 /index/cart/excel（依赖 session，先发一次带登录态的请求建立 session） */
+async function generateExcel() {
+  if (!import.meta.client) return
+  try {
+    await apiGet('/api/cart/list', { type: cartType.value, limit: 1 })
+  } catch {
+    /* ignore */
+  }
+  const p = new URLSearchParams()
+  p.set('name', form.name)
+  p.set('username', form.username)
+  p.set('tel', form.tel)
+  p.set('fax', form.fax)
+  p.set('address', form.address)
+  p.set('po', form.po)
+  if (cartType.value === 2) {
+    p.set('address1', form.address1)
+    p.set('address2', form.address2)
+  }
+  if (cartType.value === 4) {
+    p.set('tax', form.tax)
+    p.set('pay', form.pay)
+    p.set('address1', form.address1)
+  }
+  const url = `/index/cart/excel/type/${cartType.value}/ctype/${form.ctype}?${p.toString()}`
+  window.open(url, '_blank')
+}
+
+async function clearAll() {
+  if (!list.value.length) return
+  if (!confirm('确认清空全部？')) return
+  try {
+    for (const c of [...list.value]) {
+      await apiGet('/api/cart/remove', { id: c.id })
+    }
+    list.value = []
+    selected.value = []
+    await refreshCart()
+  } catch (e: any) {
+    alert(e?.message || '清空失败')
+  }
+}
+
+watch(cartType, () => {
+  selected.value = []
+  load()
+})
 const { loggedIn } = useAuth()
 const { refresh: refreshCart } = useCart()
 const checkoutState = useState<any>('checkout', () => null)
@@ -223,7 +420,7 @@ async function checkout() {
   await navigateTo('/order')
 }
 
-useHead({ title: '购物车 - 电子元器件之家' })
+useHead(() => ({ title: `${pageName.value} - 电子元器件之家` }))
 onMounted(load)
 onMounted(() => {
   /* SSR 首屏渲染的图片若在 hydration 前已加载失败，error 事件不会被 Vue 捕获 */
@@ -715,6 +912,141 @@ onMounted(() => {
   .ct-card__del {
     grid-column: 4 / 5;
     grid-row: 1 / 2;
+  }
+}
+
+/* ---------- 报价单/样品单/采购单：切换标签 + 信息表单 ---------- */
+.ct-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
+.ct-tab {
+  padding: 7px 16px;
+  border-radius: var(--r-pill);
+  color: var(--c-muted);
+  font-size: 13.5px;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.ct-tab:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ct-tab.is-on {
+  background: var(--c-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.ct-delall {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+.ct-delall:hover {
+  border-color: var(--c-hot);
+  color: var(--c-hot);
+}
+
+.ct-side--info {
+  display: block;
+}
+.ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--c-line-2);
+  border-bottom: 1px solid var(--c-line-2);
+}
+.ct-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ct-field > span {
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.ct-field input,
+.ct-field select,
+.ct-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  outline: 0;
+  transition: border-color 0.18s ease;
+}
+.ct-field input:focus,
+.ct-field select:focus,
+.ct-field textarea:focus {
+  border-color: var(--c-accent);
+}
+.ct-field textarea {
+  resize: vertical;
+}
+.ct-field__hits {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+.ct-field__hits a {
+  display: block;
+  padding: 8px 10px;
+  color: var(--c-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.ct-field__hits a:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ct-tpl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--c-muted);
+  font-size: 13px;
+}
+.ct-tpl label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .ct-tabs {
+    flex-wrap: wrap;
+  }
+  .ct-delall {
+    margin-left: 0;
   }
 }
 </style>

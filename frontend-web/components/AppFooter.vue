@@ -257,7 +257,6 @@
 <script setup lang="ts">
 const { loggedIn, user } = useAuth()
 const { config, cus, links, footlist, adv, conf, load } = useSite()
-
 const year = new Date().getFullYear()
 const sidebarOpen = ref(false)
 const qrShow = ref(0)
@@ -266,7 +265,7 @@ const img = (n: string) => `/statics/home/default/image/${n}`
 const qrList = computed(() => cus.value.filter((c: any) => [2, 3].includes(Number(c.type))))
 // 海报 / 信息单：仅 管理员(1) / 运维(2) 可用
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
-const posterCount = computed(() => Number(user.value?.poster_count || 0))
+const posterCount = computed(() => Number(config.value?.posterCount || user.value?.poster_count || 0))
 const type2Cart = computed(() => Number(config.value?.type2Cart || 0))
 
 function openQr(c: any) {

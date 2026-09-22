@@ -41,11 +41,13 @@ class WebCommon extends WebBase
 
         $type1Cart = 0;
         $type2Cart = 0;
+        $posterCount = 0;
         $cartAmount = '0.00';
         if ($this->uid) {
             $type1Cart = $cartService->getUserCartNumber($this->uid, 1)['data'];
             $type2Cart = $cartService->getUserCartNumber($this->uid, 2)['data'];
             $cartAmount = number_format($cartService->getUserCartAmount($this->uid)['data'], 2);
+            $posterCount = \think\facade\Db::name('saved_products')->where('uid', $this->uid)->count();
         }
 
         return json(dataReturn(0, 'success', [
@@ -60,6 +62,7 @@ class WebCommon extends WebBase
             'sz'          => range(0, 9),
             'type1Cart'   => $type1Cart,
             'type2Cart'   => $type2Cart,
+            'posterCount' => $posterCount,
             'cartAmount'  => $cartAmount,
         ]));
     }

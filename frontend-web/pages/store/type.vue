@@ -42,7 +42,7 @@
     </nav>
 
     <!-- 品牌分区 -->
-    <section v-for="l in visibleLetters" :id="`bt-${l}`" :key="l" class="bt-sec">
+    <section v-for="l in visibleLetters" :id="`bt-${l}`" :key="l" class="bt-sec" :style="{ '--lc': letterColor(l) }">
       <h2 class="bt-sec__ttl">
         <span class="bt-sec__letter">{{ l }}</span>
         <span class="bt-sec__count num">{{ filtered(l).length }}</span>
@@ -55,6 +55,7 @@
           :to="`/brand/${b.id}`"
           :title="b.enname ? `${b.name} / ${b.enname}` : b.name"
         >
+          <span class="bt-brand__dot" />
           <span class="bt-brand__name">{{ b.name }}</span>
           <span v-if="b.enname" class="bt-brand__en">{{ b.enname }}</span>
           <span v-if="Number(b.num) > 0" class="bt-brand__num num">{{ b.num }}</span>
@@ -95,6 +96,15 @@ function initials(name: string): string {
 }
 function markFail(id: number) {
   logoFail.value[id] = true
+}
+/* 按首字母给分区/品牌上色，区分不同字母（对齐 test 站的颜色区分） */
+const LETTER_COLORS = [
+  '#0a6fd6', '#12b76a', '#f79009', '#7c5cd6', '#e5484d',
+  '#0ea5b7', '#d946ef', '#f43f5e', '#2563eb', '#65a30d'
+]
+function letterColor(l: string): string {
+  const i = letters.value.indexOf(l)
+  return LETTER_COLORS[(i < 0 ? 0 : i) % LETTER_COLORS.length]
 }
 function match(b: any): boolean {
   const k = keyword.value.trim().toLowerCase()
@@ -331,8 +341,8 @@ watch(keyword, (v) => {
   width: 30px;
   height: 30px;
   border-radius: var(--r-sm);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+  background: color-mix(in srgb, var(--lc, var(--c-accent)) 14%, #fff);
+  color: var(--lc, var(--c-accent));
   font-size: 16px;
   font-weight: 800;
 }
@@ -347,7 +357,7 @@ watch(keyword, (v) => {
 }
 .bt-brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   padding: 7px 10px;
   border-radius: var(--r-sm);
@@ -356,9 +366,17 @@ watch(keyword, (v) => {
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease;
 }
+.bt-brand__dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lc, var(--c-accent));
+  opacity: 0.85;
+}
 .bt-brand:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+  background: color-mix(in srgb, var(--lc, var(--c-accent)) 10%, #fff);
+  color: var(--lc, var(--c-accent));
 }
 .bt-brand__name {
   font-weight: 600;
@@ -370,12 +388,15 @@ watch(keyword, (v) => {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.bt-brand:hover .bt-brand__en {
+  color: inherit;
+}
 .bt-brand__num {
   margin-left: auto;
   padding: 0 8px;
   border-radius: var(--r-pill);
-  background: var(--c-line-2);
-  color: var(--c-dark-muted);
+  background: color-mix(in srgb, var(--lc, var(--c-accent)) 12%, #fff);
+  color: var(--lc, var(--c-accent));
   font-size: 11px;
   line-height: 1.7;
 }

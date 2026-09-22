@@ -24,5 +24,9 @@ class Base extends BaseController
         if (empty($this->user)) {
             exit(json_encode(['code' => 403, 'data' => [], 'msg' => '请登录']));
         }
+        // JWT → session 桥接：让旧 index 控制器（excel 导出、savedProducts 等）也能识别当前用户
+        if (!empty($this->user['id'])) {
+            session('home_user_id', intval($this->user['id']));
+        }
     }
 }

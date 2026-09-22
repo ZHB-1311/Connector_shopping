@@ -728,6 +728,7 @@ const id = Number(route.params.id || 0)
 
 const { loggedIn, user } = useAuth()
 const { refresh: refreshCart } = useCart()
+const { load: loadSite } = useSite()
 
 // 管理员(group_id=1) / 运维(group_id=2)：可见原图与原始下载；普通用户仅见带水印版本
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
@@ -969,6 +970,7 @@ async function addInfoSheet() {
   try {
     await apiPost('/api/cart/add', { goods_id: d.id, num: qty.value || moq.value, type: 2 })
     showToast('已加入信息单')
+    await loadSite(true)
   } catch (e: any) {
     showToast(e?.message || '加入信息单失败')
   } finally {
@@ -985,6 +987,7 @@ async function addPoster() {
   try {
     await apiPost('/api/goods/addPoster', { id: d.id })
     showToast('已加入海报')
+    await loadSite(true)
   } catch (e: any) {
     showToast(e?.message || '加入海报失败')
   } finally {

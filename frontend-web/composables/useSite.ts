@@ -34,6 +34,8 @@ export function useSite() {
   const adv = computed(() => config.value?.adv || [])
   const zm = computed(() => config.value?.zm || [])
   const sz = computed(() => config.value?.sz || [])
+  const posterCount = computed(() => Number(config.value?.posterCount || 0))
+  const type2Cart = computed(() => Number(config.value?.type2Cart || 0))
 
-  return { cates, config, topCates, childrenOf, load, conf, hotlist, links, cus, footlist, top, adv, zm, sz }
+  return { cates, config, topCates, childrenOf, load, conf, hotlist, links, cus, footlist, top, adv, zm, sz, posterCount, type2Cart }
 }
