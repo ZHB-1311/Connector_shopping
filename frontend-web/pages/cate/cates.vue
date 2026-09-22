@@ -542,12 +542,14 @@ function fmt(n: any) {
 }
 .ct-card {
   padding: 18px 20px 20px;
+  border: 1px solid transparent;
   border-radius: var(--r-md);
   background: #fff;
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
-  transition: box-shadow 0.24s ease, transform 0.24s ease;
+  transition: box-shadow 0.24s ease, transform 0.24s ease, border-color 0.24s ease;
 }
 .ct-card:hover {
+  border-color: var(--c-accent);
   box-shadow: var(--sh-soft-hover, 0 12px 32px rgba(0, 0, 0, 0.08));
   transform: translateY(-2px);
 }
