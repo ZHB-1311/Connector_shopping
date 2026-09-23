@@ -145,18 +145,28 @@ class GoodsService
                 $hotSale[$key]['img'] = json_decode($vo['slider_image'], true)[0];
             }
             //采购
-            $purchase = new Purchase();
-            $pwhere[] = ['cate_id','like',"%|".$gd['cate_id']."|%"];
-            $purchaselist = $purchase->field('id,title' )->where($pwhere)->limit(10)->select();
+            $purchaselist = [];
+            try {
+                $purchase = new Purchase();
+                $pwhere[] = ['cate_id','like',"%|".$gd['cate_id']."|%"];
+                $purchaselist = $purchase->field('id,title' )->where($pwhere)->limit(10)->select();
+            } catch (\Throwable $e) {
+                $purchaselist = [];
+            }
 
             //供应
             $supply = new Supply();
             $swhere[] = ['cate_id','=', $gd[1]['cate_id'] ];
             $supplylist = $supply->field('id,title')->where($swhere)->limit(10)->select();
 
-            $coupon =  new CouponService();
-            $couay['coupon_type']=1;
-            $cou =  $coupon->getCanReceiveList($couay,2);
+            $cou = ['data' => []];
+            try {
+                $coupon =  new CouponService();
+                $couay['coupon_type']=1;
+                $cou =  $coupon->getCanReceiveList($couay,2);
+            } catch (\Throwable $e) {
+                $cou = ['data' => []];
+            }
 
 
 
@@ -303,9 +313,14 @@ class GoodsService
             }
 
             // 查询评价
-            $OrderCommentsModel = new OrderComment();
-            $comments = $OrderCommentsModel->field('count(*) as `t_total`,type')
-                ->where('goods_id', $goodsId)->group('type')->select()->toArray();
+            $comments = [];
+            try {
+                $OrderCommentsModel = new OrderComment();
+                $comments = $OrderCommentsModel->field('count(*) as `t_total`,type')
+                    ->where('goods_id', $goodsId)->group('type')->select()->toArray();
+            } catch (\Throwable $e) {
+                $comments = [];
+            }
 
             $commentTotal = count($comments);
             $goodsAppraise = 0;
@@ -344,19 +359,23 @@ class GoodsService
             ];
 
             if ($vipPlugin) {
-                $ruleId = 0;
-                if ($goodsDetail['spec'] == 2) {
-                    $ruleId = $goodsRuleMap[0]['id'];
+                try {
+                    $ruleId = 0;
+                    if ($goodsDetail['spec'] == 2) {
+                        $ruleId = $goodsRuleMap[0]['id'] ?? 0;
+                    }
+                    $res = event('VipGoodsDetail', [
+                        'goods_id' => $goodsId,
+                        'user_id' => $userInfo['id'] ?? 0,
+                        'rule_id' => $ruleId
+                    ])[0]['data'] ?? [];
+                    $svip['hasVip'] = $res['hasVip'] ?? 2;
+                    $svip['hasVipPrice'] = $res['hasVipPrice'] ?? 2;
+                    $svip['vipPrice'] = $res['vipPrice'] ?? 0;
+                    $svip['sku2Price'] = $res['sku2Price'] ?? 0;
+                } catch (\Throwable $e) {
+                    // vip 插件表已移除，忽略
                 }
-                $res = event('VipGoodsDetail', [
-                    'goods_id' => $goodsId,
-                    'user_id' => $userInfo['id'] ?? 0,
-                    'rule_id' => $ruleId
-                ])[0]['data'];
-                $svip['hasVip'] = $res['hasVip'];
-                $svip['hasVipPrice'] = $res['hasVipPrice'];
-                $svip['vipPrice'] = $res['vipPrice'];
-                $svip['sku2Price'] = $res['sku2Price'];
             }
 
             // 所属商户信息
@@ -459,19 +478,25 @@ class GoodsService
             $where[] = ['type', '=', $type];
         }
 
-        $commentsModel = new OrderComment();
-        $list = $commentsModel->where('goods_id', $goodsId)->where($where)->order('id desc')->paginate($limit)
-            ->each(function ($item) {
-                $item->user_name = encryptName($item->user_name);
-                $item->sku = str_replace('※', ' ', $item->sku);
-                $item->pictures = !empty($item->pictures) ? explode(',', $item->pictures) : [];
-                $item->create_time = date('Y-m-d', strtotime($item->create_time));
-            });
-
-        $appraiseNum = $commentsModel->field('type,count(*) t_total')->where('goods_id', $goodsId)->group('type')->select()->toArray();
+        $list = [];
         $finalNum = [];
-        foreach ($appraiseNum as $vo) {
-            $finalNum[$vo['type']] = $vo['t_total'];
+        try {
+            $commentsModel = new OrderComment();
+            $list = $commentsModel->where('goods_id', $goodsId)->where($where)->order('id desc')->paginate($limit)
+                ->each(function ($item) {
+                    $item->user_name = encryptName($item->user_name);
+                    $item->sku = str_replace('※', ' ', $item->sku);
+                    $item->pictures = !empty($item->pictures) ? explode(',', $item->pictures) : [];
+                    $item->create_time = date('Y-m-d', strtotime($item->create_time));
+                });
+
+            $appraiseNum = $commentsModel->field('type,count(*) t_total')->where('goods_id', $goodsId)->group('type')->select()->toArray();
+            foreach ($appraiseNum as $vo) {
+                $finalNum[$vo['type']] = $vo['t_total'];
+            }
+        } catch (\Throwable $e) {
+            $list = [];
+            $finalNum = [];
         }
 
         return dataReturn(0, 'success', ['list' => $list, 'num' => $finalNum]);
@@ -913,12 +938,13 @@ class GoodsService
 
         if($goodsDetail['seller_id'] > 0){
 
-            $goodsDetail['sellerInfo'] = $seller->where([
+            $sellerRow = $seller->where([
                 'id' => $goodsDetail['seller_id']
-            ])->find()->toArray();
+            ])->find();
+            $goodsDetail['sellerInfo'] = $sellerRow ? $sellerRow->toArray() : [];
 
-            $goodsDetail['open']  = $goodsDetail['sellerInfo']['open'] =1?$goodsDetail['sellerInfo']['open']:0;
-            $goodsDetail['sellername']  = $goodsDetail['sellerInfo']['name'];
+            $goodsDetail['open']  = $goodsDetail['sellerInfo']['open'] ?? 0;
+            $goodsDetail['sellername']  = $goodsDetail['sellerInfo']['name'] ?? '';
 
         }
 
@@ -1133,9 +1159,14 @@ class GoodsService
 
 
         // 查询评价
-        $OrderCommentsModel = new OrderComment();
-        $comments = $OrderCommentsModel->field('count(*) as `t_total`,type')
-            ->where('goods_id', $goodsId)->group('type')->select()->toArray();
+        $comments = [];
+        try {
+            $OrderCommentsModel = new OrderComment();
+            $comments = $OrderCommentsModel->field('count(*) as `t_total`,type')
+                ->where('goods_id', $goodsId)->group('type')->select()->toArray();
+        } catch (\Throwable $e) {
+            $comments = [];
+        }
         $goodsDetail['commentsMap'] = [
             1 => 0,
             2 => 0,

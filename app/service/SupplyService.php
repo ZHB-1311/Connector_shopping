@@ -1216,8 +1216,13 @@ class SupplyService
 
 
         //最新采购
-        $purchase = new Purchase();
-        $plist = $purchase->where(['status' => 1])->order('id desc')->limit(20)->select();
+        $plist = [];
+        try {
+            $purchase = new Purchase();
+            $plist = $purchase->where(['status' => 1])->order('id desc')->limit(20)->select();
+        } catch (\Throwable $e) {
+            $plist = [];
+        }
 
         foreach ($plist as $k => $v) {
             $remaining_time = strtotime($v['ctime']) - time();
@@ -1536,10 +1541,15 @@ class SupplyService
             ->where(['s.status' => 1])->group('c.id')->select();
 
 
-        $usedCids = Db::name('purchase')
-            ->field('DISTINCT JSON_EXTRACT(product, "$[*].cid") as cids')
-            ->where(['status' => 1])
-            ->select();
+        $usedCids = [];
+        try {
+            $usedCids = Db::name('purchase')
+                ->field('DISTINCT JSON_EXTRACT(product, "$[*].cid") as cids')
+                ->where(['status' => 1])
+                ->select();
+        } catch (\Throwable $e) {
+            $usedCids = [];
+        }
 
 
         $uniqueCids = [];

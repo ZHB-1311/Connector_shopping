@@ -351,15 +351,14 @@ class BrandsService
     {
         // 关联的商品信息
         $goodsModel = new Goods();
-        $where[] = ['name', 'like', '%' . $search . '%'];
-        $where1[] = ['sku', 'like', '%' . $search . '%'];
-        $where[] = ['is_del', '=', 2];
-        $where[] = ['is_show', '=', 1];
-
 
         $goodsList = $goodsModel->field('id,name,slider_image,sales,collects,price,sku,sub_name,moq')
-            ->where($where)
-            ->whereOr($where1)
+            ->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->whereOr('sku', 'like', '%' . $search . '%');
+            })
+            ->where('is_del', '=', 2)
+            ->where('is_show', '=', 1)
             ->paginate([
                 'list_rows' => $limit,
                 'var_page' => 'page',

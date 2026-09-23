@@ -15,6 +15,12 @@ use app\model\BaseModel;
 
 class WebsiteAdv extends BaseModel
 {
+    protected $name = 'website_block';
 
+    protected $globalScope = ['blockType'];
+
+    public function scopeBlockType($query)
+    {
+        $query->where('block_type', 'adv');
+    }
 }
-

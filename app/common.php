@@ -973,6 +973,11 @@ function getLocationByIp($ip, $type = 1)
  */
 function getConfByType($type)
 {
+    // 同一请求内缓存，避免列表逐条渲染时重复查询配置
+    static $confCache = [];
+    if (array_key_exists($type, $confCache)) {
+        return $confCache[$type];
+    }
     try {
 
         $configModel = new SysSetting();
@@ -982,7 +987,7 @@ function getConfByType($type)
             $formatConfig[$vo['key']] = $vo['value'];
         }
 
-        return $formatConfig;
+        return $confCache[$type] = $formatConfig;
     } catch (\Exception $e) {
         return [];
     }

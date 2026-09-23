@@ -72,8 +72,13 @@ class HomeService
 
         //采购.
         $cwhere[] = ['status','=',1];
-        $purchase =  new Purchase();
-        $purlist =   $purchase->getAllList($cwhere,'id,title,ctime,province,city,name,tel,product','id desc',30)['data']->toArray();
+        $purlist = [];
+        try {
+            $purchase =  new Purchase();
+            $purlist =   $purchase->getAllList($cwhere,'id,title,ctime,province,city,name,tel,product','id desc',30)['data']->toArray();
+        } catch (\Throwable $e) {
+            $purlist = [];
+        }
 
         foreach ($purlist as $k => $v) {
             $purlist[$k]['name'] = mb_substr($v['name'], 0, 1, 'UTF-8');
@@ -269,7 +274,12 @@ class HomeService
         $seckillHour = 0;
         $endHour = 0;
         // 首页秒杀信息
-        $res = event('SeckillHomeData');
+        $res = [];
+        try {
+            $res = event('SeckillHomeData');
+        } catch (\Throwable $e) {
+            $res = [];
+        }
         if (!empty($res)) {
             $seckillList = $res[0]['data']['list'];
             $seckillHour = $res[0]['data']['seckillHour'];

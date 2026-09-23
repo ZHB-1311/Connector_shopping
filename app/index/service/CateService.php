@@ -339,19 +339,13 @@ class CateService
     {
         $shudiData = $this->shudi;
 
-        // Get all goods IDs in this category
-        $goodsInCategory = $goodsCateRelation->where('cate_id', $cateId)->column('goods_id');
-
-        if (empty($goodsInCategory)) {
-            return [];
-        }
-
-        // Get distinct shudi values from goods in this category
-        $shudiIds = $goodsModel
-            ->where('id', 'in', $goodsInCategory)
-            ->where('shudi', '>', 0)  // assuming 0 means no shudi
-            ->group('shudi')
-            ->column('shudi');
+        // 直接按分类关联聚合 shudi，避免先把整分类 goods_id 全捞出来再 IN 查询
+        $shudiIds = $goodsModel->alias('g')
+            ->join([$goodsCateRelation->getTable() => 'cate'], 'cate.goods_id = g.id')
+            ->where('cate.cate_id', $cateId)
+            ->where('g.shudi', '>', 0)
+            ->group('g.shudi')
+            ->column('g.shudi');
 
         if (empty($shudiIds)) {
             return [];
@@ -378,12 +372,45 @@ class CateService
         $base =  getConfByType('base');
         $goods = new Goods();
         $seller = new Seller();
+
+        // 批量预取，避免逐条查询导致的 N+1（商品属性 / 商家名 / 同 glm 数量）
+        $ids = [];
+        $glms = [];
+        $sellerIds = [];
+        foreach ($goodslist as $v) {
+            $gid = !empty($v['goods_id']) ? $v['goods_id'] : ($v['id'] ?? 0);
+            if ($gid) {
+                $ids[] = $gid;
+            }
+            if (!empty($v['glm'])) {
+                $glms[] = $v['glm'];
+            }
+            if (!empty($v['seller_id'])) {
+                $sellerIds[] = $v['seller_id'];
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        $glms = array_values(array_unique($glms));
+        $sellerIds = array_values(array_unique($sellerIds));
+
+        $attrsMap = [];
+        if ($ids) {
+            foreach (Db::name('goods')->whereIn('id', $ids)->column('attrs', 'id') as $gid => $at) {
+                $attrsMap[$gid] = json_decode($at ?? '[]', true) ?: [];
+            }
+        }
+        $sellerMap = $sellerIds ? $seller->whereIn('id', $sellerIds)->column('name', 'id') : [];
+        $glmMap = $glms
+            ? Db::name('goods')->whereIn('glm', $glms)->where('glm', '<>', '')->group('glm')->column('COUNT(*) as c', 'glm')
+            : [];
+
         foreach ($goodslist as $k => $v) {
+            $gid = !empty($v['goods_id']) ? $v['goods_id'] : ($v['id'] ?? 0);
 
-            // 商品属性（attrs 已并入 sp_goods；部分调用方查询做了 field 限制不含 attrs，故按 goods_id 单查）
-            $goodslist[$k]['arrs'] = json_decode(Db::name('goods')->where('id', $v['goods_id'])->value('attrs') ?? '[]', true) ?: [];
+            // 商品属性（attrs 已并入 sp_goods）
+            $goodslist[$k]['arrs'] = $attrsMap[$gid] ?? [];
 
-            $goodslist[$k]['sellername'] = $seller->where('id', $v['seller_id'])->value('name') ?? '--';
+            $goodslist[$k]['sellername'] = $sellerMap[$v['seller_id']] ?? '--';
 
 
             $goodslist[$k]['shudiv'] = shudi($v['shudi']);
@@ -391,14 +418,12 @@ class CateService
             if (isset(json_decode($v['slider_image'], true)[0])) {
                 $goodslist[$k]['slider_image'] = json_decode($v['slider_image'], true)['0'];
             }
-            $where = [];
-            if ($v['glm']) {
-                $where[] = ['glm', '=', $v['glm']];
-                $goodslist[$k]['low'] = $goods->field('id')->where($where)->count();
+            if (!empty($v['glm'])) {
+                $goodslist[$k]['low'] = isset($glmMap[$v['glm']]) ? (int) $glmMap[$v['glm']] : 0;
             } else {
                 $goodslist[$k]['low'] = 1;
             }
-            $goodslist[$k]['pcode'] = procode($v['id']);
+            $goodslist[$k]['pcode'] = procode($gid);
 
             //   $listprice =  json_decode($v['listprice'], true) ;
 
@@ -534,6 +559,8 @@ class CateService
         $cateModel = new GoodsCate();
         $goodsCateRelation = new GoodsCateRelation();
 
+        // 实时分类商品数（按关联表统计可见商品，避免依赖静态 amount 字段导致不更新）
+        $liveCounts = $this->cateLiveCounts();
 
         if ($cateId == 0) {
 
@@ -542,11 +569,19 @@ class CateService
             ], 'id,name,pid,amount', 'sort asc')['data'];
 
             $cclist = $alllist->toArray();
+            foreach ($cclist as &$row) {
+                $row['amount'] = $liveCounts[$row['id']] ?? 0;
+            }
+            unset($row);
+
             $blist = $this->buildCategoryTree($cclist, 0);
-            $amount = $cateModel->where([
-                'status' => 1,
-                'pid' => 0
-            ])->sum('amount');
+
+            $amount = 0;
+            foreach ($cclist as $row) {
+                if ($row['pid'] == 0) {
+                    $amount += $row['amount'];
+                }
+            }
 
 
             return dataReturn(0, 'success', [
@@ -566,6 +601,10 @@ class CateService
             ], 'id,name,pid,amount', 'sort asc')['data'];
 
             $cclist = $alllist->toArray();
+            foreach ($cclist as &$row) {
+                $row['amount'] = $liveCounts[$row['id']] ?? 0;
+            }
+            unset($row);
 
 
             $array = [];
@@ -587,6 +626,30 @@ class CateService
         }
 
 
+    }
+
+    /**
+     * 实时统计各分类下可见商品数：[cate_id => count]
+     */
+    private function cateLiveCounts(): array
+    {
+        try {
+            $rows = \think\facade\Db::query(
+                "SELECT r.cate_id, COUNT(DISTINCT r.goods_id) AS cnt
+                 FROM sp_goods_cate_relation r
+                 JOIN sp_goods g ON g.id = r.goods_id AND g.is_show = 1 AND g.is_del = 2
+                 GROUP BY r.cate_id"
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        $map = [];
+        foreach ($rows as $r) {
+            $map[(int) $r['cate_id']] = (int) $r['cnt'];
+        }
+
+        return $map;
     }
 
     /**
@@ -713,17 +776,21 @@ class CateService
         if($cid > 0){
 
             $rel = new GoodsCateRelation();
-            $goodsList = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
+            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
                 ->alias('goods')
-                ->join([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->join([$rel->getTable() => 'r'], 'r.goods_id = goods.id')
                 ->where($where)
-                ->where('r.cate_id', $cid)  // 将分类条件移到WHERE中
-                ->whereOr(function($query) use ($where1, $cid) {
-                    $query->where($where1)
-                        ->where('r.cate_id', $cid);
-                })
-                ->group('goods.id')
+                ->where('r.cate_id', $cid);  // 将分类条件移到WHERE中
+            if (!empty($where1)) {
+                $goodsQuery->whereOr(function($query) use ($where1, $cid) {
+                    foreach ($where1 as $c) {
+                        $query->whereOr($c[0], $c[1], $c[2]);
+                    }
+                    $query->where('r.cate_id', $cid);
+                });
+            }
+            $goodsList = $goodsQuery->group('goods.id')
                 ->paginate([
                     'list_rows' => $limit,
                     'var_page' => 'page',
@@ -736,12 +803,18 @@ class CateService
 
 
         }else{
-            $goodsList = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
+            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
                 ->alias('goods')
-                ->join([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-                ->where($where)
-                ->whereOr($where1)
-                ->group('goods.id')
+                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+                ->where($where);
+            if (!empty($where1)) {
+                $goodsQuery->whereOr(function($query) use ($where1) {
+                    foreach ($where1 as $c) {
+                        $query->whereOr($c[0], $c[1], $c[2]);
+                    }
+                });
+            }
+            $goodsList = $goodsQuery->group('goods.id')
                 ->paginate([
                     'list_rows' => $limit,
                     'var_page' => 'page',
@@ -802,12 +875,16 @@ class CateService
         $allGoodsCateIds = (new GoodsCateRelation())
             ->alias('gcr')
             ->join([$goodsModel->getTable() => 'goods'], 'gcr.goods_id=goods.id')
-            ->join([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+            ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
             ->join('goods g', 'g.id = gcr.goods_id')
             ->where($where);
 
         if (!empty($where1)) {
-            $allGoodsCateIds->whereOr($where1);
+            $allGoodsCateIds->whereOr(function($query) use ($where1) {
+                foreach ($where1 as $c) {
+                    $query->whereOr($c[0], $c[1], $c[2]);
+                }
+            });
         }
 
         $allGoodsCateIds = $allGoodsCateIds->group('gcr.cate_id')
@@ -947,7 +1024,7 @@ class CateService
             // 构建查询 - 添加相关性评分和排序
             $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
                 ->alias('goods')
-                ->join([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->join([$rel->getTable() => 'r'], 'r.goods_id = goods.id')
                 ->where($where)
                 ->where('r.cate_id', $cid);  // 将分类条件移到WHERE中
@@ -957,7 +1034,7 @@ class CateService
             // 构建查询 - 添加相关性评分和排序
             $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
                 ->alias('goods')
-                ->join([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where);
 
         }
@@ -966,7 +1043,11 @@ class CateService
 
         // 添加 OR 条件
         if (!empty($where1)) {
-            $query->whereOr($where1);
+            $query->whereOr(function($q) use ($where1) {
+                foreach ($where1 as $c) {
+                    $q->whereOr($c[0], $c[1], $c[2]);
+                }
+            });
         }
 
         // 按相关性评分降序排序
@@ -1011,12 +1092,16 @@ class CateService
         $allGoodsCateIds = (new GoodsCateRelation())
             ->alias('gcr')
             ->join([$goodsModel->getTable() => 'goods'], 'gcr.goods_id=goods.id')
-            ->join([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+            ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
             ->join('goods g', 'g.id = gcr.goods_id')
             ->where($where);
 
         if (!empty($where1)) {
-            $allGoodsCateIds->whereOr($where1);
+            $allGoodsCateIds->whereOr(function($query) use ($where1) {
+                foreach ($where1 as $c) {
+                    $query->whereOr($c[0], $c[1], $c[2]);
+                }
+            });
         }
 
         $allGoodsCateIds = $allGoodsCateIds->group('gcr.cate_id')
@@ -1792,9 +1877,14 @@ private function calculateKeywordWeight($keywordLength)
         // ============ 添加结束 ============
 
 
-        $coupon = new CouponService();
-        $couay['coupon_type'] = 1;
-        $cou = $coupon->getCanReceiveList($couay);
+        $cou = ['data' => []];
+        try {
+            $coupon = new CouponService();
+            $couay['coupon_type'] = 1;
+            $cou = $coupon->getCanReceiveList($couay);
+        } catch (\Throwable $e) {
+            $cou = ['data' => []];
+        }
 
 
         $goodslist = $this->forDate($goodslist);

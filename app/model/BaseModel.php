@@ -53,7 +53,6 @@ class BaseModel extends Model
 
 
         } catch (\Exception $e) {
-            var_dump($e->getMessage());
             return dataReturn(-1, $e->getMessage());
         }
 

@@ -134,8 +134,12 @@ class GoodsService
             // 是否设置了付费会员价
             $item->vip = 2;
             if ($hasVip) {
-                $has = (new VipGoods())->where('goods_id', $item->id)->count('id');
-                $item->vip = $has > 0 ? 1 : 2;
+                try {
+                    $has = (new VipGoods())->where('goods_id', $item->id)->count('id');
+                    $item->vip = $has > 0 ? 1 : 2;
+                } catch (\Throwable $e) {
+                    $item->vip = 2;
+                }
             }
 
             return $item;

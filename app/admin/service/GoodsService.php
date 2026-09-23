@@ -213,7 +213,11 @@ class GoodsService
 
         $vipSet = [];
         if ($hasVip && $ids) {
-            $vipSet = array_flip((new VipGoods())->whereIn('goods_id', $ids)->group('goods_id')->column('goods_id'));
+            try {
+                $vipSet = array_flip((new VipGoods())->whereIn('goods_id', $ids)->group('goods_id')->column('goods_id'));
+            } catch (\Throwable $e) {
+                $vipSet = [];
+            }
         }
 
         foreach ($items as $item) {

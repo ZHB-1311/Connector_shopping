@@ -47,7 +47,12 @@ class WebCommon extends WebBase
             $type1Cart = $cartService->getUserCartNumber($this->uid, 1)['data'];
             $type2Cart = $cartService->getUserCartNumber($this->uid, 2)['data'];
             $cartAmount = number_format($cartService->getUserCartAmount($this->uid)['data'], 2);
-            $posterCount = \think\facade\Db::name('saved_products')->where('uid', $this->uid)->count();
+            $posterCount = 0;
+            try {
+                $posterCount = \think\facade\Db::name('saved_products')->where('uid', $this->uid)->count();
+            } catch (\Throwable $e) {
+                $posterCount = 0;
+            }
         }
 
         return json(dataReturn(0, 'success', [
