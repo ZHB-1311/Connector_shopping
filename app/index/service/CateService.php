@@ -1754,7 +1754,9 @@ private function calculateKeywordWeight($keywordLength)
         $where[] = ['goods.is_show', '=', 1];
         $where[] = ['goods.is_open', '=', 0];
         if ($whe) {
-            $where[] = $whe;
+            // 直接合并：$whe 可能是 ['goods.brand_id'=>331] 这种「字段=>值」结构，
+            // 若用 $where[] = $whe 会多包一层，TP6 解析成 (field, op) 报「查询表达式错误」。
+            $where = array_merge($where, $whe);
         }
 
 

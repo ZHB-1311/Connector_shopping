@@ -290,6 +290,7 @@ class GoodsService
      */
     public function addGoods(array $param, string $mode, $isxian = 0, $isbrand = 0): array
     {
+        bumpCateCache();
         $res = $this->checkParam($param, $mode);
         if ($res['code'] != 0) {
             return $res;
@@ -922,7 +923,7 @@ class GoodsService
      */
     public function editGoods(array $param, string $mode, $isxian = 0, $isbrand = 0): array
     {
-
+        bumpCateCache();
 
         $res = $this->checkParam($param, $mode);
 
@@ -1204,6 +1205,7 @@ class GoodsService
      */
     public function delGoods(string $id): array
     {
+        bumpCateCache();
         $goodsModel = new GoodsModel();
         $res = $goodsModel->updateByWhere([
             'is_show' => 2,

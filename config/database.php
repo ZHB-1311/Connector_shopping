@@ -55,7 +55,7 @@ return [
             // 监听SQL
             'trigger_sql'     => env('app_debug', true),
             // 开启字段缓存
-            'fields_cache'    => false,
+            'fields_cache'    => true,
              'break_reconnect' => true, // 开启断线重连
         ],
         

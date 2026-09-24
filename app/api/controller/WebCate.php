@@ -24,6 +24,13 @@ class WebCate extends WebBase
         $limit = intval($this->param('limit', 20));
         $sortPrice = $this->param('p_s', 'asc');
 
+        // 首屏响应缓存（60s，商品增删改后版本号变化自动失效）
+        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . md5(json_encode(request()->param()));
+        $cached = cache($cacheKey);
+        if (is_array($cached)) {
+            return json($cached);
+        }
+
         if ($cateId > 0) {
             $cateInfo = $cateService->getCateList($cateId, $level, $limit, $sortPrice);
             $res = $cateService->getSInfo($cateId);
@@ -32,12 +39,16 @@ class WebCate extends WebBase
             $data['hotSale'] = $res['hotSale'];
             $data['purchaselist'] = $res['purchaselist'];
             $data['supplylist'] = $res['supplylist'];
-            return json(dataReturn(0, 'success', $data));
+            $out = dataReturn(0, 'success', $data);
+        } else {
+            // 全部商品
+            $out = $cateService->getCateGoods(0, $limit, 'goods.id desc', '', [], 1);
         }
 
-        // 全部商品
-        $info = $cateService->getCateGoods(0, $limit, 'goods.id desc', '', [], 1);
-        return json($info);
+        if (is_array($out)) {
+            cache($cacheKey, $out, 300);
+        }
+        return json($out);
     }
 
     /**
@@ -48,6 +59,13 @@ class WebCate extends WebBase
         $cateId = intval($this->param('id', 0));
         $limit = intval($this->param('limit', 60));
         $page = intval($this->param('page', 1));
+
+        // 商品列表响应缓存（60s，商品增删改后版本号变化自动失效）
+        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode(request()->param()));
+        $cached = cache($cacheKey);
+        if (is_array($cached)) {
+            return json($cached);
+        }
         $se = $this->param('search', '');
         $ut = input('param.ut');
         if (is_string($ut)) {
@@ -137,6 +155,9 @@ class WebCate extends WebBase
         if (isset($info['data'])) {
             $info['data']['nut'] = $nut;
             $info['data']['page'] = $page;
+        }
+        if (is_array($info)) {
+            cache($cacheKey, $info, 300);
         }
         return json($info);
     }

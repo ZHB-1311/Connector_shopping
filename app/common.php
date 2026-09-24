@@ -650,6 +650,27 @@ function procode($str)
 }
 
 /**
+ * 分类页 API 响应缓存版本号：商品增删改后调用一次即可让旧缓存立即失效。
+ */
+function bumpCateCache(): void
+{
+    try {
+        cache('wcate_ver', microtime(true));
+    } catch (\Throwable $e) {
+        // 忽略缓存异常
+    }
+}
+
+function cateCacheVer(): string
+{
+    try {
+        return (string) (cache('wcate_ver') ?: '0');
+    } catch (\Throwable $e) {
+        return '0';
+    }
+}
+
+/**
  * 将替代料号值（数组 或 | / 换行 分隔的字符串）拆分为型号数组
  * @param mixed $value
  * @return array

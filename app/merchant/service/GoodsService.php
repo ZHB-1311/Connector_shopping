@@ -165,6 +165,7 @@ class GoodsService
      */
     public function addGoods(array $param, string $mode): array
     {
+        bumpCateCache();
         $res = $this->checkParam($param, $mode);
         if ($res['code'] != 0) {
             return $res;
@@ -230,6 +231,7 @@ class GoodsService
      */
     public function editGoods(array $param, string $mode): array
     {
+        bumpCateCache();
         $res = $this->checkParam($param, $mode);
         if ($res['code'] != 0) {
             return $res;
@@ -518,6 +520,7 @@ class GoodsService
      */
     public function delGoods(string $id): array
     {
+        bumpCateCache();
         $res = $this->goodsModel->updateByWhere([
             'is_show' => 2,
             'is_del' => 1
