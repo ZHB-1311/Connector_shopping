@@ -1003,9 +1003,13 @@ class GoodsService
 
         $binfo = $seller->where(['id'=>$goodsDetail['seller_id']])->find();
 
-        $goodsDetail['bname'] = $binfo['name'];
-        $goodsDetail['bicon'] =  $binfo['shop_logo'];
-        $goodsDetail['code'] = $seller->where('id',$goodsDetail['seller_id'])->value('code');
+        $goodsDetail['bname'] = $binfo['name'] ?? '';
+        $goodsDetail['bicon'] =  $binfo['shop_logo'] ?? '';
+        // 仅当商户存在且其 code 非空时才覆盖；否则保留商品自身的 code（seller_id=0 的商品不被清空）
+        $sellerCode = $seller->where('id',$goodsDetail['seller_id'])->value('code');
+        if (!empty($sellerCode)) {
+            $goodsDetail['code'] = $sellerCode;
+        }
 
         $goodsDetail['imglist'] = json_decode($goodsDetail['imglist'], true);
 
