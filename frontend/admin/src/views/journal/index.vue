@@ -16,7 +16,6 @@
           <el-button type="primary" :icon="Plus" @click="openForm()">添加期刊</el-button>
           <el-button type="warning" :loading="reaching" @click="reach(null)">生成缩略图</el-button>
           <el-button type="success" @click="openPosters(null)">海报列表</el-button>
-          <el-button @click="openGenerator(null)">生成海报</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -25,7 +24,7 @@
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column label="封面" width="80">
         <template #default="{ row }">
-          <el-image v-if="row.pic" :src="row.pic" style="width:48px;height:48px" fit="cover" :preview-src-list="[row.pic]" preview-teleported />
+          <el-image v-if="row.pic" :src="thumb(row.pic)" style="width:48px;height:48px" fit="cover" :preview-src-list="[row.pic]" preview-teleported />
           <span v-else style="color:#c0c4cc">-</span>
         </template>
       </el-table-column>
@@ -165,7 +164,7 @@
         <el-table-column prop="jname" label="期刊" min-width="160" show-overflow-tooltip />
         <el-table-column label="图片" width="100">
           <template #default="{ row }">
-            <el-image v-if="row.img" :src="row.img" style="width:60px;height:60px" fit="cover"
+            <el-image v-if="row.img" :src="thumb(row.img)" style="width:60px;height:60px" fit="cover"
               :preview-src-list="[row.img]" preview-teleported />
           </template>
         </el-table-column>
@@ -201,7 +200,6 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -210,9 +208,24 @@ import DataTable from '@/components/DataTable.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
 import SellerSelect from '@/components/SellerSelect.vue'
 
-const router = useRouter()
-const FRONT = 'https://www.dzyjzj.com/index/journal/info/?id='
+const FRONT = 'https://new.dzyjzj.com/journal/'
 function frontUrl(row) { return FRONT + row.id }
+
+// 缩略图：与前台一致，走 /img_cache/220/<去前导斜杠去扩展名>.webp，避免后台列表加载原图
+function thumb(url) {
+  if (!url) return ''
+  try {
+    let p = String(url).split('?')[0].split('#')[0]
+    const i = p.indexOf('/storage/')
+    if (i >= 0) p = p.slice(i + 1)
+    else p = p.replace(/^\/+/, '')
+    const dot = p.lastIndexOf('.')
+    if (dot > 0) p = p.slice(0, dot)
+    return `/img_cache/220/${p}.webp`
+  } catch (e) {
+    return url
+  }
+}
 
 const list = ref([])
 const loading = ref(false)
@@ -494,10 +507,6 @@ async function confirmMove() {
     moving.value = false
   }
 }
-function openGenerator(row) {
-  router.push(`/journal/poster${row ? `?jid=${row.id}` : ''}`)
-}
-
 onMounted(() => {
   loadCates()
   load()

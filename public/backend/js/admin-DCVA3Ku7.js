@@ -1,1 +1,0 @@
-import{s as o}from"./request-DgoU47nR.js";const a=()=>o.get("/admin/login/captcha"),c=()=>o.post("/admin/login/logout");export{a as c,c as l};

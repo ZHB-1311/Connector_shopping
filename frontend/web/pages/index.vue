@@ -205,7 +205,7 @@
           </div>
           <div class="ix-user__acts">
             <template v-if="loggedIn">
-              <NuxtLink class="ix-ghost is-solid" to="/user">用户中心</NuxtLink>
+              <NuxtLink class="ix-ghost is-solid" to="/user" target="_blank" rel="noopener">用户中心</NuxtLink>
               <a class="ix-ghost" href="javascript:;" @click="logout('/')">退出</a>
             </template>
             <template v-else>

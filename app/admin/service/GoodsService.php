@@ -465,6 +465,7 @@ class GoodsService
             'seller_id' => $param['seller_id'] ?? 0,
             'status' => 2,
             'create_time' => now(),
+            'update_time' => now(),
             'listprice' => json_encode($param['listprice'] ?? []),
             'pin' => json_encode($param['pin'] ?? []),
             'isxian' => $isxian ?? 0,

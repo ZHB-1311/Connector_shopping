@@ -76,7 +76,6 @@ export const customScreens = {
   // ============ 期刊（4） ============
   'journal/index': () => import('@/views/journal/index.vue'),
   'journal/cates': () => import('@/views/journalCates/index.vue'),
-  'journal/poster': () => import('@/views/journal/poster.vue'),
   'journal/posters': () => import('@/views/journal/posters.vue'),
 
   // ============ 首页（1） ============

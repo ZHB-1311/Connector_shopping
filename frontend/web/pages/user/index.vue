@@ -20,7 +20,7 @@
 
           <div class="ud-hero__acts">
             <NuxtLink v-if="sellerId" class="ud-ghost" target="_blank" :to="`/store/${sellerId}`">店铺首页</NuxtLink>
-            <a class="ud-ghost" target="_blank" href="/merchant/#/login">商户后台</a>
+            <a class="ud-ghost" target="_blank" href="javascript:;" @click="openSellerCenter">商户后台</a>
           </div>
         </div>
 
@@ -128,6 +128,31 @@ const levelText = computed(() => {
   return v > 0 ? `VIP ${v}` : '普通用户'
 })
 const sellerId = computed(() => info.value.seller_id || 0)
+
+/* 商户后台：用当前前台账号换取商户 token 后新开窗口直接进入 */
+async function openSellerCenter() {
+  if (!import.meta.client) return
+  const sid = Number(sellerId.value || 0)
+  if (!sid) {
+    window.open('/merchant/#/login', '_blank')
+    return
+  }
+  try {
+    const d: any = await apiPost('/api/webUser/sellerLogin', { seller_id: sid })
+    if (d?.token) {
+      const ui = d.userInfo || {}
+      localStorage.setItem('admin_token', d.token)
+      localStorage.setItem('admin_name', ui.userName || ui.nickname || '')
+      localStorage.setItem('admin_userinfo', JSON.stringify(ui))
+      localStorage.setItem('admin_menu', JSON.stringify(d.menu || []))
+      window.open('/merchant/#/', '_blank')
+    } else {
+      window.open('/merchant/#/login', '_blank')
+    }
+  } catch {
+    window.open('/merchant/#/login', '_blank')
+  }
+}
 const pvlist = computed<any[]>(() => data.value?.pvlist || [])
 
 const showPhone = ref(false)

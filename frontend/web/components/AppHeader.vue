@@ -38,24 +38,39 @@
           <!-- 弹层顶部留出 10px 透明「桥」，鼠标移向弹层时不会掉进空隙导致收起 -->
           <div class="hd-top__drop" :class="{ 'is-open': lnxOpen }">
             <div class="hd-top__dropcard">
-              <NuxtLink class="hd-top__dropitem" to="/user/apply" target="_blank">
-                <b class="hd-top__dropico">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.6 4.5h12.8L20 9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 9.5h16v9.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 18.7z" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M9.5 20v-5.6h5V20" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
-                </b>
-                <span class="hd-top__droptxt">
-                  <em>商家入驻</em>
-                  <i>提交资料，开通供应商账号</i>
-                </span>
-              </NuxtLink>
-              <a class="hd-top__dropitem" href="/merchant/#/login" target="_blank">
-                <b class="hd-top__dropico">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-                </b>
-                <span class="hd-top__droptxt">
-                  <em>供应商登录</em>
-                  <i>进入供应商中心后台</i>
-                </span>
-              </a>
+              <!-- 当前账号已是供应商：直接进入供应商中心 -->
+              <template v-if="loggedIn && isSeller">
+                <a class="hd-top__dropitem" href="javascript:;" @click="openSellerCenter">
+                  <b class="hd-top__dropico">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                  </b>
+                  <span class="hd-top__droptxt">
+                    <em>供应商中心</em>
+                    <i>使用当前账号进入供应商后台</i>
+                  </span>
+                </a>
+              </template>
+              <!-- 非供应商：提示入驻 / 供应商登录 -->
+              <template v-else>
+                <NuxtLink class="hd-top__dropitem" to="/user/apply" target="_blank">
+                  <b class="hd-top__dropico">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.6 4.5h12.8L20 9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 9.5h16v9.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 18.7z" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M9.5 20v-5.6h5V20" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
+                  </b>
+                  <span class="hd-top__droptxt">
+                    <em>商家入驻</em>
+                    <i>提交资料，开通供应商账号</i>
+                  </span>
+                </NuxtLink>
+                <a class="hd-top__dropitem" href="/merchant/#/login" target="_blank">
+                  <b class="hd-top__dropico">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                  </b>
+                  <span class="hd-top__droptxt">
+                    <em>供应商登录</em>
+                    <i>进入供应商中心后台</i>
+                  </span>
+                </a>
+              </template>
             </div>
           </div>
         </li>
@@ -208,7 +223,7 @@ const props = withDefaults(defineProps<{ variant?: 'index' | 'user' }>(), { vari
 
 const router = useRouter()
 const route = useRoute()
-const { loggedIn, user, logout } = useAuth()
+const { loggedIn, user, logout, fetchUser, isSeller } = useAuth()
 const { count: cartCount, amount: cartAmount, refresh: refreshCart } = useCart()
 const { hotlist, top, load } = useSite()
 
@@ -225,6 +240,8 @@ function openCart() {
     cartTimer = null
   }
   cartOpen.value = true
+  // 每次悬停都刷新列表，避免加入/删除购物车后弹窗仍显示旧数据
+  loadCart()
 }
 function closeCart() {
   if (cartTimer) clearTimeout(cartTimer)
@@ -327,6 +344,31 @@ function onSearch() {
 function onLogout() {
   logout('/')
 }
+/* 供应商中心：用当前前台账号换取商户 token（/api/webUser/sellerLogin），
+   写入商户端 localStorage（同源）后新开窗口进入，实现「账号直接进入」。 */
+async function openSellerCenter() {
+  if (!import.meta.client) return
+  const sid = Number(user.value?.seller_id || 0)
+  if (!loggedIn.value || !sid) {
+    window.open('/merchant/#/login', '_blank')
+    return
+  }
+  try {
+    const d: any = await apiPost('/api/webUser/sellerLogin', { seller_id: sid })
+    if (d?.token) {
+      const ui = d.userInfo || {}
+      localStorage.setItem('admin_token', d.token)
+      localStorage.setItem('admin_name', ui.userName || ui.nickname || '')
+      localStorage.setItem('admin_userinfo', JSON.stringify(ui))
+      localStorage.setItem('admin_menu', JSON.stringify(d.menu || []))
+      window.open('/merchant/#/', '_blank')
+    } else {
+      window.open('/merchant/#/login', '_blank')
+    }
+  } catch {
+    window.open('/merchant/#/login', '_blank')
+  }
+}
 async function loadCart() {
   if (!loggedIn.value) return
   try {
@@ -347,6 +389,8 @@ async function removeCart(c: any) {
 }
 
 onMounted(async () => {
+  // 拉取当前登录用户信息，否则昵称要等刷新/进入用户中心后才显示
+  await fetchUser()
   await load()
   await refreshCart()
   await loadCart()

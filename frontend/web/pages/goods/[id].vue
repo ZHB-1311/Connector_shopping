@@ -100,7 +100,7 @@
                 <!-- 商品资料 -->
                 <div class="detailKys">
                   <h1 class="detailHd" style="padding: 0">
-                    <span class="detailHd_cap" @click="copyText(detail.name, 'name')">{{ detail.name }}</span>
+                    <span class="detailHd_cap" @click="copyText(displayName, 'name')">{{ displayName }}</span>
                     <span class="copytxt">点击复制</span>
                   </h1>
 
@@ -109,12 +109,12 @@
                       <tr>
                         <th width="80">商品料号</th>
                         <td class="ty">
-                          <span class="copy-txt" @click="copyText(detail.sku, 'sku')">{{ detail.sku || '--' }}</span>
+                          <span class="copy-txt" @click="copyText(displaySku, 'sku')">{{ displaySku || '--' }}</span>
                           <i
                             title="点击复制"
                             class="layui-icon copy-sku"
                             :class="{ 'is-copied': copiedKey === 'sku' }"
-                            @click="copyText(detail.sku, 'sku')"
+                            @click="copyText(displaySku, 'sku')"
                             >&#xe630;</i
                           >
                         </td>
@@ -251,7 +251,7 @@
                 </thead>
                 <tbody class="kprice">
                   <tr
-                    v-for="(p, i) in listprice"
+                    v-for="(p, i) in activeListprice"
                     :key="i"
                     :data-step="p.number"
                     :data-price="p.price"
@@ -304,12 +304,22 @@
                   <tr>
                     <td>
                       <div class="detailAdd_box">
-                        <div class="c-toolTip" style="display: none"></div>
                         <input type="hidden" :value="moq" />
                         <input type="hidden" :value="stock" />
-                        <input v-model.number="qty" type="text" class="detailAdd_num" @change="onQtyInput" />
-                        <button type="button" class="detailAdd_add" @click="changeQty(1)">+</button>
-                        <button type="button" class="detailAdd_minus" @click="changeQty(-1)">-</button>
+                        <button
+                          type="button"
+                          class="detailAdd_minus"
+                          aria-label="减少数量"
+                          @click="changeQty(-1)"
+                        >&minus;</button>
+                        <input v-model.number="qty" type="text" class="detailAdd_num" inputmode="numeric" @change="onQtyInput" />
+                        <button
+                          type="button"
+                          class="detailAdd_add"
+                          :disabled="stock > 0 && Number(qty) >= stock"
+                          aria-label="增加数量"
+                          @click="changeQty(1)"
+                        >&plus;</button>
                       </div>
                     </td>
                     <td style="width: 100%">
@@ -770,6 +780,22 @@ const attrs = computed<any[]>(() => detail.value?.goodsAttr || data.value?.res?.
 const contentHtml = computed(() => detail.value?.goodsContent?.content || '<p class="muted">暂无详情</p>')
 const listprice = computed<any[]>(() => detail.value?.listprice || [])
 const pins = computed<any[]>(() => (Array.isArray(detail.value?.pin) ? detail.value.pin : []))
+
+/* 选中 Pin 位/脚位后，商品名称、料号、价格梯度都切换到该脚位的数据（对齐 test 站逻辑）。
+   取消选中则回退到商品默认值。pin.attr 形如 [{num:'10+',price:'0.4'}]。 */
+const displayName = computed(() => selectedPin.value?.name ?? detail.value?.name ?? '')
+const displaySku = computed(() => selectedPin.value?.no ?? detail.value?.sku ?? '')
+const activeListprice = computed<any[]>(() => {
+  const attr = selectedPin.value?.attr
+  if (Array.isArray(attr) && attr.length) {
+    return attr.map((a: any) => ({
+      number: parseFloat(a.num) || 0,
+      num: a.num,
+      price: a.price
+    }))
+  }
+  return listprice.value
+})
 const rskus = computed<string[]>(() => (Array.isArray(detail.value?.rskus) ? detail.value.rskus : []))
 /* 盖楼：同一盖楼码(glm)下的商品集合。1 层时不展示任何楼层信息 */
 const floorList = computed<any[]>(() => (Array.isArray(data.value?.res?.floorList) ? data.value!.res.floorList : []))
@@ -931,13 +957,13 @@ const specCards = computed(() => {
 
 const activeTierIndex = computed(() => {
   let idx = -1
-  listprice.value.forEach((t: any, i: number) => {
+  activeListprice.value.forEach((t: any, i: number) => {
     if (Number(t.number) <= qty.value) idx = i
   })
   return idx
 })
 const activeTierNum = computed(() => {
-  const t = listprice.value[activeTierIndex.value]
+  const t = activeListprice.value[activeTierIndex.value]
   return t?.num || `${moq.value} 个起`
 })
 
@@ -1105,7 +1131,7 @@ const copyTextValue = computed(() => {
 // 数量对应的阶梯单价（取满足数量的最高档）
 const unitPrice = computed(() => {
   let p = 0
-  for (const t of listprice.value) {
+  for (const t of activeListprice.value) {
     if (Number(t.number) <= qty.value) p = Number(t.price)
   }
   if (!p) p = Number(detail.value?.price || 0)
@@ -2127,39 +2153,66 @@ useHead(() => ({
   width: 100%;
 }
 .detailSide .detailAdd_box {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  height: 38px;
+  align-items: stretch;
+  width: auto;
+  height: 42px;
+  padding-right: 0;
   overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.detailSide .detailAdd_box:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
 }
 .detailSide .detailAdd_num {
-  width: 64px;
+  width: 72px;
   height: 100%;
   border: 0;
+  border-left: 1px solid var(--c-line);
+  border-right: 1px solid var(--c-line);
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   outline: 0;
 }
 .detailSide .detailAdd_add,
 .detailSide .detailAdd_minus {
-  width: 34px;
+  position: static;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
   height: 100%;
   border: 0;
+  border-radius: 0;
   background: #fff;
   color: var(--c-muted);
-  font-size: 16px;
+  font-size: 18px;
+  line-height: 1;
   cursor: pointer;
+  user-select: none;
   transition: background 0.18s ease, color 0.18s ease;
 }
-.detailSide .detailAdd_add:hover,
-.detailSide .detailAdd_minus:hover {
+.detailSide .detailAdd_add:hover:not(:disabled),
+.detailSide .detailAdd_minus:hover:not(:disabled) {
   background: var(--c-accent-soft);
   color: var(--c-accent);
+}
+.detailSide .detailAdd_add:disabled,
+.detailSide .detailAdd_minus:disabled {
+  color: var(--c-line);
+  cursor: not-allowed;
 }
 .detailSide .detailAdd_ky p {
   margin: 0 0 5px;

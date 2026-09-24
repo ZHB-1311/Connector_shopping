@@ -49,8 +49,9 @@ class UserService
         $userModel = new User();
         $userInfo = $userModel->findOne([
             'id' => $id
-        ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,group_id,birthday,email')['data'];
+        ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,group_id,birthday,email,seller_id')['data'];
         $version = config('version.version');
+        $isSeller = $this->isSellerUser($userInfo);
         if ($userInfo['sex'] == 0) {
             $userInfo['sex'] = '未知';
         } else if ( $userInfo['sex'] == 1) {
@@ -77,7 +78,7 @@ class UserService
 
 
 
-        return dataReturn(0, 'success', compact('userInfo', 'version','uleve','group','pvlist'));
+        return dataReturn(0, 'success', compact('userInfo', 'version','uleve','group','pvlist','isSeller'));
     }
 
     public function passwordData(array $param, int $userId){
@@ -143,10 +144,32 @@ class UserService
         $userModel = new User();
         $userInfo = $userModel->findOne([
             'id' => $id
-        ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,group_id')['data'];
+        ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,group_id,seller_id')['data'];
         $version = config('version.version');
 
-        return dataReturn(0, 'success', compact('userInfo', 'version'));
+        // 是否供应商账号：已关联商户 或 所属用户组具备「商户权限」
+        $isSeller = $this->isSellerUser($userInfo);
+
+        return dataReturn(0, 'success', compact('userInfo', 'version', 'isSeller'));
+    }
+
+    /**
+     * 判断前台用户是否为供应商账号
+     */
+    public function isSellerUser($userInfo): bool
+    {
+        if (empty($userInfo)) {
+            return false;
+        }
+        if ((int)($userInfo['seller_id'] ?? 0) > 0) {
+            return true;
+        }
+        $auth = (string)UserGroup::where('id', $userInfo['group_id'] ?? 0)->value('auth');
+        if ($auth === '') {
+            return false;
+        }
+        $perms = array_map('trim', explode(',', $auth));
+        return in_array('seller', $perms, true);
     }
 
     /**
@@ -525,22 +548,49 @@ class UserService
      */
     public function sellerLogin(array $param,$uid): array
     {
+        $sellerId = (int)($param['seller_id'] ?? 0);
+        if ($sellerId <= 0) {
+            return dataReturn(-1, '参数错误');
+        }
         $user = new User();
         $seller_id =  $user->where(['id'=>$uid])->value('seller_id');
-        if($seller_id != $param['seller_id']){
+        if($seller_id != $sellerId){
 
-            return dataReturn(0, 'error');
+            return dataReturn(-1, '当前账号不是该商户的供应商');
 
         }
         $userModel = new SellerUser();
         $userInfo = $userModel->findOne([
-            'seller_id' => $param['seller_id'],
+            'seller_id' => $sellerId,
             'is_super' => 1
         ])['data'];
-
-
-
-
+        if (is_object($userInfo)) {
+            $userInfo = $userInfo->toArray();
+        }
+        // 历史商户可能还没有后台账号：用当前账号自动补建一个超级管理员，保证可「直接进入」
+        if (empty($userInfo)) {
+            $sellerRow = (new Seller())->findOne(['id' => $sellerId])['data'];
+            $sellerRow = is_object($sellerRow) ? $sellerRow->toArray() : (array)$sellerRow;
+            if (empty($sellerRow)) {
+                return dataReturn(-1, '商户不存在');
+            }
+            $salt = uniqid();
+            $account = (string)(($sellerRow['phone'] ?? '') ?: ('seller' . $sellerId));
+            $newData = [
+                'seller_id' => $sellerId,
+                'code' => uniqid(),
+                'role_id' => 1,
+                'nickname' => ($sellerRow['name'] ?? '') ?: $account,
+                'account' => $account,
+                'password' => makePassword(bin2hex(random_bytes(4)), $salt),
+                'salt' => $salt,
+                'status' => 1,
+                'is_super' => 1,
+                'create_time' => now(),
+            ];
+            $newId = $userModel->insertGetId($newData);
+            $userInfo = array_merge(['id' => $newId], $newData);
+        }
 
 
         $sellerInfo = (new Seller())->findOne(['id' => $param['seller_id']])['data'];

@@ -18,6 +18,7 @@
     </el-table-column>
     <el-table-column label="操作权限" min-width="320" show-overflow-tooltip>
       <template #default="{ row }">
+        <el-tag v-if="hasSellerAuth(row.auth)" type="success" size="small" style="margin-right:6px">商户权限</el-tag>
         <span v-if="row.auth" style="color:#606266">{{ row.auth }}</span>
         <span v-else style="color:#c0c4cc">未配置</span>
       </template>
@@ -37,6 +38,9 @@
       <el-form-item label="操作权限">
         <el-input v-model="form.auth" type="textarea" :rows="6"
           placeholder="菜单节点id，逗号分隔，如 1,2,3" />
+      </el-form-item>
+      <el-form-item label="商户权限">
+        <el-checkbox v-model="form.isSeller">授予该分组「商户权限」（该分组用户可在前台直接进入供应商中心）</el-checkbox>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -62,7 +66,14 @@ const pageSize = ref(20)
 
 const dialogVisible = ref(false)
 const saving = ref(false)
-const form = reactive({ id: 0, name: '', auth: '' })
+const form = reactive({ id: 0, name: '', auth: '', isSeller: false })
+
+function authTokens(s) {
+  return String(s || '').split(',').map((x) => x.trim()).filter(Boolean)
+}
+function hasSellerAuth(s) {
+  return authTokens(s).includes('seller')
+}
 
 const NAME_MAP = { admin: '管理员', VIP: '会员', user: '用户' }
 const label = (n) => NAME_MAP[n] || n
@@ -93,13 +104,17 @@ function openForm(row) {
   form.id = row.id
   form.name = row.name
   form.auth = row.auth || ''
+  form.isSeller = hasSellerAuth(row.auth)
   dialogVisible.value = true
 }
 
 async function save() {
   saving.value = true
   try {
-    await request.post('/admin/userGroup/edit', { id: form.id, name: form.name, auth: form.auth })
+    // 商户权限以 'seller' 令牌并入 auth（与菜单节点id 逗号分隔共存）
+    const tokens = authTokens(form.auth).filter((t) => t !== 'seller')
+    if (form.isSeller) tokens.push('seller')
+    await request.post('/admin/userGroup/edit', { id: form.id, name: form.name, auth: tokens.join(',') })
     ElMessage.success('保存成功')
     dialogVisible.value = false
     load()
