@@ -439,20 +439,21 @@ class GoodsService
 
 
         $baseParam = [
-            'type' => $param['type'],
-            'name' => $param['name'],
-            'sub_name' => $param['sub_name'],
+            'type' => $param['type'] ?? 1,
+            'name' => $param['name'] ?? '',
+            'sub_name' => $param['sub_name'] ?? '',
             'sku' => $param['sku'] ?? '',
+            'arr' => $param['arr'] ?? '',
             'bzfs' => $param['bzfs'] ?? '',
             'caizhi' => $param['caizhi'] ?? '',
             'osku' => $param['osku'] ?? '',
             'cate_id' => 0, // 新版本启用
-            'brand_id' => $param['brand_id'],
+            'brand_id' => $param['brand_id'] ?? 0,
             'unit' => 'PCS',
-            'slider_image' => json_encode($param['slider_image'], JSON_UNESCAPED_SLASHES),
-            'img3dlist' => json_encode($param['img3dlist'], JSON_UNESCAPED_SLASHES),
-            'video_src' => $param['video_src'],
-            'is_show' => $param['is_show'],
+            'slider_image' => json_encode($param['slider_image'] ?? [], JSON_UNESCAPED_SLASHES),
+            'img3dlist' => json_encode($param['img3dlist'] ?? [], JSON_UNESCAPED_SLASHES),
+            'video_src' => $param['video_src'] ?? '',
+            'is_show' => $param['is_show'] ?? 1,
             'gid' => isset($param['gid']) ? $param['gid'] : 0,
             'rsku' => $rsku,
             'logoimg' => $param['logoimg'] ?? '',
@@ -479,18 +480,27 @@ class GoodsService
             'shudi' => $param['shudi'] ?? 0,
             'zhekou' => $param['zhekou'] ?? 1,
             'stock' => $param['stock']??0,
-            'cost_price' => $param['cost_price'],
-            'original_price' => $param['original_price'],
+            'cost_price' => $param['cost_price'] ?? 0,
+            'original_price' => $param['original_price'] ?? 0,
             'spu' => $param['spu']??0,
             'weight' => $param['weight']??0,
             'volume' => $param['volume']??0,
             'scmoq' => $param['scmoq']??0,
             'sales' => $param['sales']??0,
             'views' => $param['views']??0,
-
-
-
-
+            // 以下为 sp_goods 中 NOT NULL 且无默认值的列：新库 sql_mode 为严格模式，
+            // 不显式赋值会报 1364（原 test 库非严格模式会自动补 ''/0）
+            'rule' => $param['rule'] ?? '',
+            'beizhu' => $param['beizhu'] ?? '',
+            'is_copy' => $param['is_copy'] ?? 0,
+            'is_edit' => $param['is_edit'] ?? 0,
+            'sort' => $param['sort'] ?? 0,
+            'is_free' => $param['is_free'] ?? 0,
+            'min_quantity' => $param['min_quantity'] ?? 0,
+            'wprice' => $param['wprice'] ?? 0,
+            'promotion_ctime' => $param['promotion_ctime'] ?? '',
+            'promotion_dtime' => $param['promotion_dtime'] ?? '',
+            'wholesale_note' => $param['wholesale_note'] ?? '',
         ];
 
         // 处理Logo图片水印
@@ -838,7 +848,7 @@ class GoodsService
         // 图文详情已并入 sp_goods.content
         $goodsModel = new Goods();
         $res = $goodsModel->updateById([
-            'content' => $param['content']
+            'content' => $param['content'] ?? ''
         ], $param['goods_id']);
 
         if ($res['code'] != 0) {
@@ -856,9 +866,9 @@ class GoodsService
     private function dealExpress(array $param): array
     {
         $freightMap = [
-            'freight' => $param['freight'],
-            'postage' => $param['postage'],
-            'shipping_tpl_id' => $param['shipping_tpl_id']
+            'freight' => $param['freight'] ?? 2,
+            'postage' => $param['postage'] ?? '',
+            'shipping_tpl_id' => $param['shipping_tpl_id'] ?? 0
         ];
 
         $goodsModel = new Goods();
@@ -879,15 +889,15 @@ class GoodsService
     private function dealOther(array $param, string $mode): array
     {
         $otherMap = [
-            'seo_title' => $param['seo_title'],
-            'seo_keywords' => $param['seo_keywords'],
-            'seo_desc' => $param['seo_desc'],
-            'is_hot' => $param['is_hot'],
-            'is_recommend' => $param['is_recommend'],
-            'is_new' => $param['is_new'],
-            'is_free' => $param['is_free'],
-            'is_discount' => $param['is_discount'],
-            'user_label' => $param['label_id']
+            'seo_title' => $param['seo_title'] ?? '',
+            'seo_keywords' => $param['seo_keywords'] ?? '',
+            'seo_desc' => $param['seo_desc'] ?? '',
+            'is_hot' => $param['is_hot'] ?? 2,
+            'is_recommend' => $param['is_recommend'] ?? 2,
+            'is_new' => $param['is_new'] ?? 2,
+            'is_free' => $param['is_free'] ?? 0,
+            'is_discount' => $param['is_discount'] ?? 0,
+            'user_label' => $param['label_id'] ?? ''
         ];
 
         $goodsModel = new Goods();

@@ -470,7 +470,7 @@ async function remove(row) {
 
 /* ---------- 导出 ---------- */
 async function rawExport(body) {
-  const token = localStorage.getItem('admin_token')
+  const token = localStorage.getItem('backend_token')
   const res = await axios.post(appConfig.API_URL + '/admin/order/export', new URLSearchParams(body), {
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/x-www-form-urlencoded' }
   })
