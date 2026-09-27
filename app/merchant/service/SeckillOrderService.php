@@ -15,8 +15,6 @@ use app\model\marketing\SeckillActivityGoods;
 use app\model\marketing\SeckillOrder;
 use app\model\marketing\SeckillTime;
 use app\model\order\Order;
-use app\model\order\OrderAddress;
-use app\model\order\OrderDetail;
 use app\model\order\OrderOverdue;
 use app\model\order\OrderPayLog;
 use app\model\order\OrderStatusChange;
@@ -397,22 +395,31 @@ class SeckillOrderService
                 'create_time' => now()
             ];
 
-            $orderAddressModel = new OrderAddress();
-            $orderAddressModel->insert($address);
-
-            // 7、写入订单商品详情
-            $orderDetailModel = new OrderDetail();
-            $orderDetailModel->insert([
-                'order_id' => $orderId,
-                'goods_id' => $seckillActivityInfo['goods_id'],
-                'goods_name' => $seckillActivityInfo['name'],
-                'price' => $seckillActivityInfo['seckill_price'],
-                'logo' => $seckillActivityInfo['image'],
-                'rule_id' => 0,
-                'rule' => $orderData['rule'], // 规格
-                'cart_num' => $orderData['num'],
-                'coupon_amount' => 0,
-                'vip_discount' => 0
+            // 地址/明细合并进 sp_order 的 address / details JSON 列
+            unset($address['order_id']);
+            (new Order())->where('id', $orderId)->update([
+                'address' => json_encode($address, JSON_UNESCAPED_UNICODE),
+                'details' => json_encode([[
+                    'id' => $orderId * 100 + 1,
+                    'goods_id' => $seckillActivityInfo['goods_id'],
+                    'seller_id' => $orderData['seller_id'] ?? 0,
+                    'goods_name' => $seckillActivityInfo['name'],
+                    'price' => $seckillActivityInfo['seckill_price'],
+                    'logo' => $seckillActivityInfo['image'],
+                    'rule_id' => 0,
+                    'rule' => $orderData['rule'], // 规格
+                    'cart_num' => $orderData['num'],
+                    'coupon_amount' => 0,
+                    'platform_coupon_amount' => 0,
+                    'vip_discount' => 0,
+                    'integral_discount' => 0,
+                    'settle_amount' => 0,
+                    'refunded_num' => 0,
+                    'refunded_flag' => 1,
+                    'refunded_price' => 0,
+                    'user_comments' => 1,
+                    'create_time' => now()
+                ]], JSON_UNESCAPED_UNICODE)
             ]);
 
             // 8、维护状态变更日志

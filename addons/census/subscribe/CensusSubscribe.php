@@ -13,7 +13,6 @@ namespace addons\census\subscribe;
 use addons\census\model\CensusGoods;
 use addons\census\model\CensusGoodsDetail;
 use app\model\goods\Goods;
-use app\model\order\OrderDetail;
 use app\model\order\OrderRefund;
 use app\model\user\UserPv;
 use app\service\GoodsSkuService;

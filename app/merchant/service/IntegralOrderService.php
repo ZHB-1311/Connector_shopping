@@ -50,8 +50,24 @@ class IntegralOrderService
         }
 
         $orderStatus = config('order.order_status');
-        $list = $this->orderModel->with(['detail.goods'])->where($where)->order('id desc')->paginate($param['limit'])->each(function ($item) use($orderStatus) {
+        $list = $this->orderModel->where($where)->order('id desc')->paginate($param['limit'])->each(function ($item) use($orderStatus) {
             $item->status_txt = $orderStatus[$item->status] ?? '未知';
+            // 明细来自 sp_order.details JSON，附加商品信息
+            $goodsIds = [];
+            foreach ($item->detail as $vo) { $goodsIds[] = intval($vo['goods_id']); }
+            $goodsMap = [];
+            if (!empty($goodsIds)) {
+                foreach ((new Goods())->whereIn('id', array_unique($goodsIds))->select() as $g) {
+                    $goodsMap[$g['id']] = $g;
+                }
+            }
+            $details = [];
+            foreach ($item->detail as $vo) {
+                $arr = $vo->toArray();
+                $arr['goods'] = $goodsMap[intval($arr['goods_id'])] ?? null;
+                $details[] = $arr;
+            }
+            $item->detail = $details;
         });
 
         return dataReturn(0, 'success', $list);
@@ -115,8 +131,24 @@ class IntegralOrderService
     {
         try {
 
-            $orderInfo = $this->orderModel->with(['detail.goods'])->where('id', $param['id'])
+            $orderInfo = $this->orderModel->where('id', $param['id'])
                 ->where('seller_id', $this->sellerBase['seller_id'])->find();
+            // 明细来自 sp_order.details JSON，附加商品信息
+            $goodsIds = [];
+            foreach ($orderInfo->detail as $vo) { $goodsIds[] = intval($vo['goods_id']); }
+            $goodsMap = [];
+            if (!empty($goodsIds)) {
+                foreach ((new Goods())->whereIn('id', array_unique($goodsIds))->select() as $g) {
+                    $goodsMap[$g['id']] = $g;
+                }
+            }
+            $details = [];
+            foreach ($orderInfo->detail as $vo) {
+                $arr = $vo->toArray();
+                $arr['goods'] = $goodsMap[intval($arr['goods_id'])] ?? null;
+                $details[] = $arr;
+            }
+            $orderInfo->detail = $details;
             $orderInfo['address_info'] = json_decode($orderInfo['address_info'], true);
             $orderStatus = config('order.order_status');
             $orderInfo['status_txt'] = $orderStatus[$orderInfo['status']] ?? '未知';

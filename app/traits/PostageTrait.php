@@ -12,7 +12,7 @@
 namespace app\traits;
 
 use app\model\system\SetCity;
-use app\model\system\ShippingTemplatesRegion;
+use app\model\system\ShippingTemplates;
 use app\model\user\UserAddress;
 
 trait PostageTrait
@@ -68,12 +68,16 @@ trait PostageTrait
             $provinceId = $setCityModel->field('id')->where('name', $province)->find()['id'];
             $cityId = $setCityModel->field('id')->where('name', $city)->find()['id'];
 
-            $shippingModel = new ShippingTemplatesRegion();
-            $shippingList = $shippingModel->whereIn('tpl_id', $tplIds)->select();
+            // 运费模板的区域价格已合并为模板行上的 regions JSON 列
+            $shippingModel = new ShippingTemplates();
+            $tplList = $shippingModel->whereIn('id', $tplIds)->select();
 
             $tplGroup = []; // 模板分组
-            foreach ($shippingList as $vo) {
-                $tplGroup[$vo['tpl_id']][] = $vo->toArray();
+            foreach ($tplList as $tpl) {
+                $regions = json_decode($tpl['regions'] ?? '[]', true) ?: [];
+                foreach ($regions as $vo) {
+                    $tplGroup[$tpl['id']][] = $vo;
+                }
             }
 
             $tplGroupPostage = [];

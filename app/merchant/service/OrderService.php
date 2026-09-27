@@ -12,8 +12,6 @@ namespace app\merchant\service;
 
 use app\model\goods\Goods;
 use app\model\order\Order;
-use app\model\order\OrderAddress;
-use app\model\order\OrderDetail;
 use app\model\order\OrderExpress;
 use app\model\order\OrderOriginal;
 use app\model\order\OrderRefund;
@@ -27,9 +25,12 @@ use think\db\exception\ModelNotFoundException;
 use think\facade\Db;
 use think\facade\Log;
 use utils\WechatShipping;
+use app\traits\OrderItemsHelper;
 
 class OrderService
 {
+    use OrderItemsHelper;
+
     protected $orderModel;
     protected $sellerBase = [];
 
@@ -57,7 +58,7 @@ class OrderService
         $orderType = $config['order_type'];
         $orderIdList = [];
 
-        $orderList = $this->orderModel->with(['detail', 'user'])->where($where)->order('id desc')->paginate($param['limit'])
+        $orderList = $this->orderModel->with(['user'])->where($where)->order('id desc')->paginate($param['limit'])
             ->each(function ($item) use ($payStatus, $payWay, $orderStatus, $orderType, &$orderIdList) {
                 $item->pay_status = $payStatus[$item->pay_status];
                 $item->pay_way = $payWay[$item->pay_way];
@@ -179,10 +180,12 @@ class OrderService
                     $wechatShipping->setMsgJumpPath('pages/order/detail?id=' . $orderInfo['id'] . '&order_no=' . $orderInfo['order_no']);
                     // 发货信息录入接口
                     $userInfo = (new User())->where('id', $orderInfo['user_id'])->find();
-                    $addressInfo = (new OrderAddress())->field('phone')->where('order_id', $orderInfo['id'])->where('seller_id', $orderInfo['seller_id'])->find();
+                    $addressInfo = $orderInfo->address;
                     $payInfo = getConfByType('wechat_pay');
                     $logisticsType = 1;
-                    $orderDetail = (new OrderDetail())->where('order_id', $orderInfo['id'])->where('seller_id', $orderInfo['seller_id'])->select();
+                    $orderDetail = array_values(array_filter($orderInfo->detail, function ($vo) use ($orderInfo) {
+                        return intval($vo['seller_id']) == intval($orderInfo['seller_id']);
+                    }));
                     if (count($orderDetail) > 1) {
                         $desc = $orderDetail['0']['goods_name'] . '等商品';
                     } else {
@@ -235,14 +238,10 @@ class OrderService
             'status' => 1
         ], 'name,code', 'id asc')['data'];
 
-        $orderDetail = new OrderDetail();
-
-        $orderInfo = $orderDetail->findOne([
-            'seller_id' => $this->sellerBase['seller_id'],
-            'order_id' => $orderId
-        ], 'goods_id,order_id')['data'];
+        $firstItem = $this->getOrderItems($orderId, $this->sellerBase['seller_id'])[0] ?? null;
+        $orderInfo = ['order_id' => $orderId, 'goods_id' => $firstItem ? $firstItem['goods_id'] : 0];
        $order = new Order();
-      $ctype =  $order->where(['id'=>$orderInfo['order_id']])->value('ctype');
+      $ctype =  $order->where(['id'=>$orderId])->value('ctype');
 
      if(isset($ctype) && $ctype  == 1 ){  //供应产品
          $goodsInfo['type'] =1;
@@ -337,8 +336,11 @@ class OrderService
      */
     public function showDetail(int $orderId): array
     {
-        $info = $this->orderModel->with(['detail', 'user', 'address'])
+        $info = $this->orderModel->with(['user'])
             ->where('seller_id', $this->sellerBase['seller_id'])->where('id', $orderId)->find()->toArray();
+        $info['detail'] = array_map(function ($vo) {
+            return $vo instanceof \app\model\order\OrderItem ? $vo->toArray() : (array)$vo;
+        }, $info['detail'] ?? []);
 
         // 商品是否有退款信息
         $refundMap = [
@@ -423,7 +425,7 @@ class OrderService
         $excelLineSize = 5000;
         $offset = ($page - 1) * $excelLineSize;
         $orderData[] = ['订单号', '收货人姓名', '收货人电话', '收货地址', '商品信息', '总价格', '实际支付', '邮费', '支付状态', '支付时间', '订单状态', '下单时间', '用户备注'];
-        $list = $orderModel->with(['detail', 'user', 'address'])->where($where)->order('id desc')->limit($offset, $excelLineSize)->select();
+        $list = $orderModel->with(['user'])->where($where)->order('id desc')->limit($offset, $excelLineSize)->select();
 
         foreach ($list as $vo) {
             $nameStr = '';
@@ -599,19 +601,16 @@ class OrderService
      */
     protected function splitOrder(array $param, Order $orderInfo) : array
     {
-        $orderDetailModel = new OrderDetail();
-        $orderAddressModel = new OrderAddress();
+        $orderItems = $this->getOrderItems($param['order_id'], $this->sellerBase['seller_id']);
 
-        $total = $orderDetailModel->where('seller_id', $this->sellerBase['seller_id'])
-            ->where('order_id', $param['order_id'])->count('id');
+        $total = count($orderItems);
         // 发全部
         if ($total == count($param['order_detail_ids'])) {
             return $this->expressAll($param);
         }
 
         // 开始拆单
-        $orderDetail = $orderDetailModel->where('seller_id', $this->sellerBase['seller_id'])
-            ->where('order_id', $param['order_id'])->select();
+        $orderDetail = $orderItems;
         $sendId2Num = [];
         foreach ($param['order_detail_ids'] as $vo) {
             $sendId2Num[$vo['id']] = $vo['num'];
@@ -641,89 +640,71 @@ class OrderService
         $settleAmount = round($orderInfo['settle_amount'] * $percent, 2); // 累计结算金额
         $payPrice = round($orderInfo['pay_price'] * ($totalSendAmount / $orderInfo['order_price']), 2); // 实际支付金额
 
-        // 写发货订单
-        $sendOrder = clone $orderInfo;
-        unset($sendOrder->id);
-        $sendOrder->seller_id = $orderInfo->seller_id;
-        $sendOrder->pid = $orderInfo->id;
-        $sendOrder->order_no = makeOrderNo('D');
-        $sendOrder->total_num = $totalSendNum;
-        $sendOrder->order_price = $totalSendAmount;
-        $sendOrder->pay_price = $payPrice;
-        $sendOrder->vip_discount = $vipDiscount;
-        $sendOrder->coupon_amount = $couponAmount;
-        $sendOrder->platform_coupon_amount = $platformAmount;
-        $sendOrder->integral_discount = $integralDiscount;
-        $sendOrder->pay_postage = $postage;
-        $sendOrder->experience = $experience;
-        $sendOrder->integral = $integral;
-        $sendOrder->status = 4; // 待收货
-        $sendOrder->settle_amount = $settleAmount;
-        $sendOrder->create_time = now();
-
-        $orderId = $this->orderModel->insertGetId($sendOrder->toArray());
-        // 写入发货详情单
+        // 拆分明细为可序列化数组
+        $sendDetailArr = [];
         foreach ($sendDetail as $vo) {
-            $orderDetail = clone $vo;
-            unset($orderDetail->id);
-            $orderDetail->old_id = $vo['order_id'];
-            $orderDetail->order_id = $orderId;
-            $orderDetailModel->insert($orderDetail->toArray());
+            $sendDetailArr[] = $vo->toArray();
         }
+        $notSendDetailArr = [];
+        foreach ($notSendDetail as $vo) {
+            $notSendDetailArr[] = $vo->toArray();
+        }
+        $rawAddress = $orderInfo->getData('address');
 
+        // 写发货订单（明细/地址 JSON 合并在订单行上）
+        $sendOrder = $orderInfo->getData();
+        unset($sendOrder['id']);
+        $sendOrder['seller_id'] = $orderInfo->seller_id;
+        $sendOrder['pid'] = $orderInfo->id;
+        $sendOrder['order_no'] = makeOrderNo('D');
+        $sendOrder['total_num'] = $totalSendNum;
+        $sendOrder['order_price'] = $totalSendAmount;
+        $sendOrder['pay_price'] = $payPrice;
+        $sendOrder['vip_discount'] = $vipDiscount;
+        $sendOrder['coupon_amount'] = $couponAmount;
+        $sendOrder['platform_coupon_amount'] = $platformAmount;
+        $sendOrder['integral_discount'] = $integralDiscount;
+        $sendOrder['pay_postage'] = $postage;
+        $sendOrder['experience'] = $experience;
+        $sendOrder['integral'] = $integral;
+        $sendOrder['status'] = 4; // 待收货
+        $sendOrder['settle_amount'] = $settleAmount;
+        $sendOrder['create_time'] = now();
+        $sendOrder['details'] = json_encode($sendDetailArr, JSON_UNESCAPED_UNICODE);
+        $sendOrder['address'] = $rawAddress;
+
+        $orderId = $this->orderModel->insertGetId($sendOrder);
         $param['order_id'] = $orderId;
         $this->expressAll($param);
 
-        $orderAddressInfo = $orderAddressModel->findOne([
-            'order_id' => $orderInfo->id,
-            'seller_id' => $orderInfo->seller_id
-        ])['data'];
-        // 重新绑定收货地址
-        $orderAddressModel->where('order_id', $orderInfo->id)->where('seller_id', $orderInfo->seller_id)->update([
-            'order_id' => $orderId
-        ]);
-
         // 写入剩下的未发货订单
-        $notSendOrder = clone $orderInfo;
-        unset($notSendOrder->id);
-        $notSendOrder->seller_id = $orderInfo->seller_id;
-        $notSendOrder->pid = $orderInfo->id;
-        $notSendOrder->order_no = makeOrderNo('D');
-        $notSendOrder->total_num = $orderInfo->total_num - $totalSendNum;
-        $notSendOrder->order_price = $orderInfo->order_price - $totalSendAmount;
-        $notSendOrder->pay_price = $orderInfo->pay_price - $payPrice;
-        $notSendOrder->vip_discount = $orderInfo->vip_discount - $vipDiscount;
-        $notSendOrder->integral_discount = $orderInfo->integral_discount - $integralDiscount;
-        $notSendOrder->coupon_amount = $orderInfo->coupon_amount - $couponAmount;
-        $notSendOrder->platform_coupon_amount = $orderInfo->platform_coupon_amount - $platformAmount;
-        $notSendOrder->pay_postage = $orderInfo->pay_postage - $postage;
-        $notSendOrder->experience = $orderInfo->experience - $experience;
-        $notSendOrder->integral = $orderInfo->integral - $integral;
-        $notSendOrder->status = 3; // 待收货
-        $notSendOrder->settle_amount = $orderInfo->settle_amount - $settleAmount;
-        $notSendOrder->create_time = now();
+        $notSendOrder = $orderInfo->getData();
+        unset($notSendOrder['id']);
+        $notSendOrder['seller_id'] = $orderInfo->seller_id;
+        $notSendOrder['pid'] = $orderInfo->id;
+        $notSendOrder['order_no'] = makeOrderNo('D');
+        $notSendOrder['total_num'] = $orderInfo->total_num - $totalSendNum;
+        $notSendOrder['order_price'] = $orderInfo->order_price - $totalSendAmount;
+        $notSendOrder['pay_price'] = $orderInfo->pay_price - $payPrice;
+        $notSendOrder['vip_discount'] = $orderInfo->vip_discount - $vipDiscount;
+        $notSendOrder['integral_discount'] = $orderInfo->integral_discount - $integralDiscount;
+        $notSendOrder['coupon_amount'] = $orderInfo->coupon_amount - $couponAmount;
+        $notSendOrder['platform_coupon_amount'] = $orderInfo->platform_coupon_amount - $platformAmount;
+        $notSendOrder['pay_postage'] = $orderInfo->pay_postage - $postage;
+        $notSendOrder['experience'] = $orderInfo->experience - $experience;
+        $notSendOrder['integral'] = $orderInfo->integral - $integral;
+        $notSendOrder['status'] = 3; // 待发货
+        $notSendOrder['settle_amount'] = $orderInfo->settle_amount - $settleAmount;
+        $notSendOrder['create_time'] = now();
+        $notSendOrder['details'] = json_encode($notSendDetailArr, JSON_UNESCAPED_UNICODE);
+        $notSendOrder['address'] = $rawAddress;
 
-        $orderId = $this->orderModel->insertGetId($notSendOrder->toArray());
-
-        // 写入未发货详情单
-        foreach ($notSendDetail as $vo) {
-            $orderDetail = clone $vo;
-            unset($orderDetail->id);
-            $orderDetail->old_id = $vo['order_id'];
-            $orderDetail->order_id = $orderId;
-
-            $orderDetailModel->insert($orderDetail->toArray());
-        }
-
-        // 写入新的地址
-        $orderAddressInfo->order_id = $orderId;
-        unset($orderAddressInfo->id);
-        $orderAddressModel->insert($orderAddressInfo->toArray());
+        $notSendOrderId = $this->orderModel->insertGetId($notSendOrder);
 
         // 记录订单状态
         $orderStatusModel = new OrderStatusChange();
         $orderStatusModel->insert([
-            'order_id' => $orderId,
+            'order_id' => $notSendOrderId,
             'seller_id' => $orderInfo->seller_id,
             'original_status' => $orderInfo->status,
             'new_status' => $orderInfo->status,

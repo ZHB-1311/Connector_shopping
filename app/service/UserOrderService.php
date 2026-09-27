@@ -11,17 +11,15 @@
 namespace app\service;
 
 use app\model\order\Order;
-use app\model\order\OrderAddress;
 use app\model\order\OrderComment;
-use app\model\order\OrderDetail;
 use app\model\order\OrderExpress;
 use app\model\order\OrderRefund;
 use app\model\order\OrderStatusChange;
 use app\model\seller\Seller;
-use app\model\seller\SellerAppraise;
 use app\model\user\User;
 use app\model\user\UserExperienceLog;
 use app\model\user\UserLevel;
+use app\traits\OrderItemsHelper;
 use app\traits\UserOrderTrait;
 use strategy\express\ExpressProvider;
 use think\db\exception\DataNotFoundException;
@@ -32,6 +30,7 @@ use think\facade\Db;
 class UserOrderService
 {
     use UserOrderTrait;
+    use OrderItemsHelper;
 
     /**
      * 订单取消
@@ -193,14 +192,34 @@ class UserOrderService
             return dataReturn(-1, '该订单不可评价');
         }
 
-        $orderDetailModel = new OrderDetail();
-        $orderDetailInfo = $orderDetailModel->with('comment')->where([
-            'id' => $orderDetailId,
+        // 明细来自 sp_order.details JSON
+        $orderDetailInfo = null;
+        foreach ($orderInfo->detail as $vo) {
+            if (intval($vo['id']) == $orderDetailId) {
+                $orderDetailInfo = $vo;
+                break;
+            }
+        }
+
+        if (empty($orderDetailInfo)) {
+            return dataReturn(-1, '该订单不可评价');
+        }
+
+        // 该明细已有评价
+        $commentInfo = (new OrderComment())->where([
+            'order_detail_id' => $orderDetailId,
             'order_id' => $orderId
         ])->find();
 
         return dataReturn(0, 'success', [
-            'info' => $orderDetailInfo
+            'info' => [
+                'id' => $orderDetailInfo['id'],
+                'order_id' => $orderId,
+                'goods_id' => $orderDetailInfo['goods_id'],
+                'goods_name' => $orderDetailInfo['goods_name'],
+                'rule' => $orderDetailInfo['rule'],
+                'comment' => $commentInfo
+            ]
         ]);
     }
 
@@ -238,12 +257,14 @@ class UserOrderService
             return dataReturn(-2, "该订单您已评价");
         }
 
-        // 订单详情信息
-        $orderDetailModel = new OrderDetail();
-        $orderDetailInfo = $orderDetailModel->findOne([
-            'order_id' => $param['order_id'],
-            'id' => $param['order_detail_id']
-        ])['data'];
+        // 订单详情信息（sp_order.details JSON）
+        $orderDetailInfo = null;
+        foreach ($orderInfo->detail as $vo) {
+            if (intval($vo['id']) == $param['order_detail_id']) {
+                $orderDetailInfo = $vo;
+                break;
+            }
+        }
 
         if (empty($orderDetailInfo)) {
             return dataReturn(-3, "订单异常");
@@ -252,10 +273,16 @@ class UserOrderService
         Db::startTrans();
         try {
 
-            $orderDetailModel->where('id', $orderDetailInfo['id'])->update([
-                'user_comments' => 2,
-                'user_comments_time' => now()
-            ]);
+            // 标记该明细已评价（写回 details JSON）
+            $orderDetailInfo['user_comments'] = 2;
+            $orderDetailInfo['user_comments_time'] = now();
+            $allItems = $orderInfo->detail;
+            foreach ($allItems as $key => $vo) {
+                if (intval($vo['id']) == intval($orderDetailInfo['id'])) {
+                    $allItems[$key] = $orderDetailInfo;
+                }
+            }
+            $this->saveOrderItems($param['order_id'], $allItems);
 
             $orderCommentModel = new OrderComment();
             $orderCommentModel->insert([
@@ -277,40 +304,16 @@ class UserOrderService
                 'create_time' => now()
             ]);
 
-            // 累计总数
-            $sellerAppraiseModel = new SellerAppraise();
-            $has = $sellerAppraiseModel->where('seller_id', $orderInfo['seller_id'])->find();
-            if (empty($has)) {
-                $sellerAppraiseModel->insert([
-                    'seller_id' => $orderInfo['seller_id'],
-                    'desc_match' => $param['desc_match'],
-                    'seller_service' => $param['seller_service'],
-                    'express_service' => $param['express_service'],
-                    'order_num' => 1,
-                    'create_time' => now()
-                ]);
+            // 商户评分直接由评价表聚合（原 sp_seller_appraise 累计表已合并取消）
+            $agg = (new OrderComment())->field('COUNT(*) AS order_num,
+                COALESCE(AVG(desc_match),0) AS desc_match,
+                COALESCE(AVG(seller_service),0) AS seller_service,
+                COALESCE(AVG(express_service),0) AS express_service')
+                ->where('seller_id', $orderInfo['seller_id'])->find();
 
-                $descMatch = $param['desc_match'];
-                $sellerService = $param['seller_service'];
-                $expressService = $param['express_service'];
-                $orderNum = 1;
-            } else {
-                $sellerAppraiseModel->where('id', $has['id'])->inc('desc_match', $param['desc_match'])
-                    ->inc('seller_service', $param['seller_service'])
-                    ->inc('express_service', $param['express_service'])
-                    ->inc('order_num', 1)
-                    ->update();
-
-                $descMatch = $has['desc_match'] + $param['desc_match'];
-                $sellerService = $has['seller_service'] + $param['seller_service'];
-                $expressService = $has['express_service'] + $param['express_service'];
-                $orderNum = $has['order_num'] + 1;
-            }
-
-            // 计算商户评分
-            $finalDescMatch = round($descMatch / $orderNum, 2);
-            $finalSellerService = round($sellerService / $orderNum, 2);
-            $finalExpressService = round($expressService / $orderNum, 2);
+            $finalDescMatch = round($agg['desc_match'], 2);
+            $finalSellerService = round($agg['seller_service'], 2);
+            $finalExpressService = round($agg['express_service'], 2);
 
             $sellerModel = new Seller();
             $sellerModel->where('id', $orderInfo['seller_id'])->update([
@@ -320,12 +323,15 @@ class UserOrderService
                 'express_service' => $finalExpressService,
             ]);
 
-            // 标记为已评价
-            $completeComments = $orderDetailModel->where([
-                'order_id' => $param['order_id'],
-                'user_comments' => 1
-            ])->count('id');
-            if ($completeComments == 0) {
+            // 全部明细都评价后，标记订单已评价
+            $hasUnCommented = false;
+            foreach ($allItems as $vo) {
+                if (intval($vo['user_comments']) == 1) {
+                    $hasUnCommented = true;
+                    break;
+                }
+            }
+            if (!$hasUnCommented) {
                 $orderModel->where('id', $param['order_id'])->update([
                     'user_comments' => 2,
                     'update_time' => now()
@@ -431,19 +437,21 @@ class UserOrderService
             return dataReturn(-11, '该订单退款正在审核中,请勿重复申请');
         }
 
-        $orderDetailModel = new OrderDetail();
-        // 订单详情
-        $where[] = ['order_id', '=', $orderId];
+        // 订单详情（sp_order.details JSON，按条目id过滤）
+        $orderList = $this->getOrderItems($orderId);
         if (!empty($orderDetailId)) {
-            $where[] = ['id' , 'in', $orderDetailId];
+            $allowIds = array_map('intval', is_array($orderDetailId) ? $orderDetailId : explode(',', $orderDetailId));
+            $orderList = array_values(array_filter($orderList, function ($vo) use ($allowIds) {
+                return in_array(intval($vo['id']), $allowIds);
+            }));
         }
 
-        $orderList = $orderDetailModel->getAllList($where)['data'];
         foreach ($orderList as $key => $vo) {
             if (isset($orderNumMap[$vo['id']])) {
                 if ($vo['cart_num'] > $orderNumMap[$vo['id']]) {
                     // 重置数量
-                    $orderList[$key]['cart_num'] = $orderNumMap[$vo['id']];
+                    $vo['cart_num'] = $orderNumMap[$vo['id']];
+                    $orderList[$key] = $vo;
                     $totalNum += $orderNumMap[$vo['id']];
                 } else {
                     $totalNum += $vo['cart_num'];
@@ -544,9 +552,10 @@ class UserOrderService
                 return dataReturn(0);
             }
 
-            $addressModel = new OrderAddress();
-            $addressInfo = $addressModel->findOne(['order_id' => $orderInfo['id']])['data'];
-            $addressStr = $addressInfo['province'] . $addressInfo['city'] . $addressInfo['county'] . $addressInfo['detail'];
+            // 收货地址（sp_order.address JSON）
+            $addressInfo = $orderInfo->address;
+            $addressStr = ($addressInfo['province'] ?? '') . ($addressInfo['city'] ?? '') . ($addressInfo['county'] ?? '') . ($addressInfo['detail'] ?? '');
+            $addressPhone = $addressInfo['phone'] ?? '';
 
             // 若查询结束了
             if ($expressInfo['end_flag'] == 1) {
@@ -570,7 +579,7 @@ class UserOrderService
                     $detail = $expressProvider->getStrategy()->search([
                         'id' => $expressInfo['id'],
                         'order_id' => $orderInfo['id'],
-                        'no' => $orderInfo['delivery_no'] . ':' . substr($addressInfo['phone'], 7, 4),
+                        'no' => $orderInfo['delivery_no'] . ':' . substr($addressPhone, -4),
                         'type' => $orderInfo['delivery_code']
                     ])['data'];
 
@@ -581,7 +590,7 @@ class UserOrderService
                 $detail = $expressProvider->getStrategy()->search([
                     'id' => $expressInfo['id'],
                     'order_id' => $orderInfo['id'],
-                    'no' => $orderInfo['delivery_no'] . ':' . substr($addressInfo['phone'], 7, 4),
+                    'no' => $orderInfo['delivery_no'] . ':' . substr($addressPhone, -4),
                     'type' => $orderInfo['delivery_code']
                 ])['data'];
 

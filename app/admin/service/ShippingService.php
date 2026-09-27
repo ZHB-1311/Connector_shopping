@@ -12,11 +12,11 @@ namespace app\admin\service;
 
 use app\admin\validate\ShippingTemplatesValidate;
 use app\model\system\ShippingTemplates;
-use app\model\system\ShippingTemplatesRegion;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 use think\exception\ValidateException;
+use app\model\system\SetCity;
 use think\facade\Db;
 
 class ShippingService
@@ -123,16 +123,30 @@ class ShippingService
     public function getShippingInfo(int $id): array
     {
         $shippingTemplatesModel = new ShippingTemplates();
-        $shippingTemplatesRegionModel = new ShippingTemplatesRegion();
-        $extend = $shippingTemplatesRegionModel->with(['province', 'city'])->where('tpl_id', $id)->select()->toArray();
+        $info = $shippingTemplatesModel->findOne(['id' => $id])['data'];
+
+        // 区域价格在模板行的 regions JSON 列
+        $regions = json_decode($info['regions'] ?? '[]', true) ?: [];
+
+        // 城市表用于名称回显
+        $cityMap = [];
+        foreach ((new SetCity())->select() as $c) {
+            $cityMap[$c['id']] = $c;
+        }
+        $wrapName = function ($id) use ($cityMap) {
+            return ['name' => $cityMap[$id]['name'] ?? ''];
+        };
 
         $country = [];
-        foreach ($extend as $key => $vo) {
+        $extend = [];
+        foreach ($regions as $vo) {
             if ($vo['province_id'] == 0 && $vo['city_id'] == 0) {
                 $country = $vo;
-                unset($extend[$key]);
-                break;
+                continue;
             }
+            $vo['province'] = $wrapName($vo['province_id']);
+            $vo['city'] = $wrapName($vo['city_id']);
+            $extend[] = $vo;
         }
 
         // 整理模板数据
@@ -142,9 +156,7 @@ class ShippingService
         }
 
         return dataReturn(0, 'success', [
-            'info' => $shippingTemplatesModel->findOne([
-                'id' => $id
-            ])['data'],
+            'info' => $info,
             'extend' => $this->formatShowParam($extendMap),
             'country' => $country
         ]);
@@ -189,42 +201,20 @@ class ShippingService
     private function operateData(array $param, int $flag): array
     {
         $shippingTemplatesModel = new ShippingTemplates();
-        $shippingTemplatesRegionModel = new ShippingTemplatesRegion();
 
         Db::startTrans();
         try {
 
-            $tplParam = [
-                'name' => $param['name'],
-                'sort' => $param['sort'],
-                'type' => $param['type'],
-                'create_time' => now()
-            ];
-
-            if ($flag == 2) {
-                unset($tplParam['create_time']);
-                $tplParam['update_time'] = now();
-                $res = $shippingTemplatesModel->updateById($tplParam, $param['id']);
-                $shippingTemplatesRegionModel->delById($param['id'], 'tpl_id');
-            } else {
-                $res = $shippingTemplatesModel->insertOne($tplParam);
-            }
-
-            if ($res['code'] != 0) {
-                Db::rollback();
-                return dataReturn(-2, $res['msg']);
-            }
-
-            $regionMap = [];
+            // 区域价格合并为 regions JSON 列
+            $regions = [];
             foreach ($param['area_id'] as $key => $vo) {
 
                 $dataMap = explode('|', $vo);
                 $groupId = uniqid();
                 foreach ($dataMap as $v) {
                     $regionData = explode('-', $v);
-                    $regionMap[] = [
+                    $regions[] = [
                         'province_id' => $regionData[1],
-                        'tpl_id' => ($flag == 1) ? $res['data'] : $param['id'],
                         'city_id' => $regionData[2],
                         'first' => $param['first'][$key],
                         'first_price' => $param['first_price'][$key],
@@ -236,10 +226,27 @@ class ShippingService
                 }
             }
 
-            $res = (new ShippingTemplatesRegion())->insertBatch($regionMap);
+            if ($flag == 2) {
+                $res = $shippingTemplatesModel->updateById([
+                    'name' => $param['name'],
+                    'sort' => $param['sort'],
+                    'type' => $param['type'],
+                    'regions' => json_encode($regions, JSON_UNESCAPED_UNICODE),
+                    'update_time' => now()
+                ], $param['id']);
+            } else {
+                $res = $shippingTemplatesModel->insertOne([
+                    'name' => $param['name'],
+                    'sort' => $param['sort'],
+                    'type' => $param['type'],
+                    'regions' => json_encode($regions, JSON_UNESCAPED_UNICODE),
+                    'create_time' => now()
+                ]);
+            }
+
             if ($res['code'] != 0) {
                 Db::rollback();
-                return dataReturn(-3, $res['msg']);
+                return dataReturn(-2, $res['msg']);
             }
 
             Db::commit();

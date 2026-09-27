@@ -13,8 +13,6 @@ namespace app\traits;
 use app\model\goods\Goods;
 use app\service\GoodsSkuService;
 use app\model\order\Order;
-use app\model\order\OrderAddress;
-use app\model\order\OrderDetail;
 use app\model\order\OrderOriginal;
 use app\model\order\OrderOverdue;
 use app\model\order\OrderPayLog;
@@ -35,7 +33,7 @@ use think\facade\Log;
 
 trait OrderTrait
 {
-    use PostageTrait, UserVipTrait;
+    use PostageTrait, UserVipTrait, OrderItemsHelper;
 
     /**
      * 处理试算
@@ -438,8 +436,9 @@ trait OrderTrait
             ]);
 
             $payLog = [];
-            $address = [];
-            $orderDetail = [];
+            $orderAddressMap = []; // order_id => 地址 JSON（合并进 sp_order.address）
+            $orderDetailMap = []; // order_id => 明细 JSON（合并进 sp_order.details）
+            $orderDetailFlat = []; // census 统计用平铺明细
             $sellerIds = [];
             $orderModel = new Order();
             $orderStatusModel = new OrderStatusChange();
@@ -501,10 +500,7 @@ trait OrderTrait
                 }
 
 
-                $address[] = [
-                    'order_id' => $orderId,
-                    'seller_id' => $sellerId,
-                    'user_id' => $userId,
+                $orderAddressMap[$orderId] = json_encode([
                     'address_id' => $param['address_id'],
                     'user_name' => $addressInfo['real_name'],
                     'phone' => $addressInfo['phone'],
@@ -515,11 +511,12 @@ trait OrderTrait
                     'post_code' => $addressInfo['post_code'],
                     'longitude' => $addressInfo['longitude'],
                     'latitude' => $addressInfo['latitude'],
-                    'create_time' => now()
-                ];
+                ], JSON_UNESCAPED_UNICODE);
 
 
-                // 写入订单商品详情
+                // 写入订单商品详情（合并进 sp_order.details JSON 列）
+                $items = [];
+                $index = 1;
                 foreach ($sellerOrder['goodsList'] as $vo) {
 
 
@@ -531,10 +528,10 @@ trait OrderTrait
                     $settleAmount = round($order['settle_amount'] * $percent, 2);
                     $platformCouponAmount = round($order['platform_coupon_amount'] * $percent, 2);
 
-                    $orderDetail[] = [
-                        'order_id' => $orderId,
-                        'seller_id' => $sellerId,
+                    $item = [
+                        'id' => $orderId * 100 + $index, // 明细条目id，退款/评价按此引用
                         'goods_id' => $vo['goods_id'], // 截取
+                        'seller_id' => $sellerId,
                         'goods_name' => $vo['name'],
                         'price' => $vo['price'],
                         'logo' => $vo['pic'],
@@ -545,10 +542,19 @@ trait OrderTrait
                         'platform_coupon_amount' => $platformCouponAmount, // 均摊的平台优惠券金额
                         'vip_discount' => $orderVipDiscount, // 均摊的会员折扣金额
                         //   'integral_discount' => $orderIntegralDiscount, // 均摊的积分折扣金额
+                        'integral_discount' => 0,
                         'settle_amount' => $settleAmount, // 均摊的结算金额
+                        'refunded_num' => 0,
+                        'refunded_flag' => 1,
+                        'refunded_price' => 0,
+                        'user_comments' => 1,
                         'create_time' => now()
                     ];
+                    $items[] = $item;
+                    $orderDetailFlat[] = $item;
+                    $index++;
                 }
+                $orderDetailMap[$orderId] = json_encode($items, JSON_UNESCAPED_UNICODE);
 
 
                 // 维护订单状态记录
@@ -581,16 +587,12 @@ trait OrderTrait
             $orderPayLogModel = new OrderPayLog();
             $orderPayLogModel->insertAll($payLog);
 
-            // 4、写入收货地址
-            if (!empty($address)) {
-                $orderAddressModel = new OrderAddress();
-                $orderAddressModel->insertAll($address);
+            // 4、写入收货地址与订单明细（合并进 sp_order 的 address / details JSON 列）
+            foreach ($orderAddressMap as $orderId => $addressJson) {
+                $orderModel->where('id', $orderId)->update(['address' => $addressJson]);
             }
-
-            // 5、写入订单详情
-            if (!empty($orderDetail)) {
-                $orderDetailModel = new OrderDetail();
-                $orderDetailModel->insertAll($orderDetail);
+            foreach ($orderDetailMap as $orderId => $detailsJson) {
+                $orderModel->where('id', $orderId)->update(['details' => $detailsJson]);
             }
 
             // 6、用户标签维护
@@ -600,7 +602,7 @@ trait OrderTrait
 
             // 触发census插件统计
             event('GoodsOrder', [
-                'order_data' => $orderDetail
+                'order_data' => $orderDetailFlat
             ]);
 
             Db::commit();
@@ -1033,8 +1035,9 @@ trait OrderTrait
             ]);
 
             $payLog = [];
-            $address = [];
-            $orderDetail = [];
+            $orderAddressMap = []; // order_id => 地址 JSON（合并进 sp_order.address）
+            $orderDetailMap = []; // order_id => 明细 JSON（合并进 sp_order.details）
+            $orderDetailFlat = []; // census 统计用平铺明细
             $sellerIds = [];
             $orderModel = new Order();
             $orderStatusModel = new OrderStatusChange();
@@ -1096,10 +1099,7 @@ trait OrderTrait
                 }
 
                 if ($calcParam['goods_type'] == 1) {
-                    $address[] = [
-                        'order_id' => $orderId,
-                        'seller_id' => $sellerId,
-                        'user_id' => $userId,
+                    $orderAddressMap[$orderId] = json_encode([
                         'address_id' => $param['address_id'],
                         'user_name' => $addressInfo['real_name'],
                         'phone' => $addressInfo['phone'],
@@ -1110,11 +1110,12 @@ trait OrderTrait
                         'post_code' => $addressInfo['post_code'],
                         'longitude' => $addressInfo['longitude'],
                         'latitude' => $addressInfo['latitude'],
-                        'create_time' => now()
-                    ];
+                    ], JSON_UNESCAPED_UNICODE);
                 }
 
-                // 写入订单商品详情
+                // 写入订单商品详情（合并进 sp_order.details JSON 列）
+                $items = [];
+                $index = 1;
                 foreach ($sellerOrder['goodsList'] as $vo) {
 
 
@@ -1126,10 +1127,10 @@ trait OrderTrait
                     $settleAmount = round($order['settle_amount'] * $percent, 2);
                     $platformCouponAmount = round($order['platform_coupon_amount'] * $percent, 2);
 
-                    $orderDetail[] = [
-                        'order_id' => $orderId,
-                        'seller_id' => $sellerId,
+                    $item = [
+                        'id' => $orderId * 100 + $index, // 明细条目id，退款/评价按此引用
                         'goods_id' => $vo['goods_id'], // 截取
+                        'seller_id' => $sellerId,
                         'goods_name' => $vo['name'],
                         'price' => $vo['price'],
                         'logo' => $vo['pic'],
@@ -1141,9 +1142,17 @@ trait OrderTrait
                         'vip_discount' => $orderVipDiscount, // 均摊的会员折扣金额
                         'integral_discount' => $orderIntegralDiscount, // 均摊的积分折扣金额
                         'settle_amount' => $settleAmount, // 均摊的结算金额
+                        'refunded_num' => 0,
+                        'refunded_flag' => 1,
+                        'refunded_price' => 0,
+                        'user_comments' => 1,
                         'create_time' => now()
                     ];
+                    $items[] = $item;
+                    $orderDetailFlat[] = $item;
+                    $index++;
                 }
+                $orderDetailMap[$orderId] = json_encode($items, JSON_UNESCAPED_UNICODE);
 
 
                 // 维护订单状态记录
@@ -1176,16 +1185,12 @@ trait OrderTrait
             $orderPayLogModel = new OrderPayLog();
             $orderPayLogModel->insertAll($payLog);
 
-            // 4、写入收货地址
-            if (!empty($address)) {
-                $orderAddressModel = new OrderAddress();
-                $orderAddressModel->insertAll($address);
+            // 4、写入收货地址与订单明细（合并进 sp_order 的 address / details JSON 列）
+            foreach ($orderAddressMap as $orderId => $addressJson) {
+                $orderModel->where('id', $orderId)->update(['address' => $addressJson]);
             }
-
-            // 5、写入订单详情
-            if (!empty($orderDetail)) {
-                $orderDetailModel = new OrderDetail();
-                $orderDetailModel->insertAll($orderDetail);
+            foreach ($orderDetailMap as $orderId => $detailsJson) {
+                $orderModel->where('id', $orderId)->update(['details' => $detailsJson]);
             }
 
             // 6、用户标签维护
@@ -1195,7 +1200,7 @@ trait OrderTrait
 
             // 触发census插件统计
             event('GoodsOrder', [
-                'order_data' => $orderDetail
+                'order_data' => $orderDetailFlat
             ]);
 
             Db::commit();
@@ -1327,10 +1332,7 @@ trait OrderTrait
                 $detailId2Num[$vo['order_detail_id']] = $vo['num'];
             }
 
-            $orderDetailModel = new OrderDetail();
-            $orderDetailList = $orderDetailModel->getAllList([
-                ['id', 'in', array_keys($detailId2Num)]
-            ])['data'];
+            $orderDetailList = $this->getOrderItemsByIds($orderInfo['id'] ?? 0, array_keys($detailId2Num));
 
             $goodsModel = new Goods();
             foreach ($orderDetailList as $vo) {

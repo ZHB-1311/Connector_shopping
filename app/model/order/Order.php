@@ -18,6 +18,15 @@ use app\model\user\User;
 /**
  * Class app\model\order\Order
  *
+ * 订单商品明细与收货地址已合并进本表的 details / address JSON 列
+ * （原 sp_order_detail / sp_order_address 表已废弃）。
+ * 读取时通过 getDetailAttr / getAddressAttr 访问器透明解码：
+ *   - $order->detail  => OrderItem[]（订单商品明细）
+ *   - $order->address => array|null（收货地址）
+ * 写入时直接给 details / address 列赋 JSON 串。
+ *
+ * @property string $details 订单商品明细 JSON
+ * @property string $address 收货地址 JSON
  * @property float $coupon_amount 店铺券券累计抵扣金额
  * @property float $platform_coupon_amount 平台券券累计抵扣金额
  * @property float $settle_amount 结算金额
@@ -61,17 +70,55 @@ use app\model\user\User;
  * @property string $source 订单来源
  * @property string $third_code 第三方支付订单号
  * @property string $update_time 更新时间
- * @property-read \app\model\order\OrderAddress $address
- * @property-read \app\model\order\OrderDetail[] $detail
- * @property-read \app\model\order\OrderDetail[] $detail_simple
+ * @property-read \app\model\order\OrderItem[] $detail
  * @property-read \app\model\order\OrderRefund $refund
  * @property-read \app\model\user\User $user
  */
 class Order extends BaseModel
 {
-    public function detail()
+    /**
+     * 订单商品明细（来自 details JSON 列）
+     */
+    public function getDetailAttr($value)
     {
-        return $this->hasMany(OrderDetail::class, 'order_id', 'id');
+        if (!empty($value)) {
+            return $this->hydrateItems($value);
+        }
+
+        $data = $this->getData();
+        $details = $data['details'] ?? null;
+        if (empty($details)) {
+            return [];
+        }
+
+        return $this->hydrateItems($details);
+    }
+
+    /**
+     * 收货地址（来自 address JSON 列）
+     */
+    public function getAddressAttr($value)
+    {
+        if (empty($value)) {
+            $data = $this->getData();
+            $value = $data['address'] ?? null;
+        }
+
+        if (empty($value)) {
+            return null;
+        }
+
+        $arr = is_array($value) ? $value : json_decode($value, true);
+        return $arr ?: null;
+    }
+
+    private function hydrateItems($value): array
+    {
+        $items = OrderItem::hydrate($value);
+        foreach ($items as $key => $item) {
+            $items[$key] = new OrderItem(OrderItem::fillDefaults($item->toArray()));
+        }
+        return $items;
     }
 
     public function user()
@@ -79,19 +126,9 @@ class Order extends BaseModel
         return $this->hasOne(User::class, 'id', 'user_id');
     }
 
-    public function address()
-    {
-        return $this->hasOne(OrderAddress::class, 'order_id', 'id');
-    }
-
     public function refund()
     {
         return $this->hasOne(OrderRefund::class, 'order_id', 'id')->whereIn('status', [1, 2])->visible(['status']);
-    }
-
-    public function detailSimple()
-    {
-        return $this->hasMany(OrderDetail::class, 'order_id', 'id')->visible(['id']);
     }
 
     public function sellerInfo()

@@ -48,7 +48,7 @@ class OrderService
      */
     public function getUserOrderList(array $param, int $userId): array
     {
-        $limit = $param['limit'];
+        $limit = intval($param['limit'] ?? 10);
         $status = $param['status'];
         $keywords = $param['keywords'];
 
@@ -70,14 +70,13 @@ class OrderService
         $refundStatus = config('order.refund_status');
 
         $orderIdList = [];
-        $goodsIdList = [];
         $orderModel = new Order();
-        $orderList = $orderModel->with(['detail', 'refund', 'sellerInfo'])
-            ->field('id,seller_id,type,status,order_no,pay_way,pay_price,pay_status,user_comments,refund_status,create_time,ctype')
+        $orderList = $orderModel->with(['refund', 'sellerInfo'])
+            ->field('id,seller_id,type,status,order_no,pay_way,pay_price,pay_status,user_comments,refund_status,create_time,ctype,details')
             ->where('user_id', $userId)
             ->where('is_del', 1)
             ->where('user_del', 1)
-            ->where($where)->order('id desc')->paginate($limit)->each(function ($item) use ($orderStatus, $payWay, &$orderIdList, &$goodsIdList, $refundStatus) {
+            ->where($where)->order('id desc')->paginate($limit)->each(function ($item) use ($orderStatus, $payWay, &$orderIdList, $refundStatus) {
                 if ($item->refund_status > 1) {
                     $item->status_txt = $refundStatus[$item->refund_status] ?? '未知';
                 } else {
@@ -96,39 +95,17 @@ class OrderService
                 }
 
                 $orderIdList[] = $item->id;
-                foreach ($item->detail as $key => $vo) {
-                    $goodsIdList[$vo['order_id']] = $vo->goods_id;
-
+                $details = $item->detail;
+                foreach ($details as $key => $vo) {
                     if (isset($applyMap[$vo['id']])) {
-                        $item->detail[$key]['apply_refund_num'] = $applyMap[$vo['id']];
+                        $vo['apply_refund_num'] = $applyMap[$vo['id']];
+                        $details[$key] = $vo;
                     }
                 }
+                $item->detail = $details;
 
                 return $item;
             });
-
-        // 商品信息
-        $goodsModel = new Goods();
-        $goodsInfo = $goodsModel->getAllList([
-            ['id', 'in', array_unique(array_values($goodsIdList))],
-        ], 'id,type')['data'];
-
-        $goods2type = [];
-        foreach ($goodsInfo as $vo) {
-            foreach ($goodsIdList as $k => $v) {
-                if ($v == $vo['id']) {
-                    $goods2type[$k] = $vo['type'];
-                }
-            }
-        }
-
-        $orderList = $orderList->each(function ($item) use ($goods2type) {
-
-            //  $item->goods_type = $goods2type[$item->id];
-
-        });
-
-        //  print_r($orderList);
 
         return dataReturn(0, 'success', $orderList);
     }
@@ -303,8 +280,8 @@ class OrderService
         // 订单信息
         $field = 'id,seller_id,pid,type,coupon_amount,create_time,order_no,order_price,pay_order_no,pay_postage,pay_price,pay_status,
         pay_time,pay_way,refund_status,received_time,status,vip_discount,delivery_time,delivery_name,delivery_no,
-        integral_discount,third_code,platform_coupon_amount,ctype';
-        $orderInfo = $orderModel->with(['detail', 'address', 'refund', 'sellerInfo'])->field($field)
+        integral_discount,third_code,platform_coupon_amount,ctype,details,address';
+        $orderInfo = $orderModel->with(['refund', 'sellerInfo'])->field($field)
             ->where('id', $id)->where('user_id', $userId)->where('user_del', 1)->find();
 
 
@@ -321,18 +298,21 @@ class OrderService
             }
         }
 
-        foreach ($orderInfo['detail'] as $key => $vo) {
+        $details = $orderInfo->detail;
+        foreach ($details as $key => $vo) {
             if (isset($applyMap[$vo['id']])) {
-                $orderInfo['detail'][$key]['apply_refund_num'] = $applyMap[$vo['id']];
+                $vo['apply_refund_num'] = $applyMap[$vo['id']];
+                $details[$key] = $vo;
             }
         }
+        $orderInfo->detail = $details;
 
         if (empty($orderInfo)) {
             return dataReturn(-1, '订单信息错误');
         }
 
         $totalRefundAmount = 0;
-        foreach ($orderInfo['detail'] as $vo) {
+        foreach ($details as $vo) {
             $totalRefundAmount += $vo['refunded_price'];
         }
 
@@ -350,11 +330,11 @@ class OrderService
         // 确认订单商品性质
         $goodsModel = new Goods();
         $goodsInfo = $goodsModel->field('type')->where([
-            'id' => $orderInfo['detail'][0]['goods_id']
+            'id' => $details[0]['goods_id'] ?? 0
         ])->find();
         if (!empty($goodsInfo) && $goodsInfo['type'] == 3) {
 
-            $cardInfo = (new GoodsCard())->where('goods_id', $orderInfo['detail'][0]['goods_id'])->find();
+            $cardInfo = (new GoodsCard())->where('goods_id', $details[0]['goods_id'])->find();
             $goodsInfo['card_no'] = $cardInfo['card_no'];
             $goodsInfo['card_secret'] = $cardInfo['card_secret'];
         }
@@ -691,7 +671,6 @@ class OrderService
         try {
 
             $orderModel = new Order();
-            $orderDetail = new OrderDetail();
             $goodsModel = new Goods();
             $orderStatusModel = new OrderStatusChange();
             $goodCardModel = new GoodsCard();
@@ -699,10 +678,12 @@ class OrderService
             $orderList = $orderModel->where('pay_order_no', $param['pay_order_no'])->select()->toArray();
 
             foreach ($orderList as $orderInfo) {
-                // 确定商品类型
-                $orderDetailInfo = $orderDetail->field('goods_id')->where([
-                    'order_id' => $orderInfo['id']
-                ])->find();
+                // 确定商品类型（明细来自 sp_order.details JSON）
+                $items = $this->getOrderItems($orderInfo['id']);
+                $orderDetailInfo = $items[0] ?? null;
+                if (empty($orderDetailInfo)) {
+                    return dataReturn(0);
+                }
 
                 $goodsInfo = $goodsModel->field('type')->where([
                     'id' => $orderDetailInfo['goods_id']

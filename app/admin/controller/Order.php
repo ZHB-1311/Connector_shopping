@@ -12,7 +12,6 @@
 namespace app\admin\controller;
 
 use app\admin\service\OrderService;
-use app\model\order\OrderDetail;
 use app\model\order\OrderStatusChange;
 use app\model\system\SetExpress;
 use think\facade\Db;

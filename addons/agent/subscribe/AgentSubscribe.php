@@ -19,7 +19,7 @@ use addons\agent\service\AgentLevelUp;
 use addons\agent\service\AgentOrderService;
 use addons\agent\service\AgentUserService;
 use app\model\order\Order;
-use app\model\order\OrderDetail;
+use app\model\order\OrderItem;
 use app\model\user\User;
 
 class AgentSubscribe
@@ -117,10 +117,13 @@ class AgentSubscribe
         // 不存在尝试添加为分销员
         if (empty($agentUserInfo)) {
 
-            $goodsDetailList = (new OrderDetail())->getAllList([
-                ['order_id', 'in', $param['orderIds']]
-            ], 'goods_id')['data'];
-            $goodsIds = array_column($goodsDetailList->toArray(), 'goods_id');
+            // 明细合并在各订单的 details JSON 列
+            $goodsIds = [];
+            foreach ((new Order())->whereIn('id', $param['orderIds'])->field('id,details')->select() as $o) {
+                foreach (OrderItem::hydrate($o->getData('details')) as $vo) {
+                    $goodsIds[] = $vo['goods_id'];
+                }
+            }
 
             $selfBecomeAgent = $agentUserService->checkAndAddUser([
                 'user_id' => $param['user_id'],

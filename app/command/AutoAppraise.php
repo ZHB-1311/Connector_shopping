@@ -43,7 +43,8 @@ class AutoAppraise extends Command
         for ($i = 0; $i < $pageSize; $i++) {
             $offset = ($page - 1) * $limit;
 
-            $orderList = $orderModel->field('id,user_id,received_time')->with('detailSimple')->where('status', 6)
+            // 明细来自 sp_order.details JSON（id, user_comments）
+            $orderList = $orderModel->field('id,user_id,received_time,details')->where('status', 6)
                 ->where('user_comments', 1)->limit($offset, $limit)->select()->toArray();
             foreach ($orderList as $vo) {
 
@@ -51,7 +52,8 @@ class AutoAppraise extends Command
                 if ($overTime < now()) {
                     $userInfo = $userModel->findOne(['id' => $vo['user_id']], 'nickname,avatar')['data'];
 
-                    foreach ($vo['detailSimple'] as $v) {
+                    $detailItems = app\model\order\OrderItem::hydrate($vo['details'] ?? '[]');
+                    foreach ($detailItems as $v) {
                         $userOrderService->doAppraise([
                             'content' => '自动评价',
                             'desc_match' => 5,

@@ -12,8 +12,6 @@ namespace app\merchant\service;
 
 use addons\coupon\model\CouponReceiveLog;
 use app\model\order\Order;
-use app\model\order\OrderAddress;
-use app\model\order\OrderDetail;
 use app\model\order\OrderOriginal;
 use app\model\order\OrderPayLog;
 use app\model\order\OrderRefund;
@@ -72,9 +70,8 @@ class RefundService
         $refundStep = config('shop.refund_step');
         $refundGoodsStep = config('shop.refund_goods_step');
 
-        $orderDetailModel = new OrderDetail();
         $orderList = $this->orderRefundModel->where($where)->order('id desc')->paginate($limit)
-            ->each(function ($item) use ($refundPass, $orderDetailModel, $refundStep, $refundGoodsStep) {
+            ->each(function ($item) use ($refundPass, $refundStep, $refundGoodsStep) {
                 $item->status_txt = $refundPass[$item->status] ?? '';
                 if ($item->refund_type == 1) {
                     $item->step_txt = $refundStep[$item->step] ?? '';
@@ -90,13 +87,10 @@ class RefundService
                     $ids2Num[$vo['order_detail_id']] = $vo['num'];
                 }
 
-                $detailList = $orderDetailModel->getAllList([
-                    ['seller_id', '=', $this->sellerBase['seller_id']],
-                    ['id', 'in', $orderDetailIds]
-                ])['data'];
-
+                // 明细来自对应订单的 details JSON
+                $detailList = $this->itemsSnapshot($item->order_id, $orderDetailIds);
                 foreach ($detailList as $key => $vo) {
-                    $detailList[$key]['apply_refund_num'] = $ids2Num[$vo['id']];
+                    $detailList[$key]['apply_refund_num'] = $ids2Num[$vo['id']] ?? 0;
                 }
 
                 $item->detail = $detailList;
@@ -121,9 +115,12 @@ class RefundService
     public function getDetail(int $orderId, int $refundId): array
     {
         $orderModel = new Order();
-        $info = $orderModel->with(['detail', 'user', 'address'])
+        $info = $orderModel->with(['user'])
             ->where('seller_id', $this->sellerBase['seller_id'])
             ->where('id', $orderId)->find()->toArray();
+        $info['detail'] = array_map(function ($vo) {
+            return $vo instanceof \app\model\order\OrderItem ? $vo->toArray() : (array)$vo;
+        }, $info['detail'] ?? []);
 
         // 退款信息
         $refundOrder = $this->orderRefundModel->findOne([
@@ -351,13 +348,11 @@ class RefundService
                     $this->changeStatusAndUpdateCoupon($orderInfo);
                 }
 
-                // 更新退款详情
-                $orderDetailModel = new OrderDetail();
-                $orderDetailList = $orderDetailModel->getAllList([
-                    'order_id' => $refundInfo['order_id']
-                ])['data'];
+                // 更新退款详情（写回 sp_order.details JSON）
+                $orderDetailList = $this->getOrderItems($refundInfo['order_id']);
                 $detailCount = count($orderDetailList);
 
+                $newDetails = [];
                 foreach ($orderDetailList as $key => $vo) {
                     // 仅有一个种类的商品
                     if ($detailCount == 1) {
@@ -371,11 +366,11 @@ class RefundService
                         }
                     }
 
-                    $orderDetailModel->where('id', $vo['id'])->update([
-                        'refunded_price' => $refundedPrice,
-                        'refunded_num' => $vo['cart_num']
-                    ]);
+                    $vo['refunded_price'] = $refundedPrice;
+                    $vo['refunded_num'] = $vo['cart_num'];
+                    $newDetails[] = $vo->toArray();
                 }
+                $this->saveOrderItems($refundInfo['order_id'], $newDetails);
             }
 
             // 记录支付记录
@@ -474,11 +469,8 @@ class RefundService
     private function splitOrder($orderInfo, $refundInfo): array
     {
         try {
-            // 原订单所有的子订单数据
-            $orderDetailModel = new OrderDetail();
-            $detailList = $orderDetailModel->getAllList([
-                'order_id' => $orderInfo['id']
-            ])['data'];
+            // 原订单所有的子订单数据（sp_order.details JSON）
+            $detailList = $this->getOrderItems($orderInfo['id']);
 
             // 设置父订单（原订单）pid 为 -1,则可个关闭
             $orderModel = new Order();
@@ -512,10 +504,6 @@ class RefundService
      */
     private function rebuildOrder($orderInfo, $detailList, $refundInfo): array
     {
-        $newSubOrder = clone $orderInfo; // 退款后新的订单
-        $refundSubOrder = clone $orderInfo; // 退款的订单
-        $orderDetailModel = new OrderDetail();
-        $orderAddressModel = new OrderAddress();
         $orderModel = new Order();
 
         // 退款总件数
@@ -537,29 +525,32 @@ class RefundService
         $refundOrderDetail = []; // 退款订单详情
         foreach ($detailList as $vo) {
 
-            $vo->old_id = $orderInfo->id;
-            $id = $vo['id'];
-            unset($vo['id']);
+            $id = intval($vo['id']);
+            $arr = $vo->toArray();
             if (isset($detailId2Data[$id])) {
 
-                $totalRefundOrderPrice += $vo['price'] * $detailId2Data[$id];
+                $totalRefundOrderPrice += $arr['price'] * $detailId2Data[$id];
 
                 // 全退了
-                if ($vo['cart_num'] == $detailId2Data[$id]) {
-                    $refundOrderDetail[] = $vo->toArray();
-                    $totalRefundVipDiscount += $vo['vip_discount'];
-                    $totalRefundCouponAmount += $vo['coupon_amount'];
-                    $totalRefundPlatformCouponAmount += $vo['platform_coupon_amount'];
-                    $totalRefundIntegralDiscount += $vo['integral_discount'];
-                    $totalSettleAmount += $vo['settle_amount'];
+                if ($arr['cart_num'] == $detailId2Data[$id]) {
+                    $arr['refunded_flag'] = 2;
+                    $arr['refunded_num'] = $arr['cart_num'];
+                    $arr['refunded_price'] = $arr['price'] * $arr['cart_num'] - $arr['coupon_amount']
+                        - $arr['platform_coupon_amount'] - $arr['vip_discount'];
+                    $refundOrderDetail[] = $arr;
+                    $totalRefundVipDiscount += $arr['vip_discount'];
+                    $totalRefundCouponAmount += $arr['coupon_amount'];
+                    $totalRefundPlatformCouponAmount += $arr['platform_coupon_amount'];
+                    $totalRefundIntegralDiscount += $arr['integral_discount'];
+                    $totalRefundSettleAmount += $arr['settle_amount'];
                 } else { // 若未全退
 
-                    $percent = ($vo['cart_num'] - $detailId2Data[$id]) / $vo['cart_num'];
-                    $refundVipDiscount = round($percent * $vo->vip_discount, 2);
-                    $refundCouponAmount = round($percent * $vo->coupon_amount, 2);
-                    $refundPlatformCouponAmount = round($percent * $vo->platform_coupon_amount, 2);
-                    $refundIntegralDiscount = round($percent * $vo->integral_discount, 2);
-                    $refundSettleAmount = round($percent * $vo->settle_amount, 2);
+                    $percent = ($arr['cart_num'] - $detailId2Data[$id]) / $arr['cart_num'];
+                    $refundVipDiscount = round($percent * $arr['vip_discount'], 2);
+                    $refundCouponAmount = round($percent * $arr['coupon_amount'], 2);
+                    $refundPlatformCouponAmount = round($percent * $arr['platform_coupon_amount'], 2);
+                    $refundIntegralDiscount = round($percent * $arr['integral_discount'], 2);
+                    $refundSettleAmount = round($percent * $arr['settle_amount'], 2);
 
                     $totalRefundVipDiscount += $refundVipDiscount;
                     $totalRefundCouponAmount += $refundCouponAmount;
@@ -568,34 +559,34 @@ class RefundService
                     $totalRefundSettleAmount += $refundSettleAmount;
 
                     // 退款订单详情
-                    $refundData = clone $vo;
-                    $refundData->cart_num = $detailId2Data[$id];
-                    $refundData->coupon_amount = $refundCouponAmount;
-                    $refundData->platform_coupon_amount = $refundPlatformCouponAmount;
-                    $refundData->vip_discount = $refundVipDiscount;
-                    $refundData->integral_discount = $refundIntegralDiscount;
-                    $refundData->refunded_flag = 2;
-                    $refundData->refunded_price = $vo->price * $detailId2Data[$id] - $refundCouponAmount -
+                    $refundData = $arr;
+                    $refundData['cart_num'] = $detailId2Data[$id];
+                    $refundData['coupon_amount'] = $refundCouponAmount;
+                    $refundData['platform_coupon_amount'] = $refundPlatformCouponAmount;
+                    $refundData['vip_discount'] = $refundVipDiscount;
+                    $refundData['integral_discount'] = $refundIntegralDiscount;
+                    $refundData['refunded_flag'] = 2;
+                    $refundData['refunded_price'] = $arr['price'] * $detailId2Data[$id] - $refundCouponAmount -
                         $refundPlatformCouponAmount - $refundVipDiscount;
-                    $refundData->refunded_num = $detailId2Data[$id];
-                    $refundData->settle_amount = $refundSettleAmount;
-                    $refundOrderDetail[] = $refundData->toArray();
+                    $refundData['refunded_num'] = $detailId2Data[$id];
+                    $refundData['settle_amount'] = $refundSettleAmount;
+                    $refundOrderDetail[] = $refundData;
 
                     // 剩下的订单详情
-                    $newData = clone $vo;
-                    $newData->cart_num = $vo['cart_num'] - $detailId2Data[$id];
-                    $newData->coupon_amount = $vo->coupon_amount - $refundCouponAmount;
-                    $newData->platform_coupon_amount = $vo->platform_coupon_amount - $refundPlatformCouponAmount;
-                    $newData->vip_discount = $vo->vip_discount - $refundVipDiscount;
-                    $newData->integral_discount = $vo->integral_discount - $refundIntegralDiscount;
-                    $newData->refunded_flag = 1;
-                    $newData->refunded_price = 0;
-                    $newData->refunded_num = 0;
-                    $newData->settle_amount = $vo->settle_amount - $refundSettleAmount;
-                    $newOrderDetail[] = $newData->toArray();
+                    $newData = $arr;
+                    $newData['cart_num'] = $arr['cart_num'] - $detailId2Data[$id];
+                    $newData['coupon_amount'] = $arr['coupon_amount'] - $refundCouponAmount;
+                    $newData['platform_coupon_amount'] = $arr['platform_coupon_amount'] - $refundPlatformCouponAmount;
+                    $newData['vip_discount'] = $arr['vip_discount'] - $refundVipDiscount;
+                    $newData['integral_discount'] = $arr['integral_discount'] - $refundIntegralDiscount;
+                    $newData['refunded_flag'] = 1;
+                    $newData['refunded_price'] = 0;
+                    $newData['refunded_num'] = 0;
+                    $newData['settle_amount'] = $arr['settle_amount'] - $refundSettleAmount;
+                    $newOrderDetail[] = $newData;
                 }
             } else {
-                $newOrderDetail[] = $vo->toArray();
+                $newOrderDetail[] = $arr;
             }
         }
 
@@ -603,70 +594,62 @@ class RefundService
         $totalRefundPayPrice = $totalRefundOrderPrice - $totalRefundVipDiscount - $totalRefundCouponAmount
             - $totalRefundPlatformCouponAmount - $totalRefundIntegralDiscount;
 
-        // 记录两笔订单
+        // 记录两笔订单（明细/地址以 JSON 合并在订单行上）
+        $rawAddress = $orderInfo->getData('address');
+
         // 退款订单
+        $refundSubOrder = $orderInfo->getData();
         unset($refundSubOrder['id']);
-        $refundSubOrder->pid = $orderInfo->id;
-        $refundSubOrder->order_no = makeOrderNo('D');
-        $refundSubOrder->total_num = $totalRefundNum;
-        $refundSubOrder->order_price = $totalRefundOrderPrice;
-        $refundSubOrder->pay_price = $totalRefundPayPrice;
-        $refundSubOrder->vip_discount = $totalRefundVipDiscount;
-        $refundSubOrder->coupon_amount = $totalRefundCouponAmount;
-        $refundSubOrder->platform_coupon_amount = $totalRefundPlatformCouponAmount;
-        $refundSubOrder->integral_discount = $totalRefundIntegralDiscount;
-        $refundSubOrder->postage = 0; // 不全退，不退邮费
-        $refundSubOrder->pay_postage = 0;
-        $refundSubOrder->refund_status = 3;
-        $refundSubOrder->pay_status = 3;
-        $refundSubOrder->status = 8;
-        $refundSubOrder->refunded_price = $totalRefundPayPrice;
-        $refundSubOrder->refunded_num = $totalRefundNum;
-        $refundSubOrder->settle_amount = $totalRefundSettleAmount;
-        $refundSubOrder->create_time = now();
-        $refundOrderId = $orderModel->insertGetId($refundSubOrder->toArray());
+        $refundSubOrder['pid'] = $orderInfo->id;
+        $refundSubOrder['order_no'] = makeOrderNo('D');
+        $refundSubOrder['total_num'] = $totalRefundNum;
+        $refundSubOrder['order_price'] = $totalRefundOrderPrice;
+        $refundSubOrder['pay_price'] = $totalRefundPayPrice;
+        $refundSubOrder['vip_discount'] = $totalRefundVipDiscount;
+        $refundSubOrder['coupon_amount'] = $totalRefundCouponAmount;
+        $refundSubOrder['platform_coupon_amount'] = $totalRefundPlatformCouponAmount;
+        $refundSubOrder['integral_discount'] = $totalRefundIntegralDiscount;
+        $refundSubOrder['postage'] = 0; // 不全退，不退邮费
+        $refundSubOrder['pay_postage'] = 0;
+        $refundSubOrder['refund_status'] = 3;
+        $refundSubOrder['pay_status'] = 3;
+        $refundSubOrder['status'] = 8;
+        $refundSubOrder['refunded_price'] = $totalRefundPayPrice;
+        $refundSubOrder['refunded_num'] = $totalRefundNum;
+        $refundSubOrder['settle_amount'] = $totalRefundSettleAmount;
+        $refundSubOrder['create_time'] = now();
+        $refundSubOrder['details'] = '[]';
+        $refundSubOrder['address'] = $rawAddress;
+        $refundOrderId = $orderModel->insertGetId($refundSubOrder);
 
-        if (!empty($refundOrderDetail)) {
-            foreach ($refundOrderDetail as $key => $vo) {
-                $refundOrderDetail[$key]['order_id'] = $refundOrderId;
-            }
-
-            $orderDetailModel->insertAll($refundOrderDetail);
+        foreach ($refundOrderDetail as $key => $vo) {
+            $refundOrderDetail[$key]['id'] = $refundOrderId * 100 + ($key + 1);
         }
+        $this->saveOrderItems($refundOrderId, $refundOrderDetail);
 
         // 新订单
+        $newSubOrder = $orderInfo->getData();
         unset($newSubOrder['id']);
-        $newSubOrder->pid = $orderInfo->id;
-        $newSubOrder->order_no = makeOrderNo('D');
-        $newSubOrder->total_num = $orderInfo->total_num - $totalRefundNum;
-        $newSubOrder->order_price = $orderInfo->order_price - $totalRefundOrderPrice;
-        $newSubOrder->pay_price = $orderInfo->pay_price - $totalRefundPayPrice;
-        $newSubOrder->vip_discount = $orderInfo->vip_discount - $totalRefundVipDiscount;
-        $newSubOrder->coupon_amount = $orderInfo->coupon_amount - $totalRefundCouponAmount;
-        $newSubOrder->platform_coupon_amount = $orderInfo->platform_coupon_amount - $totalRefundPlatformCouponAmount;
-        $newSubOrder->integral_discount = $orderInfo->integral_discount - $totalRefundIntegralDiscount;
-        $newSubOrder->refund_status = 1;
-        $newSubOrder->settle_amount = $orderInfo->settle_amount - $totalRefundSettleAmount;
-        $newSubOrder->create_time = now();
-        $newOrderId = $orderModel->insertGetId($newSubOrder->toArray());
+        $newSubOrder['pid'] = $orderInfo->id;
+        $newSubOrder['order_no'] = makeOrderNo('D');
+        $newSubOrder['total_num'] = $orderInfo->total_num - $totalRefundNum;
+        $newSubOrder['order_price'] = $orderInfo->order_price - $totalRefundOrderPrice;
+        $newSubOrder['pay_price'] = $orderInfo->pay_price - $totalRefundPayPrice;
+        $newSubOrder['vip_discount'] = $orderInfo->vip_discount - $totalRefundVipDiscount;
+        $newSubOrder['coupon_amount'] = $orderInfo->coupon_amount - $totalRefundCouponAmount;
+        $newSubOrder['platform_coupon_amount'] = $orderInfo->platform_coupon_amount - $totalRefundPlatformCouponAmount;
+        $newSubOrder['integral_discount'] = $orderInfo->integral_discount - $totalRefundIntegralDiscount;
+        $newSubOrder['refund_status'] = 1;
+        $newSubOrder['settle_amount'] = $orderInfo->settle_amount - $totalRefundSettleAmount;
+        $newSubOrder['create_time'] = now();
+        $newSubOrder['details'] = '[]';
+        $newSubOrder['address'] = $rawAddress;
+        $newOrderId = $orderModel->insertGetId($newSubOrder);
 
-        if (!empty($newOrderDetail)) {
-            foreach ($newOrderDetail as $key => $vo) {
-                $newOrderDetail[$key]['order_id'] = $newOrderId;
-            }
-
-            $orderDetailModel->insertAll($newOrderDetail);
+        foreach ($newOrderDetail as $key => $vo) {
+            $newOrderDetail[$key]['id'] = $newOrderId * 100 + ($key + 1);
         }
-
-        $orderAddressInfo = $orderAddressModel->findOne(['order_id' => $orderInfo->id])['data'];
-        // 重新绑定收货地址
-        $orderAddressModel->where('order_id', $orderInfo->id)->update([
-            'order_id' => $newOrderId
-        ]);
-
-        $orderAddressInfo->order_id = $refundOrderId;
-        unset($orderAddressInfo->id);
-        $orderAddressModel->insert($orderAddressInfo->toArray());
+        $this->saveOrderItems($newOrderId, $newOrderDetail);
 
         // 将原退款申请，绑定到已经退款的订单上
         $this->orderRefundModel->where('id', $refundInfo->id)->update([

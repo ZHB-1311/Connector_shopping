@@ -11,14 +11,16 @@
 namespace app\traits;
 
 use app\model\order\Order;
-use app\model\order\OrderDetail;
 use app\model\order\OrderPayLog;
 use app\model\order\OrderRefund;
+use app\traits\OrderItemsHelper;
 use strategy\pay\PayProvider;
 use think\facade\Db;
 
 trait UserOrderTrait
 {
+    use OrderItemsHelper;
+
     /**
      * 处理再次支付
      * @param array $param
@@ -33,11 +35,8 @@ trait UserOrderTrait
         $config = getConfByType('base');
         $payType = config('pay.pay_type');
 
-        // 支付详情
-        $orderDetailModel = new OrderDetail();
-        $detailInfo = $orderDetailModel->getAllList([
-            ['order_id', '=', $param['order_id']],
-        ])['data']->toArray();
+        // 支付详情（sp_order.details JSON）
+        $detailInfo = $this->getOrderItems($param['order_id']);
 
         Db::startTrans();
         try {
@@ -151,12 +150,13 @@ trait UserOrderTrait
         $param['order_no'] = $orderInfo['order_no'];
         $param['order_info'] = $orderInfo;
 
-        // 判断是否是全部退款还是部分退款
-        $orderDetailModel = new OrderDetail();
-        $orderDetailList = $orderDetailModel->getAllList([
-            'order_id' => $param['order_id'],
-            'refunded_flag' => 1
-        ])['data'];
+        // 判断是否是全部退款还是部分退款（明细来自 sp_order.details JSON）
+        $orderDetailList = array_values(array_filter(
+            $this->getOrderItems($param['order_id']),
+            function ($vo) {
+                return intval($vo['refunded_flag']) == 1;
+            }
+        ));
 
         // 订单详情一致且数量一致，则是全部退款
         $param['order_num_data'] = $postRefundOrderDetail = json_decode($param['order_num_data'], true);
@@ -167,7 +167,6 @@ trait UserOrderTrait
             }
 
             $orderDetailListTmp = $orderDetailList;
-            $orderDetailListTmp = $orderDetailListTmp->toArray();
             foreach ($orderDetailListTmp as $key => $vo) {
 
                 if (isset($postRefundOrderDetailMap[$vo['id']])) {

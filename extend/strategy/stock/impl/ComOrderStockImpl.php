@@ -13,7 +13,8 @@ namespace strategy\stock\impl;
 
 use app\model\goods\Goods;
 use app\service\GoodsSkuService;
-use app\model\order\OrderDetail;
+use app\model\order\Order;
+use app\model\order\OrderItem;
 use strategy\stock\StockInterface;
 
 class ComOrderStockImpl implements StockInterface
@@ -22,8 +23,14 @@ class ComOrderStockImpl implements StockInterface
     {
         $stockNotEnough = false;
 
-        $orderDetailModel = new OrderDetail();
-        $buyGoodsList = $orderDetailModel->whereIn('order_id', $param['orderIds'])->select();
+        // 明细合并在各订单的 details JSON 列
+        $buyGoodsList = [];
+        $orders = (new Order())->whereIn('id', $param['orderIds'])->field('id,details')->select();
+        foreach ($orders as $o) {
+            foreach (OrderItem::hydrate($o->getData('details')) as $vo) {
+                $buyGoodsList[] = $vo;
+            }
+        }
         $goods2Num = [];
         $goods2Rule = [];
         $rule2Num = [];

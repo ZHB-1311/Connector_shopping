@@ -10,14 +10,18 @@
 // +----------------------------------------------------------------------
 namespace app\service;
 
-use app\model\order\OrderDetail;
+use app\model\order\Order;
+use app\model\order\OrderItem;
 use app\model\order\OrderRefund;
+use app\traits\OrderItemsHelper;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 
 class OrderRefundService
 {
+    use OrderItemsHelper;
+
     /**
      * 售后订单列表
      * @param array $param
@@ -37,18 +41,15 @@ class OrderRefundService
         }
 
         $orderRefundModel = new OrderRefund();
-        $field = 'id,seller_id,refund_type,status,apply_refund_data,refund_price,refund_num,create_time';
-        $list = $orderRefundModel->field($field)->where($where)->with(['sellerInfo'])->order('id desc')->paginate($param['limit']);
+        $field = 'id,seller_id,order_id,refund_type,status,apply_refund_data,refund_price,refund_num,create_time';
+        $list = $orderRefundModel->field($field)->where($where)->with(['sellerInfo'])->order('id desc')->paginate(intval($param['limit'] ?? 10));
 
         $refundStatus = config('order.refund_order_status');
-        $orderDetailModel = new OrderDetail();
-        $list->each(function ($item) use ($orderDetailModel, $refundStatus) {
+        $list->each(function ($item) use ($refundStatus) {
             $data = json_decode($item->apply_refund_data, true);
             $detailIds = array_column($data['order_num_data'], 'order_detail_id');
-            $listWhere[] = ['id', 'in', $detailIds];
-            $orderDetailList = $orderDetailModel->getAllList($listWhere, 'logo,goods_name,price,rule,cart_num')['data']->toArray();
-
-            $item->goodsList = $orderDetailList;
+            // 明细来自对应订单的 details JSON
+            $item->goodsList = $this->itemsSnapshot($item->order_id, $detailIds);
 
             if ($item->refund_type == 2 && $item->step == 3) {
                 $item->status_txt = '待退货';
@@ -73,9 +74,9 @@ class OrderRefundService
      */
     public function getRefundDetail(int $refundId, int $userId): array
     {
-        // 退款申请详情
+        // 退款申请详情（地址在订单 address JSON 列）
         $orderRefundModel = new OrderRefund();
-        $info = $orderRefundModel->with(['orderInfo.address'])->where('id', $refundId)->where('user_id', $userId)->find();
+        $info = $orderRefundModel->with(['orderInfo'])->where('id', $refundId)->where('user_id', $userId)->find();
 
         $applyDetailData = json_decode($info['apply_refund_data'], true);
         $detailIds = [];
@@ -88,16 +89,18 @@ class OrderRefundService
         $payWay = config('order.pay_way');
         $orderStatus = config('order.pay_status');
 
-        $info['orderInfo']['pay_status'] = $orderStatus[$info['orderInfo']['pay_status']];
-        $info['orderInfo']['pay_way'] = $payWay[$info['orderInfo']['pay_way']];
+        $orderInfo = $info['orderInfo'];
+        $orderInfo['pay_status'] = $orderStatus[$orderInfo['pay_status']];
+        $orderInfo['pay_way'] = $payWay[$orderInfo['pay_way']];
 
-        // 订单详情
+        // 订单明细（sp_order.details JSON）
         $totalAmount = 0;
-        $orderDetailModel = new OrderDetail();
-        $detailList = $orderDetailModel->whereIn('id', $detailIds)->select();
-        foreach ($detailList as $key => $vo) {
-            $detailList[$key]['apply_refund_num'] = $id2Num[$vo['id']];
-            $totalAmount = round(($totalAmount + $vo['price'] * $id2Num[$vo['id']]), 2);
+        $detailList = [];
+        foreach ($this->getOrderItemsByIds($orderInfo['id'], $detailIds) as $vo) {
+            $arr = $vo->toArray();
+            $arr['apply_refund_num'] = $id2Num[$vo['id']] ?? 0;
+            $totalAmount = round(($totalAmount + $vo['price'] * ($id2Num[$vo['id']] ?? 0)), 2);
+            $detailList[] = $arr;
         }
 
         $info['order_detail'] = $detailList;

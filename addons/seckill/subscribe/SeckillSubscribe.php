@@ -15,7 +15,8 @@ use addons\seckill\model\SeckillActivity;
 use addons\seckill\model\SeckillOrder;
 use addons\seckill\service\OrderService;
 use addons\seckill\service\SeckillTimeService;
-use app\model\order\OrderDetail;
+use app\model\order\Order;
+use app\model\order\OrderItem;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
@@ -71,9 +72,11 @@ class SeckillSubscribe
      */
     public function onSeckillStock($param): bool
     {
-        $orderDetail = (new OrderDetail())->findOne([
-            'order_id' => $param['id']
-        ], 'rule,cart_num')['data'];
+        $firstItem = OrderItem::hydrate((new Order())->where('id', $param['id'])->value('details'))[0] ?? null;
+        $orderDetail = [
+            'rule' => $firstItem['rule'] ?? '',
+            'cart_num' => $firstItem['cart_num'] ?? 0
+        ];
 
         $seckillInfo = (new SeckillOrder())->findOne([
             'order_id' => $param['id']
@@ -102,9 +105,11 @@ class SeckillSubscribe
             $detailId2Num[$vo['order_detail_id']] = $vo['num'];
         }
 
-        $orderDetail = (new OrderDetail())->findOne([
-            'order_id' => $param['order_id']
-        ], 'rule,id')['data'];
+        $firstItem = OrderItem::hydrate((new Order())->where('id', $param['order_id'])->value('details'))[0] ?? null;
+        $orderDetail = [
+            'id' => $firstItem['id'] ?? 0,
+            'rule' => $firstItem['rule'] ?? ''
+        ];
 
         $seckillInfo = (new SeckillOrder())->findOne([
             'order_id' => $param['order_id']
