@@ -43,7 +43,7 @@ class Goods extends BaseController
      */
     public function goodsRuleDetail(GoodsService $goodsService)
     {
-        return json($goodsService->getGoodsRuleDetail(input('param.sku'), input('param.goods_id')));
+        return json($goodsService->getGoodsRuleDetail((string) input('param.sku', ''), intval(input('param.goods_id', 0))));
     }
 
     /**

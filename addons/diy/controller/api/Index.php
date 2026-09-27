@@ -20,6 +20,7 @@ use app\model\system\ArticleCate;
 use app\model\system\WebsiteSlider;
 use app\service\HotSearchService;
 use app\service\UserSearchService;
+use think\facade\Log;
 
 class Index extends BaseController
 {
@@ -41,18 +42,16 @@ class Index extends BaseController
      */
     public function getGoodsList()
     {
-        if (!request()->isPost()) {
-            return jsonReturn(0);
-        }
-
-        $param = input('post.');
+        // 小程序首页 goods 组件以 GET 调用，PC 装修预览以 POST 调用，两者都允许
+        $param = request()->isPost() ? input('post.') : input('param.');
 
         $where[] = ['is_del', '=', 2];
         $where[] = ['is_show', '=', 1];
         if (!empty($param['cate_id'])) {
             $cateIds = [];
-            foreach ($param['cate_id'] as $vo) {
-                $cateIds[] = $vo[1];
+            foreach ((array) $param['cate_id'] as $vo) {
+                // 兼容 [[一级id, 二级id]] 与 [id, id] 两种传参
+                $cateIds[] = is_array($vo) ? $vo[1] : $vo;
             }
 
             $goodsIdsList = (new GoodsCateRelation())->getAllList([
@@ -65,17 +64,17 @@ class Index extends BaseController
         }
 
         $sort = 'id desc';
-        if ($param['sortType'] == 'price') {
+        if (!empty($param['sortType']) && $param['sortType'] == 'price') {
             $sort = 'price desc';
-        } else if ($param['sortType'] == 'sales') {
+        } else if (!empty($param['sortType']) && $param['sortType'] == 'sales') {
             $sort = 'sales desc';
         }
 
-        $list = (new Goods())->getLimitList($where, $param['num'], 'id,slider_image,name,price,original_price,bzs,bzdw,sku', $sort);
+        $list = (new Goods())->getLimitList($where, intval($param['num'] ?? 6), 'id,slider_image,logoimg,name,price,original_price,bzs,bzdw,sku', $sort);
 
         foreach ($list['data'] as $key => $vo) {
-          
-             $list['data'][$key]['slider_image'] =$vo['slider_image']&&$vo['slider_image'] != '[]'?json_decode($vo['slider_image'], true)[0]:'';
+             // 普通用户优先展示带水印厂牌图，与商品列表/详情口径一致
+             $list['data'][$key]['slider_image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
              $list['data'][$key]['price'] = sprintf("%.2f",$vo['price']*3.8);
         }
 
@@ -87,7 +86,12 @@ class Index extends BaseController
      */
     public function getSlider()
     {
-        return json((new WebsiteSlider())->getAllList(['position' => input('param.position')]));
+        // 只取启用中的轮播图（sp_website_block 与 PC 共用，须过滤 block_type）
+        return json((new WebsiteSlider())->getAllList([
+            ['position', '=', intval(input('param.position', 2))],
+            ['block_type', '=', 'slider'],
+            ['status', '=', 1]
+        ]));
     }
 
     /**
@@ -119,11 +123,15 @@ class Index extends BaseController
     {
         $seckillList = [];
         $seckillHour = 0;
-        // 首页秒杀信息
-        $res = event('SeckillHomeData');
-        if (!empty($res)) {
-            $seckillList = $res[0]['data']['list'];
-            $seckillHour = $res[0]['data']['seckillHour'];
+        // 首页秒杀信息（秒杀未配置/异常时降级为空，避免首页组件报错）
+        try {
+            $res = event('SeckillHomeData');
+            if (!empty($res) && !empty($res[0]['data'])) {
+                $seckillList = $res[0]['data']['list'] ?? [];
+                $seckillHour = $res[0]['data']['seckillHour'] ?? 0;
+            }
+        } catch (\Throwable $e) {
+            Log::error('diy获取秒杀列表失败: ' . $e->getMessage());
         }
 
         return jsonReturn(0, 'success', compact('seckillHour', 'seckillList'));

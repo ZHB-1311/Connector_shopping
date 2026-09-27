@@ -71,9 +71,11 @@
     "mp-weixin" : {
         /* 小程序特有相关 */
         "usingComponents" : true,
-        "appid" : "wxd9847880a892f176",
+        "appid" : "wx1fb6833b6e7d2937",
         "setting" : {
-            "urlCheck" : true
-        }
+            "urlCheck" : false,
+            "minified" : true
+        },
+        "lazyCodeLoading" : "requiredComponents"
     }
 }

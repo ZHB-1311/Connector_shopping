@@ -23,7 +23,7 @@ class Cart extends Base
         if (!in_array($type, [1, 2, 3, 4])) {
             $type = 1;
         }
-        return json($cartService->detail(input('param.limit'), $this->user['id'], $type));
+        return json($cartService->detail(intval(input('param.limit', 10)), $this->user['id'], $type));
     }
 
     /**

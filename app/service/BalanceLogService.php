@@ -35,7 +35,7 @@ class BalanceLogService
         }
 
         $balanceLogModel = new UserBalanceLog();
-        $list = $balanceLogModel->where($where)->order('id desc')->paginate($param['limit']);
+        $list = $balanceLogModel->where($where)->order('id desc')->paginate(intval($param['limit'] ?? 10));
 
         return dataReturn(0, 'success', $list);
     }

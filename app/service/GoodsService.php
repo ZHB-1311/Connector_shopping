@@ -469,7 +469,7 @@ class GoodsService
      */
     public function getComments(array $param): array
     {
-        $limit = $param['limit'];
+        $limit = intval($param['limit'] ?? 10);
         $type = $param['type'];
         $goodsId = $param['goods_id'];
 
@@ -509,7 +509,7 @@ class GoodsService
      */
     public function getGoodsByCateId(array $param): array
     {
-        $limit = $param['limit'];
+        $limit = intval($param['limit'] ?? 10);
         $cateId = $param['cate_id'];
 
         $goodsCateModel = new GoodsCate();
@@ -1298,7 +1298,7 @@ class GoodsService
      */
     public function getHot($param): array
     {
-        $limit = $param['limit'];
+        $limit = intval($param['limit'] ?? 10);
 
 
 

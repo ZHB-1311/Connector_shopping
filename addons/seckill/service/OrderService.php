@@ -16,8 +16,6 @@ use addons\seckill\model\SeckillActivityGoods;
 use addons\seckill\model\SeckillOrder;
 use addons\seckill\model\SeckillTime;
 use app\model\order\Order;
-use app\model\order\OrderAddress;
-use app\model\order\OrderDetail;
 use app\model\order\OrderOverdue;
 use app\model\order\OrderPayLog;
 use app\model\order\OrderStatusChange;
@@ -394,40 +392,47 @@ class OrderService
                 return dataReturn(-3, "收货地址异常");
             }
 
-            $address = [
-                'order_id' => $orderId,
-                'seller_id' => $param['seller_id'],
-                'user_id' => $userInfo['id'],
-                'address_id' => $param['address_id'],
-                'user_name' => $addressInfo['real_name'],
-                'phone' => $addressInfo['phone'],
-                'province' => $addressInfo['province'],
-                'city' => $addressInfo['city'],
-                'county' => $addressInfo['county'],
-                'detail' => $addressInfo['detail'],
-                'post_code' => $addressInfo['post_code'],
-                'longitude' => $addressInfo['longitude'],
-                'latitude' => $addressInfo['latitude'],
-                'create_time' => now()
-            ];
+            // 收货地址合并进 sp_order.address JSON（原 sp_order_address 表已废弃）
+            $orderModel->where('id', $orderId)->update([
+                'address' => json_encode([
+                    'address_id' => $param['address_id'],
+                    'user_name' => $addressInfo['real_name'],
+                    'phone' => $addressInfo['phone'],
+                    'province' => $addressInfo['province'],
+                    'city' => $addressInfo['city'],
+                    'county' => $addressInfo['county'],
+                    'detail' => $addressInfo['detail'],
+                    'post_code' => $addressInfo['post_code'],
+                    'longitude' => $addressInfo['longitude'],
+                    'latitude' => $addressInfo['latitude'],
+                ], JSON_UNESCAPED_UNICODE),
+                'update_time' => now()
+            ]);
 
-            $orderAddressModel = new OrderAddress();
-            $orderAddressModel->insert($address);
-
-            // 7、写入订单商品详情
-            $orderDetailModel = new OrderDetail();
-            $orderDetailModel->insert([
-                'order_id' => $orderId,
-                'seller_id' => $param['seller_id'],
-                'goods_id' => $seckillActivityInfo['goods_id'],
-                'goods_name' => $seckillActivityInfo['name'],
-                'price' => $seckillActivityInfo['seckill_price'],
-                'logo' => $seckillActivityInfo['image'],
-                'rule_id' => 0,
-                'rule' => $orderData['rule'], // 规格
-                'cart_num' => $orderData['num'],
-                'coupon_amount' => 0,
-                'vip_discount' => 0
+            // 订单商品明细合并进 sp_order.details JSON（原 sp_order_detail 表已废弃）
+            $orderModel->where('id', $orderId)->update([
+                'details' => json_encode([[
+                    'id' => $orderId * 100 + 1,
+                    'goods_id' => $seckillActivityInfo['goods_id'],
+                    'seller_id' => $param['seller_id'],
+                    'goods_name' => $seckillActivityInfo['name'],
+                    'price' => $seckillActivityInfo['seckill_price'],
+                    'logo' => $seckillActivityInfo['image'],
+                    'rule_id' => 0,
+                    'rule' => $orderData['rule'],
+                    'cart_num' => $orderData['num'],
+                    'coupon_amount' => 0,
+                    'platform_coupon_amount' => 0,
+                    'vip_discount' => 0,
+                    'integral_discount' => 0,
+                    'settle_amount' => 0,
+                    'refunded_num' => 0,
+                    'refunded_flag' => 1,
+                    'refunded_price' => 0,
+                    'user_comments' => 1,
+                    'create_time' => now()
+                ]], JSON_UNESCAPED_UNICODE),
+                'update_time' => now()
             ]);
 
             // 8、维护状态变更日志

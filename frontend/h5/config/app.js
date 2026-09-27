@@ -10,8 +10,13 @@
 
 module.exports = {
 	// 请求域名
-	// BASE_URL: `http://www.mysp.com`,
-	BASE_URL: `http://www.mysp.com`,
+	// H5 同源部署时自动取当前域名；小程序/App 无 window，固定为后端域名
+	//#ifdef H5
+	BASE_URL: window.location.protocol + '//' + window.location.host,
+	//#endif
+	//#ifndef H5
+	BASE_URL: `https://new.dzyjzj.com`,
+	//#endif
 	// 以下配置在不做二开的前提下,不需要做任何的修改
 	HEADER: {
 		'Content-type': 'application/json',

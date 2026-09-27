@@ -257,9 +257,9 @@ class UserService
         $version = config('version.version');
 
         // 是否是分销员
-        $agentConfig = getConfByType('agent');
+        $agentConfig = getConfByType('agent') ?: [];
         // 人人分销
-        if ($agentConfig['agent_type'] == 2) {
+        if (($agentConfig['agent_type'] ?? 0) == 2) {
             $userInfo['is_agent'] = 1;
         }
 

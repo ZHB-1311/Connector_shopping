@@ -92,7 +92,7 @@ class FootprintService
         $pv = new UserPv();
 
         $list =  $pv->where('user_id', $userInfo['id'])->with(['goods'])
-            ->order('id desc')->paginate($param['limit']);
+            ->order('id desc')->paginate(intval($param['limit'] ?? 10));
 
         $footprintData = [];
         $list->each(function ($item) use (&$footprintData) {

@@ -167,7 +167,7 @@ class StoreService
             $list = $goodsModel->field('g.id,g.name,g.slider_image,g.sales,g.price,g.original_price,collects')->alias('g')
                 ->leftJoin([SellerGoodsCateRelation::getTable() => 'c'], 'g.id = c.goods_id')
                 ->where('c.cate_id', $param['cate_id'])
-                ->where($where)->order($orderBy)->paginate($param['limit']);
+                ->where($where)->order($orderBy)->paginate(intval($param['limit'] ?? 10));
             return dataReturn(0, 'success', $list);
         } else {
             return $goodsModel->getPageList($param['limit'], $where, 'id,name,slider_image,sales,price,original_price,collects', $orderBy);
@@ -522,7 +522,7 @@ $ins = arrayReturnString($cateStr);
 
         $where[] = ['status', '=', 1];
         $where[] = ['sid', '=', $param['id']];
-        $list = $journal->where($where)->paginate($param['limit']);
+        $list = $journal->where($where)->paginate(intval($param['limit'] ?? 10));
 
         $pager = $list->render();
 
