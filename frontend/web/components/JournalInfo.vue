@@ -222,6 +222,11 @@ watch(() => props.info, () => {
 </script>
 
 <style scoped>
+/* 旧站 .container 固定 1200px：左栏 240px + 右侧 946px 右浮动才能对齐 */
+.jouinfo .container {
+  width: 1200px;
+  max-width: 1200px;
+}
 /* 未找到相关公司提示（旧站 info.html 内联样式） */
 .no-results {
   text-align: center;

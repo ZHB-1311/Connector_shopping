@@ -146,5 +146,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 卡片封面未加载完成时 journal.css 默认显示占位转圈，加载后由 .loaded 隐藏 */
+/* 旧站 .container 固定 1200px，与旧版期刊列表布局一致 */
+.jn-page .container {
+  width: 1200px;
+  max-width: 1200px;
+}
 </style>
