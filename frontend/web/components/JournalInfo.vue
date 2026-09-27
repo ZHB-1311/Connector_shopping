@@ -104,16 +104,46 @@
       <div class="clear"></div>
     </div>
 
-    <!-- 大图查看（同旧站 viewer：左右翻页） -->
-    <div v-if="lightboxIdx >= 0" class="jv-lb" @click="lightboxIdx = -1">
-      <button class="jv-lb__nav is-prev" type="button" aria-label="上一张" @click.stop="lbGo(-1)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <img :src="lbImg" alt="海报预览" @click.stop />
-      <button class="jv-lb__nav is-next" type="button" aria-label="下一张" @click.stop="lbGo(1)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <div class="jv-lb__title">{{ lbTitle }}<em>{{ lightboxIdx + 1 }}/{{ address.length }}</em></div>
+    <!-- 大图查看：复刻旧站 viewer（模糊背景 / 关闭按钮 / 缩放·1:1·旋转工具条 / 左右翻页） -->
+    <div v-if="lightboxIdx >= 0" class="viewer-container" @click="lightboxIdx = -1">
+      <div class="viewer-canvas" @click="lightboxIdx = -1">
+        <img
+          :src="lbImg"
+          alt=""
+          class="viewer-move"
+          :style="lbImgStyle"
+          draggable="false"
+          @click.stop
+          @pointerdown.prevent="onDragStart"
+        />
+      </div>
+      <div class="viewer-footer">
+        <div class="viewer-title">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</div>
+        <ul class="viewer-toolbar">
+          <li class="viewer-prev" data-action="prev" title="上一张" @click.stop="lbGo(-1)">
+            <svg viewBox="0 0 30 30"><path d="M20,3L8,15l12,12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+          </li>
+          <li class="viewer-next" data-action="next" title="下一张" @click.stop="lbGo(1)">
+            <svg viewBox="0 0 30 30"><path d="M10,27,22,15,10,3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+          </li>
+          <li class="viewer-zoom-in" data-action="zoom-in" title="放大" @click.stop="lbZoom(1.1)">
+            <svg viewBox="0 0 50 50"><path d="M24,33h0a9,9,0,0,1-9-9h0a9,9,0,0,1,9-9h0a9,9,0,0,1,9,9h0A9,9,0,0,1,24,33Zm5.92-2.08L34,35M21,24h6m-3-3v6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+          </li>
+          <li class="viewer-zoom-out" data-action="zoom-out" title="缩小" @click.stop="lbZoom(1 / 1.1)">
+            <svg viewBox="0 0 50 50"><path d="M24,33h0a9,9,0,0,1-9-9h0a9,9,0,0,1,9-9h0a9,9,0,0,1,9,9h0A9,9,0,0,1,24,33Zm-3-9h6m7,11-4.08-4.08" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+          </li>
+          <li class="viewer-one-to-one" data-action="one-to-one" title="原始尺寸" @click.stop="lbOneToOne">
+            <svg viewBox="0 0 50 50"><path d="M15,20V16a1,1,0,0,1,1-1h4m14,5V16a1,1,0,0,0-1-1H29M15,29v4a1,1,0,0,0,1,1h4m9,0h4a1,1,0,0,0,1-1V29" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /><rect x="21" y="21" width="7" height="7" rx="1" fill="currentColor" /></svg>
+          </li>
+          <li class="viewer-rotate-left" data-action="rotate-left" title="左旋转" @click.stop="lbRotate(-90)">
+            <svg viewBox="0 0 50 50"><path d="M16.05,21.79a6.79,6.79,0,0,1,.85-2A9.06,9.06,0,0,1,24.83,15h0A9.34,9.34,0,0,1,34,24.5h0A9.34,9.34,0,0,1,24.83,34h0a9.15,9.15,0,0,1-8.72-6.52M15,18v4.42h4.28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+          </li>
+          <li class="viewer-rotate-right" data-action="rotate-right" title="右旋转" @click.stop="lbRotate(90)">
+            <svg viewBox="0 0 50 50"><path d="M32.89,27.48A9.15,9.15,0,0,1,24.17,34h0A9.34,9.34,0,0,1,15,24.5h0A9.34,9.34,0,0,1,24.17,15h0a9.06,9.06,0,0,1,7.93,4.75,6.79,6.79,0,0,1,.85,2m-3.23.67H34V18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+          </li>
+        </ul>
+      </div>
+      <div class="viewer-button viewer-close" data-action="mix" title="关闭" @click.stop="lightboxIdx = -1"></div>
     </div>
   </div>
 </template>
@@ -162,6 +192,42 @@ const lbTitle = computed(() => {
   return [it.cate_name, it.txt || it.img].filter(Boolean).join('-')
 })
 
+/* 缩放 / 旋转 / 拖动（同旧站 viewer 能力） */
+const lbScale = ref(1)
+const lbAngle = ref(0)
+const lbOffset = ref({ x: 0, y: 0 })
+const lbImgStyle = computed(() => ({
+  transform: `translate(${lbOffset.value.x}px, ${lbOffset.value.y}px) rotate(${lbAngle.value}deg) scale(${lbScale.value})`
+}))
+function lbTransformReset() {
+  lbScale.value = 1
+  lbAngle.value = 0
+  lbOffset.value = { x: 0, y: 0 }
+}
+function lbZoom(factor: number) {
+  lbScale.value = Math.min(5, Math.max(0.1, lbScale.value * factor))
+}
+function lbOneToOne() {
+  lbScale.value = 1
+}
+function lbRotate(deg: number) {
+  lbAngle.value += deg
+}
+function onDragStart(e: PointerEvent) {
+  const startX = e.clientX
+  const startY = e.clientY
+  const orig = { ...lbOffset.value }
+  const move = (ev: PointerEvent) => {
+    lbOffset.value = { x: orig.x + ev.clientX - startX, y: orig.y + ev.clientY - startY }
+  }
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+}
+
 /* class=有店铺，class1=有产品；缺哪个标哪种颜色（与旧站类名一致） */
 function stateClass(it: any): string {
   const cls: string[] = []
@@ -196,12 +262,16 @@ function doSearch() {
   page.value = 1
 }
 function openLightbox(idx: number) {
-  if (idx >= 0 && idx < address.value.length) lightboxIdx.value = idx
+  if (idx >= 0 && idx < address.value.length) {
+    lightboxIdx.value = idx
+    lbTransformReset()
+  }
 }
 function lbGo(d: number) {
   const n = address.value.length
   if (!n || lightboxIdx.value < 0) return
   lightboxIdx.value = ((lightboxIdx.value + d) % n + n) % n
+  lbTransformReset()
 }
 function onLbKey(e: KeyboardEvent) {
   if (lightboxIdx.value < 0) return
@@ -244,74 +314,130 @@ watch(() => props.info, () => {
   font-weight: bold;
 }
 
-/* ---------- 大图查看（同旧站 viewer 外观） ---------- */
-.jv-lb {
+/* ---------- 大图查看：复刻旧站 viewer ---------- */
+.viewer-container {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: 999999999;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+.viewer-canvas {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.85);
-  cursor: zoom-out;
+  overflow: hidden;
 }
-.jv-lb img {
-  max-width: 86vw;
-  max-height: 86vh;
-  object-fit: contain;
-  background: #fff;
-  cursor: default;
+.viewer-canvas img {
+  max-width: 92vw;
+  max-height: 88vh;
+  user-select: none;
+  cursor: move;
 }
-.jv-lb__nav {
+.viewer-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.viewer-title {
   position: fixed;
-  top: 44%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 70px;
-  height: 70px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #656565;
-  color: #eee;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.jv-lb__nav:hover {
-  background: #ccc;
-  color: #333;
-}
-.jv-lb__nav.is-prev {
-  left: 8%;
-}
-.jv-lb__nav.is-next {
-  right: 8%;
-}
-.jv-lb__nav svg {
-  width: 34px;
-  height: 34px;
-}
-.jv-lb__title {
-  position: fixed;
-  bottom: 5px;
   right: 10px;
+  bottom: 5px;
   max-width: 86%;
   height: 50px;
-  padding: 0 14px;
+  padding: 0 10px;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.7);
-  color: #fff;
-  font-size: 16px;
+  color: #ccc;
+  font-size: 20px;
   line-height: 50px;
   white-space: nowrap;
   text-overflow: ellipsis;
   border-radius: 15px;
 }
-.jv-lb__title em {
-  margin-left: 10px;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 13px;
-  font-style: normal;
+.viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 280px;
+  margin: 0 auto 5px;
+  padding: 0 10px;
+  list-style: none;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 10px;
+}
+.viewer-toolbar li {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  background: none;
+  color: #fff;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.viewer-toolbar li:hover {
+  opacity: 1;
+}
+.viewer-toolbar li svg {
+  width: 30px;
+  height: 30px;
+}
+/* 左右翻页按钮固定在两侧（旧站 journal.css 规则） */
+.viewer-toolbar li.viewer-prev,
+.viewer-toolbar li.viewer-next {
+  position: fixed;
+  top: 44%;
+  width: 70px;
+  height: 70px;
+  background: #656565;
+  border-radius: 50%;
+  opacity: 1;
+  line-height: 70px;
+}
+.viewer-toolbar li.viewer-prev {
+  left: 15%;
+}
+.viewer-toolbar li.viewer-next {
+  right: 15%;
+}
+.viewer-toolbar li.viewer-prev svg,
+.viewer-toolbar li.viewer-next svg {
+  width: 40px;
+  height: 40px;
+}
+.viewer-toolbar li.viewer-prev:hover,
+.viewer-toolbar li.viewer-next:hover {
+  background: #ccc;
+  color: #333;
+}
+/* 右上角关闭按钮（旧站蓝色圆钮） */
+.viewer-button.viewer-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  background-color: rgba(0, 56, 204, 0.56);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.viewer-button.viewer-close:hover {
+  background-color: #000;
+}
+.viewer-button.viewer-close::before {
+  content: '×';
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font-size: 26px;
+  line-height: 40px;
+  text-align: center;
 }
 </style>
