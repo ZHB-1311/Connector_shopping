@@ -1,8 +1,8 @@
 <template>
-  <!-- ================= 首屏：分类 + Bento 主视觉 + 用户/公告/转化 ================= -->
+  <!-- ================= 首屏：主轮播 + 活动推广位 + 用户/公告/快捷入口 ================= -->
   <section class="ix-hero">
     <div class="container ix-hero__grid">
-      <!-- 左：商品分类导航 -->
+
       <nav ref="navRef" class="ix-cats">
         <div class="ix-cats__head">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
@@ -55,84 +55,83 @@
         </div>
       </nav>
 
-      <!-- 中：Bento 便当盒主视觉 -->
-      <div class="ix-bento">
-        <!-- 主 Banner：抽象电路网格 + 多屏轮播 Slogan -->
-        <div class="ix-banner" :class="{ 'is-pic-mode': hasPicSlides }" @mouseenter="bannerPaused = true" @mouseleave="bannerPaused = false">
-          <div v-if="!hasPicSlides" class="ix-banner__art" aria-hidden="true">
-            <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <linearGradient id="ixb-trace" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#38bdf8" stop-opacity=".55" />
-                  <stop offset="60%" stop-color="#38bdf8" stop-opacity=".12" />
-                  <stop offset="100%" stop-color="#a78bfa" stop-opacity=".35" />
-                </linearGradient>
-                <radialGradient id="ixb-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#0ea5e9" stop-opacity=".55" />
-                  <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <g stroke="url(#ixb-trace)" fill="none" stroke-width="1.6" stroke-linecap="round">
-                <path d="M120 60h180l70 70h230" />
-                <path d="M120 140h120l60 60h300l60-60h180" />
-                <path d="M120 300h200l80-80h300" />
-                <path d="M120 420h160l90 70h340l90-70h160" />
-                <path d="M980 60v120l-70 70v130" />
-                <path d="M1080 120v160l-80 80v140" />
-                <path d="M120 500h260" />
-                <path d="M760 480h320" />
-              </g>
-              <g fill="#38bdf8">
-                <circle cx="120" cy="60" r="4" /><circle cx="600" cy="130" r="4" /><circle cx="120" cy="300" r="4" />
-                <circle cx="980" cy="60" r="4" /><circle cx="1080" cy="120" r="4" /><circle cx="380" cy="500" r="4" />
-              </g>
-              <g stroke="url(#ixb-trace)" fill="none" stroke-width="1.4">
-                <rect x="600" y="90" width="90" height="80" rx="8" />
-                <rect x="470" y="380" width="120" height="90" rx="8" />
-                <rect x="820" y="330" width="80" height="80" rx="8" />
-              </g>
-              <circle cx="960" cy="180" r="260" fill="url(#ixb-glow)" />
-            </svg>
-          </div>
-
-          <div class="ix-banner__slides">
-            <div
-              v-for="(b, bi) in bannerSlides"
-              :key="bi"
-              class="ix-banner__slide"
-              :class="{ 'is-active': bi === bannerIdx, 'is-pic': b.kind === 'image' }"
-              :aria-hidden="bi !== bannerIdx"
+      <!-- 左：主 Banner 轮播（后台「网站轮播」，无图时用内置文案） -->
+      <div
+        class="ix-carousel"
+        @mouseenter="bannerPaused = true"
+        @mouseleave="bannerPaused = false"
+      >
+        <div class="ix-carousel__slides">
+          <div
+            v-for="(b, bi) in bannerSlides"
+            :key="bi"
+            class="ix-slide"
+            :class="{ 'is-active': bi === bannerIdx }"
+            :aria-hidden="bi !== bannerIdx"
+          >
+            <!-- 图片轮播 -->
+            <a
+              v-if="b.kind === 'image'"
+              class="ix-slide__pic"
+              :href="b.to"
+              :target="b.external ? '_blank' : '_self'"
+              rel="noopener"
             >
-              <!-- 图片轮播：数据来自后台「网站轮播」(PC) -->
-              <a
-                v-if="b.kind === 'image'"
-                class="ix-banner__pic"
-                :href="b.to"
-                :target="b.external ? '_blank' : '_self'"
-                rel="noopener"
-              >
-                <img :src="b.img" :alt="b.title || '轮播图'" loading="lazy" />
-                <span class="ix-banner__scrim" aria-hidden="true" />
-              </a>
+              <img :src="b.img" :alt="b.title || '轮播图'" />
+            </a>
 
-              <div v-else class="ix-banner__body">
-                <span class="ix-banner__eyebrow">{{ b.eyebrow }}</span>
-                <component :is="bi === 0 ? 'h1' : 'div'" class="ix-banner__title" v-html="b.title" />
-                <p class="ix-banner__desc">{{ b.desc }}</p>
+            <!-- 内置文案轮播：电路网格背景 + 主标语 -->
+            <div v-else class="ix-slide__body">
+              <svg class="ix-slide__art" viewBox="0 0 1200 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ixc-trace" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity=".28" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity=".06" />
+                  </linearGradient>
+                  <radialGradient id="ixc-glow" cx="78%" cy="30%" r="55%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity=".22" />
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <g stroke="url(#ixc-trace)" fill="none" stroke-width="1.6" stroke-linecap="round">
+                  <path d="M110 60h190l70 70h240" />
+                  <path d="M110 150h130l60 60h310l60-60h190" />
+                  <path d="M110 300h210l80-80h300" />
+                  <path d="M110 420h170l90 70h350l90-70h170" />
+                  <path d="M990 60v120l-70 70v130" />
+                  <path d="M1090 120v160l-80 80v120" />
+                </g>
+                <g fill="#ffffff" fill-opacity=".55">
+                  <circle cx="110" cy="60" r="4" /><circle cx="610" cy="130" r="4" />
+                  <circle cx="110" cy="300" r="4" /><circle cx="990" cy="60" r="4" />
+                  <circle cx="1090" cy="120" r="4" /><circle cx="390" cy="490" r="4" />
+                </g>
+                <g stroke="url(#ixc-trace)" fill="none" stroke-width="1.4">
+                  <rect x="620" y="90" width="92" height="82" rx="8" />
+                  <rect x="480" y="380" width="120" height="90" rx="8" />
+                  <rect x="830" y="330" width="82" height="82" rx="8" />
+                </g>
+                <circle cx="940" cy="150" r="270" fill="url(#ixc-glow)" />
+              </svg>
 
-                <div class="ix-banner__cta">
-                  <NuxtLink class="ix-btn ix-btn--primary" :to="b.primaryTo">
+              <div class="ix-slide__inner">
+                <span class="ix-slide__eyebrow">{{ b.eyebrow }}</span>
+                <component :is="bi === 0 ? 'h1' : 'div'" class="ix-slide__title" v-html="b.title" />
+                <p class="ix-slide__desc">{{ b.desc }}</p>
+
+                <div class="ix-slide__cta">
+                  <NuxtLink class="ix-slide__btn" :to="b.primaryTo">
                     {{ b.primaryText }}
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
                   </NuxtLink>
-                  <NuxtLink class="ix-btn ix-btn--ghost" :to="b.ghostTo">{{ b.ghostText }}</NuxtLink>
+                  <NuxtLink class="ix-slide__btn is-ghost" :to="b.ghostTo">{{ b.ghostText }}</NuxtLink>
                 </div>
 
-                <div class="ix-banner__stats">
+                <div class="ix-slide__stats">
                   <template v-for="(s, si) in b.stats" :key="si">
-                    <span v-if="si" class="ix-stat__sep" aria-hidden="true" />
-                    <div class="ix-stat">
-                      <b class="num">{{ s.num }}<sup>{{ s.sup }}</sup></b>
+                    <span v-if="si" class="ix-slide__sep" aria-hidden="true" />
+                    <div class="ix-slide__stat">
+                      <b>{{ s.num }}<sup>{{ s.sup }}</sup></b>
                       <span>{{ s.label }}</span>
                     </div>
                   </template>
@@ -140,130 +139,110 @@
               </div>
             </div>
           </div>
-
-          <div class="ix-banner__ctrl">
-            <div class="ix-banner__dots">
-              <button
-                v-for="(b, bi) in bannerSlides"
-                :key="bi"
-                type="button"
-                class="ix-banner__dot"
-                :class="{ 'is-active': bi === bannerIdx, 'is-paused': bannerPaused }"
-                :aria-label="`切换到第 ${bi + 1} 屏`"
-                @click="goBanner(bi)"
-              />
-            </div>
-          </div>
-
         </div>
 
-        <!-- 右侧辅助卡片 -->
-        <div class="ix-aside">
-          <NuxtLink v-if="hotPick" class="ix-pick" :to="`/goods/${hotPick.id}`">
-            <span class="ix-pick__label">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c3.9 0 6.5-2.6 6.5-6.2 0-2.5-1.4-4.4-2.6-5.9-1.1-1.4-2.1-2.6-2.1-4.3 0-.9.3-1.7.8-2.4-3.1.7-5.6 3-5.6 6 0 1.2.3 2.1.8 2.9-1 .2-2-.5-2.6-1.4-.7 1.1-1.1 2.4-1.1 3.8C5.9 19.1 8.3 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
-              今日爆款
-            </span>
-            <span class="ix-pick__media">
-              <img v-if="hotPick.pic && !pickImgFailed" :src="hotPick.pic" :alt="hotPick.name" loading="lazy" @error="onPickImgError" />
-              <svg v-else viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="22" width="72" height="56" rx="8" fill="none" stroke="#cbd5e1" stroke-width="2" /><circle cx="37" cy="43" r="6" fill="none" stroke="#cbd5e1" stroke-width="2" /><path d="M20 70l18-18 12 12 11-11 19 19" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" /></svg>
-            </span>
-            <span class="ix-pick__name" :title="hotPick.name">{{ hotPick.name }}</span>
-            <span class="ix-pick__sku sku">{{ hotPick.sku }}</span>
-            <span class="ix-pick__foot">
-              <span class="ix-pick__price num">
-                <template v-if="Number(hotPick.price) > 0"><i>￥</i>{{ hotPick.price }}</template>
-                <template v-else>面议</template>
-              </span>
-              <span class="ix-pick__go">查看</span>
-            </span>
-          </NuxtLink>
+        <!-- 左右切换箭头 -->
+        <button class="ix-carousel__nav is-prev" type="button" aria-label="上一张" @click="prevBanner">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <button class="ix-carousel__nav is-next" type="button" aria-label="下一张" @click="nextBanner">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
 
-          <div class="ix-trust">
-            <span class="ix-trust__ico">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-3 8-7 9.5-4-1.5-7-5.2-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </span>
-            <span class="ix-trust__txt">
-              <b>原厂正品保障</b>
-              <em>假一赔十 · 全程可溯源</em>
-            </span>
-          </div>
+        <!-- 底部指示点 -->
+        <div class="ix-carousel__dots">
+          <button
+            v-for="(b, bi) in bannerSlides"
+            :key="bi"
+            type="button"
+            class="ix-carousel__dot"
+            :class="{ 'is-active': bi === bannerIdx }"
+            :aria-label="`切换到第 ${bi + 1} 屏`"
+            @click="goBanner(bi)"
+          />
         </div>
       </div>
 
-      <!-- 右：用户工作台 + 公告走马灯 + 转化入口 -->
-      <aside class="ix-side">
-        <div class="ix-user">
-          <div class="ix-user__top">
-            <span class="ix-user__avatar">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.7" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M4.8 20c.6-3.6 3.7-5.6 7.2-5.6s6.6 2 7.2 5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-            </span>
-            <span class="ix-user__info">
-              <b>{{ loggedIn ? (user?.nickname || user?.name) : '您好，欢迎回来' }}</b>
-              <em>{{ loggedIn ? '会员中心已就绪' : '登录后享专属价格与配单' }}</em>
-            </span>
-          </div>
-          <div class="ix-user__acts">
-            <template v-if="loggedIn">
-              <NuxtLink class="ix-ghost is-solid" to="/user" target="_blank" rel="noopener">用户中心</NuxtLink>
-              <a class="ix-ghost" href="javascript:;" @click="logout('/')">退出</a>
-            </template>
-            <template v-else>
-              <NuxtLink class="ix-ghost is-solid" to="/login">登录</NuxtLink>
-              <NuxtLink class="ix-ghost" to="/register">注册</NuxtLink>
-            </template>
+      <!-- 中：活动推广位 x3 -->
+      <div class="ix-promos">
+        <NuxtLink
+          v-for="(p, pi) in promoCards"
+          :key="p.title"
+          class="ix-promo"
+          :class="`is-t${pi % 3}`"
+          :to="p.to"
+        >
+          <span class="ix-promo__ico" v-html="p.icon"></span>
+          <span class="ix-promo__txt">
+            <b>{{ p.title }}</b>
+            <em>{{ p.desc }}</em>
+          </span>
+          <span class="ix-promo__go">
+            立即查看
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+        </NuxtLink>
+      </div>
+
+      <!-- 右：用户面板（欢迎语 / 公告 tabs / 快捷入口） -->
+      <aside class="ix-panel">
+        <div class="ix-panel__user">
+          <span class="ix-panel__avatar">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.7" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M4.8 20c.6-3.6 3.7-5.6 7.2-5.6s6.6 2 7.2 5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+          </span>
+          <div class="ix-panel__hello">
+            <p class="ix-panel__hi">
+              hi，<b>{{ loggedIn ? (user?.nickname || user?.name || '会员') : '欢迎来到' }}</b>
+              <a v-if="loggedIn" class="ix-panel__logout" href="javascript:;" @click="logout('/')">退出</a>
+            </p>
+            <p class="ix-panel__sub">{{ loggedIn ? '会员中心已就绪' : '电子元器件之家 · 登录享专属价格' }}</p>
           </div>
         </div>
 
-        <ul class="ix-quick">
-          <li v-for="q in quickLinks" :key="q.to">
+        <div class="ix-panel__links">
+          <template v-if="loggedIn">
+            <NuxtLink to="/user/order">我的订单</NuxtLink>
+            <i aria-hidden="true"></i>
+            <NuxtLink to="/user/purchase">我的采购</NuxtLink>
+            <i aria-hidden="true"></i>
+            <NuxtLink to="/user">用户中心</NuxtLink>
+          </template>
+          <template v-else>
+            <NuxtLink class="ix-panel__btn" to="/login">登录</NuxtLink>
+            <NuxtLink class="ix-panel__btn is-reg" to="/register">注册</NuxtLink>
+          </template>
+        </div>
+
+        <div class="ix-panel__notice">
+          <div class="ix-tabs">
+            <button
+              v-for="t in panelTabs"
+              :key="t.key"
+              type="button"
+              class="ix-tabs__item"
+              :class="{ 'is-active': panelTab === t.key }"
+              @click="panelTab = t.key"
+            >{{ t.label }}</button>
+            <NuxtLink class="ix-tabs__more" to="/article">
+              更多
+              <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </NuxtLink>
+          </div>
+          <ul class="ix-panel__newslist">
+            <li v-for="n in panelNews" :key="n.id">
+              <NuxtLink :to="n.to" rel="nofollow" :title="n.title">{{ n.title }}</NuxtLink>
+            </li>
+          </ul>
+        </div>
+
+        <ul class="ix-grid">
+          <li v-for="q in panelQuick" :key="q.text">
             <NuxtLink :to="q.to">
-              <span class="ix-quick__ico" v-html="q.icon"></span>
-              <span class="ix-quick__txt">{{ q.text }}</span>
+              <span class="ix-grid__ico" :style="{ color: q.color, background: q.bg }" v-html="q.icon"></span>
+              <span class="ix-grid__txt">{{ q.text }}</span>
             </NuxtLink>
           </li>
         </ul>
-
-        <div class="ix-notice">
-          <div class="ix-notice__head">
-            <span class="ix-notice__label">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5A1.5 1.5 0 0 0 5.5 16H7l4.5 3.5v-15L7 8H5.5A1.5 1.5 0 0 0 4 9.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M15.5 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-              公告
-            </span>
-            <NuxtLink class="ix-notice__more" to="/article">MORE<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></NuxtLink>
-          </div>
-          <div class="ix-notice__view">
-            <ul class="ix-notice__track">
-              <li v-for="n in noticeList.slice(0, 3)" :key="n.id">
-                <NuxtLink :to="`/article/${n.id}`" rel="nofollow" :title="n.title">{{ n.title }}</NuxtLink>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="ix-cta">
-          <NuxtLink class="ix-cta__card is-buyer" :to="loggedIn ? '/user/purchase' : '/login'">
-            <span class="ix-cta__ico">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><circle cx="10" cy="20" r="1.5" fill="currentColor" /><circle cx="17.5" cy="20" r="1.5" fill="currentColor" /></svg>
-            </span>
-            <span class="ix-cta__txt">
-              <b>我是采购商</b>
-              <em>发布需求，快速比价</em>
-            </span>
-            <svg class="ix-cta__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </NuxtLink>
-
-          <NuxtLink class="ix-cta__card is-seller" target="_blank" :to="loggedIn ? '/user/supply' : '/login'">
-            <span class="ix-cta__ico">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M4 8l8 4.5L20 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="M12 12.5V20" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
-            </span>
-            <span class="ix-cta__txt">
-              <b>我是供应商</b>
-              <em>入驻平台，直达采购方</em>
-            </span>
-            <svg class="ix-cta__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </NuxtLink>
-        </div>
       </aside>
     </div>
   </section>
@@ -660,8 +639,8 @@ const { data } = await useAsyncData('home', async () => {
   }
 })
 
-const img = (n: string) => `/statics/home/default/image/${n}`
 
+/* ---------- 左侧分类导航 ---------- */
 const cateAll = computed(() =>
   (data.value?.cate || []).filter(
     (c: any) => String(c?.name || '').trim() && !/默认分类/.test(String(c.name))
@@ -738,6 +717,18 @@ function cateIcon(name: string): string {
   return ICON_CHIP
 }
 
+/* 分类悬浮展开子分类（离开延时关闭，避免斜向移动时闪断） */
+const activeCate = ref<number | null>(null)
+let cateCloseTimer: ReturnType<typeof setTimeout> | null = null
+function openCate(id: number) {
+  if (cateCloseTimer) { clearTimeout(cateCloseTimer); cateCloseTimer = null }
+  activeCate.value = id
+}
+function closeCate() {
+  if (cateCloseTimer) clearTimeout(cateCloseTimer)
+  cateCloseTimer = setTimeout(() => { activeCate.value = null }, 150)
+}
+
 /* ---------- 首屏 Banner 轮播 ---------- */
 const banners = [
   {
@@ -796,8 +787,6 @@ function nextBanner() {
 function prevBanner() {
   goBanner(bannerIdx.value - 1)
 }
-
-const flash = computed(() => data.value?.flash || [])
 
 /* 主 Banner 轮播数据源：优先用后台「网站轮播」(position=PC) 的图片，无则用内置文案 */
 function resolveImg(u: string): string {
@@ -876,33 +865,100 @@ const hotbrand = computed(() => (data.value?.hotbrand || []).filter((b: any) => 
 const huoban = computed(() => (data.value?.huoban || []).filter((b: any) => String(b?.name || '').trim()))
 const companyNews = computed(() => data.value?.companyNews || [])
 
-/* ---------- 首屏右侧：快捷入口 / 公告走马灯 ---------- */
-const quickLinks = [
+/* ---------- 首屏中列：活动推广位 x3（固定活动卡，后台广告位尺寸不匹配，不读取） ---------- */
+const promoCards = [
+  {
+    title: '新人专享礼包',
+    desc: '注册即领优惠券',
+    to: '/register',
+    icon: '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 8v12.5M12 8s-1-4-3.8-4A2.1 2.1 0 0 0 6 6.1C6 7.5 7.8 8 12 8Zm0 0s1-4 3.8-4A2.1 2.1 0 0 1 18 6.1C18 7.5 16.2 8 12 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+  },
+  {
+    title: 'BOM 一键配单',
+    desc: '整单秒级报价',
+    to: '/bom',
+    icon: '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15.5 19.5l1.8 1.8 3.2-3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  },
+  {
+    title: '供应商入驻',
+    desc: '直达全国采购商',
+    to: '/user/apply',
+    icon: '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V9l8-5.5L20 9v11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 20.5v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.5 20.5h19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+  }
+]
+
+/* ---------- 首屏右侧：快捷入口（2x3 彩色图标网格） ---------- */
+const panelQuick = [
   {
     to: '/user/order',
     text: '我的订单',
-    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 3.5h6v3H9z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    color: '#0a6fd6',
+    bg: '#e9f1fc',
+    icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 3.5h6v3H9z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  },
+  {
+    to: '/bom',
+    text: 'BOM 配单',
+    color: '#0e9f6e',
+    bg: '#e2f6ef',
+    icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  },
+  {
+    to: '/coupon',
+    text: '领优惠券',
+    color: '#f59e0b',
+    bg: '#fdf3e0',
+    icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V6.5h18v2a2.5 2.5 0 0 0 0 5v2H3v-2a2.5 2.5 0 0 0 0-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 8v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2.4" stroke-linecap="round"/></svg>'
   },
   {
     to: '/seckill',
     text: '超值折扣',
-    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3H4.6A1.6 1.6 0 0 0 3 4.6V11l9.4 9.4a1.6 1.6 0 0 0 2.3 0l6.5-6.5a1.6 1.6 0 0 0 0-2.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.6" cy="7.6" r="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'
+    color: '#e02020',
+    bg: '#fdecec',
+    icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3H4.6A1.6 1.6 0 0 0 3 4.6V11l9.4 9.4a1.6 1.6 0 0 0 2.3 0l6.5-6.5a1.6 1.6 0 0 0 0-2.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.6" cy="7.6" r="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'
   },
   {
-    to: '/coupon',
-    text: '优惠券',
-    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V6.5h18v2a2.5 2.5 0 0 0 0 5v2H3v-2a2.5 2.5 0 0 0 0-5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 8v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2.4" stroke-linecap="round"/></svg>'
+    to: '/store',
+    text: '品牌专区',
+    color: '#7c3aed',
+    bg: '#f1ebfd',
+    icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.2 4h13.6L20 9.5M4 9.5V20h16V9.5M4 9.5h16M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   },
   {
-    to: '/purchase',
-    text: '意向客户',
-    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.6" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 19.4c.5-3.2 2.9-5 5.6-5s5.1 1.8 5.6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M16.4 6.4a3.2 3.2 0 0 1 0 6.4M18 19.4c-.2-1.6-.7-2.9-1.5-3.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    to: '/user/apply',
+    text: '供应商入驻',
+    color: '#0891b2',
+    bg: '#e0f4f9',
+    icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V9l8-5.5L20 9v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 20.5v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   }
 ]
 
 const noticeList = computed<any[]>(() =>
   (news.value || []).filter((n: any) => String(n?.title || '').trim())
 )
+
+/* ---------- 右侧面板公告 tabs：活动 / 公告 / 新闻 ---------- */
+const panelTabs = [
+  { key: 'act', label: '活动' },
+  { key: 'notice', label: '公告' },
+  { key: 'news', label: '新闻' }
+] as const
+type PanelTabKey = (typeof panelTabs)[number]['key']
+const panelTab = ref<PanelTabKey>('notice')
+const actItems = [
+  { id: 'a1', title: '新人注册即领优惠券大礼包', to: '/register' },
+  { id: 'a2', title: '超值折扣专场 · 现货限时直降', to: '/seckill' },
+  { id: 'a3', title: '供应商入驻免费开通商铺', to: '/user/apply' },
+  { id: 'a4', title: 'BOM 智能配单整单秒级报价', to: '/bom' }
+]
+const panelNews = computed<any[]>(() => {
+  if (panelTab.value === 'act') return actItems
+  const src = panelTab.value === 'news' ? companyNews.value : noticeList.value
+  return src
+    .filter((n: any) => String(n?.title || '').trim())
+    .slice(0, 4)
+    .map((n: any) => ({ id: n.id, title: n.title, to: `/article/${n.id}` }))
+})
 
 /* ---------- 热门品牌 / 合作伙伴：无限流光轨道 ---------- */
 const noPic = '/statics/home/default/image/no-pic.jpg'
@@ -1013,17 +1069,6 @@ const cArray = computed(() => {
 })
 const activeCid = ref<number>(0)
 
-const activeCate = ref<number | null>(null)
-let cateCloseTimer: ReturnType<typeof setTimeout> | null = null
-function openCate(id: number) {
-  if (cateCloseTimer) { clearTimeout(cateCloseTimer); cateCloseTimer = null }
-  activeCate.value = id
-}
-function closeCate() {
-  if (cateCloseTimer) clearTimeout(cateCloseTimer)
-  cateCloseTimer = setTimeout(() => { activeCate.value = null }, 150)
-}
-
 watch(cArray, (v) => {
   if (v.length && !activeCid.value) activeCid.value = v[0].cid
 }, { immediate: true })
@@ -1035,24 +1080,6 @@ const hotSort = ref<HotSort>('default')
 const activeHotGroup = computed<any>(() =>
   cArray.value.find((a: any) => a.cid === activeCid.value) || cArray.value[0]
 )
-
-/* 首屏「今日爆款」：优先取有报价的商品（推荐位常缺价格），退化到首个有名称的商品 */
-const hotPick = computed<any>(() => {
-  const cands: any[] = []
-  if (Array.isArray(data.value?.recommend)) cands.push(...data.value.recommend)
-  if (Array.isArray(data.value?.pcList)) cands.push(...data.value.pcList)
-  for (const g of cArray.value) if (Array.isArray(g?.glist)) cands.push(...g.glist)
-  const priced = cands.find((c) => Number(c?.price) > 0)
-  if (priced) return priced
-  return cands.find((c) => String(c?.name || '').trim()) || null
-})
-const pickImgFailed = ref(false)
-watch(hotPick, () => {
-  pickImgFailed.value = false
-})
-function onPickImgError() {
-  pickImgFailed.value = true
-}
 
 /* 爆款推荐只展示两排（桌面 5 列 -> 最多 10 个） */
 const HOT_MAX = 10
@@ -1101,7 +1128,7 @@ onMounted(() => {
   load()
   bannerTimer = setInterval(() => {
     if (!bannerPaused.value && bannerSlides.value.length > 1) nextBanner()
-  }, 2000)
+  }, 4000)
 })
 onUnmounted(() => {
   if (bannerTimer) clearInterval(bannerTimer)
@@ -1109,18 +1136,18 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* ================= 首屏：分类 + Bento 主视觉 + 用户/公告/转化 ================= */
+/* ================= 首屏：主轮播 + 活动推广位 + 用户面板 ================= */
 .ix-hero {
-  margin-top: 20px;
+  padding: 12px 0 0;
+  background: #fff;
 }
 .ix-hero__grid {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr) 300px;
-  gap: 16px;
+  grid-template-columns: 208px minmax(0, 1fr) 232px 288px;
+  gap: 12px;
   align-items: stretch;
 }
 
-/* ---------- 左：商品分类导航 ---------- */
 .ix-cats {
   position: relative;
   z-index: 30;
@@ -1391,851 +1418,572 @@ onUnmounted(() => {
 }
 
 /* ---------- 中：Bento 便当盒 ---------- */
-.ix-bento {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 16px;
-}
-.ix-banner {
+
+/* ---------- 左：主轮播 ---------- */
+.ix-carousel {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 528px;
+  min-height: 416px;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, #0a1119 0%, #101a26 48%, #16202d 100%);
-  color: #fff;
   overflow: hidden;
-  isolation: isolate;
+  background: linear-gradient(128deg, #0757a8 0%, #0a6fd6 52%, #2f8fe4 100%);
+  box-shadow: 0 10px 30px rgba(7, 66, 133, 0.14);
 }
-.ix-banner__slides {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 auto;
-  min-height: 528px;
-}
-.ix-banner__slide {
+.ix-carousel__slides {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 40px 40px 56px;
+}
+.ix-slide {
+  position: absolute;
+  inset: 0;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(26px);
-  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0.55s;
+  transform: scale(1.015);
+  transition: opacity 0.55s ease, transform 0.55s ease, visibility 0.55s;
 }
-.ix-banner__slide.is-active {
+.ix-slide.is-active {
   opacity: 1;
   visibility: visible;
-  transform: none;
+  transform: scale(1);
 }
-/* 图片轮播（后台「网站轮播」）：铺满整屏 */
-.ix-banner__slide.is-pic {
-  padding: 0;
-}
-.ix-banner__pic {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
+.ix-slide__pic {
   display: block;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
 }
-.ix-banner__pic img {
+.ix-slide__pic img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
 }
-.ix-banner__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    rgba(8, 14, 24, 0.82) 0%,
-    rgba(8, 14, 24, 0.42) 34%,
-    rgba(8, 14, 24, 0) 68%
-  );
-}
-.ix-banner__piccap {
-  position: absolute;
-  left: 22px;
-  top: 18px;
-  z-index: 3;
-  padding: 5px 14px;
-  font-size: 14px;
-  letter-spacing: 0.5px;
+.ix-slide__body {
+  position: relative;
+  height: 100%;
   color: #fff;
-  background: rgba(11, 18, 32, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  backdrop-filter: blur(6px);
 }
-.ix-banner__art {
+.ix-slide__art {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.ix-banner__art svg {
-  display: block;
   width: 100%;
   height: 100%;
-  opacity: 0.5;
 }
-.ix-banner__art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    rgba(11, 18, 32, 0.97) 0%,
-    rgba(11, 18, 32, 0.9) 40%,
-    rgba(11, 18, 32, 0.52) 70%,
-    rgba(11, 18, 32, 0.24) 100%
-  );
-}
-.ix-banner__body {
+.ix-slide__inner {
   position: relative;
-  z-index: 2;
-  max-width: 520px;
-}
-.ix-banner__eyebrow {
-  display: inline-block;
-  padding: 4px 12px;
-  border: 1px solid rgba(59, 154, 232, 0.4);
-  border-radius: var(--r-pill);
-  color: var(--c-accent-light);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.14em;
-}
-.ix-banner__title {
-  margin: 16px 0 0;
-  font-size: var(--fs-2xl);
-  font-weight: 800;
-  line-height: 1.16;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-.ix-banner__desc {
-  margin: 16px 0 0;
-  max-width: 460px;
-  color: rgba(203, 213, 225, 0.82);
-  font-size: var(--fs-sm);
-  line-height: 1.75;
-  text-wrap: pretty;
-}
-.ix-banner__cta {
+  z-index: 1;
+  height: 100%;
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 26px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+  padding: 42px 52px;
 }
-.ix-btn {
+.ix-slide__eyebrow {
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  opacity: 0.86;
+}
+.ix-slide__title {
+  margin: 0;
+  font-size: 46px;
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 6px 24px rgba(3, 37, 84, 0.35);
+}
+.ix-slide__desc {
+  margin: 0;
+  max-width: 580px;
+  font-size: 15px;
+  line-height: 1.7;
+  opacity: 0.92;
+}
+.ix-slide__cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.ix-slide__btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 24px;
-  border-radius: var(--r-pill);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--c-accent-dark);
+  font-size: 15px;
+  font-weight: 700;
   text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.ix-btn svg {
-  width: 16px;
-  height: 16px;
-}
-.ix-btn--primary {
-  background: var(--c-accent);
-  color: #fff;
-  box-shadow: 0 10px 24px rgba(10, 111, 214, 0.32);
-}
-.ix-btn--primary:hover {
-  background: var(--c-accent-dark);
+.ix-slide__btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(10, 111, 214, 0.42);
+  box-shadow: 0 12px 26px rgba(3, 30, 70, 0.28);
+  color: var(--c-accent-dark);
 }
-.ix-btn--ghost {
-  border: 1px solid rgba(226, 232, 240, 0.34);
-  background: transparent;
-  color: var(--c-dark-ink);
+.ix-slide__btn.is-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
 }
-.ix-btn--ghost:hover {
-  background: rgba(226, 232, 240, 0.1);
-  border-color: rgba(226, 232, 240, 0.6);
+.ix-slide__btn.is-ghost:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+  box-shadow: none;
 }
-.ix-banner__stats {
+.ix-slide__stats {
   display: flex;
   align-items: center;
-  margin-top: 32px;
-  max-width: 460px;
+  gap: 22px;
+  margin-top: 10px;
 }
-.ix-stat {
-  flex: 1 1 0;
-  min-width: 0;
+.ix-slide__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.ix-stat b {
-  display: block;
-  color: #fff;
+.ix-slide__stat b {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.1;
 }
-.ix-stat b sup {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--c-accent-light);
+.ix-slide__stat b sup {
+  font-size: 12px;
+  margin-left: 1px;
 }
-.ix-stat span {
-  display: block;
-  margin-top: 4px;
-  color: rgba(148, 163, 184, 0.88);
-  font-size: var(--fs-xs);
+.ix-slide__stat span {
+  font-size: 12px;
+  opacity: 0.82;
 }
-.ix-stat__sep {
-  flex: 0 0 auto;
+.ix-slide__sep {
   width: 1px;
-  height: 28px;
-  margin: 0 20px;
-  background: rgba(226, 232, 240, 0.16);
-}
-.ix-banner__acts {
-  position: absolute;
-  right: 26px;
-  bottom: 24px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-.ix-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border: 1px solid rgba(226, 232, 240, 0.18);
-  border-radius: var(--r-pill);
-  background: rgba(248, 250, 252, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: rgba(226, 232, 240, 0.86);
-  font-size: 12.5px;
-  text-decoration: none;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.ix-act:hover {
-  background: rgba(248, 250, 252, 0.16);
-  color: #fff;
-}
-.ix-act__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--c-accent-light);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+  height: 30px;
+  background: rgba(255, 255, 255, 0.32);
 }
 
-/* 轮播控制：底部居中圆点 */
-.ix-banner__ctrl {
+/* 轮播箭头 / 指示点 */
+.ix-carousel__nav {
   position: absolute;
-  left: 50%;
-  bottom: 24px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  transform: translateX(-50%);
-}
-.ix-banner__count {
-  color: rgba(226, 232, 240, 0.72);
-  font-size: 12.5px;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.ix-banner__count b {
-  color: #fff;
-  font-size: 15px;
-}
-.ix-banner__dots {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ix-banner__dot {
-  position: relative;
-  width: 22px;
-  height: 5px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: rgba(226, 232, 240, 0.26);
-  cursor: pointer;
-  transition: width 0.3s ease, background 0.3s ease;
-}
-.ix-banner__dot:hover {
-  background: rgba(226, 232, 240, 0.5);
-}
-.ix-banner__dot.is-active {
-  width: 42px;
-  background: rgba(226, 232, 240, 0.3);
-}
-.ix-banner__dot.is-active::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--c-accent-light);
-  transform-origin: left center;
-  animation: ix-dot-fill 2s linear both;
-}
-.ix-banner__dot.is-active.is-paused::after {
-  animation-play-state: paused;
-}
-@keyframes ix-dot-fill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.ix-banner__navs {
-  position: absolute;
-  right: 22px;
-  bottom: 16px;
-  z-index: 4;
-  display: flex;
-  flex-direction: row;
-  gap: 10px;
-}
-.ix-banner__nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  top: 50%;
+  z-index: 3;
+  transform: translateY(-50%);
   width: 38px;
   height: 38px;
-  padding: 0;
-  border: 1px solid rgba(226, 232, 240, 0.24);
-  border-radius: 50%;
-  background: rgba(11, 18, 32, 0.42);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: rgba(226, 232, 240, 0.9);
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-.ix-banner__nav:hover {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
-  color: #fff;
-  transform: translateY(-1px);
-}
-.ix-banner__nav svg {
-  width: 17px;
-  height: 17px;
-}
-
-/* 辅助卡片 */
-.ix-aside {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 16px;
-}
-.ix-pick {
-  display: flex;
-  flex-direction: column;
-  padding: 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  box-shadow: none;
-  text-decoration: none;
-  overflow: hidden;
-  transition: var(--ease);
-}
-.ix-pick:hover {
-  border-color: var(--c-accent);
-  box-shadow: var(--sh-soft);
-}
-.ix-pick__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background: var(--c-hot-soft);
-  color: var(--c-hot);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
-.ix-pick__label svg {
-  width: 12px;
-  height: 12px;
-}
-.ix-pick__media {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 auto;
-  min-height: 96px;
-  margin: 12px 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease;
 }
-.ix-pick__media img {
-  max-width: 100%;
-  max-height: 132px;
-  object-fit: contain;
+.ix-carousel__nav:hover {
+  background: rgba(255, 255, 255, 0.42);
 }
-.ix-pick__media svg {
-  width: 58%;
-  max-height: 132px;
+.ix-carousel__nav.is-prev {
+  left: 14px;
 }
-.ix-pick__name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+.ix-carousel__nav.is-next {
+  right: 14px;
+}
+.ix-carousel__dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.ix-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.ix-carousel__dot:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+.ix-carousel__dot.is-active {
+  width: 22px;
+  background: #fff;
+}
+
+/* ---------- 中：活动推广位 x3 ---------- */
+.ix-promos {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 416px;
+}
+.ix-promo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 16px 20px;
+  border-radius: var(--r-md);
   overflow: hidden;
-  min-height: 42px;
-  color: var(--c-ink);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  line-height: 1.5;
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
-.ix-pick__sku {
-  margin: 4px 0 0;
-  color: var(--c-muted);
-  font-size: var(--fs-xs);
+.ix-promo:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(10, 60, 120, 0.18);
+  color: #fff;
+}
+.ix-promo.is-t0 {
+  background: linear-gradient(135deg, #ffa63d 0%, #ff6a3c 100%);
+}
+.ix-promo.is-t1 {
+  background: linear-gradient(135deg, #22a7f0 0%, #0a6fd6 100%);
+}
+.ix-promo.is-t2 {
+  background: linear-gradient(135deg, #16c09b 0%, #0a8f74 100%);
+}
+.ix-promo__ico {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+}
+.ix-promo__txt b {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.ix-promo__txt em {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-style: normal;
+  opacity: 0.9;
+}
+.ix-promo__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.94;
+}
+
+/* ---------- 右：用户面板 ---------- */
+.ix-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-height: 416px;
+  padding: 16px 16px 14px;
+  background: #fff;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 24px rgba(15, 40, 80, 0.06);
+}
+.ix-panel__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ix-panel__avatar {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ix-panel__hi {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.ix-panel__hi b {
+  max-width: 128px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ix-pick__foot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-line);
+.ix-panel__logout {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #e02020;
 }
-.ix-pick__price {
-  color: var(--c-price);
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
+.ix-panel__logout:hover {
+  text-decoration: underline;
 }
-.ix-pick__price i {
-  font-size: var(--fs-sm);
-  font-style: normal;
-  font-weight: 700;
+.ix-panel__sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--c-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.ix-pick__go {
-  color: var(--c-accent);
-  font-size: var(--fs-xs);
-}
-.ix-trust {
+.ix-panel__links {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  color: var(--c-ink);
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--c-line);
 }
-.ix-trust__ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-sm);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-}
-.ix-trust__ico svg {
-  width: 20px;
-  height: 20px;
-}
-.ix-trust__txt {
-  min-width: 0;
-}
-.ix-trust__txt b {
-  display: block;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-}
-.ix-trust__txt em {
-  display: block;
-  margin-top: 2px;
-  color: var(--c-muted);
-  font-size: var(--fs-xs);
-  font-style: normal;
-}
-
-/* ---------- 右：用户工作台 / 公告 / 转化 ---------- */
-.ix-side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ix-user {
-  padding: 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  box-shadow: none;
-}
-.ix-user__top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ix-user__avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-}
-.ix-user__avatar svg {
-  width: 22px;
-  height: 22px;
-}
-.ix-user__info {
-  min-width: 0;
-}
-.ix-user__info b {
-  display: block;
-  color: var(--c-ink);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ix-user__info em {
-  display: block;
-  margin-top: 2px;
-  color: var(--c-muted);
-  font-size: var(--fs-xs);
-  font-style: normal;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ix-user__acts {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.ix-ghost {
-  flex: 1 1 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  border: 1px solid var(--c-accent);
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--c-accent);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition: var(--ease);
-}
-.ix-ghost:hover {
-  background: var(--c-accent-soft);
-}
-.ix-ghost.is-solid {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
-  color: #fff;
-}
-.ix-ghost.is-solid:hover {
-  background: var(--c-accent-dark);
-  border-color: var(--c-accent-dark);
-}
-
-.ix-quick {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 12px 8px;
-  list-style: none;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  box-shadow: none;
-}
-.ix-quick a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 2px;
-  border-radius: var(--r-sm);
-  color: var(--c-muted);
-  text-decoration: none;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.ix-quick a:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-}
-.ix-quick__ico {
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-}
-.ix-quick__ico svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.ix-quick__txt {
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-}
-
-.ix-notice {
-  padding: 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  box-shadow: none;
-}
-.ix-notice__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--c-line-2);
-}
-.ix-notice__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-ink);
+.ix-panel__links > a {
   font-size: 13px;
-  font-weight: 700;
-}
-.ix-notice__label svg {
-  width: 15px;
-  height: 15px;
-  color: var(--c-dark-muted);
-}
-.ix-notice__more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--c-dark-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.ix-notice__more svg {
-  width: 13px;
-  height: 13px;
-}
-.ix-notice__more:hover {
-  gap: 7px;
-  color: var(--c-accent);
-}
-.ix-notice__view {
-  margin-top: 4px;
-  overflow: hidden;
-}
-.ix-notice__track {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ix-notice__track li {
-  height: 34px;
-  line-height: 34px;
-  border-bottom: 1px solid var(--c-line-2);
-}
-.ix-notice__track li:last-child {
-  border-bottom: 0;
-}
-.ix-notice__track a {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--c-muted);
-  font-size: var(--fs-xs);
+  color: #45566b;
   text-decoration: none;
   transition: color 0.2s ease;
 }
-.ix-notice__track a:hover {
+.ix-panel__links > a:hover {
+  color: var(--c-accent);
+}
+.ix-panel__links > i {
+  width: 1px;
+  height: 12px;
+  background: var(--c-line);
+}
+.ix-panel__btn {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 999px;
+  background: var(--c-accent);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+.ix-panel__btn:hover {
+  background: var(--c-accent-dark);
+}
+.ix-panel__btn.is-reg {
+  background: #fff;
+  border: 1px solid var(--c-accent);
+  color: var(--c-accent) !important;
+}
+.ix-panel__btn.is-reg:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent) !important;
+}
+
+/* 公告 tabs */
+.ix-panel__notice {
+  min-width: 0;
+}
+.ix-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--c-line);
+}
+.ix-tabs__item {
+  position: relative;
+  padding: 0 1px 7px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--c-muted);
+  transition: color 0.2s ease;
+}
+.ix-tabs__item:hover {
+  color: var(--c-accent);
+}
+.ix-tabs__item.is-active {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+.ix-tabs__item.is-active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--c-accent);
+}
+.ix-tabs__more {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--c-label);
+  text-decoration: none;
+}
+.ix-tabs__more:hover {
+  color: var(--c-accent);
+}
+.ix-panel__newslist {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+  overflow: hidden;
+}
+.ix-panel__newslist li {
+  min-width: 0;
+}
+.ix-panel__newslist a {
+  display: block;
+  font-size: 13px;
+  color: #45566b;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.2s ease;
+}
+.ix-panel__newslist a:hover {
   color: var(--c-accent);
 }
 
-.ix-cta {
+/* 快捷入口 2x3 */
+.ix-grid {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 13px 0 2px;
+  border-top: 1px dashed var(--c-line);
   display: grid;
-  gap: 8px;
-  margin-top: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 8px;
 }
-.ix-cta__card {
+.ix-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #45566b;
+  text-decoration: none;
+}
+.ix-grid__ico {
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  color: var(--c-ink);
-  text-decoration: none;
-  transition: var(--ease);
-}
-.ix-cta__card.is-buyer .ix-cta__ico {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-}
-.ix-cta__card.is-seller .ix-cta__ico {
-  background: var(--c-green-soft);
-  color: var(--c-green);
-}
-.ix-cta__card:hover {
-  border-color: var(--c-accent);
-}
-.ix-cta__ico {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-sm);
+  border-radius: 12px;
+  transition: transform 0.2s ease;
 }
-.ix-cta__ico svg {
+.ix-grid__ico svg {
   width: 20px;
   height: 20px;
-}
-.ix-cta__txt {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.ix-cta__txt b {
   display: block;
-  font-size: var(--fs-sm);
-  font-weight: 700;
 }
-.ix-cta__txt em {
-  display: block;
-  margin-top: 2px;
-  color: var(--c-muted);
-  font-size: var(--fs-xs);
-  font-style: normal;
+.ix-grid a:hover .ix-grid__ico {
+  transform: translateY(-2px);
 }
-.ix-cta__arrow {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  color: var(--c-label);
-  transition: transform 0.2s ease, color 0.2s ease;
-}
-.ix-cta__card:hover .ix-cta__arrow {
-  transform: translateX(4px);
+.ix-grid a:hover .ix-grid__txt {
   color: var(--c-accent);
+}
+.ix-grid__txt {
+  white-space: nowrap;
+  transition: color 0.2s ease;
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1500px) {
+@media (max-width: 1400px) {
   .ix-hero__grid {
-    grid-template-columns: 248px minmax(0, 1fr) 282px;
+    grid-template-columns: 196px minmax(0, 1fr) 216px 272px;
   }
-  .ix-bento {
-    grid-template-columns: minmax(0, 1fr) 272px;
+  .ix-slide__inner {
+    padding: 34px 40px;
   }
-  .ix-banner {
-    padding: 32px;
-  }
-  .ix-banner__title {
-    font-size: 36px;
+  .ix-slide__title {
+    font-size: 38px;
   }
 }
-@media (max-width: 1280px) {
+@media (max-width: 1200px) {
   .ix-hero__grid {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 200px minmax(0, 1fr) 288px;
   }
-  .ix-side {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+  .ix-cats {
+    grid-row: 1 / span 2;
   }
-  .ix-notice,
-  .ix-quick {
-    grid-column: 1 / -1;
+  .ix-promos {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-rows: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 128px;
   }
-  .ix-cta {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 0;
+  .ix-panel {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 900px) {
   .ix-hero__grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ix-cats__menu,
-  .ix-cats__all {
+  .ix-cats {
     display: none;
   }
-  .ix-cats__list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ix-carousel {
+    min-height: 340px;
   }
-  .ix-bento {
-    grid-template-columns: minmax(0, 1fr);
+  .ix-slide__inner {
+    padding: 26px 28px;
   }
-  .ix-banner {
-    min-height: 400px;
-    padding: 24px;
+  .ix-slide__title {
+    font-size: 30px;
   }
-  .ix-banner__title {
-    font-size: var(--fs-xl);
+  .ix-slide__stats {
+    display: none;
   }
-  .ix-banner__acts {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: 22px;
+  .ix-promos {
+    grid-column: 1;
+    grid-row: auto;
   }
-  .ix-side {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ix-cta {
-    grid-template-columns: minmax(0, 1fr);
+  .ix-panel {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 0;
   }
 }
 @media (max-width: 560px) {
-  .ix-cats__list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ix-banner__title {
+  .ix-slide__title {
     font-size: 24px;
   }
-  .ix-stat__sep {
-    margin: 0 12px;
+  .ix-slide__desc {
+    font-size: 13px;
+  }
+  .ix-slide__btn {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+  .ix-promos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ix-promo {
+    padding: 14px 18px;
+  }
+  .ix-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
