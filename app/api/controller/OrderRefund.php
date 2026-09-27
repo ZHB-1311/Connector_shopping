@@ -47,7 +47,7 @@ class OrderRefund extends Base
      */
     public function getDetail(OrderRefundService $orderRefundService)
     {
-        return json($orderRefundService->getRefundDetail(input('param.refund_id'), $this->user['id']));
+        return json($orderRefundService->getRefundDetail(intval(input('param.refund_id')), $this->user['id']));
     }
 
     /**
@@ -55,7 +55,7 @@ class OrderRefund extends Base
      */
     public function cancelRefund(UserOrderService $userOrderService)
     {
-        return json($userOrderService->cancelRefund(input('param.id'), $this->user['id']));
+        return json($userOrderService->cancelRefund(intval(input('param.id')), $this->user['id']));
     }
 
     /**

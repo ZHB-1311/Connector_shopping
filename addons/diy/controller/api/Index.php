@@ -113,7 +113,7 @@ class Index extends BaseController
             $where[] = ['cate_id', '=', $param['cate_id']];
         }
 
-        return json((new Article())->getLimitList($where, $param['limit']));
+        return json((new Article())->getLimitList($where, intval($param['limit'] ?? 10)));
     }
 
     /**

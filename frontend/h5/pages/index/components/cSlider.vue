@@ -44,6 +44,7 @@
 </template>
 
 <script>
+import fixStatic from '@/utils/imgbase.js';
 import { BASE_URL } from '@/config/app';
 import { getImageThemeColor } from '@/utils/index';
 
@@ -61,7 +62,7 @@ export default {
     return {
       // 头部背景/logo 用工程内置静态资源，H5 与小程序均可直接加载
       headerBgImg: '/static/bg.png',
-	  logoImg: '/static/diy/logo.png',
+	  logoImg: fixStatic('/static/diy/logo.png'),
       currentIndex: 0,
 	  banners: [],
 	  imgList: [],

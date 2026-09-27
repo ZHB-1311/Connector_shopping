@@ -38,7 +38,7 @@ class UserCollect extends Base
      */
     public function remove(UserCollectService $userCollectService)
     {
-        return json($userCollectService->removeCollect(input('param.id')));
+        return json($userCollectService->removeCollect(intval(input('param.id'))));
     }
 
     /**
@@ -46,6 +46,6 @@ class UserCollect extends Base
      */
     public function removeByGoodsId(UserCollectService $userCollectService)
     {
-        return json($userCollectService->removeCollectByGoodsId(input('param.goods_id')));
+        return json($userCollectService->removeCollectByGoodsId(intval(input('param.goods_id'))));
     }
 }

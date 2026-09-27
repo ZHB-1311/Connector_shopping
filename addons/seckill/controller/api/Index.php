@@ -32,7 +32,7 @@ class Index extends Base
     public function detail()
     {
         $seckillService = new SeckillApiService();
-        return json($seckillService->seckillDetail(input('param.seckill_id')));
+        return json($seckillService->seckillDetail(intval(input('param.seckill_id'))));
     }
 
     /**

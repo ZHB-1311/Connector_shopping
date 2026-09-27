@@ -10,7 +10,7 @@
 					<view class="img-box">
 						<!-- icon 以 / 开头视为图片，否则为 iconfont 类名 -->
 						<image v-if="item2.icon && item2.icon.indexOf('/') === 0"
-							   :src="item2.icon"
+							   :src="fixStatic(item2.icon)"
 							   :style="{'width': item.iconSize + 'px', 'height': item.iconSize + 'px'}"
 							   mode="aspectFit"></image>
 						<text v-else
@@ -26,6 +26,7 @@
 </template>
 
 <script>
+import fixStatic from '@/utils/imgbase.js';
 	export default {
 		name: "sliderGroup",
 		props: {
@@ -51,6 +52,7 @@
 
 		},
 		methods: {
+			fixStatic,
 			// 页面跳转
 			navTo(url) {
 				if (this.menuMap.indexOf(url) != -1) {

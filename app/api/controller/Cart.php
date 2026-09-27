@@ -45,7 +45,7 @@ class Cart extends Base
      */
     public function remove(CartService $cartService)
     {
-        return json($cartService->removeCartGoods(input('param.id'), $this->user['id']));
+        return json($cartService->removeCartGoods(intval(input('param.id')), $this->user['id']));
     }
 
     /**

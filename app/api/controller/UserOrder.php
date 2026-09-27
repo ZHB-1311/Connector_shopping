@@ -28,7 +28,7 @@ class UserOrder extends Base
      */
     public function detail(OrderService $orderService)
     {
-        return json($orderService->getOrderDetail(input('param.id'), $this->user['id']));
+        return json($orderService->getOrderDetail(intval(input('param.id')), $this->user['id']));
     }
 
     /**
@@ -36,7 +36,7 @@ class UserOrder extends Base
      */
     public function cancel(UserOrderService $orderService)
     {
-        return json($orderService->orderCancel(input('param.id'), $this->user['id'], $this->user['name']));
+        return json($orderService->orderCancel(intval(input('param.id')), $this->user['id'], $this->user['name']));
     }
 
     /**
@@ -55,7 +55,7 @@ class UserOrder extends Base
      */
     public function received(UserOrderService $userOrderService)
     {
-        $res = $userOrderService->doReceived(input('param.id'), $this->user['id'], $this->user['name']);
+        $res = $userOrderService->doReceived(intval(input('param.id')), $this->user['id'], $this->user['name']);
         if ($res['code'] == 0) {
             $res['msg'] = '操作成功';
         }
@@ -73,7 +73,7 @@ class UserOrder extends Base
             return json($userOrderService->doAppraise(input('post.'), $this->user));
         }
 
-        return json($userOrderService->getGoodsComments(input('param.order_id'), input('param.order_detail_id'), $this->user['id']));
+        return json($userOrderService->getGoodsComments(intval(input('param.order_id')), intval(input('param.order_detail_id')), $this->user['id']));
     }
 
     /**
@@ -81,6 +81,6 @@ class UserOrder extends Base
      */
     public function express(UserOrderService $userOrderService)
     {
-        return json($userOrderService->getExpressInfo(input('param.id'), $this->user['id']));
+        return json($userOrderService->getExpressInfo(intval(input('param.id')), $this->user['id']));
     }
 }

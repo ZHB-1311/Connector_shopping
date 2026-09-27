@@ -68,7 +68,7 @@ trait OrderTrait
 
 
             // 整理用户用的商户优惠券
-            $seller2Coupon = array_column($param['seller_coupon'], 'coupon', 'seller_id');
+            $seller2Coupon = array_column($param['seller_coupon'] ?? [], 'coupon', 'seller_id');
 
             $goodsType = 0;
             // 商品信息
@@ -275,7 +275,7 @@ trait OrderTrait
                 $sellerList = (new Seller())->field('id,type_id')->whereIn('id', $sellerIds)->select()->toArray();
                 $sellerType = array_unique(array_column($sellerList, 'type_id'));
                 $platFormCouponParam = [
-                    'coupon' => $param['platform_coupon'],
+                    'coupon' => $param['platform_coupon'] ?? '',
                     'sellerType' => $sellerType,
                     'sellerAmount' => $seller2OrderAmount,
                     'userId' => $userId,
@@ -473,7 +473,7 @@ trait OrderTrait
                     'pay_status' => 1,
                     'status' => 2, // 已确认/待支付
                     'source' => $param['platform'],
-                    'remark' => $param['remark'],
+                    'remark' => $param['remark'] ?? '',
                     'settle_amount' => $calcParam['platform_coupon_settle'][$sellerId] ?? 0, // 结算金额
                     'create_time' => now()
                 ];
@@ -657,7 +657,7 @@ trait OrderTrait
 
 
             // 整理用户用的商户优惠券
-            $seller2Coupon = array_column($param['seller_coupon'], 'coupon', 'seller_id');
+            $seller2Coupon = array_column($param['seller_coupon'] ?? [], 'coupon', 'seller_id');
 
             $goodsType = 0;
             // 商品信息
@@ -871,7 +871,7 @@ trait OrderTrait
                 $sellerList = (new Seller())->field('id,type_id')->whereIn('id', $sellerIds)->select()->toArray();
                 $sellerType = array_unique(array_column($sellerList, 'type_id'));
                 $platFormCouponParam = [
-                    'coupon' => $param['platform_coupon'],
+                    'coupon' => $param['platform_coupon'] ?? '',
                     'sellerType' => $sellerType,
                     'sellerAmount' => $seller2OrderAmount,
                     'userId' => $userId,
@@ -1072,7 +1072,7 @@ trait OrderTrait
                     'pay_status' => 1,
                     'status' => 2, // 已确认/待支付
                     'source' => $param['platform'],
-                    'remark' => $param['remark'],
+                    'remark' => $param['remark'] ?? '',
                     'settle_amount' => $calcParam['platform_coupon_settle'][$sellerId] ?? 0, // 结算金额
                     'create_time' => now()
                 ];

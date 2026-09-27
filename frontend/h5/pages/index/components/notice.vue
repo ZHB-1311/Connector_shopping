@@ -21,6 +21,7 @@
 </template>
 
 <script>
+import fixStatic from '@/utils/imgbase.js';
 	export default {
 		name: "notice",
 		props: {
@@ -45,11 +46,7 @@
 		computed: {
 			// 兼容本地静态资源与远程图片
 			noticeIcon() {
-				let icon = this.item.icon || '/static/diy/notice.png'
-				if (icon.indexOf('http') !== 0 && icon.indexOf('/static/') !== 0) {
-					icon = this.domain + icon
-				}
-				return icon
+				return fixStatic(this.item.icon || '/static/diy/notice.png')
 			}
 		},
 		methods: {

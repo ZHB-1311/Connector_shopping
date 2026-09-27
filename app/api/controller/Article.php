@@ -29,7 +29,7 @@ class Article extends BaseController
      */
     public function detail(ArticleService $articleService)
     {
-        return json($articleService->getArticleInfo(input('param.id')));
+        return json($articleService->getArticleInfo(intval(input('param.id'))));
     }
 
 

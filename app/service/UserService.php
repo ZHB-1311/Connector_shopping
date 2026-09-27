@@ -325,6 +325,41 @@ class UserService
     }
 
     /**
+     * 绑定手机号（微信授权登录后补绑手机）
+     * @param array $param
+     * @return array
+     */
+    public function bindPhoneNumber(array $param): array
+    {
+        $userInfo = getUserInfo();
+        if (empty($userInfo)) {
+            return dataReturn(-11, '请先登陆');
+        }
+
+        $param['user_id'] = $userInfo['id'];
+        $phone = $param['phone'] ?? ($param['new_phone'] ?? '');
+        if (empty($phone)) {
+            return dataReturn(-1, '请输入手机号');
+        }
+        if (empty($param['code'])) {
+            return dataReturn(-2, '请输入验证码');
+        }
+
+        $type = $param['type'] ?? 1;
+        $code = cache($phone . '_' . $type);
+        if ($param['code'] != $code) {
+            return dataReturn(-3, '验证码错误');
+        }
+        cache($phone . '_' . $type, null);
+
+        $userModel = new User();
+        return $userModel->updateById([
+            'phone' => $phone,
+            'update_time' => now()
+        ], $param['user_id']);
+    }
+
+    /**
      * 改变密码
      * @param array $param
      * @return array

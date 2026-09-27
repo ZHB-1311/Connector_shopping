@@ -24,8 +24,12 @@ class Index extends Base
     {
         $param = input('post.');
 
-        $agentService = new AgentService();
-        return json($agentService->getQrcode($param));
+        try {
+            $agentService = new AgentService();
+            return json($agentService->getQrcode($param));
+        } catch (\Throwable $e) {
+            return json(dataReturn(-1, '分销功能未启用'));
+        }
     }
 
     /**
@@ -33,8 +37,12 @@ class Index extends Base
      */
     public function getAgentInfo()
     {
-        $agentService = new AgentService();
-        return json($agentService->getAgentInfo());
+        try {
+            $agentService = new AgentService();
+            return json($agentService->getAgentInfo());
+        } catch (\Throwable $e) {
+            return json(dataReturn(-1, '分销功能未启用'));
+        }
     }
 
     /**
@@ -66,8 +74,12 @@ class Index extends Base
     {
         $param = input('param.');
 
-        $agentWithdrawalService = new AgentWithdrawalService();
-        return json($agentWithdrawalService->withdrawalLog($param));
+        try {
+            $agentWithdrawalService = new AgentWithdrawalService();
+            return json($agentWithdrawalService->withdrawalLog($param));
+        } catch (\Throwable $e) {
+            return json(dataReturn(-1, '分销功能未启用'));
+        }
     }
  /**
      * 获取个人推广码

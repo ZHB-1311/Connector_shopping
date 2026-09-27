@@ -27,6 +27,7 @@
 </template>
 
 <script>
+import fixStatic from '@/utils/imgbase.js';
 import { BASE_URL } from '@/config/app';
 export default {
 	name: "news",
@@ -42,7 +43,7 @@ export default {
 		return {
 			articleData: [],
 			domain: BASE_URL,
-			defaultImg: '/static/errorImage.jpg'
+			defaultImg: fixStatic('/static/errorImage.jpg')
 		}
 	},
 	mounted() {

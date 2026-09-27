@@ -86,6 +86,9 @@ class Common extends BaseController
     public function changeImg()
     {
         $src = input('param.path');
+        if (empty($src)) {
+            return json(dataReturn(-1, '参数错误'));
+        }
 
         return json(SparkTools::image2Base64($src));
     }

@@ -44,8 +44,11 @@ class OrderService
      */
     public function seckillGoodsInfo(array $param): array
     {
-        $orderData = json_decode($param['order_data'], true)[0];
-        $res = $this->checkSeckill($orderData['id']);
+        $orderData = json_decode($param['order_data'] ?? '', true)[0] ?? [];
+        if (empty($orderData['id'])) {
+            return dataReturn(-1, '参数错误');
+        }
+        $res = $this->checkSeckill(intval($orderData['id']));
 
         if ($res['code'] != 0) {
             return $res;
@@ -83,7 +86,10 @@ class OrderService
     public function trail(array $param, int $type = 1): array
     {
         // 商品信息
-        $orderData = json_decode($param['goods'], true)[0];
+        $orderData = json_decode($param['goods'] ?? '', true)[0] ?? [];
+        if (empty($orderData['id'])) {
+            return dataReturn(-1, '参数错误');
+        }
 
         $seckillGoodsModel = new SeckillActivityGoods();
         $where[] = ['activity_id', '=', $orderData['id']];
@@ -112,8 +118,11 @@ class OrderService
      * @param int $seckillId
      * @return array
      */
-    public function checkSeckill(int $seckillId): array
+    public function checkSeckill(int $seckillId = 0): array
     {
+        if ($seckillId <= 0) {
+            return dataReturn(-1, '该活动已结束');
+        }
         // 获取秒杀信息
         $seckillActivity = new SeckillActivity();
         $info = $seckillActivity->findOne([
@@ -159,7 +168,10 @@ class OrderService
     public function createOrder(array $param, int $type = 1): array
     {
         // 商品信息
-        $orderData = json_decode($param['goods'], true)[0];
+        $orderData = json_decode($param['goods'] ?? '', true)[0] ?? [];
+        if (empty($orderData['id'])) {
+            return dataReturn(-1, '参数错误');
+        }
         $redis = getRedisHandler();
 
         if ($type == 1) {

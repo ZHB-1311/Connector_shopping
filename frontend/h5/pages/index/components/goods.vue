@@ -15,7 +15,7 @@
         :class="{'single-product': item.lineNum == 1, 'double-product': item.lineNum == 2}"
         @click="handleProductClick(product)"
       >
-        <image :src="product.slider_image || '/static/errorImage.jpg'" :alt="product.name" class="product-image" mode="aspectFill" />
+        <image :src="product.slider_image || fallbackImg" :alt="product.name" class="product-image" mode="aspectFill" />
         <view class="product-info">
           <text class="product-name" v-if="item.show_title == 1">{{ product.name }}</text>
           <view class="product-price">
@@ -37,6 +37,8 @@
 </template>
 
 <script>
+import fixStatic from '@/utils/imgbase.js';
+import { BASE_URL } from '@/config/app';
 export default {
   name: 'HotProducts',
   props: {
@@ -47,7 +49,8 @@ export default {
   },
   data() {
 	  return {
-		  products: []
+		  products: [],
+		  fallbackImg: fixStatic('/static/errorImage.jpg')
 	  }
   },
   mounted() {

@@ -78,7 +78,14 @@ class OrderRefundService
         $orderRefundModel = new OrderRefund();
         $info = $orderRefundModel->with(['orderInfo'])->where('id', $refundId)->where('user_id', $userId)->find();
 
+        if (empty($info) || empty($info['orderInfo'])) {
+            return dataReturn(-1, '退款信息不存在');
+        }
+
         $applyDetailData = json_decode($info['apply_refund_data'], true);
+        if (!is_array($applyDetailData) || empty($applyDetailData['order_num_data'])) {
+            return dataReturn(-1, '退款信息异常');
+        }
         $detailIds = [];
         $id2Num = [];
         foreach ($applyDetailData['order_num_data'] as $vo) {

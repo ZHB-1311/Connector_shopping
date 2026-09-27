@@ -179,10 +179,17 @@ class LoginService
      */
     public function loginByWechat(array $param): array
     {
-        $loginCode = $param['login_code'];
+        $loginCode = (string)($param['login_code'] ?? '');
+        if ($loginCode === '') {
+            return dataReturn(-1, '缺少登录凭证');
+        }
         $default = request()->domain() . '/statics/admin/default/image/avatar.png';
         $avatar = (isset($param['avatar']) && !empty($param['avatar'])) ? $param['avatar'] : $default;
         $miniapp = getConfByType('miniapp');
+
+        if (empty($miniapp['miniapp_app_id']) || empty($miniapp['miniapp_app_secret'])) {
+            return dataReturn(-11, '小程序配置未完成');
+        }
 
         $config = [
             'app_id' => $miniapp['miniapp_app_id'],

@@ -107,8 +107,11 @@ class SeckillApiService
      * @param int $id
      * @return array
      */
-    public function seckillDetail(int $id): array
+    public function seckillDetail(int $id = 0): array
     {
+        if ($id <= 0) {
+            return dataReturn(-1, '参数错误');
+        }
         // 检测秒杀参数的合法性
         $res = (new OrderService())->checkSeckill($id);
         if ($res['code'] != 0) {
