@@ -35,7 +35,7 @@ class BalanceImpl implements PayInterface
 
             // 查询订单
             $orderModel = new Order();
-            $orderList = $orderModel->with(['detail'])->where([
+            $orderList = $orderModel->where([
                 'pay_order_no' => $param['out_trade_no'],
                 'user_id' => $param['user_id'],
                 'is_del' => 1,

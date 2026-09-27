@@ -376,7 +376,7 @@ trait OrderTrait
             ];
 
             return dataReturn(0, 'success', $trialParam);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
             Log::error('创建订单错误: ' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
 
@@ -396,7 +396,11 @@ trait OrderTrait
         try {
 
             // 费用计算
-            $calcParam = $this->dealTrialType($param, $userId, 2)['data'];
+            $calcRes = $this->dealTrialType($param, $userId, 2);
+            if (empty($calcRes['data'])) {
+                throw new \Exception($calcRes['msg'] ?? '费用计算失败');
+            }
+            $calcParam = $calcRes['data'];
             if ($param['pay_way'] == 'balance' && $calcParam['total_real_pay'] > $calcParam['user_balance']) {
 
                 return dataReturn(-5, '您的余额不足以支付该订单，请更换其他支付方式');
@@ -607,7 +611,7 @@ trait OrderTrait
 
             Db::commit();
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             Log::error('创建订单错误: ' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
 
@@ -615,8 +619,8 @@ trait OrderTrait
             return dataReturn(-5, '抱歉，您的订单存在0元价格的商品，管理员尚未维护，请联系我们购买。（邱先生：18988791292）感谢您的惠顾和支持！');
         }
 
-        $orderGoodsList = $calcParam['goodsId2Info'];
-        $oneGoodsId = array_keys($calcParam['goodsId2Info'])[0];
+        $orderGoodsList = $calcParam['goodsId2Info'] ?? [];
+        $oneGoodsId = $orderGoodsList ? array_keys($orderGoodsList)[0] : 0;
         return dataReturn(0, "success", compact('originalId', 'originalPayOrderNo', 'originalOrderNo', 'calcParam', 'oneGoodsId', 'orderGoodsList', 'sellerIds'));
     }
 
@@ -974,7 +978,7 @@ trait OrderTrait
             ];
 
             return dataReturn(0, 'success', $trialParam);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
             Log::error('创建订单错误: ' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
 
@@ -995,7 +999,11 @@ trait OrderTrait
         try {
 
             // 费用计算
-            $calcParam = $this->dealTrial($param, $userId, 2)['data'];
+            $calcRes = $this->dealTrial($param, $userId, 2);
+            if (empty($calcRes['data'])) {
+                throw new \Exception($calcRes['msg'] ?? '费用计算失败');
+            }
+            $calcParam = $calcRes['data'];
             if ($param['pay_way'] == 'balance' && $calcParam['total_real_pay'] > $calcParam['user_balance']) {
                 throw new \Exception('您的余额不足以支付该订单，请更换其他支付方式');
             }
@@ -1205,7 +1213,7 @@ trait OrderTrait
 
             Db::commit();
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             Log::error('创建订单错误: ' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
 
@@ -1213,8 +1221,8 @@ trait OrderTrait
             return dataReturn(-5, '抱歉，您的订单存在0元价格的商品，管理员尚未维护，请联系我们购买。（邱先生：18988791292）感谢您的惠顾和支持！');
         }
 
-        $orderGoodsList = $calcParam['goodsId2Info'];
-        $oneGoodsId = array_keys($calcParam['goodsId2Info'])[0];
+        $orderGoodsList = $calcParam['goodsId2Info'] ?? [];
+        $oneGoodsId = $orderGoodsList ? array_keys($orderGoodsList)[0] : 0;
         return dataReturn(0, "success", compact('originalId', 'originalPayOrderNo', 'originalOrderNo', 'calcParam', 'oneGoodsId', 'orderGoodsList', 'sellerIds'));
     }
 

@@ -56,7 +56,7 @@ class OrderNotifyImpl implements NotifyInterface
             if (empty($originalOrderInfo)) {
 
                 $where[] = ['pay_order_no', '=', $data->out_trade_no];
-                $orderInfo = $orderModel->with(['detail'])->where($where)->find();
+                $orderInfo = $orderModel->where($where)->find();
                 if (empty($orderInfo)) {
                     throw new \Exception('订单信息错误');
                 }
@@ -96,7 +96,7 @@ class OrderNotifyImpl implements NotifyInterface
 
                 $where[] = ['original_id', '=', $originalOrderInfo['id']];
                 // 子订单信息
-                $orderList = $orderModel->with(['detail'])->where($where)->select()->toArray();
+                $orderList = $orderModel->where($where)->select()->toArray();
             }
 
             if (empty($orderList)) {
