@@ -99,7 +99,7 @@ class User extends Base
      */
     public function showPwd(UserService $service)
     {
-        return json($service->showPwd(input('post.pwd')));
+        return json($service->showPwd((string) input('post.pwd', '')));
     }
   /**
      * 我的足迹

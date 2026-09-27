@@ -68,6 +68,14 @@
     /* SDK配置 */
     "quickapp" : {},
     /* 快应用特有相关 */
+    "h5" : {
+        "title" : "电子元件之家",
+        "template" : "",
+        "router" : {
+            "mode" : "hash",
+            "base" : "/h5/"
+        }
+    },
     "mp-weixin" : {
         /* 小程序特有相关 */
         "usingComponents" : true,

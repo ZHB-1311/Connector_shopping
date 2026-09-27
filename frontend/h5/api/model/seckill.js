@@ -14,19 +14,19 @@ export default {
 	// 秒杀商品列表
 	list: {
 		get: async function(data = {}) {
-			return await request.get('addons/seckill/api.home/index', data);
+			return await request.get('addons/seckill/api.index/index', data);
 		}
 	},
 	// 秒杀商品详情
 	detail: {
 		get: async function(data = {}) {
-			return await request.get('addons/seckill/api.home/detail', data);
+			return await request.get('addons/seckill/api.index/detail', data);
 		}
 	},
 	// 购买商品信息
 	goodsInfo: {
 		post: async function(data = {}) {
-			return await request.post('addons/seckill/api.home/goodsInfo', data);
+			return await request.post('addons/seckill/api.index/goodsInfo', data);
 		}
 	},
 	// 秒杀试算

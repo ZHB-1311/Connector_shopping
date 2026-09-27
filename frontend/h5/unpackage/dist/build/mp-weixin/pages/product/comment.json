@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "商品评价",
+  "usingComponents": {
+    "xw-empty": "/components/xw-empty/xw-empty",
+    "uni-rate": "/uni_modules/uni-rate/components/uni-rate/uni-rate"
+  }
+}

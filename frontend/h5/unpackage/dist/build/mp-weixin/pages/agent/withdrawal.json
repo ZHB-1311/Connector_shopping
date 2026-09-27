@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "提现记录",
+  "usingComponents": {
+    "xw-empty": "/components/xw-empty/xw-empty"
+  }
+}

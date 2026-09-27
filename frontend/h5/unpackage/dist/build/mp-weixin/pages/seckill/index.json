@@ -1,0 +1,8 @@
+{
+  "enablePullDownRefresh": true,
+  "navigationBarTitleText": "限时秒杀",
+  "usingComponents": {
+    "xw-empty": "/components/xw-empty/xw-empty",
+    "uni-load-more": "/components/uni-load-more/uni-load-more"
+  }
+}

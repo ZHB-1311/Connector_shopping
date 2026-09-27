@@ -1,0 +1,84 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/product/product",
+    "pages/set/set",
+    "pages/product/comment",
+    "pages/cart/cart",
+    "pages/public/login",
+    "pages/public/wechat_login",
+    "pages/user/user",
+    "pages/order/order",
+    "pages/order/createOrder",
+    "pages/order/detail",
+    "pages/order/express",
+    "pages/order/appraise",
+    "pages/refund/refund",
+    "pages/refund/refundList",
+    "pages/refund/refundDetail",
+    "pages/refund/select",
+    "pages/address/address",
+    "pages/refund/refundExpress",
+    "pages/address/addressManage",
+    "pages/money/result",
+    "pages/mine/balance",
+    "pages/mine/recharge",
+    "pages/category/category",
+    "pages/product/list",
+    "pages/seckill/index",
+    "pages/seckill/product",
+    "pages/seckill/createOrder",
+    "pages/coupon/index",
+    "pages/user/collection",
+    "pages/set/phone",
+    "pages/set/password",
+    "pages/index/search",
+    "pages/agent/index",
+    "pages/agent/users",
+    "pages/agent/withdrawal",
+    "pages/agent/apply",
+    "pages/article/detail"
+  ],
+  "subPackages": [],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "sparkshop",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#f8f8f8"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#393D49",
+    "selectedColor": "#e93323",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "iconPath": "static/tab-home.png",
+        "selectedIconPath": "static/tab-home-current.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/category/category",
+        "iconPath": "static/tab-cate.png",
+        "selectedIconPath": "static/tab-cate-current.png",
+        "text": "分类"
+      },
+      {
+        "pagePath": "pages/cart/cart",
+        "iconPath": "static/tab-cart.png",
+        "selectedIconPath": "static/tab-cart-current.png",
+        "text": "购物车"
+      },
+      {
+        "pagePath": "pages/user/user",
+        "iconPath": "static/tab-my.png",
+        "selectedIconPath": "static/tab-my-current.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {}
+}

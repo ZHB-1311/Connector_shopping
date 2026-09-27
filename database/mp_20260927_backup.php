@@ -1,10 +1,11 @@
 <?php
 /**
- * 2026-09-27 小程序端补全 - 执行前备份
+ * 2026-09-27 小程序端补全 - 备份 + 建表 + 配置写入（幂等，可重复执行）
  * 1) 备份 sp_sys_setting 中将被修改的行（miniapp/diy 配置）
- * 2) 校验 22 张待建表确实不存在（防误覆盖）
- * 3) 依次执行建表 SQL 与配置 SQL（幂等，可重复执行）
+ * 2) 校验 22 张待建表是否已存在（已存在的不会重复创建/覆盖）
+ * 3) 执行建表 SQL 与配置 SQL（自动剔除注释行后按分号切分执行）
  * 用法: php mp_20260927_backup.php [check|run]
+ * 回滚: mp_20260927_rollback.sql
  */
 $DIR = __DIR__;
 $env = parse_ini_file("/www/wwwroot/new.dzyjzj.com/.env", true)["DATABASE"];
@@ -23,45 +24,43 @@ $rows = $pdo->query("SELECT id,type,`key`,`value` FROM sp_sys_setting WHERE (typ
 file_put_contents("{$DIR}/mp_20260927_backup_sys_setting_{$TS}.json", json_encode($rows, JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT));
 echo "backup rows: ", count($rows), " -> mp_20260927_backup_sys_setting_{$TS}.json\n";
 
-// 2. 校验表不存在
+// 2. 校验表存在情况
 $existing = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
 $clash = array_intersect($TABLES, $existing);
-if ($clash) {
-    echo "!! 以下表已存在，跳过建表（不会覆盖）: ", implode(',', $clash), "\n";
-    $TABLES = array_diff($TABLES, $clash);
-    if ($MODE === 'run' && $clash) {
-        echo "已存在的表不再重复创建；若需重建请人工处理。\n";
-    }
-}
-if ($MODE === 'check') {
-    echo "check 模式结束。待建表数: ", count($TABLES), "\n";
-    exit;
-}
+echo "已存在: ", count($clash), " 张；待建: ", count($TABLES) - count($clash), " 张\n";
+if ($MODE === 'check') exit;
 
-// 3. 建表（过滤掉已存在的 CREATE 语句）
+// 3. 建表（剔除注释行 → 按 ; 结尾切分 → 仅执行 CREATE TABLE）
 $sql = file_get_contents("{$DIR}/mp_20260927_create_tables.sql");
-if ($clash) {
-    foreach ($clash as $t) {
-        $sql = preg_replace('/CREATE TABLE IF NOT EXISTS `' . $t . '`.*?ENGINE=InnoDB [^;]+;/s', "-- {$t} 已存在，跳过", $sql);
-    }
-}
-$stmts = array_filter(array_map('trim', preg_split('/;\s*\n/', $sql)));
-foreach ($stmts as $st) {
-    if ($st === '' || strpos($st, '--') === 0) continue;
+$done = 0;
+foreach (explode(";\n", $sql) as $chunk) {
+    $lines = array_filter(explode("\n", $chunk), function($l) { return strpos(trim($l), '--') !== 0 && trim($l) !== ''; });
+    $st = trim(implode("\n", $lines));
+    if (stripos($st, 'CREATE TABLE') !== 0) continue;
+    preg_match('/CREATE TABLE IF NOT EXISTS `([^`]+)`/', $st, $m);
+    if (in_array($m[1], $clash)) { echo "skip existing: {$m[1]}\n"; continue; }
     $pdo->exec($st);
+    $done++;
 }
-echo "create tables done: ", count($stmts), " statements\n";
+echo "create tables done: {$done}\n";
 
 // 4. 配置写入
 $sql2 = file_get_contents("{$DIR}/mp_20260927_config.sql");
-$stmts2 = array_filter(array_map('trim', preg_split('/;\s*\n/', $sql2)));
-foreach ($stmts2 as $st) {
-    if ($st === '' || strpos($st, '--') === 0) continue;
-    $n = $pdo->exec($st);
-    echo "config: affected={$n} : ", substr(preg_replace('/\s+/', ' ', $st), 0, 60), "...\n";
+$lines2 = array_filter(explode("\n", $sql2), function($l) { return strpos(trim($l), '--') !== 0 && trim($l) !== ''; });
+$buf = '';
+foreach ($lines2 as $l) {
+    $buf .= $l . "\n";
+    if (preg_match('/;\s*$/', trim($l))) {
+        $stmt = trim($buf);
+        $buf = '';
+        if ($stmt === '') continue;
+        $n = $pdo->exec($stmt);
+        echo "config: affected={$n} : ", substr(preg_replace('/\s+/', ' ', $stmt), 0, 60), "...\n";
+    }
 }
 
 // 5. 结果核验
-$now = $pdo->query("SELECT `key`, LEFT(`value`,60) v FROM sp_sys_setting WHERE type='miniapp' OR `key` LIKE 'miniapp_home%'")->fetchAll(PDO::FETCH_ASSOC);
-foreach ($now as $r) echo "SET ", $r['key'], " => ", trim(preg_replace('/\s+/',' ',(string)$r['v'])), "\n";
+foreach ($pdo->query("SELECT `key`, LEFT(`value`,60) v FROM sp_sys_setting WHERE type='miniapp' OR `key` LIKE 'miniapp_home%'") as $r) {
+    echo "SET ", $r['key'], " => ", trim(preg_replace('/\s+/', ' ', (string)$r['v'])), "\n";
+}
 echo "ALL DONE\n";

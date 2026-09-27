@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "我推广的",
+  "usingComponents": {
+    "xw-empty": "/components/xw-empty/xw-empty"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "我的余额",
+  "usingComponents": {
+    "xw-empty": "/components/xw-empty/xw-empty",
+    "uni-load-more": "/components/uni-load-more/uni-load-more"
+  }
+}
