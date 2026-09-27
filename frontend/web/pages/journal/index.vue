@@ -84,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-usePageCss('journal')
+usePageCss('journal', 'index')
 const route = useRoute()
 const router = useRouter()
 const cid = computed(() => Number(route.query.cid || 0))
@@ -146,9 +146,4 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 旧站 .container 固定 1200px，与旧版期刊列表布局一致 */
-.jn-page .container {
-  width: 1200px;
-  max-width: 1200px;
-}
 </style>

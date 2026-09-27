@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-usePageCss('journal')
+usePageCss('journal', 'index')
 const route = useRoute()
 const router = useRouter()
 const ord = computed(() => String(route.query.ord || 'new'))

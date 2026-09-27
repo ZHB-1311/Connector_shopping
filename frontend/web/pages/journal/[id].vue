@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-usePageCss('journal')
+usePageCss('journal', 'index')
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id))
