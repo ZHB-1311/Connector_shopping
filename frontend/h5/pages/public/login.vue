@@ -205,7 +205,7 @@
 			
 			<!-- 商城信息 -->
 			<view class="powered-by">
-				<text class="powered-text">本商城由 SparkShop 强力驱动</text>
+				<text class="powered-text">电子元件之家 · 专业的电子元器件采购平台</text>
 			</view>
 		</view>
 	</view>

@@ -170,7 +170,7 @@
 				</view>
 			</view>
 		</view>
-		<view class="copyright">本系统由 SparkShop 强力驱动</view>
+		<view class="copyright">电子元件之家</view>
     </view>
 </template>
 <script>  

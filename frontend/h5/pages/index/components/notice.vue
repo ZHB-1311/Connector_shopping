@@ -1,11 +1,11 @@
 <template>
 	<!-- 公告 -->
-	<div class="component-item">
-		<div class="notice-diy" :style="{'background': item.bgColor, 'border-radius': (item.bgStyle == 'circle') ? '12px' : '0px', 'margin-left': item.bgMargin + 'px', 'margin-right': item.bgMargin + 'px', 'margin-top': item.pageMargin + 'px'}">
-			<div class="notice-img">
-				<img :src="domain + item.icon" style="width: 90px;height: 30px;"/>
-			</div>
-			<div class="notice-content-box">
+	<view class="component-item">
+		<view class="notice-diy" :style="{'background': item.bgColor, 'border-radius': (item.bgStyle == 'circle') ? '12px' : '0px', 'margin-left': item.bgMargin + 'px', 'margin-right': item.bgMargin + 'px', 'margin-top': item.pageMargin + 'px'}">
+			<view class="notice-img">
+				<image :src="noticeIcon" style="width: 90px;height: 30px;" mode="aspectFit"/>
+			</view>
+			<view class="notice-content-box">
 				<swiper class="swiper" circular autoplay="true" interval="10000" duration="1000" :vertical="item.slider == 1">
 					<block v-for="(notice, nIndex) in item.content" :key='nIndex'>
 						<swiper-item catchtouchmove='catchTouchMove'>
@@ -15,9 +15,9 @@
 						</swiper-item>
 					</block>
 				</swiper>
-			</div>
-		</div>
-	</div>
+			</view>
+		</view>
+	</view>
 </template>
 
 <script>
@@ -42,6 +42,16 @@
 			},
 		},
 		
+		computed: {
+			// 兼容本地静态资源与远程图片
+			noticeIcon() {
+				let icon = this.item.icon || '/static/diy/notice.png'
+				if (icon.indexOf('http') !== 0 && icon.indexOf('/static/') !== 0) {
+					icon = this.domain + icon
+				}
+				return icon
+			}
+		},
 		methods: {
 			// 页面跳转
 			navTo(url) {

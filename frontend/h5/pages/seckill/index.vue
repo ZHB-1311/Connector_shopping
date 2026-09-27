@@ -74,14 +74,14 @@
 		// 分享给好友
 		onShareAppMessage(res) {
 			return {
-				title: 'SparkShop商城',
+				title: '电子元件之家',
 				path: '/pages/seckill/index'
 			}
 		},
 		// 分享到朋友圈
 		onShareTimeline() {
 			return {
-				title: 'SparkShop商城',
+				title: '电子元件之家',
 				path: '/pages/seckill/index'
 			};
 		},

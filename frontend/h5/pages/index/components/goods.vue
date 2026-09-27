@@ -1,12 +1,12 @@
 <template>
   <view class="hot-products" :style="{'background': item.bgColor, 'margin-left': item.bgMargin + 'px', 'margin-right': item.bgMargin + 'px', 'border-radius': item.bgStyle == 'circle' ? '10px' : '0px'}">
     <view class="section-header">
-      <text class="section-title">热销商品</text>
+      <text class="section-title">{{ item.title || '热销商品' }}</text>
       <view class="more-btn" @click="handleMoreClick">
         <text>更多</text><uni-icons type="right" size="14"></uni-icons>
       </view>
     </view>
-    
+
     <view class="product-grid" :class="{'single-column': item.lineNum == 1, 'double-column': item.lineNum == 2}">
       <view
         v-for="product in products"
@@ -15,7 +15,7 @@
         :class="{'single-product': item.lineNum == 1, 'double-product': item.lineNum == 2}"
         @click="handleProductClick(product)"
       >
-        <image :src="product.slider_image" :alt="product.name" class="product-image" />
+        <image :src="product.slider_image || '/static/errorImage.jpg'" :alt="product.name" class="product-image" mode="aspectFill" />
         <view class="product-info">
           <text class="product-name" v-if="item.show_title == 1">{{ product.name }}</text>
           <view class="product-price">
@@ -74,8 +74,8 @@ export default {
     },
 	// 获取商品列表
 	async getGoodList() {
-		let res = await this.$api.home.getGoodList.get({num: this.item.num, sortType: this.item.sortType, cateId: this.item.cate_id})
-		this.products = res.data
+		let res = await this.$api.home.getGoodList.get({num: this.item.num || 6, sortType: this.item.sortType || 'common', cate_id: this.item.cate_id || []})
+		this.products = res.data || []
 	}
   }
 }

@@ -11,7 +11,7 @@
         @click="goArticle(article.id)"
       >
         <view class="article-image">
-          <image :src="article.img ? article.img : defaultImg" mode="widthFix"></image>
+          <image :src="article.img ? (article.img.indexOf('http') === 0 ? article.img : domain + article.img) : defaultImg" mode="widthFix"></image>
         </view>
         <view class="article-info">
           <text class="article-title">{{ article.title }}</text>
@@ -41,7 +41,8 @@ export default {
 	data() {
 		return {
 			articleData: [],
-			defaultImg: BASE_URL + '/static/home/default/image/default.png'
+			domain: BASE_URL,
+			defaultImg: '/static/errorImage.jpg'
 		}
 	},
 	mounted() {

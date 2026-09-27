@@ -70,14 +70,14 @@
 		// 分享给好友
 		onShareAppMessage(res) {
 			return {
-				title: 'SparkShop商城',
+				title: '电子元件之家',
 				path: '/pages/index/index'
 			}
 		},
 		// 分享到朋友圈
 		onShareTimeline() {
 			return {
-				title: 'SparkShop商城',
+				title: '电子元件之家',
 				path: '/pages/index/index'
 			};
 		},
@@ -108,15 +108,16 @@
 			// 获取首页数据
 			async getHomeData() {
 				let res = await this.$api.home.home.get()
-				this.diyBg = res.data.diyBg
-				this.diyData = res.data.diyData
-				
-				this.diyBg.bgImg = this.domain + this.diyBg.bgImg
+				// 未发布装修配置时后端返回 null，兜底为空对象/空数组，避免小程序端报错白屏
+				this.diyBg = res.data.diyBg || {}
+				this.diyData = res.data.diyData || []
+
+				this.diyBg.bgImg = this.diyBg.bgImg ? (this.domain + this.diyBg.bgImg) : ''
 				this.handleHomeBg(this.diyBg)
 			},
 			// 首页背景样式处理器
 			handleHomeBg(data) {
-				if (data.bgType == 2) {
+				if (data.bgType == 2 && data.bgImg) {
 					this.bgStyle = 'background-image: url(' + data.bgImg + ');'
 					if (data.bgStyle == 1) {
 						this.bgStyle += 'background-size: 100%;background-repeat: no-repeat;'
@@ -126,7 +127,7 @@
 						this.bgStyle += 'background-size: 100% 100%;background-repeat: no-repeat;'
 					}
 				} else {
-					this.bgStyle = 'background:' + data.bgColor;
+					this.bgStyle = 'background:' + (data.bgColor || '#f4f4f4');
 				}
 			},
 			// h5 搜索

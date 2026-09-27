@@ -59,8 +59,9 @@ export default {
   },
   data() {
     return {
-      headerBgImg: BASE_URL + '/static/home/default/image/nav-top.png',
-	  logoImg: BASE_URL + '/static/home/default/image/home_logo.png',
+      // 头部背景/logo 用工程内置静态资源，H5 与小程序均可直接加载
+      headerBgImg: '/static/bg.png',
+	  logoImg: '/static/diy/logo.png',
       currentIndex: 0,
 	  banners: [],
 	  imgList: [],
@@ -139,9 +140,18 @@ export default {
       }
     },
 	async getSliderList() {
-		let res = await this.$api.home.getSliderList.get({position: 1})
-		this.banners = res.data
-		
+		// 取 PC/小程序共用的首页轮播（sp_website_block position=2），后端已过滤 block_type=slider
+		let res = await this.$api.home.getSliderList.get({position: 2})
+		let list = res.data || []
+		// 小程序 image 组件不支持相对路径，统一补全为绝对地址
+		this.banners = list.map(item => {
+			let pic = item.pic_url || ''
+			if (pic && pic.indexOf('http') !== 0) {
+				pic = BASE_URL + pic
+			}
+			return {...item, pic_url: pic}
+		})
+
 		// 处理轮播图颜色提取
 		this.imgList = []
 		if (this.banners.length > 0) {
@@ -149,7 +159,7 @@ export default {
 		    this.imgList.push(item.pic_url)
 		  })
 		}
-		
+
 		this.getThemColor()
 	},
   }
