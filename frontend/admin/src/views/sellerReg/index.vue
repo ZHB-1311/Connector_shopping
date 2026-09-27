@@ -43,7 +43,6 @@
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
@@ -62,9 +61,9 @@ async function load() {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) body.keyword = keyword.value
     const res = await request.post('/admin/seller/pageReg', body)
-    const arr = pickList(res)
+    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
     list.value = arr
-    total.value = pickTotal(res, arr.length)
+    total.value = res?.total || res?.count || arr.length
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 

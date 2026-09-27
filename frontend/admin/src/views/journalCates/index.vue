@@ -13,12 +13,7 @@
       <el-table-column prop="level" label="层级" width="100">
         <template #default="{ row }">{{ ['', '一级', '二级', '三级'][row.level] || row.level }}</template>
       </el-table-column>
-      <el-table-column prop="sort" label="排序" width="110">
-        <template #default="{ row }">
-          <el-input-number :model-value="row.sort" :controls="false" :min="0" size="small"
-            style="width:80px" @change="(v) => updateSort(row, v)" />
-        </template>
-      </el-table-column>
+      <el-table-column prop="sort" label="排序" width="90" />
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
@@ -70,7 +65,6 @@
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
@@ -115,7 +109,7 @@ async function load() {
   loading.value = true
   try {
     const res = await request.post('/admin/journal/cates', { page: 1, limit: 9999 })
-    list.value = pickList(res)
+    list.value = Array.isArray(res) ? res : (res?.data || [])
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
@@ -137,29 +131,28 @@ async function save() {
   try { await formRef.value?.validate() } catch (e) { return }
   saving.value = true
   try {
-    const url = editing.value ? '/admin/journal/cateedit' : '/admin/journal/cateadd'
+    const url = editing.value ? '/admin/journal/editCate' : '/admin/journal/addCate'
     await request.post(url, { ...form })
     ElMessage.success(editing.value ? '保存成功' : '新增成功')
     dialogVisible.value = false
     load()
   } catch (e) {
+    // 兜底：若 editCate/addCate 不存在，回退到通用 add/edit
+    try {
+      const url2 = editing.value ? '/admin/journal/edit' : '/admin/journal/add'
+      await request.post(url2, { ...form })
+      ElMessage.success(editing.value ? '保存成功' : '新增成功')
+      dialogVisible.value = false
+      load()
+    } catch (e2) {}
   } finally { saving.value = false }
 }
 
 async function remove(row) {
   try { await ElMessageBox.confirm('确定删除该分类？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
-    await request.get('/admin/journal/catedel', { params: { id: row.id } })
+    await request.get('/admin/journal/del', { params: { id: row.id } })
     ElMessage.success('删除成功')
-    load()
-  } catch (e) {}
-}
-
-async function updateSort(row, sort) {
-  if (sort === null || sort === undefined || sort === row.sort) return
-  try {
-    await request.post('/admin/journal/cateSortUpdate', { name: 'cate', id: row.id, sort })
-    ElMessage.success('排序已更新')
     load()
   } catch (e) {}
 }

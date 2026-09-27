@@ -12,20 +12,35 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
-import { pickList, pickTotal } from '@/utils/list'
 
 // 兼容多种后端返回结构，统一抽成 { rows, total }。
 function normalize(payload) {
   if (payload == null) return { rows: [], total: null }
   if (Array.isArray(payload)) return { rows: payload, total: null }
   if (typeof payload !== 'object') return { rows: [], total: null }
-  return { rows: pickList(payload), total: pickTotal(payload, null) }
+  // 直接形态
+  if (Array.isArray(payload.rows)) return { rows: payload.rows, total: payload.total ?? payload.count ?? null }
+  if (Array.isArray(payload.list)) return { rows: payload.list, total: payload.total ?? payload.count ?? null }
+  if (Array.isArray(payload.items)) return { rows: payload.items, total: payload.total ?? payload.count ?? null }
+  if (Array.isArray(payload.data)) return { rows: payload.data, total: payload.total ?? payload.count ?? payload.data?.total ?? null }
+  // data 嵌套形态（TP paginate: {total,per_page,current_page,data:[...]}）
+  const d = payload.data
+  if (d && typeof d === 'object') {
+    if (Array.isArray(d.data)) return { rows: d.data, total: d.total ?? payload.total ?? payload.count ?? null }
+    if (Array.isArray(d.rows)) return { rows: d.rows, total: d.total ?? payload.total ?? null }
+    if (Array.isArray(d.list)) return { rows: d.list, total: d.total ?? payload.total ?? null }
+    if (Array.isArray(d.items)) return { rows: d.items, total: d.total ?? payload.total ?? null }
+  }
+  // sitemap 形态：{count, data:[...]}
+  if (Array.isArray(payload.data) === false && payload.count != null && Array.isArray(d)) {
+    return { rows: d, total: payload.count }
+  }
+  return { rows: [], total: null }
 }
 
 export function useCrudPage(config) {
   const {
     listUrl, addUrl, editUrl, delUrl,
-    listMethod = 'post',   // 'post'（默认）| 'get'（部分插件列表接口只接受 GET param）
     delMethod = 'query',
     searchKey = 'name',
     formFields = [],
@@ -75,9 +90,7 @@ export function useCrudPage(config) {
     try {
       const body = { page: page.value, limit: pageSize.value }
       if (keyword.value) body[searchKey] = keyword.value
-      const res = listMethod === 'get'
-        ? await request.get(listUrl, { params: body })
-        : await request.post(listUrl, body)
+      const res = await request.post(listUrl, body)
       const { rows, total: t } = normalize(res)
       list.value = rows || []
       total.value = t != null ? Number(t) : 0
@@ -90,13 +103,6 @@ export function useCrudPage(config) {
   }
 
   function reload() { page.value = 1; load() }
-
-  // DataTable 统一分页回调：(page, pageSize) -> 更新并重新加载
-  function onPagerChange(p, s) {
-    if (s !== undefined && s !== null) pageSize.value = s
-    page.value = p
-    load()
-  }
 
   function openForm(row) {
     editing.value = !!row
@@ -159,7 +165,7 @@ export function useCrudPage(config) {
   return {
     list, loading, total, page, pageSize, keyword,
     dialogVisible, editing, saving, form, formRef, formRules,
-    load, reload, onPagerChange, openForm, save, remove,
+    load, reload, openForm, save, remove,
     fillForm
   }
 }

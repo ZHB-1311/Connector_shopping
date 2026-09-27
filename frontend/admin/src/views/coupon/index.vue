@@ -3,12 +3,10 @@
     <div class="bar">
       <span class="title">优惠券列表</span>
       <div class="ops">
-        <el-input v-model="keyword" placeholder="优惠券名" clearable style="width:200px"
+        <el-input v-model="keyword" placeholder="优惠券名" clearable style="width:240px"
           @keyup.enter="reload" @clear="reload" />
-        <SellerSelect v-model="sellerId" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
-        <el-button type="warning" :icon="Document" @click="router.push('/coupon/log')">领取/使用记录</el-button>
       </div>
     </div>
     <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
@@ -46,16 +44,10 @@
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
-import { Document } from '@element-plus/icons-vue'
-import { useRouter } from 'vue-router'
 import request from '@/utils/request'
-import SellerSelect from '@/components/SellerSelect.vue'
-
-const router = useRouter()
 
 const list = ref([])
 const loading = ref(false)
@@ -63,18 +55,16 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
-const sellerId = ref('')
 
 async function load() {
   loading.value = true
   try {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) body.name = keyword.value
-    if (sellerId.value) body.seller_id = sellerId.value
     const res = await request.post('/addons/coupon/admin.index/index', body)
-    const arr = pickList(res)
+    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
     list.value = arr
-    total.value = pickTotal(res, arr.length)
+    total.value = res?.total || res?.count || arr.length
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 

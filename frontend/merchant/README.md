@@ -1,57 +1,44 @@
-# frontend-merchant — new.dzyjzj.com 供应商中心（商户端）源
+# frontend-admin — new.dzyjzj.com 自建管理后台源
 
-对接 `app/merchant`（`/merchant/<controller>/<action>`）的**供应商 / 商户工作台**，
-Vue3 + Element Plus + Vite、config 驱动、菜单由后端登录返回后动态注册。
+由于线上 `public/backend` 的 aminui 后台源已不可得，本项目从零搭一套
+**Vue3 + Element Plus + Vite、config 驱动**的管理后台，对接 new.dzyjzj.com 的后端接口，
+作为可维护的替代源。**分阶段推进，先有可运行骨架，再逐屏补业务。**
 
-## 它与管理后台（frontend-admin / public/backend）的区别
-
-| | 管理后台 `frontend-admin` | 供应商中心 `frontend-merchant` |
-|---|---|---|
-| 面向 | 平台运营 | 单个入驻商户（卖家） |
-| 接口前缀 | `/admin`、`/addons` | `/merchant` |
-| 登录 | `/admin/login/doLogin` | `/merchant/login/index`（控制器 index=doLogin） |
-| 菜单来源 | `sp_admin_node` | `sp_seller_node`（按角色权限过滤） |
-| 视觉 | 深色 `#001529` 侧栏 + 蓝色主色 | **浅色侧栏 + 青绿主色 `#0e9384` + 圆角卡片** |
-| 部署目录 | `public/backend` | `public/merchant` |
-
-视觉刻意区分，避免商户误以为进入了平台后台。主题令牌集中在 `src/styles/theme.css`，
-并同时覆盖 Element Plus 的 `--el-color-primary` 系列变量。
+## 它对应线上什么
+- 产物目录：构建输出 `dist/` 部署后覆盖线上 `public/backend/`（见下方部署）。
+- 运行时配置：`public/config.js` → `window.APP_CONFIG`（生产可被服务器覆盖，逻辑同 aminui）。
 
 ## 技术栈
 Vue3 / vue-router(hash) / pinia / Element Plus / axios / Vite
 
-## 后端接口契约
-- 验证码：`GET /merchant/login/captcha` → `{code:0, data:{img(base64 png), key}}`
-- 登录：`POST /merchant/login/index`，body=`username/password/captcha/key`
-  （`captcha`+`key` 必填，不校验会直接返回「验证码错误」）
-  → 成功 `code:0`、`data:{ token, userInfo:{...}, menu:[树] }`
+## 后端接口契约（已从线上 aminui 编译包 + 实机往返确认）
+- 验证码：`GET {API_URL}/admin/login/captcha` → `{code:0, data:{img(base64 png), key}}`
+- 登录：`POST {API_URL}/admin/login/doLogin`，body=`username/password/captcha/key`
+  （`captcha`+`key` 必填，`_skip_cap` 无效）→ 成功 `code:0`、`data:{ token, userInfo:{...}, menu:[树] }`
 - 鉴权：请求头 `Authorization: Bearer <token>`
-- 仪表盘：`POST /merchant/index/home` → `data:{ sellData, orderData, orderChartsData }`
-- 修改密码：`POST /merchant/index/password`（`old_pwd` / `new_pwd`）
-- 核心：`/merchant/<controller>/<action>`
-- 统一返回：`code==0` 成功（拦截器取 data）；负码为业务错误（拦截器提示 msg 并 reject）
-
-> 请求体必须是 `application/x-www-form-urlencoded`（后端用 `input('post.')` 读取），
-> `utils/request.js` 的拦截器已自动把普通对象转成 URLSearchParams。
+- 后台核心：`{API_URL}/admin/<controller>/<action>`
+- 插件模块：`{API_URL}/addons/<插件名>/admin.xxx/<action>`
+- 统一返回：`code==0` 成功(拦截器取 data)；负码为业务错误(拦截器提示 msg 并 reject)
 
 ## 常用命令
 ```bash
-cd frontend-merchant
+cd frontend-admin
 npm install          # 首次
-npm run dev          # 本地开发（proxy 指向 new.dzyjzj.com）
+npm run dev          # 本地开发（已配 proxy 指向线上，/admin /login /addons 转发）
 npm run build        # 产出 dist/
 ```
 
-## 部署（dist → public/merchant）
-1. 本机 `npm run build`
-2. 把 `dist/` 下内容打包为 `merchant.tgz`（**顶层必须是 dist 里的文件，不要带 dist 目录**）
-3. 上传并解包到 `/www/wwwroot/new.dzyjzj.com/public/merchant/`，
-   保留服务器上的 `config.js`（运行时 `window.APP_CONFIG`）
-4. 浏览器强刷（Ctrl+F5）
+## 部署（dist → public/backend）
+新源产物结构与线上 backend 布局一致（index.html + config.js 留在根，js 进 js/）。
+上线方式建议：先在本机 `npm run build`，把 `dist/` 下内容整份传服务器覆盖
+`/www/wwwroot/new.dzyjzj.com/public/backend/`（保留服务器上 config.js 的线上覆盖值），
+然后清前端缓存/强刷。
 
-## 当前进度
+> 注意：源与产物只在"我们的源能构建出的后台"这个层面上与 aminui 等价，
+> 不是 aminui 逐字节复刻。业务屏需按后端返回的菜单/接口逐步补。
+
+## 当前进度（Phase 1 骨架）
 - [x] 工程配置（vite/入口/config 加载/路由/状态/axios）
-- [x] 供应商登录页、工作台布局（浅色侧栏 + 收起 + 修改密码）、退出
-- [x] 仪表盘（今日/本月销售额与订单量、环比、近 15 日订单柱状图）
-- [x] 后端菜单动态路由 + 通用列表屏（ListPage + DataTable）
-- [ ] 各业务模块的定制屏（商品编辑、订单发货等，逐项接入 `/merchant` 接口）
+- [x] 登录页、主布局(侧边菜单)、仪表盘占位、退出
+- [ ] 后端真实菜单动态路由
+- [ ] 各业务模块屏（商品/订单/商户/采购/BOM/报价/供货 等，逐项接入 /admin、/addons 接口）

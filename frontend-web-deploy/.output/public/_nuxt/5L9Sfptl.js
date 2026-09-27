@@ -1,0 +1,1 @@
+import{ad as f,a as i,u as c,H as o,af as l}from"./Bs5fA0XN.js";const m=f(async()=>{let e,t;const{token:r,user:a,fetchUser:s}=i();if(!r.value){const n=c();return o(`/login?redirect=${encodeURIComponent(n.fullPath)}`)}a.value||([e,t]=l(()=>s(!0)),e=await e,t());const u=Number(a.value?.group_id||0);if(u!==1&&u!==2)return o("/")});export{m as default};

@@ -3,9 +3,8 @@
     <div class="bar">
       <span class="title">优惠券领取记录</span>
       <div class="ops">
-        <el-input v-model="keyword" placeholder="搜索关键词" clearable style="width:200px"
+        <el-input v-model="keyword" placeholder="搜索关键词" clearable style="width:240px"
           @keyup.enter="reload" @clear="reload" />
-        <SellerSelect v-model="sellerId" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
@@ -35,11 +34,9 @@
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
-import SellerSelect from '@/components/SellerSelect.vue'
 
 const list = ref([])
 const loading = ref(false)
@@ -47,18 +44,16 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
-const sellerId = ref('')
 
 async function load() {
   loading.value = true
   try {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) body.keyword = keyword.value
-    if (sellerId.value) body.seller_id = sellerId.value
     const res = await request.post('/addons/coupon/admin.receiveLog/index', body)
-    const arr = pickList(res)
+    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
     list.value = arr
-    total.value = pickTotal(res, arr.length)
+    total.value = res?.total || res?.count || arr.length
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 

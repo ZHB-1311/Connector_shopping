@@ -1,40 +1,62 @@
 <template>
   <div>
-    <DataTable :data="rows" :loading="loading" :total="total" :page="page" :page-size="pageSize"
-      :show-pager="showPager" @change="onPagerChange">
-      <template #toolbar>
+    <el-card shadow="never">
+      <div class="bar">
         <span class="title">{{ screen?.title || $route.meta?.title || '数据列表' }}</span>
+        <span class="ep" :title="screen?.endpoint">{{ screen?.endpoint || '（该屏暂无自动列表接口）' }}</span>
         <div class="ops">
           <el-button v-if="cfg?.canCreate" type="primary" :icon="Plus" @click="openForm()">新增</el-button>
-          <el-input v-model="keyword" placeholder="输入关键词搜索" clearable style="width:220px"
-            :prefix-icon="Search" @keyup.enter="reload" @clear="reload" />
+          <el-input v-model="keyword" placeholder="关键词" clearable style="width:200px"
+            @keyup.enter="reload" @clear="reload" />
           <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
           <el-button :icon="Refresh" @click="reload">刷新</el-button>
         </div>
-      </template>
+      </div>
 
-      <el-table-column v-for="col in columns" :key="col" :prop="col" :label="label(col)" min-width="130"
-        :show-overflow-tooltip="true">
-        <template #default="scope">{{ fmt(scope.row[col]) }}</template>
-      </el-table-column>
-      <el-table-column v-if="cfg && (cfg.canEdit || cfg.canDelete)" label="操作" width="150" fixed="right">
-        <template #default="scope">
-          <el-button v-if="cfg.canEdit" link type="primary" @click="openForm(scope.row)">编辑</el-button>
-          <el-button v-if="cfg.canDelete" link type="danger" @click="removeRow(scope.row)">删除</el-button>
+      <el-empty v-if="!screen?.endpoint" description="此菜单当前没有可自动列表的后端接口（外链/复杂页），待按业务适配。" />
+      <el-alert v-else-if="loadWarn" :title="loadWarn" type="warning" :closable="false" class="warn" />
+
+      <el-table v-else v-loading="loading" :data="rows" border stripe height="calc(100vh - 230px)">
+        <el-table-column v-for="col in columns" :key="col" :prop="col" :label="label(col)" min-width="130"
+          :show-overflow-tooltip="true">
+          <template #default="scope">{{ fmt(scope.row[col]) }}</template>
+        </el-table-column>
+        <el-table-column v-if="cfg && (cfg.canEdit || cfg.canDelete)" label="操作" width="150" fixed="right">
+          <template #default="scope">
+            <el-button v-if="cfg.canEdit" link type="primary" @click="openForm(scope.row)">编辑</el-button>
+            <el-button v-if="cfg.canDelete" link type="danger" @click="removeRow(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="暂无数据（可能是通用壳未能拉取，或需指定筛选参数）" :image-size="70" />
         </template>
-      </el-table-column>
+      </el-table>
 
-      <template #empty>
-        <el-empty v-if="!screen?.endpoint" description="此菜单当前没有可自动列表的后端接口（外链/复杂页），待按业务适配。" />
-        <el-empty v-else-if="loadWarn" :description="loadWarn" />
-        <el-empty v-else description="暂无数据（可能是通用壳未能拉取，或需指定筛选参数）" :image-size="70" />
-      </template>
-    </DataTable>
+      <el-pagination v-if="showPager" class="pager" background layout="total, sizes, prev, pager, next"
+        :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
+        @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
+    </el-card>
 
     <!-- 新增 / 编辑 动态表单 -->
-    <FormDialog ref="formRef" v-model="formVisible" :editing="editing"
-      :title="(editing ? '编辑' : '新增') + ' · ' + (screen?.title || '')" width="520px" label-width="110px"
-      :model="form" :fields="formFields" :rules="formRules" :loading="saving" @submit="save" />
+    <el-dialog v-model="formVisible" :title="editing ? '编辑' : '新增' + ' · ' + (screen?.title || '')" width="520px"
+      destroy-on-close>
+      <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
+        <el-form-item v-for="f in formFields" :key="f.key" :label="f.label" :prop="f.key">
+          <el-input v-if="f.type === 'textarea'" v-model="form[f.key]" type="textarea" :rows="3" />
+          <el-input-number v-else-if="f.type === 'number'" v-model="form[f.key]" :controls="false" style="width:100%" />
+          <el-select v-else-if="f.type === 'select'" v-model="form[f.key]" style="width:100%">
+            <el-option v-for="op in f.options" :key="op[0]" :label="op[1]" :value="op[0]" />
+          </el-select>
+          <el-switch v-else-if="f.type === 'switch'" v-model="form[f.key]" :active-value="f.activeValue || 1"
+            :inactive-value="f.inactiveValue || 0" />
+          <el-input v-else v-model="form[f.key]" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="formVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -44,10 +66,7 @@ import { useRoute } from 'vue-router'
 import { Search, Refresh, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
-import { pickList, pickTotal } from '@/utils/list'
 import { crudRegistry } from '@/screens/crudRegistry'
-import DataTable from '@/components/DataTable.vue'
-import FormDialog from '@/components/FormDialog.vue'
 
 const route = useRoute()
 const screen = computed(() => route.meta?.screen || {})
@@ -82,87 +101,24 @@ const formRules = computed(() => {
 })
 
 // ---- 列表 ----
-/* 后端返回的字段名是 snake_case 英文，直接显示（Seller Id / Sub Name）在商户端很不友好，
-   这里给常见字段一张中文标签表；未登记的字段才回落到「首字母大写」的英文。 */
-const FIELD_LABELS = {
-  id: 'ID',
-  name: '名称',
-  title: '标题',
-  sub_name: '副标题',
-  sku: '料号',
-  osku: '原厂料号',
-  glm: '盖楼码',
-  spu: 'SPU',
-  pcode: '商品编号',
-  type: '类型',
-  cate: '分类',
-  cate_id: '分类ID',
-  cate_name: '分类',
-  seller_id: '商户ID',
-  seller_name: '商户',
-  brand_id: '品牌ID',
-  brand_name: '品牌',
-  price: '价格',
-  highest_price: '最高价',
-  cost_price: '成本价',
-  original_price: '原价',
-  stock: '库存',
-  sales: '销量',
-  views: '浏览量',
-  collects: '收藏数',
-  moq: '起订量',
-  scmoq: '生产起订量',
-  unit: '单位',
-  weight: '重量',
-  bzs: '包装数',
-  bzdw: '包装单位',
-  bzfs: '包装方式',
-  caizhi: '材质',
-  shudi: '属地',
-  is_show: '上架',
-  is_del: '删除',
-  is_hot: '热卖',
-  is_recommend: '推荐',
-  is_new: '新品',
-  is_free: '免费赠送',
-  is_discount: '促销',
-  slider_image: '主图',
-  logoimg: '缩略图',
-  video_src: '视频',
-  content: '内容',
-  remark: '备注',
-  beizhu: '备注',
-  sort: '排序',
-  sord: '盖楼排序',
-  status: '状态',
-  create_time: '创建时间',
-  update_time: '更新时间',
-  pay_time: '支付时间',
-  order_no: '订单号',
-  order_sn: '订单号',
-  pay_price: '实付金额',
-  total_price: '订单金额',
-  pay_status: '支付状态',
-  order_status: '订单状态',
-  user_id: '用户ID',
-  user_name: '用户',
-  nickname: '昵称',
-  phone: '手机号',
-  mobile: '手机号',
-  email: '邮箱',
-  contacts: '联系人',
-  address: '地址',
-  account: '账号',
-  role_id: '角色ID',
-  is_super: '超管',
-  last_login_ip: '最后登录IP',
-  last_login_time: '最后登录时间'
+function normalize(payload) {
+  if (payload == null) return { rows: [], total: null }
+  if (Array.isArray(payload)) return { rows: payload, total: null }
+  if (typeof payload !== 'object') return { rows: [], total: null }
+  const d = payload.data
+  if (Array.isArray(payload.rows)) return { rows: payload.rows, total: payload.total ?? payload.count ?? null }
+  if (Array.isArray(payload.list)) return { rows: payload.list, total: payload.total ?? null }
+  if (Array.isArray(payload.items)) return { rows: payload.items, total: payload.total ?? null }
+  if (Array.isArray(d)) return { rows: d, total: d.total ?? payload.total ?? null }
+  if (d && typeof d === 'object') {
+    if (Array.isArray(d.data)) return { rows: d.data, total: d.total ?? payload.total ?? null }
+    if (Array.isArray(d.rows)) return { rows: d.rows, total: d.total ?? null }
+    if (Array.isArray(d.list)) return { rows: d.list, total: d.total ?? null }
+    if (Array.isArray(d.items)) return { rows: d.items, total: d.total ?? null }
+  }
+  return { rows: [], total: null }
 }
-function label(k) {
-  const key = String(k)
-  if (FIELD_LABELS[key]) return FIELD_LABELS[key]
-  return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-}
+function label(k) { return String(k).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) }
 function fmt(v) {
   if (v === null || v === undefined) return ''
   if (typeof v === 'object') { try { const s = JSON.stringify(v); return s.length > 120 ? s.slice(0, 120) + '…' : s } catch { return '[object]' } }
@@ -184,8 +140,7 @@ async function load() {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) { body.keyword = keyword.value; body.name = keyword.value }
     const payload = await request.post(endpoint.value, body)
-    const r = pickList(payload)
-    const t = pickTotal(payload, null)
+    const { rows: r, total: t } = normalize(payload)
     rows.value = r || []; columns.value = buildColumns(r)
     total.value = t != null ? Number(t) : 0
     showPager.value = t != null
@@ -193,7 +148,6 @@ async function load() {
   finally { loading.value = false }
 }
 function reload() { page.value = 1; load() }
-function onPagerChange(p, s) { page.value = p; pageSize.value = s; load() }
 watch(endpoint, () => { page.value = 1; keyword.value = ''; load() }, { immediate: true })
 
 // ---- 新增 / 编辑 / 删除（仅登记过的屏） ----
@@ -241,28 +195,10 @@ async function removeRow(row) {
 </script>
 
 <style scoped>
-.title {
-  position: relative;
-  padding-left: 11px;
-  color: var(--m-ink);
-  font-size: 15px;
-  font-weight: 700;
-}
-.title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 3px;
-  height: 15px;
-  transform: translateY(-50%);
-  border-radius: 2px;
-  background: var(--m-brand);
-}
-.ops {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.title { font-size: 16px; font-weight: 600; }
+.ep { color: #909399; font-size: 12px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ops { margin-left: auto; display: flex; gap: 8px; }
+.warn { margin-bottom: 10px; }
+.pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 </style>

@@ -121,11 +121,23 @@ class Base extends BaseController
 
         $isnav = $navMap[$conller] ?? null;
 
+        // 顶部广告：原表 sp_website_adv 首行为 id=1；合并到 sp_website_block 后 id 会变化，做兜底取首条
         $websiteAdv = new WebsiteAdv();
-        $top = $websiteAdv->findOne(['id' => 1], '*')['data']->toArray();
+        $topData = null;
+        $r1 = $websiteAdv->findOne(['id' => 1], '*');
+        if (!empty($r1['data'])) {
+            $topData = $r1['data'];
+        } else {
+            $r2 = $websiteAdv->getAllList([], '*', 'id asc', 1);
+            if (!empty($r2['data']) && count($r2['data']) > 0) {
+                $topData = $r2['data'][0];
+            }
+        }
+        $top = $topData ? $topData->toArray() : [];
 
         $websiteAdv = new WebsiteAdv();
-        $gg = $websiteAdv->getAllList(['position' => 2], '*', 'id asc')['data']->toArray();
+        $ggRes = $websiteAdv->getAllList(['position' => 2], '*', 'id asc');
+        $gg = !empty($ggRes['data']) ? $ggRes['data']->toArray() : [];
         //热搜
         $hot = new HotSearchService();
         $hotlist = $hot->getHotSearchList(8);

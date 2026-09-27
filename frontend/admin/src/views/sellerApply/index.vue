@@ -2,14 +2,8 @@
   <el-card shadow="never">
     <div class="bar">
       <span class="title">入驻申请</span>
-      <el-tag v-if="prePass > 0" type="warning" effect="dark">待审核 {{ prePass }}</el-tag>
       <div class="ops">
-        <el-select v-model="status" placeholder="全部状态" clearable style="width:140px" @change="reload">
-          <el-option label="待审核" :value="1" />
-          <el-option label="已通过" :value="2" />
-          <el-option label="已拒绝" :value="3" />
-        </el-select>
-        <el-input v-model="keyword" placeholder="商户名/电话" clearable style="width:200px"
+        <el-input v-model="keyword" placeholder="商户名/电话" clearable style="width:220px"
           @keyup.enter="reload" @clear="reload" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
@@ -23,9 +17,7 @@
       <el-table-column prop="apply_type" label="申请类型" width="100">
         <template #default="{ row }">{{ row.apply_type === 1 ? '个人' : '企业' }}</template>
       </el-table-column>
-      <el-table-column label="经营类目" width="140" show-overflow-tooltip>
-        <template #default="{ row }">{{ row.cate?.name || row.cate_id }}</template>
-      </el-table-column>
+      <el-table-column prop="cate_id" label="分类" width="100" />
       <el-table-column prop="business_pic" label="营业执照" width="100">
         <template #default="{ row }">
           <el-image v-if="row.business_pic" :src="row.business_pic" style="width:40px;height:40px" fit="cover" :preview-src-list="[row.business_pic]" preview-teleported />
@@ -37,10 +29,10 @@
         </template>
       </el-table-column>
       <el-table-column prop="create_time" label="申请时间" width="170" />
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="viewDetail(row)">详情</el-button>
-          <el-button v-if="row.status === 1 || row.status === 4" link type="success" @click="openAudit(row)">审核</el-button>
+          <el-button v-if="row.status === 1" link type="success" @click="pass(row)">通过</el-button>
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -50,40 +42,6 @@
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
 
-    <!-- 审核弹窗 -->
-    <el-dialog v-model="auditVisible" title="审核入驻申请" width="560px" destroy-on-close>
-      <el-alert v-if="current" :title="`申请商户：${current.seller_name}（${current.contacts} / ${current.phone}）`"
-        type="info" :closable="false" style="margin-bottom:14px" />
-      <el-form label-width="96px">
-        <el-form-item label="审核结果">
-          <el-radio-group v-model="auditForm.status">
-            <el-radio :value="2">通过（生成商户）</el-radio>
-            <el-radio :value="3">拒绝</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <template v-if="auditForm.status === 2">
-          <el-form-item label="商户账号" required>
-            <el-input v-model="auditForm.account" placeholder="供应商后台登录账号" />
-          </el-form-item>
-          <el-form-item label="商户密码" required>
-            <el-input v-model="auditForm.password" placeholder="供应商后台登录密码" show-password />
-          </el-form-item>
-          <el-form-item v-if="Number(current?.is_ensure) === 1" label="打款凭据">
-            <el-input v-model="auditForm.payment_pic" placeholder="该商户需缴纳保证金，请填写打款凭据图片地址" />
-          </el-form-item>
-        </template>
-        <template v-else>
-          <el-form-item label="拒绝理由" required>
-            <el-input v-model="auditForm.remark" type="textarea" :rows="3" placeholder="请填写拒绝理由" />
-          </el-form-item>
-        </template>
-      </el-form>
-      <template #footer>
-        <el-button @click="auditVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitAudit">确定</el-button>
-      </template>
-    </el-dialog>
-
     <el-dialog v-model="detailVisible" title="入驻申请详情" width="640px" destroy-on-close>
       <el-descriptions v-if="current" :column="2" border>
         <el-descriptions-item label="ID">{{ current.id }}</el-descriptions-item>
@@ -92,8 +50,8 @@
         <el-descriptions-item label="联系人">{{ current.contacts }}</el-descriptions-item>
         <el-descriptions-item label="电话">{{ current.phone }}</el-descriptions-item>
         <el-descriptions-item label="类型">{{ current.apply_type === 1 ? '个人' : '企业' }}</el-descriptions-item>
-        <el-descriptions-item label="经营类目">{{ current.cate?.name || current.cate_id }}</el-descriptions-item>
-        <el-descriptions-item label="供应商类型">{{ current.type?.name || current.type_id }}</el-descriptions-item>
+        <el-descriptions-item label="分类ID">{{ current.cate_id }}</el-descriptions-item>
+        <el-descriptions-item label="类型ID">{{ current.type_id }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ applyStatusLabel(current.status) }}</el-descriptions-item>
         <el-descriptions-item label="初始账号">{{ current.init_account }}</el-descriptions-item>
         <el-descriptions-item label="身份证正面" :span="2">
@@ -115,7 +73,6 @@
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
@@ -127,27 +84,19 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const keyword = ref('')
-const status = ref('')
-const prePass = ref(0)
 
 const detailVisible = ref(false)
 const current = ref(null)
-
-const auditVisible = ref(false)
-const saving = ref(false)
-const auditForm = reactive({ status: 2, account: '', password: '', payment_pic: '', remark: '' })
 
 async function load() {
   loading.value = true
   try {
     const body = { page: page.value, limit: pageSize.value }
-    if (keyword.value) body.name = keyword.value
-    if (status.value !== '' && status.value != null) body.status = status.value
+    if (keyword.value) body.keyword = keyword.value
     const res = await request.post('/admin/seller/apply', body)
-    const arr = pickList(res)
+    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
     list.value = arr
-    total.value = pickTotal(res, arr.length)
-    prePass.value = Number(res?.prePass || 0)
+    total.value = res?.total || res?.count || arr.length
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 
@@ -158,38 +107,13 @@ function viewDetail(row) {
   detailVisible.value = true
 }
 
-function openAudit(row) {
-  current.value = row
-  auditForm.status = 2
-  auditForm.account = row.init_account || ''
-  auditForm.password = ''
-  auditForm.payment_pic = ''
-  auditForm.remark = ''
-  auditVisible.value = true
-}
-
-async function submitAudit() {
-  if (!current.value) return
-  if (auditForm.status === 2) {
-    if (!auditForm.account.trim()) { ElMessage.warning('请填写商户账号'); return }
-    if (!auditForm.password.trim()) { ElMessage.warning('请填写商户密码'); return }
-    if (Number(current.value.is_ensure) === 1 && !auditForm.payment_pic.trim()) { ElMessage.warning('该商户需缴纳保证金，请填写打款凭据'); return }
-  } else {
-    if (!auditForm.remark.trim()) { ElMessage.warning('请填写拒绝理由'); return }
-  }
-  saving.value = true
+async function pass(row) {
+  try { await ElMessageBox.confirm('确定通过该入驻申请？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
-    const payload = { id: current.value.id, status: auditForm.status, remark: auditForm.remark, makeSeller: auditForm.status === 2 ? 1 : 0 }
-    if (auditForm.status === 2) {
-      payload.account = auditForm.account
-      payload.password = auditForm.password
-      payload.payment_pic = auditForm.payment_pic
-    }
-    await request.post('/admin/seller/pass', payload)
-    ElMessage.success(auditForm.status === 2 ? '已通过并生成商户' : '已拒绝')
-    auditVisible.value = false
+    await request.post('/admin/seller/pass', { id: row.id })
+    ElMessage.success('已通过')
     load()
-  } catch (e) { /* 拦截器已提示 */ } finally { saving.value = false }
+  } catch (e) {}
 }
 
 async function remove(row) {
@@ -202,10 +126,10 @@ async function remove(row) {
 }
 
 function applyStatusLabel(s) {
-  return ({ 1: '待审核', 2: '已通过', 3: '已拒绝', 4: '待打款' })[s] || s
+  return ({ 1: '待审核', 2: '已通过', 3: '已拒绝' })[s] || s
 }
 function applyStatusTag(s) {
-  return s === 1 ? 'warning' : (s === 2 ? 'success' : (s === 4 ? 'warning' : 'info'))
+  return s === 1 ? 'warning' : (s === 2 ? 'success' : 'info')
 }
 
 onMounted(load)

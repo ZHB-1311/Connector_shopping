@@ -1,40 +1,69 @@
 <IfModule mod_rewrite.c>
     RewriteEngine on
     RewriteBase /
-    
+
     RewriteCond %{HTTP_HOST} ^dzyjzj\.com$ [NC]
     RewriteRule ^(.*)$ https://www.dzyjzj.com/$1 [L,R=301]
-    
-    # 1. 优先处理 H5 SPA 应用
+
+    # H5 SPA
     RewriteCond %{REQUEST_URI} ^/h5/
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^h5/(.*)$ /h5/index.html [L]
-    
-    # 2. 原有的商品页面重定向
-    RewriteRule ^pro_view-([0-9]+)\.html$ /index/goods/$1 [L,R=301]
-    RewriteRule ^product-([0-9]+)\.html$ /index/cate/$1 [L,R=301]
-    
-      RewriteRule ^index\.php/Product/index/sid/([^/]+)/([^/]+)/pro_view-([0-9]+)\.html$ /index/goods/$3 [L,R=301]
-      
-        RewriteRule ^.*/pro_view-([0-9]+)\.html$ /index/goods/$1 [L,R=301]
-     
-    
-    # 3. Nuxt3 前台试点（SSR）：/、/goods、/cate、/search 反代到 Node(127.0.0.1:3000)
-    RewriteCond %{REQUEST_URI} !^/backend
-    RewriteCond %{REQUEST_URI} !^/merchant
-    RewriteCond %{REQUEST_URI} !^/api
-    RewriteCond %{REQUEST_URI} ^/$
-    RewriteRule ^ http://127.0.0.1:3000/ [P,L]
-    RewriteRule ^goods/([0-9]+)/?$ http://127.0.0.1:3000/goods/$1 [P,L]
-    RewriteRule ^cate/([0-9]+)/?$ http://127.0.0.1:3000/cate/$1 [P,L,QSA]
-    RewriteRule ^search/?$ http://127.0.0.1:3000/search [P,L,QSA]
 
-    # 4. 处理非 H5 的其他请求
+    # legacy product url redirects -> Nuxt
+    RewriteRule ^pro_view-([0-9]+)\.html$ /goods/$1? [L,R=301]
+    RewriteRule ^product-([0-9]+)\.html$ /cate/$1? [L,R=301]
+    RewriteRule ^index\.php/Product/index/sid/([^/]+)/([^/]+)/pro_view-([0-9]+)\.html$ /goods/$3? [L,R=301]
+    RewriteRule ^.*/pro_view-([0-9]+)\.html$ /goods/$1? [L,R=301]
+
+    # legacy ThinkPHP PC routes -> Nuxt
+    RewriteRule ^index/goods/detail/id/([0-9]+)/?$ /goods/$1? [L,R=301]
+    RewriteCond %{QUERY_STRING} (?:^|&)id=([0-9]+)
+    RewriteRule ^index/goods/detail/?$ /goods/%1? [L,R=301]
+
+    RewriteRule ^index/cate/index/id/([0-9]+)/?$ /cate/$1? [L,R=301]
+    RewriteCond %{QUERY_STRING} (?:^|&)id=([0-9]+)
+    RewriteRule ^index/cate/index/?$ /cate/%1? [L,R=301]
+
+    RewriteRule ^index/article/detail/id/([0-9]+)/?$ /article/$1? [L,R=301]
+    RewriteCond %{QUERY_STRING} (?:^|&)id=([0-9]+)
+    RewriteRule ^index/article/detail/?$ /article/%1? [L,R=301]
+
+    RewriteRule ^index/journal/info/id/([0-9]+)/?$ /journal/$1? [L,R=301]
+    RewriteCond %{QUERY_STRING} (?:^|&)id=([0-9]+)
+    RewriteRule ^index/journal/info/?$ /journal/%1? [L,R=301]
+
+    RewriteRule ^index/store/detail/id/([0-9]+)/?$ /store/$1? [L,R=301]
+    RewriteCond %{QUERY_STRING} (?:^|&)id=([0-9]+)
+    RewriteRule ^index/store/detail/?$ /store/%1? [L,R=301]
+
+    RewriteRule ^index/index/index/?$ /? [L,R=301]
+    RewriteCond %{QUERY_STRING} (?:^|&)search=([^&]+)
+    RewriteRule ^index/index/search/?$ /search?keyword=%1 [L,R=301]
+
+    RewriteCond %{REQUEST_URI} !^/(storage|statics|uploads|img_cache|tmp)/
+    # fallback to ThinkPHP (backend/merchant/api/index legacy)
     RewriteCond %{REQUEST_URI} !^/h5/
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^(.*)$ index.php [L,E=PATH_INFO:$1]
-    
+
     CGIPassAuth on
+</IfModule>
+
+# 静态资源缓存（图片/PDF 30 天）
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/gif "access plus 30 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType application/pdf "access plus 7 days"
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(jpg|jpeg|png|gif|webp|svg|pdf)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
 </IfModule>

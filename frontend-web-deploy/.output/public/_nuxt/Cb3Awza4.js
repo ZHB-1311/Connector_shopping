@@ -1,0 +1,1 @@
+import{u as n}from"./BPTWwETs.js";import{A as o}from"./Bs5fA0XN.js";function m(){const{config:t,load:u}=n(),r=o(()=>Number(t.value?.type1Cart||0)),e=o(()=>Number(t.value?.cartAmount||0));async function a(){await u(!0)}return{count:r,amount:e,refresh:a}}export{m as u};

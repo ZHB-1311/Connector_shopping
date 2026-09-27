@@ -12,26 +12,22 @@ export function safeRedirect(raw: unknown, fallback = '/user'): string {
 export function useAuth() {
   const token = useCookie<string | null>('token', { maxAge: 60 * 60 * 24 * 7, path: '/' })
   const user = useState<any>('auth-user', () => null)
-  const isSeller = useState<boolean>('auth-is-seller', () => false)
 
   const loggedIn = computed(() => !!token.value)
 
   async function fetchUser(force = false) {
     if (!token.value) {
       user.value = null
-      isSeller.value = false
       return null
     }
     if (user.value && !force) return user.value
     try {
       const d = await apiGet<any>('/api/user/info')
       user.value = d?.userInfo || null
-      isSeller.value = !!d?.isSeller
     } catch (e: any) {
       if (e?.code === 403) {
         token.value = null
         user.value = null
-        isSeller.value = false
       }
     }
     return user.value
@@ -64,9 +60,8 @@ export function useAuth() {
   async function logout(redirect = '/') {
     token.value = null
     user.value = null
-    isSeller.value = false
     await navigateTo(redirect)
   }
 
-  return { token, user, isSeller, loggedIn, fetchUser, sendSms, loginByAccount, loginBySms, register, logout }
+  return { token, user, loggedIn, fetchUser, sendSms, loginByAccount, loginBySms, register, logout }
 }

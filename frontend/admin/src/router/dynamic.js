@@ -1,6 +1,5 @@
 import { collectPageLeaves, resolveEndpoint } from '@/utils/menu'
 import { customScreens } from '@/screens/customScreens'
-import { namedAsyncComponent } from './keepAlive'
 
 // 已注册过的路由 key 集合，避免重复 addRoute
 const registered = new Set()
@@ -19,24 +18,17 @@ export function registerMenuRoutes(menu, router) {
     const cleanPath = String(leaf.path).replace(/^\//, '').split('?')[0]
     if (!cleanPath || registered.has(cleanPath)) continue
     const meta = leaf.meta || {}
-
-    const customImporter = customScreens[leaf.component] || null
-    // 隐藏节点（hidden=1，通常是新增/编辑等操作路由）仅在登记了定制页时才注册，
-    // 避免生成指向不存在接口的占位路由（旧后台这些是真实弹窗页，新后台改用弹窗，无需路由）。
-    if (Number(leaf.hidden) === 1 && !customImporter) continue
     registered.add(cleanPath)
 
-    const inner = customImporter || (() => import('@/views/dynamic/ListPage.vue'))
-    const routeName = cleanPath.split('/').join('-')
-    const component = namedAsyncComponent(routeName, inner)
+    const customImporter = customScreens[leaf.component] || null
+    const component = customImporter || (() => import('@/views/dynamic/ListPage.vue'))
 
     router.addRoute('root', {
       path: cleanPath,
-      name: routeName,
+      name: cleanPath.split('/').join('-'),
       component,
       meta: {
         title: meta.title || String(leaf.name || '').split('/')[0] || cleanPath,
-        cacheName: routeName,
         screen: {
           title: meta.title || String(leaf.name || '').split('/')[0] || cleanPath,
           component: leaf.component,

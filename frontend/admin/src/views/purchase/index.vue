@@ -1,181 +1,124 @@
 <template>
-  <DataTable :data="list" :loading="loading" :total="total" :page="page" :page-size="pageSize"
-    @change="onPagerChange" @selection-change="onSelectionChange">
-    <template #toolbar>
+  <el-card shadow="never">
+    <div class="bar">
       <span class="title">求购信息</span>
       <div class="ops">
         <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
-        <SellerSelect v-model="sellerId" />
-        <el-select v-model="auditStatus" clearable placeholder="审核状态" style="width:130px">
-          <el-option label="待审核" :value="0" />
-          <el-option label="审核通过" :value="1" />
-          <el-option label="审核拒绝" :value="3" />
-        </el-select>
-        <el-input v-model="keyword" placeholder="标题" clearable style="width:160px"
+        <el-input v-model="keyword" placeholder="标题" clearable style="width:200px"
           @keyup.enter="reload" @clear="reload" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
-        <el-button type="success" :disabled="!selectedIds.length" @click="openAudit()">批量审核</el-button>
-        <el-button type="danger" :disabled="!selectedIds.length" @click="batchRemove()">批量删除</el-button>
       </div>
-    </template>
-
-    <el-table-column type="selection" width="46" />
-    <el-table-column prop="id" label="ID" width="70" />
-    <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
-    <el-table-column prop="product" label="产品描述" min-width="220" show-overflow-tooltip />
-    <el-table-column prop="sname" label="商户/用户" width="130" show-overflow-tooltip />
-    <el-table-column prop="name" label="联系人" width="100" />
-    <el-table-column prop="tel" label="电话" width="130" />
-    <el-table-column prop="ist" label="审核" width="100">
-      <template #default="{ row }">
-        <el-tag v-if="row.ist === 1" type="success">通过</el-tag>
-        <el-tag v-else-if="row.ist === 3" type="danger">拒绝</el-tag>
-        <el-tag v-else type="warning">待审核</el-tag>
+    </div>
+    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="product" label="产品描述" min-width="240" show-overflow-tooltip />
+      <el-table-column prop="province" label="地区" width="120">
+        <template #default="{ row }">{{ [row.province, row.city, row.county].filter(Boolean).join(' / ') }}</template>
+      </el-table-column>
+      <el-table-column prop="name" label="联系人" width="100" />
+      <el-table-column prop="tel" label="电话" width="130" />
+      <el-table-column prop="status" label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="up_time" label="发布时间" width="170" />
+      <el-table-column label="操作" width="150" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+      <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
+    </el-table>
+    <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
+      :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
+      @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
+    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 求购信息'" width="720px" destroy-on-close>
+      <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
+        <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
+        <el-form-item label="产品描述" prop="product"><el-input v-model="form.product" type="textarea" :rows="3" /></el-form-item>
+        <el-form-item label="图片" prop="pics"><el-input v-model="form.pics" type="textarea" :rows="2" placeholder="图片URL，逗号分隔" /></el-form-item>
+        <el-form-item label="省" prop="province"><el-input v-model="form.province" /></el-form-item>
+        <el-form-item label="市" prop="city"><el-input v-model="form.city" /></el-form-item>
+        <el-form-item label="区/县" prop="county"><el-input v-model="form.county" /></el-form-item>
+        <el-form-item label="地址" prop="address"><el-input v-model="form.address" /></el-form-item>
+        <el-form-item label="是否含发票" prop="fapiao">
+          <el-select v-model="form.fapiao" style="width:100%">
+            <el-option label="是" :value="1" />
+            <el-option label="否" :value="0" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="联系人" prop="name"><el-input v-model="form.name" /></el-form-item>
+        <el-form-item label="性别" prop="sex">
+          <el-select v-model="form.sex" style="width:100%">
+            <el-option label="男" :value="1" />
+            <el-option label="否" :value="2" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="电话" prop="tel"><el-input v-model="form.tel" /></el-form-item>
+        <el-form-item label="QQ" prop="qq"><el-input v-model="form.qq" /></el-form-item>
+        <el-form-item label="微信" prop="wechat"><el-input v-model="form.wechat" /></el-form-item>
+        <el-form-item label="备注" prop="note"><el-input v-model="form.note" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item label="排序" prop="ord"><el-input-number v-model="form.ord" :min="0" /></el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-select v-model="form.status" style="width:100%">
+            <el-option label="上架" :value="1" />
+            <el-option label="下架" :value="2" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
-    </el-table-column>
-    <el-table-column prop="creat_time" label="发布时间" width="170" />
-    <el-table-column label="操作" width="190" fixed="right">
-      <template #default="{ row }">
-        <el-button link type="primary" @click="openForm(row)">编辑</el-button>
-        <el-button link type="success" @click="openAudit(row)">审核</el-button>
-        <el-button link type="danger" @click="remove(row)">删除</el-button>
-      </template>
-    </el-table-column>
-  </DataTable>
-
-  <FormDialog ref="formRef" v-model="dialogVisible" :editing="editing"
-    :title="(editing ? '编辑' : '新增') + ' · 求购信息'" width="720px"
-    :model="form" :fields="fields" :rules="formRules" :loading="saving" @submit="save" />
-
-  <el-dialog v-model="auditVisible" title="求购审核" width="460px">
-    <el-form label-width="90px">
-      <el-form-item label="审核结果">
-        <el-radio-group v-model="auditForm.status">
-          <el-radio :value="1">通过</el-radio>
-          <el-radio :value="3">拒绝</el-radio>
-        </el-radio-group>
-      </el-form-item>
-      <el-form-item v-if="auditForm.status === 3" label="拒绝理由">
-        <el-input v-model="auditForm.note1" type="textarea" :rows="3" placeholder="请填写拒绝理由" />
-      </el-form-item>
-    </el-form>
-    <template #footer>
-      <el-button @click="auditVisible = false">取消</el-button>
-      <el-button type="primary" :loading="auditing" @click="submitAudit">确定</el-button>
-    </template>
-  </el-dialog>
+    </el-dialog>
+  </el-card>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { useCrudPage } from '@/composables/useCrudPage'
-import DataTable from '@/components/DataTable.vue'
-import FormDialog from '@/components/FormDialog.vue'
-import SellerSelect from '@/components/SellerSelect.vue'
-import request from '@/utils/request'
-import { pickList, pickTotal } from '@/utils/list'
 
 const fields = [
   { key: 'title', label: '标题', type: 'text', required: true },
-  { key: 'product', label: '产品描述', type: 'textarea', required: true, default: '', rows: 3 },
-  { key: 'pics', label: '图片', type: 'textarea', required: true, default: '', rows: 2, placeholder: '图片URL，逗号分隔' },
+  { key: 'product', label: '产品描述', type: 'text', required: true, default: '' },
+  { key: 'pics', label: '图片', type: 'text', required: true, default: '' },
   { key: 'province', label: '省', type: 'text', required: true, default: '' },
   { key: 'city', label: '市', type: 'text', required: true, default: '' },
   { key: 'county', label: '区/县', type: 'text', required: true, default: '' },
   { key: 'address', label: '地址', type: 'text', required: true, default: '' },
-  { key: 'fapiao', label: '是否含发票', type: 'select', required: true, default: 0,
-    options: [{ label: '是', value: 1 }, { label: '否', value: 0 }] },
+  { key: 'fapiao', label: '是否含发票', type: 'number', required: true, default: 0 },
   { key: 'name', label: '联系人', type: 'text', required: true, default: '' },
-  { key: 'sex', label: '性别', type: 'select', required: true, default: 1,
-    options: [{ label: '男', value: 1 }, { label: '否', value: 2 }] },
+  { key: 'sex', label: '性别', type: 'number', required: true, default: 1 },
   { key: 'tel', label: '电话', type: 'text', required: true, default: '' },
   { key: 'qq', label: 'QQ', type: 'text', required: true, default: '' },
   { key: 'wechat', label: '微信', type: 'text', required: true, default: '' },
-  { key: 'note', label: '备注', type: 'textarea', required: true, default: '', rows: 2 },
-  { key: 'ord', label: '排序', type: 'number', required: true, default: 0, min: 0 },
-  { key: 'status', label: '状态', type: 'select', required: true, default: 1,
-    options: [{ label: '上架', value: 1 }, { label: '下架', value: 2 }] }
+  { key: 'note', label: '备注', type: 'text', required: true, default: '' },
+  { key: 'ord', label: '排序', type: 'number', required: true, default: 0 },
+  { key: 'status', label: '状态', type: 'select', required: true, default: 1 }
 ]
-
-const sellerId = ref('')
-const auditStatus = ref('')
 
 const {
   list, loading, total, page, pageSize, keyword,
   dialogVisible, editing, saving, form, formRef, formRules,
-  onPagerChange, openForm, save, remove
+  load, reload, openForm, save, remove
 } = useCrudPage({
   listUrl: '/admin/purchase/index',
   addUrl: '/admin/purchase/add',
   editUrl: '/admin/purchase/edit',
   delUrl: '/admin/purchase/del',
-  delMethod: 'body',
+  delMethod: 'body', // 后端 input('post.id')
   searchKey: 'title',
-  formFields: fields,
-  autoLoad: false
+  formFields: fields
 })
-
-async function load() {
-  loading.value = true
-  try {
-    const body = { page: page.value, limit: pageSize.value }
-    if (keyword.value) body.title = keyword.value
-    if (sellerId.value) body.seller_id = sellerId.value
-    if (auditStatus.value !== '') body.ist = auditStatus.value
-    const res = await request.post('/admin/purchase/index', body)
-    list.value = pickList(res)
-    total.value = Number(pickTotal(res, 0))
-  } catch (e) { list.value = []; total.value = 0 } finally { loading.value = false }
-}
-function reload() { page.value = 1; load() }
-
-const selectedIds = ref([])
-function onSelectionChange(rows) { selectedIds.value = rows.map(r => r.id) }
-
-const auditVisible = ref(false)
-const auditing = ref(false)
-const auditForm = ref({ status: 1, note1: '', ids: [] })
-function openAudit(row) {
-  const ids = row ? [row.id] : selectedIds.value.slice()
-  if (!ids.length) return ElMessage.warning('请先勾选记录')
-  auditForm.value = { status: 1, note1: '', ids }
-  auditVisible.value = true
-}
-async function submitAudit() {
-  if (auditForm.value.status === 3 && !auditForm.value.note1) return ElMessage.warning('请填写拒绝理由')
-  auditing.value = true
-  try {
-    const p = new URLSearchParams()
-    auditForm.value.ids.forEach(id => p.append('id[]', id))
-    p.append('status', auditForm.value.status)
-    p.append('note1', auditForm.value.note1)
-    await request.post('/admin/purchase/pass', p)
-    ElMessage.success('审核成功')
-    auditVisible.value = false
-    selectedIds.value = []
-    reload()
-  } catch (e) {} finally { auditing.value = false }
-}
-
-async function batchRemove() {
-  try { await ElMessageBox.confirm(`确定删除选中的 ${selectedIds.value.length} 条？`, '提示', { type: 'warning' }) } catch (e) { return }
-  try {
-    const p = new URLSearchParams()
-    selectedIds.value.forEach(id => p.append('id[]', id))
-    await request.post('/admin/purchase/del', p)
-    ElMessage.success('删除成功')
-    selectedIds.value = []
-    reload()
-  } catch (e) {}
-}
-
-onMounted(load)
 </script>
 
 <style scoped>
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .title { font-size: 16px; font-weight: 600; }
-.ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ops { margin-left: auto; display: flex; gap: 8px; }
+.pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 </style>

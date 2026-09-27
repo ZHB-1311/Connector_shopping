@@ -90,15 +90,12 @@ function flattenIntoForm(data) {
   const isFlat = groups.every((g) => data[g] == null || typeof data[g] !== 'object')
   if (isFlat) {
     props.schema.__flat = true
-    // 若页面已显式提供 fields（带中文标签/控件），不要用自动生成的覆盖
-    if (!Array.isArray(props.schema.fields) || !props.schema.fields.length) {
-      props.schema.fields = groups.map((k) => ({
-        key: k,
-        label: k,
-        component: 'el-input',
-        props: { type: 'text', style: 'width:100%;max-width:480px' }
-      }))
-    }
+    props.schema.fields = groups.map((k) => ({
+      key: k,
+      label: k,
+      component: 'el-input',
+      props: { type: 'text', style: 'width:100%;max-width:480px' }
+    }))
     for (const k of groups) form[k] = String(data[k] ?? '')
     return
   }

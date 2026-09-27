@@ -13,7 +13,7 @@ const isPlainObj = (o) =>
   !(o instanceof FormData) && !Array.isArray(o)
 
 service.interceptors.request.use((cfg) => {
-  const token = localStorage.getItem('backend_token')
+  const token = localStorage.getItem('admin_token')
   if (token) cfg.headers['Authorization'] = 'Bearer ' + token
 
   // aminui 后端统一以 input('post.') / input('param.') 读取参数，即
@@ -34,7 +34,7 @@ service.interceptors.response.use(
     if (d && typeof d === 'object' && 'code' in d) {
       if (d.code === 1 || d.code === 200 || d.code === 0) return d.data
       if (d.code === -1 || d.code === 401) {
-        localStorage.removeItem('backend_token')
+        localStorage.removeItem('admin_token')
         if (!location.hash.includes('/login')) location.hash = '#/login'
       }
       ElMessage.error(d.msg || '请求失败')

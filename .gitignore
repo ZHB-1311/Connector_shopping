@@ -6,12 +6,15 @@
 runtime/
 vendor/
 public/storage/
+public/backend/
 public/runtime/
 public/img_cache/
 public/update/
 public/upload/
 public/uploads/
 public/statics/
+public/merchant/
+public/h5/
 public/qrcode/
 public/sitemap/
 *.tar.gz

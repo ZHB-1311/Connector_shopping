@@ -100,7 +100,7 @@
                 <!-- 商品资料 -->
                 <div class="detailKys">
                   <h1 class="detailHd" style="padding: 0">
-                    <span class="detailHd_cap" @click="copyText(displayName, 'name')">{{ displayName }}</span>
+                    <span class="detailHd_cap" @click="copyText(detail.name, 'name')">{{ detail.name }}</span>
                     <span class="copytxt">点击复制</span>
                   </h1>
 
@@ -109,12 +109,12 @@
                       <tr>
                         <th width="80">商品料号</th>
                         <td class="ty">
-                          <span class="copy-txt" @click="copyText(displaySku, 'sku')">{{ displaySku || '--' }}</span>
+                          <span class="copy-txt" @click="copyText(detail.sku, 'sku')">{{ detail.sku || '--' }}</span>
                           <i
                             title="点击复制"
                             class="layui-icon copy-sku"
                             :class="{ 'is-copied': copiedKey === 'sku' }"
-                            @click="copyText(displaySku, 'sku')"
+                            @click="copyText(detail.sku, 'sku')"
                             >&#xe630;</i
                           >
                         </td>
@@ -251,7 +251,7 @@
                 </thead>
                 <tbody class="kprice">
                   <tr
-                    v-for="(p, i) in activeListprice"
+                    v-for="(p, i) in listprice"
                     :key="i"
                     :data-step="p.number"
                     :data-price="p.price"
@@ -304,22 +304,12 @@
                   <tr>
                     <td>
                       <div class="detailAdd_box">
+                        <div class="c-toolTip" style="display: none"></div>
                         <input type="hidden" :value="moq" />
                         <input type="hidden" :value="stock" />
-                        <button
-                          type="button"
-                          class="detailAdd_minus"
-                          aria-label="减少数量"
-                          @click="changeQty(-1)"
-                        >&minus;</button>
-                        <input v-model.number="qty" type="text" class="detailAdd_num" inputmode="numeric" @change="onQtyInput" />
-                        <button
-                          type="button"
-                          class="detailAdd_add"
-                          :disabled="stock > 0 && Number(qty) >= stock"
-                          aria-label="增加数量"
-                          @click="changeQty(1)"
-                        >&plus;</button>
+                        <input v-model.number="qty" type="text" class="detailAdd_num" @change="onQtyInput" />
+                        <button type="button" class="detailAdd_add" @click="changeQty(1)">+</button>
+                        <button type="button" class="detailAdd_minus" @click="changeQty(-1)">-</button>
                       </div>
                     </td>
                     <td style="width: 100%">
@@ -481,10 +471,6 @@
                   <tr v-if="detail.comimg">
                     <th width="70">完整承认书</th>
                     <td><a :href="detail.comimg" target="_blank" download>下载</a></td>
-                  </tr>
-                  <tr v-for="(p, i) in shownMediaPdfs" :key="`mp${i}`">
-                    <th width="70">素材资料</th>
-                    <td><a :href="p.url" target="_blank" download>{{ p.name }}</a></td>
                   </tr>
                 </tbody>
               </table>
@@ -780,22 +766,6 @@ const attrs = computed<any[]>(() => detail.value?.goodsAttr || data.value?.res?.
 const contentHtml = computed(() => detail.value?.goodsContent?.content || '<p class="muted">暂无详情</p>')
 const listprice = computed<any[]>(() => detail.value?.listprice || [])
 const pins = computed<any[]>(() => (Array.isArray(detail.value?.pin) ? detail.value.pin : []))
-
-/* 选中 Pin 位/脚位后，商品名称、料号、价格梯度都切换到该脚位的数据（对齐 test 站逻辑）。
-   取消选中则回退到商品默认值。pin.attr 形如 [{num:'10+',price:'0.4'}]。 */
-const displayName = computed(() => selectedPin.value?.name ?? detail.value?.name ?? '')
-const displaySku = computed(() => selectedPin.value?.no ?? detail.value?.sku ?? '')
-const activeListprice = computed<any[]>(() => {
-  const attr = selectedPin.value?.attr
-  if (Array.isArray(attr) && attr.length) {
-    return attr.map((a: any) => ({
-      number: parseFloat(a.num) || 0,
-      num: a.num,
-      price: a.price
-    }))
-  }
-  return listprice.value
-})
 const rskus = computed<string[]>(() => (Array.isArray(detail.value?.rskus) ? detail.value.rskus : []))
 /* 盖楼：同一盖楼码(glm)下的商品集合。1 层时不展示任何楼层信息 */
 const floorList = computed<any[]>(() => (Array.isArray(data.value?.res?.floorList) ? data.value!.res.floorList : []))
@@ -957,13 +927,13 @@ const specCards = computed(() => {
 
 const activeTierIndex = computed(() => {
   let idx = -1
-  activeListprice.value.forEach((t: any, i: number) => {
+  listprice.value.forEach((t: any, i: number) => {
     if (Number(t.number) <= qty.value) idx = i
   })
   return idx
 })
 const activeTierNum = computed(() => {
-  const t = activeListprice.value[activeTierIndex.value]
+  const t = listprice.value[activeTierIndex.value]
   return t?.num || `${moq.value} 个起`
 })
 
@@ -1029,8 +999,7 @@ const hasDownloads = computed(() => {
     d.img3d ||
     d.sgsimg ||
     d.comimg ||
-    img3dlist.value.length ||
-    shownMediaPdfs.value.length
+    img3dlist.value.length
   )
 })
 
@@ -1080,8 +1049,7 @@ const downloadPdf = computed(() => {
   const d: any = detail.value || {}
   return isStaff.value ? d.ppdf || d.epdf || '' : d.epdf || ''
 })
-/* storage/public 素材 PDF 无水印，仅管理员/运维可见 */
-const shownMediaPdfs = computed<any[]>(() => (isStaff.value ? mediaPdfs.value : []))
+/* mediaPdfs 仅用于「PDF工程图」tab 取图，不再作为「素材资料」行展示（内部原始文件，勿外显） */
 
 const pdfUrl = computed(() => {
   const d = detail.value || {}
@@ -1131,7 +1099,7 @@ const copyTextValue = computed(() => {
 // 数量对应的阶梯单价（取满足数量的最高档）
 const unitPrice = computed(() => {
   let p = 0
-  for (const t of activeListprice.value) {
+  for (const t of listprice.value) {
     if (Number(t.number) <= qty.value) p = Number(t.price)
   }
   if (!p) p = Number(detail.value?.price || 0)
@@ -1456,6 +1424,18 @@ useHead(() => ({
 </script>
 
 <style scoped>
+/* 大屏（≥1600px）容器收窄为 1200px 居中：全局容器此时会拉宽到 1560px，
+   商品摘要卡内资料列被拉宽后右侧留大片空白，内容观感偏左。
+   token-bridge.css 用 max-width: var(--max) !important 控制容器宽度，
+   故这里在页面根上覆盖 --max（自定义属性随继承生效），并以同等 !important 兜底，仅影响本页。 */
+@media (min-width: 1600px) {
+  .goods-detail-page {
+    --max: 1200px;
+  }
+  .goods-detail-page .container {
+    max-width: 1200px !important;
+  }
+}
 /* PDF 工程图：铺满内容区，高度随宽度自适应 */
 .pdf-frame {
   display: block;
@@ -2153,66 +2133,43 @@ useHead(() => ({
   width: 100%;
 }
 .detailSide .detailAdd_box {
-  position: relative;
   display: inline-flex;
-  align-items: stretch;
-  width: auto;
-  height: 42px;
-  padding-right: 0;
+  align-items: center;
+  height: 38px;
   overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-.detailSide .detailAdd_box:focus-within {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px var(--c-accent-soft);
 }
 .detailSide .detailAdd_num {
-  width: 72px;
+  width: 64px;
   height: 100%;
+  /* goods.css 的 padding:0 14px 会挤占 64px 输入框的内容区 */
+  padding: 0;
   border: 0;
-  border-left: 1px solid var(--c-line);
-  border-right: 1px solid var(--c-line);
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-size: 14px;
   text-align: center;
   outline: 0;
 }
 .detailSide .detailAdd_add,
 .detailSide .detailAdd_minus {
+  /* goods.css 把 +/- 定位成 absolute（飞到卡片角落），这里恢复文档流内排布 */
   position: static;
-  top: auto;
-  right: auto;
-  bottom: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
+  width: 34px;
   height: 100%;
   border: 0;
-  border-radius: 0;
   background: #fff;
   color: var(--c-muted);
-  font-size: 18px;
-  line-height: 1;
+  font-size: 16px;
   cursor: pointer;
-  user-select: none;
   transition: background 0.18s ease, color 0.18s ease;
 }
-.detailSide .detailAdd_add:hover:not(:disabled),
-.detailSide .detailAdd_minus:hover:not(:disabled) {
+.detailSide .detailAdd_add:hover,
+.detailSide .detailAdd_minus:hover {
   background: var(--c-accent-soft);
   color: var(--c-accent);
-}
-.detailSide .detailAdd_add:disabled,
-.detailSide .detailAdd_minus:disabled {
-  color: var(--c-line);
-  cursor: not-allowed;
 }
 .detailSide .detailAdd_ky p {
   margin: 0 0 5px;
@@ -2238,11 +2195,17 @@ useHead(() => ({
 .detailSide .detailAdd_op {
   display: flex;
   gap: 10px;
+  /* 旧 goods.css 给 .detailAdd_op 定宽 320px，右栏（28.75%）下按钮行会冲出卡片，必须拉回自适应 */
+  width: auto;
   margin-top: 12px;
+  padding-top: 0;
 }
 .detailSide .detailAdd_op .btn {
   flex: 1 1 0;
   height: 42px;
+  /* goods.css 的 padding:0 / line-height:48px 会残留，这里显式收回 */
+  padding: 0;
+  line-height: 1.2;
   border: 0;
   border-radius: var(--r-pill);
   font-size: 14.5px;

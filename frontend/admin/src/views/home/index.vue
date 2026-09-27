@@ -1,175 +1,140 @@
 <template>
-  <div class="home" v-loading="loading">
-    <!-- 数据概览 -->
-    <el-row :gutter="15">
-      <el-col v-for="c in cards" :key="c.title" :lg="6">
-        <el-card class="box-card" shadow="false">
-          <template #header>
-            <div class="clearfix">
-              <span>{{ c.title }}</span>
-              <el-tag type="success" style="float:right;margin-top:-4px">今日</el-tag>
+  <div class="home">
+    <el-row :gutter="16">
+      <el-col :xs="24" :sm="12" :md="6" v-for="card in statCards" :key="card.key">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-row">
+            <div class="stat-icon" :style="{ background: card.color }">
+              <el-icon :size="22"><component :is="card.icon" /></el-icon>
             </div>
-          </template>
-          <div class="data-content">
-            <div class="number">{{ c.data.yesterdayData }}</div>
-            <div class="grow-percent">
-              日环比：{{ c.data.dayRatio }}%
-              <i v-if="Number(c.data.dayRatio) > 0" class="el-icon-caret-top up" />
-              <i v-if="Number(c.data.dayRatio) < 0" class="el-icon-caret-bottom down" />
-              周环比：{{ c.data.weekRatio }}%
-              <i v-if="Number(c.data.weekRatio) > 0" class="el-icon-caret-top up" />
-              <i v-if="Number(c.data.weekRatio) < 0" class="el-icon-caret-bottom down" />
+            <div class="stat-info">
+              <div class="stat-label">{{ card.label }}</div>
+              <div class="stat-value">{{ card.value }}</div>
             </div>
-          </div>
-          <div class="card-footer">
-            本月{{ c.title }}<span class="footer-val">{{ c.data.monthData }}{{ c.unit }}</span>
           </div>
         </el-card>
       </el-col>
     </el-row>
 
-    <!-- 快捷入口 -->
-    <el-row :gutter="15">
-      <el-col v-for="q in quickLinks" :key="q.path" :lg="3">
-        <div class="function-card">
-          <router-link :to="q.path">
-            <el-icon :size="28" :color="q.color" style="margin-top:20px"><component :is="q.icon" /></el-icon>
-            <p>{{ q.label }}</p>
-          </router-link>
+    <el-card shadow="never" class="panel">
+      <template #header>
+        <div class="panel-head">
+          <span class="title">快捷入口</span>
+          <el-button :icon="Refresh" @click="loadStats" link>刷新</el-button>
         </div>
-      </el-col>
-    </el-row>
+      </template>
+      <div class="quick-grid">
+        <router-link v-for="q in quickLinks" :key="q.path" :to="'/' + q.path" class="quick-item">
+          <el-icon :size="20"><component :is="q.icon" /></el-icon>
+          <span>{{ q.label }}</span>
+        </router-link>
+      </div>
+    </el-card>
 
-    <!-- 图表 -->
-    <el-row :gutter="15" style="margin-top:20px">
-      <el-col :lg="24">
-        <el-card shadow="never" style="width:100%">
-          <e-chart :option="orderOption" height="300px" />
-        </el-card>
-      </el-col>
-    </el-row>
-    <el-row :gutter="15" style="margin-top:20px">
-      <el-col :lg="24">
-        <el-card shadow="never" style="width:100%">
-          <e-chart :option="userOption" height="300px" />
-        </el-card>
-      </el-col>
-    </el-row>
+    <el-card shadow="never" class="panel">
+      <template #header>
+        <div class="panel-head">
+          <span class="title">最近订单</span>
+        </div>
+      </template>
+      <el-table v-loading="orderLoading" :data="recentOrders" border stripe size="small">
+        <el-table-column prop="order_no" label="订单号" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="user_id" label="用户ID" width="90" />
+        <el-table-column prop="order_price" label="金额" width="110">
+          <template #default="{ row }">¥{{ row.order_price || 0 }}</template>
+        </el-table-column>
+        <el-table-column prop="pay_status" label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="payStatusTag(row.pay_status)" size="small">{{ payStatusLabel(row.pay_status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="create_time" label="下单时间" width="170" />
+      </el-table>
+    </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, markRaw, onMounted } from 'vue'
-import {
-  UserFilled, Cloudy, ShoppingCart, List, Cellphone, Collection, Money, ChatDotSquare
-} from '@element-plus/icons-vue'
+import { ref, onMounted, markRaw } from 'vue'
+import { Refresh, Goods, User, ShoppingBag, Money, Box, Bell, Setting, Document, Star, Picture } from '@element-plus/icons-vue'
 import request from '@/utils/request'
-import EChart from '@/components/EChart.vue'
 
-// 首页概览：数据概览 + 快捷入口 + 近15天订单/注册图表，数据来自 /admin/index/home。
-const loading = ref(false)
-const cards = reactive([
-  { title: '销售额', unit: '元', data: {} },
-  { title: '用户访问量', unit: 'PV', data: {} },
-  { title: '订单量', unit: '单', data: {} },
-  { title: '新增用户', unit: '人', data: {} }
+const statCards = ref([
+  { key: 'order', label: '今日订单', value: '-', color: '#409EFF', icon: markRaw(ShoppingBag) },
+  { key: 'amount', label: '今日成交额', value: '-', color: '#67C23A', icon: markRaw(Money) },
+  { key: 'user', label: '新增用户', value: '-', color: '#E6A23C', icon: markRaw(User) },
+  { key: 'goods', label: '在售商品', value: '-', color: '#F56C6C', icon: markRaw(Goods) }
 ])
 
 const quickLinks = [
-  { path: '/user/index', label: '用户管理', color: '#66b1ff', icon: markRaw(UserFilled) },
-  { path: '/system/store', label: '存储引擎', color: '#67c23a', icon: markRaw(Cloudy) },
-  { path: '/goods/index', label: '商品管理', color: '#f56c6c', icon: markRaw(ShoppingCart) },
-  { path: '/order/index', label: '订单管理', color: '#f56c6c', icon: markRaw(List) },
-  { path: '/system/miniapp', label: '小程序配置', color: '#e6a23c', icon: markRaw(Cellphone) },
-  { path: '/refund/index', label: '售后订单', color: '#67c23a', icon: markRaw(Collection) },
-  { path: '/system/pay', label: '支付设置', color: '#f56c6c', icon: markRaw(Money) },
-  { path: '/system/sms', label: '短信设置', color: '#f56c6c', icon: markRaw(ChatDotSquare) }
+  { path: 'order/index', label: '订单管理', icon: markRaw(Box) },
+  { path: 'goods/index', label: '商品管理', icon: markRaw(Goods) },
+  { path: 'user/index', label: '用户管理', icon: markRaw(User) },
+  { path: 'seller/index', label: '商户列表', icon: markRaw(Star) },
+  { path: 'message/index', label: '消息中心', icon: markRaw(Bell) },
+  { path: 'system/index', label: '系统设置', icon: markRaw(Setting) },
+  { path: 'article/index', label: '文章管理', icon: markRaw(Document) },
+  { path: 'comImages/index', label: '素材库', icon: markRaw(Picture) }
 ]
 
-const orderOption = ref({})
-const userOption = ref({})
+const orderLoading = ref(false)
+const recentOrders = ref([])
 
-function buildOrderOption(timeLine, numberData, amountData) {
-  return {
-    title: { show: true, text: '近15天订单数据' },
-    legend: { data: ['订单金额', '订单笔数'] },
-    color: ['#F56C6C', '#66B1FF'],
-    grid: { left: '2%', right: '2%', bottom: '3%', containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'line' } },
-    xAxis: { type: 'category', data: timeLine, axisLine: { show: false } },
-    yAxis: { type: 'value', axisLine: { show: false }, axisTick: { show: false } },
-    series: [
-      {
-        name: '订单金额', data: amountData, type: 'line', smooth: true,
-        lineStyle: { width: 3 },
-        tooltip: { valueFormatter: (v) => '订单金额：' + v + '元' }
-      },
-      {
-        name: '订单笔数', data: numberData, type: 'bar', barWidth: '40%',
-        itemStyle: { opacity: 0.8 },
-        tooltip: { valueFormatter: (v) => '订单笔数：' + v + '单' }
-      }
-    ]
+async function loadStats() {
+  // 各项数据异步拉取，单失败不影响其它
+  const tasks = [
+    { idx: 0, url: '/admin/order/index', body: { page: 1, limit: 1 }, countField: 'total' },
+    { idx: 3, url: '/admin/goods/index', body: { page: 1, limit: 1, status: 1 }, countField: 'total' }
+  ]
+  for (const t of tasks) {
+    try {
+      const res = await request.post(t.url, t.body)
+      statCards.value[t.idx].value = res?.[t.countField] ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
+    } catch (e) { /* ignore */ }
   }
-}
-
-function buildUserOption(timeLine, regData) {
-  return {
-    title: { show: true, text: '近15天用户注册' },
-    color: ['#66B1FF'],
-    grid: { left: '2%', right: '2%', bottom: '3%', containLabel: true },
-    tooltip: { trigger: 'axis', axisPointer: { type: 'line' } },
-    xAxis: { type: 'category', data: timeLine, axisLine: { show: false } },
-    yAxis: { type: 'value', axisLine: { show: false }, axisTick: { show: false } },
-    series: [
-      {
-        data: regData, type: 'line', smooth: true, symbol: 'none',
-        lineStyle: { width: 3 },
-        tooltip: { valueFormatter: (v) => '注册数：' + v + '人' },
-        areaStyle: {
-          color: {
-            type: 'linear', x: 0, y: 0, x2: 0, y2: 1, global: false,
-            colorStops: [{ offset: 0, color: '#B3D8FF' }, { offset: 1, color: '#8CC5FF' }]
-          }
-        }
-      }
-    ]
-  }
-}
-
-async function load() {
-  loading.value = true
+  // 订单列表
+  orderLoading.value = true
   try {
-    const res = await request.get('/admin/index/home')
-    cards[0].data = res.sellData || {}
-    cards[1].data = res.pvData || {}
-    cards[2].data = res.orderData || {}
-    cards[3].data = res.userData || {}
-    const oc = res.orderChartsData || {}
-    orderOption.value = buildOrderOption(oc.timeLine || [], oc.numData || [], oc.amountData || [])
-    const rd = res.regData || {}
-    userOption.value = buildUserOption(rd.timeLine || oc.timeLine || [], rd.numData || [])
-  } catch (e) { /* 拦截器已提示 */ } finally {
-    loading.value = false
-  }
+    const res = await request.post('/admin/order/index', { page: 1, limit: 8 })
+    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+    recentOrders.value = arr
+    // 今日订单数与成交额（粗略统计当前页）
+    const today = new Date().toISOString().slice(0, 10)
+    const todayOrders = arr.filter((o) => String(o.create_time || '').startsWith(today))
+    statCards.value[0].value = todayOrders.length
+    const todayAmount = todayOrders.reduce((s, o) => s + Number(o.order_price || 0), 0)
+    statCards.value[1].value = '¥' + todayAmount.toFixed(2)
+  } catch (e) { recentOrders.value = [] } finally { orderLoading.value = false }
+  // 新增用户
+  try {
+    const res = await request.post('/admin/user/index', { page: 1, limit: 1 })
+    statCards.value[2].value = res?.total ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
+  } catch (e) { /* ignore */ }
 }
 
-onMounted(load)
+function payStatusLabel(s) {
+  return ({ 1: '未支付', 2: '已支付', 3: '已发货', 4: '已收货', 5: '已取消' })[s] || s
+}
+function payStatusTag(s) {
+  return ({ 1: 'info', 2: 'success', 3: 'warning', 4: 'success', 5: 'info' })[s] || 'info'
+}
+
+onMounted(loadStats)
 </script>
 
 <style scoped>
 .home { padding: 0; }
-.box-card { margin-bottom: 0; }
-.clearfix { display: flex; justify-content: space-between; align-items: center; }
-.data-content { min-height: 60px; }
-.number { font-size: 26px; font-weight: 600; color: #303133; }
-.grow-percent { font-size: 12px; color: #909399; margin-top: 6px; }
-.up { color: #F56C6C; }
-.down { color: #67C23A; }
-.card-footer { border-top: 1px solid #ebeef5; margin-top: 12px; padding-top: 8px; font-size: 13px; color: #606266; display: flex; justify-content: space-between; }
-.footer-val { color: #303133; }
-.function-card { text-align: center; border: 1px solid #ebeef5; border-radius: 6px; padding: 10px 0; margin-top: 15px; transition: all .2s; }
-.function-card:hover { border-color: #409EFF; box-shadow: 0 2px 12px 0 rgba(0,0,0,.1); }
-.function-card a { display: block; color: #606266; text-decoration: none; }
-.function-card p { margin: 8px 0 6px; font-size: 14px; }
+.stat-card { margin-bottom: 12px; }
+.stat-row { display: flex; align-items: center; gap: 16px; }
+.stat-icon { width: 56px; height: 56px; border-radius: 8px; color: #fff; display: flex; align-items: center; justify-content: center; }
+.stat-info { flex: 1; }
+.stat-label { color: #909399; font-size: 13px; }
+.stat-value { font-size: 22px; font-weight: 600; color: #303133; margin-top: 4px; }
+.panel { margin-top: 12px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; }
+.title { font-size: 16px; font-weight: 600; }
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.quick-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; border: 1px solid #ebeef5; border-radius: 6px; text-decoration: none; color: #606266; transition: all .2s; }
+.quick-item:hover { border-color: #409EFF; color: #409EFF; background: #ecf5ff; }
+.quick-item span { font-size: 13px; }
 </style>

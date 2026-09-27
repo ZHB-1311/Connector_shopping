@@ -24,7 +24,7 @@
       <el-table-column prop="content" label="评价内容" min-width="200" show-overflow-tooltip />
       <el-table-column prop="score" label="评分" width="80">
         <template #default="{ row }">
-          <el-rate :model-value="Number(row.score) || 0" disabled />
+          <el-rate v-model="row.score" disabled />
         </template>
       </el-table-column>
       <el-table-column prop="images" label="晒图" width="120">
@@ -50,7 +50,6 @@
 </template>
 
 <script setup>
-import { pickList, pickTotal } from '@/utils/list'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
@@ -77,9 +76,9 @@ async function load() {
     if (keyword.value) body.keyword = keyword.value
     if (filterType.value !== '') body.type = filterType.value
     const res = await request.post('/admin/appraise/index', body)
-    const arr = pickList(res)
+    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
     list.value = arr
-    total.value = pickTotal(res, arr.length)
+    total.value = res?.total || res?.count || arr.length
   } catch (e) { list.value = [] } finally { loading.value = false }
 }
 

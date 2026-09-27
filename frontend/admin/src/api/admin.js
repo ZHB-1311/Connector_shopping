@@ -7,4 +7,5 @@ export const login = (data) => request.post('/admin/login/doLogin', data)
 export const captcha = () => request.get('/admin/login/captcha')
 export const logout = () => request.post('/admin/login/logout')
 
+export const getAdminList = (data) => request.post('/admin/admin/index', data)
 export const getHomeStat = () => request.get('/admin/index')

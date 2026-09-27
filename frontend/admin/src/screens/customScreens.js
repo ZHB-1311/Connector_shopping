@@ -12,6 +12,7 @@ export const customScreens = {
   'shipping/index': () => import('@/views/shipping/index.vue'),
   'sellerType/index': () => import('@/views/sellerType/index.vue'),
   'city/index': () => import('@/views/city/index.vue'),
+  'comImages/index': () => import('@/views/comImages/index.vue'),
   'crontabApi/index': () => import('@/views/crontabApi/index.vue'),
   'customer/index': () => import('@/views/customer/index.vue'),
   // 设置-系统配置（9 屏，统一走 SystemSettings 通用配置壳，按 settingType 区分）
@@ -26,6 +27,8 @@ export const customScreens = {
   'system/temp': () => import('@/views/system/settingsTemp.vue'),
 
   // ============ 网站（12） ============
+  'admin/index': () => import('@/views/admin/index.vue'),
+  'role/index': () => import('@/views/role/index.vue'),
   'menu/index': () => import('@/views/menu/index.vue'),
   'articleCate/index': () => import('@/views/articleCate/index.vue'),
   'article/index': () => import('@/views/article/index.vue'),
@@ -46,6 +49,7 @@ export const customScreens = {
 
   // ============ 用户（6） ============
   'userGroup/index': () => import('@/views/userGroup/index.vue'),
+  'userLevel/index': () => import('@/views/userLevel/index.vue'),
   'label/index': () => import('@/views/label/index.vue'),
   'user/index': () => import('@/views/user/index.vue'),
   'message/index': () => import('@/views/message/index.vue'),
@@ -53,7 +57,6 @@ export const customScreens = {
   // ============ 商户（5） ============
   'sellerMenu/index': () => import('@/views/sellerMenu/index.vue'),
   'seller/index': () => import('@/views/seller/index.vue'),
-  'sellerCate/index': () => import('@/views/sellerCate/index.vue'),
   'seller/apply': () => import('@/views/sellerApply/index.vue'),
   'seller/pageReg': () => import('@/views/sellerReg/index.vue'),
   'quality/index': () => import('@/views/quality/index.vue'),
@@ -69,14 +72,10 @@ export const customScreens = {
   'market/index': () => import('@/views/market/index.vue'),
   'supply/index': () => import('@/views/supply/index.vue'),
   'purchase/index': () => import('@/views/purchase/index.vue'),
-  'bom/index': () => import('@/views/bom/index.vue'),
-  'quotation/index': () => import('@/views/quotation/index.vue'),
-  'cart/index': () => import('@/views/cart/index.vue'),
 
-  // ============ 期刊（4） ============
+  // ============ 期刊（2） ============
   'journal/index': () => import('@/views/journal/index.vue'),
   'journal/cates': () => import('@/views/journalCates/index.vue'),
-  'journal/posters': () => import('@/views/journal/posters.vue'),
 
   // ============ 首页（1） ============
   'index/home': () => import('@/views/home/index.vue'),
@@ -84,7 +83,6 @@ export const customScreens = {
   // ============ 营销-优惠券（4） ============
   'coupon/index': () => import('@/views/coupon/index.vue'),
   'coupon/receive': () => import('@/views/couponReceive/index.vue'),
-  'coupon/log': () => import('@/views/coupon/log.vue'),
   'platformCoupon/index': () => import('@/views/platformCoupon/index.vue'),
   'platformCoupon/receive': () => import('@/views/platformCouponReceive/index.vue'),
 
@@ -124,7 +122,6 @@ export const customScreens = {
 
   // ============ 装修（3） ============
   'diy/edit': () => import('@/views/diy/edit.vue'),
-  'diy/editor': () => import('@/views/diy/editor.vue'),
   'diy/cate': () => import('@/views/diy/cate.vue'),
   'diy/theme': () => import('@/views/diy/theme.vue'),
 
