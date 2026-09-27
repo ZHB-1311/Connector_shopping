@@ -49,6 +49,7 @@
           <template v-if="cid > 0">本册共 {{ ocount }} 家</template>
           <template v-else>共 {{ zs }} 家</template>
         </span>
+        <NuxtLink class="jn-sub__post" to="/journal/all">全部海报</NuxtLink>
         <NuxtLink v-if="cid > 0" class="jn-sub__back" to="/journal">查看全部</NuxtLink>
       </div>
 
@@ -317,8 +318,27 @@ watch(() => route.query, load)
   color: var(--c-label);
   font-size: 12.5px;
 }
-.jn-sub__back {
+.jn-sub__post {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
   margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.jn-sub__post:hover {
+  background: var(--c-accent-dark);
+  border-color: var(--c-accent-dark);
+  color: #fff;
+}
+.jn-sub__back {
   color: var(--c-accent);
   font-size: 12.5px;
   text-decoration: none;

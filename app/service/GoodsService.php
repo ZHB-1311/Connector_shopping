@@ -956,14 +956,6 @@ class GoodsService
 
 
         $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'], true);
-        // 普通用户展示带水印图：logoimg 非空时替换图集首图
-        if (!empty($goodsDetail['logoimg'])) {
-            if (is_array($goodsDetail['slider_image']) && !empty($goodsDetail['slider_image'])) {
-                $goodsDetail['slider_image'][0] = $goodsDetail['logoimg'];
-            } else {
-                $goodsDetail['slider_image'] = [$goodsDetail['logoimg']];
-            }
-        }
         $goodsDetail['img3dlist'] = json_decode($goodsDetail['img3dlist'], true);
         //阶梯价格
         $listprice = json_decode($goodsDetail['listprice'], true);

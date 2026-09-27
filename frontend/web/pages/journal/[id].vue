@@ -81,7 +81,7 @@
 
             <ul class="jv-names">
               <li v-for="(img, key) in filteredAddress" :key="key" class="jv-names__item">
-                <button class="jv-names__btn" :class="`is-${stateOf(img)}`" type="button" :title="img.txt || img.img" @click="openLightbox(img.img)">
+                <button class="jv-names__btn" :class="`is-${stateOf(img)}`" type="button" :title="img.txt || img.img" @click="openLightbox(address.indexOf(img))">
                   <span class="jv-names__dot"></span>
                   <span class="jv-names__txt">{{ img.txt || img.img }}</span>
                 </button>
@@ -95,7 +95,7 @@
           <main class="jv-main">
             <ul class="jv-list">
               <li v-for="(l, key) in pagedAddress" :key="key" class="jv-card">
-                <button class="jv-card__pic" type="button" @click="openLightbox(l.img)">
+                <button class="jv-card__pic" type="button" @click="openLightbox(address.indexOf(l))">
                   <img v-if="l.oimg && !imgFail[key]" :src="l.oimg" :alt="l.txt" loading="lazy" @error="imgFail[key] = true" />
                   <span v-else class="jv-card__ph">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M3 9.5 5.2 4.6A1.5 1.5 0 0 1 6.6 3.7h10.8a1.5 1.5 0 0 1 1.4.9L21 9.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
@@ -126,9 +126,21 @@
         </div>
       </template>
 
-      <!-- 图片查看 -->
-      <div v-if="lightbox" class="jv-lb" @click="lightbox = ''">
-        <img :src="lightbox" alt="预览" />
+      <!-- 图片查看（同旧站 viewer：可左右翻页） -->
+      <div v-if="lightboxIdx >= 0" class="jv-lb" @click="lightboxIdx = -1">
+        <button class="jv-lb__nav is-prev" type="button" aria-label="上一张" @click.stop="lbGo(-1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <figure class="jv-lb__body" @click.stop>
+          <img :src="lbImg" alt="海报预览" />
+          <figcaption class="jv-lb__cap">
+            <span class="jv-lb__title">{{ lbTitle }}</span>
+            <span class="jv-lb__count num">{{ lightboxIdx + 1 }} / {{ address.length }}</span>
+          </figcaption>
+        </figure>
+        <button class="jv-lb__nav is-next" type="button" aria-label="下一张" @click.stop="lbGo(1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
       </div>
     </div>
   </div>
@@ -147,7 +159,13 @@ const cname = ref('')
 const page = ref(1)
 const perPage = 40
 const imgFail = ref<Record<number, boolean>>({})
-const lightbox = ref('')
+/* 灯箱按 address 下标打开，可左右翻页（对齐旧站 viewer） */
+const lightboxIdx = ref(-1)
+const lbImg = computed(() => String(address.value[lightboxIdx.value]?.img || ''))
+const lbTitle = computed(() => {
+  const it: any = address.value[lightboxIdx.value] || {}
+  return [it.cate_name, it.txt || it.img].filter(Boolean).join('-')
+})
 
 const address = computed<any[]>(() => info.value?.address || [])
 
@@ -187,9 +205,22 @@ function go(p: number) {
   page.value = p
   if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
-function openLightbox(src: string) {
-  if (src) lightbox.value = src
+function openLightbox(idx: number) {
+  if (idx >= 0 && idx < address.value.length) lightboxIdx.value = idx
 }
+function lbGo(d: number) {
+  const n = address.value.length
+  if (!n || lightboxIdx.value < 0) return
+  lightboxIdx.value = ((lightboxIdx.value + d) % n + n) % n
+}
+function onLbKey(e: KeyboardEvent) {
+  if (lightboxIdx.value < 0) return
+  if (e.key === 'ArrowLeft') lbGo(-1)
+  else if (e.key === 'ArrowRight') lbGo(1)
+  else if (e.key === 'Escape') lightboxIdx.value = -1
+}
+onMounted(() => window.addEventListener('keydown', onLbKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onLbKey))
 function onSearch() {
   page.value = 1
 }
@@ -747,16 +778,65 @@ a.jv-card__name:hover {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 14px;
   padding: 40px;
   background: rgba(0, 0, 0, 0.82);
   cursor: zoom-out;
 }
+.jv-lb__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  cursor: default;
+}
 .jv-lb img {
-  max-width: 92vw;
-  max-height: 92vh;
+  max-width: 86vw;
+  max-height: 84vh;
   object-fit: contain;
   border-radius: var(--r-xs);
   background: #fff;
+}
+.jv-lb__cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+}
+.jv-lb__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.jv-lb__count {
+  flex: 0 0 auto;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+}
+.jv-lb__nav {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.jv-lb__nav:hover {
+  background: var(--c-accent);
+}
+.jv-lb__nav svg {
+  width: 22px;
+  height: 22px;
 }
 
 /* ---------- 响应式 ---------- */

@@ -743,10 +743,6 @@ const { data, refresh } = await useAsyncData(`goods-${id}`, async () => {
 const detail = computed(() => data.value?.res?.goodsDetail || null)
 const recommend = computed<any[]>(() => data.value?.recommend || [])
 /* storage/public/<型号目录> 匹配到的图片/PDF 素材（后端实时匹配） */
-const mediaImages = computed<string[]>(() => {
-  const list = (detail.value as any)?.mediaImages
-  return Array.isArray(list) ? list.map((m: any) => m?.url).filter(Boolean) : []
-})
 const mediaPdfs = computed<any[]>(() => {
   const list = (detail.value as any)?.mediaPdfs
   return Array.isArray(list) ? list : []
@@ -759,8 +755,8 @@ const images = computed<string[]>(() => {
     const wm = String(d.logoimg || '').trim()
     return wm ? [wm] : base
   }
-  const extra = mediaImages.value.filter((u) => u && !base.includes(u))
-  return [...base, ...extra]
+  // 管理员/员工与旧站一致：只看商品轮播图（无水印原图），不追加素材图
+  return base
 })
 const attrs = computed<any[]>(() => detail.value?.goodsAttr || data.value?.res?.goodsAttr || [])
 const contentHtml = computed(() => detail.value?.goodsContent?.content || '<p class="muted">暂无详情</p>')
