@@ -145,14 +145,14 @@ class CateService
         $order = 'id desc';
 
 
-        $goodsList = $goodsModel->field('id,name,slider_image,sales,collects,price,sku,sub_name,moq,bzs,bzdw')->where($where)->order($order)
+        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw')->where($where)->order($order)
             ->paginate([
                 'list_rows' => $limit,
                 'query' => [
                     'p_s' => $sortPrice
                 ],
             ])->each(function ($item) {
-                $item->slider_image = @json_decode($item->slider_image, true)['0'];
+                $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
             });
 
         $count = $goodsList->total();
@@ -415,7 +415,9 @@ class CateService
 
             $goodslist[$k]['shudiv'] = shudi($v['shudi']);
 
-            if (isset(json_decode($v['slider_image'], true)[0])) {
+            if (!empty($v['logoimg'])) {
+                $goodslist[$k]['slider_image'] = $v['logoimg'];
+            } elseif (isset(json_decode($v['slider_image'], true)[0])) {
                 $goodslist[$k]['slider_image'] = json_decode($v['slider_image'], true)['0'];
             }
             if (!empty($v['glm'])) {
@@ -515,13 +517,13 @@ class CateService
             ->limit(10)
             ->select();
         foreach ($rec as $key => $vo) {
-            $rec[$key]['img'] = @json_decode($vo['slider_image'], true)[0];
+            $rec[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
         }
 
 
-        $hotSale = $goodsModel->getLimitList(['is_del' => 2], 10, 'id,name,slider_image,price,sales,sku,stock', 'sales desc')['data'];
+        $hotSale = $goodsModel->getLimitList(['is_del' => 2], 10, 'id,name,slider_image,logoimg,price,sales,sku,stock', 'sales desc')['data'];
         foreach ($hotSale as $key => $vo) {
-            $hotSale[$key]['img'] = @json_decode($vo['slider_image'], true)[0];
+            $hotSale[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
         }
         //采购
         $purchase = new Purchase();
@@ -776,7 +778,7 @@ class CateService
         if($cid > 0){
 
             $rel = new GoodsCateRelation();
-            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
+            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->join([$rel->getTable() => 'r'], 'r.goods_id = goods.id')
@@ -797,13 +799,13 @@ class CateService
                     'query' => request()->param()
                 ])->each(function ($item) {
                     if (isset($item->slider_image)) {
-                        $item->slider_image = @json_decode($item->slider_image, true)['0'];
+                        $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
                     }
                 });
 
 
         }else{
-            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
+            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where);
@@ -821,7 +823,7 @@ class CateService
                     'query' => request()->param()
                 ])->each(function ($item) {
                     if (isset($item->slider_image)) {
-                        $item->slider_image = @json_decode($item->slider_image, true)['0'];
+                        $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
                     }
                 });
 
@@ -1022,7 +1024,7 @@ class CateService
             $rel = new GoodsCateRelation();
 
             // 构建查询 - 添加相关性评分和排序
-            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
+            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->join([$rel->getTable() => 'r'], 'r.goods_id = goods.id')
@@ -1032,7 +1034,7 @@ class CateService
         }else{
 
             // 构建查询 - 添加相关性评分和排序
-            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
+            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where);
@@ -1061,7 +1063,7 @@ class CateService
             'query' => request()->param()
         ])->each(function ($item) {
             if (isset($item->slider_image)) {
-                $item->slider_image = @json_decode($item->slider_image, true)['0'];
+                $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
             }
             // 移除临时字段，避免影响前端显示
             if (isset($item->relevance_score)) {
@@ -2004,12 +2006,12 @@ private function calculateKeywordWeight($keywordLength)
         $result = $goodsModel->getAllList([
             'seller_id' => $sellerId,
             'status' => 2
-        ], 'id,name,slider_image,sku', 'id desc', $limit);
+        ], 'id,name,slider_image,logoimg,sku', 'id desc', $limit);
 
 
         foreach ($result['data'] as $key => $vo) {
 
-            $result['data'][$key]['image'] = @json_decode($vo['slider_image'], true)[0];
+            $result['data'][$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
         }
         return $result;
     }
@@ -2032,7 +2034,7 @@ private function calculateKeywordWeight($keywordLength)
         if ($currentCate['pid'] == 0) {
             // 1. 先获取该大类直接关联的产品（如果存在）
             if($type == 1) {  // 叠层
-                $mainCategoryProducts = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
+                $mainCategoryProducts = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
                     ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                     ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2041,7 +2043,7 @@ private function calculateKeywordWeight($keywordLength)
                     ->select()
                     ->toArray();
             }else{
-                $mainCategoryProducts = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                $mainCategoryProducts = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                     ->alias('goods')
                     ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                     ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2053,7 +2055,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
             foreach ($mainCategoryProducts as $key => $vo) {
-                $mainCategoryProducts[$key]['image'] = @json_decode($vo['slider_image'], true)[0];
+                $mainCategoryProducts[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
                 $mainCategoryProducts[$key]['cate_name'] = $currentCate['name'];
                 $mainCategoryProducts[$key]['cate_id'] = $currentCate['id'];
                 $mainCategoryProducts[$key]['is_main_category'] = true;
@@ -2091,7 +2093,7 @@ private function calculateKeywordWeight($keywordLength)
 
                     if($type == 1){  // 叠层
 
-                        $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
+                        $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                             ->alias('goods')
                             ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                             ->where(['cate.cate_id' => $subCate['id'], 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2100,7 +2102,7 @@ private function calculateKeywordWeight($keywordLength)
                             ->select()
                             ->toArray();
                     }else{
-                        $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                        $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                             ->alias('goods')
                             ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                             ->where(['cate.cate_id' => $subCate['id'], 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2111,7 +2113,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
                     foreach ($products as $key => $vo) {
-                        $products[$key]['image'] = @json_decode($vo['slider_image'], true)[0];
+                        $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
                         $products[$key]['cate_name'] = $subCate['name'];
                         $products[$key]['cate_id'] = $subCate['id'];
                         $products[$key]['is_sub_category'] = true;
@@ -2151,7 +2153,7 @@ private function calculateKeywordWeight($keywordLength)
         } else {
             // 子分类直接获取产品
             if($type == 1) {  // 叠层
-                $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
+                $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
                     ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                     ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2161,7 +2163,7 @@ private function calculateKeywordWeight($keywordLength)
                     ->select()
                     ->toArray();
             }else{
-                $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                     ->alias('goods')
                     ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
                     ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
@@ -2174,7 +2176,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
             foreach ($products as $key => $vo) {
-                $products[$key]['image'] = @json_decode($vo['slider_image'], true)[0];
+                $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
                 $products[$key]['cate_name'] = $currentCate['name'];
                 $products[$key]['cate_id'] = $currentCate['id'];
             }
@@ -2243,7 +2245,7 @@ private function calculateKeywordWeight($keywordLength)
         // 1. 先获取产品完整信息
         $product = Db::name('goods')
             ->where('id', $productId)
-            ->field('id,name,sku,slider_image,price,listprice')
+            ->field('id,name,sku,slider_image,logoimg,price,listprice')
             ->find();
 
         if (!$product) {
@@ -2289,7 +2291,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
         // 处理产品图片
-        $product['image'] = json_decode($product['slider_image'], true)[0] ?? '';
+        $product['image'] = goods_display_img($product['logoimg'] ?? '', $product['slider_image']);
         unset($product['slider_image']);
 
         // 2. 检查是否已存在
@@ -2324,14 +2326,14 @@ private function calculateKeywordWeight($keywordLength)
             // 1. 先获取产品完整信息
             $product = Db::name('goods')
                 ->where('id', $v)
-                ->field('id,name,sku,slider_image')
+                ->field('id,name,sku,slider_image,logoimg')
                 ->find();
 
             if ($product) {
 
 
                 // 处理产品图片
-                $product['image'] = json_decode($product['slider_image'], true)[0] ?? '';
+                $product['image'] = goods_display_img($product['logoimg'] ?? '', $product['slider_image']);
                 unset($product['slider_image']);
 
                 // 2. 检查是否已存在
@@ -2424,7 +2426,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
         $info['goods_list'] =(new Goods())->where('is_discount',1)->limit(20)->select()->each(function ($item) {
-            $item->slider_image = @json_decode($item->slider_image, true)['0'];
+            $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
         });;
         $info['cate_list'] = $cates;
 

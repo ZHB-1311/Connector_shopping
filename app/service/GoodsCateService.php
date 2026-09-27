@@ -40,10 +40,10 @@ class GoodsCateService
             ['id', 'in', $goodsIds],
             ['is_del', '=', 2],
             ['is_show', '=', 1]
-        ], 'id,type,name,slider_image,price');
+        ], 'id,type,name,slider_image,logoimg,price');
 
         foreach ($list['data'] as $key => $vo) {
-            $list['data'][$key]['slider_image'] =$vo['slider_image']?json_decode($vo['slider_image'], true)[0]:[] ;
+            $list['data'][$key]['slider_image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
      
         }
 

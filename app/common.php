@@ -446,14 +446,24 @@ function download1($file_path)
 }
 
 /**
+ * 普通用户侧商品展示图：优先带水印的 logoimg，为空回退轮播首图
+ */
+function goods_display_img($logoimg, $sliderImage){
+    if (!empty($logoimg)) {
+        return (string)$logoimg;
+    }
+    $arr = @json_decode((string)$sliderImage, true);
+    return (is_array($arr) && !empty($arr[0])) ? (string)$arr[0] : '';
+}
+
+/**
  * 格式化产品
  */
 function forDate($goodslist){
     foreach ($goodslist as $k => $v) {
         if(isset($v['slider_image'])){
 
-
-            $goodslist[$k]['slider_image'] = @json_decode($v['slider_image'], true)['0'];
+            $goodslist[$k]['slider_image'] = goods_display_img($v['logoimg'] ?? '', $v['slider_image']);
         }else{
 
         }

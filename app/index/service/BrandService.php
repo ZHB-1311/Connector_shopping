@@ -54,7 +54,7 @@ class BrandService
 
 
 
-         $goodslist = $goodsModel->field('id,name,slider_image,sales,collects,price,sku,sub_name,moq,stock,original_price,listprice')->where(['brand_id'=>$id])->order($order)
+         $goodslist = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,stock,original_price,listprice')->where(['brand_id'=>$id])->order($order)
              ->paginate([
                  'list_rows' => $limit,
                  'query' => [

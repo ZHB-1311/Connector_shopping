@@ -17,6 +17,6 @@ class UserPv extends BaseModel
 {
     public function goods()
     {
-        return $this->hasOne(Goods::class, 'id', 'goods_id')->visible(['id', 'name', 'slider_image', 'price']);
+        return $this->hasOne(Goods::class, 'id', 'goods_id')->visible(['id', 'name', 'slider_image', 'logoimg', 'price']);
     }
 }

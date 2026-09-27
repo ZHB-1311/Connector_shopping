@@ -100,12 +100,7 @@ class FootprintService
 
 
 
-            if (!empty($item['goods']['slider_image'])) {
-                $decoded = json_decode($item['goods']['slider_image'], true);
-                $item['goods']['slider_image'] = !empty($decoded) ? $decoded[0] : [];
-            } else {
-                $item['goods']['slider_image'] = [];
-            }
+            $item['goods']['slider_image'] = goods_display_img($item['goods']['logoimg'] ?? '', $item['goods']['slider_image'] ?? '');
 
 
             $footprintData[$item['date']][] = $item;

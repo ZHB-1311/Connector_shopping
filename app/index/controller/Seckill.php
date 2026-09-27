@@ -34,9 +34,9 @@ class Seckill extends Base
         $seckillInfo = (new SeckillService())->seckillDetail($seckillId)['data'];
 
         // 热卖
-        $hotSale = $goodsModel->getLimitList(['is_del' => 2], 4, 'id,name,slider_image,price,sales', 'sales desc')['data'];
+        $hotSale = $goodsModel->getLimitList(['is_del' => 2], 4, 'id,name,slider_image,logoimg,price,sales', 'sales desc')['data'];
         foreach ($hotSale as $key => $vo) {
-            $hotSale[$key]['img'] = json_decode($vo['slider_image'], true)[0];
+            $hotSale[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
         }
 
         View::assign($seckillInfo);

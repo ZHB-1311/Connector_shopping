@@ -106,14 +106,14 @@ class BrandsService
             $order = 'price ' . $sortPrice;
         }
 
-        $goodsList = $goodsModel->field('id,name,slider_image,sales,collects,price,sku,sub_name,moq')->where($where)->order($order)
+        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq')->where($where)->order($order)
             ->paginate([
                 'list_rows' => $limit,
                 'query' => [
                     'p_s' => $sortPrice
                 ],
             ])->each(function ($item) {
-                $item->slider_image = json_decode($item->slider_image, true)['0'];
+                $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
             });
 
         $count = count($goodsList);
@@ -352,7 +352,7 @@ class BrandsService
         // 关联的商品信息
         $goodsModel = new Goods();
 
-        $goodsList = $goodsModel->field('id,name,slider_image,sales,collects,price,sku,sub_name,moq')
+        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq')
             ->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%')
                     ->whereOr('sku', 'like', '%' . $search . '%');
@@ -366,7 +366,7 @@ class BrandsService
             ])->each(function ($item) {
 
                 if (isset($item->slider_image)) {
-                    $item->slider_image = @json_decode($item->slider_image, true)['0'];
+                    $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
                 }
 
             });
@@ -578,7 +578,9 @@ class BrandsService
     function forDate($goodslist)
     {
         foreach ($goodslist as $k => $v) {
-            if (isset(json_decode($v['slider_image'], true)[0])) {
+            if (!empty($v['logoimg'])) {
+                $goodslist[$k]['slider_image'] = $v['logoimg'];
+            } elseif (isset(json_decode($v['slider_image'], true)[0])) {
                 $goodslist[$k]['slider_image'] = json_decode($v['slider_image'], true)['0'];
             }
 

@@ -136,13 +136,13 @@ class GoodsService
                 ->limit(10)
                 ->select();
             foreach ($rec as $key => $vo) {
-                $rec[$key]['img'] = json_decode($vo['slider_image'], true)[0];
+                $rec[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
             }
 
 
-            $hotSale = $goodsModel->getLimitList(['is_del' => 2], 10, 'id,name,slider_image,price,sales,sku,stock', 'sales desc')['data'];
+            $hotSale = $goodsModel->getLimitList(['is_del' => 2], 10, 'id,name,slider_image,logoimg,price,sales,sku,stock', 'sales desc')['data'];
             foreach ($hotSale as $key => $vo) {
-                $hotSale[$key]['img'] = json_decode($vo['slider_image'], true)[0];
+                $hotSale[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
             }
             //采购
             $purchaselist = [];
@@ -546,7 +546,11 @@ class GoodsService
         }
 
         $goodsModel = new Goods();
-        return $goodsModel->getPageList($limit, $where, 'id,name,slider_image,sales,price,original_price', $orderBy);
+        $list = $goodsModel->getPageList($limit, $where, 'id,name,slider_image,logoimg,sales,price,original_price', $orderBy);
+        foreach ($list['data'] as $key => $vo) {
+            $list['data'][$key]['slider_image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+        }
+        return $list;
     }
 
     /**
@@ -561,9 +565,9 @@ class GoodsService
             'is_del' => 2,
             'is_show' => 1,
             'status' => 2
-        ], 3, 'id,name,slider_image,price,original_price');
+        ], 3, 'id,name,slider_image,logoimg,price,original_price');
         foreach ($list['data'] as $key => $vo) {
-            $list['data'][$key]['slider_image'] = json_decode($vo['slider_image'], true)[0];
+            $list['data'][$key]['slider_image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
         }
 
 
@@ -952,6 +956,14 @@ class GoodsService
 
 
         $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'], true);
+        // 普通用户展示带水印图：logoimg 非空时替换图集首图
+        if (!empty($goodsDetail['logoimg'])) {
+            if (is_array($goodsDetail['slider_image']) && !empty($goodsDetail['slider_image'])) {
+                $goodsDetail['slider_image'][0] = $goodsDetail['logoimg'];
+            } else {
+                $goodsDetail['slider_image'] = [$goodsDetail['logoimg']];
+            }
+        }
         $goodsDetail['img3dlist'] = json_decode($goodsDetail['img3dlist'], true);
         //阶梯价格
         $listprice = json_decode($goodsDetail['listprice'], true);
@@ -1314,7 +1326,11 @@ class GoodsService
         }
 
         $goodsModel = new Goods();
-        return $goodsModel->getPageList($limit, $where, 'id,name,slider_image,sales,price,original_price', $orderBy);
+        $list = $goodsModel->getPageList($limit, $where, 'id,name,slider_image,logoimg,sales,price,original_price', $orderBy);
+        foreach ($list['data'] as $key => $vo) {
+            $list['data'][$key]['slider_image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+        }
+        return $list;
     }
 
 
