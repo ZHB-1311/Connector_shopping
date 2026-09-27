@@ -21,7 +21,8 @@ class GoodsCate extends Base
      */
     public function index(GoodsCateModel $goodsCate)
     {
-        $list = $goodsCate->getAllList([], "*", "sort desc , id asc");
+        // sort asc 与前台分类页（CateService 按 sort asc）及立创页面顺序一致；原 desc 会导致后台与前台顺序相反
+        $list = $goodsCate->getAllList([], "*", "sort asc , id asc");
         return jsonReturn(0, 'success', makeTree($list['data']->toArray()));
     }
 
