@@ -24,16 +24,16 @@
       <el-table-column prop="cate" label="绑定分类" width="180" show-overflow-tooltip>
         <template #default="{ row }">{{ row.cate || cateName(row.cid) }}</template>
       </el-table-column>
-      <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
-      <el-table-column label="规格项" min-width="240">
+      <el-table-column prop="name" label="名称" min-width="150" show-overflow-tooltip />
+      <el-table-column label="规格项 / 规格值" min-width="520">
         <template #default="{ row }">
-          <el-tag v-for="it in row.items" :key="it.id" size="small" style="margin:2px 4px">{{ it.title }}</el-tag>
-          <span v-if="!(row.items || []).length" style="color:#c0c4cc">无</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="规格值" min-width="280">
-        <template #default="{ row }">
-          <span class="spec-values">{{ specValues(row) || '无' }}</span>
+          <div v-if="(row.items || []).length" class="spec-vals">
+            <div v-for="it in row.items" :key="it.id" class="spec-line">
+              <span class="spec-line__k">{{ it.title }}</span>
+              <span class="spec-line__v">{{ (it.values || []).map((v) => v.value).join(' | ') || '无' }}</span>
+            </div>
+          </div>
+          <span v-else style="color:#c0c4cc">无</span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="210" fixed="right" align="center">
@@ -154,14 +154,6 @@ const dialogTitle = computed(() => {
   if (mode.value === 'child') return '添加子规格'
   return '添加顶级规格'
 })
-
-function specValues(row) {
-  const out = []
-  for (const it of row.items || []) {
-    for (const v of it.values || []) out.push(v.value)
-  }
-  return out.join(' | ')
-}
 
 let totalCount = computed(() => {
   let n = 0
@@ -342,7 +334,10 @@ onMounted(load)
 .ops { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .tip-text { color: #909399; font-size: 12px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; color: #909399; font-size: 13px; }
-.spec-values { color: #606266; }
+.spec-vals { display: flex; flex-direction: column; gap: 4px; }
+.spec-line { display: flex; gap: 8px; line-height: 1.5; }
+.spec-line__k { color: #303133; font-weight: 600; flex: 0 0 auto; }
+.spec-line__v { color: #606266; word-break: break-all; }
 .items { display: flex; flex-direction: column; gap: 12px; }
 .item { border: 1px solid #ebeef5; border-radius: 6px; padding: 10px 12px; background: #fafafa; }
 .item__hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
