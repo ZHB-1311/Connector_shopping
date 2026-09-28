@@ -15,5 +15,5 @@ use app\model\BaseModel;
 
 class GoodsRuleValue extends BaseModel
 {
-
+    protected $table = 'sp_goods_rule_selected';
 }

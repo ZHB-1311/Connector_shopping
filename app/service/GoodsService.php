@@ -666,9 +666,7 @@ class GoodsService
                         $val = $valInfoMap[$k];
                         $cid = $tpl->where('id', $val['rule_tpl_id'])->value('cid');
                         $addData[] = [
-                            'seller_id' => $seller_id ?? 0,
-                            'brand_id' => $param['brand_id'],
-                            'category_id' => $cid,
+                        'category_id' => $cid,
                             'goods_id' => $id,
                             'tpl_id' => $val['rule_tpl_id'],
                             'item_id' => $val['rule_item_id'],

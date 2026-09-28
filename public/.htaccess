@@ -63,6 +63,12 @@
   ExpiresByType application/pdf "access plus 7 days"
 </IfModule>
 <IfModule mod_headers.c>
+  # SPA 入口 html 不缓存，避免浏览器继续跑旧 hashed 资源的旧 bundle
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
   <FilesMatch "\.(jpg|jpeg|png|gif|webp|svg|pdf)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>

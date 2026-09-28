@@ -58,9 +58,9 @@ class GoodsRule extends Base
     /**
      * 删除
      */
-    public function del(GoodsRuleTplModel $goodsRuleModel)
+    public function del(GoodsRuleService $goodsRuleService)
     {
-        return json($goodsRuleModel->delById(input('param.id')));
+        return json($goodsRuleService->deleteGoodsRule((int)input('param.id')));
     }
 
     /**

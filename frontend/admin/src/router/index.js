@@ -14,7 +14,7 @@ const routes = [
         path: 'dashboard',
         name: 'dashboard',
         component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '仪表盘', icon: 'Odometer' }
+        meta: { title: '首页概览', icon: 'Odometer' }
       }
     ]
   }
@@ -28,7 +28,7 @@ const router = createRouter({
 // 全局守卫：校验登录 + 确保后端菜单已还原并注册成动态路由
 router.beforeEach((to) => {
   const userStore = useUserStore()
-  const token = userStore.token || localStorage.getItem('admin_token')
+  const token = userStore.token || localStorage.getItem('backend_token')
 
   // 未登录
   if (to.path !== '/login' && !token) return '/login'

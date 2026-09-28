@@ -1,3 +1,0 @@
-commit: user-group-redesign
-built: 2026-09-18
-builder: local

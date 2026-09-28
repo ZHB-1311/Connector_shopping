@@ -501,7 +501,12 @@
           >
             <div v-html="contentHtml"></div>
             <div v-if="isAdmin && contentEditing" class="content-editor">
-              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
+              <div
+                ref="contentEditableEl"
+                class="edit-content-rich"
+                contenteditable="true"
+                v-html="editForm.content"
+              ></div>
               <p class="content-editor__acts">
                 <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
                   {{ saving ? '提交中...' : '确定修改' }}
@@ -811,15 +816,19 @@ function toggleEditTab() {
 
 /* 管理员「产品详情」铅笔：在 产品详情 页内展开内容编辑器（与 test 旧站 .editcont 一致） */
 const contentEditing = ref(false)
+const contentEditableEl = ref<HTMLElement | null>(null)
 function toggleContentEdit() {
   activeTab.value = 2
   contentEditing.value = !contentEditing.value
 }
 async function submitContent() {
-  if (!isAdmin.value) return
+  const el = contentEditableEl.value
+  if (!isAdmin.value || !el) return
+  const cont = el.innerHTML
+  editForm.content = cont
   saving.value = true
   try {
-    await apiPost('/api/goods/ajaxsubmitcont', { id, cont: editForm.content })
+    await apiPost('/api/goods/ajaxsubmitcont', { id, cont })
     showToast('详情已更新')
     contentEditing.value = false
     await refresh()
@@ -1553,6 +1562,22 @@ useHead(() => ({
 .content-editor__acts {
   margin: 10px 0 0;
   text-align: center;
+}
+.edit-content-rich {
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: var(--r-xs);
+  font-size: 14px;
+  line-height: 1.75;
+  min-height: 240px;
+  outline: none;
+  padding: 10px 12px;
+}
+.edit-content-rich:focus {
+  border-color: var(--c-accent);
+}
+.edit-content-rich img {
+  max-width: 100%;
 }
 
 /* 管理员商品信息修改 */

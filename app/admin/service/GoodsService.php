@@ -738,8 +738,6 @@ class GoodsService
                     $cid = $tpl->where('id', $val['rule_tpl_id'])->value('cid');
 
                     $addData[] = [
-                        'seller_id' => $param['seller_id'] ?? 0,
-                        'brand_id' => $param['brand_id'],
                         'category_id' => $cid ? $cid : $param['cate_id'][0][0],
                         'goods_id' => $goodsId,
                         'tpl_id' => $val['rule_tpl_id'],
@@ -788,8 +786,6 @@ class GoodsService
                     $cid = $tpl->where('id', $val['rule_tpl_id'])->value('cid');
 
                     $addData[] = [
-                        'seller_id' => $param['seller_id'] ?? 0,
-                        'brand_id' => $param['brand_id'],
                         'category_id' => $cid ? $cid : $param['cate_id'][0][0],
                         'goods_id' => $goodsId,
                         'tpl_id' => $val['rule_tpl_id'],

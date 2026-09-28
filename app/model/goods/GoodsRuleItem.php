@@ -15,7 +15,7 @@ use app\model\BaseModel;
 
 class GoodsRuleItem extends BaseModel
 {
-    protected $table = 'sp_goods_rule_items';
+    protected $table = 'sp_goods_rule_item';
     protected $autoWriteTimestamp = false;
 
     // 定义关联

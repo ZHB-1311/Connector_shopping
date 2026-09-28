@@ -355,8 +355,8 @@ class GoodsRuleService
                 'name' => $name,
                 'cid' => $cid,
                 'pid' => $pid,
-                'created_at' => time(),
-                'updated_at' => time()
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s')
             ];
 
             $ruleTplId = $goodsRuleModel->insertGetId($ruleTplData);
@@ -371,8 +371,8 @@ class GoodsRuleService
                     'rule_tpl_id' => $ruleTplId,
                     'title' => $item['title'],
                     'sort_order' => $index,
-                    'created_at' => time(),
-                    'updated_at' => time()
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s')
                 ];
 
                 $itemId = GoodsRuleItem::insertGetId($itemData);
@@ -400,8 +400,8 @@ class GoodsRuleService
                             'rule_tpl_id' => $ruleTplId,
                             'value' => $valueText,
                             'sort_order' => $valueIndex,
-                            'created_at' => time(),
-                            'updated_at' => time()
+                            'created_at' => date('Y-m-d H:i:s'),
+                            'updated_at' => date('Y-m-d H:i:s')
                         ];
                     }
                 }
@@ -531,7 +531,7 @@ class GoodsRuleService
                 'name' => $name,
                 'cid' => $cid,
                 'pid' => $pid,
-                'updated_at' => time()
+                'updated_at' => date('Y-m-d H:i:s')
             ];
 
             $result = $goodsRuleModel->where('id', $id)->update($updateData);
@@ -556,7 +556,7 @@ class GoodsRuleService
                     'rule_tpl_id' => $id,
                     'title' => $item['title'],
                     'sort_order' => $index,
-                    'updated_at' => time()
+                    'updated_at' => date('Y-m-d H:i:s')
                 ];
 
                 if (!empty($item['id']) && in_array($item['id'], $existingItemIds)) {
@@ -570,7 +570,7 @@ class GoodsRuleService
                     $submittedItemIds[] = $item['id'];
                 } else {
                     // 新增规格项
-                    $itemData['created_at'] = time();
+                    $itemData['created_at'] = date('Y-m-d H:i:s');
                     $itemId = GoodsRuleItem::insertGetId($itemData);
                     if (!$itemId) {
                         Db::rollback();
@@ -604,7 +604,7 @@ class GoodsRuleService
                         'rule_tpl_id' => $id,
                         'value' => $valueText,
                         'sort_order' => $valueSortOrder++,
-                        'updated_at' => time()
+                        'updated_at' => date('Y-m-d H:i:s')
                     ];
 
                     if ($valueId > 0 && in_array($valueId, $existingValueIds)) {
@@ -618,7 +618,7 @@ class GoodsRuleService
                         $submittedValueIds[] = $valueId;
                     } else {
                         // 新增记录
-                        $valueData['created_at'] = time();
+                        $valueData['created_at'] = date('Y-m-d H:i:s');
                         $result = GoodsRuleValues::create($valueData);
                         if (!$result) {
                             Db::rollback();

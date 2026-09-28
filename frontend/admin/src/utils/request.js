@@ -13,7 +13,7 @@ const isPlainObj = (o) =>
   !(o instanceof FormData) && !Array.isArray(o)
 
 service.interceptors.request.use((cfg) => {
-  const token = localStorage.getItem('admin_token')
+  const token = localStorage.getItem('backend_token')
   if (token) cfg.headers['Authorization'] = 'Bearer ' + token
 
   // aminui 后端统一以 input('post.') / input('param.') 读取参数，即
@@ -33,8 +33,9 @@ service.interceptors.response.use(
     // SparkShop 接口常见返回 { code: 1/0/200..., msg, data }
     if (d && typeof d === 'object' && 'code' in d) {
       if (d.code === 1 || d.code === 200 || d.code === 0) return d.data
-      if (d.code === -1 || d.code === 401) {
-        localStorage.removeItem('admin_token')
+      // 仅 401（token 失效）才登出；业务失败码（-1/-2…）只提示，不踢出登录
+      if (d.code === 401) {
+        localStorage.removeItem('backend_token')
         if (!location.hash.includes('/login')) location.hash = '#/login'
       }
       ElMessage.error(d.msg || '请求失败')
