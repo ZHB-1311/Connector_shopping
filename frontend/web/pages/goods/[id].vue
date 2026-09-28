@@ -499,7 +499,7 @@
             class="detailSpec detailTab_itm"
             :class="{ 'is-active': activeTab === 2 }"
           >
-            <!-- <div v-html="contentHtml"></div> -->
+            <div v-html="contentHtml"></div>
             <div v-if="isAdmin && contentEditing" class="content-editor">
               <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
               <p class="content-editor__acts">
