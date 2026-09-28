@@ -1,57 +1,60 @@
 <template>
   <el-card shadow="never">
     <div class="bar">
-      <span class="title">商品规格模板</span>
-      <el-select v-model="filterCid" placeholder="按分类筛选" clearable filterable style="width:220px">
-        <el-option v-for="c in cateOptions" :key="c.id" :label="c.label" :value="c.id" />
+      <el-input v-model="keyword" placeholder="规格名称" clearable style="width:180px" />
+      <el-select v-model="filterCid" placeholder="规格分类" clearable filterable style="width:220px">
+        <el-option v-for="c in cateFlat" :key="c.id" :label="c.label" :value="c.id" />
       </el-select>
-      <el-input v-model="keyword" placeholder="模板名称" clearable style="width:180px" />
+      <el-button :icon="Search" @click="() => {}">查询</el-button>
+      <el-button :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
       <div class="ops">
-        <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
-        <el-button :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
+        <el-button type="primary" :icon="Plus" @click="openTop">添加顶级规格</el-button>
+        <span class="tip-text">（绑定分类不能重复）</span>
       </div>
     </div>
 
-    <el-table v-loading="loading" :data="filtered" border stripe height="calc(100vh - 245px)">
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="name" label="模板名称" min-width="180" show-overflow-tooltip />
-      <el-table-column label="所属分类" width="180" show-overflow-tooltip>
+    <el-table
+      v-loading="loading"
+      :data="filteredTree"
+      row-key="id"
+      border
+      stripe
+      height="calc(100vh - 245px)"
+    >
+      <el-table-column prop="cate" label="绑定分类" width="180" show-overflow-tooltip>
         <template #default="{ row }">{{ row.cate || cateName(row.cid) }}</template>
       </el-table-column>
-      <el-table-column label="规格项" min-width="320">
+      <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
+      <el-table-column label="规格项" min-width="240">
         <template #default="{ row }">
           <el-tag v-for="it in row.items" :key="it.id" size="small" style="margin:2px 4px">{{ it.title }}</el-tag>
           <span v-if="!(row.items || []).length" style="color:#c0c4cc">无</span>
         </template>
       </el-table-column>
-      <el-table-column label="规格值数" width="100" align="center">
-        <template #default="{ row }">{{ valueCount(row) }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="90" align="center">
+      <el-table-column label="规格值" min-width="280">
         <template #default="{ row }">
-          <el-tag size="small" :type="Number(row.status) === 1 ? 'success' : 'info'">
-            {{ Number(row.status) === 1 ? '启用' : '停用' }}
-          </el-tag>
+          <span class="spec-values">{{ specValues(row) || '无' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="150" fixed="right" align="center">
+      <el-table-column label="操作" width="210" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="success" @click="openChild(row)">子规格</el-button>
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
       <template #empty><el-empty description="暂无规格模板" :image-size="70" /></template>
     </el-table>
-    <div class="pager">共 {{ filtered.length }} 条模板</div>
+    <div class="pager">共 {{ totalCount }} 条规格</div>
 
-    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 商品规格模板'" width="820px" top="6vh" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="820px" top="6vh" destroy-on-close>
       <el-form ref="formRef" :model="form" label-width="90px" :rules="formRules">
-        <el-form-item label="模板名称" prop="name">
+        <el-form-item label="规格名称" prop="name">
           <el-input v-model="form.name" maxlength="55" show-word-limit placeholder="如：记忆卡座" />
         </el-form-item>
-        <el-form-item label="所属分类" prop="cid">
-          <el-select v-model="form.cid" filterable style="width:100%" placeholder="选择分类（一个分类只能有一个模板）">
-            <el-option v-for="c in cateOptions" :key="c.id" :label="c.label" :value="c.id" />
+        <el-form-item label="绑定分类" prop="cid">
+          <el-select v-model="form.cid" filterable style="width:100%" :placeholder="cidPlaceholder">
+            <el-option v-for="c in cidOptions" :key="c.id" :label="c.label" :value="c.id" />
           </el-select>
         </el-form-item>
         <el-divider content-position="left">规格项 / 规格值</el-divider>
@@ -59,7 +62,7 @@
           <div v-for="(it, ii) in form.items" :key="ii" class="item">
             <div class="item__hd">
               <span class="item__idx">{{ ii + 1 }}</span>
-              <el-input v-model="it.title" placeholder="规格项名称，如：颜色 / 总PIN数" style="width:220px" />
+              <el-input v-model="it.title" placeholder="规格名称，如：颜色 / 总PIN数" style="width:220px" />
               <el-button link type="danger" :icon="Delete" @click="removeItem(ii)">删除规格项</el-button>
             </div>
             <div class="item__vals">
@@ -76,7 +79,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="save">确定</el-button>
       </template>
     </el-dialog>
   </el-card>
@@ -85,30 +88,31 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Delete, Close } from '@element-plus/icons-vue'
+import { Plus, Refresh, Delete, Close, Search } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const loading = ref(false)
-const list = ref([])
-const cateOptions = ref([])
+const tree = ref([])
+const cateFlat = ref([])
 const cateMap = ref({})
 const keyword = ref('')
 const filterCid = ref('')
 
 const dialogVisible = ref(false)
-const editing = ref(false)
 const saving = ref(false)
 const formRef = ref()
+const mode = ref('top') // top | child | edit
+const parentCid = ref('')
 const form = reactive({ id: 0, name: '', cid: '', items: [] })
 const formRules = {
-  name: [{ required: true, message: '请填写模板名称', trigger: 'blur' }],
-  cid: [{ required: true, message: '请选择所属分类', trigger: 'change' }]
+  name: [{ required: true, message: '请填写规格名称', trigger: 'blur' }],
+  cid: [{ required: true, message: '请选择绑定分类', trigger: 'change' }]
 }
 
-function flattenCates(nodes, out = [], depth = 0) {
+function buildCateFlat(nodes, out = [], depth = 0) {
   for (const n of nodes || []) {
-    out.push({ id: n.id, label: (depth ? '　'.repeat(depth) + '└ ' : '') + n.name })
-    if (n.children && n.children.length) flattenCates(n.children, out, depth + 1)
+    out.push({ id: n.id, pid: n.pid ?? 0, name: n.name, label: (depth ? '　'.repeat(depth) + '└ ' : '') + n.name })
+    if (n.children && n.children.length) buildCateFlat(n.children, out, depth + 1)
   }
   return out
 }
@@ -117,47 +121,89 @@ function cateName(id) {
   return cateMap.value[id] || (id || '-')
 }
 
-const filtered = computed(() =>
-  list.value.filter((r) => {
-    if (filterCid.value !== '' && filterCid.value !== null && Number(r.cid) !== Number(filterCid.value)) return false
-    if (keyword.value && !String(r.name || '').includes(keyword.value)) return false
-    return true
-  })
-)
+const topCates = computed(() => cateFlat.value.filter((c) => Number(c.pid) === 0))
+const childCatesOf = (cid) => cateFlat.value.filter((c) => Number(c.pid) === Number(cid))
 
-function valueCount(row) {
-  return (row.items || []).reduce((s, it) => s + ((it.values || []).length), 0)
-}
-
-function flattenTpl(nodes, out = []) {
-  for (const n of nodes || []) {
-    out.push(n)
-    if (n.children && n.children.length) flattenTpl(n.children, out)
+// 所有已绑定分类（去重），用于「绑定分类不能重复」
+const usedCids = computed(() => {
+  const s = new Set()
+  const walk = (ns) => {
+    for (const n of ns || []) {
+      s.add(Number(n.cid))
+      walk(n.children || [])
+    }
   }
-  return out
+  walk(tree.value)
+  return s
+})
+
+const cidOptions = computed(() => {
+  if (mode.value === 'edit') return cateFlat.value
+  const base = mode.value === 'child' ? childCatesOf(parentCid.value) : topCates.value
+  return base.filter((c) => !usedCids.value.has(Number(c.id)))
+})
+
+const cidPlaceholder = computed(() => {
+  if (mode.value === 'child') return '选择本项下的子分类'
+  if (mode.value === 'edit') return '选择分类（一个分类只能有一个规格）'
+  return '选择顶级分类（一个分类只能有一个规格）'
+})
+
+const dialogTitle = computed(() => {
+  if (mode.value === 'edit') return '编辑 · 商品规格'
+  if (mode.value === 'child') return '添加子规格'
+  return '添加顶级规格'
+})
+
+function specValues(row) {
+  const out = []
+  for (const it of row.items || []) {
+    for (const v of it.values || []) out.push(v.value)
+  }
+  return out.join(' | ')
 }
+
+let totalCount = computed(() => {
+  let n = 0
+  const walk = (ns) => {
+    for (const x of ns || []) {
+      n++
+      walk(x.children || [])
+    }
+  }
+  walk(tree.value)
+  return n
+})
+
+const filteredTree = computed(() => {
+  const kw = keyword.value.trim()
+  const cid = filterCid.value
+  const apply = (node) => {
+    const kids = (node.children || []).map(apply).filter(Boolean)
+    const selfCid = !cid || Number(node.cid) === Number(cid)
+    const selfKw = !kw || String(node.name || '').includes(kw)
+    if (selfCid && selfKw) return { ...node, children: node.children || [] }
+    if (kids.length) return { ...node, children: kids }
+    return null
+  }
+  return (tree.value || []).map(apply).filter(Boolean)
+})
 
 async function load() {
   loading.value = true
   try {
     const res = await request.get('/admin/goodsRule/index')
     const cate = res?.cate || []
-    cateOptions.value = flattenCates(cate)
+    cateFlat.value = buildCateFlat(cate)
     const map = {}
-    const walk = (ns) => {
-      for (const n of ns || []) {
-        map[n.id] = n.name
-        if (n.children) walk(n.children)
-      }
-    }
-    walk(cate)
+    for (const c of cateFlat.value) map[c.id] = c.name
     cateMap.value = map
-    // 后端 getList 内层又包了一层 dataReturn，真身在 res.list.data.data（兼容两层/一层）
+    // 后端 getList 内层又包了一层 dataReturn，真身在 res.list.data.data
     const wrap = res?.list?.data
-    const payload = (wrap && wrap.data) ? wrap.data : wrap
-    list.value = flattenTpl(Array.isArray(payload) ? payload : [])
+    const payload = wrap && wrap.data ? wrap.data : wrap
+    tree.value = Array.isArray(payload) ? payload : []
   } catch (e) {
-    list.value = []
+    tree.value = []
   } finally {
     loading.value = false
   }
@@ -174,27 +220,38 @@ function newItem() {
   return { title: '', values: [{ id: 0, value: '' }] }
 }
 
-function openForm(row) {
+function openTop() {
   resetForm()
-  editing.value = !!row
+  mode.value = 'top'
+  form.items = [newItem()]
   dialogVisible.value = true
-  if (row) {
-    request
-      .get('/admin/goodsRule/edit', { params: { id: row.id } })
-      .then((d) => {
-        form.id = d.id
-        form.name = d.name
-        form.cid = d.cid
-        form.items = (d.items || []).map((it) => ({
-          id: it.id,
-          title: it.title,
-          values: (it.values || []).map((v) => ({ id: v.id, value: v.value }))
-        }))
-      })
-      .catch(() => {})
-  } else {
-    form.items = [newItem()]
-  }
+}
+
+function openChild(row) {
+  resetForm()
+  mode.value = 'child'
+  parentCid.value = row.cid
+  form.items = [newItem()]
+  dialogVisible.value = true
+}
+
+function openEdit(row) {
+  resetForm()
+  mode.value = 'edit'
+  dialogVisible.value = true
+  request
+    .get('/admin/goodsRule/edit', { params: { id: row.id } })
+    .then((d) => {
+      form.id = d.id
+      form.name = d.name
+      form.cid = d.cid
+      form.items = (d.items || []).map((it) => ({
+        id: it.id,
+        title: it.title,
+        values: (it.values || []).map((v) => ({ id: v.id, value: v.value }))
+      }))
+    })
+    .catch(() => {})
 }
 
 function addItem() {
@@ -237,7 +294,7 @@ async function save() {
   }
 
   const p = new URLSearchParams()
-  if (editing.value) p.append('id', form.id)
+  if (mode.value === 'edit') p.append('id', form.id)
   p.append('name', form.name)
   p.append('cid', form.cid)
   items.forEach((it, i) => {
@@ -251,8 +308,8 @@ async function save() {
 
   saving.value = true
   try {
-    await request.post(editing.value ? '/admin/goodsRule/edit' : '/admin/goodsRule/add', p)
-    ElMessage.success(editing.value ? '保存成功' : '新增成功')
+    await request.post(mode.value === 'edit' ? '/admin/goodsRule/edit' : '/admin/goodsRule/add', p)
+    ElMessage.success(mode.value === 'edit' ? '保存成功' : '添加成功')
     dialogVisible.value = false
     load()
   } catch (e) {
@@ -264,7 +321,7 @@ async function save() {
 
 async function remove(row) {
   try {
-    await ElMessageBox.confirm(`确定删除规格模板「${row.name}」？`, '提示', { type: 'warning' })
+    await ElMessageBox.confirm(`确定删除规格「${row.name}」？`, '提示', { type: 'warning' })
   } catch (e) {
     return
   }
@@ -282,9 +339,10 @@ onMounted(load)
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
-.ops { margin-left: auto; display: flex; gap: 8px; }
+.ops { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.tip-text { color: #909399; font-size: 12px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; color: #909399; font-size: 13px; }
+.spec-values { color: #606266; }
 .items { display: flex; flex-direction: column; gap: 12px; }
 .item { border: 1px solid #ebeef5; border-radius: 6px; padding: 10px 12px; background: #fafafa; }
 .item__hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
