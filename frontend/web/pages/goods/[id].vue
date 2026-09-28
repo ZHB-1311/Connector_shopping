@@ -121,7 +121,7 @@
                       </tr>
 
                       <tr v-if="loggedIn">
-                        <th width="80">样品代码</th>
+                        <th width="80">供应商代码</th>
                         <td>
                           <NuxtLink :to="storeUrl" target="_blank">{{ detail.code || '--' }}</NuxtLink>
                         </td>
@@ -384,6 +384,7 @@
       <div id="detail_tabSec" class="detailSec" style="width: 100%; float: left">
         <h1 class="detailHd-tab">
           <a
+            data-index="5"
             href="javascript:;"
             class="detailHd_cap"
             :class="{ 'is-active': activeTab === 5 }"
@@ -391,6 +392,7 @@
             >PDF工程图</a
           >
           <a
+            data-index="1"
             href="javascript:;"
             class="detailHd_cap"
             :class="{ 'is-active': activeTab === 1 }"
@@ -398,6 +400,7 @@
             >资料下载</a
           >
           <a
+            data-index="2"
             href="javascript:;"
             class="detailHd_cap"
             :class="{ 'is-active': activeTab === 2 }"
@@ -407,13 +410,26 @@
           <a
             v-if="isAdmin"
             href="javascript:;"
-            class="detailHd_cap edit-tab"
-            :class="{ 'is-active': activeTab === 9 }"
-            title="商品信息修改"
-            @click.prevent="activeTab = 9"
-            >商品详情</a
+            class="editcont"
+            :class="{ 'is-active-bnt': contentEditing }"
+            title="编辑产品详情内容"
+            @click.prevent="toggleContentEdit"
+            ><i class="layui-icon">&#xe642;</i></a
           >
-          <a href="javascript:;" class="detailHd_cap" style="display: none">累计评价</a>
+          <a data-index="3" href="javascript:;" class="detailHd_cap" style="display: none">累计评价</a>
+          <a
+            v-if="isAdmin"
+            data-index="4"
+            href="javascript:;"
+            class="fr unk"
+            :class="{ 'is-active-bnt': activeTab === 9 }"
+            title="商品信息修改"
+            @click.prevent="toggleEditTab"
+            ><i class="layui-icon">&#xe642;</i></a
+          >
+          <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
+            <a :href="pdfUrl" target="_blank">放大查看</a>
+          </div>
         </h1>
 
         <div class="detailTab" id="similar">
@@ -482,8 +498,17 @@
             data-section="2"
             class="detailSpec detailTab_itm"
             :class="{ 'is-active': activeTab === 2 }"
-            v-html="contentHtml"
-          ></div>
+          >
+            <!-- <div v-html="contentHtml"></div> -->
+            <div v-if="isAdmin && contentEditing" class="content-editor">
+              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
+              <p class="content-editor__acts">
+                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
+                  {{ saving ? '提交中...' : '确定修改' }}
+                </button>
+              </p>
+            </div>
+          </div>
 
           <!-- 商品信息修改（仅管理员/运维可见） -->
           <div
@@ -779,6 +804,31 @@ const stock = computed(() => Number(detail.value?.stock || 0))
 
 const activeImg = ref(0)
 const activeTab = ref(5)
+/* 管理员编辑图标（右下角）：与 test 旧站一致，点开编辑面板，再点回到 PDF 工程图 */
+function toggleEditTab() {
+  activeTab.value = activeTab.value === 9 ? 5 : 9
+}
+
+/* 管理员「产品详情」铅笔：在 产品详情 页内展开内容编辑器（与 test 旧站 .editcont 一致） */
+const contentEditing = ref(false)
+function toggleContentEdit() {
+  activeTab.value = 2
+  contentEditing.value = !contentEditing.value
+}
+async function submitContent() {
+  if (!isAdmin.value) return
+  saving.value = true
+  try {
+    await apiPost('/api/goods/ajaxsubmitcont', { id, cont: editForm.content })
+    showToast('详情已更新')
+    contentEditing.value = false
+    await refresh()
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '修改失败')
+  } finally {
+    saving.value = false
+  }
+}
 const qty = ref(moq.value)
 const selectedPin = ref<any>(null)
 const adding = ref(false)
@@ -1492,6 +1542,17 @@ useHead(() => ({
 }
 .copy-sku.is-copied {
   color: var(--c-green) !important;
+}
+
+/* 管理员「产品详情」内容编辑器 */
+.content-editor {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--c-line);
+}
+.content-editor__acts {
+  margin: 10px 0 0;
+  text-align: center;
 }
 
 /* 管理员商品信息修改 */
