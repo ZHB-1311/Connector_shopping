@@ -821,20 +821,13 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：单行横向滚动，数量多时也不换行堆叠（避免混乱） */
+/* 子分类：多行换行排列 */
 .ct-head__subs {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-.ct-head__subs::-webkit-scrollbar {
-  display: none;
 }
 .ct-sub {
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1106,12 +1099,14 @@ watch(
   font-size: 14px;
   font-weight: 700;
 }
-/* 筛选卡片自适应：按可用宽度自动排列（min 200px），不再横向滚动 */
+/* 筛选卡片：宽度自适应（200~300px），整行横向滚动 */
 .ct-filters__row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  align-items: start;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
   gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
 .ct-filters__row::-webkit-scrollbar {
   height: 5px;
@@ -1128,7 +1123,7 @@ watch(
   cursor: pointer;
 }
 .ct-filters__empty {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   width: 100%;
   margin: 0;
   color: var(--c-label);
@@ -1137,7 +1132,9 @@ watch(
 .ct-group {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  flex: 1 1 200px;
+  min-width: 200px;
+  max-width: 300px;
   padding: 10px 12px;
   border: 1px solid #dfd9d9;
   border-radius: 10px;
