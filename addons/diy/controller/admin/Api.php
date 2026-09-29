@@ -14,7 +14,6 @@ namespace addons\diy\controller\admin;
 use app\BaseController;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\system\Article;
 use app\model\system\ArticleCate;
 use app\model\system\WebsiteSlider;
@@ -49,16 +48,10 @@ class Api extends BaseController
                 foreach ($param['cate_id'] as $vo) {
                     $cateIds[] = $vo[1];
                 }
-                $goodsIdsList = (new GoodsCateRelation())->getAllList([
-                    ['cate_id', 'in', array_unique($cateIds)]
-                ])['data'];
-                if (!empty($goodsIdsList)) {
-                    $goodsIds = [];
-                    foreach ($goodsIdsList as $vo) {
-                        $goodsIds[] = $vo['goods_id'];
-                    }
-
-                    $where[] = ['id', 'in', array_unique($goodsIds)];
+                $cateIds = array_values(array_unique($cateIds));
+                $goodsIds = (new Goods())->whereRaw(cateMemberWhereIn($cateIds))->column('id');
+                if (!empty($goodsIds)) {
+                    $where[] = ['id', 'in', $goodsIds];
                 }
             }
 

@@ -557,6 +557,10 @@
 					this.$tool.msg(res.msg);
 					this.getCarNum()
 					this.buyNum = 1
+					// 通知购物车页立即刷新（否则切到购物车仍显示旧数据）
+					if (res.code == 0) {
+						try { uni.$emit('cart:changed') } catch (e) {}
+					}
 				} else { // 购买
 					
 					let param = [];

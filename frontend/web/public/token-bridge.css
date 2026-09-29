@@ -75,6 +75,11 @@ body,
 .site {
   font-family: var(--font-sans);
 }
+/* 全站字号整体上调一档：旧主题 style.css 把 body 定死 14px，
+   这里用 html:root 提权覆盖为 15px（继承型文本随之变大）。 */
+html:root body {
+  font-size: 15px;
+}
 .site .sku,
 .site .mono,
 .site code,

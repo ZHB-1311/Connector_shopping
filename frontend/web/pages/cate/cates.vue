@@ -116,9 +116,14 @@
 usePageCss('goods_cate', 'index')
 useHead({ title: '商品分类-电子元器件之家' })
 
+const CATES_CACHE_KEY = 'C:cates'
 const { data } = await useAsyncData('cate-cates', async () => {
+  const hit = cacheGet(CATES_CACHE_KEY)
+  if (hit) return hit
   try {
-    return await apiGet<any>('/api/webCate/cates', { id: 0 })
+    const r = await apiGet<any>('/api/webCate/cates', { id: 0 })
+    cacheSet(CATES_CACHE_KEY, r)
+    return r
   } catch {
     return { list: [], amount: 0 }
   }

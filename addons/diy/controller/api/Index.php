@@ -14,7 +14,6 @@ namespace addons\diy\controller\api;
 use app\BaseController;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\system\Article;
 use app\model\system\ArticleCate;
 use app\model\system\WebsiteSlider;
@@ -54,12 +53,10 @@ class Index extends BaseController
                 $cateIds[] = is_array($vo) ? $vo[1] : $vo;
             }
 
-            $goodsIdsList = (new GoodsCateRelation())->getAllList([
-                ['cate_id', 'in', array_unique($cateIds)]
-            ])['data'];
-            if (!empty($goodsIdsList)) {
-                $goodsIds = array_column($goodsIdsList->toArray(), 'goods_id');
-                $where[] = ['id', 'in', array_values(array_unique($goodsIds))];
+            $cateIds = array_values(array_unique($cateIds));
+            $goodsIds = (new Goods())->whereRaw(cateMemberWhereIn($cateIds))->column('id');
+            if (!empty($goodsIds)) {
+                $where[] = ['id', 'in', $goodsIds];
             }
         }
 

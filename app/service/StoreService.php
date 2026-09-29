@@ -15,7 +15,6 @@ use app\index\validate\ApplyValidate;
 use app\model\goods\Goods;
 use app\model\system\Article;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\GoodsBrands;
 use app\model\goods\SellerGoodsCate;
 use app\model\goods\SellerGoodsCateRelation;
@@ -27,6 +26,7 @@ use app\model\seller\SellerJoinApply;
 use app\model\seller\SellerType;
 use app\model\goods\Journal;
 use think\exception\ValidateException;
+use think\facade\Db;
 use think\facade\Log;
 use app\model\user\UserMessage;
 
@@ -288,16 +288,11 @@ class StoreService
 
         $goodsModel = new Goods();
         $goodsCateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
 
-        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $param['id']])->group('cate_id')->select()->toArray();
+        $qlist = $this->getSellerCateCounts($param['id'], true);
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
-            $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->alias('c')
-                ->leftJoin([$goodsModel::getTable() => 'g'], 'g.id = c.goods_id and g.is_copy = 0')
-                ->where(['c.cate_id' => $v['cate_id'], 'c.seller_id' => $param['id'],'g.is_show'=>1])->count();
-
         }
 
 
@@ -306,7 +301,7 @@ class StoreService
 
         if (!empty($param['cate_id'])) {
 
-            $where[] = ['c.seller_id', '=', $param['id']];
+            $where[] = ['g.seller_id', '=', $param['id']];
             $where[] = ['g.is_show', '=', 1];
             $where[] = ['is_del', '=', 2];
             $where[] = ['is_show', '=', 1];
@@ -325,8 +320,7 @@ class StoreService
             }
 
             $list = $goodsModel->field('g.id,g.name,g.slider_image,g.sales,g.price,g.original_price,collects,g.sku')->alias('g')
-                ->leftJoin([GoodsCateRelation::getTable() => 'c'], 'g.id = c.goods_id')
-                ->where('c.cate_id', $param['cate_id'])
+                ->whereRaw(cateMemberWhere($param['cate_id'], 'g'))
                 ->where($where)->order($orderBy)->paginate(
                     [
                         'list_rows' => 30,
@@ -374,12 +368,10 @@ class StoreService
             } else {
                 $list[$ks]['brand_name'] = $ban['data']['name'] . '/' . $ban['data']['enname'];
             }
-            $catelist = (new GoodsCateRelation)->getAllList(['goods_id' => $vos['id']], 'cate_id')['data']->toArray();
+            $goodsCate = $goodsModel->where('id', $vos['id'])->field('cate_ids')->find();
             $tasy = [];
-            foreach ($catelist as $k => $v) {
-
-                $tasy[] = $v['cate_id'];
-
+            if (!empty($goodsCate)) {
+                $tasy = json_decode($goodsCate['cate_ids'], true) ?: [];
             }
             $asy = array_unique($tasy);
 
@@ -527,14 +519,11 @@ $ins = arrayReturnString($cateStr);
         $pager = $list->render();
 
         $goodsCateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
 
-        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $this->getSellerCateCounts($info['id']);
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
-            $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->where(['cate_id' => $v['cate_id'], 'seller_id' => $param['id']])->count();
-
         }
 
 
@@ -570,12 +559,9 @@ $ins = arrayReturnString($cateStr);
         }
         $info = $this->getStoreInfo($param);
         $goodsCateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
-        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $this->getSellerCateCounts($info['id']);
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
-            $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->where(['cate_id' => $v['cate_id'], 'seller_id' => $param['id']])->count();
-
         }
         $clist = buildCategoryTree($qlist, 0, 'cate_id', 'cate_pid');
 
@@ -664,14 +650,11 @@ $ins = arrayReturnString($cateStr);
         $isFollow = $this->getFollow($param);
 
         $goodsCateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
 
-        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $this->getSellerCateCounts($info['id']);
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
-            $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->where(['cate_id' => $v['cate_id'], 'seller_id' => $param['id']])->count();
-
         }
 
 
@@ -725,12 +708,10 @@ $ins = arrayReturnString($cateStr);
         foreach ($goodsList as $ks => $vos) {
             //  $goodsList[$ks]['slider_image'] = json_decode($vos['slider_image'], true)['0'];
  
-            $catelist = (new GoodsCateRelation)->getAllList(['goods_id' => $vos['id']], 'cate_id')['data']->toArray();
+            $goodsCate = (new Goods())->where('id', $vos['id'])->field('cate_ids')->find();
             $tasy = [];
-            foreach ($catelist as $k => $v) {
-
-                $tasy[] = $v['cate_id'];
-
+            if (!empty($goodsCate)) {
+                $tasy = json_decode($goodsCate['cate_ids'], true) ?: [];
             }
             $asy = array_unique($tasy);
 
@@ -757,18 +738,11 @@ $ins = arrayReturnString($cateStr);
 
 
         $goodsCateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
-        $goodsModel = new Goods();
 
-
-        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $param['id']])->group('cate_id')->select()->toArray();
+        $qlist = $this->getSellerCateCounts($param['id'], true);
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
-            $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->alias('c')
-                ->leftJoin([$goodsModel::getTable() => 'g'], 'g.id = c.goods_id and g.is_copy = 0')
-                ->where(['c.cate_id' => $v['cate_id'], 'c.seller_id' => $param['id'],'g.is_show'=>1])->count();
-
         }
 
 
@@ -1255,9 +1229,8 @@ $ins = arrayReturnString($cateStr);
         if ($cateId > 0) {
             $allCateIds = $this->getAllChildIds($cateId, $goodsCateModel);
 
-            $goodsQuery->join('goods_cate_relation gcr', 'gcr.goods_id = g.id')
-                ->field('g.*, g.id as goods_id')
-                ->where('gcr.cate_id', 'in', $allCateIds)
+            $goodsQuery->field('g.*, g.id as goods_id')
+                ->whereRaw(cateMemberWhereIn($allCateIds, 'g'))
                 ->group('g.id');
         }
 
@@ -1287,8 +1260,8 @@ $ins = arrayReturnString($cateStr);
 
             // 获取商品关联分类ID
             // 获取分类ID并统计
-            $catelist = (new GoodsCateRelation)->getAllList(['goods_id' => $vos['id']], 'cate_id')['data']->toArray();
-            $asy = array_unique(array_column($catelist, 'cate_id'));
+            $asy = json_decode($vos['cate_ids'], true) ?: [];
+            $asy = array_unique($asy);
 
             foreach ($asy as $cateId) {
                 $categoryCount[$cateId] = ($categoryCount[$cateId] ?? 0) + 1;
@@ -1314,12 +1287,11 @@ $ins = arrayReturnString($cateStr);
 
 
 
-        $allGoodsCateIds = (new GoodsCateRelation())
-            ->alias('gcr')
-            ->join('goods g', 'g.id = gcr.goods_id')
-            ->where('g.seller_id', $info['id'])
-            ->group('gcr.cate_id')
-            ->column('gcr.cate_id');
+        $allGoodsCateRows = Db::query(
+            "SELECT DISTINCT jt.cid FROM sp_goods g, JSON_TABLE(g.cate_ids,'$[*]' COLUMNS(cid INT PATH '$')) jt WHERE g.seller_id = ?",
+            [$info['id']]
+        );
+        $allGoodsCateIds = array_column($allGoodsCateRows, 'cid');
 
 
 
@@ -1347,12 +1319,14 @@ $ins = arrayReturnString($cateStr);
 
         // ================ 修正分类数量统计 ================
         // 统计所有分类的商品数量（不受筛选影响）
-        $cateCountMap = (new GoodsCateRelation())
-            ->alias('gcr')
-            ->join('goods g', 'g.id = gcr.goods_id')
-            ->where('g.seller_id', $info['id'])
-            ->group('gcr.cate_id')
-            ->column('COUNT(*) as count', 'gcr.cate_id');
+        $countRows = Db::query(
+            "SELECT jt.cid AS cate_id, COUNT(*) AS num FROM sp_goods g, JSON_TABLE(g.cate_ids,'$[*]' COLUMNS(cid INT PATH '$')) jt WHERE g.seller_id = ? GROUP BY jt.cid",
+            [$info['id']]
+        );
+        $cateCountMap = [];
+        foreach ($countRows as $row) {
+            $cateCountMap[$row['cate_id']] = (int)$row['num'];
+        }
 
 
 
@@ -1494,29 +1468,25 @@ $ins = arrayReturnString($cateStr);
 
         $goodsRuleModel = new Seller();
         $goodsModel = new Goods();
-        $goodsCateRelationModel = new GoodsCateRelation();
-
-        if($cateId > 0){
-            $uk ="cateRelation.cate_id = $cateId and ";
-        }else{
-            $uk='';
-        }
-
-
 
         //   $where[] = ['goods.is_del', '=', 2];
         //     $where[] = ['goods.is_show', '=', 1];
         //  $string[] = ['goods.is_copy', '<>', 1];
         $string[] = ['goods.is_open', '<>', 1];
 
-        $goodslist = $goodsCateRelationModel->alias('cateRelation')
-            ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_del =2 and goods.is_show = 1  ')
+        $goodsQuery = $goodsModel->alias('goods')
             ->join([$goodsRuleModel->getTable() => 'seller'], 'goods.seller_id=seller.id  ')
             ->field('goods.*, goods.id as goods_id, ANY_VALUE(seller.name) as sellername')
-            ->where(" $uk seller.id = $sid ")
-            ->where($string)
+            ->where('seller.id', $sid)
+            ->where('goods.is_del', 2)
+            ->where('goods.is_show', 1)
+            ->where($string);
 
-            ->order($orderBy)
+        if ($cateId > 0) {
+            $goodsQuery->whereRaw(cateMemberWhere($cateId, 'goods'));
+        }
+
+        $goodslist = $goodsQuery->order($orderBy)
             ->group(' goods.id ')
             ->paginate([
                 'list_rows' =>  $limit,
@@ -1630,6 +1600,43 @@ $ins = arrayReturnString($cateStr);
 
     }
 
+    /**
+     * 按商家统计商品所属分类数量（叶子 cate_id + 顶级 cate_pid 合并）
+     * 返回值元素结构：['cate_id'=>x, 'cate_pid'=>父级id, 'num'=>数量]
+     * @param int $sellerId
+     * @param bool $goodsJoin 是否按旧关联表语义过滤商品（is_copy=0 且 is_show=1）
+     * @return array
+     */
+    private function getSellerCateCounts($sellerId, $goodsJoin = false): array
+    {
+        $sql = "SELECT jt.cid AS cate_id, COUNT(*) AS num
+                FROM sp_goods g, JSON_TABLE(g.cate_ids,'$[*]' COLUMNS(cid INT PATH '$')) jt
+                WHERE g.seller_id = ?";
+        if ($goodsJoin) {
+            $sql .= " AND g.is_copy=0 AND g.is_show=1";
+        }
+        $sql .= " GROUP BY jt.cid";
+
+        $rows = Db::query($sql, [$sellerId]);
+        if (empty($rows)) {
+            return [];
+        }
+
+        $pids = (new GoodsCate())->where('id', 'in', array_column($rows, 'cate_id'))->column('pid', 'id');
+
+        $list = [];
+        foreach ($rows as $row) {
+            $cid = $row['cate_id'];
+            $list[] = [
+                'cate_id' => $cid,
+                'cate_pid' => $pids[$cid] ?? 0,
+                'num' => (int)$row['num'],
+            ];
+        }
+
+        return $list;
+    }
+
 
     public function getProduct($param, $type = 1){
         if ($type == 1) {
@@ -1641,7 +1648,6 @@ $ins = arrayReturnString($cateStr);
         $info = $this->getStoreInfo($param);
         $goodsModel = new Goods();
         $goodsCateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodsModel->where(['id'=>$param['pid']])->inc('views',1)->update();
         $vinfo = $goodsModel->where('id',$param['pid'])->find();
         $vinfo['slider_image'] = json_decode($vinfo['slider_image'], true);
@@ -1674,16 +1680,12 @@ $ins = arrayReturnString($cateStr);
 
 
 
-        $GoodsCateRelation = new GoodsCateRelation();
-        $gd = $GoodsCateRelation->field('cate_id')->where(['goods_id' => $param['pid']])->select();
-        $gd =$gd->toArray();
-
         $cate = new GoodsCate();
-        $cinfo =  $cate->field('id,name')->where(['id'=>$gd[0]])->find();
+        $cinfo =  $cate->field('id,name')->where(['id'=>$vinfo['cate_id']])->find();
 
         $rec = $goodsModel->alias('goods')
-            ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id and goods.is_copy = 0 ')
-            ->where(['cate.cate_id' => $gd[0]['cate_id'], 'goods.seller_id' => $param['id']])
+            ->whereRaw(cateMemberWhere($vinfo['cate_id'], 'goods'))
+            ->where(['goods.seller_id' => $param['id'], 'goods.is_copy' => 0])
             ->limit(10)
             ->select();
         foreach ($rec as $key => $vo) {
@@ -1697,12 +1699,10 @@ $ins = arrayReturnString($cateStr);
 
 
 
-        $qlist = $goodsCateRelation->field('cate_id, ANY_VALUE(cate_pid) as cate_pid')->where(['seller_id' => $info['id']])->group('cate_id')->select()->toArray();
+        $qlist = $this->getSellerCateCounts($info['id']);
 
         foreach ($qlist as $k => $v) {
             $qlist[$k]['name'] = $goodsCateModel->where(['id' => $v['cate_id']])->column('name')[0];
-            $qlist[$k]['num'] = $goodsCateRelation->field('goods_id')->where(['cate_id' => $v['cate_id'], 'seller_id' => $param['id']])->count();
-
         }
 
 

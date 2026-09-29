@@ -6,7 +6,6 @@
 // +-----------------------------------------------------use app\model\goods\Goods;
 //use app\model\goods\GoodsAttr;
 //use app\model\goods\GoodsCate;
-//use app\model\goods\GoodsCateRelation;
 //use app\model\goods\GoodsContent;
 //use app\model\goods\GoodsEnsureRelation;
 //use app\model\goods\GoodsRule;
@@ -27,7 +26,6 @@ use app\model\system\Supply;
 use app\model\system\Down;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\service\UserService;
 use addons\coupon\service\CouponService;
 use Exception;
@@ -58,7 +56,7 @@ class GoodsService
                 'id' => $goodsId,
                 'is_show' => 1,
                 'is_del' => 2
-            ],'id,name,glm')['data'];
+            ],'id,name,glm,cate_id,cate_pid')['data'];
             if (empty($goodsDetail)) {
                 return dataReturn(-10, '商品不存在');
             }
@@ -98,9 +96,8 @@ class GoodsService
             
         
             //推荐
-            $GoodsCateRelation = new GoodsCateRelation();
-            $gd = $GoodsCateRelation->field('cate_id,cate_pid')->where(['goods_id' => $goodsDetail['id']])->select();
-            $gd =$gd->toArray();
+            $cateId = (int) ($goodsDetail['cate_id'] ?? 0);   // 叶子分类
+            $catePid = (int) ($goodsDetail['cate_pid'] ?? 0); // 一级分类
             
             
  
@@ -109,20 +106,16 @@ class GoodsService
 
             $cate = new GoodsCate();
 
-            if(isset($gd[1])){  //二级分类
-                $cinfo[0] =  $cate->field('id,name')->where(['id'=>$gd[1]['cate_pid']])->find();
-                $cinfo[1] =  $cate->field('id,name')->where(['id'=>$gd[1]['cate_id']])->find();
+            if($catePid > 0){  //二级分类
+                $cinfo[0] =  $cate->field('id,name')->where(['id'=>$catePid])->find();
+                $cinfo[1] =  $cate->field('id,name')->where(['id'=>$cateId])->find();
                 
                 
-                if(!$cinfo[0]){
-                   $cinfo[0] =  $cate->field('id,name')->where(['id'=>$gd[0]['cate_pid']])->find();
-                $cinfo[1] =  $cate->field('id,name')->where(['id'=>$gd[0]['cate_id']])->find();    
-                }
                 
                 
                 
             }else{
-                $cinfo[0]=  $cate->field('id,name')->where(['id'=>$gd[0]['cate_id']])->find();
+                $cinfo[0]=  $cate->field('id,name')->where(['id'=>$cateId])->find();
             }
 
  
@@ -130,11 +123,15 @@ class GoodsService
 
 
 
-            $rec = $goodsModel->alias('goods')
-                ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                ->where(['cate.cate_id' => $gd[0]['cate_id'], 'goods.is_recommend' => 1])
-                ->limit(10)
-                ->select();
+            if ($cateId > 0) {
+                $rec = $goodsModel->alias('goods')
+                    ->whereRaw(cateMemberWhere($cateId, 'goods'))
+                    ->where(['goods.is_recommend' => 1])
+                    ->limit(10)
+                    ->select();
+            } else {
+                $rec = [];
+            }
             foreach ($rec as $key => $vo) {
                 $rec[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
             }
@@ -148,7 +145,7 @@ class GoodsService
             $purchaselist = [];
             try {
                 $purchase = new Purchase();
-                $pwhere[] = ['cate_id','like',"%|".$gd['cate_id']."|%"];
+                $pwhere[] = ['cate_id','like',"%|".$cateId."|%"];
                 $purchaselist = $purchase->field('id,title' )->where($pwhere)->limit(10)->select();
             } catch (\Throwable $e) {
                 $purchaselist = [];
@@ -156,7 +153,7 @@ class GoodsService
 
             //供应
             $supply = new Supply();
-            $swhere[] = ['cate_id','=', $gd[1]['cate_id'] ];
+            $swhere[] = ['cate_id','=', $cateId ];
             $supplylist = $supply->field('id,title')->where($swhere)->limit(10)->select();
 
             $cou = ['data' => []];
@@ -518,13 +515,7 @@ class GoodsService
             return dataReturn(-10, '分类信息错误');
         }
 
-        // if ($cateInfo['pid'] == 0) {
-        //     $cateWhere[] = ['cate_pid', '=', $cateId];
-        // } else {
-        $cateWhere[] = ['cate_id', '=', $cateId];
-        // }
-
-        $goodsIds = (new GoodsCateRelation())->where($cateWhere)->column('goods_id');
+        $goodsIds = (new Goods())->whereRaw(cateMemberWhere($cateId))->column('id');
         if (!empty($goodsIds)) {
             $where[] = ['id', 'in', array_unique($goodsIds)];
         } else {
@@ -1051,22 +1042,14 @@ class GoodsService
 
 
 
-        $goodsCateList = (new goodsCateRelation())->getAllList(['goods_id' => $goodsId])['data'];
-
-
         $goodsCate = [];
-        $cate_id=0;
-        $xcate_id=0;
-        foreach ($goodsCateList as $vo) {
-
-            if ($vo['cate_pid'] == 0) {  //同类目
-
-                $cate_id = $vo['cate_id']??0;
-            } else {
-
-                $xcate_id = $vo['cate_id']??0;
-
-            }
+        $cate_id=0;   // 一级分类（规格模板）
+        $xcate_id=0;  // 叶子分类（子类参数）
+        if (!empty($goodsDetail['cate_pid'])) {
+            $cate_id = (int) $goodsDetail['cate_pid'];
+            $xcate_id = (int) ($goodsDetail['cate_id'] ?? 0);
+        } else {
+            $cate_id = (int) ($goodsDetail['cate_id'] ?? 0);
         }
 
 
@@ -1076,7 +1059,6 @@ class GoodsService
         $goodsDetail['goodsRule'] = [];
 
         // 规格的具体数据
-        $cate =  new GoodsCateRelation();
         $goodsRuleTplModel = new GoodsRuleTpl();
         $gid = 0;
         // if($goodsDetail['gid']>0){

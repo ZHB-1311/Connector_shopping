@@ -440,7 +440,7 @@
             style="min-height: 300px"
           >
             <template v-if="pdfUrl">
-              <iframe v-if="isPdf" :src="pdfUrl" class="pdf-frame" />
+              <iframe v-if="isPdf" :src="pdfFrameUrl" class="pdf-frame" />
               <a v-else :href="pdfUrl" target="_blank"><img :src="pdfUrl" class="pdf-img" /></a>
             </template>
             <p v-else class="gd-tabs__empty">该型号暂未上传工程图</p>
@@ -529,7 +529,7 @@
                 <label class="edit-item"><span>公司别名</span><input v-model="editForm.company1" type="text" /></label>
                 <label class="edit-item edit-col2"><span>公司地址</span><input v-model="editForm.address" type="text" /></label>
                 <label class="edit-item"><span>官网</span><input v-model="editForm.web" type="text" /></label>
-                <label class="edit-item"><span>公司编码</span><input v-model="editForm.code" type="text" /></label>
+                <label class="edit-item"><span>供应商代码</span><input v-model="editForm.code" type="text" /></label>
                 <label class="edit-item"><span>联系人1</span><input v-model="editForm.contacts" type="text" /></label>
                 <label class="edit-item"><span>电话1</span><input v-model="editForm.phone" type="text" /></label>
                 <label class="edit-item"><span>联系人2</span><input v-model="editForm.contacts1" type="text" /></label>
@@ -574,9 +574,6 @@
                 <textarea v-model="editForm.beizhu" rows="2" />
               </div>
 
-              <h3 class="edit-h3">产品详情内容</h3>
-              <textarea v-model="editForm.content" class="edit-content" rows="12" placeholder="支持 HTML" />
-
               <h3 class="edit-h3">替代料号</h3>
               <div class="edit-rsku">
                 <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-row">
@@ -593,15 +590,22 @@
               <h3 class="edit-h3">多图（imglist）</h3>
               <div class="edit-imgs">
                 <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
-                  <input v-model="editForm.imglist[i]" type="text" />
+                  <img class="img-thumb" :src="im" alt="" title="点击查看大图" @click="openViewerAt(im)" />
+                  <span class="img-name">{{ fileName(im) }}</span>
                   <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
                 </div>
-                <button type="button" class="rsku-add" @click="editForm.imglist.push('')">+ 添加图片地址</button>
+                <button type="button" class="rsku-add" :disabled="uploading" @click="pickImages">
+                  {{ uploading ? '上传中...' : '+ 上传图片' }}
+                </button>
+                <input ref="imgFileInput" type="file" accept="image/*" multiple class="img-file" @change="onImagesPicked" />
               </div>
 
               <template v-if="ruleItems.length">
-                <h3 class="edit-h3">规格参数</h3>
-                <table class="edit-rule">
+                <h3 class="edit-h3 edit-h3--toggle" @click="ruleOpen = !ruleOpen">
+                  <span>规格参数</span>
+                  <span class="edit-caret" :class="{ 'is-open': ruleOpen }"></span>
+                </h3>
+                <table v-show="ruleOpen" class="edit-rule">
                   <tbody>
                     <tr v-for="it in ruleItems" :key="it.id">
                       <th>{{ it.title }}</th>
@@ -691,9 +695,9 @@
         @dblclick="resetViewer"
       >
         <img
-          v-if="mainImg && !mainImgFailed"
+          v-if="viewerSrc"
           class="gd-viewer__img"
-          :src="mainImg"
+          :src="viewerSrc"
           :alt="detail.name"
           :style="viewerStyle"
           draggable="false"
@@ -892,13 +896,23 @@ const viewerStyle = computed(() => ({
   transform: `translate(${viewerPanX.value}px, ${viewerPanY.value}px) rotate(${viewerRotate.value}deg) scale(${viewerFit.value * viewerZoom.value})`
 }))
 
+const viewerSrc = ref('')
 function openViewer() {
   if (!mainImg.value || mainImgFailed.value) return
+  viewerSrc.value = mainImg.value
+  resetViewer()
+  viewerOpen.value = true
+}
+/* 指定图片放大（用于多图 imglist 缩略图点击查看） */
+function openViewerAt(url: string) {
+  if (!url) return
+  viewerSrc.value = url
   resetViewer()
   viewerOpen.value = true
 }
 function closeViewer() {
   viewerOpen.value = false
+  viewerSrc.value = ''
   resetViewer()
 }
 function rotateViewer(deg: number) {
@@ -1123,6 +1137,9 @@ const pdfUrl = computed(() => {
   return d.epdf || ''
 })
 const dataSheetUrl = computed(() => pdfUrl.value)
+
+/* 工程图 iframe：加 #view=FitH 让 PDF 默认按宽度铺满阅读器 */
+const pdfFrameUrl = computed(() => (pdfUrl.value ? `${pdfUrl.value}#view=FitH` : ''))
 const isPdf = computed(() => {
   const ext = String(detail.value?.ext || '').toLowerCase()
   return ext === 'pdf' || /\.pdf($|\?)/i.test(pdfUrl.value)
@@ -1409,6 +1426,40 @@ function syncEditForm() {
 watch(detail, syncEditForm, { immediate: true })
 
 const saving = ref(false)
+/* 规格参数折叠：默认收起 */
+const ruleOpen = ref(false)
+
+/* 多图：本地选择文件上传（替代手写链接），成功后将返回地址追加到 imglist */
+const imgFileInput = ref<HTMLInputElement | null>(null)
+const uploading = ref(false)
+function pickImages() {
+  if (uploading.value) return
+  imgFileInput.value?.click()
+}
+async function onImagesPicked(e: Event) {
+  const input = e.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  if (!files.length) return
+  uploading.value = true
+  try {
+    for (const file of files) {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await $fetch<any>('/api/common/uploadFile', { method: 'POST', body: fd })
+      const url = res?.data?.url
+      if (url) {
+        editForm.imglist.push(String(url).replace(/^https?:\/\/[^/]+/, ''))
+      } else {
+        showToast(res?.msg || '上传失败')
+      }
+    }
+  } catch {
+    showToast('上传失败')
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
+}
 
 /* 最新更新时间：update_time 有效则用它，否则回退 create_time */
 const lastUpdateTime = computed(() => {
@@ -1454,7 +1505,6 @@ async function submitEdit() {
     }
     if (editForm.is_rsku) payload.is_rsku = 1
     await apiPost('/api/goods/ajaxsubmit', payload)
-    await apiPost('/api/goods/ajaxsubmitcont', { id, cont: editForm.content })
     if (import.meta.client) showToast('更新成功')
     await refresh()
   } catch (e: any) {
@@ -1491,13 +1541,29 @@ useHead(() => ({
     max-width: 1200px !important;
   }
 }
-/* PDF 工程图：铺满内容区，高度随宽度自适应 */
+/* 商品资料（右侧信息）与左侧图片顶部对齐：
+   左侧 .detailImg 有 padding-top:24px，这里补齐相同上边距，标题不再高于图片 */
+.detailInfo .detailKys {
+  padding-top: 24px;
+}
+/* 多图（imglist）缩略图：可点击放大 */
+.img-row .img-thumb {
+  cursor: zoom-in;
+}
+/* 轮播主图/缩略图：按原始比例显示，避免被拉伸（全局 goods.css 设了 width/height:100%） */
+.detailImg .slide_imgs > li > img {
+  object-fit: contain;
+  background: #fff;
+}
+.detailImg .slide_page .page-box li div img {
+  object-fit: contain;
+  background: #fff;
+}
+/* PDF 工程图：铺满编辑区（宽度 100%，高度撑满可视区域） */
 .pdf-frame {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  min-height: 560px;
+  height: max(720px, calc(100vh - 180px));
   border: 0;
 }
 .pdf-img {
@@ -1596,6 +1662,24 @@ useHead(() => ({
   border-left: 3px solid var(--c-accent);
   font-size: 15px;
   color: #333;
+}
+.edit-h3--toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.edit-caret {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #999;
+  transition: transform 0.2s ease;
+}
+.edit-caret.is-open {
+  transform: rotate(180deg);
 }
 .edit-grid {
   display: grid;
@@ -1699,6 +1783,25 @@ useHead(() => ({
   border-radius: var(--r-xs);
   box-sizing: border-box;
   font-size: 13px;
+}
+.img-row .img-thumb {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border: 1px solid #e4e7ed;
+  border-radius: var(--r-xs);
+  background: #fff;
+}
+.img-row .img-name {
+  flex: 1;
+  max-width: 420px;
+  font-size: 12px;
+  color: #666;
+  word-break: break-all;
+}
+.img-file {
+  display: none;
 }
 .rsku-show {
   flex: 0 0 64px;

@@ -15,7 +15,6 @@ use addons\coupon\service\CouponService;
 use app\model\goods\Goods;
 use app\model\goods\GoodsBrands;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\GoodsRuleItem;
 use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRuleValue;
@@ -45,12 +44,11 @@ class CateService
      * @param string $sortPrice
      * @return array|string
      */
-    public function getCateList(int $cateId, int $level, int $limit, string $sortPrice)
+    public function getCateList(int $cateId, int $level, int $limit, string $sortPrice, bool $withGoods = true)
     {
 
         // 该分类信息
         $cateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
 
         $firstLevelCateList = $cateModel->getAllList([
@@ -62,31 +60,18 @@ class CateService
         $cateInfo = $cateModel->findOne(['id' => $cateId], 'id,name,pid,level,seo_title,seo_desc,seo_keywords,amount')['data'];
         $pid = $cateInfo['pid'] == 0 ? $cateInfo['id'] : $cateInfo['pid'];
 
-        $oneNum = $goodsCateRelation->where(['cate_id' => $pid])->count('id');
+        // 一级分类商品数：复用一次性聚合结果（带缓存），避免 count(*) 全表 JSON_CONTAINS
+        $oneNum = $this->cateLiveCounts()[(int) $pid] ?? 0;
 
-        //过滤属性
-        $plist = $this->proFilter($cateId, '');
-
-        //+供应商
-
-        $gslist = $this->sellerGet($cateId, $goodsModel, $goodsCateRelation);
-
-        //+品牌
-        $gblist = $this->brandGet($cateId, $goodsModel, $goodsCateRelation);
-
-
-        // 属地
-
-        $shudi = $this->shudiGet($cateId, $goodsModel, $goodsCateRelation);
-
+        // 面板基础数据（品牌/供应商/产地/规格项）只与分类有关、与筛选无关，按分类缓存
+        $panel = $this->panelBase($cateId, $goodsModel, null);
+        $gslist = $panel['gslist'];
+        $gblist = $panel['gblist'];
+        $shudi = $panel['shudi'];
+        $arrlist = $panel['arrlist'];
 
         //全部供应商无产品
         $allseller =   $this->allSeller($cateId);
-
-        $arrlist = [];
-        if ($plist) {
-            $arrlist = $plist['items'];
-        }
 
 
         if ($level == 2) {
@@ -118,9 +103,10 @@ class CateService
         ], 'id,name', 'sort asc')['data'];
 
         if (!empty($secondLevelCateList)) {
+            // 子分类商品数：复用一次性聚合结果（cateLiveCounts，带缓存），避免逐个 count 扫描
+            $liveCounts = $this->cateLiveCounts();
             foreach ($secondLevelCateList as $ks => $vo) {
-                $nmu = $goodsCateRelation->where(['cate_id' => $vo['id']])->count('id');
-                $secondLevelCateList[$ks]['num'] = $nmu;
+                $secondLevelCateList[$ks]['num'] = $liveCounts[(int) $vo['id']] ?? 0;
             }
 
         }
@@ -129,34 +115,35 @@ class CateService
         // 关联的商品信息
         $goodsModel = new Goods();
 
-        $goodsIdsList = (new GoodsCateRelation())->getAllList(['cate_id' => $goodsCateId])['data'];
-        if (!empty($goodsIdsList)) {
-            $goodsIds = [];
-            foreach ($goodsIdsList as $vo) {
-                $goodsIds[] = $vo['goods_id'];
+        if ($withGoods) {
+            if (!empty($goodsCateId)) {
+                $where[] = function ($q) use ($goodsCateId) {
+                    $q->whereRaw(cateMemberWhere($goodsCateId));
+                };
             }
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['is_show', '=', 1];
+            $where[] = ['is_open', '=', 0];
 
-            $where[] = ['id', 'in', array_unique($goodsIds)];
+            $order = 'id desc';
+
+            $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw')->where($where)->order($order)
+                ->paginate([
+                    'list_rows' => $limit,
+                    'query' => [
+                        'p_s' => $sortPrice
+                    ],
+                ])->each(function ($item) {
+                    $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
+                });
+
+            $count = $goodsList->total();
+            $goodsList = $this->forDate($goodsList);
+        } else {
+            // 调用方（WebCate::index）自行请求商品列表，跳过分页查询
+            $goodsList = [];
+            $count = $oneNum;
         }
-        $where[] = ['is_del', '=', 2];
-        $where[] = ['is_show', '=', 1];
-        $where[] = ['is_open', '=', 0];
-
-        $order = 'id desc';
-
-
-        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw')->where($where)->order($order)
-            ->paginate([
-                'list_rows' => $limit,
-                'query' => [
-                    'p_s' => $sortPrice
-                ],
-            ])->each(function ($item) {
-                $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
-            });
-
-        $count = $goodsList->total();
-        $goodsList = $this->forDate($goodsList);
 
 
         return dataReturn(0, 'success', [
@@ -164,8 +151,8 @@ class CateService
             'cid' => $cateId,
             'first_cate_list' => $firstLevelCateList,
             'second_level_cate_list' => $secondLevelCateList,
-            'goods_list' => $goodsList->toArray(),
-            'pages' => $goodsList->render(),
+            'goods_list' => is_object($goodsList) ? $goodsList->toArray() : [],
+            'pages' => is_object($goodsList) ? $goodsList->render() : '',
             'level' => $level,
             'price_type' => $sortPrice,
             'search' => '',
@@ -173,7 +160,7 @@ class CateService
             'arrlist' => $arrlist,
             'count' => $count,
             'oneNum' => $oneNum,
-            'gblist' => $gblist->toArray(),
+            'gblist' => $gblist,
             'gslist' => $gslist,
             'shudi' => $shudi,
             'seo' => $seo ?? [],
@@ -214,30 +201,216 @@ class CateService
             ->order('sort_order asc, id asc')
             ->select();
 
+        // 只保留该模板下真实被商品使用过的 规格项/规格值（依据 sp_goods_rule_selected），
+        // 否则面板会列出「模板里有、但没有商品」的死选项，点选必然 0 结果。
+        // 用 item_id 判定（而非 category_id），以兼容子分类共用父模板的情形。
+        $availSet = [];
+        $itemIds = array_column($items->toArray(), 'id');
+        if ($itemIds) {
+            $availRows = Db::name('goods_rule_selected')
+                ->where('item_id', 'IN', $itemIds)
+                ->field('item_id,val_id,COUNT(*) as num')
+                ->group('item_id,val_id')
+                ->select();
+            foreach ($availRows as $row) {
+                $availSet[$row['item_id'] . '_' . $row['val_id']] = (int) $row['num'];
+            }
+        }
 
+        $outItems = [];
+        foreach ($items->toArray() as $it) {
+            $vals = [];
+            foreach (($it['values'] ?? []) as $v) {
+                $key = $it['id'] . '_' . $v['id'];
+                if (isset($availSet[$key])) {
+                    $v['count'] = $availSet[$key];
+                    $vals[] = $v;
+                }
+            }
+            if ($vals) {
+                $it['values'] = $vals;
+                $outItems[] = $it;
+            }
+        }
 
         // 格式化数据
         $ruleData = $ruleTpl->toArray();
 
-
-
-        $ruleData['items'] = $items->toArray();
+        $ruleData['items'] = $outItems;
 
         return $ruleData;
 
 
     }
 
+    /**
+     * 动态筛选计数（立创式）：返回模板内每个规格项、每个规格值「满足当前其余全部筛选条件」的商品数。
+     * - 已选的规格项按「除自身外」统计（同项多值 OR）；未选的项按「满足全部已选条件」统计。
+     * - 前端据此隐藏计数为 0 的死选项（与立创一致）。
+     *
+     * @param int   $cateId    当前分类
+     * @param array $whe       基础条件（品牌/供应商/产地/库存/价格等，字段带 goods. 前缀）
+     * @param array $groupsMap itemId => [valId,...]（当前已选规格分组）
+     * @return array|\stdClass 成功时返回 stdClass(itemId => {valId:count})；未计算时返回 []
+     */
+    public function attrFacets(int $cateId, array $whe, array $groupsMap)
+    {
+        $groupsMap = array_filter($groupsMap, function ($v) {
+            return is_array($v) && $v;
+        });
+        if (!$groupsMap) {
+            return [];
+        }
+
+        // 解析规格模板（与 proFilter 相同的回退规则）
+        $ruleTpl = GoodsRuleTpl::where('cid', $cateId)->find();
+        if (!$ruleTpl) {
+            $pid = GoodsCate::where('id', $cateId)->value('pid');
+            $ruleTpl = $pid != 0 ? GoodsRuleTpl::where('cid', $pid)->find() : null;
+            if (!$ruleTpl) {
+                return [];
+            }
+        }
+        $itemIds = GoodsRuleItem::where('rule_tpl_id', $ruleTpl['id'])->column('id');
+        if (!$itemIds) {
+            return [];
+        }
+
+        // 已选规格分组 → 位掩码
+        $bits = [];
+        $satExpr = [];
+        $allVals = [];
+        $bit = 1;
+        foreach ($groupsMap as $itemId => $vals) {
+            $vals = array_values(array_unique(array_filter(array_map('intval', (array) $vals), function ($x) {
+                return $x > 0;
+            })));
+            if (!$vals) {
+                continue;
+            }
+            $bits[(int) $itemId] = $bit;
+            $satExpr[] = '(' . $bit . ' * MAX(CASE WHEN s.val_id IN (' . implode(',', $vals) . ') THEN 1 ELSE 0 END))';
+            $allVals = array_merge($allVals, $vals);
+            $bit <<= 1;
+        }
+        $allVals = array_values(array_unique($allVals));
+        if (!$allVals || !$satExpr) {
+            return [];
+        }
+        $full = $bit - 1;
+
+        // 候选商品临时表：goods_id + miss（漏掉的规格组位掩码）
+        $bind = [];
+        $whereSql = $this->attrFacetWhere($whe, $bind);
+        Db::execute('DROP TEMPORARY TABLE IF EXISTS facet_cand');
+        Db::execute('CREATE TEMPORARY TABLE facet_cand (goods_id INT PRIMARY KEY, miss TINYINT, KEY(miss))');
+        $satSql = implode(' + ', $satExpr);
+        Db::execute(
+            "INSERT INTO facet_cand
+             SELECT s.goods_id, {$full} - ({$satSql})
+             FROM sp_goods_rule_selected s
+             JOIN sp_goods g ON g.id = s.goods_id AND g.is_open = 0 AND JSON_CONTAINS(g.cate_ids, '{$cateId}')
+             WHERE s.val_id IN (" . implode(',', $allVals) . "){$whereSql}
+             GROUP BY s.goods_id",
+            $bind
+        );
+
+        $out = new \stdClass();
+        foreach ($itemIds as $itemId) {
+            $itemId = (int) $itemId;
+            $missCond = 'cd.miss = 0';
+            if (isset($bits[$itemId])) {
+                $missCond = '(cd.miss = 0 OR cd.miss = ' . $bits[$itemId] . ')';
+            }
+            $rows = Db::query(
+                "SELECT s.val_id, COUNT(*) AS cnt
+                 FROM sp_goods_rule_selected s
+                 JOIN facet_cand cd ON cd.goods_id = s.goods_id
+                 WHERE s.item_id = {$itemId} AND {$missCond}
+                 GROUP BY s.val_id"
+            );
+            $m = new \stdClass();
+            foreach ($rows as $r) {
+                $m->{(string) $r['val_id']} = (int) $r['cnt'];
+            }
+            $out->{(string) $itemId} = $m;
+        }
+
+        Db::execute('DROP TEMPORARY TABLE IF EXISTS facet_cand');
+        return $out;
+    }
+
+    /**
+     * 分类面板基础数据（品牌/供应商/产地/规格项）——只与分类有关、与筛选无关，
+     * 按分类缓存（随 cateCacheVer 失效），避免每次切换筛选都重扫整个分类。
+     *
+     * @return array{gslist:array,gblist:array,shudi:array,arrlist:array}
+     */
+    private function panelBase($cateId, $goodsModel = null, $unusedRelModel = null): array
+    {
+        $uid = (int) session('home_user_id');
+        $ck = 'wcate_panel_' . cateCacheVer() . '_' . (int) $cateId . '_' . ($uid > 0 ? 1 : 0);
+        $cached = cache($ck);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        if (!$goodsModel) {
+            $goodsModel = new Goods();
+        }
+        $plist = $this->proFilter((int) $cateId, '');
+        $out = [
+            'gslist' => $this->sellerGet($cateId, $goodsModel, $unusedRelModel),
+            'gblist' => $this->brandGet($cateId, $goodsModel, $unusedRelModel)->toArray(),
+            'shudi' => $this->shudiGet($cateId, $goodsModel, $unusedRelModel),
+            'arrlist' => (is_array($plist) && isset($plist['items'])) ? $plist['items'] : [],
+        ];
+        cache($ck, $out, 3600);
+        return $out;
+    }
+
+    /**
+     * 把 WebCate::goods 传入的 $whe（含 goods. 前缀、支持 a|b 管道 like）转成原生 SQL 条件
+     */
+    private function attrFacetWhere(array $whe, array &$bind): string
+    {
+        $out = '';
+        foreach ($whe as $k => $c) {
+            if (!is_int($k)) {
+                $f = str_replace('goods.', 'g.', $k);
+                $out .= " AND {$f} = ?";
+                $bind[] = $c;
+                continue;
+            }
+            if (!is_array($c) || count($c) !== 3) {
+                continue;
+            }
+            list($field, $op, $val) = $c;
+            $fields = explode('|', str_replace('goods.', 'g.', $field));
+            if ($op === 'like' && count($fields) > 1) {
+                $or = [];
+                foreach ($fields as $f) {
+                    $or[] = "{$f} like ?";
+                    $bind[] = $val;
+                }
+                $out .= ' AND (' . implode(' OR ', $or) . ')';
+            } else {
+                $out .= ' AND ' . implode('|', $fields) . " {$op} ?";
+                $bind[] = $val;
+            }
+        }
+        return $out;
+    }
+
     /** 获取商家列表
      * @param $cateId
      * @param $goodsModel
-     * @param $goodsCateRelation
+     * @param $unusedRel
      * @return Seller[]|array|\think\Collection|Query[]|Collection
      * @throws DbException
      * @throws DataNotFoundException
      * @throws ModelNotFoundException
      */
-    function sellerGet($cateId, $goodsModel, $goodsCateRelation)
+    function sellerGet($cateId, $goodsModel, $unusedRel)
     {
         $sellerModel = new Seller();
 
@@ -247,7 +420,9 @@ class CateService
             $gslist = $sellerModel->alias('brand')
                 ->field('brand.id,brand.name ')
                 ->join([$goodsModel->getTable() => 'goods'], 'brand.id=goods.seller_id')
-                ->join([$goodsCateRelation->getTable() => 'cate'], 'cate.cate_id=' . $cateId . ' and cate.goods_id = goods.id ')
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
                 ->where(['brand.status' => 1])
                 ->group('brand.id')
                 ->select()->each(function ($item) {
@@ -293,16 +468,17 @@ class CateService
             return [];
         }
 
-        // 筛选出没有产品的商家
-        $result = [];
-        foreach ($list as $k => $v) {
-            $hasProduct = Db::name('goodsCateRelation')
-                ->where('seller_id', $v['id'])
-                ->field('seller_id')
-                ->find();
+        // 筛选出没有产品的商家：一次查询取出「有产品」的卖家 id，避免逐个 find 的 N+1
+        $ids = [];
+        foreach ($list as $v) {
+            $ids[] = (int) $v['id'];
+        }
+        $hasIds = $ids ? Db::name('goods')->where('seller_id', 'IN', $ids)->group('seller_id')->column('seller_id') : [];
+        $hasMap = array_flip(array_map('intval', $hasIds));
 
-            // 如果没有找到记录，说明该商家没有产品
-            if (!$hasProduct) {
+        $result = [];
+        foreach ($list as $v) {
+            if (!isset($hasMap[(int) $v['id']])) {
                 $result[] = $v;
             }
         }
@@ -314,20 +490,22 @@ class CateService
     /** 获取品牌
      * @param $cateId
      * @param $goodsModel
-     * @param $goodsCateRelation
+     * @param $unusedRel
      * @return GoodsBrands[]|array|\think\Collection|Query[]|Collection
      * @throws DbException
      * @throws DataNotFoundException
      * @throws ModelNotFoundException
      */
-    function brandGet($cateId, $goodsModel, $goodsCateRelation)
+    function brandGet($cateId, $goodsModel, $unusedRel)
     {
         $goodsBrandsModel = new GoodsBrands();
 
         $gblist = $goodsBrandsModel->alias('brand')
             ->field('brand.id,brand.name,brand.enname')
             ->join([$goodsModel->getTable() => 'goods'], 'brand.id=goods.brand_id')
-            ->join([$goodsCateRelation->getTable() => 'cate'], 'cate.cate_id=' . $cateId . ' and cate.goods_id = goods.id ')
+            ->where(function ($q) use ($cateId) {
+                $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+            })
             ->where(['brand.status' => 1])
             ->group('brand.id')
             ->select();
@@ -335,14 +513,15 @@ class CateService
 
     }
 
-    function shudiGet($cateId, $goodsModel, $goodsCateRelation)
+    function shudiGet($cateId, $goodsModel, $unusedRel)
     {
         $shudiData = $this->shudi;
 
         // 直接按分类关联聚合 shudi，避免先把整分类 goods_id 全捞出来再 IN 查询
         $shudiIds = $goodsModel->alias('g')
-            ->join([$goodsCateRelation->getTable() => 'cate'], 'cate.goods_id = g.id')
-            ->where('cate.cate_id', $cateId)
+            ->where(function ($q) use ($cateId) {
+                $q->whereRaw(cateMemberWhere($cateId, 'g'));
+            })
             ->where('g.shudi', '>', 0)
             ->group('g.shudi')
             ->column('g.shudi');
@@ -490,8 +669,8 @@ class CateService
             $parts[] = "ANY_VALUE(goods.`{$n}`) AS `{$n}`";
         }
         $parts[] = "ANY_VALUE(goods.`id`) AS `goods_id`";
-        $parts[] = "ANY_VALUE(cateRelation.`cate_id`) AS `cate_id`";
-        $parts[] = "ANY_VALUE(cateRelation.`cate_pid`) AS `cate_pid`";
+        $parts[] = "ANY_VALUE(goods.`cate_id`) AS `cate_id`";
+        $parts[] = "ANY_VALUE(goods.`cate_pid`) AS `cate_pid`";
         $field = implode(',', $parts);
         return $field;
     }
@@ -507,13 +686,21 @@ class CateService
 
     public function getSinfo($cateId)
     {
+        // 分类页推荐/热卖/求购/供应：只与分类有关，按分类缓存
+        $ck = 'wcate_sinfo_' . cateCacheVer() . '_' . (int) $cateId;
+        $cached = cache($ck);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
         //推荐
         $goodsModel = new Goods();
-        $GoodsCateRelation = new GoodsCateRelation();
 
         $rec = $goodsModel->alias('goods')
-            ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-            ->where(['cate.cate_id' => $cateId, 'goods.is_recommend' => 1])
+            ->where(function ($q) use ($cateId) {
+                $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+            })
+            ->where(['goods.is_recommend' => 1])
             ->limit(10)
             ->select();
         foreach ($rec as $key => $vo) {
@@ -536,12 +723,14 @@ class CateService
         $supplylist = $supply->field('id,title')->where($swhere)->limit(10)->select();
 
 
-        return [
+        $out = [
             'rec' => $rec,
             'hotSale' => $hotSale,
             'purchaselist' => $purchaselist,
             'supplylist' => $supplylist
         ];
+        cache($ck, $out, 3600);
+        return $out;
 
 
     }
@@ -556,12 +745,26 @@ class CateService
      */
     public function getOneCateList(int $cateId)
     {
+        // 分类总览响应缓存（只与分类有关，随商品增删改失效）
+        $ck = 'wcate_cates_' . cateCacheVer() . '_' . (int) $cateId;
+        $cached = cache($ck);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $out = $this->buildOneCateList($cateId);
+        if (is_array($out)) {
+            cache($ck, $out, 3600);
+        }
+        return $out;
+    }
+
+    private function buildOneCateList(int $cateId)
+    {
 
         // 该分类信息
         $cateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
 
-        // 实时分类商品数（按关联表统计可见商品，避免依赖静态 amount 字段导致不更新）
+        // 实时分类商品数（按 sp_goods 分类字段统计可见商品，避免依赖静态 amount 字段导致不更新）
         $liveCounts = $this->cateLiveCounts();
 
         if ($cateId == 0) {
@@ -635,22 +838,30 @@ class CateService
      */
     private function cateLiveCounts(): array
     {
+        $ck = 'wcate_live_counts_' . cateCacheVer();
+        $cached = cache($ck);
+        if (is_array($cached) && $cached) {
+            return $cached;
+        }
         try {
+            $map = [];
+            // 分类已并入 sp_goods.cate_ids（JSON 数组），按全部成员分类一次性聚合
             $rows = \think\facade\Db::query(
-                "SELECT r.cate_id, COUNT(DISTINCT r.goods_id) AS cnt
-                 FROM sp_goods_cate_relation r
-                 JOIN sp_goods g ON g.id = r.goods_id AND g.is_show = 1 AND g.is_del = 2
-                 GROUP BY r.cate_id"
+                "SELECT jt.cid AS cate_id, COUNT(DISTINCT g.id) AS cnt
+                 FROM sp_goods g, JSON_TABLE(g.cate_ids, '\$[*]' COLUMNS(cid INT PATH '\$')) jt
+                 WHERE g.is_show = 1 AND g.is_del = 2
+                 GROUP BY jt.cid"
             );
+            foreach ($rows as $r) {
+                $map[(int) $r['cate_id']] = (int) $r['cnt'];
+            }
         } catch (\Throwable $e) {
             return [];
         }
 
-        $map = [];
-        foreach ($rows as $r) {
-            $map[(int) $r['cate_id']] = (int) $r['cnt'];
+        if ($map) {
+            cache($ck, $map, 3600);
         }
-
         return $map;
     }
 
@@ -695,7 +906,6 @@ class CateService
         // 关联的商品信息
         $goodsModel = new Goods();
         $seller = new Seller();
-        $cate = new GoodsCateRelation();
         $goodsCateModel = new GoodsCate();
         
         
@@ -745,6 +955,26 @@ class CateService
         $where[] = ['goods.is_open', '=', 0];
         $where1 =[];
 
+        // 快速命中：型号（sku）精确匹配，走 idx_sku 索引，避免 %kw% 全表扫描。
+        // 命中唯一时直接跳详情（贴型号找料是搜索最常见的用法）。
+        if ($search !== '') {
+            $quick = $goodsModel->field('id')
+                ->where('sku', '=', $search)
+                ->where('is_del', '=', 2)
+                ->where('is_show', '=', 1)
+                ->where('is_open', '=', 0)
+                ->limit(2)
+                ->select()
+                ->toArray();
+            if (count($quick) === 1) {
+                if ($ty == 1) {
+                    return (int) $quick[0]['id'];
+                }
+                $url = '/index/goods/detail?id=' . $quick[0]['id'];
+                echo '<script>window.location.href = "' . $url . '";</script>';
+                exit;
+            }
+        }
 
         $uid = session('home_user_id');
         if ($uid > 0) {
@@ -777,19 +1007,21 @@ class CateService
 
         if($cid > 0){
 
-            $rel = new GoodsCateRelation();
             $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-                ->join([$rel->getTable() => 'r'], 'r.goods_id = goods.id')
                 ->where($where)
-                ->where('r.cate_id', $cid);  // 将分类条件移到WHERE中
+                ->where(function ($q) use ($cid) {
+                    $q->whereRaw(cateMemberWhere($cid, 'goods'));
+                });  // 将分类条件移到WHERE中
             if (!empty($where1)) {
                 $goodsQuery->whereOr(function($query) use ($where1, $cid) {
                     foreach ($where1 as $c) {
                         $query->whereOr($c[0], $c[1], $c[2]);
                     }
-                    $query->where('r.cate_id', $cid);
+                    $query->where(function ($q) use ($cid) {
+                        $q->whereRaw(cateMemberWhere($cid, 'goods'));
+                    });
                 });
             }
             $goodsList = $goodsQuery->group('goods.id')
@@ -874,23 +1106,34 @@ class CateService
         $goodsCateModel = new GoodsCate();
 
         // 其他分类树逻辑保持不变...
-        $allGoodsCateIds = (new GoodsCateRelation())
-            ->alias('gcr')
-            ->join([$goodsModel->getTable() => 'goods'], 'gcr.goods_id=goods.id')
+        $allGoodsCateQuery = $goodsModel->alias('goods')
             ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-            ->join('goods g', 'g.id = gcr.goods_id')
             ->where($where);
 
         if (!empty($where1)) {
-            $allGoodsCateIds->whereOr(function($query) use ($where1) {
+            $allGoodsCateQuery->whereOr(function($query) use ($where1) {
                 foreach ($where1 as $c) {
                     $query->whereOr($c[0], $c[1], $c[2]);
                 }
             });
         }
 
-        $allGoodsCateIds = $allGoodsCateIds->group('gcr.cate_id')
-            ->column('gcr.cate_id');
+        // 分类树只需「命中商品的分类集合」，限制行数避免为常见词再扫全表（命中多时提前结束）
+        $allGoodsCateRows = $allGoodsCateQuery->field('goods.cate_id,goods.cate_pid')
+            ->group('goods.id')
+            ->limit(2000)
+            ->select()->toArray();
+
+        $allGoodsCateIds = [];
+        foreach ($allGoodsCateRows as $__r) {
+            if (!empty($__r['cate_id'])) {
+                $allGoodsCateIds[] = (int) $__r['cate_id'];
+            }
+            if (!empty($__r['cate_pid'])) {
+                $allGoodsCateIds[] = (int) $__r['cate_pid'];
+            }
+        }
+        $allGoodsCateIds = array_values(array_unique($allGoodsCateIds));
 
         // 获取完整分类树所需的所有分类（包含父级）
         $fullCateIds = [];
@@ -1021,15 +1264,15 @@ class CateService
         }
 
         if($cid > 0){
-            $rel = new GoodsCateRelation();
 
             // 构建查询 - 添加相关性评分和排序
             $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-                ->join([$rel->getTable() => 'r'], 'r.goods_id = goods.id')
                 ->where($where)
-                ->where('r.cate_id', $cid);  // 将分类条件移到WHERE中
+                ->where(function ($q) use ($cid) {
+                    $q->whereRaw(cateMemberWhere($cid, 'goods'));
+                });  // 将分类条件移到WHERE中
 
         }else{
 
@@ -1091,23 +1334,34 @@ class CateService
         }
 
         // 其他分类树逻辑保持不变...
-        $allGoodsCateIds = (new GoodsCateRelation())
-            ->alias('gcr')
-            ->join([$goodsModel->getTable() => 'goods'], 'gcr.goods_id=goods.id')
+        $allGoodsCateQuery = $goodsModel->alias('goods')
             ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-            ->join('goods g', 'g.id = gcr.goods_id')
             ->where($where);
 
         if (!empty($where1)) {
-            $allGoodsCateIds->whereOr(function($query) use ($where1) {
+            $allGoodsCateQuery->whereOr(function($query) use ($where1) {
                 foreach ($where1 as $c) {
                     $query->whereOr($c[0], $c[1], $c[2]);
                 }
             });
         }
 
-        $allGoodsCateIds = $allGoodsCateIds->group('gcr.cate_id')
-            ->column('gcr.cate_id');
+        // 分类树只需「命中商品的分类集合」，限制行数避免为常见词再扫全表（命中多时提前结束）
+        $allGoodsCateRows = $allGoodsCateQuery->field('goods.cate_id,goods.cate_pid')
+            ->group('goods.id')
+            ->limit(2000)
+            ->select()->toArray();
+
+        $allGoodsCateIds = [];
+        foreach ($allGoodsCateRows as $__r) {
+            if (!empty($__r['cate_id'])) {
+                $allGoodsCateIds[] = (int) $__r['cate_id'];
+            }
+            if (!empty($__r['cate_pid'])) {
+                $allGoodsCateIds[] = (int) $__r['cate_pid'];
+            }
+        }
+        $allGoodsCateIds = array_values(array_unique($allGoodsCateIds));
 
         // 获取完整分类树所需的所有分类（包含父级）
         $fullCateIds = [];
@@ -1442,35 +1696,82 @@ private function calculateKeywordWeight($keywordLength)
         $ay = array();
         $goodsRuleModel = new GoodsRuleValue();
         $goodsModel = new Goods();
-        $goodsCateRelationModel = new GoodsCateRelation();
         if ($ids) {
-            
+
+            // 规格筛选：支持「同参数多值 OR、跨参数 AND」。
+            // $ids 为分组数组（[[v1,v2],[v3]] 或 [itemId=>[vals]]）时按组处理；
+            // 为扁平数组时保持旧的「全部 AND」语义（兼容 Cate.php 调用）。
+            $isGrouped = false;
+            if (is_array($ids)) {
+                foreach ($ids as $__v) {
+                    if (is_array($__v)) {
+                        $isGrouped = true;
+                        break;
+                    }
+                }
+            }
+            $allIds = [];
+            if ($isGrouped) {
+                $cases = [];
+                $gi = 0;
+                foreach ($ids as $__g) {
+                    $__g = array_values(array_unique(array_filter(array_map('intval', (array) $__g), function ($x) {
+                        return $x > 0;
+                    })));
+                    if (!$__g) {
+                        continue;
+                    }
+                    $gi++;
+                    $cases[] = 'WHEN val_id IN (' . implode(',', $__g) . ') THEN ' . $gi;
+                    $allIds = array_merge($allIds, $__g);
+                }
+                $allIds = array_values(array_unique($allIds));
+                if ($gi > 0) {
+                    $having = 'COUNT(DISTINCT CASE ' . implode(' ', $cases) . ' END) = ' . $gi;
+                } else {
+                    $allIds = [0];
+                    $having = 'COUNT(DISTINCT val_id) = 0';
+                }
+            } else {
+                $allIds = array_values(array_unique(array_filter(array_map('intval', (array) $ids), function ($x) {
+                    return $x > 0;
+                })));
+                if (!$allIds) {
+                    $allIds = [0];
+                }
+                $having = 'COUNT(DISTINCT val_id) = ' . count($allIds);
+            }
+
             if($zhedie == 1){
                 
-               $gids = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id  and goods.is_open = 0')
+               $gids = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 ->field($this->anyGoodsFields())
-                ->where("cateRelation.cate_id = $cateId")
-                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
+                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $allIds, $having) {
                     $query->table($goodsRuleModel->getTable())
                         ->field('goods_id')
-                        ->where('val_id', 'IN', $ids)
+                        ->where('val_id', 'IN', $allIds)
                         ->group('goods_id')
-                        ->having('COUNT(DISTINCT val_id) = ' . count($ids));
+                        ->having($having);
                 })
                 ->where($string)
                 ->group('goods.glm')
                 ->select();
-            $goodslist = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id and goods.is_open = 0')
+            $goodslist = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 ->field($this->anyGoodsFields())
-                ->where("cateRelation.cate_id = $cateId")
-                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
+                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $allIds, $having) {
                     $query->table($goodsRuleModel->getTable())
                         ->field('goods_id')
-                        ->where('val_id', 'IN', $ids)
+                        ->where('val_id', 'IN', $allIds)
                         ->group('goods_id')
-                        ->having('COUNT(DISTINCT val_id) = ' . count($ids));
+                        ->having($having);
                 })
                 ->where($string)
                 ->order($this->anyValueOrder($orderBy))
@@ -1486,32 +1787,36 @@ private function calculateKeywordWeight($keywordLength)
             }else{
                 
                 
-            $gids = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id  and goods.is_open = 0')
-                ->where("cateRelation.cate_id = $cateId")
-                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
+            $gids = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
+                ->field('goods.id as goods_id,goods.seller_id,goods.brand_id,goods.shudi')
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
+                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $allIds, $having) {
                     $query->table($goodsRuleModel->getTable())
                         ->field('goods_id')
-                        ->where('val_id', 'IN', $ids)
+                        ->where('val_id', 'IN', $allIds)
                         ->group('goods_id')
-                        ->having('COUNT(DISTINCT val_id) = ' . count($ids));
+                        ->having($having);
                 })
                 ->where($string)
                 ->select();
-            $goodslist = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id = goods.id and goods.is_open = 0')
+            $goodslist = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 ->field('goods.*, goods.id as goods_id')
-                ->where("cateRelation.cate_id = $cateId")
-                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $ids) {
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
+                ->where('goods.id', 'IN', function ($query) use ($goodsRuleModel, $allIds, $having) {
                     $query->table($goodsRuleModel->getTable())
                         ->field('goods_id')
-                        ->where('val_id', 'IN', $ids)
+                        ->where('val_id', 'IN', $allIds)
                         ->group('goods_id')
-                        ->having('COUNT(DISTINCT val_id) = ' . count($ids));
+                        ->having($having);
                 })
                 ->where($string)
                 ->order($orderBy)
-                ->group('goods.id')
                 ->paginate([
                     'list_rows' => $limit,
                     'query' => [
@@ -1529,21 +1834,25 @@ private function calculateKeywordWeight($keywordLength)
        
        
        
-            $gids = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0 ')
+            $gids = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 //  ->join([$goodsRuleModel->getTable() => 'value'], 'goods.id=value.goods_id  ')
                 ->field('goods.seller_id,goods.brand_id,goods.shudi')
-                ->where("cateRelation.cate_id = $cateId ")
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
                 ->where($string)
                 ->group('goods.id')
                 ->select();
 
 
-            $goodslist = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0')
+            $goodslist = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 //    ->join([$goodsRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id  ')
                 ->field('goods.*, goods.id as goods_id')
-                ->where("cateRelation.cate_id = $cateId ")
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
                 ->where($string)
                 ->order($orderBy)
                 ->group('goods.id')
@@ -1558,21 +1867,25 @@ private function calculateKeywordWeight($keywordLength)
        
    }else{
 
-            $gids = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0 ')
+            $gids = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 //  ->join([$goodsRuleModel->getTable() => 'value'], 'goods.id=value.goods_id  ')
                 ->field('goods.seller_id,goods.brand_id,goods.shudi')
-                ->where("cateRelation.cate_id = $cateId ")
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
                 ->where($string)
                 ->group('goods.id')
                 ->select();
 
 
-            $goodslist = $goodsCateRelationModel->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id and goods.is_open = 0')
+            $goodslist = $goodsModel->alias('goods')
+                ->where('goods.is_open', 0)
                 //    ->join([$goodsRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id  ')
                 ->field('goods.*, goods.id as goods_id')
-                ->where("cateRelation.cate_id = $cateId ")
+                ->where(function ($q) use ($cateId) {
+                    $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                })
                 ->where($string)
                 ->order($orderBy)
                 ->group('goods.id')
@@ -1589,19 +1902,14 @@ private function calculateKeywordWeight($keywordLength)
 
         $goodslist = $this->forDate($goodslist);
         $count = $goodslist->total();
-        $gslist = $this->sellerGet($cateId, $goodsModel, $goodsCateRelationModel);
-        //+品牌
-        $gblist = $this->brandGet($cateId, $goodsModel, $goodsCateRelationModel);
-        $shudi = $this->shudiGet($cateId, $goodsModel, $goodsCateRelationModel);
-        $plist = $this->proFilter($cateId, '');
 
-
-        if (isset($plist)) {
-
-            $arrlist = $plist['items'] ?? [];
-        } else {
-            $arrlist = [];
-        }
+        // 面板基础数据（品牌/供应商/产地/规格项）只与分类有关、与筛选无关，按分类缓存，
+        // 避免每次切换筛选都重扫整个分类（大分类三项合计约 2s）。
+        $base = $this->panelBase($cateId, $goodsModel, null);
+        $gslist = $base['gslist'];
+        $gblist = $base['gblist'];
+        $shudi = $base['shudi'];
+        $arrlist = $base['arrlist'];
 
 
 
@@ -1635,46 +1943,43 @@ private function calculateKeywordWeight($keywordLength)
     function selleBrandGet($gslist, $goodsBrandsModel, $s, $ay, $name)
     {
 
-        if ($name == 2) {
-            $array2 = $gslist;
-        } else {
-            $array2 = $gslist;
+        // 原实现把「按 $ay 收集 $s 值」放在对 $gslist 的外层循环里重复执行，
+        // 复杂度 O(品牌数 × 商品数)，大分类下会退化到千万级循环；实际结果与 $k 无关，只需算一次。
+        $slist = [];
+        foreach ($ay as $ks => $vs) {
+            $slist[$ks] = $vs[$s] ?? null;
         }
-
-
-        foreach ($array2 as $k => $v) {
-
-            foreach ($ay as $ks => $vs) {
-                $slist[$ks] = $vs[$s];
-            }
-            if (isset($slist)) {
-                $key = array_values(array_unique(array_filter($slist)));
-
-            }
-        }
+        $key = array_values(array_unique(array_filter($slist)));
 
         $array = [];
         if (isset($key)) {
 
 
-            foreach ($key as $k => $v) {
-
-                if ($name == 1) {
-                    $gb = $goodsBrandsModel->fieLd('name,enname')->find($v);
-                    $array[$k]['id'] = $v;
-                    $array[$k]['name'] = $gb->name . '/' . $gb->enname;
-                } elseif ($name == 2) {
+            // 原实现逐个 find() 取名（品牌/供应商各数百次查询，N+1），改为一次 IN 批量取回。
+            if ($name == 2) {
+                foreach ($key as $k => $v) {
                     $sh = $this->findById($v);
                     $array[$k]['id'] = $v;
                     $array[$k]['name'] = $sh['name'];
-                } else {
-                    $gb = $goodsBrandsModel->fieLd('name')->find($v);
-                    $array[$k]['id'] = $v;
-                    //$array[$k]['name'] = mb_substr($gb->name, 0, 1, 'UTF-8') . '**' . mb_substr($gb->name, -1, 1, 'UTF-8');
-                    $array[$k]['name'] =  $gb->name ;
                 }
-
-
+            } elseif ($name == 1) {
+                $names = [];
+                foreach ($goodsBrandsModel->where('id', 'IN', $key)->select() as $row) {
+                    $names[$row['id']] = $row['name'] . '/' . $row['enname'];
+                }
+                foreach ($key as $k => $v) {
+                    $array[$k]['id'] = $v;
+                    $array[$k]['name'] = $names[$v] ?? '';
+                }
+            } else {
+                $names = [];
+                foreach ($goodsBrandsModel->where('id', 'IN', $key)->select() as $row) {
+                    $names[$row['id']] = $row['name'];
+                }
+                foreach ($key as $k => $v) {
+                    $array[$k]['id'] = $v;
+                    $array[$k]['name'] = $names[$v] ?? '';
+                }
             }
         }
 
@@ -1696,30 +2001,46 @@ private function calculateKeywordWeight($keywordLength)
         $clist = [];
         $processedValues = []; // 用于记录已经处理过的属性值
 
-        foreach ($goods as $k => $v) {
-            $canshu = $rule->where('goods_id', $v['goods_id'])->select()->toArray();
+        // 原实现按商品逐条查询 sp_goods_rule_selected（N+1，大分类下上万次查询），
+        // 改为按 goods_id 批量 IN 查询后用 PHP 汇总，结果一致。
+        $gids = [];
+        foreach ($goods as $v) {
+            $gid = $v['goods_id'] ?? ($v['id'] ?? null);
+            if (!empty($gid)) {
+                $gids[] = $gid;
+            }
+        }
+        if (empty($gids)) {
+            return $clist;
+        }
+        $titleCache = [];
+        // item_id => arrlist 中的位置（哈希 O(1)，替代逐行 array_search 的 O(n)）
+        $keyMap = array_flip(array_column($arrlist, 'id'));
+        // 只需「筛选结果中出现过的 规格项/规格值」集合，用 DISTINCT 聚合一次即可，
+        // 原实现把每件商品的每条规格行都取回 PHP 遍历，大分类下数十万行导致 10s+。
+        foreach (array_chunk($gids, 2000) as $chunk) {
+            $canshu = $rule->where('goods_id', 'IN', $chunk)->where('category_id', $cid)
+                ->distinct(true)
+                ->field('item_id,val_id,val_name')->select()->toArray();
             foreach ($canshu as $ks => $vs) {
-                if($vs['category_id'] == $cid){
+                $key = $keyMap[$vs['item_id']] ?? false;
+                if ($key === false) {
+                    continue;
+                }
+                if (!isset($titleCache[$vs['item_id']])) {
+                    $titleCache[$vs['item_id']] = $tpl->where('id', $vs['item_id'])->value('title');
+                }
+                $clist[$key]['id'] = $vs['item_id'];
+                $clist[$key]['title'] = $titleCache[$vs['item_id']];
 
-                    $title = $tpl->where('id', $vs['item_id'])->value('title');
-
-                    $key = array_search($vs['item_id'], array_column($arrlist, 'id'));
-                    $clist[$key]['id'] = $vs['item_id'];
-                    $clist[$key]['title'] = $title;
-
-                    // 检查是否已经添加过这个属性值
-                    $valueKey = $vs['item_id'] . '_' . $vs['val_id'];
-                    if (!isset($processedValues[$valueKey])) {
-
-
-
-                        $clist[$key]['values'][] = [
-                            'id' => $vs['val_id'],
-                            'value' => $vs['val_name']
-                        ];
-
-                        $processedValues[$valueKey] = true;
-                    }
+                // 检查是否已经添加过这个属性值
+                $valueKey = $vs['item_id'] . '_' . $vs['val_id'];
+                if (!isset($processedValues[$valueKey])) {
+                    $clist[$key]['values'][] = [
+                        'id' => $vs['val_id'],
+                        'value' => $vs['val_name']
+                    ];
+                    $processedValues[$valueKey] = true;
                 }
             }
         }
@@ -1750,7 +2071,6 @@ private function calculateKeywordWeight($keywordLength)
 
 
         $cateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
         $where[] = ['goods.is_del', '=', 2];
         $where[] = ['goods.is_show', '=', 1];
@@ -1769,11 +2089,10 @@ private function calculateKeywordWeight($keywordLength)
 
         if ($cateId == 0) {   //全部产品
 
-            $goodslist = $goodsCateRelation->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+            $goodslist = $goodsModel->alias('goods')
                 // ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                 ->field('goods.*, goods.id as goods_id')
-                ->where("cateRelation.cate_id  > 0 ")
+                ->whereRaw('JSON_LENGTH(goods.cate_ids) > 0')
                 ->where($where)
                 ->order($orderBy)
                 ->group('goods.id')
@@ -1789,10 +2108,11 @@ private function calculateKeywordWeight($keywordLength)
                if($is_v == 1){ //综合排序
                     $orderBy ='composite_score desc';
 
-                    $goodslist = $goodsCateRelation->field($this->anyGoodsFields() . ',(ANY_VALUE(goods.sales) * 0.3 + ANY_VALUE(goods.views) * 0.2 + ANY_VALUE(goods.is_wholesale) * 100 + ANY_VALUE(goods.stock) * 0.1) as composite_score')->alias('cateRelation')
-                        ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+                    $goodslist = $goodsModel->field($this->anyGoodsFields() . ',(ANY_VALUE(goods.sales) * 0.3 + ANY_VALUE(goods.views) * 0.2 + ANY_VALUE(goods.is_wholesale) * 100 + ANY_VALUE(goods.stock) * 0.1) as composite_score')->alias('goods')
                         //  ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
-                        ->where("cateRelation.cate_id = $cateId ")
+                        ->where(function ($q) use ($cateId) {
+                            $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                        })
                         ->where($where)
                         ->order($orderBy)
                             ->group('goods.glm')
@@ -1807,10 +2127,11 @@ private function calculateKeywordWeight($keywordLength)
  
 
                 }else{
-                     $goodslist = $goodsCateRelation->alias('cateRelation')
-                    ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+                     $goodslist = $goodsModel->alias('goods')
                     ->field($this->anyGoodsFields())
-                    ->where("cateRelation.cate_id = $cateId ")
+                    ->where(function ($q) use ($cateId) {
+                        $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                    })
                     ->where($where)
                     ->order($this->anyValueOrder($orderBy))
                     ->group('goods.glm')
@@ -1833,11 +2154,12 @@ private function calculateKeywordWeight($keywordLength)
                 if($is_v == 1){ //综合排序
                     $orderBy ='composite_score desc';
 
-                    $goodslist = $goodsCateRelation->field('cateRelation.*,goods.*,(goods.sales * 0.3 + goods.views * 0.2   +
- goods.is_wholesale*100 +  goods.stock*0.1)   as  composite_score')->alias('cateRelation')
-                        ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+                    $goodslist = $goodsModel->field('goods.*,(goods.sales * 0.3 + goods.views * 0.2   +
+ goods.is_wholesale*100 +  goods.stock*0.1)   as  composite_score')->alias('goods')
                         //  ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
-                        ->where("cateRelation.cate_id = $cateId ")
+                        ->where(function ($q) use ($cateId) {
+                            $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                        })
                         ->where($where)
                         ->order($orderBy)
                         ->paginate([
@@ -1852,10 +2174,11 @@ private function calculateKeywordWeight($keywordLength)
 
 
                 }else{
-                    $goodslist = $goodsCateRelation->alias('cateRelation')
-                        ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+                    $goodslist = $goodsModel->alias('goods')
                         //  ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
-                        ->where("cateRelation.cate_id = $cateId ")
+                        ->where(function ($q) use ($cateId) {
+                            $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+                        })
                         ->where($where)
                         ->order($orderBy)
                         ->paginate([
@@ -1893,27 +2216,18 @@ private function calculateKeywordWeight($keywordLength)
 
         $goodslist = $this->forDate($goodslist);
 
-        $gslist = $this->sellerGet($cateId, $goodsModel, $goodsCateRelation);
+        // 面板基础数据按分类缓存（勿再逐个重扫分类）
+        $panel = $this->panelBase($cateId, $goodsModel, null);
+        $gslist = $panel['gslist'];
+        $gblist = $panel['gblist'];
+        $shudi = $panel['shudi'];
+        $alist = $panel['arrlist'];
 
-
-
-        //+品牌
-        $gblist = $this->brandGet($cateId, $goodsModel, $goodsCateRelation);
-
-        $shudi = $this->shudiGet($cateId, $goodsModel, $goodsCateRelation);
-        $plist = $this->proFilter($cateId, '');
-
-
-        if ($plist) {
-            $alist = $plist['items'];
-        } else {
-            $alist = [];
-        }
         if ($goodslist) {
             return dataReturn(0, 'success', [
                 'list' => $goodslist,
                 'arrlist' => $alist,
-                'gblist' => $gblist->toArray(),
+                'gblist' => $gblist,
                 'gslist' => $gslist,
                 'cou' => $cou['data'],
                 'shudi' => $shudi,
@@ -1942,7 +2256,6 @@ private function calculateKeywordWeight($keywordLength)
         }
 
         $goodsModel = new Goods();
-        $goodsCateRelation = new GoodsCateRelation();
 
         $where = [
             ['goods.is_del', '=', 2],
@@ -1955,9 +2268,10 @@ private function calculateKeywordWeight($keywordLength)
         }
 
         // 查询所有真实产品
-        $goodslist = $goodsCateRelation->alias('cateRelation')
-            ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-            ->where("cateRelation.cate_id = $cateId ")
+        $goodslist = $goodsModel->alias('goods')
+            ->where(function ($q) use ($cateId) {
+                $q->whereRaw(cateMemberWhere($cateId, 'goods'));
+            })
             ->where($where)
             ->order($orderBy)
             ->select()->toArray();
@@ -2022,7 +2336,6 @@ private function calculateKeywordWeight($keywordLength)
     {
 
         $goodsModel = new Goods();
-        $GoodsCateRelation = new GoodsCateRelation();
         $cateModel = new GoodsCate();
 
 
@@ -2036,8 +2349,7 @@ private function calculateKeywordWeight($keywordLength)
             if($type == 1) {  // 叠层
                 $mainCategoryProducts = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
-                    ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                    ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                     ->order('goods.glm asc')
                     ->group('goods.glm')
                     ->select()
@@ -2045,8 +2357,7 @@ private function calculateKeywordWeight($keywordLength)
             }else{
                 $mainCategoryProducts = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                     ->alias('goods')
-                    ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                    ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                     ->order('goods.glm asc')
                     ->select()
                     ->toArray();
@@ -2070,8 +2381,7 @@ private function calculateKeywordWeight($keywordLength)
                 $subCatesWithCount = [];
                 foreach ($subCates as $subCate) {
                     $count = $goodsModel->alias('goods')
-                        ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                        ->where(['cate.cate_id' => $subCate['id'], 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                            ->where(function ($q) use ($subCate) { $q->whereRaw(cateMemberWhere($subCate['id'], 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                         ->count();
 
                     $subCatesWithCount[] = [
@@ -2095,8 +2405,7 @@ private function calculateKeywordWeight($keywordLength)
 
                         $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                             ->alias('goods')
-                            ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                            ->where(['cate.cate_id' => $subCate['id'], 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                                    ->where(function ($q) use ($subCate) { $q->whereRaw(cateMemberWhere($subCate['id'], 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                             ->order('goods.glm asc')
                             ->group('goods.glm')
                             ->select()
@@ -2104,8 +2413,7 @@ private function calculateKeywordWeight($keywordLength)
                     }else{
                         $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                             ->alias('goods')
-                            ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                            ->where(['cate.cate_id' => $subCate['id'], 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                                    ->where(function ($q) use ($subCate) { $q->whereRaw(cateMemberWhere($subCate['id'], 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                             ->order('goods.glm asc')
                             ->select()
                             ->toArray();
@@ -2155,8 +2463,7 @@ private function calculateKeywordWeight($keywordLength)
             if($type == 1) {  // 叠层
                 $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
-                    ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                    ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                     ->order('goods.glm asc')
                     ->limit($limit)
                     ->group('goods.glm')
@@ -2165,8 +2472,7 @@ private function calculateKeywordWeight($keywordLength)
             }else{
                 $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                     ->alias('goods')
-                    ->join([$GoodsCateRelation->getTable() => 'cate'], 'cate.goods_id = goods.id')
-                    ->where(['cate.cate_id' => $cateId, 'goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
+                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                     ->order('goods.glm asc')
                     ->limit($limit)
                     ->select()
@@ -2374,11 +2680,18 @@ private function calculateKeywordWeight($keywordLength)
         // 2. 批量查询分类信息
 
 
-        $allGoodsCateIds = (new GoodsCateRelation())
-            ->alias('gcr')
-            ->join('goods g', 'g.id = gcr.goods_id and g.is_discount = 1')
-            ->group('gcr.cate_id')
-            ->column('gcr.cate_id');
+        $discountCateRows = Db::name('goods')->where('is_discount', 1)
+            ->field('cate_id,cate_pid')->group('id')->select()->toArray();
+        $allGoodsCateIds = [];
+        foreach ($discountCateRows as $__r) {
+            if (!empty($__r['cate_id'])) {
+                $allGoodsCateIds[] = (int) $__r['cate_id'];
+            }
+            if (!empty($__r['cate_pid'])) {
+                $allGoodsCateIds[] = (int) $__r['cate_pid'];
+            }
+        }
+        $allGoodsCateIds = array_values(array_unique($allGoodsCateIds));
 
 
         // 获取完整分类树所需的所有分类（包含父级）
@@ -2406,11 +2719,16 @@ private function calculateKeywordWeight($keywordLength)
 
         // ================ 修正分类数量统计 ================
         // 统计所有分类的商品数量（不受筛选影响）
-        $cateCountMap = (new GoodsCateRelation())
-            ->alias('gcr')
-            ->join('goods g', 'g.id = gcr.goods_id and  g.is_discount = 1')
-            ->group('gcr.cate_id')
-            ->column('COUNT(*) as count', 'gcr.cate_id');
+        $cateCountMap = [];
+        $countRows = Db::query(
+            "SELECT jt.cid AS cate_id, COUNT(DISTINCT g.id) AS cnt
+             FROM sp_goods g, JSON_TABLE(g.cate_ids, '\$[*]' COLUMNS(cid INT PATH '\$')) jt
+             WHERE g.is_discount = 1
+             GROUP BY jt.cid"
+        );
+        foreach ($countRows as $__r) {
+            $cateCountMap[(int) $__r['cate_id']] = (int) $__r['cnt'];
+        }
 
 
         // 构建完整分类树（带数量）

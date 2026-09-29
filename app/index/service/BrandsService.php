@@ -14,7 +14,6 @@ namespace app\index\service;
 use app\model\goods\Goods;
 use app\model\goods\GoodsBrands;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\GoodsRule;
 use app\model\goods\GoodsRuleTpl;
 use app\model\seller\Seller;
@@ -41,13 +40,11 @@ class BrandsService
 
         // 该分类信息
         $cateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
         $brand = new GoodsBrands();
-        $firstLevelCateList = $goodsCateRelation->field('ANY_VALUE(r.cate_id) as cate_id,c.id,c.name,c.bmount')->alias('r')
-            ->join([$goodsModel->getTable() => 'g'], 'g.id = r.goods_id')
-            ->join([$brand->getTable() => 'b'], 'b.id =g.brand_id')
-            ->join([$cateModel->getTable() => 'c'], 'r.cate_id=c.id')
+        $firstLevelCateList = $goodsModel->field('c.id as cate_id,c.id,c.name,c.bmount')->alias('g')
+            ->join([$brand->getTable() => 'b'], 'b.id = g.brand_id')
+            ->join([$cateModel->getTable() => 'c'], 'JSON_CONTAINS(g.cate_ids, CAST(c.id AS CHAR))')
             ->where(['b.id' => $cateId,'c.pid'=>0,'g.isbrand'=>1])
             ->group('c.id')
             ->select();
@@ -60,10 +57,10 @@ class BrandsService
         $plist = $this->proFilterb($cateId, '');
         //+供应商
 
-        $gslist = $this->sellerGet($cateId, $goodsModel, $goodsCateRelation);
+        $gslist = $this->sellerGet($cateId, $goodsModel);
 
         //+品牌
-        $gblist = $this->brandGet($cateId, $goodsModel, $goodsCateRelation);
+        $gblist = $this->brandGet($cateId, $goodsModel);
 
 
         if ($plist) {
@@ -88,13 +85,8 @@ class BrandsService
         // 关联的商品信息
         $goodsModel = new Goods();
 
-        $goodsIdsList = (new GoodsCateRelation())->getAllList(['cate_id' => $goodsCateId])['data'];
-        if (!empty($goodsIdsList)) {
-            $goodsIds = [];
-            foreach ($goodsIdsList as $vo) {
-                $goodsIds[] = $vo['goods_id'];
-            }
-
+        $goodsIds = $goodsModel->whereRaw(cateMemberWhere($goodsCateId))->column('id');
+        if (!empty($goodsIds)) {
             $where[] = ['id', 'in', array_unique($goodsIds)];
         }
         $where[] = ['is_del', '=', 2];
@@ -173,7 +165,6 @@ class BrandsService
         // 该分类信息
         $cateModel = new GoodsCate();
         $brand = new GoodsBrands();
-        $goodsCateRelation = new GoodsCateRelation();
 
 
         if ($cateId == 0) {
@@ -254,7 +245,6 @@ class BrandsService
         // 该分类信息
         $cateModel = new GoodsCate();
         $brand = new GoodsBrands();
-        $goodsCateRelation = new GoodsCateRelation();
 
 
         if ($cateId == 0) {
@@ -403,20 +393,20 @@ class BrandsService
 
         $ay = array();
         $goodsModel = new Goods();
-        $goodsCateRelationModel = new GoodsCateRelation();
 
 
-        $gids = $goodsCateRelationModel->field('cateRelation.goods_id,goods.seller_id,goods.brand_id')
-            ->alias('cateRelation')
-            ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-            ->where("cateRelation.cate_id = $cateId and goods.isbrand = 1 ")
+        $gids = $goodsModel->field('goods.id as goods_id,goods.seller_id,goods.brand_id')
+            ->alias('goods')
+            ->whereRaw(cateMemberWhere($cateId, 'goods'))
+            ->where('goods.isbrand', 1)
             ->where($string)
             ->select();
 
 
-        $goodslist = $goodsCateRelationModel->alias('cateRelation')
-            ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
-            ->where("cateRelation.cate_id = $cateId  and goods.isbrand = 1  ")
+        $goodslist = $goodsModel->field('goods.*')
+            ->alias('goods')
+            ->whereRaw(cateMemberWhere($cateId, 'goods'))
+            ->where('goods.isbrand', 1)
             ->where($string)
             ->order($orderBy)
             ->paginate([
@@ -434,11 +424,11 @@ class BrandsService
         $count = $goodslist->total();
 
 
-        $gslist = $this->sellerGet($cateId, $goodsModel, $goodsCateRelationModel);
+        $gslist = $this->sellerGet($cateId, $goodsModel);
 
 
         //+品牌
-        $gblist = $this->brandGet($cateId, $goodsModel, $goodsCateRelationModel);
+        $gblist = $this->brandGet($cateId, $goodsModel);
 
 
         $plist = $this->proFilter($cateId, '');
@@ -496,7 +486,6 @@ class BrandsService
     {
 
         $cateModel = new GoodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
         $brand = new GoodsBrands();
         $where[] = ['goods.is_del', '=', 2];
@@ -513,10 +502,9 @@ class BrandsService
 
         if ($cateId == 0) {   //全部产品
 
-            $goodslist = $goodsCateRelation->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+            $goodslist = $goodsModel->alias('goods')
                 ->field('goods.*, goods.id as goods_id')
-                ->where("cateRelation.cate_id  > 0 ")
+                ->whereRaw('JSON_LENGTH(goods.cate_ids) > 0')
                 ->where($where)
                 ->order($orderBy)
                 ->group('goods.id')
@@ -525,8 +513,7 @@ class BrandsService
                 ]);
 
         } else {
-            $goodslist = $goodsCateRelation->field('ANY_VALUE(b.name) as uuname,goods.*,goods.id as goods_id,ANY_VALUE(cateRelation.cate_id) as cate_id,ANY_VALUE(cateRelation.cate_pid) as cate_pid')->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], 'cateRelation.goods_id=goods.id')
+            $goodslist = $goodsModel->field('ANY_VALUE(b.name) as uuname,goods.*,goods.id as goods_id,ANY_VALUE(goods.cate_id) as cate_id,ANY_VALUE(goods.cate_pid) as cate_pid')->alias('goods')
                 ->join([$brand->getTable()=>'b'],'b.id = goods.brand_id')
                 ->where("b.id = $cateId and goods.isbrand = 1 ")
                 ->where($where)
@@ -549,10 +536,10 @@ class BrandsService
 
 
 
-        $gslist = $this->sellerGet($cateId, $goodsModel, $goodsCateRelation);
+        $gslist = $this->sellerGet($cateId, $goodsModel);
 
         //+品牌
-        $gblist = $this->brandGet($cateId, $goodsModel, $goodsCateRelation);
+        $gblist = $this->brandGet($cateId, $goodsModel);
 
 
         $plist = $this->proFilter($cateId, '');
@@ -610,13 +597,12 @@ class BrandsService
     /** 获取商家列表
      * @param $cateId
      * @param $goodsModel
-     * @param $goodsCateRelation
      * @return Seller[]|array|\think\Collection|Query[]|Collection
      * @throws DbException
      * @throws DataNotFoundException
      * @throws ModelNotFoundException
      */
-    function sellerGet($cateId, $goodsModel, $goodsCateRelation)
+    function sellerGet($cateId, $goodsModel)
     {
         $sellerModel = new Seller();
 
@@ -624,7 +610,7 @@ class BrandsService
         $gslist = $sellerModel->alias('brand')
             ->field('brand.id,brand.name ')
             ->join([$goodsModel->getTable() => 'goods'], 'brand.id=goods.seller_id')
-            ->join([$goodsCateRelation->getTable() => 'cate'], 'cate.cate_id=' . $cateId . ' and cate.goods_id = goods.id ')
+            ->whereRaw(cateMemberWhere($cateId, 'goods'))
             ->where(['brand.status' => 1])
             ->group('brand.id')
             ->select()->each(function ($item) {
@@ -636,20 +622,19 @@ class BrandsService
     /** 获取品牌
      * @param $cateId
      * @param $goodsModel
-     * @param $goodsCateRelation
      * @return GoodsBrands[]|array|\think\Collection|Query[]|Collection
      * @throws DbException
      * @throws DataNotFoundException
      * @throws ModelNotFoundException
      */
-    function brandGet($cateId, $goodsModel, $goodsCateRelation)
+    function brandGet($cateId, $goodsModel)
     {
         $goodsBrandsModel = new GoodsBrands();
 
         $gblist = $goodsBrandsModel->alias('brand')
             ->field('brand.id,brand.name,brand.enname')
             ->join([$goodsModel->getTable() => 'goods'], 'brand.id=goods.brand_id')
-            ->join([$goodsCateRelation->getTable() => 'cate'], 'cate.cate_id=' . $cateId . ' and cate.goods_id = goods.id ')
+            ->whereRaw(cateMemberWhere($cateId, 'goods'))
             ->where(['brand.status' => 1])
             ->group('brand.id')
             ->select();
@@ -729,13 +714,11 @@ class BrandsService
     {
         $brand = new GoodsBrands();
         $goods = new Goods();
-        $cater = new GoodsCateRelation();
 
-        $goods_list = $cater->alias('r')
-            ->join([$goods->getTable() => 'g'], 'g.id = r.goods_id')
-            ->join([$brand->getTable() => 'b'], 'b.id =g.brand_id')
+        $goods_list = $goods->alias('g')
+            ->join([$brand->getTable() => 'b'], 'b.id = g.brand_id')
             ->field('b.name as name, ANY_VALUE(b.code) as code, ANY_VALUE(b.id) as id')
-            ->where(['r.cate_id' => $parm])
+            ->whereRaw(cateMemberWhere($parm, 'g'))
             ->group('b.name')
             ->select();
         return $this->groupByCodePrefix($goods_list);

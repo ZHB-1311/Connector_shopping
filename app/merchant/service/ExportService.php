@@ -191,7 +191,7 @@ class ExportService
                 $item['name'],
                 $item['sub_name'],
                 $item['osku'],
-                $this->formatCategory($item['cate_id']),
+                $this->formatCategory($item['cate_id'], $item['cate_pid']),
                 $item['unit'],
                 $this->formatImages($item['slider_image']),
                 $item['sales'],
@@ -411,12 +411,12 @@ class ExportService
         rmdir($dir);
     }
 
-    private function formatCategory($cateId)
+    private function formatCategory($cateId, $catePid = 0)
     {
-        $relation = Db::name('goods_cate_relation')
-            ->where('goods_id', $cateId)
-            ->find();
-        return $relation ? "{$relation['cate_id']}|{$relation['cate_pid']}" : '';
+        if (empty($cateId) && empty($catePid)) {
+            return '';
+        }
+        return "{$cateId}|{$catePid}";
     }
 
     private function formatImages($json)

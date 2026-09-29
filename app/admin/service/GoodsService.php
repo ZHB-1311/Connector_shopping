@@ -15,7 +15,6 @@ use app\model\goods\Goods;
 use app\model\goods\Goods as GoodsModel;
 use app\model\goods\GoodsBrands;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRuleItem;
 use app\model\goods\GoodsRuleValue;
@@ -59,7 +58,6 @@ class GoodsService
         $goodsType = $param['type'] ?? 1;
         $start_time=$param['start_time']??'';
         $end_time=$param['end_time']??'';
-        $goodsCateRelation = new goodsCateRelation();
 
         $sort = $param['sort']??0;
 
@@ -113,18 +111,6 @@ class GoodsService
             $where[] = ['create_time', '<=', $end_time . ' 23:59:59'];
         }
 
-
-        if (!empty($cateId)) {
-            $goodsIdsList = $goodsCateRelation->getAllList(['cate_id' => $cateId])['data'];
-            if (!empty($goodsIdsList)) {
-                $goodsIds = [];
-                foreach ($goodsIdsList as $vo) {
-                    $goodsIds[] = $vo['goods_id'];
-                }
-
-                $where[] = ['id', 'in', array_unique($goodsIds)];
-            }
-        }
 
         if ($type == 2) {  // 销售中
             $where[] = ['is_show', '=', 1];
@@ -183,7 +169,12 @@ class GoodsService
             $od =  'update_time desc, sort desc,id desc';
         }
 
-        $list = $goodsModel->where($where)->order($od)->paginate($limit);
+        $goodsQuery = $goodsModel->where($where);
+        if (!empty($cateId)) {
+            // 分类成员判定：sp_goods.cate_ids JSON 数组（多值索引）
+            $goodsQuery->whereRaw(cateMemberWhere($cateId));
+        }
+        $list = $goodsQuery->order($od)->paginate($limit);
         $items = $list->items();
         $ids = array_column($items, 'id');
 
@@ -196,11 +187,17 @@ class GoodsService
 
         $relMap = [];
         $allCateIds = [];
-        if ($ids) {
-            $rels = $goodsCateRelation->whereIn('goods_id', $ids)->field('goods_id,cate_id')->select();
-            foreach ($rels as $r) {
-                $relMap[$r['goods_id']][] = $r['cate_id'];
-                $allCateIds[] = $r['cate_id'];
+        foreach ($items as $it) {
+            $cids = [];
+            if (!empty($it->cate_pid)) {
+                $cids[] = $it->cate_pid;
+            }
+            if (!empty($it->cate_id)) {
+                $cids[] = $it->cate_id;
+            }
+            $relMap[$it->id] = $cids;
+            foreach ($cids as $cid) {
+                $allCateIds[] = $cid;
             }
         }
         $cateNameMap = $allCateIds ? $goodsCateModel->whereIn('id', array_unique($allCateIds))->column('name', 'id') : [];
@@ -437,6 +434,8 @@ class GoodsService
             $rsku = '';
         }
 
+        // 分类：由提交的分类结构生成 主末级(cate_id)、主一级(cate_pid) 与全量(cate_ids JSON)
+        $cate = buildGoodsCateIds($param['cate_id'] ?? []);
 
         $baseParam = [
             'type' => $param['type'] ?? 1,
@@ -447,7 +446,9 @@ class GoodsService
             'bzfs' => $param['bzfs'] ?? '',
             'caizhi' => $param['caizhi'] ?? '',
             'osku' => $param['osku'] ?? '',
-            'cate_id' => 0, // 新版本启用
+            'cate_id' => $cate['cate_id'],
+            'cate_pid' => $cate['cate_pid'],
+            'cate_ids' => $cate['cate_ids'],
             'brand_id' => $param['brand_id'] ?? 0,
             'unit' => 'PCS',
             'slider_image' => json_encode($param['slider_image'] ?? [], JSON_UNESCAPED_SLASHES),
@@ -548,8 +549,6 @@ class GoodsService
         }
         $baseParam['highest_price'] = $baseParam['highest_price'] ?? 0;
 
-            (new goodsCateRelation())->where('goods_id', $param['id'])->delete();
-
             unset($baseParam['create_time']);
             $baseParam['update_time'] = now();
             $isCopy =  $goodsModel->where('id',$param['id'])->value('is_copy');
@@ -576,29 +575,6 @@ class GoodsService
             $goodsId = $res['data'];
         }
 
-        // 处理商品关联的分类
-        $cateMap = [];
-        foreach ($param['cate_id'] as $vo) {
-
-            if (count($vo) < 2) {
-                //return dataReturn(-11, '商品必须添加在二级分类下');
-                $vo[1] = $vo[0];
-                $vo[0] = 0;
-            }
-
-            $seller_id = $param['seller_id'] ?? 0;
-
-            $cateMap[] = [
-                'goods_id' => $goodsId,
-                'cate_id' => $vo[1],
-                'cate_pid' => $vo[0],
-                'create_time' => now(),
-                'seller_id' => $seller_id,
-            ];
-
-        }
-
-        (new goodsCateRelation())->insertAll($cateMap);
         return $res;
     }
 
@@ -986,19 +962,29 @@ class GoodsService
         
         
         
-        $goodsCateList = (new goodsCateRelation())->getAllList(['goods_id' => $id])['data'];
+        $goodsCateRel = Db::name('goods')->where('id', $id)->field('cate_id,cate_pid,cate_ids')->find();
         $goodsCate = [];
         $cate_id=0;
         $xcate_id=0;
-        foreach ($goodsCateList as $vo) {
+        if ($goodsCateRel) {
+            // 主分类：cate_pid=主一级，cate_id=主末级
+            $cate_id = $goodsCateRel['cate_pid'] ?? 0;
+            $xcate_id = $goodsCateRel['cate_id'] ?? 0;
 
-            if ($vo['cate_pid'] == 0) {  //同类目
-                $goodsCate[] = [$vo['cate_id']];
-                $cate_id = $vo['cate_id']??0;
-            } else {
-                $goodsCate[] = [$vo['cate_pid'], $vo['cate_id']];
-                $xcate_id = $vo['cate_id']??0;
-
+            // 全量分类来自 cate_ids JSON：pid=0 的为一级 [id]，pid>0 的为 [pid,id]
+            $allCateIds = json_decode($goodsCateRel['cate_ids'] ?? '[]', true) ?: [];
+            $catePidMap = $allCateIds ? (new goodsCate())->whereIn('id', $allCateIds)->column('pid', 'id') : [];
+            foreach ($allCateIds as $cid) {
+                $cid = (int) $cid;
+                if ($cid <= 0) {
+                    continue;
+                }
+                $pid = (int) ($catePidMap[$cid] ?? 0);
+                if ($pid > 0) {
+                    $goodsCate[] = [$pid, $cid];
+                } else {
+                    $goodsCate[] = [$cid];
+                }
             }
         }
 
@@ -1235,7 +1221,6 @@ class GoodsService
     {
 
         $goodsModel = new GoodsModel();
-        $rl = new GoodsCateRelation();
         $val = new GoodsRuleValue();
         // 删除文件字段
         $goodsInfo = $goodsModel->where('id', $id)->find();
@@ -1244,7 +1229,6 @@ class GoodsService
         }
 
         $res = $goodsModel->delById($id);
-        $rl->delByWhere(['goods_id'=>$id]);
         $val->delByWhere(['goods_id'=>$id]);
 
 
@@ -1254,18 +1238,16 @@ class GoodsService
 
     public function clearGoods($id){
 
-        $rl = new GoodsCateRelation();
         $val = new GoodsRuleValue();
         $goodsModel = new GoodsModel();
         $where[] = ['is_del','=',1];
         // $where[] = ['is_del','=',1];
         $fg = $goodsModel->where($where)->select();
 
-        foreach ($fg as $k=>$v){
+        foreach ($fg as $k=> $v){
             // 删除文件字段
             $this->deleteGoodsFiles($v);
             $res = $goodsModel->delById($v['id']);
-            $rl->delByWhere(['goods_id'=>$v['id']]);
             $val->delByWhere(['goods_id'=>$v['id']]);
         }
 
@@ -1435,7 +1417,7 @@ class GoodsService
                 $item['name'],
                 $item['sub_name'],
                 $item['osku'],
-                $this->formatCategory($item['cate_id']),
+                $this->formatCategory($item),
                 $item['unit'],
                 $this->formatImages($item['slider_image']),
                 $item['sales'],
@@ -1499,12 +1481,14 @@ class GoodsService
         return $filename;
     }
 
-    private function formatCategory($cateId)
+    private function formatCategory($item)
     {
-        $relation = Db::name('goods_cate_relation')
-            ->where('goods_id', $cateId)
-            ->find();
-        return $relation ? "{$relation['cate_id']}|{$relation['cate_pid']}" : '';
+        if (!is_array($item)) {
+            return '';
+        }
+        $leaf = $item['cate_id'] ?? 0;
+        $top = $item['cate_pid'] ?? 0;
+        return "{$leaf}|{$top}";
     }
 
     private function formatImages($json)

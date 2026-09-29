@@ -448,33 +448,17 @@ class ExportService
 
     private function formatCategory($goodsId)
     {
-        $relations = Db::name('goods_cate_relation')
-            ->where('goods_id', $goodsId)
-            ->order('id', 'asc')
-            ->select()
-            ->toArray();
+        // 分类已合并进 sp_goods：cate_pid=一级(大类)，cate_id=末级(子类)
+        $goods = Db::name('goods')
+            ->where('id', $goodsId)
+            ->field('cate_id,cate_pid')
+            ->find();
 
-        if (empty($relations)) {
+        if (empty($goods)) {
             return '';
         }
 
-        // 情况1：只有一条记录，使用第一条
-        if (count($relations) === 1) {
-            $relation = $relations[0];
-            return "{$relation['cate_pid']}|{$relation['cate_id']}";
-        }
-
-        // 情况2：有多条记录，尝试使用第二条
-        // 查找有效的第二条记录（cate_pid不为0）
-        foreach ($relations as $index => $relation) {
-            if ($index === 1 && $relation['cate_pid'] != 0) {
-                return "{$relation['cate_pid']}|{$relation['cate_id']}";
-            }
-        }
-
-        // 如果第二条不符合要求，回退到第一条
-        $relation = $relations[0];
-        return "{$relation['cate_pid']}|{$relation['cate_id']}";
+        return "{$goods['cate_pid']}|{$goods['cate_id']}";
     }
 
     private function formatPrice($value)

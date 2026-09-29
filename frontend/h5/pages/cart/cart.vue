@@ -153,16 +153,29 @@
 				return this.cartList.filter(item => item.checked && item.is_valid != 0).length;
 			}
 		},
+		mounted() {
+			// 监听全局「购物车已变更」事件：在商品页加入购物车后立即刷新，
+			// 避免用户切到购物车页时仍显示旧数据（需手动刷新才可见）。
+			this._onCartChanged = () => {
+				this.isLogin = this.$store.getters.isLogin
+				if (this.isLogin) this.reloadCart()
+			}
+			uni.$on('cart:changed', this._onCartChanged)
+		},
+		beforeDestroy() {
+			if (this._onCartChanged) {
+				uni.$off('cart:changed', this._onCartChanged)
+				this._onCartChanged = null
+			}
+		},
 		onShow() {
 			// 页面显示时更新tabbar状态
 			onTabPageShow();
 			
-			this.nowPage = 0
-			this.pages = 1
-		    this.isLogin = this.$store.getters.isLogin
-			// 仅登录后才拉取购物车数据
+			this.isLogin = this.$store.getters.isLogin
+			// 每次显示都从第一页重新拉取，保证加入购物车后立即可见
 			if (this.isLogin) {
-				this.loadData();
+				this.reloadCart();
 			}
 			
 			// #ifdef MP-WEIXIN
@@ -194,6 +207,13 @@
 			this.isLogin = this.$store.getters.isLogin
 		},
 		methods: {
+			// 从第一页重新加载（加入/删除/清空购物车后调用，保证数据即时刷新）
+			reloadCart() {
+				this.nowPage = 0
+				this.pages = 1
+				this.showLoad = true
+				this.loadData()
+			},
 			//请求数据
 			async loadData(type) {
 				if (!this.isLogin) {

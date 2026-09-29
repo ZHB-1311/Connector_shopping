@@ -13,7 +13,6 @@ namespace app\index\service;
 
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\seller\Seller;
 use app\model\seller\SellerCate;
 use app\model\seller\SellerType;
@@ -165,12 +164,7 @@ class HomeService
         foreach($c_id as $k=>$v){
             $c_array[$k]['cid']=$k;
             $c_array[$k]['name']=$v;
-            $goodsIds =  (new GoodsCateRelation())->getAllList([['cate_id', '=', $k]])['data'];
-            $gIds = [];
-
-            foreach ($goodsIds as $vo) {
-                $gIds[] = $vo['goods_id'];
-            }
+            $gIds = (new Goods())->whereRaw(cateMemberWhere($k))->column('id');
 
             $recommendList = $goodsModel->getLimitList([
                 ['is_recommend', '=', 1],
@@ -255,11 +249,7 @@ class HomeService
 
         // 数码办公
         $pcIds = [2, 3, 4, 5, 7, 8, 9];
-        $goodsIdsList = (new GoodsCateRelation())->getAllList([['cate_id', 'in', $pcIds]])['data'];
-        $goodsIds = [];
-        foreach ($goodsIdsList as $vo) {
-            $goodsIds[] = $vo['goods_id'];
-        }
+        $goodsIds = (new Goods())->whereRaw(cateMemberWhereIn($pcIds))->column('id');
 
         $pcList = $goodsModel->getLimitList([
             ['id', 'in', $goodsIds],

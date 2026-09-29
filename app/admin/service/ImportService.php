@@ -9,7 +9,6 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 use app\model\goods\Goods;
 use app\model\seller\Seller;
 use app\model\ImportTask;
-use app\model\goods\GoodsCateRelation;
 use think\Exception;
 use ZipArchive;
 use TCPDF;
@@ -1309,48 +1308,18 @@ class ImportService extends Base
      */
     protected function processCategoryRelation(Goods $goods, array $data)
     {
-        GoodsCateRelation::where('goods_id', $goods->id)->delete();
+        // $data['cate_id']=一级(main)，$data['cate_pid']=二级(sub)
+        // 组装分类结构后统一生成 主末级/主一级/全量(cate_ids JSON)
+        $main = (int) ($data['cate_id'] ?? 0);
+        $sub = (int) ($data['cate_pid'] ?? 0);
+        $cate = buildGoodsCateIds($sub > 0 ? [[$main, $sub]] : [[$main]]);
 
-        $relations = [];
-
-        if ($data['cate_id'] > 0) {
-            $relations[] = [
-                'goods_id' => $goods->id,
-                'seller_id' => $data['seller_id'],
-                'cate_id' => $data['cate_pid'],
-                'cate_pid' => $data['cate_id'],
-                'create_time' => date('Y-m-d H:i:s')
-            ];
-        }
-
-
-        if ($data['cate_id'] == 0) {
-
-
-            $relations[] = [
-                'goods_id' => $goods->id,
-                'seller_id' => $data['seller_id'],
-                'cate_id' => $data['cate_pid'],
-                'cate_pid' => 0,
-                'create_time' => date('Y-m-d H:i:s')
-            ];
-
-
-        } else {
-            if ($data['cate_pid'] > 0) {
-                $relations[] = [
-                    'goods_id' => $goods->id,
-                    'seller_id' => $data['seller_id'],
-                    'cate_id' => $data['cate_id'],
-                    'cate_pid' => 0,
-                    'create_time' => date('Y-m-d H:i:s')
-                ];
-            }
-
-        }
-
-        if (!empty($relations)) {
-            (new GoodsCateRelation())->saveAll($relations);
+        if ($cate['cate_id'] > 0) {
+            Goods::where('id', $goods->id)->update([
+                'cate_id' => $cate['cate_id'],
+                'cate_pid' => $cate['cate_pid'],
+                'cate_ids' => $cate['cate_ids'],
+            ]);
         }
     }
 

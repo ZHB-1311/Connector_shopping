@@ -1842,3 +1842,68 @@ if (!function_exists("webUrl")) {
         return "http://" . $url;
     }
 }
+
+if (!function_exists("cateMemberWhere")) {
+    /**
+     * 分类成员判定（分类已并入 sp_goods.cate_ids JSON 数组，用多值索引 idx_cate_ids）
+     * 返回原生 SQL 片段：JSON_CONTAINS([alias.]cate_ids, '<id>')
+     * @param int|string $cateId
+     * @param string $alias 表别名（不带点）
+     */
+    function cateMemberWhere($cateId, $alias = "")
+    {
+        $prefix = $alias !== "" ? rtrim($alias, ".") . "." : "";
+        return "JSON_CONTAINS(" . $prefix . "cate_ids, '" . (int) $cateId . "')";
+    }
+}
+if (!function_exists("cateMemberWhereIn")) {
+    /**
+     * 多个分类 id 的成员判定（OR），用于分类 id 集合筛选
+     * @param array $cateIds
+     * @param string $alias
+     */
+    function cateMemberWhereIn(array $cateIds, $alias = "")
+    {
+        $parts = [];
+        foreach ($cateIds as $cid) {
+            $parts[] = cateMemberWhere($cid, $alias);
+        }
+        return $parts ? "(" . implode(" OR ", $parts) . ")" : "0";
+    }
+}
+if (!function_exists("buildGoodsCateIds")) {
+    /**
+     * 由提交的分类结构 [[top]] 或 [[top,leaf]] 生成
+     * cate_id(主末级)/cate_pid(主一级)/cate_ids(JSON 全量分类数组，含各叶+其一级)
+     */
+    function buildGoodsCateIds($cateArr)
+    {
+        $ids = [];
+        $top = 0;
+        $leaf = 0;
+        foreach ((array) $cateArr as $vo) {
+            if (!is_array($vo)) {
+                continue;
+            }
+            if (count($vo) < 2) {
+                $top = 0;
+                $leaf = (int) $vo[0];
+            } else {
+                $top = (int) $vo[0];
+                $leaf = (int) $vo[1];
+            }
+            if ($leaf > 0) {
+                $ids[] = $leaf;
+            }
+            if ($top > 0) {
+                $ids[] = $top;
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        return [
+            'cate_id' => $leaf,
+            'cate_pid' => $top,
+            'cate_ids' => json_encode($ids, JSON_UNESCAPED_SLASHES),
+        ];
+    }
+}

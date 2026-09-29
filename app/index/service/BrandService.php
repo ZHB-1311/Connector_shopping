@@ -13,7 +13,6 @@ namespace app\index\service;
 
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use think\facade\Route;
 use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRule;

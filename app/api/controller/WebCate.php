@@ -24,15 +24,17 @@ class WebCate extends WebBase
         $limit = intval($this->param('limit', 20));
         $sortPrice = $this->param('p_s', 'asc');
 
-        // 首屏响应缓存（60s，商品增删改后版本号变化自动失效）
-        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . md5(json_encode(request()->param()));
+        // 首屏响应缓存（1h，商品增删改后版本号变化自动失效）。
+        // 结果只与分类/层级有关（商品列表已改为前端单独请求），故缓存键不含 limit 等无关参数。
+        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . $cateId . '_' . $level;
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
         }
 
         if ($cateId > 0) {
-            $cateInfo = $cateService->getCateList($cateId, $level, $limit, $sortPrice);
+            // 商品列表由前端单独请求 /api/webCate/goods，这里跳过分页查询（省一次 count(*) 全表扫描）
+            $cateInfo = $cateService->getCateList($cateId, $level, $limit, $sortPrice, false);
             $res = $cateService->getSInfo($cateId);
             $data = $cateInfo['data'];
             $data['rec'] = $res['rec'];
@@ -46,7 +48,7 @@ class WebCate extends WebBase
         }
 
         if (is_array($out)) {
-            cache($cacheKey, $out, 300);
+            cache($cacheKey, $out, 3600);
         }
         return json($out);
     }
@@ -60,8 +62,10 @@ class WebCate extends WebBase
         $limit = intval($this->param('limit', 60));
         $page = intval($this->param('page', 1));
 
-        // 商品列表响应缓存（60s，商品增删改后版本号变化自动失效）
-        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode(request()->param()));
+        // 商品列表响应缓存（30min，商品增删改后版本号变化自动失效）；key 对参数排序，避免参数顺序影响命中
+        $cacheParam = request()->param();
+        ksort($cacheParam);
+        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode($cacheParam));
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
@@ -87,14 +91,27 @@ class WebCate extends WebBase
         $order = ($sortname && $sortname !== 'comprehensive') ? ('goods.' . $sortname . ' ' . $sorttype) : 'goods.id desc';
 
         $whe = [];
-        $ids = [];
+        $groups = [];
+        $groupsMap = [];
         $nut = [];
 
         if (is_array($ut)) {
-            foreach ($ut as $v) {
+            foreach ($ut as $vk => $v) {
+                if (in_array($vk, ['shudi_id', 'seller_id', 'brand_id'])) {
+                    continue;
+                }
                 if (isset($v['id']) && is_array($v['id'])) {
+                    $g = [];
                     foreach ($v['id'] as $id) {
-                        $ids[] = $id;
+                        $id = intval($id);
+                        if ($id > 0) {
+                            $g[] = $id;
+                        }
+                    }
+                    $g = array_values(array_unique($g));
+                    if ($g) {
+                        $groups[] = $g;
+                        $groupsMap[intval($vk)] = $g;
                     }
                 }
             }
@@ -146,18 +163,28 @@ class WebCate extends WebBase
             }
         }
 
-        if (!empty($ids)) {
-            $info = $cateService->matchAttr($cateId, $whe, $order, $limit, $ids, 1);
+        $facets = null;
+        if (!empty($groups)) {
+            $info = $cateService->matchAttr($cateId, $whe, $order, $limit, $groups, 0);
+            try {
+                $facets = $cateService->attrFacets($cateId, $whe, $groupsMap);
+            } catch (\Throwable $e) {
+                $facets = null;
+            }
         } else {
-            $info = $cateService->getCateGoods($cateId, $limit, $order, '', $whe, 1, $sortname === 'comprehensive' ? 1 : 0);
+            $info = $cateService->getCateGoods($cateId, $limit, $order, '', $whe, 0, $sortname === 'comprehensive' ? 1 : 0);
         }
 
         if (isset($info['data'])) {
             $info['data']['nut'] = $nut;
             $info['data']['page'] = $page;
+            // attrFacets 成功计算时返回 stdClass（可能为空对象），未计算时返回 []，以此区分
+            if (is_object($facets)) {
+                $info['data']['facets'] = ['attrs' => $facets];
+            }
         }
         if (is_array($info)) {
-            cache($cacheKey, $info, 300);
+            cache($cacheKey, $info, 1800);
         }
         return json($info);
     }
@@ -172,7 +199,19 @@ class WebCate extends WebBase
             return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
         }
 
+        // 搜索结果缓存（5min，商品增删改后版本号变化自动失效）；key 含登录态与全部参数（含分页）
+        $cacheParam = request()->param();
+        ksort($cacheParam);
+        $cacheKey = 'wcate_search_' . cateCacheVer() . '_' . (int) session('home_user_id') . '_' . md5(json_encode($cacheParam));
+        $cached = cache($cacheKey);
+        if (is_array($cached)) {
+            return json($cached);
+        }
+
         $res = $cateService->searchGoods(['search' => $keywords, 'cid' => $cid], $limit, 1);
+        if (is_array($res)) {
+            cache($cacheKey, $res, 300);
+        }
         if (is_int($res)) {
             return json(dataReturn(0, 'success', ['goods_id' => $res]));
         }

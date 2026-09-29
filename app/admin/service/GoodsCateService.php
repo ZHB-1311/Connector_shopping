@@ -14,7 +14,6 @@ use app\admin\validate\goodsCateValidate;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
 use think\exception\ValidateException;
-use app\model\goods\GoodsCateRelation;
 use think\facade\Db;
 
 class goodsCateService
@@ -75,8 +74,7 @@ class goodsCateService
 
 
         $goodsCateModel = new goodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
-        $count =  $goodsCateRelation->where(['cate_id'=>$param['id']])->count('goods_id');
+        $count = (new Goods())->whereRaw(cateMemberWhere($param['id']))->count();
         $param['amount'] = $count;
 
         $where[] = ['id', '<>', $param['id']];
@@ -107,10 +105,9 @@ class goodsCateService
     {
         // 查询是否有商品使用否则不让删
         $goodsModel = new Goods();
-        $goodsInfo = $goodsModel->findOne([
-            'cate_id' => $id,
-            'is_del' => 2
-        ], 'id')['data'];
+        $goodsInfo = $goodsModel->where('is_del', 2)
+            ->whereRaw(cateMemberWhere($id))
+            ->field('id')->find();
         if (!empty($goodsInfo)) {
             return dataReturn(-1, '有商品在使用该分类，不可删除');
         }
@@ -134,15 +131,12 @@ class goodsCateService
      */
     public function getGoodsCate($id){
 
-        $goodsCateRelation = new GoodsCateRelation();
         $goodsModel = new Goods();
-        $where[] = ['goods.is_del', '=', 2];
-        $where[] = ['goods.is_show', '=', 1];
-        $goodslist = $goodsCateRelation->alias('cateRelation')
-            ->join([$goodsModel->getTable() => 'goods'], "cateRelation.goods_id=goods.id")
-            ->where(" cateRelation.cate_id = $id ")
-            ->where($where)
-            ->order('goods.sort asc')
+        $where[] = ['is_del', '=', 2];
+        $where[] = ['is_show', '=', 1];
+        $goodslist = $goodsModel->where($where)
+            ->whereRaw(cateMemberWhere($id))
+            ->order('sort asc')
             ->paginate([
                 'list_rows' => 63,
                 'query' => [
@@ -166,18 +160,18 @@ class goodsCateService
     public function  updateNum(){
 
         $goodsCateModel = new goodsCate();
-        $goodsCateRelation = new GoodsCateRelation();
         $goods = new Goods();
 
-        // 原来每个分类 2 次 count（227 个分类约 454 次查询），改为一次分组聚合
-        $cateTable = $goodsCateRelation->getTable();
+        // 商品归属：按 cate_ids JSON 数组展开（每个商品归属其全部分类）
         $goodsTable = $goods->getTable();
         $rows = Db::query(
-            "SELECT c.cate_id,"
-            . " SUM(CASE WHEN goods.isbrand=0 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS amount,"
-            . " SUM(CASE WHEN goods.isbrand=1 AND goods.is_del=2 AND goods.is_show=1 AND goods.is_open=0 THEN 1 ELSE 0 END) AS bmount"
-            . " FROM `{$cateTable}` c JOIN `{$goodsTable}` goods ON c.goods_id = goods.id"
-            . " GROUP BY c.cate_id"
+            "SELECT jt.cid AS cate_id,"
+            . " SUM(g.isbrand=0) AS amount,"
+            . " SUM(g.isbrand=1) AS bmount"
+            . " FROM `{$goodsTable}` g,"
+            . " JSON_TABLE(g.cate_ids, '$[*]' COLUMNS(cid INT PATH '$')) jt"
+            . " WHERE g.is_del=2 AND g.is_show=1 AND g.is_open=0"
+            . " GROUP BY jt.cid"
         );
 
         $hitIds = [];

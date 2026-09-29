@@ -225,6 +225,8 @@ function openCart() {
     cartTimer = null
   }
   cartOpen.value = true
+  // 每次展开都重新拉取购物车，避免「加入购物车后需刷新网页才显示」
+  loadCart()
 }
 function closeCart() {
   if (cartTimer) clearTimeout(cartTimer)

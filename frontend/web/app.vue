@@ -1,4 +1,5 @@
 <template>
+  <NuxtLoadingIndicator color="#2b6de5" :height="3" :throttle="120" />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

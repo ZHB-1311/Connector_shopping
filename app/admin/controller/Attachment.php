@@ -14,7 +14,6 @@ use app\model\goods\Poster;
 use app\model\system\ComImages;
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\GoodsRuleTpl;
 use Exception;
 use think\facade\App;
@@ -623,32 +622,18 @@ class Attachment extends Base
      */
     private function processCategoryRelation(int $goodsId, int $sellerId, array $cateInfo): void
     {
-        // 删除旧关联
-        GoodsCateRelation::where('goods_id', $goodsId)->delete();
+        // $cateInfo['main']=一级，$cateInfo['sub']=二级
+        // 组装分类结构后统一生成 主末级/主一级/全量(cate_ids JSON)
+        $main = (int) ($cateInfo['main'] ?? 0);
+        $sub = (int) ($cateInfo['sub'] ?? 0);
+        $cate = buildGoodsCateIds($sub > 0 ? [[$main, $sub]] : [[$main]]);
 
-        $relations = [];
-        if ($cateInfo['main'] > 0) {
-            $relations[] = [
-                'goods_id'    => $goodsId,
-                'seller_id'   => $sellerId,
-                'cate_id'     => $cateInfo['main'],
-                'cate_pid'    => $cateInfo['sub'],
-                'create_time' => date('Y-m-d H:i:s')
-            ];
-        }
-
-        if ($cateInfo['sub'] > 0) {
-            $relations[] = [
-                'goods_id'    => $goodsId,
-                'seller_id'   => $sellerId,
-                'cate_id'     => $cateInfo['sub'],
-                'cate_pid'    => $cateInfo['main'],
-                'create_time' => date('Y-m-d H:i:s')
-            ];
-        }
-
-        if (!empty($relations)) {
-            (new GoodsCateRelation())->saveAll($relations);
+        if ($cate['cate_id'] > 0) {
+            Goods::where('id', $goodsId)->update([
+                'cate_id' => $cate['cate_id'],
+                'cate_pid' => $cate['cate_pid'],
+                'cate_ids' => $cate['cate_ids'],
+            ]);
         }
     }
 

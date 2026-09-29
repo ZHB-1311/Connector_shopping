@@ -5,7 +5,6 @@ namespace app\merchant\service;
 
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\Poster;
 use app\model\seller\Seller;
 use Exception;
@@ -221,9 +220,7 @@ class PosterService
     {
 
         $goodsModel = new Goods();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodslist = [];
-
 
 
 
@@ -232,9 +229,8 @@ class PosterService
             $where[] = ['goods.is_del', '=', 2];
             $where[] = ['goods.is_show', '=', 1];
             $where[] =['goods.seller_id','=',$this->sellerBase['seller_id']];
-            $goodslist = $goodsCateRelation->field('goods.id,goods.name,goods.sku,goods.slider_image')->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], "cateRelation.goods_id=goods.id")
-                ->where(" cateRelation.cate_id = $id ")
+            $goodslist = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image')->alias('goods')
+                ->whereRaw(cateMemberWhere($id, 'goods'))
                 ->where($where)
                 ->order('goods.id desc')
                 ->paginate([
@@ -315,11 +311,12 @@ class PosterService
     public function getCate($id, $limit)
     {
 
-        $goodsCateRelation = new GoodsCateRelation();
-        $where['cate_id'] = $id;
+        $goods = new Goods();
         $where['seller_id'] = $this->sellerBase['seller_id'];
 
-        $count = $goodsCateRelation->where($where)->group('goods_id')->count();
+        $count = $goods->where($where)
+            ->whereRaw(cateMemberWhere($id))
+            ->count();
 
 
 

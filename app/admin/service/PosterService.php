@@ -5,7 +5,6 @@ namespace app\admin\service;
 
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\Poster;
 use app\model\seller\Seller;
 use Exception;
@@ -206,16 +205,14 @@ class PosterService
     public function getPosterType($id, $type, $page, $limit)
     {
         $goodsModel = new Goods();
-        $goodsCateRelation = new GoodsCateRelation();
         $goodslist = [];
         if ($type == 1) {  //分类下产品
-            $where[] = ['goods.is_del', '=', 2];
-            $where[] = ['goods.is_show', '=', 1];
-            $goodslist = $goodsCateRelation->field('goods.id,goods.name,goods.sku,goods.slider_image')->alias('cateRelation')
-                ->join([$goodsModel->getTable() => 'goods'], "cateRelation.goods_id=goods.id")
-                ->where(" cateRelation.cate_id = $id ")
+            $where[] = ['is_del', '=', 2];
+            $where[] = ['is_show', '=', 1];
+            $goodslist = $goodsModel->field('id,name,sku,slider_image')
                 ->where($where)
-                ->order('goods.id desc')
+                ->whereRaw(cateMemberWhere($id))
+                ->order('id desc')
                 ->paginate([
                     'list_rows' => $limit,
 
@@ -284,9 +281,7 @@ class PosterService
     public function getCate($id, $limit)
     {
 
-        $goodsCateRelation = new GoodsCateRelation();
-        $where['cate_id'] = $id;
-        $count = $goodsCateRelation->where($where)->count();
+        $count = (new Goods())->whereRaw(cateMemberWhere($id))->count();
         return ceil($count / $limit);
     }
 

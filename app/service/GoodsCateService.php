@@ -12,7 +12,6 @@ namespace app\service;
 
 use app\model\goods\Goods;
 use app\model\goods\GoodsCate;
-use app\model\goods\GoodsCateRelation;
 
 class GoodsCateService
 {
@@ -35,7 +34,7 @@ class GoodsCateService
      */
     public function getGoodsByCate(int $id) : array
     {
-        $goodsIds = (new GoodsCateRelation())->where('cate_id', $id)->column('goods_id');
+        $goodsIds = (new Goods())->whereRaw(cateMemberWhere($id))->column('id');
         $list = (new Goods())->getAllList([
             ['id', 'in', $goodsIds],
             ['is_del', '=', 2],

@@ -6,7 +6,7 @@
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
       </div>
-      <div v-if="subCates.length" class="ct-head__subs">
+      <nav v-if="subCates.length" class="ct-head__subs" aria-label="子分类">
         <NuxtLink
           v-for="vo in subCates"
           :key="vo.id"
@@ -17,7 +17,7 @@
         >
           {{ vo.name }}<span class="num">{{ vo.num }}</span>
         </NuxtLink>
-      </div>
+      </nav>
     </header>
 
     <!-- ===== 粘性工具栏 ===== -->
@@ -29,8 +29,18 @@
           type="button"
           class="ct-pill"
           :class="{ 'is-on': sortname === s.name }"
-          @click="setSort(s.name, 'desc')"
-        >{{ s.label }}</button>
+          @click="setSort(s.name)"
+        >
+          {{ s.label }}
+          <svg
+            class="ct-pill__arrow"
+            :class="{ 'is-asc': sortname === s.name && sorttype === 'asc' }"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M7 12l5 7 5-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
         <button
           type="button"
           class="ct-pill ct-pill--price"
@@ -38,19 +48,26 @@
           @click="togglePrice"
         >
           价格
-          <svg class="ct-pill__arrow" :class="{ 'is-desc': sortname === 'price' && sorttype === 'desc' }" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <svg
+            class="ct-pill__arrow"
+            :class="{ 'is-asc': sortname === 'price' && sorttype === 'asc' }"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M7 12l5 7 5-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </div>
 
       <div class="ct-toolbar__tools">
         <button
+          v-for="t in tagFilters"
+          :key="t.name"
           type="button"
           class="ct-tag"
-          :class="{ 'is-on': zhedieOpen }"
-          @click="zhedieOpen = !zhedieOpen"
-        >有代替品</button>
+          :class="{ 'is-on': sortname === t.name }"
+          @click="toggleTag(t.name)"
+        >{{ t.label }}</button>
 
         <label class="ct-switch" :class="{ 'is-on': filters.stock === 1 }">
           <input type="checkbox" :checked="filters.stock === 1" @change="toggleStock">
@@ -158,7 +175,7 @@
         </section>
 
         <!-- 属性筛选 -->
-        <section v-for="a in attrs" :key="a.id" class="ct-group">
+        <section v-for="a in visibleAttrs" :key="a.id" class="ct-group ct-group--opts">
           <h2 class="ct-group__title">{{ a.title }}</h2>
           <div class="ct-group__search">
             <input v-model="groupKw['attr' + a.id]" type="text" placeholder="搜索">
@@ -166,14 +183,23 @@
           </div>
           <div class="ct-group__list">
             <a
-              v-for="v in filterBy(a.values, groupKw['attr' + a.id], 'value')"
+              v-for="v in shownAttrValues(a)"
               :key="v.id"
               href="javascript:;"
               class="ct-opt-row"
               :class="{ 'is-on': isAttrOn(a.id, v.id) }"
               @click="toggleAttr(a, v)"
-            >{{ v.value }}</a>
+            >
+              <span class="ct-opt-row__tick" aria-hidden="true"></span>
+              <span class="ct-opt-row__val">{{ v.value }}</span>
+            </a>
           </div>
+          <button
+            v-if="attrMoreCount(a) > 0 || attrExpanded[a.id]"
+            type="button"
+            class="ct-group__more"
+            @click="toggleAttrExpand(a)"
+          >{{ attrExpanded[a.id] ? '收起' : ('展开 +' + attrMoreCount(a)) }}</button>
         </section>
 
         <p v-if="!brands.length && !sellers.length && !shudiList.length && !attrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
@@ -181,7 +207,7 @@
       </aside>
 
       <!-- ===== 右侧：商品列表 ===== -->
-      <main ref="listRef" class="ct-main">
+      <main ref="listRef" class="ct-main" :class="{ 'is-busy': loading }">
         <!-- 已选条件 -->
         <div v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" class="ct-chips">
           <span v-if="filters.brand_id" class="ct-chip">品牌：{{ brandName }}<em @click="toggleBrand(filters.brand_id)">×</em></span>
@@ -195,8 +221,8 @@
             需求数量：{{ filters.bnum }}
             <em @click="pushQuery({ bnum: 0, page: 1 })">×</em>
           </span>
-          <span v-for="c in selectedAttrChips" :key="c.itemId" class="ct-chip">
-            {{ c.title }}：{{ c.item }}<em @click="removeAttr(c.itemId)">×</em>
+          <span v-for="c in selectedAttrChips" :key="c.itemId + ':' + c.valId" class="ct-chip">
+            {{ c.title }}：{{ c.item }}<em @click="removeAttrVal(c.itemId, c.valId)">×</em>
           </span>
         </div>
 
@@ -206,16 +232,28 @@
           <p>没有找到符合条件的商品</p>
         </div>
 
-        <!-- 列表视图：卡片式 -->
+        <!-- 列表视图（对齐立创：表头 + 图片 / 信息 / 价格 / 库存 / 数量 / 操作） -->
         <div v-else-if="viewMode === 'table'" class="ct-list">
+          <div class="ct-list__head">
+            <span class="ct-list__hc ct-list__hc--info">商品信息</span>
+            <span class="ct-list__hc">价格</span>
+            <span class="ct-list__hc">库存</span>
+            <span class="ct-list__hc">购买数量</span>
+            <span class="ct-list__hc ct-list__hc--acts">操作</span>
+          </div>
           <article v-for="g in list" :key="g.id" class="ct-row">
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
-              <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
+              <img v-if="g._img" :src="g._img" :alt="g.name" loading="lazy" decoding="async">
+              <span v-else class="ct-noimg">暂无图片</span>
             </NuxtLink>
 
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`">{{ g.name }}</NuxtLink>
-              <p class="ct-row__sku">料号：{{ g.sku || '—' }}</p>
+              <p class="ct-row__meta">
+                <span class="ct-row__sku">料号 <b class="num">{{ g.sku || '—' }}</b></span>
+                <span v-if="brandOf(g)" class="ct-row__brand">{{ brandOf(g) }}</span>
+                <span v-if="packOf(g)" class="ct-row__pack">{{ packOf(g) }}</span>
+              </p>
               <div v-if="(g.arrs || []).length" class="ct-row__attrs">
                 <span v-for="(a, i) in (g.arrs || []).slice(0, 4)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
               </div>
@@ -230,7 +268,7 @@
                   </div>
                 </div>
               </div>
-              <p class="ct-row__moq">起订量 {{ g.moq || 1 }}</p>
+              <p class="ct-row__moq">起订 {{ g.moq || 1 }}</p>
             </div>
 
             <div class="ct-row__stock">
@@ -258,11 +296,15 @@
           <article v-for="g in list" :key="g.id" class="ct-card">
             <NuxtLink class="ct-card__media" :to="`/goods/${g.id}`">
               <span v-if="Number(g.low) > 1" class="ct-card__low">{{ g.low }}</span>
-              <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
+              <img v-if="g._img" :src="g._img" :alt="g.name" loading="lazy" decoding="async">
+              <span v-else class="ct-noimg">暂无图片</span>
             </NuxtLink>
             <div class="ct-card__body">
               <NuxtLink class="ct-card__title" :to="`/goods/${g.id}`">{{ g.name }}</NuxtLink>
-              <p class="ct-card__sku">{{ g.sku || '—' }}</p>
+              <p class="ct-card__sub">
+                <span class="ct-card__sku">{{ g.sku || '—' }}</span>
+                <span v-if="brandOf(g)" class="ct-row__brand">{{ brandOf(g) }}</span>
+              </p>
               <div v-if="(g.arrs || []).length" class="ct-card__attrs">
                 <span v-for="(a, i) in (g.arrs || []).slice(0, 3)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
               </div>
@@ -317,7 +359,7 @@
     <ul id="c-tlBox_hisLst">
       <li v-for="r in recList" :key="r.id">
         <div class="c-tlBox_pro">
-          <div class="c-tlBox_proImg"><img :src="firstImage(r.slider_image)" :alt="r.sku"></div>
+          <div class="c-tlBox_proImg"><img v-if="r._img" :src="r._img" :alt="r.sku" loading="lazy" decoding="async"></div>
           <div class="c-tlBox_proInfo">
             <p><NuxtLink :to="`/goods/${r.goods_id || r.id}`">{{ r.sku }}</NuxtLink></p>
             <p><span class="text-muted">库存：</span><span class="text-danger">{{ r.stock ?? '--' }}</span></p>
@@ -332,7 +374,7 @@
     <ul id="c-tlBox_hisLst">
       <li v-for="r in hotSale" :key="r.id">
         <div class="c-tlBox_pro">
-          <div class="c-tlBox_proImg"><img :src="firstImage(r.slider_image)" :alt="r.sku"></div>
+          <div class="c-tlBox_proImg"><img v-if="r._img" :src="r._img" :alt="r.sku" loading="lazy" decoding="async"></div>
           <div class="c-tlBox_proInfo">
             <p><NuxtLink :to="`/goods/${r.id}`">{{ r.sku }}</NuxtLink></p>
             <p><span class="text-muted">库存：</span><span class="text-danger">{{ r.stock ?? '--' }}</span></p>
@@ -360,6 +402,8 @@ const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const shudiList = ref<any[]>([])
 const attrs = ref<any[]>([])
+// 动态筛选计数（立创式）：itemId -> { valId: count }，由 /api/webCate/goods 返回
+const facets = ref<Record<string, Record<string, number>> | null>(null)
 const recList = ref<any[]>([])
 const hotSale = ref<any[]>([])
 const purchaselist = ref<any[]>([])
@@ -369,6 +413,7 @@ const oneNum = ref(0)
 
 const list = ref<any[]>([])
 const total = ref(0)
+const loading = ref(false)
 const lastPage = ref(1)
 /* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
 const listRef = ref<HTMLElement | null>(null)
@@ -390,6 +435,32 @@ function filterBy(list: any[], kw: string, key: string) {
   return (list || []).filter((it) => String(it?.[key] ?? '').toLowerCase().includes(k))
 }
 
+// 规格值折叠：默认只渲染前 8 个（立创同款：展开/收起），避免数百个节点拖慢渲染与 hydration
+const ATTR_PREVIEW = 8
+const attrExpanded = reactive<Record<string, boolean>>({})
+
+// 立创式动态筛选：facets 存在时用「满足其余全部条件」的商品数覆盖静态计数，
+// 并隐藏计数为 0 的死选项（已选中的值保留，便于取消）。
+function displayValues(a: any) {
+  const list = filterBy(a.values, groupKw['attr' + a.id], 'value')
+  const fac = facets.value && facets.value[String(a.id)]
+  if (!fac) return list
+  const out = list.map((v: any) => ({ ...v, count: Number(fac[String(v.id)] ?? 0) }))
+  return out.filter((v: any) => v.count > 0 || isAttrOn(a.id, v.id))
+}
+// 某规格项在当前条件下已无任何可用值 → 整项隐藏
+const visibleAttrs = computed(() => attrs.value.filter((a: any) => displayValues(a).length > 0))
+function shownAttrValues(a: any) {
+  const all = displayValues(a)
+  return attrExpanded[a.id] ? all : all.slice(0, ATTR_PREVIEW)
+}
+function attrMoreCount(a: any) {
+  return Math.max(0, displayValues(a).length - ATTR_PREVIEW)
+}
+function toggleAttrExpand(a: any) {
+  attrExpanded[a.id] = !attrExpanded[a.id]
+}
+
 const page = computed(() => Number(route.query.page || 1))
 const sortname = computed(() => String(route.query.sortname || 'comprehensive'))
 const sorttype = computed(() => String(route.query.sorttype || 'desc'))
@@ -408,56 +479,88 @@ const brandName = computed(() => brands.value.find((b) => Number(b.id) === filte
 const sellerName = computed(() => sellers.value.find((s) => Number(s.id) === filters.value.seller_id)?.name || '')
 const shudiName = computed(() => shudiList.value.find((s) => Number(s.id) === filters.value.shudi_id)?.name || '')
 
+/* 排序（可升/降序，带箭头） */
 const sortOptions = [
   { name: 'comprehensive', label: '综合' },
   { name: 'sales', label: '销量' },
   { name: 'views', label: '浏览量' },
-  { name: 'id', label: '时间' },
+  { name: 'id', label: '时间' }
+]
+/* 筛选标签（点击=按该标记筛选，再次点击取消） */
+const tagFilters = [
   { name: 'is_recommend', label: '推荐' },
   { name: 'is_new', label: '新品' },
   { name: 'is_free', label: '免费赠送' },
   { name: 'is_discount', label: '促销打折' }
 ]
 
-// 属性筛选：URL 里以 attr=itemId:valId,itemId:valId 形式保存
-const selectedAttrMap = computed<Record<string, string>>(() => {
+// 属性筛选：URL 里以 attr=itemId:v1|v2,itemId2:v3 形式保存（同参数多值=OR）
+const selectedAttrMap = computed<Record<string, string[]>>(() => {
   const raw = String(route.query.attr || '')
-  const out: Record<string, string> = {}
+  const out: Record<string, string[]> = {}
   if (!raw) return out
   for (const seg of raw.split(',')) {
-    const [k, v] = seg.split(':')
-    if (k && v) out[k] = v
+    const [k, vs] = seg.split(':')
+    if (!k || !vs) continue
+    const list = vs.split('|').filter(Boolean)
+    if (list.length) out[k] = list
   }
   return out
 })
-const selectedAttrChips = computed(() =>
-  Object.entries(selectedAttrMap.value).map(([itemId, valId]) => {
+const selectedAttrChips = computed(() => {
+  const out: Array<{ itemId: string; valId: string; title: string; item: string }> = []
+  for (const [itemId, valIds] of Object.entries(selectedAttrMap.value)) {
     const a = attrs.value.find((x) => String(x.id) === itemId)
-    const v = a?.values?.find((vv: any) => String(vv.id) === valId)
-    return { itemId, valId, title: a?.title || '属性', item: v?.value || '' }
-  })
-)
+    for (const valId of valIds) {
+      const v = a?.values?.find((vv: any) => String(vv.id) === valId)
+      out.push({ itemId, valId, title: a?.title || '属性', item: v?.value || '' })
+    }
+  }
+  return out
+})
 function isAttrOn(itemId: any, valId: any) {
-  return selectedAttrMap.value[String(itemId)] === String(valId)
+  return (selectedAttrMap.value[String(itemId)] || []).includes(String(valId))
 }
 function toggleAttr(a: any, v: any) {
-  const cur = { ...selectedAttrMap.value }
-  if (cur[String(a.id)] === String(v.id)) delete cur[String(a.id)]
-  else cur[String(a.id)] = String(v.id)
+  const cur: Record<string, string[]> = {}
+  for (const [k, list] of Object.entries(selectedAttrMap.value)) cur[k] = [...list]
+  const key = String(a.id)
+  const vid = String(v.id)
+  const list = cur[key] ? [...cur[key]] : []
+  const idx = list.indexOf(vid)
+  if (idx >= 0) list.splice(idx, 1)
+  else list.push(vid)
+  if (list.length) cur[key] = list
+  else delete cur[key]
   pushQuery({ attr: buildAttrStr(cur), page: 1 })
 }
-function removeAttr(itemId: string) {
-  const cur = { ...selectedAttrMap.value }
-  delete cur[itemId]
+function removeAttrVal(itemId: string, valId: string) {
+  const cur: Record<string, string[]> = {}
+  for (const [k, list] of Object.entries(selectedAttrMap.value)) cur[k] = [...list]
+  const list = (cur[itemId] || []).filter((x) => x !== valId)
+  if (list.length) cur[itemId] = list
+  else delete cur[itemId]
   pushQuery({ attr: buildAttrStr(cur), page: 1 })
 }
-function buildAttrStr(map: Record<string, string>) {
-  return Object.entries(map).map(([k, v]) => `${k}:${v}`).join(',')
+function buildAttrStr(map: Record<string, string[]>) {
+  return Object.entries(map)
+    .filter(([, list]) => list.length)
+    .map(([k, list]) => `${k}:${list.join('|')}`)
+    .join(',')
 }
 
 function priceOf(g: any): number {
   const n = Number(g?.pricex ?? g?.price ?? 0)
   return Number.isFinite(n) ? n : 0
+}
+/* 品牌 / 包装：列表接口字段可能缺失，做了兜底 */
+function brandOf(g: any): string {
+  return String(g?.sellername || g?.brand_name || g?.bname || '').trim()
+}
+function packOf(g: any): string {
+  const bzs = g?.bzs ? `${g.bzs}PCS/` : ''
+  const bzdw = String(g?.bzdw || '').trim()
+  return bzdw ? bzdw : ''
 }
 function stockLevel(g: any): string {
   const s = Number(g?.stock)
@@ -478,57 +581,96 @@ function decQty(g: any) {
   qty[g.id] = cur <= min ? min : cur - 1
 }
 
+function applyMeta(d: any) {
+  cateInfo.value = d.cateInfo || null
+  firstCates.value = d.first_cate_list || []
+  subCates.value = d.second_level_cate_list || []
+  brands.value = (d.gblist || []).slice(0, 20)
+  sellers.value = (d.gslist || []).slice(0, 20)
+  shudiList.value = d.shudi || []
+  attrs.value = Array.isArray(d.arrlist) ? d.arrlist : []
+  cateId.value = Number(d.cate_id || 0)
+  oneNum.value = Number(d.oneNum || 0)
+  recList.value = (d.rec || []).map((r: any) => ({ ...r, _img: firstImage(r.slider_image) }))
+  hotSale.value = (d.hotSale || []).map((r: any) => ({ ...r, _img: firstImage(r.slider_image) }))
+  purchaselist.value = d.purchaselist || []
+  supplylist.value = d.supplylist || []
+  useHead({ title: `${cateInfo.value?.name || (isAll.value ? '全部产品' : '商品分类')} - 电子元器件之家` })
+}
+
 async function loadMeta() {
+  const key = 'M:' + id.value
+  const hit = cacheGet(key)
+  if (hit) {
+    applyMeta(hit)
+    return
+  }
   try {
     const d = await apiGet<any>('/api/webCate/index', { id: id.value, level: 1, limit: 20 })
-    cateInfo.value = d.cateInfo || null
-    firstCates.value = d.first_cate_list || []
-    subCates.value = d.second_level_cate_list || []
-    brands.value = (d.gblist || []).slice(0, 20)
-    sellers.value = (d.gslist || []).slice(0, 20)
-    shudiList.value = d.shudi || []
-    attrs.value = Array.isArray(d.arrlist) ? d.arrlist : []
-    cateId.value = Number(d.cate_id || 0)
-    oneNum.value = Number(d.oneNum || 0)
-    recList.value = d.rec || []
-    hotSale.value = d.hotSale || []
-    purchaselist.value = d.purchaselist || []
-    supplylist.value = d.supplylist || []
-    useHead({ title: `${cateInfo.value?.name || (isAll.value ? '全部产品' : '商品分类')} - 电子元器件之家` })
+    cacheSet(key, d)
+    applyMeta(d)
   } catch {
     /* ignore */
   }
 }
 
-async function loadGoods() {
-  try {
-    const params: Record<string, any> = {
-      id: id.value,
-      page: page.value,
-      limit: 42,
-      sortname: sortname.value,
-      sorttype: sorttype.value,
-      isxian: Number(route.query.isxian || 0),
-      ...filters.value
-    }
-    const utObj: Record<string, any> = {}
-    for (const [itemId, valId] of Object.entries(selectedAttrMap.value)) {
-      const a = attrs.value.find((x) => String(x.id) === itemId)
+function buildGoodsParams() {
+  const params: Record<string, any> = {
+    id: id.value,
+    page: page.value,
+    limit: 42,
+    sortname: sortname.value,
+    sorttype: sorttype.value,
+    isxian: Number(route.query.isxian || 0),
+    ...filters.value
+  }
+  const utObj: Record<string, any> = {}
+  for (const [itemId, valIds] of Object.entries(selectedAttrMap.value)) {
+    const a = attrs.value.find((x) => String(x.id) === itemId)
+    if (!a) continue
+    const names: string[] = []
+    const ids: string[] = []
+    for (const valId of valIds) {
       const v = a?.values?.find((vv: any) => String(vv.id) === valId)
-      if (!a || !v) continue
-      utObj[itemId] = { title: [a.title], name: [v.value], id: [String(v.id)] }
+      if (!v) continue
+      names.push(v.value)
+      ids.push(String(v.id))
     }
-    if (Object.keys(utObj).length) params.ut = JSON.stringify(utObj)
-    const d = await apiGet<any>('/api/webCate/goods', params)
-    const p = d.list
-    list.value = p?.data || []
-    total.value = p?.total || 0
-    lastPage.value = p?.last_page || 1
-    for (const g of list.value) {
-      if (qty[g.id] == null) qty[g.id] = Number(g.moq || 1)
-    }
+    if (ids.length) utObj[itemId] = { title: [a.title], name: names, id: ids }
+  }
+  if (Object.keys(utObj).length) params.ut = JSON.stringify(utObj)
+  return params
+}
+
+function applyGoods(d: any) {
+  const p = d?.list
+  list.value = p?.data || []
+  total.value = p?.total || 0
+  lastPage.value = p?.last_page || 1
+  facets.value = d?.facets?.attrs || null
+  for (const g of list.value) {
+    g._img = firstImage(g.slider_image)
+    if (qty[g.id] == null) qty[g.id] = Number(g.moq || 1)
+  }
+}
+
+// 按 URL 缓存响应（模块级，跨页面卸载复用）：浏览器前进/后退命中缓存即可秒回，不再闪加载
+async function loadGoods() {
+  const key = 'G:' + route.fullPath
+  const hit = cacheGet(key)
+  if (hit) {
+    applyGoods(hit)
+    return
+  }
+  loading.value = true
+  try {
+    const d = await apiGet<any>('/api/webCate/goods', buildGoodsParams())
+    cacheSet(key, d)
+    applyGoods(d)
   } catch {
     list.value = []
+  } finally {
+    loading.value = false
   }
 }
 
@@ -544,12 +686,22 @@ function pushQuery(patch: Record<string, any>) {
   router.push(cateLink(patch))
 }
 
-function setSort(name: string, type: string) {
-  pushQuery({ sortname: name, sorttype: type, page: 1 })
+/* 点击排序：未选中→默认降序；已选中→切换升/降序 */
+function setSort(name: string) {
+  if (name === 'price') {
+    togglePrice()
+    return
+  }
+  const nextType = sortname.value === name && sorttype.value === 'desc' ? 'asc' : 'desc'
+  pushQuery({ sortname: name, sorttype: nextType, page: 1 })
 }
 function togglePrice() {
   const next = sortname.value === 'price' && sorttype.value === 'asc' ? 'desc' : 'asc'
   pushQuery({ sortname: 'price', sorttype: next, page: 1 })
+}
+/* 标记筛选（推荐/新品/免费/促销）：再次点击取消，回到综合 */
+function toggleTag(name: string) {
+  pushQuery({ sortname: sortname.value === name ? 'comprehensive' : name, page: 1 })
 }
 function toggleBrand(v: number) {
   pushQuery({ brand_id: filters.value.brand_id === v ? 0 : v, page: 1 })
@@ -618,13 +770,24 @@ async function buyNow(g: any) {
   if (await addCart(g)) await navigateTo('/cart')
 }
 
-await loadMeta()
-await loadGoods()
+// 面板与商品列表相互独立，可并发请求（带筛选时 ut 依赖面板的 attrs，需先取面板）
+if (Object.keys(selectedAttrMap.value).length) {
+  await loadMeta()
+  await loadGoods()
+} else {
+  await Promise.all([loadMeta(), loadGoods()])
+}
 
+// 只在分类 id 变化时重拉面板（品牌/产地/规格），筛选/翻页只重拉列表，
+// 避免每次点筛选都重建整个筛选面板（数百节点）造成卡顿。
+let __lastCateId = id.value
 watch(
   () => route.fullPath,
   async () => {
-    await loadMeta()
+    if (id.value !== __lastCateId) {
+      __lastCateId = id.value
+      await loadMeta()
+    }
     await loadGoods()
   }
 )
@@ -634,11 +797,9 @@ watch(
 /* ===== 页面标题 ===== */
 .ct-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 6px 2px 16px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 2px 14px;
 }
 .ct-head__main {
   display: flex;
@@ -660,12 +821,20 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
+/* 子分类：单行横向滚动，数量多时也不换行堆叠（避免混乱） */
 .ct-head__subs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.ct-head__subs::-webkit-scrollbar {
+  display: none;
 }
 .ct-sub {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -741,9 +910,13 @@ watch(
 .ct-pill__arrow {
   width: 12px;
   height: 12px;
-  transition: transform 0.2s ease;
+  opacity: 0.45;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
-.ct-pill__arrow.is-desc {
+.ct-pill.is-on .ct-pill__arrow {
+  opacity: 1;
+}
+.ct-pill__arrow.is-asc {
   transform: rotate(180deg);
 }
 .ct-toolbar__tools {
@@ -933,14 +1106,12 @@ watch(
   font-size: 14px;
   font-weight: 700;
 }
-/* 筛选卡片排成一行，超出横向滚动；卡片等高 */
+/* 筛选卡片自适应：按可用宽度自动排列（min 200px），不再横向滚动 */
 .ct-filters__row {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-items: start;
   gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 4px;
 }
 .ct-filters__row::-webkit-scrollbar {
   height: 5px;
@@ -957,7 +1128,7 @@ watch(
   cursor: pointer;
 }
 .ct-filters__empty {
-  flex: 0 0 100%;
+  grid-column: 1 / -1;
   width: 100%;
   margin: 0;
   color: var(--c-label);
@@ -966,8 +1137,7 @@ watch(
 .ct-group {
   display: flex;
   flex-direction: column;
-  flex: 0 0 220px;
-  width: 220px;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid #dfd9d9;
   border-radius: 10px;
@@ -1044,6 +1214,27 @@ watch(
   border-radius: 2px;
   background: var(--c-line);
 }
+/* 规格值：一行多列，宽度自适应（去掉计数后一屏可看更多数据） */
+.ct-group--opts .ct-group__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 2px 4px;
+  align-content: start;
+  max-height: 210px;
+}
+.ct-group--opts .ct-opt-row {
+  padding: 5px 8px;
+}
+.ct-group--opts .ct-group__more {
+  grid-column: 1 / -1;
+}
+/* 品牌/供应商/产地：名称可能较长，两列自适应 */
+.ct-group:not(.ct-group--opts) .ct-group__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 2px 4px;
+  align-content: start;
+}
 .ct-opt-row {
   display: flex;
   align-items: center;
@@ -1068,6 +1259,63 @@ watch(
 .ct-opt-row input[type='checkbox'] {
   width: 14px;
   height: 14px;
+}
+.ct-opt-row__tick {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--c-line, #dcdfe6);
+  border-radius: 3px;
+  position: relative;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.ct-opt-row.is-on .ct-opt-row__tick {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+.ct-opt-row.is-on .ct-opt-row__tick::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 3px;
+  height: 7px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.ct-opt-row__val {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ct-opt-row__num {
+  flex: 0 0 auto;
+  color: var(--c-label, #9aa0aa);
+  font-size: 12px;
+  font-style: normal;
+}
+.ct-opt-row.is-on .ct-opt-row__num {
+  color: var(--c-accent);
+}
+/* 规格值折叠：展开/收起按钮 */
+.ct-group__more {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-accent);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.ct-group__more:hover {
+  background: var(--c-bg);
 }
 .ct-opt-row__name {
   flex: 1 1 auto;
@@ -1247,6 +1495,22 @@ watch(
 /* ===== 右侧商品区 ===== */
 .ct-main {
   min-width: 0;
+}
+.ct-main.is-busy .ct-grid,
+.ct-main.is-busy .ct-list {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+/* 无图占位（避免 src="" 触发对当前页面的无效请求） */
+.ct-noimg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--c-label, #9aa0aa);
+  font-size: 12px;
+  background: var(--c-bg, #f7f8fa);
 }
 .ct-chips {
   display: flex;
@@ -1435,15 +1699,31 @@ watch(
   line-height: 20px;
 }
 
-/* ===== 列表视图 ===== */
+/* ===== 列表视图（对齐立创 list.szlcsc.com） ===== */
 .ct-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+.ct-list__head {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 132px 104px 132px 158px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px 8px;
+  color: var(--c-label);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ct-list__hc--info {
+  grid-column: 1 / 3;
+}
+.ct-list__hc--acts {
+  text-align: center;
+}
 .ct-row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 120px 96px 130px 168px;
+  grid-template-columns: 100px minmax(0, 1fr) 132px 104px 132px 158px;
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
@@ -1451,7 +1731,9 @@ watch(
   border-radius: var(--r-sm);
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-  transition: var(--ease, all 0.2s ease-in-out);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: 128px;
 }
 .ct-row:hover {
   background: var(--c-bg);
@@ -1460,8 +1742,8 @@ watch(
 }
 .ct-row__media {
   display: block;
-  width: 96px;
-  height: 96px;
+  width: 100px;
+  height: 100px;
   border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--c-bg);
@@ -1489,12 +1771,33 @@ watch(
 .ct-row__title:hover {
   color: var(--c-accent);
 }
+.ct-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 7px 0 0;
+}
 .ct-row__sku {
-  margin: 5px 0 0;
   color: var(--c-label);
+  font-size: 12.5px;
+}
+.ct-row__sku b {
+  color: var(--c-ink-2);
   font-family: var(--font-mono);
+  font-weight: 600;
+}
+.ct-row__brand {
+  padding: 1px 8px;
+  border-radius: var(--r-xs);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-size: 12px;
-  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.ct-row__pack {
+  color: var(--c-label);
+  font-size: 12.5px;
 }
 .ct-row__attrs {
   display: flex;
@@ -1552,7 +1855,9 @@ watch(
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   overflow: hidden;
-  transition: var(--ease, all 0.2s ease-in-out);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: 340px;
 }
 .ct-card:hover {
   transform: translateY(-3px);
@@ -1605,8 +1910,14 @@ watch(
 .ct-card__title:hover {
   color: var(--c-accent);
 }
-.ct-card__sku {
+.ct-card__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   margin: 6px 0 0;
+}
+.ct-card__sku {
   color: var(--c-label);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1672,20 +1983,35 @@ watch(
   font-size: 14px;
 }
 
-@media (max-width: 1200px) {
-  .ct-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ct-filters {
-    position: static;
+@media (max-width: 1280px) {
+  .ct-list__head {
+    display: none;
   }
   .ct-row {
-    grid-template-columns: 80px minmax(0, 1fr) 120px;
-    row-gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
   }
   .ct-row__media {
-    width: 80px;
-    height: 80px;
+    flex: 0 0 auto;
+    width: 88px;
+    height: 88px;
+  }
+  .ct-row__info {
+    flex: 1 1 240px;
+  }
+  .ct-row__qty {
+    display: none;
+  }
+  .ct-row__acts {
+    flex: 0 0 auto;
+    flex-direction: row;
+  }
+}
+@media (max-width: 1200px) {
+  .ct-filters {
+    position: static;
   }
 }
 </style>

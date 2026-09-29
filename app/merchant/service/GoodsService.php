@@ -16,7 +16,6 @@ use app\model\goods\Goods as GoodsModel;
 use app\model\goods\GoodsCard;
 use app\model\goods\GoodsCate;
 use app\model\goods\GoodsBrands;
-use app\model\goods\GoodsCateRelation;
 use app\model\goods\GoodsEnsure;
 use app\model\goods\GoodsRuleTpl;
 use app\model\goods\GoodsRuleItem;
@@ -63,7 +62,6 @@ class GoodsService
         $cateId = $param['cate_id'];
         $type = $param['tab_type'];
         $goodsType = $param['type'];
-        $goodsCateRelation = new GoodsCateRelation();
 
 
         $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
@@ -77,19 +75,6 @@ class GoodsService
 
         if (!empty($goodsType)) {
             $where[] = ['type', '=', $goodsType];
-        }
-
-        if (!empty($cateId)) {
-
-            $goodsIdsList = $goodsCateRelation->getAllList(['cate_id' => $cateId])['data'];
-            if (!empty($goodsIdsList)) {
-                $goodsIds = [];
-                foreach ($goodsIdsList as $vo) {
-                    $goodsIds[] = $vo['goods_id'];
-                }
-
-                $where[] = ['id', 'in', array_unique($goodsIds)];
-            }
         }
 
         if ($type == 2) {
@@ -121,12 +106,18 @@ class GoodsService
         $goodsCateModel = new GoodsCate();
         $goodsBrandsModel = new goodsBrands();
         $hasVip = hasInstalled('vip');
-        $list = $this->goodsModel->where($where)->order('id desc')->paginate($limit)->each(function ($item) use ($goodsCateRelation, $goodsCateModel, $hasVip) {
+        $listQuery = $this->goodsModel->where($where);
+        if (!empty($cateId)) {
+            $listQuery = $listQuery->whereRaw(cateMemberWhere($cateId));
+        }
+        $list = $listQuery->order('id desc')->paginate($limit)->each(function ($item) use ($goodsCateModel, $hasVip) {
 
-            $cateList = $goodsCateRelation->where('goods_id', $item->id)->select();
             $cateIds = [];
-            foreach ($cateList as $vo) {
-                $cateIds[] = $vo['cate_id'];
+            if (!empty($item->cate_id)) {
+                $cateIds[] = $item->cate_id;
+            }
+            if (!empty($item->cate_pid)) {
+                $cateIds[] = $item->cate_pid;
             }
             $cateInfo = $goodsCateModel->whereIn('id', $cateIds)->column('name');
             $item->cate = implode(',', $cateInfo);
@@ -278,23 +269,31 @@ class GoodsService
             $ids[$k]['id'] = $v['val_id'];
             $ids[$k]['name'] = $v['val_name'];
         }
-        $goodsCateList = (new goodsCateRelation())->getAllList(['goods_id' => $id])['data'];
+        $goodsCateRow = $goodsModel->findOne(['id' => $id])['data'];
         $goodsCate = [];
-        $cate_id=0;
-        $xcate_id=0;
-        foreach ($goodsCateList as $vo) {
-
-            if ($vo['cate_pid'] == 0) {  //同类目
-                $goodsCate[] = [$vo['cate_id']];
-                $cate_id = $vo['cate_id']??0;
-            } else {
-                $goodsCate[] = [$vo['cate_pid'], $vo['cate_id']];
-                $xcate_id = $vo['cate_id']??0;
-
+        $cate_id = 0;
+        $xcate_id = 0;
+        $topCate = (int) ($goodsCateRow['cate_pid'] ?? 0);
+        $leafCate = (int) ($goodsCateRow['cate_id'] ?? 0);
+        $cate_ids = json_decode($goodsCateRow['cate_ids'] ?? '[]', true) ?: [];
+        if (!empty($cate_ids)) {
+            $catePidMap = (new GoodsCate())->whereIn('id', $cate_ids)->column('pid', 'id');
+            foreach ($cate_ids as $cid) {
+                $cid = (int) $cid;
+                $cp = (int) ($catePidMap[$cid] ?? 0);
+                $goodsCate[] = $cp > 0 ? [$cp, $cid] : [$cid];
             }
-
-
+        } elseif ($topCate > 0 && $leafCate > 0) {
+            $goodsCate[] = [$topCate];
+            $goodsCate[] = [$topCate, $leafCate];
+        } elseif ($leafCate > 0) {
+            $goodsCate[] = [$leafCate];
+        } elseif ($topCate > 0) {
+            $goodsCate[] = [$topCate];
         }
+        // 主分类（展示与规格模板）：一级用 cate_pid、末级用 cate_id
+        $xcate_id = $topCate > 0 ? $leafCate : 0;
+        $cate_id = $topCate > 0 ? $topCate : $leafCate;
 
         $info = $goodsModel->findOne([
             'id' => $id
@@ -641,6 +640,10 @@ class GoodsService
             $rsku = '';
         }
 
+        // 分类：生成主分类与全量分类数组（cate_ids）
+        $cateArr = (!empty($param['cate_id']) && is_array($param['cate_id'])) ? $param['cate_id'] : [];
+        $cateData = buildGoodsCateIds($cateArr);
+
 
 
 
@@ -653,7 +656,9 @@ class GoodsService
             'bzdw' => $param['bzdw'] ?? '',
             'caizhi' => $param['caizhi'] ?? '',
             'osku' => $param['osku'] ?? '',
-            'cate_id' => 0, // 新版本启用
+            'cate_id' => $cateData['cate_id'],
+            'cate_pid' => $cateData['cate_pid'],
+            'cate_ids' => $cateData['cate_ids'],
             'brand_id' => $param['brand_id'],
             'unit' => 'PCS',
             'slider_image' => json_encode($param['slider_image']),
@@ -702,8 +707,6 @@ class GoodsService
 
         if ($mode == 'edit') {
 
-            (new goodsCateRelation())->where('goods_id', $param['id'])->delete();
-
             unset($baseParam['create_time']);
 
             $oldData = Db::name('goods')->where('id', $param['id'])->find();
@@ -736,29 +739,6 @@ class GoodsService
 
         }
 
-        // 处理商品关联的分类
-        $cateMap = [];
-        foreach ($param['cate_id'] as $vo) {
-
-            if (count($vo) < 2) {
-                //return dataReturn(-11, '商品必须添加在二级分类下');
-                $vo[1] = $vo[0];
-                $vo[0] = 0;
-            }
-
-            $seller_id = $param['seller_id'] ?? 0;
-
-            $cateMap[] = [
-                'goods_id' => $goodsId,
-                'cate_id' => $vo[1],
-                'cate_pid' => $vo[0],
-                'create_time' => now(),
-                'seller_id' => $seller_id,
-            ];
-
-        }
-
-        (new goodsCateRelation())->insertAll($cateMap);
         return $res;
     }
 
@@ -1168,12 +1148,10 @@ class GoodsService
     {
 
         $goodsModel = new GoodsModel();
-        $rl = new GoodsCateRelation();
         $val = new GoodsRuleValue();
         $sku = $goodsModel->where('id',$id)->value('sku');
         $res = $goodsModel->delBywhere(['id'=>$id,'seller_id'=>$this->sellerBase['seller_id'] ]);
         if($res){
-            $rl->delByWhere(['goods_id'=>$id]);
             $val->delByWhere(['goods_id'=>$id]);
         }
         Db::name('seller_log')->where('goods_id',$id)->delete();
@@ -1186,14 +1164,12 @@ class GoodsService
 
     public function clearGoods($id){
 
-        $rl = new GoodsCateRelation();
         $val = new GoodsRuleValue();
         $goodsModel = new GoodsModel();
 
         foreach ($id as $ids){
             $res = $goodsModel->delBywhere(['id'=>$ids,'seller_id'=>$this->sellerBase['seller_id'] ]);
             if($res){
-                $rl->delByWhere(['goods_id'=>$ids]);
                 $val->delByWhere(['goods_id'=>$ids]);
             }
         }
