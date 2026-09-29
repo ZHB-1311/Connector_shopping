@@ -8,7 +8,7 @@
       </div>
       <nav v-if="subCates.length" class="ct-head__subs" aria-label="子分类">
         <NuxtLink
-          v-for="vo in subCates"
+          v-for="vo in subVisible"
           :key="vo.id"
           class="ct-sub"
           :class="{ 'is-on': Number(vo.id) === cateId }"
@@ -17,6 +17,15 @@
         >
           {{ vo.name }}<span class="num">{{ vo.num }}</span>
         </NuxtLink>
+        <button
+          v-if="subMoreCount > 0"
+          type="button"
+          class="ct-sub-more"
+          @click="subExpanded = !subExpanded"
+        >
+          {{ subExpanded ? '收起' : `展开全部 +${subMoreCount}` }}
+          <svg :class="{ 'is-up': subExpanded }" viewBox="0 0 1024 1024" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M512 640 224 352l60-60 228 228 228-228 60 60z"/></svg>
+        </button>
       </nav>
     </header>
 
@@ -398,6 +407,10 @@ const isAll = computed(() => !id.value)
 const cateInfo = ref<any>(null)
 const firstCates = ref<any[]>([])
 const subCates = ref<any[]>([])
+const SUB_PREVIEW = 12
+const subExpanded = ref(false)
+const subVisible = computed(() => (subExpanded.value ? subCates.value : subCates.value.slice(0, SUB_PREVIEW)))
+const subMoreCount = computed(() => Math.max(0, subCates.value.length - SUB_PREVIEW))
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const shudiList = ref<any[]>([])
@@ -585,6 +598,7 @@ function applyMeta(d: any) {
   cateInfo.value = d.cateInfo || null
   firstCates.value = d.first_cate_list || []
   subCates.value = d.second_level_cate_list || []
+  subExpanded.value = false
   brands.value = (d.gblist || []).slice(0, 20)
   sellers.value = (d.gslist || []).slice(0, 20)
   shudiList.value = d.shudi || []
@@ -821,10 +835,11 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：多行换行排列 */
+/* 子分类：默认只显示前 N 个，多行换行，其余按需展开 */
 .ct-head__subs {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .ct-sub {
@@ -853,6 +868,28 @@ watch(
 }
 .ct-sub.is-on .num {
   color: rgba(255, 255, 255, 0.82);
+}
+.ct-sub-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 12px;
+  border: 1px dashed var(--c-accent);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-accent);
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-sub-more:hover {
+  background: var(--c-accent-soft);
+}
+.ct-sub-more svg {
+  transition: transform 0.2s ease;
+}
+.ct-sub-more svg.is-up {
+  transform: rotate(180deg);
 }
 
 /* ===== 粘性工具栏 ===== */
