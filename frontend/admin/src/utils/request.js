@@ -32,7 +32,21 @@ service.interceptors.response.use(
     const d = res.data
     // SparkShop 接口常见返回 { code: 1/0/200..., msg, data }
     if (d && typeof d === 'object' && 'code' in d) {
-      if (d.code === 1 || d.code === 200 || d.code === 0) return d.data
+      if (d.code === 1 || d.code === 200 || d.code === 0) {
+        let data = d.data
+        // 分页接口常返回 { list: { data:[...], total } }，统一拍平为
+        // { list:[...], total }，使各页面 res.data/res.list/res.rows 取数一致。
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          const l = data.list
+          if (l && typeof l === 'object' && !Array.isArray(l) && Array.isArray(l.data)) {
+            data = Object.assign({}, data, {
+              list: l.data,
+              total: data.total != null ? data.total : l.total
+            })
+          }
+        }
+        return data
+      }
       // 仅 401（token 失效）才登出；业务失败码（-1/-2…）只提示，不踢出登录
       if (d.code === 401) {
         localStorage.removeItem('backend_token')
