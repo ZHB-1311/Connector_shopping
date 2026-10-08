@@ -1,102 +1,198 @@
 <template>
-  <el-card shadow="never">
-    <div class="bar">
+  <DataTable :data="list" :loading="loading" :total="total" :page="page" :page-size="pageSize"
+    @change="onPagerChange">
+    <template #toolbar>
       <span class="title">营业执照审核</span>
+      <el-tag v-if="prePass > 0" type="warning" effect="light">待审核 {{ prePass }}</el-tag>
       <div class="ops">
-        <el-input v-model="keyword" placeholder="商户名/联系人" clearable style="width:220px"
+        <el-input v-model="filters.name" placeholder="用户昵称" clearable style="width:160px"
           @keyup.enter="reload" @clear="reload" />
-        <el-select v-model="filterStatus" placeholder="状态" clearable style="width:140px" @change="reload">
-          <el-option label="待审核" :value="1" />
-          <el-option label="已通过" :value="2" />
-          <el-option label="已拒绝" :value="3" />
+        <el-select v-model="filters.status" placeholder="审核状态" clearable style="width:130px" @change="reload">
+          <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
         </el-select>
+        <el-date-picker v-model="filters.time" type="datetimerange" value-format="YYYY-MM-DD HH:mm:ss"
+          range-separator="~" start-placeholder="提交开始" end-placeholder="提交结束" style="width:330px" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
-        <el-button :icon="Refresh" @click="reload">刷新</el-button>
+        <el-button :icon="Refresh" @click="resetFilters">重置</el-button>
+      </div>
+    </template>
+
+    <el-table-column prop="id" label="ID" width="70" />
+    <el-table-column label="类型" width="80">
+      <template #default="{ row }">
+        <el-tag :type="row.type === 2 ? 'primary' : 'info'" effect="plain">
+          {{ row.type === 2 ? '企业' : '个人' }}
+        </el-tag>
+      </template>
+    </el-table-column>
+    <el-table-column prop="nickname" label="用户昵称" min-width="120" show-overflow-tooltip />
+    <el-table-column prop="corpname" label="企业名称 / 姓名" min-width="160" show-overflow-tooltip>
+      <template #default="{ row }">{{ row.corpname || '-' }}</template>
+    </el-table-column>
+    <el-table-column prop="regcode" label="信用代码 / 证件号" min-width="170" show-overflow-tooltip>
+      <template #default="{ row }">{{ row.regcode || '-' }}</template>
+    </el-table-column>
+    <el-table-column label="证件图片" width="180">
+      <template #default="{ row }">
+        <div class="pics">
+          <el-image v-if="row.license_image" :src="row.license_image" class="pic"
+            :preview-src-list="picList(row)" :initial-index="0" fit="cover" preview-teleported />
+          <el-image v-if="row.license_image1" :src="row.license_image1" class="pic"
+            :preview-src-list="picList(row)" :initial-index="1" fit="cover" preview-teleported />
+          <span v-if="!row.license_image && !row.license_image1" class="muted">无</span>
+        </div>
+      </template>
+    </el-table-column>
+    <el-table-column prop="status" label="状态" width="100">
+      <template #default="{ row }">
+        <el-tag :type="statusTag(row.status)">{{ statusLabel(row.status) }}</el-tag>
+      </template>
+    </el-table-column>
+    <el-table-column prop="note" label="备注" min-width="140" show-overflow-tooltip>
+      <template #default="{ row }">{{ row.note || '-' }}</template>
+    </el-table-column>
+    <el-table-column prop="create_time" label="提交时间" width="170" />
+    <el-table-column label="操作" width="200" fixed="right">
+      <template #default="{ row }">
+        <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+        <el-button v-if="row.status === 0" link type="success" @click="approve(row)">通过</el-button>
+        <el-button v-if="row.status === 0" link type="warning" @click="reject(row)">拒绝</el-button>
+        <el-button link type="danger" @click="remove(row)">删除</el-button>
+      </template>
+    </el-table-column>
+  </DataTable>
+
+  <el-dialog v-model="detailVisible" title="审核详情" width="720px">
+    <el-descriptions :column="2" border>
+      <el-descriptions-item label="用户昵称">{{ detail.nickname }}</el-descriptions-item>
+      <el-descriptions-item label="用户ID">{{ detail.user_id }}</el-descriptions-item>
+      <el-descriptions-item label="申请类型">{{ detail.type === 2 ? '企业' : '个人' }}</el-descriptions-item>
+      <el-descriptions-item label="状态">{{ statusLabel(detail.status) }}</el-descriptions-item>
+      <el-descriptions-item label="企业名称 / 姓名">{{ detail.corpname || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="信用代码 / 证件号">{{ detail.regcode || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="提交时间">{{ detail.create_time }}</el-descriptions-item>
+      <el-descriptions-item label="更新时间">{{ detail.update_time || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="备注" :span="2">{{ detail.note || '-' }}</el-descriptions-item>
+    </el-descriptions>
+    <div class="detail-pics">
+      <div v-if="detail.license_image" class="detail-pic">
+        <div class="cap">{{ detail.type === 2 ? '营业执照' : '身份证正面' }}</div>
+        <el-image :src="detail.license_image" :preview-src-list="picList(detail)" :initial-index="0"
+          fit="contain" preview-teleported />
+      </div>
+      <div v-if="detail.license_image1" class="detail-pic">
+        <div class="cap">身份证反面</div>
+        <el-image :src="detail.license_image1" :preview-src-list="picList(detail)" :initial-index="1"
+          fit="contain" preview-teleported />
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="business_pic" label="营业执照" width="120">
-        <template #default="{ row }">
-          <el-image v-if="row.business_pic" :src="row.business_pic" style="width:80px;height:50px" fit="cover" :preview-src-list="[row.business_pic]" preview-teleported />
-        </template>
-      </el-table-column>
-      <el-table-column prop="seller_name" label="商户名" min-width="200" show-overflow-tooltip />
-      <el-table-column prop="contacts" label="联系人" width="120" />
-      <el-table-column prop="phone" label="电话" width="140" />
-      <el-table-column prop="id_card_no" label="身份证号" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="status" label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag :type="statusTag(row.status)">{{ statusLabel(row.status) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="create_time" label="提交时间" width="170" />
-      <el-table-column label="操作" width="200" fixed="right">
-        <template #default="{ row }">
-          <el-button v-if="row.status === 1" link type="success" @click="approve(row)">通过</el-button>
-          <el-button v-if="row.status === 1" link type="warning" @click="reject(row)">拒绝</el-button>
-          <el-button link type="danger" @click="remove(row)">删除</el-button>
-        </template>
-      </el-table-column>
-      <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
-    </el-table>
-    <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
-      :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
-      @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
-  </el-card>
+    <template #footer>
+      <el-button @click="detailVisible = false">关闭</el-button>
+      <el-button v-if="detail.status === 0" type="success" @click="approve(detail, true)">通过</el-button>
+      <el-button v-if="detail.status === 0" type="warning" @click="reject(detail, true)">拒绝</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import { pickList, pickTotal } from '@/utils/list'
+import DataTable from '@/components/DataTable.vue'
+
+const statusOptions = [
+  { label: '待审核', value: 0 },
+  { label: '已通过', value: 1 },
+  { label: '已拒绝', value: 2 }
+]
 
 const list = ref([])
 const loading = ref(false)
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
-const keyword = ref('')
-const filterStatus = ref('')
+const prePass = ref(0)
+const filters = reactive({ name: '', status: '', time: [] })
+
+const detailVisible = ref(false)
+const detail = ref({})
+
+function buildBody() {
+  const body = new URLSearchParams()
+  body.append('page', page.value)
+  body.append('limit', pageSize.value)
+  if (filters.name) body.append('name', filters.name)
+  if (filters.status != null && filters.status !== '') body.append('status', filters.status)
+  if (Array.isArray(filters.time) && filters.time.length === 2) {
+    body.append('time[0]', filters.time[0])
+    body.append('time[1]', filters.time[1])
+  }
+  return body
+}
 
 async function load() {
   loading.value = true
   try {
-    const body = { page: page.value, limit: pageSize.value }
-    if (keyword.value) body.keyword = keyword.value
-    if (filterStatus.value) body.status = filterStatus.value
-    const res = await request.post('/admin/quality/index', body)
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
-    list.value = arr
-    total.value = res?.total || res?.count || arr.length
-  } catch (e) { list.value = [] } finally { loading.value = false }
+    const res = await request.post('/admin/quality/index', buildBody())
+    list.value = pickList(res)
+    total.value = pickTotal(res, list.value.length)
+    prePass.value = Number(res?.prePass || 0)
+  } catch (e) {
+    list.value = []
+    total.value = 0
+  } finally {
+    loading.value = false
+  }
 }
 
 function reload() { page.value = 1; load() }
+function resetFilters() {
+  filters.name = ''
+  filters.status = ''
+  filters.time = []
+  reload()
+}
+function onPagerChange(p, s) {
+  if (s) pageSize.value = s
+  page.value = p
+  load()
+}
 
-async function approve(row) {
+function picList(row) {
+  return [row.license_image, row.license_image1].filter(Boolean)
+}
+
+function openDetail(row) {
+  detail.value = { ...row }
+  detailVisible.value = true
+}
+
+async function approve(row, fromDetail = false) {
   try { await ElMessageBox.confirm('确定通过该营业执照审核？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
-    await request.post('/admin/quality/approve', { id: row.id })
+    await request.post('/admin/quality/pass', { id: row.id, status: 1 })
     ElMessage.success('已通过')
+    if (fromDetail) detailVisible.value = false
     load()
   } catch (e) {}
 }
 
-async function reject(row) {
+async function reject(row, fromDetail = false) {
   let reason = ''
   try {
     const r = await ElMessageBox.prompt('请输入拒绝原因', '拒绝审核', {
       type: 'warning',
       inputType: 'textarea',
-      inputValidator: (v) => !!v || '请填写原因'
+      inputValidator: (v) => (v && v.trim() ? true : '请填写原因')
     })
     reason = r.value
   } catch (e) { return }
   try {
-    await request.post('/admin/quality/reject', { id: row.id, reason })
+    await request.post('/admin/quality/pass', { id: row.id, status: 2, note: reason })
     ElMessage.success('已拒绝')
+    if (fromDetail) detailVisible.value = false
     load()
   } catch (e) {}
 }
@@ -111,18 +207,23 @@ async function remove(row) {
 }
 
 function statusLabel(s) {
-  return ({ 1: '待审核', 2: '已通过', 3: '已拒绝' })[s] || s
+  return ({ 0: '待审核', 1: '已通过', 2: '已拒绝' })[s] || '未知'
 }
 function statusTag(s) {
-  return s === 1 ? 'warning' : (s === 2 ? 'success' : 'info')
+  return s === 0 ? 'warning' : (s === 1 ? 'success' : 'danger')
 }
 
 onMounted(load)
 </script>
 
 <style scoped>
-.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .title { font-size: 16px; font-weight: 600; }
-.ops { margin-left: auto; display: flex; gap: 8px; }
-.pager { margin-top: 12px; display: flex; justify-content: flex-end; }
+.ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.pics { display: flex; gap: 6px; }
+.pic { width: 72px; height: 48px; border-radius: 4px; border: 1px solid #ebeef5; cursor: pointer; }
+.muted { color: #c0c4cc; font-size: 12px; }
+.detail-pics { display: flex; gap: 16px; margin-top: 16px; }
+.detail-pic { flex: 1; }
+.detail-pic .cap { font-size: 13px; color: #606266; margin-bottom: 6px; }
+.detail-pic :deep(.el-image) { width: 100%; height: 200px; border: 1px solid #ebeef5; border-radius: 4px; }
 </style>
