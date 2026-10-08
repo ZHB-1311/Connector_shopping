@@ -262,13 +262,13 @@
                     </td>
                     <td>{{ Number(p.price) > 0 ? '￥' + p.price : '面议' }}</td>
                     <td v-if="Number(detail.zhekou) > 1" style="text-decoration: line-through; color: #888">
-                      {{ Number(p.price) > 0 ? Number(detail.zhekou) * Number(p.price) : '' }}
+                      {{ Number(p.price) > 0 ? (Number(detail.zhekou) * Number(p.price)).toFixed(3) : '' }}
                     </td>
                     <td
                       v-else-if="Number(detail.is_discount) === 1"
                       style="text-decoration: line-through; color: #888"
                     >
-                      {{ Number(p.price) > 0 ? '￥' + Number(p.price) * 1.5 : '' }}
+                      {{ Number(p.price) > 0 ? '￥' + (Number(p.price) * 1.5).toFixed(3) : '' }}
                     </td>
                   </tr>
                 </tbody>
