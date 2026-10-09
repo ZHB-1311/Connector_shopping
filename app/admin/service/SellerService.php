@@ -93,6 +93,11 @@ public function getSellerList(array $param): array
             $where[] = ['name', 'like', '%' . $param['name'] . '%'];
         }
 
+        // 商品来源：1=Excel 导入商户，0=其他
+        if (isset($param['product_source']) && $param['product_source'] !== '') {
+            $where[] = ['product_source', '=', intval($param['product_source'])];
+        }
+
     // 其他代码保持不变...
     
     $desc = $param['sort_order']??'desc';
