@@ -329,7 +329,22 @@ class CartService
      */
     public function changeNum(array $param) : array
     {
-        return (new Cart())->updateByWhere([
+        $cartModel = new Cart();
+        $row = $cartModel->where(['id' => $param['id'], 'user_id' => $param['user_id']])->find();
+        if (empty($row)) {
+            return dataReturn(-1, '购物车商品不存在');
+        }
+        // 数量变化时按梯度（含 pin 位）重算单价与合计，保证购物车显示与结算口径一致
+        if (intval($row['type']) === 1) {
+            $goodsInfo = (new Goods())->field('price,listprice,highest_price,pin')->where('id', $row['goods_id'])->find();
+            $price = goodsLadderPrice($goodsInfo ? $goodsInfo->toArray() : [], intval($param['num']), (string)($row['pin'] ?? ''));
+            return $cartModel->updateByWhere([
+                'goods_num' => $param['num'],
+                'price' => $price,
+                'total_amount' => $param['num'] * $price,
+            ], ['id' => $param['id'], 'user_id' => $param['user_id']]);
+        }
+        return $cartModel->updateByWhere([
             'goods_num' => $param['num']
         ], ['id' => $param['id'], 'user_id' => $param['user_id']]);
     }
