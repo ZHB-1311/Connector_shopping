@@ -24,6 +24,7 @@
           </template>
         </el-dropdown>
       </el-header>
+      <PageTabs />
       <el-main class="main"><router-view /></el-main>
     </el-container>
   </el-container>
@@ -38,6 +39,7 @@ import { useUserStore } from '@/store/user'
 import { buildMenuTree } from '@/utils/menu'
 import { logout } from '@/api/admin'
 import SidebarItem from './SidebarItem.vue'
+import PageTabs from './PageTabs.vue'
 
 const config = appConfig
 const userStore = useUserStore()
@@ -57,6 +59,8 @@ async function onCommand(cmd) {
     await ElMessageBox.confirm('确定退出登录？', '提示', { type: 'warning' })
     try { await logout() } catch (e) { /* ignore */ }
     userStore.logout()
+    // 退出时清掉页签，避免下次登录沿用上一个账号打开的页面
+    localStorage.removeItem('admin_tabs')
     router.replace('/login')
   }
 }
