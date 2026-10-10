@@ -1,0 +1,9 @@
+-- 回滚 20261010 sp_seller 空商户删除（375 行）
+-- 库: nshop_tp8_v2（docker mysql8-new:3307）
+-- 被删数据仅存于服务器备份，按需导入恢复：
+--   # 精确恢复这 375 行（含全部列，1 条扩展 INSERT）
+--   docker exec -i mysql8-new mysql -uroot -p*** nshop_tp8_v2 \
+--     < /www/wwwroot/backups/rollback_insert_sp_seller_delete_empty_20261010_1015.sql
+--   # 或整表还原（覆盖删除后的一切改动，慎用）
+--   zcat /www/wwwroot/backups/backup_sp_seller_before_delete_empty_20261010_1015.sql.gz \
+--     | docker exec -i mysql8-new mysql -uroot -p*** nshop_tp8_v2
