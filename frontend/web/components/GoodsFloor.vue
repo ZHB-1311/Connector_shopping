@@ -924,7 +924,29 @@ const pinPriceList = computed<any[]>(() => {
     return { num, number: Number(num.replace(/[^\d.]/g, '')) || 0, price: a?.price }
   })
 })
-const listpriceEff = computed<any[]>(() => (pinPriceList.value.length ? pinPriceList.value : listprice.value))
+
+/* 梯度里「没填价」的档：按站点既有的「按最高价」算法反推显示（对齐 app/common.php::buildHighestLadder）：
+   以数量最大的那个有价档为锚，base = round(锚价 / 2.2, 2)，空档价 = round(base × 该档乘数, e)，
+   乘数按数量递增依次为 2.5 / 2.4 / 2.3 / 2.2，精度 e = base > 0.5 ? 2 : 3。
+   已填的档一律保持原值不动；整条梯度一个价都没有时不反推（保持面议）。 */
+function fillLadder(list: any[]): any[] {
+  if (!Array.isArray(list) || !list.length) return list
+  const mult = [2.5, 2.4, 2.3, 2.2]
+  const val = (t: any) => Number(t?.price || 0)
+  if (list.every((t) => val(t) > 0)) return list
+  let anchorIdx = -1
+  list.forEach((t, i) => {
+    if (val(t) > 0) anchorIdx = i
+  })
+  if (anchorIdx < 0) return list
+  const base = Math.round((val(list[anchorIdx]) / 2.2) * 100) / 100
+  const pow = Math.pow(10, base > 0.5 ? 2 : 3)
+  return list.map((t, i) => {
+    if (val(t) > 0) return t
+    return { ...t, price: String(Math.round(base * (mult[i] ?? mult[mult.length - 1]) * pow) / pow) }
+  })
+}
+const listpriceEff = computed<any[]>(() => fillLadder(pinPriceList.value.length ? pinPriceList.value : listprice.value))
 
 /* 旧站按「缩略图文件名 == pin 编号」切换主图，无匹配则不动 */
 const pinImgBackup = ref<number | null>(null)
