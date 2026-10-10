@@ -1,0 +1,2467 @@
+<template>
+    <div class="container box-height products pro-active" :id="'p' + floor" :data-gid="detail.id" ref="rootEl">
+      <div class="detail clearfix">
+        <!-- 左侧：图 + 资料 -->
+        <div class="pro-left" :id="'lh' + floor">
+          <div class="detailMn">
+            <div class="detailSec">
+              <div class="detailInfo">
+                <div class="detailInfo_l is-multiImg">
+                  <div class="detailImg">
+                    <div class="slide">
+                      <ul class="slide_imgs">
+                        <li style="display: list-item">
+                          <div v-if="Number(detail.is_discount) === 1" class="tagimg">促销</div>
+                          <img
+                            v-if="mainImg && !mainImgFailed"
+                            class="js-img"
+                            :src="mainImg"
+                            :alt="detail.name"
+                            title="点击查看大图"
+                            @click="openViewer"
+                            @error="onMainImgError"
+                          />
+                          <span v-else class="gd-gallery__ph">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.2" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" /></svg>
+                            <em>暂无图片</em>
+                          </span>
+                        </li>
+                      </ul>
+                      <div class="slide_ftr">
+                        <a class="prev" href="javascript:;" @click.prevent="prevImg">
+                          <i class="slide_prev layui-icon">&#xe603;</i>
+                        </a>
+                        <i class="slide_next layui-icon next" @click="nextImg">&#xe602;</i>
+
+                        <div class="slide_page">
+                          <ul class="page-box">
+                            <li
+                              v-for="(img, i) in images"
+                              :key="i"
+                              :data-index="i"
+                              :class="{ 'is-active': i === activeImg }"
+                              @click="activeImg = i"
+                            >
+                              <div><img :src="img" :alt="`${detail.name}-${i + 1}`" @error="onThumbError" /></div>
+                            </li>
+                          </ul>
+                        </div>
+
+                        <div class="picts">温馨提醒：图片仅供参考，商品以实物为准</div>
+                      </div>
+
+                      <div class="left-bnt">
+                        <button
+                          type="button"
+                          style="float: left"
+                          class="btn btn-primary bjdbnt coll"
+                          :class="{ 'is-on': favorite }"
+                          @click="collect"
+                        >
+                          <i class="fas fa-star"></i> {{ favorite ? '已收藏' : '收藏' }}
+                        </button>
+                        <button
+                          type="button"
+                          style="float: left"
+                          title="替代品叠层"
+                          class="btn btn-primary bjdbnt replace-bnt"
+                          @click="showReplaceTip"
+                        >
+                          <i class="fas fa-deaf"></i> 替代品叠层
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 商品资料 -->
+                <div class="detailKys">
+                  <h1 class="detailHd" style="padding: 0">
+                    <span class="detailHd_cap" @click="copyText(detail.name, 'name')">{{ detail.name }}</span>
+                    <span class="copytxt">点击复制</span>
+                  </h1>
+
+                  <table id="detail_kyTab">
+                    <tbody>
+                      <tr>
+                        <th width="80">商品料号</th>
+                        <td class="ty">
+                          <span class="copy-txt" @click="copyText(detail.sku, 'sku')">{{ detail.sku || '--' }}</span>
+                          <i
+                            title="点击复制"
+                            class="layui-icon copy-sku"
+                            :class="{ 'is-copied': copiedKey === 'sku' }"
+                            @click="copyText(detail.sku, 'sku')"
+                            >&#xe630;</i
+                          >
+                        </td>
+                      </tr>
+
+                      <tr v-if="loggedIn">
+                        <th width="80">供应商代码</th>
+                        <td>
+                          <NuxtLink :to="storeUrl" target="_blank">{{ detail.code || '--' }}</NuxtLink>
+                        </td>
+                      </tr>
+                      <tr v-if="loggedIn">
+                        <th width="80">盖楼码</th>
+                        <td>{{ detail.glm || '--' }}</td>
+                      </tr>
+
+                      <tr v-if="Number(detail.is_open) === 1 && Number(detail.is_copy) !== 1">
+                        <th width="80">品牌名称</th>
+                        <td>
+                          <NuxtLink :to="storeUrl" target="_blank">{{ detail.sellername || detail.bname }}</NuxtLink>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <th width="80">商品编号</th>
+                        <td>{{ detail.pcode || '--' }}</td>
+                      </tr>
+                      <tr>
+                        <th width="80">包装方式</th>
+                        <td>{{ packaging }}</td>
+                      </tr>
+                      <tr>
+                        <th width="80">商品重量</th>
+                        <td>{{ detail.weight ? detail.weight + '克' : '---' }}</td>
+                      </tr>
+                      <tr v-if="loggedIn">
+                        <th width="80">浏览次数</th>
+                        <td>{{ detail.views || '---' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <textarea style="width: 1px; height: 1px" :value="copyTextValue" readonly />
+
+                  <div class="pdf2">
+                    <a v-if="dataSheetUrl" target="_blank" class="pdf" :href="dataSheetUrl">
+                      <i class="fas fa-file-pdf"></i>数据手册
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pin 位分类 -->
+          <div v-if="pins.length" class="detailSec2">
+            <div class="pintitle">按Pin位/脚位分类</div>
+            <div class="pinbox">
+              <ul>
+                <li
+                  v-for="(pin, i) in pins"
+                  :key="i"
+                  class="addpin"
+                  :data-name="pin.name"
+                  :data-no="pin.no"
+                  :class="{ 'is-active': selectedPin && selectedPin.name === pin.name }"
+                  @click="selectPin(pin)"
+                >
+                  <a href="javascript:;" class="">{{ pin.name }}</a>
+                </li>
+              </ul>
+            </div>
+            <div class="clear"></div>
+          </div>
+
+          <!-- 参数信息 -->
+          <div class="detailSec2">
+            <div class="pintitle">参数信息</div>
+            <div class="picsbx">
+              <template v-if="attrs.length">
+                <table class="mt10 picbx1">
+                  <thead>
+                    <tr>
+                      <th width="240" class="is-1">参数</th>
+                      <th class="is-2">参数值</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(a, i) in attrCols[0]" :key="i">
+                      <th class="is-1">{{ a.name }}</th>
+                      <td class="is-2">{{ a.value }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <table v-if="attrCols[1].length" class="mt10 picbx1">
+                  <thead>
+                    <tr>
+                      <th width="240" class="is-1">参数</th>
+                      <th class="is-2">参数值</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(a, i) in attrCols[1]" :key="i">
+                      <th class="is-1">{{ a.name }}</th>
+                      <td class="is-2">{{ a.value }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </template>
+
+              <div v-else class="noarr">
+                <div class="txt"><i class="fas fa-gift"></i> <span>参数完善中</span></div>
+              </div>
+            </div>
+            <div class="clear"></div>
+          </div>
+        </div>
+
+        <!-- 右侧：价格 / 库存 / 购买 -->
+        <div class="detailSide" :id="'ph' + floor">
+          <!-- 楼层角标：盖楼码相同即为同一「楼」，此处显示当前是第几层 -->
+          <div v-if="totalFloors > 1" class="loug">{{ floor }}F</div>
+          <div class="detailSec">
+            <div class="mintitle">最新价格</div>
+            <div class="detailPri">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="td-num">价格梯度</th>
+                    <th class="td-num1">{{ Number(detail.zhekou) > 1 ? '折扣价' : '单价' }}</th>
+                    <th v-if="Number(detail.zhekou) > 1 || Number(detail.is_discount) === 1" class="td-num22">原价</th>
+                  </tr>
+                </thead>
+                <tbody class="kprice">
+                  <tr
+                    v-for="(p, i) in listprice"
+                    :key="i"
+                    :data-step="p.number"
+                    :data-price="p.price"
+                    :class="{ 'text-warning': Number(p.number) <= qty }"
+                  >
+                    <td class="td-num">
+                      <a href="javascript:void(0);" class="text-bold" :data-pristep="p.number" @click="qty = Number(p.number)">{{ p.num }}</a>
+                    </td>
+                    <td>{{ Number(p.price) > 0 ? '￥' + p.price : '面议' }}</td>
+                    <td v-if="Number(detail.zhekou) > 1" style="text-decoration: line-through; color: #888">
+                      {{ Number(p.price) > 0 ? (Number(detail.zhekou) * Number(p.price)).toFixed(3) : '' }}
+                    </td>
+                    <td
+                      v-else-if="Number(detail.is_discount) === 1"
+                      style="text-decoration: line-through; color: #888"
+                    >
+                      {{ Number(p.price) > 0 ? '￥' + (Number(p.price) * 1.5).toFixed(3) : '' }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mintitle">库存数量</div>
+            <div class="detailPri">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="td-num2">信息</th>
+                    <th class="td-num3" style="color: #69788a">数值（个）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="text-right td-num2">广东仓</td>
+                    <td class="td-num3">{{ stock || 0 }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mintitle mt20">
+              购买数量<span v-if="detail.bzs">({{ detail.bzs }}个/{{ detail.bzdw }},最小购买起订量{{ moq }}个)</span
+              ><span v-else>(最小购买起订量{{ moq }}个)</span>
+            </div>
+
+            <div class="detailAdd" id="detailAdd_hasPrice" style="display: block">
+              <table>
+                <tbody>
+                  <tr>
+                    <td>
+                      <div class="detailAdd_box">
+                        <div class="c-toolTip" style="display: none"></div>
+                        <input type="hidden" :value="moq" />
+                        <input type="hidden" :value="stock" />
+                        <input v-model.number="qty" type="text" class="detailAdd_num" @change="onQtyInput" />
+                        <button type="button" class="detailAdd_add" @click="changeQty(1)">+</button>
+                        <button type="button" class="detailAdd_minus" @click="changeQty(-1)">-</button>
+                      </div>
+                    </td>
+                    <td style="width: 100%">
+                      <div class="detailAdd_ky">
+                        <p>
+                          <em class="text-muted">单价：</em
+                          ><span class="text-bold text-warning"
+                            >￥<em>{{ unitPrice > 0 ? money(unitPrice) : '面议' }}</em></span
+                          >
+                        </p>
+                        <p>
+                          <em class="text-muted">总价：</em
+                          ><span
+                            >￥<em>{{ unitPrice > 0 ? money(qty * unitPrice) : '面议' }}</em></span
+                          >
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="numikx">
+                <span class="bb1">购买起订量:{{ moq }}个</span>
+                <span v-if="detail.bzs" class="bb2">{{ detail.bzs }}个/{{ detail.bzdw }}</span>
+              </div>
+
+              <div v-if="Number(detail.price) > 0" class="detailAdd_op clearfix">
+                <button type="button" class="btn btn-primary is-add addCart" :disabled="adding" @click="addCart">
+                  加入购物车
+                </button>
+                <button type="button" class="btn btn-primary-bd is-buy" :disabled="adding" @click="buyNow">
+                  立即购买
+                </button>
+              </div>
+              <div v-else class="detailAdd_op clearfix">
+                <button type="button" class="btn btn-primary is-add" @click="consult">在线咨询</button>
+                <button type="button" class="btn btn-primary-bd is-buy" @click="consult">在线咨询</button>
+              </div>
+            </div>
+
+            <div class="right-note">
+              <i class="fas fa-volume-up"></i> 近期成交 <span>{{ detail.sales || 0 }}</span> 单
+            </div>
+
+            <div v-if="isAdmin" class="viewbnt">
+              <button type="button" class="btn btn-primary bjdbnt addCart" :disabled="addingInfo" @click="addInfoSheet">
+                <i class="fas fa-qrcode"></i> 加入信息单
+              </button>
+              <button type="button" class="btn btn-primary bjdbnt addPoster" :disabled="addingPoster" @click="addPoster">
+                <i class="fas fa-plus-circle"></i>加入海报
+              </button>
+            </div>
+          </div>
+
+          <!-- 替换型号 -->
+          <div v-if="rskus.length" class="detailSec2">
+            <div class="pintitle2">替换型号</div>
+            <div class="pinbox" style="padding: 10px 0 0 10px">
+              <div class="tag-cloud">
+                <ul>
+                  <li v-for="(p, i) in rskus" :key="i" class="rlist" :title="p">{{ p }}</li>
+                </ul>
+              </div>
+            </div>
+            <div class="clear"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部 Tab -->
+      <div id="detail_tabSec" class="detailSec" style="width: 100%; float: left">
+        <h1 class="detailHd-tab">
+          <a
+            data-index="5"
+            href="javascript:;"
+            class="detailHd_cap"
+            :class="{ 'is-active': activeTab === 5 }"
+            @click.prevent="activeTab = 5"
+            >PDF工程图</a
+          >
+          <a
+            data-index="1"
+            href="javascript:;"
+            class="detailHd_cap"
+            :class="{ 'is-active': activeTab === 1 }"
+            @click.prevent="activeTab = 1"
+            >资料下载</a
+          >
+          <a
+            data-index="2"
+            href="javascript:;"
+            class="detailHd_cap"
+            :class="{ 'is-active': activeTab === 2 }"
+            @click.prevent="activeTab = 2"
+            >产品详情</a
+          >
+          <a
+            v-if="isAdmin"
+            href="javascript:;"
+            class="editcont"
+            :class="{ 'is-active-bnt': contentEditing }"
+            title="编辑产品详情内容"
+            @click.prevent="toggleContentEdit"
+            ><i class="layui-icon">&#xe642;</i></a
+          >
+          <a data-index="3" href="javascript:;" class="detailHd_cap" style="display: none">累计评价</a>
+          <a
+            v-if="isAdmin"
+            data-index="4"
+            href="javascript:;"
+            class="fr unk"
+            :class="{ 'is-active-bnt': activeTab === 9 }"
+            title="商品信息修改"
+            @click.prevent="toggleEditTab"
+            ><i class="layui-icon">&#xe642;</i></a
+          >
+          <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
+            <a :href="pdfUrl" target="_blank">放大查看</a>
+          </div>
+        </h1>
+
+        <div class="detailTab" id="similar">
+          <div
+            data-section="5"
+            class="detailQues detailTab_itm"
+            :class="{ 'is-active': activeTab === 5 }"
+            style="min-height: 300px"
+          >
+            <template v-if="pdfUrl">
+              <iframe v-if="isPdf" :src="pdfFrameUrl" class="pdf-frame" />
+              <a v-else :href="pdfUrl" target="_blank"><img :src="pdfUrl" class="pdf-img" /></a>
+            </template>
+            <p v-else class="gd-tabs__empty">该型号暂未上传工程图</p>
+          </div>
+
+          <div
+            data-section="1"
+            class="detailQues detailTab_itm"
+            :class="{ 'is-active': activeTab === 1 }"
+          >
+            <div class="detailMedia">
+              <table>
+                <tbody>
+                  <tr v-if="downloadPdf">
+                    <th width="70">PDF产品图</th>
+                    <td><a :href="downloadPdf" target="_blank" download>下载</a></td>
+                  </tr>
+                  <tr v-if="detail.img2d">
+                    <th width="70">2D图</th>
+                    <td><a :href="detail.img2d" target="_blank" download>下载</a></td>
+                  </tr>
+                  <tr v-if="detail.img3d">
+                    <th width="70">3D图</th>
+                    <td><a :href="detail.img3d" target="_blank" download>下载</a></td>
+                  </tr>
+                  <tr v-if="img3dlist.length">
+                    <th width="70">3D多图</th>
+                    <td>
+                      <a
+                        v-for="(li, i) in img3dlist"
+                        :key="i"
+                        :href="li"
+                        target="_blank"
+                        download
+                        style="float: left; margin-bottom: 2px; margin-right: 3px"
+                        >{{ fileName(li) }}</a
+                      >
+                    </td>
+                  </tr>
+                  <tr v-if="detail.sgsimg">
+                    <th width="70">完整SGS</th>
+                    <td><a :href="detail.sgsimg" target="_blank" download>下载</a></td>
+                  </tr>
+                  <tr v-if="detail.comimg">
+                    <th width="70">完整承认书</th>
+                    <td><a :href="detail.comimg" target="_blank" download>下载</a></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p v-if="!hasDownloads" class="gd-tabs__empty">该型号暂无可下载资料</p>
+            </div>
+          </div>
+
+          <div
+            data-section="2"
+            class="detailSpec detailTab_itm"
+            :class="{ 'is-active': activeTab === 2 }"
+          >
+            <div v-html="contentHtml"></div>
+            <div v-if="isAdmin && contentEditing" class="content-editor">
+              <div
+                ref="contentEditableEl"
+                class="edit-content-rich"
+                contenteditable="true"
+                v-html="editForm.content"
+              ></div>
+              <p class="content-editor__acts">
+                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitContent">
+                  {{ saving ? '提交中...' : '确定修改' }}
+                </button>
+              </p>
+            </div>
+          </div>
+
+          <!-- 商品信息修改（仅管理员/运维可见） -->
+          <div
+            v-if="isAdmin"
+            data-section="9"
+            class="detailQues detailTab_itm edit-panel"
+            :class="{ 'is-active': activeTab === 9 }"
+          >
+            <div class="edit-form">
+              <h3 class="edit-h3">供应商信息</h3>
+              <div class="edit-grid">
+                <label class="edit-item"><span>公司名称</span><input v-model="editForm.company" type="text" /></label>
+                <label class="edit-item"><span>公司别名</span><input v-model="editForm.company1" type="text" /></label>
+                <label class="edit-item edit-col2"><span>公司地址</span><input v-model="editForm.address" type="text" /></label>
+                <label class="edit-item"><span>官网</span><input v-model="editForm.web" type="text" /></label>
+                <label class="edit-item"><span>供应商代码</span><input v-model="editForm.code" type="text" /></label>
+                <label class="edit-item"><span>联系人1</span><input v-model="editForm.contacts" type="text" /></label>
+                <label class="edit-item"><span>电话1</span><input v-model="editForm.phone" type="text" /></label>
+                <label class="edit-item"><span>联系人2</span><input v-model="editForm.contacts1" type="text" /></label>
+                <label class="edit-item"><span>电话2</span><input v-model="editForm.phone1" type="text" /></label>
+                <label class="edit-item"><span>固话</span><input v-model="editForm.tel" type="text" /></label>
+                <label class="edit-item"><span>传真</span><input v-model="editForm.fax" type="text" /></label>
+                <label class="edit-item"><span>QQ</span><input v-model="editForm.qq" type="text" /></label>
+                <label class="edit-item"><span>邮箱</span><input v-model="editForm.email" type="text" /></label>
+              </div>
+
+              <h3 class="edit-h3">商品信息</h3>
+              <div class="edit-grid">
+                <label class="edit-item edit-col2"><span>商品名称</span><input v-model="editForm.name" type="text" /></label>
+                <label class="edit-item"><span>商品料号</span><input v-model="editForm.sku" type="text" /></label>
+                <label class="edit-item"><span>原厂料号</span><input v-model="editForm.osku" type="text" /></label>
+                <label class="edit-item"><span>原价</span><input v-model="editForm.price" type="text" /></label>
+                <label class="edit-item"><span>交期</span><input v-model="editForm.cost_price" type="text" /></label>
+                <label class="edit-item"><span>销量</span><input v-model="editForm.sales" type="text" /></label>
+                <label class="edit-item"><span>库存</span><input v-model="editForm.stock" type="text" /></label>
+                <label class="edit-item"><span>最小起订量</span><input v-model="editForm.moq" type="text" /></label>
+                <label class="edit-item"><span>生产起订量</span><input v-model="editForm.scmoq" type="text" /></label>
+                <label class="edit-item"><span>最小包装数</span><input v-model="editForm.bzs" type="text" /></label>
+                <label class="edit-item">
+                  <span>包装方式</span>
+                  <select v-model="editForm.bzdw">
+                    <option v-for="u in bzdwOptions" :key="u" :value="u">{{ u }}</option>
+                  </select>
+                </label>
+                <label class="edit-item"><span>配件材质</span><input v-model="editForm.caizhi" type="text" /></label>
+                <label class="edit-item"><span>商品重量(g)</span><input v-model="editForm.weight" type="text" /></label>
+              </div>
+              <div class="edit-checks">
+                <span class="edit-checks__label">商品推荐：</span>
+                <label><input v-model="editForm.is_hot" type="checkbox" /> 热卖</label>
+                <label><input v-model="editForm.is_recommend" type="checkbox" /> 推荐</label>
+                <label><input v-model="editForm.is_new" type="checkbox" /> 新品</label>
+                <label><input v-model="editForm.is_free" type="checkbox" /> 免费赠送</label>
+                <label><input v-model="editForm.is_discount" type="checkbox" /> 促销打折</label>
+              </div>
+              <div class="edit-item edit-col2">
+                <span>备注</span>
+                <textarea v-model="editForm.beizhu" rows="2" />
+              </div>
+
+              <h3 class="edit-h3">替代料号</h3>
+              <div class="edit-rsku">
+                <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-row">
+                  <label class="rsku-show"><input v-model="r.hidden" type="checkbox" /> 隐藏</label>
+                  <input v-model="r.model" type="text" placeholder="请输入替代料号" />
+                  <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
+                </div>
+                <button type="button" class="rsku-add" @click="editForm.rskuRows.push({ model: '', hidden: false })">
+                  + 添加型号
+                </button>
+                <label v-if="isFloorFirst" class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
+              </div>
+
+              <h3 class="edit-h3">多图（imglist）</h3>
+              <div class="edit-imgs">
+                <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
+                  <img class="img-thumb" :src="im" alt="" title="点击查看大图" @click="openViewerAt(im)" />
+                  <span class="img-name">{{ fileName(im) }}</span>
+                  <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                </div>
+                <button type="button" class="rsku-add" :disabled="uploading" @click="pickImages">
+                  {{ uploading ? '上传中...' : '+ 上传图片' }}
+                </button>
+                <input ref="imgFileInput" type="file" accept="image/*" multiple class="img-file" @change="onImagesPicked" />
+              </div>
+
+              <template v-if="ruleItems.length">
+                <h3 class="edit-h3 edit-h3--toggle" @click="ruleOpen = !ruleOpen">
+                  <span>规格参数</span>
+                  <span class="edit-caret" :class="{ 'is-open': ruleOpen }"></span>
+                </h3>
+                <table v-show="ruleOpen" class="edit-rule">
+                  <tbody>
+                    <tr v-for="it in ruleItems" :key="it.id">
+                      <th>{{ it.title }}</th>
+                      <td>
+                        <label v-for="v in it.values" :key="v.id" class="rule-opt">
+                          <input v-model="editForm.ruleChecked[v.id]" type="checkbox" /> {{ v.value }}
+                        </label>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </template>
+
+              <h3 class="edit-h3">时间信息</h3>
+              <div class="edit-grid">
+                <div class="edit-item"><span>最新更新时间</span><em class="edit-ro">{{ lastUpdateTime }}</em></div>
+                <div class="edit-item"><span>创建时间</span><em class="edit-ro">{{ detail.create_time || '--' }}</em></div>
+              </div>
+
+              <div class="edit-actions">
+                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitEdit">
+                  {{ saving ? '提交中...' : '保存更新内容' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- 图片查看器：点击图廊放大，支持缩放 / 旋转 / 拖拽 -->
+  <Teleport to="body">
+    <div v-if="viewerOpen" class="gd-viewer" @click="closeViewer">
+      <button type="button" class="gd-viewer__close" aria-label="关闭" @click.stop="closeViewer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+
+      <div
+        class="gd-viewer__stage"
+        :class="{ 'is-grabbing': viewerDragging }"
+        @click.stop
+        @wheel.prevent="onViewerWheel"
+        @mousedown="onViewerDown"
+        @mousemove="onViewerMove"
+        @mouseup="onViewerUp"
+        @mouseleave="onViewerUp"
+        @dblclick="resetViewer"
+      >
+        <img
+          v-if="viewerSrc"
+          class="gd-viewer__img"
+          :src="viewerSrc"
+          :alt="detail.name"
+          :style="viewerStyle"
+          draggable="false"
+        >
+        <span v-else class="gd-viewer__ph">暂无图片</span>
+      </div>
+
+      <div class="gd-viewer__sku">
+        <b>商品料号：</b>
+        <em class="sku">{{ detail.sku || '—' }}</em>
+      </div>
+
+      <div class="gd-viewer__bar" @click.stop>
+        <button type="button" class="gd-viewer__act" aria-label="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <span>缩小</span>
+        </button>
+
+        <span class="gd-viewer__zoom num">{{ Math.round(viewerZoom * 100) }}%</span>
+
+        <button type="button" class="gd-viewer__act" aria-label="放大" :disabled="viewerZoom >= 5" @click="zoomViewer(0.25)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8M11 7.6v6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <span>放大</span>
+        </button>
+
+        <span class="gd-viewer__sep" />
+
+        <button type="button" class="gd-viewer__act" aria-label="向左旋转" @click="rotateViewer(-90)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M5 10h8.8a5.4 5.4 0 0 1 0 10.8H9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>左旋转</span>
+        </button>
+
+        <button type="button" class="gd-viewer__act" aria-label="向右旋转" @click="rotateViewer(90)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 19 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M19 10H10.2a5.4 5.4 0 0 0 0 10.8h4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>右旋转</span>
+        </button>
+
+        <span class="gd-viewer__sep" />
+
+        <button type="button" class="gd-viewer__act" aria-label="复位" @click="resetViewer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-2.6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M20 6v5.5h-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span>复位</span>
+        </button>
+
+      </div>
+
+      <p class="gd-viewer__hint">滚轮缩放 · 按住拖动 · 双击复位 · Esc 关闭</p>
+    </div>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { apiPost, firstImage, imageList, money } from '~/composables/useApi'
+
+/**
+ * 盖楼单层商品块：把原商品详情页里「一件商品」的完整展示与交互抽成组件，
+ * 由 pages/goods/[id].vue 按同一盖楼码(glm)平铺多份，效果与 test 旧站一致。
+ */
+const props = defineProps<{
+  detail: any
+  floor: number
+  totalFloors: number
+  isAdmin: boolean
+  loggedIn: boolean
+  isFloorFirst: boolean
+  loginRedirect: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'refresh'): void
+  (e: 'toast', msg: string): void
+}>()
+
+const { refresh: refreshCart } = useCart()
+const { load: loadSite } = useSite()
+
+const id = computed(() => Number(props.detail?.id || 0))
+
+function showToast(msg: string) {
+  emit('toast', msg)
+}
+
+/* storage/public/<型号目录> 匹配到的图片/PDF 素材（后端实时匹配） */
+const mediaPdfs = computed<any[]>(() => {
+  const list = (props.detail as any)?.mediaPdfs
+  return Array.isArray(list) ? list : []
+})
+const images = computed<string[]>(() => {
+  const d: any = props.detail || {}
+  const base = imageList(d.slider_image)
+  // 普通用户：只展示带水印主图（logoimg），不展示 storage/public 无水印素材
+  if (!props.isAdmin) {
+    const wm = String(d.logoimg || '').trim()
+    return wm ? [wm] : base
+  }
+  // 管理员/员工与旧站一致：只看商品轮播图（无水印原图），不追加素材图
+  return base
+})
+const attrs = computed<any[]>(() => props.detail?.goodsAttr || [])
+const contentHtml = computed(() => props.detail?.goodsContent?.content || '<p class="muted">暂无详情</p>')
+const listprice = computed<any[]>(() => props.detail?.listprice || [])
+const pins = computed<any[]>(() => (Array.isArray(props.detail?.pin) ? props.detail.pin : []))
+const rskus = computed<string[]>(() => (Array.isArray(props.detail?.rskus) ? props.detail.rskus : []))
+const img3dlist = computed<string[]>(() => (Array.isArray(props.detail?.img3dlist) ? props.detail.img3dlist : []))
+
+const moq = computed(() => Number(props.detail?.moq || 1))
+const stock = computed(() => Number(props.detail?.stock || 0))
+
+const activeImg = ref(0)
+const activeTab = ref(5)
+/* 管理员编辑图标（右下角）：与 test 旧站一致，点开编辑面板，再点回到 PDF 工程图 */
+function toggleEditTab() {
+  activeTab.value = activeTab.value === 9 ? 5 : 9
+}
+
+/* 管理员「产品详情」铅笔：在 产品详情 页内展开内容编辑器（与 test 旧站 .editcont 一致） */
+const contentEditing = ref(false)
+const contentEditableEl = ref<HTMLElement | null>(null)
+function toggleContentEdit() {
+  activeTab.value = 2
+  contentEditing.value = !contentEditing.value
+}
+async function submitContent() {
+  const el = contentEditableEl.value
+  if (!props.isAdmin || !el) return
+  const cont = el.innerHTML
+  editForm.content = cont
+  saving.value = true
+  try {
+    await apiPost('/api/goods/ajaxsubmitcont', { id: id.value, cont })
+    showToast('详情已更新')
+    contentEditing.value = false
+    emit('refresh')
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '修改失败')
+  } finally {
+    saving.value = false
+  }
+}
+const qty = ref(moq.value)
+const selectedPin = ref<any>(null)
+const adding = ref(false)
+
+const mainImg = computed(() => images.value[activeImg.value] || firstImage(props.detail?.slider_image))
+
+/* ---------- 图廊：放大镜 / 图片兜底 ---------- */
+const zoomOn = ref(false)
+const zoomOrigin = ref('50% 50%')
+const mainImgFailed = ref(false)
+const altFail = ref<Record<number, boolean>>({})
+watch(mainImg, () => {
+  mainImgFailed.value = false
+})
+function onMainImgError() {
+  // 历史商品图可能 404（storage/Product 已缺失）：自动切到下一张可用图，
+  // 全部失败才显示占位。
+  if (activeImg.value < images.value.length - 1) {
+    activeImg.value += 1
+    return
+  }
+  mainImgFailed.value = true
+}
+function onThumbError(e: Event) {
+  const img = e.target as HTMLImageElement
+  const btn = img.closest('.gd-thumb') as HTMLElement | null
+  if (btn) btn.style.display = 'none'
+  else img.style.visibility = 'hidden'
+}
+function onZoomMove(e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement
+  const r = el.getBoundingClientRect()
+  const x = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))
+  const y = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100))
+  zoomOrigin.value = `${x}% ${y}%`
+}
+
+/* ---------- 图片查看器：点击放大 + 缩放 + 左右旋转 + 拖拽平移 ---------- */
+const viewerOpen = ref(false)
+const viewerRotate = ref(0)
+const viewerZoom = ref(1)
+const viewerPanX = ref(0)
+const viewerPanY = ref(0)
+const viewerDragging = ref(false)
+const ZOOM_MIN = 0.25
+const ZOOM_MAX = 5
+/* 旋转 90/270 度时图片被转置，先按 0.66 缩一档避免超出舞台 */
+const viewerFit = computed(() => (Math.abs(viewerRotate.value) % 180 === 90 ? 0.66 : 1))
+const viewerStyle = computed(() => ({
+  transform: `translate(${viewerPanX.value}px, ${viewerPanY.value}px) rotate(${viewerRotate.value}deg) scale(${viewerFit.value * viewerZoom.value})`
+}))
+
+const viewerSrc = ref('')
+function openViewer() {
+  if (!mainImg.value || mainImgFailed.value) return
+  viewerSrc.value = mainImg.value
+  resetViewer()
+  viewerOpen.value = true
+}
+/* 指定图片放大（用于多图 imglist 缩略图点击查看） */
+function openViewerAt(url: string) {
+  if (!url) return
+  viewerSrc.value = url
+  resetViewer()
+  viewerOpen.value = true
+}
+function closeViewer() {
+  viewerOpen.value = false
+  viewerSrc.value = ''
+  resetViewer()
+}
+function rotateViewer(deg: number) {
+  viewerRotate.value += deg
+}
+function zoomViewer(delta: number) {
+  const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number((viewerZoom.value + delta).toFixed(2))))
+  viewerZoom.value = next
+  if (next <= 1) {
+    viewerPanX.value = 0
+    viewerPanY.value = 0
+  }
+}
+function resetViewer() {
+  viewerRotate.value = 0
+  viewerZoom.value = 1
+  viewerPanX.value = 0
+  viewerPanY.value = 0
+  viewerDragging.value = false
+}
+function onViewerWheel(e: WheelEvent) {
+  zoomViewer(e.deltaY < 0 ? 0.2 : -0.2)
+}
+let dragStart: { x: number; y: number; px: number; py: number } | null = null
+function onViewerDown(e: MouseEvent) {
+  if (e.button !== 0) return
+  dragStart = { x: e.clientX, y: e.clientY, px: viewerPanX.value, py: viewerPanY.value }
+  viewerDragging.value = true
+}
+function onViewerMove(e: MouseEvent) {
+  if (!dragStart) return
+  viewerPanX.value = dragStart.px + (e.clientX - dragStart.x)
+  viewerPanY.value = dragStart.py + (e.clientY - dragStart.y)
+}
+function onViewerUp() {
+  dragStart = null
+  viewerDragging.value = false
+}
+function onViewerKey(e: KeyboardEvent) {
+  if (!viewerOpen.value) return
+  if (e.key === 'Escape') closeViewer()
+  else if (e.key === 'ArrowLeft') rotateViewer(-90)
+  else if (e.key === 'ArrowRight') rotateViewer(90)
+  else if (e.key === '+' || e.key === '=') zoomViewer(0.25)
+  else if (e.key === '-' || e.key === '_') zoomViewer(-0.25)
+  else if (e.key === '0') resetViewer()
+}
+
+/* ---------- 技术参数：两列键值对表格 ---------- */
+const attrRows = computed<any[][]>(() => {
+  const list = attrs.value
+  const rows: any[][] = []
+  for (let i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2))
+  return rows
+})
+/* 参数信息：拆成左右两列展示（左列多一个） */
+const attrCols = computed<any[][]>(() => {
+  const list = attrs.value
+  const half = Math.ceil(list.length / 2)
+  return [list.slice(0, half), list.slice(half)]
+})
+
+/* ---------- 复制反馈 ---------- */
+const copiedKey = ref('')
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
+/* ---------- 参数 Bento / 阶梯价 / 合计翻滚 ---------- */
+const fmtNum = (n: any) => Number(n || 0).toLocaleString()
+
+const specCards = computed(() => {
+  const d: any = props.detail || {}
+  return [
+    { k: '包装方式', v: packaging.value },
+    { k: '商品重量', v: Number(d.weight) > 0 ? `${d.weight} g` : '—' },
+    { k: '计量单位', v: d.unit || 'PCS' },
+    { k: '浏览次数', v: fmtNum(d.views) },
+    { k: '近期成交', v: `${fmtNum(d.sales)} 单` },
+    { k: '累计收藏', v: fmtNum(d.collects) }
+  ]
+})
+
+const activeTierIndex = computed(() => {
+  let idx = -1
+  listprice.value.forEach((t: any, i: number) => {
+    if (Number(t.number) <= qty.value) idx = i
+  })
+  return idx
+})
+const activeTierNum = computed(() => {
+  const t = listprice.value[activeTierIndex.value]
+  return t?.num || `${moq.value} 个起`
+})
+
+const origPrice = computed(() => {
+  const d: any = props.detail || {}
+  const base = unitPrice.value
+  if (!(base > 0)) return ''
+  if (Number(d.zhekou) > 1) return money(base * Number(d.zhekou))
+  if (Number(d.is_discount) === 1) return money(base * 1.5)
+  return ''
+})
+
+const totalPrice = computed(() => (unitPrice.value > 0 ? qty.value * unitPrice.value : 0))
+const shownTotal = ref(0)
+const moreOps = ref(false)
+
+const addingInfo = ref(false)
+async function addInfoSheet() {
+  const d: any = props.detail || {}
+  if (!d.id) return
+  addingInfo.value = true
+  try {
+    await apiPost('/api/cart/add', { goods_id: d.id, num: qty.value || moq.value, type: 2 })
+    showToast('已加入信息单')
+    await loadSite(true)
+  } catch (e: any) {
+    showToast(e?.message || '加入信息单失败')
+  } finally {
+    addingInfo.value = false
+  }
+}
+
+/* 加入海报：写入 saved_products，可在 /poster 生成海报 */
+const addingPoster = ref(false)
+async function addPoster() {
+  const d: any = props.detail || {}
+  if (!d.id) return
+  addingPoster.value = true
+  try {
+    await apiPost('/api/goods/addPoster', { id: d.id })
+    showToast('已加入海报')
+    await loadSite(true)
+  } catch (e: any) {
+    showToast(e?.message || '加入海报失败')
+  } finally {
+    addingPoster.value = false
+  }
+}
+
+const hasDownloads = computed(() => {
+  const d: any = props.detail || {}
+  return !!(
+    downloadPdf.value ||
+    d.img2d ||
+    d.img3d ||
+    d.sgsimg ||
+    d.comimg ||
+    img3dlist.value.length
+  )
+})
+
+const rootEl = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  /* SSR 首屏渲染的图片若在 hydration 前就已加载失败，error 事件不会被 Vue 捕获，
+     这里主动补发一次 error，让占位兜底生效（含延迟失败的情况） */
+  const sweep = () => {
+    const scope: ParentNode = rootEl.value || document
+    scope.querySelectorAll<HTMLImageElement>('.gd-gallery__img, .gd-thumb img, .gd-alt__pic img').forEach((el) => {
+      if (el.complete && el.naturalWidth === 0) el.dispatchEvent(new Event('error'))
+    })
+  }
+  sweep()
+  setTimeout(sweep, 1500)
+  setTimeout(sweep, 4000)
+
+  window.addEventListener('keydown', onViewerKey)
+})
+
+watch(viewerOpen, (v) => {
+  if (import.meta.client) document.body.style.overflow = v ? 'hidden' : ''
+})
+
+onUnmounted(() => {
+  if (import.meta.client) {
+    window.removeEventListener('keydown', onViewerKey)
+    document.body.style.overflow = ''
+    if (copyTimer) clearTimeout(copyTimer)
+    if (toastTimer) clearTimeout(toastTimer)
+  }
+})
+
+const storeUrl = computed(() => `/store/${props.detail?.seller_id || 0}`)
+
+/* 资料下载：管理员/运维用原始 PDF(ppdf)，普通用户用水印版(epdf) */
+const downloadPdf = computed(() => {
+  const d: any = props.detail || {}
+  return props.isAdmin ? d.ppdf || d.epdf || '' : d.epdf || ''
+})
+
+const pdfUrl = computed(() => {
+  const d = props.detail || {}
+  if (props.isAdmin) {
+    // 优先素材目录里的「工程图」（storage/public，线上存在且已做 URL 编码）
+    const eng = mediaPdfs.value.find((p: any) => /工程图/.test(p.name || ''))
+    if (eng?.url) return eng.url
+    // 其次商品自带 PDF（ppdf/epdf，storage/Product）
+    const own = d.ppdf || d.epdf || ''
+    if (own) return own
+    // 最后退到素材目录里的「产品图」或第一份
+    const first = mediaPdfs.value.find((p: any) => /产品图/.test(p.name || '')) || mediaPdfs.value[0]
+    return first?.url || ''
+  }
+  // 普通用户：仅水印版工程图
+  return d.epdf || ''
+})
+const dataSheetUrl = computed(() => pdfUrl.value)
+
+/* 工程图 iframe：加 #view=FitH 让 PDF 默认按宽度铺满阅读器 */
+const pdfFrameUrl = computed(() => (pdfUrl.value ? `${pdfUrl.value}#view=FitH` : ''))
+const isPdf = computed(() => {
+  const ext = String(props.detail?.ext || '').toLowerCase()
+  return ext === 'pdf' || /\.pdf($|\?)/i.test(pdfUrl.value)
+})
+
+const packaging = computed(() => {
+  const d = props.detail || {}
+  if (d.bzdw) return (d.bzs ? `${d.bzs}PCS/` : '') + d.bzdw
+  return d.bzfs || '--'
+})
+
+const copyTextValue = computed(() => {
+  const d = props.detail || {}
+  return [
+    `名称: ${d.name || ''}`,
+    '',
+    `料号: ${d.sku || ''}`,
+    '',
+    `最小起订：${d.moq || ''}`,
+    '',
+    `交期：${d.original_price || ''}`,
+    '',
+    `包装方式：${packaging.value}`,
+    '',
+    `含税价格: ${d.price || ''}`
+  ].join('\n')
+})
+
+// 数量对应的阶梯单价（取满足数量的最高档）
+const unitPrice = computed(() => {
+  let p = 0
+  for (const t of listprice.value) {
+    if (Number(t.number) <= qty.value) p = Number(t.price)
+  }
+  if (!p) p = Number(props.detail?.price || 0)
+  return p
+})
+
+/* 合计数字翻滚（在 unitPrice 之后定义，避免 immediate watch 触发 TDZ） */
+watch(
+  totalPrice,
+  (to, from) => {
+    if (!import.meta.client) {
+      shownTotal.value = Number(to || 0)
+      return
+    }
+    const start = Number(from || 0)
+    const end = Number(to || 0)
+    if (start === end) {
+      shownTotal.value = end
+      return
+    }
+    const t0 = performance.now()
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 320)
+      const e = 1 - Math.pow(1 - p, 3)
+      shownTotal.value = start + (end - start) * e
+      if (p < 1) requestAnimationFrame(step)
+      else shownTotal.value = end
+    }
+    requestAnimationFrame(step)
+  },
+  { immediate: true }
+)
+
+function prevImg() {
+  if (!images.value.length) return
+  activeImg.value = (activeImg.value - 1 + images.value.length) % images.value.length
+}
+function nextImg() {
+  if (!images.value.length) return
+  activeImg.value = (activeImg.value + 1) % images.value.length
+}
+
+function selectPin(pin: any) {
+  selectedPin.value = selectedPin.value && selectedPin.value.name === pin.name ? null : pin
+}
+
+function changeQty(delta: number) {
+  const next = Number(qty.value || moq.value) + delta
+  qty.value = Math.max(moq.value, stock.value > 0 ? Math.min(next, stock.value) : next)
+}
+function onQtyInput(e: any) {
+  let n = Number(e?.target?.value) || moq.value
+  if (n < moq.value) n = moq.value
+  if (stock.value > 0 && n > stock.value) n = stock.value
+  qty.value = n
+}
+
+async function copyText(text: any, key = '') {
+  const val = String(text ?? '')
+  if (!import.meta.client || !val) return
+  let ok = false
+  // 优先用异步剪贴板 API（仅 https/localhost 可用），失败则回退到 execCommand
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(val)
+      ok = true
+    }
+  } catch {
+    ok = false
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = val
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.top = '-9999px'
+      document.body.appendChild(ta)
+      ta.select()
+      ok = document.execCommand('copy')
+      document.body.removeChild(ta)
+    } catch {
+      ok = false
+    }
+  }
+  if (key) {
+    copiedKey.value = ok ? key : ''
+    if (copyTimer) clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => (copiedKey.value = ''), 1600)
+  }
+  showToast(ok ? '复制成功' : '复制失败，请手动选择复制')
+}
+
+/* 收藏状态：由父级按楼层注入 detail.favorite，操作后本地即时更新 */
+const favorite = ref(false)
+watch(
+  () => props.detail?.favorite,
+  (v: any) => {
+    favorite.value = !!v
+  },
+  { immediate: true }
+)
+
+async function collect() {
+  if (!props.loggedIn) return navigateTo(`/login?redirect=${encodeURIComponent(props.loginRedirect)}`)
+  const d: any = props.detail || {}
+  try {
+    if (favorite.value) {
+      await apiPost('/api/userCollect/removeByGoodsId', { goods_id: id.value })
+      favorite.value = false
+      showToast('已取消收藏')
+    } else {
+      await apiPost('/api/userCollect/add', {
+        goods_id: id.value,
+        goods_name: d.name || '',
+        goods_pic: firstImage(d.slider_image) || firstImage(d.logoimg) || '/statics/home/default/image/no-pic.jpg',
+        price: Number(d.price || 0)
+      })
+      favorite.value = true
+      showToast('收藏成功')
+    }
+  } catch (e: any) {
+    showToast(e?.message || '操作失败，请稍后重试')
+  }
+}
+
+function showReplaceTip() {
+  if (import.meta.client) alert('替代品叠层功能正在完善，可在“替代型号”页面查询替代料')
+}
+
+function validateQty(): boolean {
+  if (qty.value < moq.value) {
+    if (import.meta.client) alert(`购买数量不可小于起订量 ${moq.value}`)
+    return false
+  }
+  if (stock.value > 0 && qty.value > stock.value) {
+    if (import.meta.client) alert('购买数量超过库存，请重新选择')
+    return false
+  }
+  return true
+}
+
+async function submitCart(): Promise<boolean> {
+  if (!props.loggedIn) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(props.loginRedirect)}`)
+    return false
+  }
+  if (!props.detail || !validateQty()) return false
+  adding.value = true
+  try {
+    await apiPost('/api/cart/add', {
+      goods_id: props.detail.id,
+      num: qty.value,
+      name: selectedPin.value?.name || ''
+    })
+    await refreshCart()
+    return true
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '加入购物车失败')
+    return false
+  } finally {
+    adding.value = false
+  }
+}
+
+/* 加入购物车：留在当前页（旧逻辑会直接跳到购物车，属于误跳），只给一次轻提示 */
+async function addCart() {
+  if (!(await submitCart())) return
+  if (import.meta.client) showToast('已加入购物车')
+}
+
+/* 立即购买：直接进购物车结算 */
+async function buyNow() {
+  if (await submitCart()) await navigateTo('/cart')
+}
+
+function consult() {
+  if (import.meta.client) alert('请联系客服')
+}
+
+function fileName(path: string) {
+  if (!path) return ''
+  const parts = String(path).split('/')
+  return parts[parts.length - 1]
+}
+
+// ===== 商品信息修改：仅 管理员(group_id=1) / 运维(group_id=2) 可见 =====
+const bzdwOptions = ['编带', '吸塑盘', '袋装', '管装', '盒装', '箱装', '捆', '卷', '本', '--']
+
+const editForm = reactive<any>({
+  seller_id: 0,
+  brand_id: 0,
+  company: '', company1: '', address: '', web: '', code: '',
+  contacts: '', phone: '', contacts1: '', phone1: '', tel: '', fax: '', qq: '', email: '',
+  name: '', sku: '', osku: '', beizhu: '',
+  price: '', original_price: '', cost_price: '', sales: '', stock: '', moq: '', scmoq: '',
+  bzs: '', bzdw: '', caizhi: '', weight: '',
+  is_hot: false, is_recommend: false, is_new: false, is_free: false, is_discount: false,
+  is_rsku: false,
+  gid: 0,
+  imglist: [] as string[],
+  rskuRows: [] as { model: string; hidden: boolean }[],
+  ruleChecked: {} as Record<string, boolean>,
+  content: ''
+})
+
+const ruleItems = computed<any[]>(() => {
+  const d: any = props.detail || {}
+  const out: any[] = []
+  for (const rd of [d.ruleData, d.ruleData1]) {
+    if (rd && Array.isArray(rd.items)) out.push(...rd.items)
+  }
+  return out
+})
+
+function syncEditForm() {
+  const d: any = props.detail
+  if (!d) return
+  const s = d.sellerInfo || {}
+  Object.assign(editForm, {
+    seller_id: s.id || d.seller_id || 0,
+    brand_id: d.brand_id || 0,
+    company: s.name || '', company1: s.name1 || '', address: s.address || '', web: s.web || '', code: s.code || '',
+    contacts: s.contacts || '', phone: s.phone || '', contacts1: s.contacts1 || '', phone1: s.phone1 || '',
+    tel: s.tel || '', fax: s.fax || '', qq: s.qq || '', email: s.email || '',
+    name: d.name || '', sku: d.sku || '', osku: d.osku || '', beizhu: d.beizhu || '',
+    price: d.price || '', original_price: d.original_price || '', cost_price: d.cost_price || '',
+    sales: d.sales || '', stock: d.stock || '', moq: d.moq || '', scmoq: d.scmoq || '',
+    bzs: d.bzs || '', bzdw: d.bzdw || '', caizhi: d.caizhi || '', weight: d.weight || '',
+    is_hot: Number(d.is_hot) === 1, is_recommend: Number(d.is_recommend) === 1,
+    is_new: Number(d.is_new) === 1, is_free: Number(d.is_free) === 1, is_discount: Number(d.is_discount) === 1,
+    is_rsku: props.isFloorFirst,
+    gid: Number(d.gid_stored) || 0,
+    imglist: Array.isArray(d.imglist) ? d.imglist.slice() : [],
+    rskuRows: Array.isArray(d.rsku_list) ? d.rsku_list.map((r: any) => ({ model: r.model, hidden: !!r.hidden })) : [],
+    content: d.goodsContent?.content || ''
+  })
+  const ca = d.checkarray || {}
+  const rc: Record<string, boolean> = {}
+  for (const it of ruleItems.value) {
+    const arr = ca[it.id] || []
+    for (const v of it.values || []) {
+      if (arr.includes(v.value)) rc[v.id] = true
+    }
+  }
+  editForm.ruleChecked = rc
+}
+
+watch(() => props.detail, syncEditForm, { immediate: true })
+
+const saving = ref(false)
+/* 规格参数折叠：默认收起 */
+const ruleOpen = ref(false)
+
+/* 多图：本地选择文件上传（替代手写链接），成功后将返回地址追加到 imglist */
+const imgFileInput = ref<HTMLInputElement | null>(null)
+const uploading = ref(false)
+function pickImages() {
+  if (uploading.value) return
+  imgFileInput.value?.click()
+}
+async function onImagesPicked(e: Event) {
+  const input = e.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  if (!files.length) return
+  uploading.value = true
+  try {
+    for (const file of files) {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await $fetch<any>('/api/common/uploadFile', { method: 'POST', body: fd })
+      const url = res?.data?.url
+      if (url) {
+        editForm.imglist.push(String(url).replace(/^https?:\/\/[^/]+/, ''))
+      } else {
+        showToast(res?.msg || '上传失败')
+      }
+    }
+  } catch {
+    showToast('上传失败')
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
+}
+
+/* 最新更新时间：update_time 有效则用它，否则回退 create_time */
+const lastUpdateTime = computed(() => {
+  const d: any = props.detail || {}
+  const up = String(d.update_time || '')
+  if (up && up !== '1970-01-01 00:00:00') return up
+  return String(d.create_time || '') || '--'
+})
+
+async function submitEdit() {
+  if (!props.isAdmin) return
+  if (import.meta.client && !confirm('确定保存该商品的更新内容？')) return
+  saving.value = true
+  try {
+    const rule: Record<string, string> = {}
+    for (const it of ruleItems.value) {
+      for (const v of it.values || []) {
+        if (editForm.ruleChecked[v.id]) rule[v.id] = v.value
+      }
+    }
+    const payload: any = {
+      id: id.value,
+      seller_id: editForm.seller_id,
+      brand_id: editForm.brand_id,
+      company: editForm.company, company1: editForm.company1, address: editForm.address,
+      web: editForm.web, code: editForm.code,
+      contacts: editForm.contacts, phone: editForm.phone, contacts1: editForm.contacts1, phone1: editForm.phone1,
+      tel: editForm.tel, fax: editForm.fax, qq: editForm.qq, email: editForm.email,
+      name: editForm.name, sku: editForm.sku, osku: editForm.osku, beizhu: editForm.beizhu,
+      price: editForm.price, original_price: editForm.original_price, cost_price: editForm.cost_price,
+      sales: editForm.sales, stock: editForm.stock, moq: editForm.moq, scmoq: editForm.scmoq,
+      bzs: editForm.bzs, bzdw: editForm.bzdw, caizhi: editForm.caizhi, weight: editForm.weight,
+      is_hot: editForm.is_hot ? 1 : 2,
+      is_recommend: editForm.is_recommend ? 1 : 2,
+      is_new: editForm.is_new ? 1 : 2,
+      is_free: editForm.is_free ? 1 : 0,
+      is_discount: editForm.is_discount ? 1 : 0,
+      gid: editForm.gid,
+      imglist: editForm.imglist.filter((x: string) => !!x),
+      rsku: editForm.rskuRows.map((r: any) => r.model).filter((x: string) => !!x),
+      rsku_hidden: editForm.rskuRows.filter((r: any) => r.hidden).map((r: any) => r.model).filter((x: string) => !!x),
+      rule
+    }
+    if (editForm.is_rsku) payload.is_rsku = 1
+    await apiPost('/api/goods/ajaxsubmit', payload)
+    if (import.meta.client) showToast('更新成功')
+    emit('refresh')
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '修改失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | null = null
+
+/* 供父级悬浮操作舱调用/读取 */
+defineExpose({ buyNow, unitPrice, moq, qty })
+</script>
+
+<style scoped>
+/* 大屏（≥1600px）容器收窄为 1200px 居中：全局容器此时会拉宽到 1560px，
+   商品摘要卡内资料列被拉宽后右侧留大片空白，内容观感偏左。
+   token-bridge.css 用 max-width: var(--max) !important 控制容器宽度，
+   故这里在页面根上覆盖 --max（自定义属性随继承生效），并以同等 !important 兜底，仅影响本页。 */
+@media (min-width: 1600px) {
+  .goods-detail-page {
+    --max: 1200px;
+  }
+  .goods-detail-page .container {
+    max-width: 1200px !important;
+  }
+}
+/* 商品资料（右侧信息）与左侧图片顶部对齐：
+   左侧 .detailImg 有 padding-top:24px，这里补齐相同上边距，标题不再高于图片 */
+.detailInfo .detailKys {
+  padding-top: 24px;
+}
+/* 多图（imglist）缩略图：可点击放大 */
+.img-row .img-thumb {
+  cursor: zoom-in;
+}
+/* 轮播主图/缩略图：按原始比例显示，避免被拉伸（全局 goods.css 设了 width/height:100%） */
+.detailImg .slide_imgs > li > img {
+  object-fit: contain;
+  background: #fff;
+}
+.detailImg .slide_page .page-box li div img {
+  object-fit: contain;
+  background: #fff;
+}
+/* PDF 工程图：铺满编辑区（宽度 100%，高度撑满可视区域） */
+.pdf-frame {
+  display: block;
+  width: 100%;
+  height: max(720px, calc(100vh - 180px));
+  border: 0;
+}
+.pdf-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* 仅限制图文详情内图片，勿影响主图（.slide_imgs>li>img 需保持 max-width:94%） */
+.detailSpec :deep(img) {
+  max-width: 100%;
+}
+/* 收藏 / 替代品叠层 / 加入信息单 / 加入海报：统一小描边按钮，图标颜色随按钮（含 hover） */
+.left-bnt :deep(.btn.bjdbnt),
+.viewbnt :deep(.btn.bjdbnt) {
+  display: inline-block;
+  width: auto;
+  min-width: 96px;
+  height: 36px;
+  padding: 0 18px;
+  line-height: 34px;
+  background: #fff !important;
+  border: 1px solid #dcdcdc !important;
+  color: #666 !important;
+  border-radius: var(--r-xs);
+  font-size: 14px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.left-bnt :deep(.btn.bjdbnt i),
+.viewbnt :deep(.btn.bjdbnt i) {
+  color: inherit !important;
+  font-size: 13px;
+  margin-right: 5px;
+}
+.left-bnt :deep(.btn.bjdbnt:hover),
+.viewbnt :deep(.btn.bjdbnt:hover) {
+  border-color: var(--c-accent) !important;
+  color: var(--c-accent) !important;
+  background: #fff !important;
+}
+.viewbnt :deep(.btn.bjdbnt) {
+  margin-right: 10px;
+}
+
+/* 商品料号一键复制：可点文本 + 复制成功态 */
+.copy-txt {
+  cursor: pointer;
+}
+.copy-txt:hover {
+  color: var(--c-accent);
+}
+.copy-sku.is-copied {
+  color: var(--c-green) !important;
+}
+
+/* 管理员「产品详情」内容编辑器 */
+.content-editor {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--c-line);
+}
+.content-editor__acts {
+  margin: 10px 0 0;
+  text-align: center;
+}
+.edit-content-rich {
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: var(--r-xs);
+  font-size: 14px;
+  line-height: 1.75;
+  min-height: 240px;
+  outline: none;
+  padding: 10px 12px;
+}
+.edit-content-rich:focus {
+  border-color: var(--c-accent);
+}
+.edit-content-rich img {
+  max-width: 100%;
+}
+
+/* 管理员商品信息修改 */
+.edit-tab .layui-icon {
+  font-size: 16px;
+}
+.edit-panel {
+  padding: 16px 18px;
+}
+.edit-form {
+  max-width: 1100px;
+}
+.edit-h3 {
+  margin: 18px 0 10px;
+  padding-left: 8px;
+  border-left: 3px solid var(--c-accent);
+  font-size: 15px;
+  color: #333;
+}
+.edit-h3--toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.edit-caret {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #999;
+  transition: transform 0.2s ease;
+}
+.edit-caret.is-open {
+  transform: rotate(180deg);
+}
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+.edit-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edit-item > span {
+  flex: 0 0 96px;
+  text-align: right;
+  color: #666;
+  font-size: 13px;
+}
+.edit-item input[type='text'],
+.edit-item select,
+.edit-item textarea,
+.edit-col2 textarea {
+  flex: 1;
+  height: 32px;
+  line-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: var(--r-xs);
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.edit-item textarea,
+.edit-col2 textarea {
+  height: auto;
+  line-height: 1.5;
+  padding: 6px 8px;
+  resize: vertical;
+}
+.edit-col2 {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+}
+.edit-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 12px 0;
+  font-size: 13px;
+  color: #555;
+}
+.edit-checks__label {
+  flex: 0 0 auto;
+  color: #666;
+}
+.edit-checks > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.edit-checks > label input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.edit-ro {
+  flex: 1;
+  height: 32px;
+  line-height: 30px;
+  padding: 0 8px;
+  border: 1px dashed #e0e0e0;
+  border-radius: var(--r-xs);
+  background: #fafafa;
+  color: #666;
+  font-size: 13px;
+  font-style: normal;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.edit-rsku,
+.edit-imgs {
+  margin-bottom: 8px;
+}
+.rsku-row,
+.img-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rsku-row input[type='text'],
+.img-row input[type='text'] {
+  flex: 1;
+  max-width: 420px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: var(--r-xs);
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.img-row .img-thumb {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border: 1px solid #e4e7ed;
+  border-radius: var(--r-xs);
+  background: #fff;
+}
+.img-row .img-name {
+  flex: 1;
+  max-width: 420px;
+  font-size: 12px;
+  color: #666;
+  word-break: break-all;
+}
+.img-file {
+  display: none;
+}
+.rsku-show {
+  flex: 0 0 64px;
+  font-size: 13px;
+  color: #666;
+}
+.rsku-del {
+  padding: 0 8px;
+  height: 26px;
+  font-size: 12px;
+  color: #ff4d4f;
+  background: #fff;
+  border: 1px solid #ff4d4f;
+  border-radius: var(--r-xs);
+  cursor: pointer;
+}
+.rsku-add {
+  padding: 0 10px;
+  height: 28px;
+  font-size: 12px;
+  color: #409eff;
+  background: #fff;
+  border: 1px dashed #409eff;
+  border-radius: var(--r-xs);
+  cursor: pointer;
+}
+.edit-rule {
+  width: 100%;
+  border-collapse: collapse;
+}
+.edit-rule th,
+.edit-rule td {
+  border: 1px solid #eee;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+  vertical-align: top;
+}
+.edit-rule th {
+  width: 140px;
+  background: var(--c-bg);
+  font-weight: normal;
+  color: #666;
+}
+.rule-opt {
+  display: inline-block;
+  margin: 0 14px 6px 0;
+}
+.edit-actions {
+  margin: 16px 0 6px;
+}
+.edit-content {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: var(--r-xs);
+  box-sizing: border-box;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+
+/* 侧边工具栏：收起后仍保留「展开」入口（goods_cate.css 里 .zhankai 是 display:none） */
+.zhankai { display: block; }
+.zhankai:hover { background: var(--c-accent-dark); }
+.toolbox-unfold { left: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.toolbox-funsItm { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+/* ---------- 图廊占位（主图加载失败） ---------- */
+.gd-gallery__ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--c-line);
+}
+.gd-gallery__ph svg {
+  width: 54px;
+  height: 54px;
+}
+.gd-gallery__ph em {
+  font-size: 12.5px;
+  font-style: normal;
+}
+/* ---------- 盖楼导航：固定在左侧，仅多层时出现 ---------- */
+.gd-floors {
+  position: fixed;
+  left: 14px;
+  top: 50%;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-height: 74vh;
+  padding: 8px 6px;
+  overflow-y: auto;
+  transform: translateY(-50%);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+}
+.gd-floors::-webkit-scrollbar {
+  width: 4px;
+}
+.gd-floors::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: var(--c-line);
+}
+.gd-floors__cap {
+  padding: 2px 0 5px;
+  color: var(--c-label);
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.gd-floors__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 30px;
+  border-radius: var(--r-pill);
+  color: var(--c-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.gd-floors__item:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.gd-floors__item.is-active {
+  background: var(--c-accent);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(10, 111, 214, 0.3);
+}
+@media (max-width: 1500px) {
+  .gd-floors {
+    display: none;
+  }
+}
+/* ---------- Tab 空态 ---------- */
+.gd-tabs__empty {
+  padding: 40px 0;
+  margin: 0;
+  color: var(--c-label);
+  font-size: 13.5px;
+  text-align: center;
+}
+/* ---------- 悬浮操作舱 / 图片查看器 / 站内轻提示 ---------- */
+/* ---------- 悬浮操作舱 ---------- */
+.gd-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 760px;
+  padding: 10px 12px 10px 20px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.18);
+  backdrop-filter: saturate(1.6) blur(12px);
+  transform: translateX(-50%);
+}
+.gd-dock__name {
+  overflow: hidden;
+  max-width: 260px;
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gd-dock__meta {
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.gd-dock__price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--c-price);
+  font-size: 20px;
+  font-weight: 700;
+}
+.gd-dock__price i {
+  margin-right: 1px;
+  font-size: 12px;
+  font-style: normal;
+}
+.gd-dock__btn {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.3);
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.gd-dock__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.gd-dock__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.gd-dock-enter-active,
+.gd-dock-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.gd-dock-enter-from,
+.gd-dock-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+}
+
+/* ---------- 图片查看器 ---------- */
+.gd-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 32px;
+  background: rgba(8, 14, 24, 0.92);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.gd-viewer__close {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(226, 232, 240, 0.24);
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.08);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.gd-viewer__close:hover {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+.gd-viewer__close svg {
+  width: 17px;
+  height: 17px;
+}
+.gd-viewer__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  cursor: zoom-in;
+  user-select: none;
+}
+.gd-viewer__stage.is-grabbing {
+  cursor: grabbing;
+}
+.gd-viewer__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+/* 拖拽过程中去掉过渡，避免跟手延迟 */
+.gd-viewer__stage.is-grabbing .gd-viewer__img {
+  transition: none;
+}
+.gd-viewer__ph {
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 14px;
+}
+.gd-viewer__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  border-radius: var(--r-pill);
+  background: rgba(15, 23, 42, 0.6);
+}
+.gd-viewer__act {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid rgba(226, 232, 240, 0.2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: #dbe6f0;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.gd-viewer__act:hover:not(:disabled) {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.gd-viewer__act:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.gd-viewer__act svg {
+  width: 16px;
+  height: 16px;
+}
+.gd-viewer__zoom {
+  min-width: 52px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gd-viewer__sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(226, 232, 240, 0.2);
+}
+.gd-viewer__hint {
+  flex: 0 0 auto;
+  margin: 0;
+  color: rgba(148, 163, 184, 0.85);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.gd-viewer__sku {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.gd-viewer__sku b {
+  color: rgba(148, 163, 184, 0.9);
+  font-size: 12px;
+  font-weight: 400;
+}
+.gd-viewer__sku em {
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* ---------- 站内轻提示 ---------- */
+.gd-toast {
+  position: fixed;
+  left: 50%;
+  top: 96px;
+  z-index: 3200;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 12px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.gd-toast > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--c-green);
+}
+.gd-toast__link {
+  padding-left: 10px;
+  border-left: 1px solid var(--c-line);
+  color: var(--c-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.gd-toast__link:hover {
+  text-decoration: underline;
+}
+.gd-toast-enter-active,
+.gd-toast-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.gd-toast-enter-from,
+.gd-toast-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px);
+}
+/* ===== 右侧购买面板：布局不变，重绘为新版卡片风格 ===== */
+.detailSide .detailSec,
+.detailSide .detailSec2 {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+.detailSide .loug {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  padding: 2px 12px;
+  border-radius: var(--r-pill);
+  /* 楼层角标与 test 旧站一致：当前楼层用红色标识 */
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.detailSide .mintitle {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--c-accent);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.detailSide .mintitle.mt20 {
+  margin-top: 18px;
+}
+.detailSide .pintitle2 {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--c-accent);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+/* 价格 / 库存表 */
+.detailSide .detailPri table {
+  width: 100%;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+.detailSide .detailPri thead th {
+  padding: 8px 10px;
+  border: 0;
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.detailSide .detailPri thead th:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.detailSide .detailPri thead th:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.detailSide .detailPri tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px dashed var(--c-line-2);
+  color: var(--c-ink-2);
+  font-size: 13px;
+}
+.detailSide .detailPri tbody tr:last-child td {
+  border-bottom: 0;
+}
+.detailSide .detailPri tbody tr.text-warning td {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.detailSide .detailPri tbody tr.text-warning td:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.detailSide .detailPri tbody tr.text-warning td:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.detailSide .detailPri a {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+/* 购买数量 */
+.detailSide .detailAdd {
+  margin-top: 6px;
+  padding: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+}
+.detailSide .detailAdd table {
+  width: 100%;
+}
+.detailSide .detailAdd_box {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+.detailSide .detailAdd_num {
+  width: 64px;
+  height: 100%;
+  /* goods.css 的 padding:0 14px 会挤占 64px 输入框的内容区 */
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+  font-size: 14px;
+  text-align: center;
+  outline: 0;
+}
+.detailSide .detailAdd_add,
+.detailSide .detailAdd_minus {
+  /* goods.css 把 +/- 定位成 absolute（飞到卡片角落），这里恢复文档流内排布 */
+  position: static;
+  width: 34px;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.detailSide .detailAdd_add:hover,
+.detailSide .detailAdd_minus:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.detailSide .detailAdd_ky p {
+  margin: 0 0 5px;
+  font-size: 13px;
+}
+.detailSide .detailAdd_ky p:last-child {
+  margin-bottom: 0;
+}
+.detailSide .numikx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.detailSide .numikx span {
+  padding: 2px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.detailSide .detailAdd_op {
+  display: flex;
+  gap: 10px;
+  /* 旧 goods.css 给 .detailAdd_op 定宽 320px，右栏（28.75%）下按钮行会冲出卡片，必须拉回自适应 */
+  width: auto;
+  margin-top: 12px;
+  padding-top: 0;
+}
+.detailSide .detailAdd_op .btn {
+  flex: 1 1 0;
+  height: 42px;
+  /* goods.css 的 padding:0 / line-height:48px 会残留，这里显式收回 */
+  padding: 0;
+  line-height: 1.2;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.detailSide .detailAdd_op .is-add {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.detailSide .detailAdd_op .is-add:hover {
+  background: #d6ebff;
+}
+.detailSide .detailAdd_op .is-buy {
+  background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(10, 111, 214, 0.28);
+}
+.detailSide .detailAdd_op .is-buy:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(10, 111, 214, 0.34);
+}
+.detailSide .right-note {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.detailSide .right-note span {
+  color: var(--c-hot);
+  font-weight: 700;
+}
+/* 加入信息单 / 加入海报 */
+.detailSide .viewbnt {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.detailSide .viewbnt .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  height: 38px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted) !important;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.detailSide .viewbnt .btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent) !important;
+}
+.detailSide .viewbnt .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* 收藏按钮激活态（goods.css 的 .bjdbnt 用了 !important 强制色，这里同步提权） */
+.goods-detail-page .coll.is-on {
+  background: var(--c-accent) !important;
+  color: #fff !important;
+}
+
+/* ---------- 商品不存在：空态卡片 ---------- */
+.gd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+  margin: 80px auto;
+  padding: 48px 28px 44px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+  text-align: center;
+}
+.gd-empty__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.gd-empty__ico svg {
+  width: 38px;
+  height: 38px;
+}
+.gd-empty__title {
+  margin: 0 0 8px;
+  color: var(--c-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+.gd-empty__desc {
+  margin: 0 0 24px;
+  color: var(--c-label);
+  font-size: 13.5px;
+}
+.gd-empty__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.gd-empty__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 26px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.gd-empty__btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.gd-empty__btn--primary {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+}
+.gd-empty__btn--primary:hover {
+  border-color: var(--c-accent-dark);
+  background: var(--c-accent-dark);
+  color: #fff;
+}
+@media (max-width: 900px) {
+  .gd-empty {
+    margin: 40px 12px;
+    padding: 36px 18px 32px;
+  }
+}
+
+@media (max-width: 900px) {
+  .gd-dock {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    transform: none;
+    border-radius: var(--r-md);
+  }
+  .gd-dock-enter-from,
+  .gd-dock-leave-to {
+    transform: translateY(16px);
+  }
+}
+/* 盖楼平铺：每层商品块都要完整可见，并包含内部浮动（否则块高被 .box-height 压到 1000px，
+   底部 PDF 区溢出到下一层，造成楼层重叠）。goods.css 的 .products{display:none}/.pro-active
+   仅用于单块显隐，这里统一改为 flow-root。 */
+.container.box-height.products.pro-active {
+  display: flow-root !important;
+}
+</style>

@@ -393,6 +393,7 @@ class GoodsService
             // 盖楼：同一盖楼码(glm)下的全部商品按楼层排序（与 PC 站 hasGoodsId 的 sord desc, views desc 一致）
             // 前端据此渲染 1F..NF 楼层导航与楼层角标；只有 1 层时前端不展示楼层信息。
             $floorList = [];
+            $floorDetails = [];
             $glm = trim((string)($goodsDetail['glm'] ?? ''));
             if ($glm !== '') {
                 $floorRows = Db::query(
@@ -412,10 +413,24 @@ class GoodsService
                         'current' => ((int)$row['id'] === $goodsId) ? 1 : 0
                     ];
                 }
+
+                // 多楼层时，附带每层的完整详情，供前台像旧站一样把各楼层平铺在同一页展示
+                if (count($floorList) > 1) {
+                    foreach ($floorList as $f) {
+                        try {
+                            $fd = $this->getDetail((int)$f['id'], true);
+                            $fd['price'] = sprintf("%.2f", $fd['price'] * $base['price1']);
+                            $fd['floor'] = $f['floor'];
+                            $floorDetails[] = $fd;
+                        } catch (\Throwable $e) {
+                            // 单层组装失败不影响整页
+                        }
+                    }
+                }
             }
 
             return dataReturn(0, 'success', compact('goodsDetail', 'goodsAttr', 'goodsContent',
-                'goodsRule',  'commentTotal', 'goodPercent', 'favorite', 'svip', 'sellerInfo', 'ensure', 'floorList'));
+                'goodsRule',  'commentTotal', 'goodPercent', 'favorite', 'svip', 'sellerInfo', 'ensure', 'floorList', 'floorDetails'));
         } catch (Exception $e) {
             Log::error('mobile试算失败:' . formatError($e));
             return dataReturn(-10, '系统错误');
@@ -918,7 +933,7 @@ class GoodsService
         return $goodsid;
     }
 
-    public function getDetail($goodsId){
+    public function getDetail($goodsId, bool $silent = false){
 
         $goodsModel = new Goods();
         $brand = new GoodsBrands();
@@ -1130,7 +1145,8 @@ class GoodsService
 
 
         // 触发census插件统计 TODO 只统计登录用户的行为
-        if (hasInstalled('census')) {
+        // 盖楼平铺时每层都会调用 getDetail()，$silent=true 避免同一页面重复上报
+        if (!$silent && hasInstalled('census')) {
             $userInfo = getFrontUserInfo();
             if (!empty($userInfo['id'])) {
                 event('GoodsVisit', [

@@ -31,9 +31,24 @@ class Goods extends BaseController
         $res = $goodsService->getMobileGoodsDetail(intval(input('param.id')));
         // 实时匹配 public/storage/public/<型号目录> 下的图片/PDF，供前台详情页展示
         if (($res['code'] ?? -1) === 0 && !empty($res['data']['goodsDetail'])) {
-            $media = (new \app\service\GoodsMediaService())->matchForGoods($res['data']['goodsDetail']);
+            $mediaService = new \app\service\GoodsMediaService();
+            $media = $mediaService->matchForGoods($res['data']['goodsDetail']);
             $res['data']['goodsDetail']['mediaImages'] = $media['images'];
             $res['data']['goodsDetail']['mediaPdfs'] = $media['pdfs'];
+
+            // 盖楼平铺：各楼层同样补上素材匹配，保证每层的「工程图」tab 与主商品一致
+            if (!empty($res['data']['floorDetails']) && is_array($res['data']['floorDetails'])) {
+                foreach ($res['data']['floorDetails'] as $k => $fd) {
+                    try {
+                        $m = $mediaService->matchForGoods($fd);
+                        $res['data']['floorDetails'][$k]['mediaImages'] = $m['images'];
+                        $res['data']['floorDetails'][$k]['mediaPdfs'] = $m['pdfs'];
+                    } catch (\Throwable $e) {
+                        $res['data']['floorDetails'][$k]['mediaImages'] = [];
+                        $res['data']['floorDetails'][$k]['mediaPdfs'] = [];
+                    }
+                }
+            }
         }
         return json($res);
     }
