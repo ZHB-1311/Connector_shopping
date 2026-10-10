@@ -72,6 +72,10 @@ export const customScreens = {
   'market/index': () => import('@/views/market/index.vue'),
   'supply/index': () => import('@/views/supply/index.vue'),
   'purchase/index': () => import('@/views/purchase/index.vue'),
+  // 供应求购下的三个定制模块（BOM / 报价单 / 信息单）：漏登记会回退通用壳并 500
+  'bom/index': () => import('@/views/bom/index.vue'),
+  'quotation/index': () => import('@/views/quotation/index.vue'),
+  'cart/index': () => import('@/views/cart/index.vue'),
 
   // ============ 期刊（2） ============
   'journal/index': () => import('@/views/journal/index.vue'),
