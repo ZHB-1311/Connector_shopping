@@ -35,6 +35,9 @@ class WatermarkService
     /** PDF 超过该字节数直接回退原文件（避免逐页重绘超时/爆内存） */
     private static $pdfMaxBytes = 20971520; // 20MB
 
+    /** ghostscript 可执行文件；存在则 PDF 优先走它（能读压缩交叉引用表/多数加密的 PDF） */
+    private static $gsBinary = '/usr/bin/gs';
+
     /**
      * 把原始 /storage 地址映射为水印缓存地址；非本站 storage 资源原样返回。
      * 幂等：已经是缓存地址、或已是水印副本（*_watermark.*）时不再包装，避免二次打水印。
@@ -161,6 +164,9 @@ class WatermarkService
         $cacheAbs = self::cachePath($rel);
         $sourceAbs = self::sourcePath($rel);
 
+        // PDF/大图合成可能较慢（ghostscript 逐页重绘），放宽脚本时限
+        @set_time_limit(180);
+
         // 命中缓存 → 直接输出
         if (is_file($cacheAbs)) {
             self::output($cacheAbs);
@@ -238,9 +244,62 @@ class WatermarkService
     }
 
     /**
-     * PDF 叠 45° 灰色水印（与后台 addPdfWatermark 一致）
+     * PDF 打水印：优先 ghostscript（能读压缩交叉引用表/多数加密的 PDF，覆盖 FPDI 免费版读不了的），
+     * ghostscript 不可用或失败时退回 FPDI+TCPDF（与后台 addPdfWatermark 一致）。
      */
     private static function pdfWatermark(string $sourceAbs, string $outputPath): void
+    {
+        // 注：本站 php-fpm 的 disable_functions 禁掉了 exec 等进程函数、且 open_basedir 不含
+        // /usr/bin，所以这里正常走不到（function_exists('exec') 为 false）。无法同步用 gs 的
+        // PDF 由运行时回退（缓存原文件）标记，再由 root 定时任务 database/etl/watermark_pdf_gs.sh
+        // 用 ghostscript 补成水印版；若将来放开了 exec，此分支会自动生效。
+        if (function_exists('exec') && @is_executable(self::$gsBinary)) {
+            try {
+                self::pdfWatermarkByGs($sourceAbs, $outputPath);
+                if (is_file($outputPath) && filesize($outputPath) > 0) {
+                    return;
+                }
+                Log::warning('ghostscript 未产出文件，改用 FPDI');
+            } catch (\Throwable $e) {
+                Log::warning('ghostscript 水印失败，改用 FPDI: ' . $e->getMessage());
+                if (is_file($outputPath)) {
+                    @unlink($outputPath);
+                }
+            }
+        }
+        self::pdfWatermarkByFpdi($sourceAbs, $outputPath);
+    }
+
+    /**
+     * 用 ghostscript 逐页叠加 45° 灰色文字水印（pdfwrite 保持矢量/清晰度）
+     */
+    private static function pdfWatermarkByGs(string $sourceAbs, string $outputPath): void
+    {
+        // BeginPage：每页左下起 45° 排一行灰色文字（重复 3 次以保证跨过整页对角线）
+        $ps = '<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 56 scalefont setfont '
+            . '45 rotate -20 40 moveto '
+            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show grestore } bind >> setpagedevice';
+
+        $cmd = escapeshellarg(self::$gsBinary)
+            . ' -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None'
+            . ' -sDEVICE=pdfwrite'
+            . ' -sOutputFile=' . escapeshellarg($outputPath)
+            . ' -c ' . escapeshellarg($ps)
+            . ' -f ' . escapeshellarg($sourceAbs) . ' 2>&1';
+
+        $output = [];
+        $code = 0;
+        exec($cmd, $output, $code);
+
+        if ($code !== 0 || !is_file($outputPath) || filesize($outputPath) === 0) {
+            throw new \RuntimeException('ghostscript 退出码 ' . $code . '：' . implode(' | ', array_slice($output, -3)));
+        }
+    }
+
+    /**
+     * 用 FPDI+TCPDF 叠 45° 灰色水印（与后台 addPdfWatermark 同参数）
+     */
+    private static function pdfWatermarkByFpdi(string $sourceAbs, string $outputPath): void
     {
         $pdf = new Fpdi();
         $pdf->setPrintHeader(false);
