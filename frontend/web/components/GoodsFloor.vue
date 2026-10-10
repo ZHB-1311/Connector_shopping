@@ -314,7 +314,9 @@
                 <span v-if="detail.bzs" class="bb2">{{ detail.bzs }}个/{{ detail.bzdw }}</span>
               </div>
 
-              <div v-if="Number(detail.price) > 0" class="detailAdd_op clearfix">
+              <!-- 按「当前选中价」判断：选中了面议的 pin 位时只能在线咨询，
+                   否则客户会把 ￥0 的商品加进购物车/下单 -->
+              <div v-if="unitPrice > 0" class="detailAdd_op clearfix">
                 <button type="button" class="btn btn-primary is-add addCart" :disabled="adding" @click="addCart">
                   加入购物车
                 </button>
@@ -915,9 +917,12 @@ const pinName = computed(() => String(selectedPin.value?.name ?? ''))
 const pinSuffix = computed(() => (pinName.value ? ' ' + pinName.value : ''))
 const skuEff = computed(() => (selectedPin.value ? String(selectedPin.value.no ?? '') : String(props.detail?.sku || '')))
 
-/* pin 自带价格梯度：把 "10+" 归一成 number=10，与 detail.listprice 同构 */
-const pinPriceList = computed<any[]>(() => {
-  const attr = pins.value[selectedPinIndex.value]?.attr
+/* pin 自带价格梯度：把 "10+" 归一成 number=10，与 detail.listprice 同构。
+   null 表示「没有选中 pin」，空数组表示「选中的 pin 一档价都没填」 */
+const pinPriceList = computed<any[] | null>(() => {
+  const pin = pins.value[selectedPinIndex.value]
+  if (!pin) return null
+  const attr = pin.attr
   if (!Array.isArray(attr) || !attr.length) return []
   return attr.map((a: any) => {
     const num = String(a?.num ?? '')
@@ -946,14 +951,10 @@ function fillLadder(list: any[]): any[] {
     return { ...t, price: String(Math.round(base * (mult[i] ?? mult[mult.length - 1]) * pow) / pow) }
   })
 }
-const hasLadderPrice = (l: any[]) => l.some((t: any) => Number(t?.price || 0) > 0)
 const listpriceEff = computed<any[]>(() => {
   const pin = pinPriceList.value
-  if (pin.length) {
-    const filled = fillLadder(pin)
-    // 该 pin 一档价都没填 → 退回商品自身的梯度，避免整列「面议」
-    if (hasLadderPrice(filled)) return filled
-  }
+  // 选中 pin：只用该 pin 自己的梯度（一档没填 → 整列面议，不退回商品梯度）
+  if (pin !== null) return fillLadder(pin)
   return fillLadder(listprice.value)
 })
 
@@ -1287,11 +1288,11 @@ const copyTextValue = computed(() => {
 })
 
 // 数量对应的阶梯单价（取满足数量的最高档）；选中 pin 位时按该 pin 的梯度算。
-// 梯度里填了价就一定要用梯度算出来，不能因为「命中档没填」就显示面议：
 //   1) 命中档有价 → 用它；
 //   2) 命中档没填（数量低于最低档则从最低档起）→ 往数量更大的方向找第一个有价的档；
 //   3) 该方向都没有 → 往数量更小的方向找最近的有价档；
-//   4) 整条梯度一个价都没有 → 才回退商品的接口价（detail.price = sp_goods.price × price1）
+//   4) 整条梯度一个价都没有 → 0（显示「面议」）。商品自身的梯度后端已保证有价；
+//      选中的 pin 一档没填就是要显示面议，所以这里不再回退商品价
 const unitPrice = computed(() => {
   const list = listpriceEff.value
   let hit = -1
@@ -1309,7 +1310,7 @@ const unitPrice = computed(() => {
     const p = Number(list[i].price || 0)
     if (p > 0) return p
   }
-  return Number(props.detail?.price || 0)
+  return 0
 })
 
 /* 合计数字翻滚（在 unitPrice 之后定义，避免 immediate watch 触发 TDZ） */

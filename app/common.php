@@ -505,16 +505,17 @@ function normalizeLadder($goodsInfo): array
 
 /**
  * 某个 pin 位的梯度（sp_goods.pin 里按名称取第一条，同名时取靠前的那条）
+ * @return array|null 找到该 pin 返回其 attr（可能是空数组）；没有这个 pin 名返回 null
  */
-function pinLadder($goodsInfo, string $pinName): array
+function pinLadder($goodsInfo, string $pinName): ?array
 {
     if ($pinName === '') {
-        return [];
+        return null;
     }
     $goodsInfo = goodsRowArray($goodsInfo);
     $pins = json_decode($goodsInfo['pin'] ?? '[]', true);
     if (!is_array($pins)) {
-        return [];
+        return null;
     }
     foreach ($pins as $p) {
         if ((string)($p['name'] ?? '') !== $pinName) {
@@ -532,7 +533,7 @@ function pinLadder($goodsInfo, string $pinName): array
         }
         return $attr;
     }
-    return [];
+    return null;
 }
 
 /**
@@ -598,22 +599,24 @@ function resolveLadderPrice(int $num, $tiers): float
  * 统一取价：前台详情 / 加入购物车 / 下单结算同一套规则
  * @param mixed  $goodsInfo sp_goods 行（Model 或数组，需含 price / highest_price / listprice / pin）
  * @param int    $num       购买数量
- * @param string $pinName   选中的 pin 名（空串=未选）；该 pin 一档都没填价时退回商品自身梯度
+ * @param string $pinName   选中的 pin 名（空串=未选）
  * @return float
  */
 function goodsLadderPrice($goodsInfo, int $num, string $pinName = ''): float
 {
     $goodsInfo = goodsRowArray($goodsInfo);
-    $tiers = [];
     if ($pinName !== '') {
         $pinTiers = pinLadder($goodsInfo, $pinName);
-        if (ladderHasPrice($pinTiers)) {
-            $tiers = fillLadderFromAnchor($pinTiers);
+        if ($pinTiers !== null) {
+            // 选中了 pin：只用该 pin 自己的梯度；它一档价都没填 → 面议（0），
+            // 不退回商品自身梯度、也不回退商品价
+            if (!ladderHasPrice($pinTiers)) {
+                return 0;
+            }
+            return resolveLadderPrice($num, fillLadderFromAnchor($pinTiers));
         }
     }
-    if (!$tiers) {
-        $tiers = normalizeLadder($goodsInfo);
-    }
+    $tiers = normalizeLadder($goodsInfo);
     $price = resolveLadderPrice($num, $tiers);
     if ($price <= 0) {
         // 整条梯度都没价（售价与历史最高价都是 0）才回退，口径与前台显示的 detail.price 一致
