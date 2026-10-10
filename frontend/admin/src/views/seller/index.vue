@@ -1,34 +1,5 @@
 <template>
   <div class="seller-page">
-    <!-- ===== 简码统计 ===== -->
-    <el-card v-if="Object.keys(codeList).length" shadow="hover" class="code-card">
-      <div class="code-head">
-        <span class="code-title">
-          <el-icon><DocumentCopy /></el-icon>
-          简码统计
-        </span>
-        <span class="code-sub">各首字母最新简码（点击字母筛选）</span>
-        <el-button class="code-refresh" link type="primary" :icon="Refresh" @click="refreshCodeList">刷新</el-button>
-      </div>
-      <div class="code-grid">
-        <button
-          v-for="(item, letter) in sortedCodeList"
-          :key="letter"
-          type="button"
-          class="code-item"
-          :class="{ 'is-active': searchForm.code_letter === letter }"
-          @click="filterByLetter(letter)"
-        >
-          <span class="code-letter">{{ letter }}</span>
-          <span class="code-value" :class="{ 'has-data': item.number > 0 }">{{ item.number > 0 ? item.code : '--' }}</span>
-          <span v-if="item.number > 0" class="code-number">{{ item.number }}</span>
-        </button>
-      </div>
-      <el-tag v-if="searchForm.code_letter" class="code-tip" type="warning" closable @close="clearLetterFilter">
-        当前筛选：{{ searchForm.code_letter }} 开头的商户
-      </el-tag>
-    </el-card>
-
     <el-card shadow="never" class="list-card">
       <!-- ===== 状态统计 ===== -->
       <div class="stats">
@@ -84,6 +55,36 @@
         <el-form-item>
           <el-button type="primary" :icon="Search" @click="onSubmit">查询</el-button>
           <el-button :icon="Refresh" @click="resetSearch">重置</el-button>
+        </el-form-item>
+
+        <!-- 简码统计也是筛选条件，与上面的商户名/控制属性/推荐/显示/真实 放在一起 -->
+        <el-form-item v-if="Object.keys(codeList).length" label="简码统计" class="code-form-item">
+          <div class="code-filter">
+            <div class="code-filter__head">
+              <span class="code-sub">各首字母最新简码（点击字母筛选）</span>
+              <el-tag v-if="searchForm.code_letter" type="warning" closable size="small" @close="clearLetterFilter">
+                当前筛选：{{ searchForm.code_letter }} 开头的商户
+              </el-tag>
+              <el-button class="code-refresh" link type="primary" :icon="Refresh" @click="refreshCodeList">
+                刷新
+              </el-button>
+            </div>
+            <div class="code-grid">
+              <button
+                v-for="(item, letter) in sortedCodeList"
+                :key="letter"
+                type="button"
+                class="code-item"
+                :class="{ 'is-active': searchForm.code_letter === letter }"
+                :title="item.number > 0 ? `${letter} 开头最早简码 ${item.code}（${item.number} 家）` : `${letter} 开头暂无商户`"
+                @click="filterByLetter(letter)"
+              >
+                <span class="code-letter">{{ letter }}</span>
+                <span class="code-value" :class="{ 'has-data': item.number > 0 }">{{ item.number > 0 ? item.code : '--' }}</span>
+                <span v-if="item.number > 0" class="code-number">{{ item.number }}</span>
+              </button>
+            </div>
+          </div>
         </el-form-item>
       </el-form>
 
@@ -428,22 +429,23 @@ onMounted(load)
   flex-direction: column;
   gap: 12px;
 }
-.code-card :deep(.el-card__body) {
-  padding: 16px 20px 18px;
+/* 简码统计：并入筛选表单后的紧凑样式 */
+.search-form :deep(.code-form-item) {
+  flex: 1 1 100%;
+  margin-right: 0;
 }
-.code-head {
+.search-form :deep(.code-form-item .el-form-item__content) {
+  flex: 1;
+  min-width: 0;
+}
+.code-filter {
+  width: 100%;
+}
+.code-filter__head {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
-}
-.code-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--el-text-color-primary);
-  font-size: 15px;
-  font-weight: 600;
+  margin-bottom: 8px;
 }
 .code-sub {
   color: var(--el-text-color-secondary);
@@ -454,15 +456,15 @@ onMounted(load)
 }
 .code-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
 }
 .code-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 8px 4px;
+  gap: 1px;
+  padding: 5px 4px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
   background: var(--el-fill-color-blank);
@@ -498,9 +500,6 @@ onMounted(load)
 .code-item.is-active .code-value,
 .code-item.is-active .code-number {
   color: #fff;
-}
-.code-tip {
-  margin-top: 12px;
 }
 .list-card :deep(.el-card__body) {
   padding: 16px 20px 18px;
