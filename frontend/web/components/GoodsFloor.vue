@@ -1256,12 +1256,12 @@ const copyTextValue = computed(() => {
 })
 
 // 数量对应的阶梯单价（取满足数量的最高档）；选中 pin 位时按该 pin 的梯度算
+// 严格按梯度：不再回退商品基准价——档价为空/0 或数量低于最低档都显示「面议」（与 test 旧站一致）
 const unitPrice = computed(() => {
   let p = 0
   for (const t of listpriceEff.value) {
-    if (Number(t.number) <= qty.value) p = Number(t.price)
+    if (Number(t.number) <= qty.value) p = Number(t.price || 0)
   }
-  if (!p) p = Number(props.detail?.price || 0)
   return p
 })
 

@@ -123,13 +123,21 @@ const rskus = computed<string[]>(() => {
 const floorsHidden = ref(false)
 const activeFloor = ref(1)
 const activeDetail = computed<any>(() => floors.value.find((f: any) => f.floor === activeFloor.value) || floors.value[0] || null)
-const dockPrice = computed(() => Number(activeDetail.value?.price || 0))
 
 const floorRefs = ref<Record<number, any>>({})
 function setFloorRef(el: any, floor: number) {
   if (el) floorRefs.value[floor] = el
   else delete floorRefs.value[floor]
 }
+
+/* 悬浮舱单价：取该楼层组件暴露的 unitPrice（按梯度/当前 pin 位算出来的，可能为 0=面议），
+   拿不到实例时才回退商品基准价，避免舱里显示 ¥0.17 而右侧面板显示「面议」 */
+const dockPrice = computed(() => {
+  const inst: any = floorRefs.value[activeFloor.value]
+  const up = Number(inst?.unitPrice)
+  if (inst && Number.isFinite(up)) return up
+  return Number(activeDetail.value?.price || 0)
+})
 
 function scrollToFloor(n: number) {
   if (!import.meta.client) return
