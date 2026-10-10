@@ -492,7 +492,7 @@
             </div>
           </div>
 
-          <!-- 商品信息修改（仅管理员/运维可见） -->
+          <!-- 商品信息修改（仅管理员/运维可见）：版面与 test 旧站保持一致 -->
           <div
             v-if="isAdmin"
             data-section="9"
@@ -500,113 +500,239 @@
             :class="{ 'is-active': activeTab === 9 }"
           >
             <div class="edit-form">
-              <h3 class="edit-h3">供应商信息</h3>
-              <div class="edit-grid">
-                <label class="edit-item"><span>公司名称</span><input v-model="editForm.company" type="text" /></label>
-                <label class="edit-item"><span>公司别名</span><input v-model="editForm.company1" type="text" /></label>
-                <label class="edit-item edit-col2"><span>公司地址</span><input v-model="editForm.address" type="text" /></label>
-                <label class="edit-item"><span>官网</span><input v-model="editForm.web" type="text" /></label>
-                <label class="edit-item"><span>供应商代码</span><input v-model="editForm.code" type="text" /></label>
-                <label class="edit-item"><span>联系人1</span><input v-model="editForm.contacts" type="text" /></label>
-                <label class="edit-item"><span>电话1</span><input v-model="editForm.phone" type="text" /></label>
-                <label class="edit-item"><span>联系人2</span><input v-model="editForm.contacts1" type="text" /></label>
-                <label class="edit-item"><span>电话2</span><input v-model="editForm.phone1" type="text" /></label>
-                <label class="edit-item"><span>固话</span><input v-model="editForm.tel" type="text" /></label>
-                <label class="edit-item"><span>传真</span><input v-model="editForm.fax" type="text" /></label>
-                <label class="edit-item"><span>QQ</span><input v-model="editForm.qq" type="text" /></label>
-                <label class="edit-item"><span>邮箱</span><input v-model="editForm.email" type="text" /></label>
+              <!-- 左栏：供应商信息（对应 test 的 table.ta1） -->
+              <div class="edit-col edit-col-l">
+                <div class="edit-row">
+                  <label class="check_label">公司名称</label>
+                  <input v-model="editForm.company" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">公司名称二</label>
+                  <input v-model="editForm.company1" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">公司地址</label>
+                  <input v-model="editForm.address" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">公司网址</label>
+                  <input v-model="editForm.web" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">简码</label>
+                  <input v-model="editForm.code" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">1)联系人</label>
+                  <input v-model="editForm.contacts" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">1)手机</label>
+                  <input v-model="editForm.phone" type="text" class="edit-input edit-input-mid" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">2)联系人</label>
+                  <input v-model="editForm.contacts1" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">2)手机</label>
+                  <input v-model="editForm.phone1" type="text" class="edit-input edit-input-mid" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">电话</label>
+                  <input v-model="editForm.tel" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">传真</label>
+                  <input v-model="editForm.fax" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">QQ</label>
+                  <input v-model="editForm.qq" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">邮箱</label>
+                  <input v-model="editForm.email" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row edit-row-auto">
+                  <label class="check_label">备注</label>
+                  <textarea v-model="editForm.beizhu" class="beizhu" />
+                </div>
               </div>
 
-              <h3 class="edit-h3">商品信息</h3>
-              <div class="edit-grid">
-                <label class="edit-item edit-col2"><span>商品名称</span><input v-model="editForm.name" type="text" /></label>
-                <label class="edit-item"><span>商品料号</span><input v-model="editForm.sku" type="text" /></label>
-                <label class="edit-item"><span>原厂料号</span><input v-model="editForm.osku" type="text" /></label>
-                <label class="edit-item"><span>原价</span><input v-model="editForm.price" type="text" /></label>
-                <label class="edit-item"><span>交期</span><input v-model="editForm.cost_price" type="text" /></label>
-                <label class="edit-item"><span>销量</span><input v-model="editForm.sales" type="text" /></label>
-                <label class="edit-item"><span>库存</span><input v-model="editForm.stock" type="text" /></label>
-                <label class="edit-item"><span>最小起订量</span><input v-model="editForm.moq" type="text" /></label>
-                <label class="edit-item"><span>生产起订量</span><input v-model="editForm.scmoq" type="text" /></label>
-                <label class="edit-item"><span>最小包装数</span><input v-model="editForm.bzs" type="text" /></label>
-                <label class="edit-item">
-                  <span>包装方式</span>
-                  <select v-model="editForm.bzdw">
+              <!-- 右栏：商品信息（对应 test 的 table.ta2） -->
+              <div class="edit-col edit-col-r">
+                <div class="edit-row">
+                  <label class="check_label">产品规格/名称</label>
+                  <input v-model="editForm.name" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">产品料号</label>
+                  <input v-model="editForm.sku" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">原厂料号</label>
+                  <input v-model="editForm.osku" type="text" class="edit-input edit-input-wide" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">价格</label>
+                  <input v-model="editForm.price" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">交期</label>
+                  <input v-model="editForm.original_price" type="text" class="edit-input edit-input-mid" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">最小包装数</label>
+                  <input v-model="editForm.bzs" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">包装方式</label>
+                  <select v-model="editForm.bzdw" class="edit-select">
                     <option v-for="u in bzdwOptions" :key="u" :value="u">{{ u }}</option>
                   </select>
-                </label>
-                <label class="edit-item"><span>配件材质</span><input v-model="editForm.caizhi" type="text" /></label>
-                <label class="edit-item"><span>商品重量(g)</span><input v-model="editForm.weight" type="text" /></label>
-              </div>
-              <div class="edit-checks">
-                <span class="edit-checks__label">商品推荐：</span>
-                <label><input v-model="editForm.is_hot" type="checkbox" /> 热卖</label>
-                <label><input v-model="editForm.is_recommend" type="checkbox" /> 推荐</label>
-                <label><input v-model="editForm.is_new" type="checkbox" /> 新品</label>
-                <label><input v-model="editForm.is_free" type="checkbox" /> 免费赠送</label>
-                <label><input v-model="editForm.is_discount" type="checkbox" /> 促销打折</label>
-              </div>
-              <div class="edit-item edit-col2">
-                <span>备注</span>
-                <textarea v-model="editForm.beizhu" rows="2" />
-              </div>
-
-              <h3 class="edit-h3">替代料号</h3>
-              <div class="edit-rsku">
-                <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-row">
-                  <label class="rsku-show"><input v-model="r.hidden" type="checkbox" /> 隐藏</label>
-                  <input v-model="r.model" type="text" placeholder="请输入替代料号" />
-                  <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
                 </div>
-                <button type="button" class="rsku-add" @click="editForm.rskuRows.push({ model: '', hidden: false })">
-                  + 添加型号
-                </button>
-                <label v-if="isFloorFirst" class="edit-checks"><input v-model="editForm.is_rsku" type="checkbox" /> 全部替换（同步到同系列商品）</label>
-              </div>
-
-              <h3 class="edit-h3">多图（imglist）</h3>
-              <div class="edit-imgs">
-                <div v-for="(im, i) in editForm.imglist" :key="i" class="img-row">
-                  <img class="img-thumb" :src="im" alt="" title="点击查看大图" @click="openViewerAt(im)" />
-                  <span class="img-name">{{ fileName(im) }}</span>
-                  <button type="button" class="rsku-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                <div class="edit-row">
+                  <label class="check_label">产品库存</label>
+                  <input v-model="editForm.stock" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">最小起订量</label>
+                  <input v-model="editForm.moq" type="text" class="edit-input edit-input-mid" />
                 </div>
-                <button type="button" class="rsku-add" :disabled="uploading" @click="pickImages">
-                  {{ uploading ? '上传中...' : '+ 上传图片' }}
+                <div class="edit-row">
+                  <label class="check_label">产能</label>
+                  <input v-model="editForm.cost_price" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">生产起订量</label>
+                  <input v-model="editForm.scmoq" type="text" class="edit-input edit-input-mid" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">配件材质</label>
+                  <input v-model="editForm.caizhi" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">产品重量</label>
+                  <input v-model="editForm.weight" type="text" class="edit-input edit-input-mid" />
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">已出货数量</label>
+                  <input v-model="editForm.sales" type="text" class="edit-input edit-input-mid" />
+                </div>
+                <div class="edit-row edit-row-auto">
+                  <label class="check_label">替代品牌料号</label>
+                  <div class="rsku-box">
+                    <label v-if="isFloorFirst" class="rsku-all">
+                      全部替换 <input v-model="editForm.is_rsku" type="checkbox" />
+                    </label>
+                    <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-item">
+                      <input v-model="r.hidden" type="checkbox" class="rsku-show" />
+                      <input v-model="r.model" type="text" class="rname" placeholder="请输入替代料号" />
+                      <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
+                    </div>
+                    <button
+                      type="button"
+                      class="rsku-add"
+                      @click="editForm.rskuRows.push({ model: '', hidden: false })"
+                    >
+                      + 添加型号
+                    </button>
+                  </div>
+                </div>
+                <div class="edit-row edit-row-auto">
+                  <label class="check_label">商品推荐</label>
+                  <div class="edit-recommend">
+                    <label><input v-model="editForm.is_hot" type="checkbox" /> 热卖</label>
+                    <label><input v-model="editForm.is_recommend" type="checkbox" /> 推荐</label>
+                    <label><input v-model="editForm.is_new" type="checkbox" /> 新品</label>
+                    <label><input v-model="editForm.is_free" type="checkbox" /> 免费赠送</label>
+                    <label><input v-model="editForm.is_discount" type="checkbox" /> 促销打折</label>
+                  </div>
+                </div>
+                <div class="edit-row">
+                  <label class="check_label">最新更新时间</label>
+                  <span class="edit-static">{{ lastUpdateTime }}</span>
+                </div>
+              </div>
+              <div class="clear"></div>
+
+              <!-- 多图上传（对应 test 的「多图片上传」） -->
+              <table class="layui-table edit-upload">
+                <thead>
+                  <tr><th>多图上传</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <button type="button" class="layui-btn" :disabled="uploading" @click="pickImages">
+                        {{ uploading ? '上传中...' : '多图片上传' }}
+                      </button>
+                      <div class="edit-upload-list">
+                        <div v-for="(im, i) in editForm.imglist" :key="i" class="img-item">
+                          <a :href="im" target="_blank"><img :src="im" width="100" height="100" alt="" /></a>
+                          <span class="delete-img" @click="editForm.imglist.splice(i, 1)">删除</span>
+                        </div>
+                      </div>
+                      <input
+                        ref="imgFileInput"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        class="img-file"
+                        @change="onImagesPicked"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- 大类规格（ruleData） -->
+              <table v-if="ruleItemsClass.length" class="layui-table edit-rule-table">
+                <colgroup>
+                  <col style="width: 150px" />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th class="edit-spec-big">大类规格名</th>
+                    <th class="edit-spec-big">
+                      大类规格值
+                      <span class="xkst" @click="ruleOpenClass = !ruleOpenClass">展开</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody v-show="ruleOpenClass">
+                  <tr v-for="it in ruleItemsClass" :key="it.id">
+                    <td>{{ it.title }}</td>
+                    <td>
+                      <label v-for="v in it.values" :key="v.id" class="chkspan">
+                        <input v-model="editForm.ruleChecked[v.id]" type="checkbox" /> {{ v.value }}
+                      </label>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- 子类规格（ruleData1） -->
+              <table v-if="ruleItemsSub.length" class="layui-table edit-rule-table">
+                <colgroup>
+                  <col style="width: 150px" />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th class="edit-spec-sub">子类规格名</th>
+                    <th class="edit-spec-sub">
+                      子类规格值
+                      <span class="xkst" @click="ruleOpenSub = !ruleOpenSub">展开</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody v-show="ruleOpenSub">
+                  <tr v-for="it in ruleItemsSub" :key="it.id">
+                    <td>{{ it.title }}</td>
+                    <td>
+                      <label v-for="v in it.values" :key="v.id" class="chkspan">
+                        <input v-model="editForm.ruleChecked[v.id]" type="checkbox" /> {{ v.value }}
+                      </label>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="clearfix"></div>
+              <p class="w100p">
+                <button type="button" class="mess_sub" :disabled="saving" @click="submitEdit">
+                  {{ saving ? '提交中...' : '确定修改' }}
                 </button>
-                <input ref="imgFileInput" type="file" accept="image/*" multiple class="img-file" @change="onImagesPicked" />
-              </div>
-
-              <template v-if="ruleItems.length">
-                <h3 class="edit-h3 edit-h3--toggle" @click="ruleOpen = !ruleOpen">
-                  <span>规格参数</span>
-                  <span class="edit-caret" :class="{ 'is-open': ruleOpen }"></span>
-                </h3>
-                <table v-show="ruleOpen" class="edit-rule">
-                  <tbody>
-                    <tr v-for="it in ruleItems" :key="it.id">
-                      <th>{{ it.title }}</th>
-                      <td>
-                        <label v-for="v in it.values" :key="v.id" class="rule-opt">
-                          <input v-model="editForm.ruleChecked[v.id]" type="checkbox" /> {{ v.value }}
-                        </label>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </template>
-
-              <h3 class="edit-h3">时间信息</h3>
-              <div class="edit-grid">
-                <div class="edit-item"><span>最新更新时间</span><em class="edit-ro">{{ lastUpdateTime }}</em></div>
-                <div class="edit-item"><span>创建时间</span><em class="edit-ro">{{ detail.create_time || '--' }}</em></div>
-              </div>
-
-              <div class="edit-actions">
-                <button type="button" class="btn btn-primary" :disabled="saving" @click="submitEdit">
-                  {{ saving ? '提交中...' : '保存更新内容' }}
-                </button>
-              </div>
+              </p>
             </div>
           </div>
         </div>
@@ -1336,8 +1462,17 @@ function syncEditForm() {
 watch(() => props.detail, syncEditForm, { immediate: true })
 
 const saving = ref(false)
-/* 规格参数折叠：默认收起 */
-const ruleOpen = ref(false)
+/* 大类 / 子类规格表默认收起（对应 test 的「展开」） */
+const ruleOpenClass = ref(false)
+const ruleOpenSub = ref(false)
+const ruleItemsClass = computed<any[]>(() => {
+  const d: any = props.detail || {}
+  return d.ruleData && Array.isArray(d.ruleData.items) ? d.ruleData.items : []
+})
+const ruleItemsSub = computed<any[]>(() => {
+  const d: any = props.detail || {}
+  return d.ruleData1 && Array.isArray(d.ruleData1.items) ? d.ruleData1.items : []
+})
 
 /* 多图：本地选择文件上传（替代手写链接），成功后将返回地址追加到 imglist */
 const imgFileInput = ref<HTMLInputElement | null>(null)
@@ -1448,10 +1583,6 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailInfo .detailKys {
   padding-top: 24px;
 }
-/* 多图（imglist）缩略图：可点击放大 */
-.img-row .img-thumb {
-  cursor: zoom-in;
-}
 /* 轮播主图/缩略图：按原始比例显示，避免被拉伸（全局 goods.css 设了 width/height:100%） */
 .detailImg .slide_imgs > li > img {
   object-fit: contain;
@@ -1548,222 +1679,272 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   max-width: 100%;
 }
 
-/* 管理员商品信息修改 */
-.edit-tab .layui-icon {
-  font-size: 16px;
-}
+/* 管理员「商品信息修改」：版面与 test 旧站（.editBox + table.ta1/ta2）保持一致。
+   这里刻意复刻旧站的色值与尺寸（红标签 #d40e0e、输入框边框 #dedede、确定修改 #06C 等），
+   属于「还原旧站观感」的刻意例外，未套用站点设计令牌。
+   两栏用 flex 行实现（旧站是浮动表格行，套在现有全局 table 样式下会错位）。 */
 .edit-panel {
-  padding: 16px 18px;
+  padding: 30px;
 }
 .edit-form {
-  max-width: 1100px;
+  background: #fff;
 }
-.edit-h3 {
-  margin: 18px 0 10px;
-  padding-left: 8px;
-  border-left: 3px solid var(--c-accent);
-  font-size: 15px;
-  color: #333;
+.edit-col {
+  float: left;
 }
-.edit-h3--toggle {
+.edit-col-l {
+  width: 480px;
+  margin-right: 20px;
+}
+.edit-col-r {
+  width: 550px;
+}
+.edit-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
+  height: 35px;
 }
-.edit-caret {
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 6px solid #999;
-  transition: transform 0.2s ease;
-}
-.edit-caret.is-open {
-  transform: rotate(180deg);
-}
-.edit-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 18px;
-}
-.edit-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.edit-item > span {
-  flex: 0 0 96px;
-  text-align: right;
-  color: #666;
-  font-size: 13px;
-}
-.edit-item input[type='text'],
-.edit-item select,
-.edit-item textarea,
-.edit-col2 textarea {
-  flex: 1;
-  height: 32px;
-  line-height: 30px;
-  padding: 0 8px;
-  border: 1px solid #dcdfe6;
-  border-radius: var(--r-xs);
-  box-sizing: border-box;
-  font-size: 13px;
-}
-.edit-item textarea,
-.edit-col2 textarea {
+.edit-row.edit-row-auto {
   height: auto;
-  line-height: 1.5;
-  padding: 6px 8px;
-  resize: vertical;
-}
-.edit-col2 {
-  grid-column: 1 / -1;
   align-items: flex-start;
+  padding: 5px 0;
 }
-.edit-checks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-  margin: 12px 0;
+.check_label {
+  flex: 0 0 100px;
+  margin-right: 10px;
+  color: #d40e0e;
   font-size: 13px;
-  color: #555;
+  line-height: 1.4;
+  text-align: right;
 }
-.edit-checks__label {
-  flex: 0 0 auto;
-  color: #666;
-}
-.edit-checks > label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.edit-checks > label input[type='checkbox'] {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-}
-.edit-ro {
-  flex: 1;
-  height: 32px;
-  line-height: 30px;
-  padding: 0 8px;
-  border: 1px dashed #e0e0e0;
-  border-radius: var(--r-xs);
-  background: #fafafa;
-  color: #666;
-  font-size: 13px;
-  font-style: normal;
+.edit-input {
   box-sizing: border-box;
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dedede;
+  color: #757575;
+  font-size: 13px;
+}
+.edit-col-l .edit-input-wide {
+  width: 370px;
+}
+.edit-col-l .edit-input-mid {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.edit-col-r .edit-input-wide {
+  width: 399px;
+}
+.edit-col-r .edit-input-mid {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.edit-select {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+  background: #fff;
+  color: #757575;
+  font-size: 13px;
+}
+.edit-static {
   overflow: hidden;
+  color: #757575;
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.edit-rsku,
-.edit-imgs {
-  margin-bottom: 8px;
-}
-.rsku-row,
-.img-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.rsku-row input[type='text'],
-.img-row input[type='text'] {
-  flex: 1;
-  max-width: 420px;
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid #dcdfe6;
-  border-radius: var(--r-xs);
+.beizhu {
   box-sizing: border-box;
+  width: 370px;
+  height: 150px;
+  padding: 5px;
+  border: 1px solid #dcdcdc;
+  color: #757575;
+  font-size: 13px;
+  line-height: 18px;
+  resize: vertical;
+}
+.rsku-box {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rsku-all {
+  display: block;
+  margin-bottom: 4px;
+  color: #d40e0e;
   font-size: 13px;
 }
-.img-row .img-thumb {
-  flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  object-fit: cover;
-  border: 1px solid #e4e7ed;
-  border-radius: var(--r-xs);
-  background: #fff;
+/* 替代品牌料号 */
+.edit-ta2 tr.rlc .rsku-cell {
+  padding: 4px 0;
 }
-.img-row .img-name {
-  flex: 1;
-  max-width: 420px;
+.rsku-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.rsku-show {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+}
+.rname {
+  box-sizing: border-box;
+  width: 300px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.rsku-del {
+  width: auto;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid #ff4d4f;
+  border-radius: 3px;
+  background: #fff;
+  color: #ff4d4f;
   font-size: 12px;
-  color: #666;
-  word-break: break-all;
+  line-height: 22px;
+  cursor: pointer;
+}
+.rsku-add {
+  width: auto;
+  height: 26px;
+  margin-top: 5px;
+  padding: 0 10px;
+  border: 1px dashed #409eff;
+  border-radius: 3px;
+  background: #fff;
+  color: #409eff;
+  font-size: 12px;
+  line-height: 24px;
+  cursor: pointer;
+}
+/* 商品推荐 */
+.edit-recommend label {
+  display: inline-block;
+  margin-right: 14px;
+  color: #333;
+  font-size: 13px;
+  cursor: pointer;
+}
+.edit-recommend input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0 3px 0 0;
+  vertical-align: -2px;
+}
+/* 多图上传 */
+.edit-upload {
+  margin-top: 10px;
+}
+.edit-upload-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.edit-upload .img-item {
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+.edit-upload .img-item img {
+  display: block;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  background: #fff;
+  object-fit: cover;
+}
+.edit-upload .delete-img {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.edit-upload .delete-img:hover {
+  background: #000;
 }
 .img-file {
   display: none;
 }
-.rsku-show {
-  flex: 0 0 64px;
-  font-size: 13px;
-  color: #666;
+/* 大类 / 子类规格 */
+.edit-rule-table {
+  margin-top: 10px;
 }
-.rsku-del {
-  padding: 0 8px;
-  height: 26px;
+.edit-spec-big {
+  color: #ff0000;
+  font-size: 16px;
+}
+.edit-spec-sub {
+  color: #0e01bf;
+  font-size: 15px;
+}
+.edit-rule-table .chkspan {
+  margin-right: 15px;
+  color: #000;
   font-size: 12px;
-  color: #ff4d4f;
-  background: #fff;
-  border: 1px solid #ff4d4f;
-  border-radius: var(--r-xs);
+}
+.edit-rule-table .chkspan input {
+  width: 16px;
+  height: 16px;
+  margin: -2px 3px 0 0;
+}
+.xkst {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: #f2f2f2;
+  color: #666;
+  font-size: 12px;
   cursor: pointer;
 }
-.rsku-add {
-  padding: 0 10px;
-  height: 28px;
-  font-size: 12px;
-  color: #409eff;
-  background: #fff;
-  border: 1px dashed #409eff;
-  border-radius: var(--r-xs);
+.xkst:hover {
+  background: var(--c-accent);
+  color: #fff;
+}
+/* 确定修改 */
+.w100p {
+  float: left;
+  width: 100%;
+  margin-top: 20px;
+  text-align: center;
+}
+.mess_sub {
+  width: 150px;
+  padding: 5px 20px;
+  border: 0;
+  background: #06c;
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
   cursor: pointer;
 }
-.edit-rule {
-  width: 100%;
-  border-collapse: collapse;
+.mess_sub:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
-.edit-rule th,
-.edit-rule td {
-  border: 1px solid #eee;
-  padding: 8px 10px;
-  font-size: 13px;
-  text-align: left;
-  vertical-align: top;
-}
-.edit-rule th {
-  width: 140px;
-  background: var(--c-bg);
-  font-weight: normal;
-  color: #666;
-}
-.rule-opt {
-  display: inline-block;
-  margin: 0 14px 6px 0;
-}
-.edit-actions {
-  margin: 16px 0 6px;
-}
-.edit-content {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #dcdfe6;
-  border-radius: var(--r-xs);
-  box-sizing: border-box;
-  font-size: 13px;
-  font-family: var(--font-mono);
-  resize: vertical;
+.clear {
+  clear: both;
 }
 
 /* 侧边工具栏：收起后仍保留「展开」入口（goods_cate.css 里 .zhankai 是 display:none） */
