@@ -61,12 +61,25 @@ class ApiImg extends Base
      * 商品图/PDF 实时水印
      *
      * 入口由 public/.htaccess 把 /storage/watermark_image_cache/ 下磁盘不存在的请求
-     * 重写到这里（PATH_INFO=wmimg，原相对路径放在 wm_p）。命中缓存直接输出，
-     * 否则现场合成后输出。见 app/service/WatermarkService.php。
+     * 重写到这里（PATH_INFO=wmimg）。相对路径从 **原始 REQUEST_URI** 取——
+     * 不能走查询串：路径含空格/非 ASCII 时 Apache 会因改写后的查询串含空格报
+     * AH10411 并直接 403。命中缓存直接输出，否则现场合成后输出。
+     * 见 app/service/WatermarkService.php。
      */
     public function watermark()
     {
-        $rel = (string) input('wm_p', '');
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        if (($q = strpos($uri, '?')) !== false) {
+            $uri = substr($uri, 0, $q);
+        }
+        $prefix = \app\service\WatermarkService::CACHE_URL_PREFIX . '/';
+        $rel = '';
+        if (stripos($uri, $prefix) === 0) {
+            $rel = urldecode(substr($uri, strlen($prefix)));
+        }
+        if ($rel === '') {
+            $rel = (string) input('wm_p', '');
+        }
         \app\service\WatermarkService::serve($rel);
     }
 

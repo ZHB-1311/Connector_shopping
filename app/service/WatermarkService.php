@@ -32,6 +32,9 @@ class WatermarkService
     /** 浏览器缓存时长（秒） */
     private static $maxAge = 2592000; // 30 天
 
+    /** PDF 超过该字节数直接回退原文件（避免逐页重绘超时/爆内存） */
+    private static $pdfMaxBytes = 20971520; // 20MB
+
     /**
      * 把原始 /storage 地址映射为水印缓存地址；非本站 storage 资源原样返回。
      * 幂等：已经是缓存地址、或已是水印副本（*_watermark.*）时不再包装，避免二次打水印。
@@ -77,7 +80,22 @@ class WatermarkService
             return $url;
         }
 
-        return self::CACHE_URL_PREFIX . '/' . $rel . $suffix;
+        return self::CACHE_URL_PREFIX . '/' . self::encodePath($rel) . $suffix;
+    }
+
+    /**
+     * 路径百分号编码：空格/非 ASCII/其他不安全字符按字节转 %XX，
+     * 保留 `/` 与已存在的 `%`（避免把已有 %xx 二次编码成 %25xx）。
+     */
+    private static function encodePath(string $path): string
+    {
+        return preg_replace_callback(
+            '/[^A-Za-z0-9\-_.~!$&\'()*+,;=:@\/%]/',
+            static function ($m) {
+                return rawurlencode($m[0]);
+            },
+            $path
+        );
     }
 
     /**
@@ -158,9 +176,16 @@ class WatermarkService
             self::ensureDir(dirname($cacheAbs));
             self::generate($sourceAbs, $cacheAbs);
         } catch (\Throwable $e) {
-            Log::error('watermark generate failed: ' . $e->getMessage(), ['rel' => $rel]);
-            // 生成失败也要让用户看到图：直接回原图
-            self::output($sourceAbs);
+            // 生成失败（如 PDF 免费解析器不支持压缩/加密格式）：
+            // 回退为「原文件复制进缓存」，让后续请求走静态返回，避免每次下载都重复解析并刷日志。
+            // 装了可用的 PDF 工具后，清空 watermark_image_cache 即可重新生成。
+            Log::warning('watermark generate failed, fallback to original: ' . $e->getMessage(), ['rel' => $rel]);
+            try {
+                self::ensureDir(dirname($cacheAbs));
+                copy($sourceAbs, $cacheAbs);
+            } catch (\Throwable $e2) {
+                self::output($sourceAbs);
+            }
         }
 
         self::output($cacheAbs);
@@ -182,6 +207,10 @@ class WatermarkService
                 }
                 Image::open($sourceAbs)->water($shuiyin)->save($tmp);
             } elseif ($ext === 'pdf') {
+                // 超大 PDF 逐页重绘既慢又可能超内存/超时，直接走回退（缓存原文件）
+                if (filesize($sourceAbs) > self::$pdfMaxBytes) {
+                    throw new \RuntimeException('PDF 过大，跳过水印: ' . filesize($sourceAbs));
+                }
                 self::pdfWatermark($sourceAbs, $tmp);
             } elseif ($ext === 'webp') {
                 // think-image 对 webp 支持取决于 GD 版本，失败则退回原图

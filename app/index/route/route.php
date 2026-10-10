@@ -44,7 +44,9 @@ Route::post('order/trial', 'index/order/trial');
 Route::get('agreement', 'index/index/agreement');
 
 // 商品图/PDF 实时水印（/storage/watermark_image_cache/* 磁盘不存在时由 .htaccess 重写到此）
-Route::get('wmimg', 'index/apiImg/watermark');
+// 地址用「控制器/操作」两段式：三段式(count==3)会被 ThinkPHP 当成「控制器子目录」解析出
+// app\index\controller\index\ApiImg 而 404。
+Route::get('wmimg', 'apiImg/watermark');
 
 // 商品分类
 Route::get('cate/catesall', 'index/cate/catesall');
