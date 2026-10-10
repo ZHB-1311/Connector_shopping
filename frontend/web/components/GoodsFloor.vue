@@ -77,7 +77,7 @@
                 <!-- 商品资料 -->
                 <div class="detailKys">
                   <h1 class="detailHd" style="padding: 0">
-                    <span class="detailHd_cap" @click="copyText(detail.name, 'name')">{{ detail.name }}</span>
+                    <span class="detailHd_cap" @click="copyText(detail.name, 'name')">{{ detail.name }}<font v-if="selectedPin">{{ pinSuffix }}</font></span>
                     <span class="copytxt">点击复制</span>
                   </h1>
 
@@ -86,12 +86,12 @@
                       <tr>
                         <th width="80">商品料号</th>
                         <td class="ty">
-                          <span class="copy-txt" @click="copyText(detail.sku, 'sku')">{{ detail.sku || '--' }}</span>
+                          <span class="copy-txt" @click="copyText(skuEff, 'sku')">{{ skuEff || '--' }}</span>
                           <i
                             title="点击复制"
                             class="layui-icon copy-sku"
                             :class="{ 'is-copied': copiedKey === 'sku' }"
-                            @click="copyText(detail.sku, 'sku')"
+                            @click="copyText(skuEff, 'sku')"
                             >&#xe630;</i
                           >
                         </td>
@@ -157,8 +157,8 @@
                   class="addpin"
                   :data-name="pin.name"
                   :data-no="pin.no"
-                  :class="{ 'is-active': selectedPin && selectedPin.name === pin.name }"
-                  @click="selectPin(pin)"
+                  :class="{ act: selectedPinIndex === i }"
+                  @click="selectPin(i)"
                 >
                   <a href="javascript:;" class="">{{ pin.name }}</a>
                 </li>
@@ -228,7 +228,7 @@
                 </thead>
                 <tbody class="kprice">
                   <tr
-                    v-for="(p, i) in listprice"
+                    v-for="(p, i) in listpriceEff"
                     :key="i"
                     :data-step="p.number"
                     :data-price="p.price"
@@ -901,8 +901,56 @@ async function submitContent() {
   }
 }
 const qty = ref(moq.value)
-const selectedPin = ref<any>(null)
 const adding = ref(false)
+
+/* ---------- 按 Pin 位/脚位分类 ----------
+   对齐 test 旧站 goods.js 的 .addpin 逻辑：选中某个 pin 位后，标题追加 pin 名、
+   商品料号换成该 pin 的编号、最新价格换成该 pin 自带的价格梯度并按数量重算单价/总价，
+   图廊切到文件名等于该编号的缩略图；再点同一个 pin 取消选择并全部还原。
+   加入购物车/信息单时带上 pin 名（后端据此取该 pin 的 sku 与价格）。
+   身份用下标而非 name/编号：同一商品可能有多条同名 pin（如「测试」），旧站也是逐个按钮独立高亮。 */
+const selectedPinIndex = ref(-1)
+const selectedPin = computed<any>(() => pins.value[selectedPinIndex.value] || null)
+const pinName = computed(() => String(selectedPin.value?.name ?? ''))
+const pinSuffix = computed(() => (pinName.value ? ' ' + pinName.value : ''))
+const skuEff = computed(() => (selectedPin.value ? String(selectedPin.value.no ?? '') : String(props.detail?.sku || '')))
+
+/* pin 自带价格梯度：把 "10+" 归一成 number=10，与 detail.listprice 同构 */
+const pinPriceList = computed<any[]>(() => {
+  const attr = pins.value[selectedPinIndex.value]?.attr
+  if (!Array.isArray(attr) || !attr.length) return []
+  return attr.map((a: any) => {
+    const num = String(a?.num ?? '')
+    return { num, number: Number(num.replace(/[^\d.]/g, '')) || 0, price: a?.price }
+  })
+})
+const listpriceEff = computed<any[]>(() => (pinPriceList.value.length ? pinPriceList.value : listprice.value))
+
+/* 旧站按「缩略图文件名 == pin 编号」切换主图，无匹配则不动 */
+const pinImgBackup = ref<number | null>(null)
+function syncPinImage() {
+  const no = skuEff.value
+  if (!no) return
+  const idx = images.value.findIndex((src) => {
+    const base = String(src).split('/').pop() || ''
+    return base.replace(/\.[^/.]+$/, '') === no
+  })
+  if (idx < 0) return
+  if (pinImgBackup.value === null) pinImgBackup.value = activeImg.value
+  activeImg.value = idx
+}
+function selectPin(i: number) {
+  if (selectedPinIndex.value === i) {
+    selectedPinIndex.value = -1
+    if (pinImgBackup.value !== null) {
+      activeImg.value = pinImgBackup.value
+      pinImgBackup.value = null
+    }
+    return
+  }
+  selectedPinIndex.value = i
+  syncPinImage()
+}
 
 const mainImg = computed(() => images.value[activeImg.value] || firstImage(props.detail?.slider_image))
 
@@ -1052,13 +1100,13 @@ const specCards = computed(() => {
 
 const activeTierIndex = computed(() => {
   let idx = -1
-  listprice.value.forEach((t: any, i: number) => {
+  listpriceEff.value.forEach((t: any, i: number) => {
     if (Number(t.number) <= qty.value) idx = i
   })
   return idx
 })
 const activeTierNum = computed(() => {
-  const t = listprice.value[activeTierIndex.value]
+  const t = listpriceEff.value[activeTierIndex.value]
   return t?.num || `${moq.value} 个起`
 })
 
@@ -1081,7 +1129,7 @@ async function addInfoSheet() {
   if (!d.id) return
   addingInfo.value = true
   try {
-    await apiPost('/api/cart/add', { goods_id: d.id, num: qty.value || moq.value, type: 2 })
+    await apiPost('/api/cart/add', { goods_id: d.id, num: qty.value || moq.value, name: pinName.value, type: 2 })
     showToast('已加入信息单')
     await loadSite(true)
   } catch (e: any) {
@@ -1207,10 +1255,10 @@ const copyTextValue = computed(() => {
   ].join('\n')
 })
 
-// 数量对应的阶梯单价（取满足数量的最高档）
+// 数量对应的阶梯单价（取满足数量的最高档）；选中 pin 位时按该 pin 的梯度算
 const unitPrice = computed(() => {
   let p = 0
-  for (const t of listprice.value) {
+  for (const t of listpriceEff.value) {
     if (Number(t.number) <= qty.value) p = Number(t.price)
   }
   if (!p) p = Number(props.detail?.price || 0)
@@ -1251,10 +1299,6 @@ function prevImg() {
 function nextImg() {
   if (!images.value.length) return
   activeImg.value = (activeImg.value + 1) % images.value.length
-}
-
-function selectPin(pin: any) {
-  selectedPin.value = selectedPin.value && selectedPin.value.name === pin.name ? null : pin
 }
 
 function changeQty(delta: number) {
@@ -1364,7 +1408,7 @@ async function submitCart(): Promise<boolean> {
     await apiPost('/api/cart/add', {
       goods_id: props.detail.id,
       num: qty.value,
-      name: selectedPin.value?.name || ''
+      name: pinName.value
     })
     await refreshCart()
     return true
