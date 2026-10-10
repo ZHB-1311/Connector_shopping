@@ -229,18 +229,26 @@ useHead(() => ({
   }
 }
 
-/* ---------- 盖楼导航：固定在左侧，仅多层时出现（对齐 test 旧站观感） ---------- */
+/* ---------- 盖楼导航：固定在左侧，仅多层时出现（对齐 test 旧站观感） ----------
+   旧主题 goods.css 的 .leftFs 是 top:300px，那是按旧站站头（约 230px）调的；
+   新站站头带顶部广告条后底部到 ~318px，300px 会压在「全部产品分类」导航条上。
+   这里改成视口垂直居中（不再依赖站头高度），并限制最大高度，楼层极多时也顶不到站头。 */
 .gd-floors {
   position: fixed;
   left: 50%;
-  top: 300px;
+  top: 50%;
+  transform: translateY(-50%);
   margin-left: -660px;
   z-index: 900;
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-height: 74vh;
+  max-height: calc(100vh - 420px);
   overflow-y: auto;
+  scrollbar-width: none;
+}
+.gd-floors::-webkit-scrollbar {
+  width: 0;
 }
 .gd-floors::after {
   content: '';
