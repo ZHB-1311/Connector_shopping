@@ -963,12 +963,20 @@ class GoodsService
         $goodsDetail['img3dlist'] = json_decode($goodsDetail['img3dlist'], true);
         //阶梯价格
         $listprice = json_decode($goodsDetail['listprice'], true);
-        if (isset($listprice)) {
+        $hasLadderPrice = false;
+        if (is_array($listprice)) {
             foreach ($listprice as $k => $v) {
                 $listprice[$k]['number'] = str_replace('+', "", $v['num']);
+                if (floatval($v['price'] ?? 0) > 0) {
+                    $hasLadderPrice = true;
+                }
             }
-        } else {
-            $listprice =  dataPrice($goodsDetail);
+        }
+        // 空数组、或整列都是 0（历史数据里被后台「批量价格」留空保存成 0）→ 用同一套
+        // 「按最高价/售价」算法补出梯度（等同后台「按售价/最高价重算」），
+        // 否则前台「最新价格」整列都是「面议」
+        if (!$hasLadderPrice) {
+            $listprice = dataPrice($goodsDetail);
         }
         $goodsDetail['listprice'] = $listprice;
         $goodsDetail['ppdftxt'] = str_replace('/storage/Product/', '', $goodsDetail['ppdf']);

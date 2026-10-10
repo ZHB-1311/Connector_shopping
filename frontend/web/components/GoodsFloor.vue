@@ -946,7 +946,16 @@ function fillLadder(list: any[]): any[] {
     return { ...t, price: String(Math.round(base * (mult[i] ?? mult[mult.length - 1]) * pow) / pow) }
   })
 }
-const listpriceEff = computed<any[]>(() => fillLadder(pinPriceList.value.length ? pinPriceList.value : listprice.value))
+const hasLadderPrice = (l: any[]) => l.some((t: any) => Number(t?.price || 0) > 0)
+const listpriceEff = computed<any[]>(() => {
+  const pin = pinPriceList.value
+  if (pin.length) {
+    const filled = fillLadder(pin)
+    // 该 pin 一档价都没填 → 退回商品自身的梯度，避免整列「面议」
+    if (hasLadderPrice(filled)) return filled
+  }
+  return fillLadder(listprice.value)
+})
 
 /* 旧站按「缩略图文件名 == pin 编号」切换主图，无匹配则不动 */
 const pinImgBackup = ref<number | null>(null)
