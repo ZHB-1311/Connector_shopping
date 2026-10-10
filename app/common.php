@@ -420,6 +420,210 @@ function getPriceByQuantity($quantity, $priceTiers) {
 }
 
 /**
+ * 梯度里是否有价（>0 才算「填了价」；0/空 视为没填）
+ */
+function ladderHasPrice($tiers): bool
+{
+    if (!is_array($tiers)) {
+        return false;
+    }
+    foreach ($tiers as $t) {
+        if (floatval($t['price'] ?? 0) > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * 空档按「按最高价」算法反推（与前台 GoodsFloor.vue::fillLadder 同一规则）：
+ * 以数量最大的有价档为锚，base = round(锚价 / 2.2, 2)，空档 = round(base × 档位乘数, e)，
+ * 乘数按数量递增 2.5 / 2.4 / 2.3 / 2.2（假定档位就是 10+/100+/1000+/10000+ 顺序），
+ * 精度 e = base > 0.5 ? 2 : 3。已填的档保持原值不动。
+ */
+function fillLadderFromAnchor($tiers): array
+{
+    $list = array_values(is_array($tiers) ? $tiers : []);
+    if (!$list || !ladderHasPrice($list)) {
+        return $list;
+    }
+    $mult = [2.5, 2.4, 2.3, 2.2];
+    $anchorIdx = -1;
+    foreach ($list as $i => $t) {
+        if (floatval($t['price'] ?? 0) > 0) {
+            $anchorIdx = $i;
+        }
+    }
+    $base = round(floatval($list[$anchorIdx]['price']) / 2.2, 2);
+    $e = $base > 0.5 ? 2 : 3;
+    foreach ($list as $i => $t) {
+        if (floatval($t['price'] ?? 0) > 0) {
+            continue;
+        }
+        $m = $mult[$i] ?? $mult[count($mult) - 1];
+        $list[$i]['price'] = number_format(round($base * $m, $e), $e, '.', '');
+    }
+    return $list;
+}
+
+/**
+ * 兼容入参：sp_goods 的 Model 行 → 数组
+ */
+function goodsRowArray($goodsInfo): array
+{
+    if (is_object($goodsInfo)) {
+        if (method_exists($goodsInfo, 'toArray')) {
+            return $goodsInfo->toArray();
+        }
+        return (array)$goodsInfo;
+    }
+    return is_array($goodsInfo) ? $goodsInfo : [];
+}
+
+/**
+ * 商品自身梯度：补 num/number；空数组或整列没价 → 按 dataPrice() 补出
+ * （优先级见 dataPrice：highest_price>0 优先且其值落在最高数量档，否则用 price × 倍率）
+ */
+function normalizeLadder($goodsInfo): array
+{
+    $goodsInfo = goodsRowArray($goodsInfo);
+    $list = json_decode($goodsInfo['listprice'] ?? '[]', true);
+    if (!is_array($list)) {
+        $list = [];
+    }
+    $list = array_values($list);
+    foreach ($list as $k => $v) {
+        $num = (string)($v['num'] ?? '');
+        $list[$k]['num'] = $num;
+        $list[$k]['number'] = str_replace('+', '', $num);
+    }
+    if (!ladderHasPrice($list)) {
+        $list = array_values(dataPrice($goodsInfo));
+    }
+    return $list;
+}
+
+/**
+ * 某个 pin 位的梯度（sp_goods.pin 里按名称取第一条，同名时取靠前的那条）
+ */
+function pinLadder($goodsInfo, string $pinName): array
+{
+    if ($pinName === '') {
+        return [];
+    }
+    $goodsInfo = goodsRowArray($goodsInfo);
+    $pins = json_decode($goodsInfo['pin'] ?? '[]', true);
+    if (!is_array($pins)) {
+        return [];
+    }
+    foreach ($pins as $p) {
+        if ((string)($p['name'] ?? '') !== $pinName) {
+            continue;
+        }
+        $attr = $p['attr'] ?? [];
+        if (!is_array($attr)) {
+            return [];
+        }
+        $attr = array_values($attr);
+        foreach ($attr as $k => $v) {
+            $num = (string)($v['num'] ?? '');
+            $attr[$k]['num'] = $num;
+            $attr[$k]['number'] = str_replace('+', '', $num);
+        }
+        return $attr;
+    }
+    return [];
+}
+
+/**
+ * 取某 pin 位的编号（加购时写进 sp_cart.sku）
+ */
+function pinNoByName($goodsInfo, string $pinName): string
+{
+    if ($pinName === '') {
+        return '';
+    }
+    $goodsInfo = goodsRowArray($goodsInfo);
+    $pins = json_decode($goodsInfo['pin'] ?? '[]', true);
+    if (!is_array($pins)) {
+        return '';
+    }
+    foreach ($pins as $p) {
+        if ((string)($p['name'] ?? '') === $pinName) {
+            return (string)($p['no'] ?? '');
+        }
+    }
+    return '';
+}
+
+/**
+ * 按数量取梯度价（与前台 GoodsFloor.vue::unitPrice 同一规则）：
+ * ①命中档（档位数量 ≤ 购买数量 的最高档）有价 → 用它；
+ * ②命中档没填 → 往数量更大的方向找第一个有价的档；
+ * ③该方向都没有 → 往数量更小的方向找最近的有价档；
+ * ④整条梯度都没价 → 0
+ */
+function resolveLadderPrice(int $num, $tiers): float
+{
+    $list = array_values(is_array($tiers) ? $tiers : []);
+    if (!$list) {
+        return 0;
+    }
+    $hit = -1;
+    foreach ($list as $i => $t) {
+        $step = str_replace('+', '', (string)($t['number'] ?? $t['num'] ?? 0));
+        if (intval($step) <= $num) {
+            $hit = $i;
+        }
+    }
+    $start = $hit >= 0 ? $hit : 0;
+    if (floatval($list[$start]['price'] ?? 0) > 0) {
+        return floatval($list[$start]['price']);
+    }
+    $count = count($list);
+    for ($i = $start + 1; $i < $count; $i++) {
+        if (floatval($list[$i]['price'] ?? 0) > 0) {
+            return floatval($list[$i]['price']);
+        }
+    }
+    for ($i = $start - 1; $i >= 0; $i--) {
+        if (floatval($list[$i]['price'] ?? 0) > 0) {
+            return floatval($list[$i]['price']);
+        }
+    }
+    return 0;
+}
+
+/**
+ * 统一取价：前台详情 / 加入购物车 / 下单结算同一套规则
+ * @param mixed  $goodsInfo sp_goods 行（Model 或数组，需含 price / highest_price / listprice / pin）
+ * @param int    $num       购买数量
+ * @param string $pinName   选中的 pin 名（空串=未选）；该 pin 一档都没填价时退回商品自身梯度
+ * @return float
+ */
+function goodsLadderPrice($goodsInfo, int $num, string $pinName = ''): float
+{
+    $goodsInfo = goodsRowArray($goodsInfo);
+    $tiers = [];
+    if ($pinName !== '') {
+        $pinTiers = pinLadder($goodsInfo, $pinName);
+        if (ladderHasPrice($pinTiers)) {
+            $tiers = fillLadderFromAnchor($pinTiers);
+        }
+    }
+    if (!$tiers) {
+        $tiers = normalizeLadder($goodsInfo);
+    }
+    $price = resolveLadderPrice($num, $tiers);
+    if ($price <= 0) {
+        // 整条梯度都没价（售价与历史最高价都是 0）才回退，口径与前台显示的 detail.price 一致
+        $base = getConfByType('base');
+        $price = floatval($goodsInfo['price'] ?? 0) * floatval($base['price1'] ?? 1);
+    }
+    return $price;
+}
+
+/**
  * @param $file_path
  */
 function download1($file_path)

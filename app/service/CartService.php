@@ -52,64 +52,22 @@ class CartService
                     return dataReturn(-1, "您要购买的数量大于该商品的库存数量，请重新选择！");
                 }
             }
-            if($name  ){
-
-                $title = $goodsInfo['name'].$name;
-                $pins =  json_decode(  $goodsInfo['pin'] ,true);
-                $price=0;
-
-
-
-                foreach ($pins as $kk=>$vv){
-                    if($vv['name'] == $name){
-                        $sku = $vv['no'];
-                        foreach ($vv['attr'] as $kkk => $vvv){
-
-                            if( intval(str_replace('+','',$vvv['num'])) <= $goodsNum){
-
-                                $price = $vvv['price'];
-
-                            }
-                        }
-                    }
+            // 取价：与前台详情同一套规则（梯度为空/整列 0 时按「历史最高价优先」算法补出；
+            // 命中档没填价就往有价的档算）；pin 位按其自身梯度，该 pin 一档没填则退回商品自身梯度
+            $price = goodsLadderPrice($goodsInfo, intval($goodsNum), (string)$name);
+            $sku = $goodsInfo['sku'];
+            $title = $goodsInfo['name'];
+            if ($name !== '') {
+                $title = $goodsInfo['name'] . $name;
+                $pinNo = pinNoByName($goodsInfo, (string)$name);
+                if ($pinNo !== '') {
+                    $sku = $pinNo;
                 }
+            }
 
-
-            }else{
-
-                $listprice = json_decode($goodsInfo['listprice'],true);
-
-                if (isset($listprice)) {
-                    foreach ($listprice as $k => $v) {
-                        $listprice[$k]['number'] = str_replace('+', "", $v['num']);
-                    }
-
-                } else {
-
-                    $listprice =  dataPrice($goodsInfo);
-                }
-
-                foreach($listprice as $k=>$v) {
-                    $number = str_replace('+', "", $v['num']);
-                    if($goodsNum >= $number){
-                        $price =  $v['price']??0;
-                    }
-
-                }
-
-
-                if( !isset($price) ){
-                    $price = $goodsInfo['price'];
-                }
-
-
-                if($type == 2 ){
-                    $base =  getConfByType('base');
-                    $price = sprintf("%.3f", $goodsInfo['price']*$base['price1']);
-                }
-
-                $sku = $goodsInfo['sku'];
-                $title = $goodsInfo['name'];
+            if($type == 2 ){
+                $base =  getConfByType('base');
+                $price = sprintf("%.3f", $goodsInfo['price']*$base['price1']);
             }
 
             $cartModel = new Cart();
@@ -441,29 +399,10 @@ class CartService
 
         $goods = new Goods();
         $goods_id = $cartModel->where($where)->value('goods_id');
-        $goods =   $goods->field('price,listprice')->where('id',$goods_id)->find();
-
-
-
-        if (is_string($goods['listprice'])) {
-            $listprice = json_decode($goods['listprice'], true);
-        } else {
-            $listprice = $goods['listprice']; // It's already an array
-        }
-
-        if (isset($listprice)) {
-            foreach ($listprice as $k => $v) {
-                $listprice[$k]['number'] = str_replace('+', "", $v['num']);
-            }
-        } else {
-            $listprice =  dataPrice($goods);
-        }
-        foreach ($listprice as $k=>$v){
-            if($v['number'] <= $num){
-                $price =    $v['price'];
-
-            }
-        }
+        // 改数量时按同一套梯度规则重算单价（pin 位按其自身梯度；梯度空/整列 0 按「最高价优先」补出）
+        $cartPin = (string)($cartModel->where($where)->value('pin') ?? '');
+        $goodsInfo = $goods->field('price,listprice,highest_price,pin')->where('id', $goods_id)->find();
+        $price = goodsLadderPrice($goodsInfo ? $goodsInfo->toArray() : [], intval($num), $cartPin);
 
         $res =  $cartModel->where($where)->update(['goods_num'=>$num,'price'=>$price]);
         return  [];

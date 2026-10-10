@@ -1598,37 +1598,12 @@ trait OrderTrait
         if($vo['wprice']> 0 && $num >= $vo['min_quantity'] && $vo['is_wholesale'] == 1 && now() < $vo['promotion_ctime'] && now() > $vo['promotion_dtime']   ){
             $name = $vo['name'];
             $price =  dataPriceType($num,$vo['wprice']);
-         }elseif( $vo['pinname'] ){
-            $name = $vo['name'].$vo['pinname'];
-            $pins =  json_decode(  $vo['pin'] ,true);
-
-
-            foreach ($pins as $kk=>$vv){
-                if($vv['name'] == $vo['pinname']){
-                    foreach ($vv['attr'] as $kkk => $vvv){
-
-                        if( intval(str_replace('+','',$vvv['num'])) <= $num ){
-
-                            $price = $vvv['price'];
-
-                        }
-                    }
-                }
-            }
-
-        }else if($vo['listprice']){
-            $name = $vo['name'];
-            $prices = json_decode($vo['listprice'],true);
-            $price = getPriceByQuantity($num,$prices);
-
-            if($price == 0){
-                $price =  dataPriceType($num,$vo['price']);
-            }
-
-
-        }else{
-            $name = $vo['name'];
-            $price =  dataPriceType($num,$vo['price']);
+         }else{
+            // 其余情况统一走 goodsLadderPrice：与前台详情、加入购物车同一套规则
+            // （pin 位按 pin 自身梯度，该 pin 一档没填则退回商品自身梯度；梯度空/整列 0 按「最高价优先」算法补出）
+            $pinName = (string)($vo['pinname'] ?? '');
+            $name = $vo['name'] . $pinName;
+            $price = goodsLadderPrice($vo, intval($num), $pinName);
         }
 
 
