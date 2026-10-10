@@ -370,8 +370,16 @@ public function getMaxCodeByFirstChar()
         unset($param['password']);
         unset($param['uid']);
         $param['create_time'] = now();
-        $param['type_id']=1;
-        $param['open']=1;
+        // 「是否显示 / 控制属性 / 是否真实 / 是否推荐」以表单提交值为准（后台「添加商户」表单已提供这几个字段），
+        // 未提交时取默认：显示(0) / 半控制(0) / 真实(0) / 不推荐(0) / 正常(1)。
+        // 「经营类型 / 商户类型」表单不提供，沿用默认：商家(2) / type_id=1。
+        $param['open']       = isset($param['open']) && $param['open'] !== '' ? intval($param['open']) : 0;
+        $param['is_con']     = isset($param['is_con']) && $param['is_con'] !== '' ? intval($param['is_con']) : 0;
+        $param['is_xn']      = isset($param['is_xn']) && $param['is_xn'] !== '' ? intval($param['is_xn']) : 0;
+        $param['isT']        = isset($param['isT']) && $param['isT'] !== '' ? intval($param['isT']) : 0;
+        $param['status']     = isset($param['status']) && $param['status'] !== '' ? intval($param['status']) : 1;
+        $param['type_id']    = isset($param['type_id']) && $param['type_id'] !== '' ? intval($param['type_id']) : 1;
+        $param['apply_type'] = isset($param['apply_type']) && $param['apply_type'] !== '' ? intval($param['apply_type']) : 2;
         // 插入商户信息
         $seller_id = $this->sellerModel->insertOne($param);
 

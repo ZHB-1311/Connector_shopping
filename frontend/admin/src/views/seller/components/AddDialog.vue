@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     title="添加商户"
-    width="620px"
+    width="720px"
     :close-on-click-modal="false"
     destroy-on-close
     @closed="reset"
@@ -10,48 +10,86 @@
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-row :gutter="12">
         <el-col :span="12">
-          <el-form-item label="商户名称" prop="name">
-            <el-input v-model="form.name" placeholder="请输入商户名称" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
           <el-form-item label="简码" prop="code">
             <el-input v-model="form.code" placeholder="请输入简码" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="登录账号" prop="account">
-            <el-input v-model="form.account" placeholder="请输入登录账号" />
+          <el-form-item label="商户名称" prop="name">
+            <el-input v-model="form.name" placeholder="请输入商户名称" />
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="是否显示">
+            <el-select v-model="form.open" placeholder="请选择" style="width: 100%">
+              <el-option label="显示" :value="0" />
+              <el-option label="不显示" :value="1" />
+            </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="登录密码" prop="password">
-            <el-input v-model="form.password" placeholder="请输入登录密码" show-password />
+          <el-form-item label="控制属性">
+            <el-select v-model="form.is_con" placeholder="请选择" style="width: 100%">
+              <el-option label="半控制" :value="0" />
+              <el-option label="完全控制" :value="1" />
+              <el-option label="不控制" :value="2" />
+            </el-select>
           </el-form-item>
         </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="是否真实">
+            <el-select v-model="form.is_xn" placeholder="请选择" style="width: 100%">
+              <el-option label="真实" :value="0" />
+              <el-option label="虚拟" :value="1" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="是否推荐">
+            <el-select v-model="form.isT" placeholder="请选择" style="width: 100%">
+              <el-option label="推荐" :value="1" />
+              <el-option label="不推荐" :value="0" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="24">
+          <el-form-item label="网址">
+            <el-input v-model="form.web" placeholder="请输入网址" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="商户简介">
+            <el-input v-model="form.desc" type="textarea" :rows="4" placeholder="请输入商户简介" />
+          </el-form-item>
+        </el-col>
+
         <el-col :span="12">
           <el-form-item label="联系人">
-            <el-input v-model="form.contacts" />
+            <el-input v-model="form.contacts" placeholder="请输入联系人" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="联系电话">
-            <el-input v-model="form.phone" />
+          <el-form-item label="电话">
+            <el-input v-model="form.phone" placeholder="请输入电话" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="联系地址">
+            <el-input v-model="form.address" placeholder="请输入联系地址" />
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="账户名" prop="account">
+            <el-input v-model="form.account" placeholder="请输入账户名" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="经营类型">
-            <el-select v-model="form.apply_type" placeholder="请选择" style="width: 100%">
-              <el-option label="个人" :value="1" />
-              <el-option label="商家" :value="2" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="商户类型">
-            <el-select v-model="form.type_id" placeholder="请选择" clearable style="width: 100%">
-              <el-option v-for="t in typeList" :key="t.id" :label="t.name" :value="t.id" />
-            </el-select>
+          <el-form-item label="密码" prop="password">
+            <el-input v-model="form.password" placeholder="请输入密码" show-password />
           </el-form-item>
         </el-col>
       </el-row>
@@ -69,27 +107,42 @@ import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 
-defineProps({
-  typeList: { type: Array, default: () => [] }
-})
 const emit = defineEmits(['success', 'closed'])
 
 const visible = ref(false)
 const loading = ref(false)
 const formRef = ref()
 
+// 字段与 test 旧后台的「添加商户」保持一致：
+// 简码 / 商户名称 / 是否显示 / 控制属性 / 是否真实 / 是否推荐 / 网址 / 商户简介 /
+// 联系人 / 电话 / 联系地址 / 账户名 / 密码（账户名、密码落 sp_seller_user）
 const form = reactive({
-  name: '', code: '', account: '', password: '', contacts: '', phone: '', apply_type: 2, type_id: ''
+  code: '',
+  name: '',
+  open: '',
+  is_con: '',
+  is_xn: '',
+  isT: '',
+  web: '',
+  desc: '',
+  contacts: '',
+  phone: '',
+  address: '',
+  account: '',
+  password: ''
 })
 const rules = {
-  name: [{ required: true, message: '请输入商户名称', trigger: 'blur' }],
   code: [{ required: true, message: '请输入简码', trigger: 'blur' }],
-  account: [{ required: true, message: '请输入登录账号', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入登录密码', trigger: 'blur' }]
+  name: [{ required: true, message: '请输入商户名称', trigger: 'blur' }],
+  account: [{ required: true, message: '请输入账户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
 function reset() {
-  Object.assign(form, { name: '', code: '', account: '', password: '', contacts: '', phone: '', apply_type: 2, type_id: '' })
+  Object.assign(form, {
+    code: '', name: '', open: '', is_con: '', is_xn: '', isT: '',
+    web: '', desc: '', contacts: '', phone: '', address: '', account: '', password: ''
+  })
   formRef.value?.clearValidate()
 }
 function open() {
@@ -102,7 +155,12 @@ async function submit() {
   } catch (e) { return }
   loading.value = true
   try {
-    await request.post('/admin/seller/add', { ...form })
+    const payload = { ...form }
+    // 四个下拉未选时不下发，交给后端用默认值（显示 / 半控制 / 真实 / 不推荐）
+    for (const k of ['open', 'is_con', 'is_xn', 'isT']) {
+      if (payload[k] === '' || payload[k] === null) delete payload[k]
+    }
+    await request.post('/admin/seller/add', payload)
     ElMessage.success('商户创建成功')
     visible.value = false
     emit('success')
