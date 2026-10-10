@@ -21,6 +21,9 @@ sed -n "${START},${END}p" "$PLAN" | xargs -d '\n' -P 4 -I {} bash -c '
   [ -z "$url" ] && exit 0
   D="$ROOT/$dir"
   F="$D/img_1.jpg"
+  # 已是原图则跳过（缩略图 ~5-20KB，原图普遍 >60KB），便于中断后续跑
+  cur=$(stat -c %s "$F" 2>/dev/null || echo 0)
+  [ "$cur" -ge 60000 ] && exit 0
   mkdir -p "$D" 2>/dev/null
   T="$D/.img1.tmp.$$"
   if nice -n 19 ionice -c3 curl -fsSL -A "$UA" -e "$REF" \
