@@ -7,78 +7,20 @@
     :close-on-click-modal="false"
     @closed="emit('closed')"
   >
-    <el-form ref="formRef" :model="form" label-width="100px" class="edit-form">
+    <el-form ref="formRef" :model="form" label-width="110px" class="edit-form">
+      <!-- 字段与分段对齐 test 旧后台：基础信息 + 账号信息 两段 -->
       <div class="section-title">商户基础信息</div>
       <el-row :gutter="12">
         <el-col :span="24">
-          <el-form-item label="公司名称">
+          <el-form-item label="商户名称">
             <el-input v-model="form.name" />
           </el-form-item>
         </el-col>
-        <el-col :span="24">
-          <el-form-item label="公司名称二">
-            <el-input v-model="form.name1" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="公司地址">
-            <el-input v-model="form.address" type="textarea" :rows="3" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="公司网址">
-            <el-input v-model="form.web" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
+        <el-col :span="12">
           <el-form-item label="简码">
             <el-input v-model="form.code" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
-          <el-form-item label="联系人">
-            <el-input v-model="form.contacts" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="手机">
-            <el-input v-model="form.phone" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="联系人二">
-            <el-input v-model="form.contacts1" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="手机二">
-            <el-input v-model="form.phone1" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="电话">
-            <el-input v-model="form.tel" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="传真">
-            <el-input v-model="form.fax" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="QQ">
-            <el-input v-model="form.qq" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="邮箱">
-            <el-input v-model="form.email" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <div class="section-title">商户列表管理</div>
-      <el-row :gutter="12">
         <el-col :span="12">
           <el-form-item label="商户类型">
             <el-select v-model="form.type_id" placeholder="选择商户类型" clearable style="width: 100%">
@@ -132,16 +74,36 @@
             <el-input v-model="form.rate" type="number" />
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="网址">
+            <el-input v-model="form.web" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="联系地址">
+            <el-input v-model="form.address" type="textarea" :rows="3" />
+          </el-form-item>
+        </el-col>
       </el-row>
 
-      <div class="section-title">商户账号</div>
+      <div class="section-title">账号信息</div>
       <el-row :gutter="12">
-        <el-col :span="24">
+        <el-col :span="12">
+          <el-form-item label="联系人">
+            <el-input v-model="form.contacts" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="手机号">
+            <el-input v-model="form.phone" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
           <el-form-item label="账号">
             <el-input v-model="form.account_name" />
           </el-form-item>
         </el-col>
-        <el-col :span="24">
+        <el-col :span="12">
           <el-form-item label="密码">
             <el-input v-model="form.password" placeholder="输入则为修改" show-password />
           </el-form-item>
@@ -179,21 +141,49 @@ const visible = ref(false)
 const loading = ref(false)
 const formRef = ref()
 
+// 只保留 test 旧后台「编辑商户」用到的字段：
+// 公司名称二(name1) / 联系人二(contacts1) / 手机二(phone1) / 电话(tel) / 传真(fax) / QQ(qq) / 邮箱(email)
+// 已从表单移除。后端 editSeller 用 updateById($param) 只更新「提交上来的列」，
+// 因此这些列的历史值不会被清空，只是后台不再可编辑。
 const form = reactive({
-  id: 0, name: '', name1: '', type_id: '', code: '', apply_type: '', status: '',
-  contacts: '', contacts1: '', phone: '', phone1: '', tel: '', fax: '', qq: '', email: '',
-  account_name: '', password: '', rate: '', address: '', isT: '', is_xn: '', open: '', web: '', is_con: ''
+  id: 0,
+  name: '',
+  code: '',
+  type_id: '',
+  apply_type: '',
+  open: '',
+  is_con: '',
+  is_xn: '',
+  isT: '',
+  rate: '',
+  web: '',
+  address: '',
+  contacts: '',
+  phone: '',
+  account_name: '',
+  password: '',
+  status: ''
 })
 
 function open(row) {
   Object.assign(form, {
     id: row.id ?? 0,
-    name: row.name ?? '', name1: row.name1 ?? '', type_id: row.type_id ?? '', code: row.code ?? '',
-    apply_type: row.apply_type ?? '', status: row.status ?? '', contacts: row.contacts ?? '',
-    contacts1: row.contacts1 ?? '', phone: row.phone ?? '', phone1: row.phone1 ?? '', tel: row.tel ?? '',
-    fax: row.fax ?? '', qq: row.qq ?? '', email: row.email ?? '', account_name: row.account_name ?? '',
-    password: '', rate: row.rate ?? '', address: row.address ?? '', isT: row.isT ?? '',
-    is_xn: row.is_xn ?? '', open: row.open ?? '', web: row.web ?? '', is_con: row.is_con ?? ''
+    name: row.name ?? '',
+    code: row.code ?? '',
+    type_id: row.type_id ?? '',
+    apply_type: row.apply_type ?? '',
+    open: row.open ?? '',
+    is_con: row.is_con ?? '',
+    is_xn: row.is_xn ?? '',
+    isT: row.isT ?? '',
+    rate: row.rate ?? '',
+    web: row.web ?? '',
+    address: row.address ?? '',
+    contacts: row.contacts ?? '',
+    phone: row.phone ?? '',
+    account_name: row.account_name ?? '',
+    password: '',
+    status: row.status ?? ''
   })
   visible.value = true
 }
