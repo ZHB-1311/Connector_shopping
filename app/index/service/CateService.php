@@ -595,9 +595,9 @@ class CateService
             $goodslist[$k]['shudiv'] = shudi($v['shudi']);
 
             if (!empty($v['logoimg'])) {
-                $goodslist[$k]['slider_image'] = $v['logoimg'];
+                $goodslist[$k]['slider_image'] = \app\service\WatermarkService::mapUrl($v['logoimg']);
             } elseif (isset(json_decode($v['slider_image'], true)[0])) {
-                $goodslist[$k]['slider_image'] = json_decode($v['slider_image'], true)['0'];
+                $goodslist[$k]['slider_image'] = \app\service\WatermarkService::mapUrl(json_decode($v['slider_image'], true)['0']);
             }
             if (!empty($v['glm'])) {
                 $goodslist[$k]['low'] = isset($glmMap[$v['glm']]) ? (int) $glmMap[$v['glm']] : 0;

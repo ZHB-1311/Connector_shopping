@@ -58,6 +58,19 @@ class ApiImg extends Base
     }
 
     /**
+     * 商品图/PDF 实时水印
+     *
+     * 入口由 public/.htaccess 把 /storage/watermark_image_cache/ 下磁盘不存在的请求
+     * 重写到这里（PATH_INFO=wmimg，原相对路径放在 wm_p）。命中缓存直接输出，
+     * 否则现场合成后输出。见 app/service/WatermarkService.php。
+     */
+    public function watermark()
+    {
+        $rel = (string) input('wm_p', '');
+        \app\service\WatermarkService::serve($rel);
+    }
+
+    /**
      * 从URL中提取文件名（不带扩展名）
      */
     private function extractFileName($url)

@@ -1,0 +1,270 @@
+<?php
+
+namespace app\service;
+
+use think\facade\Log;
+use think\Image;
+use TCPDF;
+use setasign\Fpdi\Tcpdf\Fpdi;
+
+/**
+ * 商品图/PDF 实时水印
+ *
+ * 思路：对外地址统一使用 /storage/watermark_image_cache/<原 /storage 下的相对路径>。
+ * 该目录下磁盘已存在的文件由 Apache 直接当静态资源返回；不存在的由 .htaccess
+ * 重写到 index/apiImg/watermark，由本服务现场「读原图 → 打水印 → 落缓存 → 输出」。
+ * 因此存量商品无需预先批量重算，只对真正被访问的图片/PDF 生成一次。
+ *
+ * 只映射「普通用户可见」的字段（列表主图 logoimg、水印版 PDF epdf）；管理员侧的
+ * 原图字段（slider_image / ppdf）保持原样，沿用旧站「管理员看无水印原图」的口径。
+ */
+class WatermarkService
+{
+    /** 对外缓存 URL 前缀（对应 public/storage/watermark_image_cache） */
+    public const CACHE_URL_PREFIX = '/storage/watermark_image_cache';
+
+    /** 原图 URL 前缀 */
+    public const STORAGE_URL_PREFIX = '/storage';
+
+    /** 允许打水印的类型 */
+    private static $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
+
+    /** 浏览器缓存时长（秒） */
+    private static $maxAge = 2592000; // 30 天
+
+    /**
+     * 把原始 /storage 地址映射为水印缓存地址；非本站 storage 资源原样返回。
+     * 幂等：已经是缓存地址、或已是水印副本（*_watermark.*）时不再包装，避免二次打水印。
+     */
+    public static function mapUrl($url)
+    {
+        $url = (string) $url;
+        if ($url === '') {
+            return '';
+        }
+        // 已经是缓存地址 / 绝对 URL / data URI → 原样
+        if (strpos($url, self::CACHE_URL_PREFIX) === 0) {
+            return $url;
+        }
+        if (preg_match('#^(https?:)?//#i', $url) || strpos($url, 'data:') === 0) {
+            return $url;
+        }
+        if (strpos($url, self::STORAGE_URL_PREFIX . '/') !== 0) {
+            return $url;
+        }
+
+        $rel = ltrim(substr($url, strlen(self::STORAGE_URL_PREFIX)), '/');
+
+        // 拆出查询串 / 片段，只对路径部分做映射
+        $suffix = '';
+        foreach (['?', '#'] as $mark) {
+            if (($pos = strpos($rel, $mark)) !== false) {
+                $suffix = substr($rel, $pos) . $suffix;
+                $rel = substr($rel, 0, $pos);
+            }
+        }
+
+        // 安全与类型校验
+        if ($rel === '' || strpos($rel, '..') !== false) {
+            return $url;
+        }
+        $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+        if (!in_array($ext, self::$allowedExt, true)) {
+            return $url;
+        }
+        // 已是水印副本 → 不再包装
+        if (strpos(basename($rel), '_watermark') !== false) {
+            return $url;
+        }
+
+        return self::CACHE_URL_PREFIX . '/' . $rel . $suffix;
+    }
+
+    /**
+     * 处理可能是 JSON 字符串 / 数组 / 纯字符串的字段值，递归映射。
+     */
+    public static function mapValue($value)
+    {
+        if (is_array($value)) {
+            foreach ($value as $k => $v) {
+                $value[$k] = self::mapValue($v);
+            }
+            return $value;
+        }
+        if (is_string($value) && $value !== '' && $value[0] === '[') {
+            $arr = json_decode($value, true);
+            if (is_array($arr)) {
+                return json_encode(self::mapValue($arr), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+        return self::mapUrl($value);
+    }
+
+    /**
+     * 缓存文件绝对路径
+     */
+    public static function cachePath(string $rel): string
+    {
+        return self::rootPath() . '/storage/watermark_image_cache/' . $rel;
+    }
+
+    /**
+     * 原图绝对路径
+     */
+    public static function sourcePath(string $rel): string
+    {
+        return self::rootPath() . '/storage/' . $rel;
+    }
+
+    private static function rootPath(): string
+    {
+        return rtrim(app()->getRootPath(), '/\\') . '/public';
+    }
+
+    private static function shuiyinPath(): string
+    {
+        return self::rootPath() . '/statics/home/default/image/shuiyin.png';
+    }
+
+    /**
+     * 合成并输出。$rel 为 /storage/ 下的相对路径（如 product/2929/img_1.jpg）。
+     */
+    public static function serve(string $rel): void
+    {
+        $rel = ltrim(str_replace('\\', '/', $rel), '/');
+        // 去掉可能附带的前缀/查询串，防目录穿越
+        if (($pos = strpos($rel, '?')) !== false) {
+            $rel = substr($rel, 0, $pos);
+        }
+        if ($rel === '' || strpos($rel, '..') !== false || strpos($rel, self::STORAGE_URL_PREFIX . '/') === 0) {
+            self::abort404();
+        }
+
+        $cacheAbs = self::cachePath($rel);
+        $sourceAbs = self::sourcePath($rel);
+
+        // 命中缓存 → 直接输出
+        if (is_file($cacheAbs)) {
+            self::output($cacheAbs);
+        }
+
+        // 原图不存在 → 404（前端有 onerror 兜底）
+        if (!is_file($sourceAbs)) {
+            Log::warning('watermark source missing: ' . $sourceAbs);
+            self::abort404();
+        }
+
+        try {
+            self::ensureDir(dirname($cacheAbs));
+            self::generate($sourceAbs, $cacheAbs);
+        } catch (\Throwable $e) {
+            Log::error('watermark generate failed: ' . $e->getMessage(), ['rel' => $rel]);
+            // 生成失败也要让用户看到图：直接回原图
+            self::output($sourceAbs);
+        }
+
+        self::output($cacheAbs);
+    }
+
+    /**
+     * 生成水印文件到 $cacheAbs
+     */
+    private static function generate(string $sourceAbs, string $cacheAbs): void
+    {
+        $ext = strtolower(pathinfo($sourceAbs, PATHINFO_EXTENSION));
+        $tmp = $cacheAbs . '.tmp' . getmypid();
+
+        try {
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true)) {
+                $shuiyin = self::shuiyinPath();
+                if (!is_file($shuiyin)) {
+                    throw new \RuntimeException('水印素材缺失: ' . $shuiyin);
+                }
+                Image::open($sourceAbs)->water($shuiyin)->save($tmp);
+            } elseif ($ext === 'pdf') {
+                self::pdfWatermark($sourceAbs, $tmp);
+            } elseif ($ext === 'webp') {
+                // think-image 对 webp 支持取决于 GD 版本，失败则退回原图
+                $shuiyin = self::shuiyinPath();
+                if (is_file($shuiyin)) {
+                    Image::open($sourceAbs)->water($shuiyin)->save($tmp);
+                } else {
+                    copy($sourceAbs, $tmp);
+                }
+            } else {
+                copy($sourceAbs, $tmp);
+            }
+
+            // 原子落位
+            if (!@rename($tmp, $cacheAbs)) {
+                copy($tmp, $cacheAbs);
+                @unlink($tmp);
+            }
+        } catch (\Throwable $e) {
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * PDF 叠 45° 灰色水印（与后台 addPdfWatermark 一致）
+     */
+    private static function pdfWatermark(string $sourceAbs, string $outputPath): void
+    {
+        $pdf = new Fpdi();
+        $pdf->setPrintHeader(false);
+        $pdf->setPrintFooter(false);
+
+        $pageCount = $pdf->setSourceFile($sourceAbs);
+
+        for ($pageNo = 1; $pageNo <= $pageCount; $pageNo++) {
+            $templateId = $pdf->importPage($pageNo);
+            $size = $pdf->getTemplateSize($templateId);
+
+            $orientation = $size['width'] > $size['height'] ? 'L' : 'P';
+            $pdf->AddPage($orientation, [$size['width'], $size['height']]);
+            $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
+
+            $pdf->SetFont('stsongstdlight', 'B', 60);
+            $pdf->SetTextColor(200, 200, 200);
+            $pdf->SetAlpha(0.3);
+
+            $x = $size['width'] / 2;
+            $y = $size['height'] / 2;
+
+            $pdf->Rotate(45, $x, $y);
+            $pdf->Text(0, $y, 'WWW.DZYJZJ.COM  WWW.DZYJZJ.COM');
+            $pdf->Rotate(0);
+        }
+
+        $pdf->Output($outputPath, 'F');
+    }
+
+    private static function ensureDir(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+    }
+
+    private static function output(string $file): void
+    {
+        if (!is_file($file)) {
+            self::abort404();
+        }
+        $mime = function_exists('mime_content_type') ? (mime_content_type($file) ?: 'application/octet-stream') : 'application/octet-stream';
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: public, max-age=' . self::$maxAge);
+        readfile($file);
+        exit;
+    }
+
+    private static function abort404(): void
+    {
+        http_response_code(404);
+        exit;
+    }
+}

@@ -43,6 +43,9 @@ Route::post('order/trial', 'index/order/trial');
 // 用户协议
 Route::get('agreement', 'index/index/agreement');
 
+// 商品图/PDF 实时水印（/storage/watermark_image_cache/* 磁盘不存在时由 .htaccess 重写到此）
+Route::get('wmimg', 'index/apiImg/watermark');
+
 // 商品分类
 Route::get('cate/catesall', 'index/cate/catesall');
 Route::get('cate/cates', 'index/cate/cates');

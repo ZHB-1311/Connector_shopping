@@ -102,12 +102,27 @@ class OrderService
                         $details[$key] = $vo;
                     }
                 }
-                $item->detail = $details;
+                $item->detail = $this->mapDetailImages($details);
 
                 return $item;
             });
 
         return dataReturn(0, 'success', $orderList);
+    }
+
+    /**
+     * 订单商品明细里的商品图（logo 快照）映射到实时水印缓存地址
+     */
+    private function mapDetailImages(array $details): array
+    {
+        foreach ($details as $key => $vo) {
+            $logo = $vo['logo'] ?? '';
+            if (!empty($logo)) {
+                $vo['logo'] = \app\service\WatermarkService::mapUrl((string)$logo);
+            }
+            $details[$key] = $vo;
+        }
+        return $details;
     }
 
     /**
@@ -305,7 +320,7 @@ class OrderService
                 $details[$key] = $vo;
             }
         }
-        $orderInfo->detail = $details;
+        $orderInfo->detail = $this->mapDetailImages($details);
 
         if (empty($orderInfo)) {
             return dataReturn(-1, '订单信息错误');

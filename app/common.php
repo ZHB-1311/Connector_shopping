@@ -654,13 +654,14 @@ function download1($file_path)
 
 /**
  * 普通用户侧商品展示图：优先带水印的 logoimg，为空回退轮播首图
+ * 返回值统一映射到实时水印缓存地址（见 app/service/WatermarkService.php）
  */
 function goods_display_img($logoimg, $sliderImage){
     if (!empty($logoimg)) {
-        return (string)$logoimg;
+        return \app\service\WatermarkService::mapUrl((string)$logoimg);
     }
     $arr = @json_decode((string)$sliderImage, true);
-    return (is_array($arr) && !empty($arr[0])) ? (string)$arr[0] : '';
+    return (is_array($arr) && !empty($arr[0])) ? \app\service\WatermarkService::mapUrl((string)$arr[0]) : '';
 }
 
 /**

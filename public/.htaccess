@@ -42,6 +42,11 @@
     RewriteCond %{QUERY_STRING} (?:^|&)search=([^&]+)
     RewriteRule ^index/index/search/?$ /search?keyword=%1 [L,R=301]
 
+    # 商品图/PDF 实时水印：缓存目录中磁盘不存在的文件交给 PHP 现合成（存在的直接当静态资源返回）
+    RewriteCond %{REQUEST_URI} ^/storage/watermark_image_cache/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^storage/watermark_image_cache/(.*)$ index.php?wm_p=$1 [L,QSA,E=PATH_INFO:wmimg]
+
     RewriteCond %{REQUEST_URI} !^/(storage|statics|uploads|img_cache|tmp)/
     # fallback to ThinkPHP (backend/merchant/api/index legacy)
     RewriteCond %{REQUEST_URI} !^/h5/

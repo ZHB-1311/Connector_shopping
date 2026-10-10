@@ -1199,6 +1199,17 @@ class GoodsService
             $goodsDetail['goodsPercent'] = ceil($goodsAppraise / $total) * 100;
         }
 
+        // 实时水印：普通用户侧展示图（logoimg）与水印版 PDF（epdf）映射到水印缓存地址；
+        // 管理员侧原图字段（slider_image / ppdf）保持原样。须放在所有 xxxtxt/ext 派生之后。
+        if (!empty($goodsDetail['logoimg'])) {
+            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['logoimg']);
+        } elseif (!empty($goodsDetail['slider_image'][0])) {
+            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['slider_image'][0]);
+        }
+        if (!empty($goodsDetail['epdf'])) {
+            $goodsDetail['epdf'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['epdf']);
+        }
+
         return $goodsDetail;
 
     }
