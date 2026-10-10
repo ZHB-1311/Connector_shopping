@@ -14,11 +14,13 @@ export function resetDynamicRoutes() {
 // 屏幕描述放进 meta.screen，含后端 auth/component 推导出的列表接口 endpoint。
 export function registerMenuRoutes(menu, router) {
   const leaves = collectPageLeaves(menu)
+  let added = 0
   for (const leaf of leaves) {
     const cleanPath = String(leaf.path).replace(/^\//, '').split('?')[0]
     if (!cleanPath || registered.has(cleanPath)) continue
     const meta = leaf.meta || {}
     registered.add(cleanPath)
+    added++
 
     const customImporter = customScreens[leaf.component] || null
     const component = customImporter || (() => import('@/views/dynamic/ListPage.vue'))
@@ -39,4 +41,5 @@ export function registerMenuRoutes(menu, router) {
       }
     })
   }
+  return added
 }
