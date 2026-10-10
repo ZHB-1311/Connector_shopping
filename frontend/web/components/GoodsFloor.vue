@@ -1550,8 +1550,15 @@ async function submitEdit() {
     }
     if (editForm.is_rsku) payload.is_rsku = 1
     await apiPost('/api/goods/ajaxsubmit', payload)
-    if (import.meta.client) showToast('更新成功')
-    emit('refresh')
+    if (import.meta.client) {
+      showToast('更新成功')
+      // 对齐 test 旧站：保存成功后重载页面（旧站为 layer.msg 后 location.href = location.href），
+      // 由商品页顶部重新呈现；scrollRestoration 置 manual 防止浏览器还原滚动位置而仍停在表单处
+      setTimeout(() => {
+        if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
+        window.location.reload()
+      }, 1000)
+    }
   } catch (e: any) {
     if (import.meta.client) alert(e?.message || '修改失败')
   } finally {

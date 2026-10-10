@@ -18,8 +18,17 @@ class WebCommon extends WebBase
         $base = getConfByType('base');
 
         $advModel = new WebsiteAdv();
-        $top = $advModel->findOne(['id' => 1], '*')['data'];
-        $top = $top ? $top->toArray() : [];
+        // 顶部广告：原表 sp_website_adv 首行为 id=1；合并到 sp_website_block 后 id 会变化，做兜底取首条
+        // （与 app/index/controller/Base.php 的 PC 端取法保持一致）
+        $topData = $advModel->findOne(['id' => 1], '*')['data'];
+        if (empty($topData)) {
+            $r2 = $advModel->getAllList([], '*', 'id asc', 1);
+            $list = $r2['data'] ?? null;
+            if (!empty($list) && count($list) > 0) {
+                $topData = $list[0];
+            }
+        }
+        $top = $topData ? $topData->toArray() : [];
         $gg = $advModel->getAllList(['position' => 2], '*', 'id asc')['data']->toArray();
 
         $hotlist = $hotSearchService->getHotSearchList(8)['data'];
