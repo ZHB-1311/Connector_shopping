@@ -34,7 +34,16 @@ return [
             // 端口
             'hostport'        => env('database.hostport', '3306'),
             // 数据库连接参数
-            'params'          => [],
+            // new 库是 MySQL 8，默认 sql_mode 含 STRICT_TRANS_TABLES，而遗留代码里有大量
+            // 「只插部分列」的 INSERT（例：SellerService::addQSeller / importSellerConfirm 往
+            // sp_seller 插数据时缺 web/tel/fax/qq/email/ys/cdate/shop_pic/brand_id/brand_id_name/
+            // cate_id_name 共 11 个「NOT NULL 且无默认值」的列），在严格模式下会直接
+            // ERROR 1364（Field 'xxx' doesn't have a default value）；test 老库（nshop）是非严格模式，
+            // 缺列用隐式默认值，所以同一功能在老站正常、在新站报错。
+            // 这里把连接的 sql_mode 对齐老库，一次覆盖全部同类问题（不动表结构、不改 MySQL 服务配置）。
+            'params'          => [
+                \PDO::MYSQL_ATTR_INIT_COMMAND => "SET sql_mode='NO_ENGINE_SUBSTITUTION'",
+            ],
             // 数据库编码默认采用utf8
             'charset'         => env('database.charset', 'utf8'),
             // 数据库表前缀
