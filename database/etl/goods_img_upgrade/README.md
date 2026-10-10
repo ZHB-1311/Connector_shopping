@@ -63,6 +63,18 @@
 需重新采华秋（按编号/型号搜索需会员登录，无法裸抓）。
 脚本：`build_plan.py`（不加 `--breviary`）+ `run_hq.sh`（**等立创跑完后自动接着跑**）。
 
+### 华秋剩余 1,097 条：用搜索 API 补（已做）
+当年爬虫没抓到图的那 1,097 条，用**华秋商城会员 cookie** 调其搜索接口补齐：
+- 接口：`POST https://search.hqchip.com/search/v1/goods`，body `{"keyword":"<型号>"}`，带会员 Cookie；
+  返回体里按 `erpGoodsSn == 华秋编号` **精确匹配**取 `image.goodsImg[0]`。
+- 结果：**382 条**找到真图，其中 **172 条**比现有图更大 → 已替换（300px → 409~900px）；210 条华秋的图并不更大 → 跳过。
+- 余 **650 条华秋自己就是占位图**（`Public/img/nos.png`）+ 65 条搜不到精确匹配 → 站上现有的是 300×300 **真照片**
+  （ickey/云汉风格），而 ickey 只提供 `262x262`（更大尺寸 404），**没有更大的来源**，只能保持现状。
+- 关键点：`file.huaqiu.com` 已对裸抓返回 **403**，改走同 CDN 镜像 **`file1.huaqiu.com`**（同路径可用）。
+- 脚本：`hq_api_lookup.py`（查图，运行时读 `/tmp/hq_cookie.txt`）+ `dl_hq_api.sh`（**按像素尺寸择优替换**，
+  只在「新图更大且 ≥400px」时覆盖，避免越换越小）。Cookie 用完即 `shred` 删除，不入库。
+- 华秋合计升级：**3,436（Excel，900px）+ 172（API）= 3,608 / 4,533 = 79.6%**。
+
 ### 其它来源（未纳入）
 `Desktop/excel/scrapy_excel/yunhan/*.xlsx` 实为 **ickey.cn（云汉芯城）** 数据，图片是 `262x262`
 缩略图（`www.ickey.cn/static-pf/proimg/262x262/…webp`），且库里未见对应商品，暂不处理。

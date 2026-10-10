@@ -18,6 +18,8 @@ sed -n "${START},${END}p" "$PLAN" | xargs -d '\n' -P 2 -I {} bash -c '
   IFS=$'"'"'\t'"'"' read -r dir url <<< "$1"
   [ -z "$dir" ] && exit 0
   [ -z "$url" ] && exit 0
+  # file.huaqiu.com 会 403，换成同 CDN 可用镜像 file1.huaqiu.com
+  case "$url" in *file.huaqiu.com*) url="${url/file.huaqiu.com/file1.huaqiu.com}" ;; esac
   D="$ROOT/$dir"
   F="$D/img_1.jpg"
   mkdir -p "$D" 2>/dev/null
