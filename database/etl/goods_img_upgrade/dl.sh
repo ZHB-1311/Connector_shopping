@@ -24,9 +24,12 @@ sed -n "${START},${END}p" "$PLAN" | xargs -d '\n' -P 4 -I {} bash -c '
   # 已是原图则跳过（缩略图 ~5-20KB，原图普遍 >60KB），便于中断后续跑
   cur=$(stat -c %s "$F" 2>/dev/null || echo 0)
   [ "$cur" -ge 60000 ] && exit 0
+  # 按图源选择 Referer
+  ref="$REF"
+  case "$url" in *huaqiu*) ref="https://item.hqchip.com/" ;; esac
   mkdir -p "$D" 2>/dev/null
   T="$D/.img1.tmp.$$"
-  if nice -n 19 ionice -c3 curl -fsSL -A "$UA" -e "$REF" \
+  if nice -n 19 ionice -c3 curl -fsSL -A "$UA" -e "$ref" \
         --limit-rate 400k --max-time 120 --retry 2 --retry-delay 2 \
         -o "$T" "$url"; then
     sz=$(stat -c %s "$T" 2>/dev/null || echo 0)

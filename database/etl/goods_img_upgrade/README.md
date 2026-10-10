@@ -25,16 +25,20 @@
 ## 流程
 1. 本地（Windows）扫描爬虫 Excel，生成 编号→图片URL：
    `python extract_code_imgmap.py` → `code_imgmap.tsv`
+   （同时识别两种列名：立创「轮播图图片链接」、华秋「图片1」）
 2. 服务器导出库内行（rsku + slider_image）：
    ```sql
-   SELECT rsku, slider_image FROM nshop_tp8_v2.sp_goods WHERE Product_Source=2;
+   SELECT rsku, slider_image FROM nshop_tp8_v2.sp_goods WHERE Product_Source=2;  -- 立创
+   SELECT rsku, slider_image FROM nshop_tp8_v2.sp_goods WHERE Product_Source=3;  -- 华秋
    ```
-   → `/tmp/lcsc_rows.tsv`
-3. 服务器生成下载计划（`breviary`→`source`）：
-   `python3 build_plan.py /tmp/lcsc_rows.tsv code_imgmap.tsv /tmp/lcsc_plan.tsv --breviary`
-   → `lcsc_plan.tsv`（每行：目录 TAB 原图URL）
+   → `/tmp/lcsc_rows.tsv` / `/tmp/hq_rows.tsv`
+3. 服务器生成下载计划：
+   - 立创：`python3 build_plan.py /tmp/lcsc_rows.tsv code_imgmap.tsv /tmp/lcsc_plan.tsv --breviary`
+   - 华秋：`python3 build_plan.py /tmp/hq_rows.tsv code_imgmap.tsv /tmp/hq_plan.tsv`
+   → 每行：目录 TAB 原图URL
 4. 分批限速下载覆盖：
    `nohup nice -n 19 ionice -c3 bash run.sh >/tmp/imgup/run.out 2>&1 &`
+   华秋排在立创之后：`nohup nice -n 19 ionice -c3 bash run_hq.sh &`（内部等待立创跑完）
 
 ## 运行约束（不影响 test 站性能）
 - 4 并发 × 每连接限速 400k ≈ 峰值 **1.2–1.6MB/s**（实测站内流量仅几十 KB/s）
@@ -47,10 +51,19 @@
 - 全量完成后统计 `find ... -name img_1.jpg -size -30k | wc -l` 应显著下降
 
 ## 回滚
-把 `lcsc_plan.tsv` 中 URL 的 `/source/` 换回 `/breviary/` 重新跑一遍即可（缩略图可从同一 CDN 复现）。
-计划文件与本次运行脚本已留档于服务器 `/www/wwwroot/backups/goods_img_upgrade_20261010/`。
+把 `lcsc_plan.tsv` 中 URL 的 `/source/` 换回 `/breviary/` 重新跑一遍即可（缩略图可从同一 CDN 复现）；
+华秋则需重新采一次缩略图。计划文件与本次运行脚本已留档于服务器
+`/www/wwwroot/backups/goods_img_upgrade_20261010/`。
 
-## 华秋（Product_Source=3，未做）
-老数据 4,483 条的原始图片 URL **没有留存**（库内只有本地路径）；华秋商城按编号/型号搜索
-需要**会员登录**，裸抓的 `item.hqchip.com/api/v2/product/query` 有 ACL 拦截且返回错配数据。
-要修需具备其一：① 华秋会员账号；② 当初产出这批数据的华秋爬虫 URL 清单。
+## 华秋（Product_Source=3）
+老数据 4,533 条同样是 300×300。图源在 `Desktop/excel/scrapy_excel/华秋_*.xlsx`
+（列名是「图片1/图片2」，不是立创那套「轮播图图片链接」，所以第一轮扫描漏掉了），
+按 `商品编号(G…)` 关联即可，URL 指向 `file1.huaqiu.com` 的 **900–925px 原图**。
+覆盖 **3,436 / 4,533 = 75.8%**；剩下 1,097 条当年爬虫就没抓到图（`图片1`/`图片2` 均为空），
+需重新采华秋（按编号/型号搜索需会员登录，无法裸抓）。
+脚本：`build_plan.py`（不加 `--breviary`）+ `run_hq.sh`（**等立创跑完后自动接着跑**）。
+
+### 其它来源（未纳入）
+`Desktop/excel/scrapy_excel/yunhan/*.xlsx` 实为 **ickey.cn（云汉芯城）** 数据，图片是 `262x262`
+缩略图（`www.ickey.cn/static-pf/proimg/262x262/…webp`），且库里未见对应商品，暂不处理。
+`lichuang/`、`huaqiu/` 两个文件是**规格属性表**（一二级分类/规格名/规格值），不含商品图。
