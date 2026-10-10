@@ -1255,14 +1255,30 @@ const copyTextValue = computed(() => {
   ].join('\n')
 })
 
-// 数量对应的阶梯单价（取满足数量的最高档）；选中 pin 位时按该 pin 的梯度算
-// 严格按梯度：不再回退商品基准价——档价为空/0 或数量低于最低档都显示「面议」（与 test 旧站一致）
+// 数量对应的阶梯单价（取满足数量的最高档）；选中 pin 位时按该 pin 的梯度算。
+// 梯度里填了价就一定要用梯度算出来，不能因为「命中档没填」就显示面议：
+//   1) 命中档有价 → 用它；
+//   2) 命中档没填（数量低于最低档则从最低档起）→ 往数量更大的方向找第一个有价的档；
+//   3) 该方向都没有 → 往数量更小的方向找最近的有价档；
+//   4) 整条梯度一个价都没有 → 才回退商品的接口价（detail.price = sp_goods.price × price1）
 const unitPrice = computed(() => {
-  let p = 0
-  for (const t of listpriceEff.value) {
-    if (Number(t.number) <= qty.value) p = Number(t.price || 0)
+  const list = listpriceEff.value
+  let hit = -1
+  list.forEach((t: any, i: number) => {
+    if (Number(t.number) <= qty.value) hit = i
+  })
+  const at = Number(list[hit >= 0 ? hit : 0]?.price || 0)
+  if (at > 0) return at
+  const start = hit >= 0 ? hit : 0
+  for (let i = start + 1; i < list.length; i++) {
+    const p = Number(list[i].price || 0)
+    if (p > 0) return p
   }
-  return p
+  for (let i = start - 1; i >= 0; i--) {
+    const p = Number(list[i].price || 0)
+    if (p > 0) return p
+  }
+  return Number(props.detail?.price || 0)
 })
 
 /* 合计数字翻滚（在 unitPrice 之后定义，避免 immediate watch 触发 TDZ） */
