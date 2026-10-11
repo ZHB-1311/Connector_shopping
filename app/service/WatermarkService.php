@@ -83,7 +83,16 @@ class WatermarkService
             return $url;
         }
 
-        return self::CACHE_URL_PREFIX . '/' . self::encodePath($rel) . $suffix;
+        $cacheUrl = self::CACHE_URL_PREFIX . '/' . self::encodePath($rel) . $suffix;
+
+        // 版本令牌：取原图 mtime。原图被替换（例如缩略图升级为高清图）后地址随变化，
+        // 客户端不会继续命中 30 天强缓存里的旧图；服务端按同一路径出图（查询串会被忽略）。
+        $ver = @filemtime(self::sourcePath($rel));
+        if ($ver) {
+            $cacheUrl .= (strpos($cacheUrl, '?') === false ? '?' : '&') . 'v=' . $ver;
+        }
+
+        return $cacheUrl;
     }
 
     /**
