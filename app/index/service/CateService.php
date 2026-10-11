@@ -666,6 +666,11 @@ class CateService
         $parts = [];
         foreach ($cols as $c) {
             $n = $c['Field'];
+            // composite_score 是 sp_goods 的 STORED 生成列（见 database/20261011_cate_index_optimize.sql）。
+            // 这里跳过它：调用处若需要会自行 AS composite_score，避免出现重名列让 ORDER BY 变歧义。
+            if ($n === 'composite_score') {
+                continue;
+            }
             $parts[] = "ANY_VALUE(goods.`{$n}`) AS `{$n}`";
         }
         $parts[] = "ANY_VALUE(goods.`id`) AS `goods_id`";
@@ -2152,10 +2157,9 @@ private function calculateKeywordWeight($keywordLength)
             } else {
 
                 if($is_v == 1){ //综合排序
-                    $orderBy ='composite_score desc';
+                    $orderBy ='goods.composite_score desc';
 
-                    $goodslist = $goodsModel->field('goods.*,(goods.sales * 0.3 + goods.views * 0.2   +
- goods.is_wholesale*100 +  goods.stock*0.1)   as  composite_score')->alias('goods')
+                    $goodslist = $goodsModel->field('goods.*')->alias('goods')
                         //  ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                         ->where(function ($q) use ($cateId) {
                             $q->whereRaw(cateMemberWhere($cateId, 'goods'));

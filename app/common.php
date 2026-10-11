@@ -2051,17 +2051,54 @@ if (!function_exists("webUrl")) {
     }
 }
 
+if (!function_exists("cateLiveCatePid")) {
+    /**
+     * 取分类的 pid（0 表示一级分类）。同请求内静态缓存，同一分类只查一次。
+     * 返回 null 表示该分类 id 在 sp_goods_cate 中不存在。
+     */
+    function cateLiveCatePid($cateId)
+    {
+        static $cache = [];
+        $cateId = (int) $cateId;
+        if (array_key_exists($cateId, $cache)) {
+            return $cache[$cateId];
+        }
+        try {
+            $pid = \think\facade\Db::name('goods_cate')->where('id', $cateId)->value('pid');
+        } catch (\Throwable $e) {
+            $pid = null;
+        }
+        return $cache[$cateId] = ($pid === null ? null : (int) $pid);
+    }
+}
 if (!function_exists("cateMemberWhere")) {
     /**
-     * 分类成员判定（分类已并入 sp_goods.cate_ids JSON 数组，用多值索引 idx_cate_ids）
-     * 返回原生 SQL 片段：JSON_CONTAINS([alias.]cate_ids, '<id>')
+     * 分类成员判定，返回原生 SQL 片段。
+     *
+     * sp_goods.cate_ids 的集合恒等于 {cate_id, cate_pid}（已对全库 13.2 万行校验：两列都必在
+     * cate_ids 内、且 cate_ids 无第三个元素；cate_pid 恒为一级分类）。因此按分类筛选可以等价改写为：
+     *   一级分类（pid=0）→ cate_pid = id
+     *   非一级分类       → cate_id  = id
+     * 两者都是普通 B-Tree 索引（idx_cate_pid / idx_cate），避免 JSON_CONTAINS 无法用索引导致的全表扫描
+     * （分类 409 这类一级分类覆盖 10 万+ 商品，原写法单查询约 1.5s，改写后约 0.5s）。
+     *
+     * 分类 id 不存在或 <= 0 时退回原 JSON_CONTAINS 写法，行为与旧实现完全一致。
+     *
      * @param int|string $cateId
      * @param string $alias 表别名（不带点）
      */
     function cateMemberWhere($cateId, $alias = "")
     {
+        $cateId = (int) $cateId;
         $prefix = $alias !== "" ? rtrim($alias, ".") . "." : "";
-        return "JSON_CONTAINS(" . $prefix . "cate_ids, '" . (int) $cateId . "')";
+        $pid = cateLiveCatePid($cateId);
+        if ($pid === 0) {
+            return $prefix . "cate_pid = " . $cateId;
+        }
+        if ($pid !== null && $pid > 0) {
+            return $prefix . "cate_id = " . $cateId;
+        }
+        return "JSON_CONTAINS(" . $prefix . "cate_ids, '" . $cateId . "')";
     }
 }
 if (!function_exists("cateMemberWhereIn")) {
