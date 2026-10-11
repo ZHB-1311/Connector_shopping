@@ -92,3 +92,29 @@ rm -rf /www/wwwroot/new.dzyjzj.com/public/storage/watermark_image_cache/*
 `Desktop/excel/scrapy_excel/yunhan/*.xlsx` 实为 **ickey.cn（云汉芯城）** 数据，图片是 `262x262`
 缩略图（`www.ickey.cn/static-pf/proimg/262x262/…webp`），且库里未见对应商品，暂不处理。
 `lichuang/`、`huaqiu/` 两个文件是**规格属性表**（一二级分类/规格名/规格值），不含商品图。
+
+## 无PDF商品清理（2026-10-11）
+用户要求：**没有 datasheet.pdf 的商品，删除商品数据与磁盘对应子目录**；**`Product_Source=1`（自营）一律不碰**。
+
+### 清点结果
+| 分类 | 条数 | 处理 |
+|---|---|---|
+| 登记了 PDF，文件在磁盘 | 131,823 | 不动 |
+| 登记了 PDF，磁盘缺文件 | 130（**全部是自营**） | 不动（src=1） |
+| 无 PDF：**源站真没有** | 2,022（立创1,932 + 华秋50 + 自营40） | 删立创/华秋的 **1,982** |
+| 无 PDF：源站有链接、当年没下 | 17（立创/华秋） | **保留**，未删（可补 PDF） |
+
+### 执行
+- 方式：**软删除** `UPDATE sp_goods SET is_del=1`（进回收站，可恢复）+ 删除磁盘目录。
+- 规模：软删 **1,982** 条；删目录 **1,978** 个。
+  （差 4 = 2 个目录被"保留商品"共用而跳过 + 2 条无目录名）
+- **共用安全检查**：删除前比对全库 `slider_image`，凡目录仍被非目标商品引用的（`M85049`、`721-104`）一律跳过，避免连累在售商品。
+- 验证：接口 `/api/goods/detail?id=95662` 返回 `商品不存在`；页面渲染「该商品可能已下架」；目录数 134,763 → 132,785；在售 133,992 → 132,008；回收站 1,984。
+
+### 备份与回滚
+`/www/wwwroot/backups/nopdf_purge_20261011/`
+- `sp_goods_nopdf_rows.sql.gz` — 被删行的 INSERT（回滚：`zcat | mysql`）
+- `dirs.tar.gz`（378MB）+ `dirs.txt` — 被删目录完整备份（回滚：`tar -xzf dirs.tar.gz -C storage/product`）
+- 软删除回滚：`UPDATE sp_goods SET is_del=2 WHERE id IN (...)`（id 见 `/tmp/purge_ids.txt`）
+
+脚本：`prep_nopdf_target.py`（出清单）、`purge_build.py`（共用检查+出删除清单）、`backup_nopdf.sh`、`purge_exec.sh`、`check_pdf_files.py`、`extract_code_pdfmap.py`、`find_code_row.py`、`check_empty_dir_refs.py`。
