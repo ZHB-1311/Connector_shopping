@@ -319,6 +319,9 @@ class WatermarkService
         }
 
         $overlay = imagecreatetruecolor($w, $h);
+        if (!$overlay) {                             // 超大图分配失败 → 走 serve() 的回退（缓存原图）
+            throw new \RuntimeException("水印画布分配失败: {$w}x{$h}");
+        }
         imagesavealpha($overlay, true);
         imagealphablending($overlay, true);
         imagefill($overlay, 0, 0, imagecolorallocatealpha($overlay, 0, 0, 0, 127));
