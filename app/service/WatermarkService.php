@@ -27,7 +27,7 @@ class WatermarkService
     public const STORAGE_URL_PREFIX = '/storage';
 
     /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
-    public const WM_VERSION = '-w2';
+    public const WM_VERSION = '-w3';
 
     /**
      * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
@@ -270,7 +270,17 @@ class WatermarkService
         if (!$size || $size[0] < 1 || $size[1] < 1) {
             throw new \RuntimeException('无法读取图片尺寸: ' . $sourceAbs);
         }
-        $overlay = self::buildTiledOverlay((int) $size[0], (int) $size[1]);
+        $w = (int) $size[0];
+        $h = (int) $size[1];
+
+        // 图片不比水印素材大：素材本身就够铺满，直接贴一张 —— 与旧行为逐像素一致
+        $wmSize = @getimagesize(self::shuiyinPath());
+        if ($wmSize && $w <= $wmSize[0] && $h <= $wmSize[1]) {
+            Image::open($sourceAbs)->water(self::shuiyinPath())->save($outputPath);
+            return;
+        }
+
+        $overlay = self::buildTiledOverlay($w, $h);
         try {
             Image::open($sourceAbs)->water($overlay)->save($outputPath);
         } finally {
@@ -279,12 +289,13 @@ class WatermarkService
     }
 
     /**
-     * 生成与目标图等尺寸的「铺满水印」PNG 临时文件：在所有晶格点处叠加 shuiyin.png。
+     * 生成与目标图等尺寸的「铺满水印」PNG 临时文件：在所有晶格点处平铺 shuiyin.png。
      * 返回临时文件绝对路径（调用方负责 unlink）。
      *
-     * 透明度的处理：shuiyin.png 远大于它的图案单元（一张瓦片约覆盖 K 个晶格单元），
-     * 直接叠加会因 GD 的 over 混合把每张瓦片的透明度累加到饱和（整幅变灰）。
-     * 故先把素材透明度按 1/K 缩小，叠加 K 张后正好回到原始强度；K = 瓦片面积 / 晶格单元面积。
+     * 关键：必须用「直接覆盖」（`imagealphablending=false`）而不是正常叠加。GD 的 over 混合
+     * 会把每张瓦片的透明度累加到饱和（一张瓦片覆盖约 15 个晶格单元，叠十几张整幅就糊成一片）；
+     * 直接覆盖则是后画的瓦片整体覆盖先画的，每像素最终只保留一张瓦片的内容 → 透明度回到素材
+     * 原生强度（≈0.35），且覆盖均匀。瓦片顺序按 (m,n) 简单递增，实测分块覆盖率 8–13% 均匀。
      */
     private static function buildTiledOverlay(int $w, int $h): string
     {
@@ -301,29 +312,13 @@ class WatermarkService
 
         [$dx1, $dy1] = self::$tileV1;
         [$dx2, $dy2] = self::$tileV2;
-        $cellArea = abs($dx1 * $dy2 - $dy1 * $dx2);
-        $k = ($cellArea > 0) ? ($ww * $wh) / $cellArea : 1.0;
-
-        imagesavealpha($wm, true);
-        imagealphablending($wm, false);
-        for ($y = 0; $y < $wh; $y++) {
-            for ($x = 0; $x < $ww; $x++) {
-                $rgba = imagecolorat($wm, $x, $y);
-                $a = ($rgba >> 24) & 0x7F;          // GD alpha：0=不透明，127=全透明
-                if ($a === 127) {
-                    continue;                        // 透明像素保持
-                }
-                $na = (int) round(127 - (127 - $a) / $k);
-                imagesetpixel($wm, $x, $y, (($na & 0x7F) << 24) | ($rgba & 0xFFFFFF));
-            }
-        }
 
         $overlay = imagecreatetruecolor($w, $h);
         if (!$overlay) {                             // 超大图分配失败 → 走 serve() 的回退（缓存原图）
             throw new \RuntimeException("水印画布分配失败: {$w}x{$h}");
         }
         imagesavealpha($overlay, true);
-        imagealphablending($overlay, true);
+        imagealphablending($overlay, false);         // 直接覆盖，避免透明度累加饱和
         imagefill($overlay, 0, 0, imagecolorallocatealpha($overlay, 0, 0, 0, 127));
 
         // 瓦片锚点须落在 [-ww, w] × [-wh, h]；由向量跨度反推 m/n 上界即可覆盖
