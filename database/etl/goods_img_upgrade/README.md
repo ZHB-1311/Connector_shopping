@@ -46,6 +46,19 @@
 - 先写同目录临时文件、校验为合法 JPEG/PNG 且 ≥8KB 后再 `mv` **原子替换**，不会出现半截图
 - 失败只记 `/tmp/imgup/log.txt`（FAIL/BADFILE/SMALL），不中断整批；脚本幂等可重跑
 
+## ⚠ 替换图片后必须清「实时水印缓存」
+新站的商品图/PDF 对普通用户走**实时水印**：访问 `/storage/watermark_image_cache/<原路径>`
+（缓存实体在 `public/storage/watermark_image_cache/`，Apache 已存在的直接静态返回）。
+**它是按需生成、生成后一直复用**——所以升级了底层 `img_1.jpg` 之后，页面仍会命中**升级前生成的旧缩略图缓存**，
+表现为「换成高清后很多商品还是小图」。升级完成后必须执行：
+
+```bash
+rm -rf /www/wwwroot/new.dzyjzj.com/public/storage/watermark_image_cache/*
+```
+
+之后用户访问时按新原图重新生成（本次实测：清前 95 个文件/25M，清后首次访问由 300×300 变为 1300×1300）。
+浏览器端 URL 不变，但缓存文件 mtime 变了会触发重新校验；建议 Ctrl+F5 强刷确认。
+
 ## 验收
 - 抽样比对尺寸（应 ≥1000px）、HTTP 200、`Last-Modified` 更新
 - 全量完成后统计 `find ... -name img_1.jpg -size -30k | wc -l` 应显著下降
