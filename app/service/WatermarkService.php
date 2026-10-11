@@ -26,6 +26,16 @@ class WatermarkService
     /** 原图 URL 前缀 */
     public const STORAGE_URL_PREFIX = '/storage';
 
+    /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
+    public const WM_VERSION = '-w2';
+
+    /**
+     * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
+     * 铺满整图时按这两个向量在所有格点处叠加素材。
+     */
+    private static $tileV1 = [200, -116];
+    private static $tileV2 = [185, 90];
+
     /** 允许打水印的类型 */
     private static $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
 
@@ -89,7 +99,7 @@ class WatermarkService
         // 客户端不会继续命中 30 天强缓存里的旧图；服务端按同一路径出图（查询串会被忽略）。
         $ver = @filemtime(self::sourcePath($rel));
         if ($ver) {
-            $cacheUrl .= (strpos($cacheUrl, '?') === false ? '?' : '&') . 'v=' . $ver;
+            $cacheUrl .= (strpos($cacheUrl, '?') === false ? '?' : '&') . 'v=' . $ver . self::WM_VERSION;
         }
 
         return $cacheUrl;
@@ -216,11 +226,7 @@ class WatermarkService
 
         try {
             if (in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true)) {
-                $shuiyin = self::shuiyinPath();
-                if (!is_file($shuiyin)) {
-                    throw new \RuntimeException('水印素材缺失: ' . $shuiyin);
-                }
-                Image::open($sourceAbs)->water($shuiyin)->save($tmp);
+                self::watermarkImage($sourceAbs, $tmp);
             } elseif ($ext === 'pdf') {
                 // 超大 PDF 逐页重绘既慢又可能超内存/超时，直接走回退（缓存原文件）
                 if (filesize($sourceAbs) > self::$pdfMaxBytes) {
@@ -229,9 +235,8 @@ class WatermarkService
                 self::pdfWatermark($sourceAbs, $tmp);
             } elseif ($ext === 'webp') {
                 // think-image 对 webp 支持取决于 GD 版本，失败则退回原图
-                $shuiyin = self::shuiyinPath();
-                if (is_file($shuiyin)) {
-                    Image::open($sourceAbs)->water($shuiyin)->save($tmp);
+                if (is_file(self::shuiyinPath())) {
+                    self::watermarkImage($sourceAbs, $tmp);
                 } else {
                     copy($sourceAbs, $tmp);
                 }
@@ -250,6 +255,92 @@ class WatermarkService
             }
             throw $e;
         }
+    }
+
+    /**
+     * 给图片打水印：先把 shuiyin.png 按晶格铺满成「与图等大」的水印版，再交给 think-image 合成。
+     *
+     * 为什么不能直接 Image::water(shuiyin)：water() 默认把水印贴到右下角，
+     * 只有当原图恰为 935×650（= shuiyin.png 尺寸）时才刚好铺满整图；其它尺寸（如立创 1320×1320）
+     * 只会覆盖右下角一块。铺满后再贴，任意尺寸都得到与旧站一致的满幅平铺效果。
+     */
+    private static function watermarkImage(string $sourceAbs, string $outputPath): void
+    {
+        $size = @getimagesize($sourceAbs);
+        if (!$size || $size[0] < 1 || $size[1] < 1) {
+            throw new \RuntimeException('无法读取图片尺寸: ' . $sourceAbs);
+        }
+        $overlay = self::buildTiledOverlay((int) $size[0], (int) $size[1]);
+        try {
+            Image::open($sourceAbs)->water($overlay)->save($outputPath);
+        } finally {
+            @unlink($overlay);
+        }
+    }
+
+    /**
+     * 生成与目标图等尺寸的「铺满水印」PNG 临时文件：在所有晶格点处叠加 shuiyin.png。
+     * 返回临时文件绝对路径（调用方负责 unlink）。
+     *
+     * 透明度的处理：shuiyin.png 远大于它的图案单元（一张瓦片约覆盖 K 个晶格单元），
+     * 直接叠加会因 GD 的 over 混合把每张瓦片的透明度累加到饱和（整幅变灰）。
+     * 故先把素材透明度按 1/K 缩小，叠加 K 张后正好回到原始强度；K = 瓦片面积 / 晶格单元面积。
+     */
+    private static function buildTiledOverlay(int $w, int $h): string
+    {
+        $shuiyin = self::shuiyinPath();
+        if (!is_file($shuiyin)) {
+            throw new \RuntimeException('水印素材缺失: ' . $shuiyin);
+        }
+        $wm = @imagecreatefrompng($shuiyin);
+        if (!$wm) {
+            throw new \RuntimeException('水印素材无法读取: ' . $shuiyin);
+        }
+        $ww = imagesx($wm);
+        $wh = imagesy($wm);
+
+        [$dx1, $dy1] = self::$tileV1;
+        [$dx2, $dy2] = self::$tileV2;
+        $cellArea = abs($dx1 * $dy2 - $dy1 * $dx2);
+        $k = ($cellArea > 0) ? ($ww * $wh) / $cellArea : 1.0;
+
+        imagesavealpha($wm, true);
+        imagealphablending($wm, false);
+        for ($y = 0; $y < $wh; $y++) {
+            for ($x = 0; $x < $ww; $x++) {
+                $rgba = imagecolorat($wm, $x, $y);
+                $a = ($rgba >> 24) & 0x7F;          // GD alpha：0=不透明，127=全透明
+                if ($a === 127) {
+                    continue;                        // 透明像素保持
+                }
+                $na = (int) round(127 - (127 - $a) / $k);
+                imagesetpixel($wm, $x, $y, (($na & 0x7F) << 24) | ($rgba & 0xFFFFFF));
+            }
+        }
+
+        $overlay = imagecreatetruecolor($w, $h);
+        imagesavealpha($overlay, true);
+        imagealphablending($overlay, true);
+        imagefill($overlay, 0, 0, imagecolorallocatealpha($overlay, 0, 0, 0, 127));
+
+        // 瓦片锚点须落在 [-ww, w] × [-wh, h]；由向量跨度反推 m/n 上界即可覆盖
+        $lim = (int) ceil(max(($w + $ww) / (abs($dx1) + abs($dx2)), ($h + $wh) / (abs($dy1) + abs($dy2)))) + 2;
+        for ($m = -$lim; $m <= $lim; $m++) {
+            for ($n = -$lim; $n <= $lim; $n++) {
+                $px = $m * $dx1 + $n * $dx2;
+                $py = $m * $dy1 + $n * $dy2;
+                if ($px + $ww <= 0 || $px >= $w || $py + $wh <= 0 || $py >= $h) {
+                    continue;
+                }
+                imagecopy($overlay, $wm, $px, $py, 0, 0, $ww, $wh);
+            }
+        }
+        imagedestroy($wm);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'wmov');   // 内容判定类型，无需 .png 后缀
+        imagepng($overlay, $tmp);
+        imagedestroy($overlay);
+        return $tmp;
     }
 
     /**
