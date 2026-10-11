@@ -105,7 +105,12 @@ rm -rf /www/wwwroot/new.dzyjzj.com/public/storage/watermark_image_cache/*
 | 无 PDF：源站有链接、当年没下 | 17（立创/华秋） | **保留**，未删（可补 PDF） |
 
 ### 执行
-- 方式：**软删除** `UPDATE sp_goods SET is_del=1`（进回收站，可恢复）+ 删除磁盘目录。
+- 先软删 `is_del=1` + 删目录；用户随后要求**彻底删除**，已改为**物理 DELETE**（见下）。
+- **物理删除（最终态）**：`DELETE FROM sp_goods WHERE id IN (...)` 1,982 行；并清理关联行
+  `sp_goods_rule_selected` 3,785 行、`sp_user_pv`/`sp_census_goods_detail` 各 3 行。
+  购物车/收藏/足迹/订单评价引用均为 0（订单明细在 sp_order JSON 里，不受影响）；
+  `bak0927hq_relation`（备份快照表）1,148 行**故意未动**。
+- 最终：商品总数 133,992 → **132,010**；在售 132,008；回收站回到 2。
 - 规模：软删 **1,982** 条；删目录 **1,978** 个。
   （差 4 = 2 个目录被"保留商品"共用而跳过 + 2 条无目录名）
 - **共用安全检查**：删除前比对全库 `slider_image`，凡目录仍被非目标商品引用的（`M85049`、`721-104`）一律跳过，避免连累在售商品。
@@ -115,6 +120,9 @@ rm -rf /www/wwwroot/new.dzyjzj.com/public/storage/watermark_image_cache/*
 `/www/wwwroot/backups/nopdf_purge_20261011/`
 - `sp_goods_nopdf_rows.sql.gz` — 被删行的 INSERT（回滚：`zcat | mysql`）
 - `dirs.tar.gz`（378MB）+ `dirs.txt` — 被删目录完整备份（回滚：`tar -xzf dirs.tar.gz -C storage/product`）
-- 软删除回滚：`UPDATE sp_goods SET is_del=2 WHERE id IN (...)`（id 见 `/tmp/purge_ids.txt`）
+- **物理删除回滚**：`zcat sp_goods_nopdf_rows.sql.gz | docker exec -i mysql8-new mysql ... nshop_tp8_v2`
+  （该备份含全部 2,039 行、2 个 INSERT 共 2,039 个元组，已校验）
+- ⚠ **坑**：`mysqldump --where="id IN (SELECT ...)"` **子查询会静默导 0 行**——必须用显式 `id IN (1,2,3)` 或纯条件。
+  本次关联行的小备份因此为空（无保留价值，商品已删）；商品行备份用的是纯条件，完整有效。
 
 脚本：`prep_nopdf_target.py`（出清单）、`purge_build.py`（共用检查+出删除清单）、`backup_nopdf.sh`、`purge_exec.sh`、`check_pdf_files.py`、`extract_code_pdfmap.py`、`find_code_row.py`、`check_empty_dir_refs.py`。
