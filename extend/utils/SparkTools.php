@@ -28,7 +28,8 @@ class SparkTools
         }
 
         // 并发保护：同一手机号+类型串行执行。否则两个并发请求会同时读到「尚未发送」，各发一条短信
-        $lockDir = runtime_path() . 'sms_lock';
+        // 放项目 runtime 根目录（而非 runtime_path()，后者在多应用下按应用分目录，各入口会各用一把锁）
+        $lockDir = app()->getRootPath() . 'runtime' . DIRECTORY_SEPARATOR . 'sms_lock';
         if (!is_dir($lockDir)) {
             @mkdir($lockDir, 0755, true);
         }
