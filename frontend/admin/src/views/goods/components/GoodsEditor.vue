@@ -141,16 +141,6 @@
               </el-form-item>
             </el-col>
             <el-col :span="24">
-              <el-form-item label="商品图">
-                <ImageUploader v-model="form.slider_image" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="24">
-              <el-form-item label="3D图集">
-                <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" />
-              </el-form-item>
-            </el-col>
-            <el-col :span="24">
               <el-form-item label="视频地址"><el-input v-model="form.video_src" /></el-form-item>
             </el-col>
             <el-col :span="24">
@@ -199,7 +189,14 @@
           <div class="ed-sec__title">图片/附件</div>
           <el-row :gutter="16">
             <el-col :span="12">
-              <el-form-item label="产品logo图片"><FileUploader v-model="form.logoimg" tip="上传图片" /></el-form-item>
+              <el-form-item label="轮播图">
+                <ImageUploader v-model="form.slider_image" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="3D图集">
+                <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" />
+              </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="2D图"><FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
@@ -212,9 +209,6 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="完整承诺图"><FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="PDF工程图"><FileUploader v-model="form.epdf" accept=".pdf" tip="上传PDF" /></el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="PDF产品图"><FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" /></el-form-item>
@@ -503,6 +497,8 @@ function fillForm(info) {
     rsku: parseRsku(info.rsku),
     isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0),
     slider_image: jsonParse(info.slider_image, []), img3dlist: jsonParse(info.img3dlist, []),
+    // logoimg（用户端展示图）与 epdf（水印资料 PDF）均由后端自动生成，此处仅原样回传以免历史值被清空；
+    // 资料 PDF 只保留可编辑的「PDF产品图」(ppdf) 一栏，epdf 由后端取 ppdf 合成水印
     logoimg: info.logoimg || '', epdf: info.epdf || '', ppdf: info.ppdf || '',
     img2d: info.img2d || '', img3d: info.img3d || '', sgsimg: info.sgsimg || '', comimg: info.comimg || '',
     gid: Number(info.gid || 0), content: '',
@@ -621,6 +617,8 @@ async function submit() {
       rsku: form.rsku,
       isbrand: form.isbrand, isxian: form.isxian,
       slider_image: form.slider_image, img3dlist: form.img3dlist,
+      // epdf 仍随表单回传：ppdf 有值时后端会用 ppdf 重新合成 epdf（水印）覆盖它；
+      // ppdf 为空时回传的 epdf 会被后端双字段对齐回填到 ppdf，避免历史资料被清空
       logoimg: form.logoimg, epdf: form.epdf, ppdf: form.ppdf,
       img2d: form.img2d, img3d: form.img3d, sgsimg: form.sgsimg, comimg: form.comimg,
       gid: form.gid || 0,
