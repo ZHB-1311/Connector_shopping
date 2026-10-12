@@ -513,32 +513,18 @@ class GoodsService
         // PDF（ppdf/epdf）同样入列：后台编辑器上传落到 /storage/files/<日期>/，须随轮播图归位到
         // product/<子目录>/，否则同一商品的图片与资料分散在两处目录。
 
-        // 专门处理 epdf 文件水印 - 新增这部分
-        if ( !empty($param['ppdf'])) {
-
-            $pathInfo = pathinfo($param['ppdf']);
-            $newFilePath = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '_watermark.' . $pathInfo['extension'];
-
-
-            // 拷贝原图
-            copy($this->convertToLocalPath($param['ppdf']), $this->convertToLocalPath($newFilePath));
-
-
-            $this->addWatermarkToFile($this->convertToLocalPath($newFilePath));
-
-
-
-
-            $baseParam['epdf'] = $newFilePath;
-
-        }
-
-        // PDF 双字段对齐：后台编辑器把资料 PDF 分列在「PDF产品图(ppdf)」「PDF工程图(epdf)」两格，
-        // 实际只需上传一次。只填了其中一个时用同一原始文件补齐另一个 —— ppdf 保留原图供
-        // 管理员/运维下载（getDetail 不对 ppdf 做水印映射），epdf 供普通用户下载
-        // （由 WatermarkService 实时加水印）。
+        // PDF 不再在源目录预烘焙 *_watermark.* 副本（与图片口径一致，取消旧的 epdf 预烘焙链路）：
+        // ppdf/epdf 都保留原始文件路径，普通用户侧由 WatermarkService::mapUrl 实时合成水印并缓存到
+        // /storage/watermark_image_cache/<相对路径>（FPDI 读不了的 PDF 由 ghostscript 定时任务兜底）。
+        // 旧逻辑在 /storage/product/<子目录>/ 里生成 datasheet_watermark.pdf 并让 epdf 指过去，
+        // 水印产物与源文件混在一起、且绕开了统一的实时水印缓存目录。
+        // 后台编辑器把资料 PDF 分列在「PDF产品图(ppdf)」「PDF工程图(epdf)」两格，实际只需上传一次：
+        // 只填了其中一个时，用同一原始文件补齐另一个（管理员看 ppdf 原图，普通用户看 epdf 水印版）。
         if (empty($baseParam['ppdf']) && !empty($baseParam['epdf'])) {
             $baseParam['ppdf'] = $baseParam['epdf'];
+        }
+        if (empty($baseParam['epdf']) && !empty($baseParam['ppdf'])) {
+            $baseParam['epdf'] = $baseParam['ppdf'];
         }
 
 
