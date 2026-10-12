@@ -35,22 +35,18 @@
             <el-button type="danger" @click="addPins">批量生成PIN</el-button>
             <div v-if="form.pin.length" class="pin-list">
               <div class="pin-copy" @click="copyPin">复制到其他PIN位</div>
-              <div v-for="(p, pi) in form.pin" :key="pi" class="pin-item">
-                <span class="pin-del" @click="delPin(pi)">删除</span>
-                <el-input v-model="p.name" placeholder="Pin位名称" style="width:210px;margin-bottom:5px" />
-                <el-input v-model="p.no" placeholder="Pin位料号" style="width:210px" />
-                <el-table :data="p.attr" style="width:100%">
-                  <el-table-column label="数量" width="140">
-                    <template #default="{ row }">
-                      <el-input v-model="row.num" placeholder="请输入数量" style="width:120px" />
-                    </template>
-                  </el-table-column>
-                  <el-table-column label="价格">
-                    <template #default="{ row }">
-                      <el-input v-model="row.price" placeholder="请输入价格" style="width:160px" />
-                    </template>
-                  </el-table-column>
-                </el-table>
+              <div class="pin-grid">
+                <div v-for="(p, pi) in form.pin" :key="pi" class="pin-item">
+                  <div class="pin-head">
+                    <el-input v-model="p.name" size="small" placeholder="Pin位名称" />
+                    <span class="pin-del" @click="delPin(pi)">删除</span>
+                  </div>
+                  <el-input v-model="p.no" size="small" placeholder="Pin位料号" />
+                  <div v-for="(t, ti) in p.attr" :key="ti" class="pin-tier">
+                    <el-input v-model="t.num" size="small" placeholder="数量" />
+                    <el-input v-model="t.price" size="small" placeholder="价格" />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -598,11 +594,19 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 .ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 8px; border-radius: 50%;
   border: 1px solid #c0c4cc; color: #909399; font-size: 12px; line-height: 14px; text-align: center; cursor: help; }
 
-/* 多PIN位管理 */
+/* 多PIN位管理：卡片并列自动换行，每档「数量/价格」并排两列 */
 .pin-list { margin-top: 10px; }
 .pin-copy { color: var(--el-color-primary); font-size: 12px; cursor: pointer; margin-bottom: 6px; }
-.pin-item { position: relative; border: 1px solid #ebeef5; border-radius: 4px; padding: 10px; margin-bottom: 10px; }
-.pin-del { position: absolute; top: 6px; right: 10px; color: #f56c6c; font-size: 12px; cursor: pointer; }
+.pin-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.pin-item { box-sizing: border-box; width: 300px; border: 1px solid #ebeef5; border-radius: 4px;
+  padding: 10px 10px 6px; }
+.pin-item :deep(.el-input) { margin-bottom: 6px; }
+.pin-head { display: flex; align-items: center; gap: 8px; }
+.pin-head :deep(.el-input) { flex: 1; min-width: 0; }
+.pin-head .pin-del { flex: none; }
+.pin-tier { display: flex; gap: 6px; }
+.pin-tier :deep(.el-input) { flex: 1; min-width: 0; }
+.pin-del { color: #f56c6c; font-size: 12px; cursor: pointer; white-space: nowrap; }
 
 .pin-gen { display: flex; flex-direction: column; gap: 6px; }
 .pin-gen__tip { color: #909399; font-size: 12px; margin-bottom: 6px; }
