@@ -201,42 +201,13 @@ class CateService
             ->order('sort_order asc, id asc')
             ->select();
 
-        // 只保留该模板下真实被商品使用过的 规格项/规格值（依据 sp_goods_rule_selected），
-        // 否则面板会列出「模板里有、但没有商品」的死选项，点选必然 0 结果。
-        // 用 item_id 判定（而非 category_id），以兼容子分类共用父模板的情形。
-        $availSet = [];
-        $itemIds = array_column($items->toArray(), 'id');
-        if ($itemIds) {
-            $availRows = Db::name('goods_rule_selected')
-                ->where('item_id', 'IN', $itemIds)
-                ->field('item_id,val_id,COUNT(*) as num')
-                ->group('item_id,val_id')
-                ->select();
-            foreach ($availRows as $row) {
-                $availSet[$row['item_id'] . '_' . $row['val_id']] = (int) $row['num'];
-            }
-        }
-
-        $outItems = [];
-        foreach ($items->toArray() as $it) {
-            $vals = [];
-            foreach (($it['values'] ?? []) as $v) {
-                $key = $it['id'] . '_' . $v['id'];
-                if (isset($availSet[$key])) {
-                    $v['count'] = $availSet[$key];
-                    $vals[] = $v;
-                }
-            }
-            if ($vals) {
-                $it['values'] = $vals;
-                $outItems[] = $it;
-            }
-        }
-
-        // 格式化数据
+        // 面板展示模板的「全部规格项 + 全部选项值」（对齐立创等参考站的参数栏）。
+        // 注意：不要按「是否被商品使用过（sp_goods_rule_selected）」过滤——否则模板里
+        // 有、但当前分类商品尚未录入该规格值的参数会被整组隐藏，面板比参考站少一大截。
+        // 选中某个参数后，前端会用 /api/webCate/goods 返回的 facets 隐藏计数为 0 的死选项。
         $ruleData = $ruleTpl->toArray();
 
-        $ruleData['items'] = $outItems;
+        $ruleData['items'] = $items->toArray();
 
         return $ruleData;
 
