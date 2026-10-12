@@ -239,6 +239,15 @@ class WatermarkService
             self::output($cacheAbs);
         }
 
+        // 旧地址（PDF 未带 _watermark 后缀）：301 到新命名，避免在缓存里重建未加后缀的副本
+        // （这些响应带 30 天强缓存，旧页面/浏览器可能仍持有旧地址）
+        if (strtolower(pathinfo($rel, PATHINFO_EXTENSION)) === 'pdf'
+            && stripos(basename($rel), '_watermark') === false
+            && is_file(self::sourcePath($rel))) {
+            header('Location: ' . self::CACHE_URL_PREFIX . '/' . self::encodePath(self::watermarkName($rel)), true, 301);
+            exit;
+        }
+
         // 原图不存在 → 404（前端有 onerror 兜底）
         if (!is_file($sourceAbs)) {
             Log::warning('watermark source missing: ' . $sourceAbs);
