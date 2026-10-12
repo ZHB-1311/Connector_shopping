@@ -126,3 +126,47 @@ rm -rf /www/wwwroot/new.dzyjzj.com/public/storage/watermark_image_cache/*
   本次关联行的小备份因此为空（无保留价值，商品已删）；商品行备份用的是纯条件，完整有效。
 
 脚本：`prep_nopdf_target.py`（出清单）、`purge_build.py`（共用检查+出删除清单）、`backup_nopdf.sh`、`purge_exec.sh`、`check_pdf_files.py`、`extract_code_pdfmap.py`、`find_code_row.py`、`check_empty_dir_refs.py`。
+
+## 乱码目录修复：`\uXXXX` 被删成 `uXXXX`（2026-10-12）
+
+### 现象
+用户报 `https://new.dzyjzj.com/goods/98585`「商品图还是缩略图，不是带水印高清图」。
+
+### 根因（`build_plan.py` 的 bug）
+原 `dir_of()` 是 **先删反斜杠再 `json.loads`**：
+
+```python
+s = slider.replace(BS, '')      # ← 把 JSON 的 \u95f4 删成 u95f4
+a = json.loads(s)
+```
+
+`slider_image` 里非 ASCII 是 PHP `json_encode` 写成的 `\uXXXX`（如 `\u95f4`=间）。删掉反斜杠后
+`\u95f4` → `u95f4`，目录名就成了 `20P u95f4u8ddd1.0mm u957f15CM u53cdu5411`。`dl.sh`
+忠实地 `mkdir -p` 出一个**乱码目录**并往里写高清图，而真正的中文目录 `20P 间距1.0mm 长15CM 反向/`
+仍是旧的 300×300 缩略图 → 页面照旧发虚。
+
+影响面：**968 个目录**（立创 920 + 华秋 158，去重后 968）。凡商品料号/SKU 含中文或 `°` 等
+非 ASCII 字符的都中招；纯 ASCII 料号（占绝大多数）不受影响，所以当初「99.6% 覆盖」看起来是成功的。
+
+### 修复
+1. **改 `build_plan.py::dir_of()`**：先 `json.loads`，仍含反斜杠时再补解一层（兼容库里
+   「双重转义」的行）。回测归档数据：华秋计划乱码目录 158 → **0**，3,396 行目录名全部落回真实目录。
+2. **合并乱码目录**（脚本 `merge_mangled_orphans.py`）：
+   - 把乱码目录名的 `uXXXX` 还原成字符 → 真实目录；
+   - 仅在「乱码目录的图更大」时覆盖真实目录的 `img_1.jpg`；
+   - 删掉乱码目录，并**清掉该目录的实时水印缓存**（否则页面继续命中旧缩略图缓存）。
+   - 执行：`python3 merge_mangled_orphans.py apply`（先 dry-run）。
+
+### 结果（2026-10-12）
+- 968 个乱码目录 **全部合并成功，0 错误**；像素尺寸 **968/968 提升**，无退化、无残留 ≤300px。
+- 98585 从 300×300（12KB）→ **900×900**（1.29MB），实时水印缓存重新生成后实测 900×900。
+- ⚠ 页面图走 `Cache-Control: max-age=2592000`，用户需 **Ctrl+F5** 强刷；管理员/员工登录态看到的
+  是**无水印原图**（`slider_image`），普通访客看到的是**带水印缓存图**（`logoimg`）——两路都已是高清。
+- 备份/回滚：`/www/wwwroot/backups/goods_img_fix_20261012/`（`map.tsv` + `real_thumbs_before.tar.gz`，
+  回滚 = 解包覆盖 + 把乱码目录重建回去；乱码目录已删但内容就是合并进去的图）。
+
+### 顺带查明的残留（未改，非本次问题）
+- 库内 **1,107** 行 `slider_image` 是「双重转义」（列里存字面 `\uXXXX`）；但它们的 `logoimg`
+  全部非空，普通用户走 `logoimg`，**不影响前台显示**（仅管理员编辑视图里 `slider_image` 会解析失败）。
+- `logoimg` 为空的 **132** 条：其中 32 条本就没有图片（`[]`），91 条图在磁盘，**9 条**引用的
+  旧文件缺失（`3959/6771/7398/9577/9771/9972/9974/20548/94423`）——历史遗留，无更大图源可补。

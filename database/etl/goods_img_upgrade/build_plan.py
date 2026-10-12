@@ -21,14 +21,25 @@ for line in open(map_f, encoding='utf-8'):
 
 
 def dir_of(slider):
-    s = slider.replace(BS, '')
+    # 先按 JSON 解析（勿先删反斜杠：那会把 \u95f4 变成 u95f4，目录名就被写坏）。
+    s = slider.strip()
     try:
         a = json.loads(s)
-        if isinstance(a, list) and a:
-            s = a[0]
+        if isinstance(a, list):
+            s = a[0] if a else ''
+        elif isinstance(a, str):
+            s = a
+        else:
+            s = ''
     except Exception:
-        s = s.strip('[]"')
-    s = s.strip('"')
+        s = s.strip('[]')
+    s = str(s).strip().strip('"')
+    # 库里少数行是「双重转义」（列里存的是字面 \uXXXX），再解一层
+    if BS in s:
+        try:
+            s = json.loads('"' + s + '"')
+        except Exception:
+            s = s.replace(BS, '')
     parts = [p for p in s.split('/') if p]
     if len(parts) >= 3 and parts[0] == 'storage' and parts[1] == 'product':
         return parts[2]
