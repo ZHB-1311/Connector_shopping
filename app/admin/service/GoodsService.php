@@ -533,6 +533,14 @@ class GoodsService
 
         }
 
+        // PDF 双字段对齐：后台编辑器把资料 PDF 分列在「PDF产品图(ppdf)」「PDF工程图(epdf)」两格，
+        // 实际只需上传一次。只填了其中一个时用同一原始文件补齐另一个 —— ppdf 保留原图供
+        // 管理员/运维下载（getDetail 不对 ppdf 做水印映射），epdf 供普通用户下载
+        // （由 WatermarkService 实时加水印）。
+        if (empty($baseParam['ppdf']) && !empty($baseParam['epdf'])) {
+            $baseParam['ppdf'] = $baseParam['epdf'];
+        }
+
 
         if ($mode == 'edit') {
 

@@ -12,6 +12,9 @@
  * 子目录取值与代码一致：优先沿用该商品图片已有的 product/<子目录>（与轮播图同目录），
  * 没有时用 SKU（存盘安全化），再退到商品 ID。
  *
+ * 另外补齐 ppdf：ppdf 为空而 epdf 非空的行，把 ppdf 设为同一原始文件（与代码补齐规则一致，
+ * ppdf 供管理员下载原图、epdf 供普通用户下载水印版）。
+ *
  * 用法（务必在服务器上、用 PHP8.2 执行）：
  *   php -d memory_limit=512M database/etl/fix_goods_pdf_archive.php dry   # 干跑，只打印计划
  *   php -d memory_limit=512M database/etl/fix_goods_pdf_archive.php run   # 备份(行级回滚 SQL) → 复制文件 → 更新 DB
@@ -161,11 +164,19 @@ foreach ($rows as $r) {
     }
 }
 
+// ---------- 步骤 2：ppdf 为空、epdf 非空 → ppdf 用同一原始文件补齐 ----------
+// 与 app/admin/service/GoodsService.php::dealBase 的补齐规则一致：后台资料 PDF 只需上传一次，
+// ppdf（管理员/运维下载的原图，不做水印映射）与 epdf（普通用户下载，经实时水印）指向同一原始文件。
+$fillRows = $pdo->query("SELECT id, epdf FROM sp_goods
+    WHERE (ppdf = '' OR ppdf IS NULL) AND epdf <> '' AND epdf IS NOT NULL")->fetchAll();
+
 echo "待归位 PDF：商品 " . count($rows) . " 个，字段 " . count($plan) . " 处，缺失源文件 " . count($missing) . "\n";
 foreach (array_slice($missing, 0, 20) as $m) echo "  MISSING $m\n";
 foreach ($plan as $x) echo "  id={$x['id']} {$x['field']}: {$x['old']} -> {$x['new']}\n";
+echo "待补 ppdf（空→取 epdf）：" . count($fillRows) . " 行\n";
+foreach (array_slice($fillRows, 0, 20) as $r) echo "  id={$r['id']} ppdf <- {$r['epdf']}\n";
 
-if (!$plan && !$missing) {
+if (!$plan && !$missing && !$fillRows) {
     echo "没有需要处理的行。\n";
     exit(0);
 }
@@ -182,11 +193,15 @@ if (!is_dir(BACKUP_DIR) && !@mkdir(BACKUP_DIR, 0755, true) && !is_dir(BACKUP_DIR
 }
 $ts   = date('Ymd_His');
 $bak  = BACKUP_DIR . "/fix_goods_pdf_archive_{$ts}.rollback.sql";
-$sql  = "-- 回滚：fix_goods_pdf_archive 于 {$ts} 把 PDF 归位到 product/<子目录>\n"
+$sql  = "-- 回滚：fix_goods_pdf_archive 于 {$ts} 把 PDF 归位到 product/<子目录> 并补齐 ppdf\n"
       . "-- 执行本文件可把 epdf/ppdf 还原为原值（原文件未删除）\n";
+$ids = array_unique(array_merge(array_column($rows, 'id'), array_column($fillRows, 'id')));
 $origByRow = [];
-foreach ($rows as $r) {
-    $origByRow[(int) $r['id']] = ['ppdf' => (string) $r['ppdf'], 'epdf' => (string) $r['epdf']];
+if ($ids) {
+    $in = implode(',', array_map('intval', $ids));
+    foreach ($pdo->query("SELECT id, ppdf, epdf FROM sp_goods WHERE id IN ($in)")->fetchAll() as $o) {
+        $origByRow[(int) $o['id']] = ['ppdf' => (string) $o['ppdf'], 'epdf' => (string) $o['epdf']];
+    }
 }
 foreach ($origByRow as $id => $o) {
     $sql .= sprintf("UPDATE sp_goods SET ppdf='%s', epdf='%s' WHERE id=%d;\n",
@@ -218,6 +233,16 @@ foreach ($plan as $x) {
     }
 }
 
+// 步骤 2：ppdf 补齐（若该行 epdf 刚被归位，用归位后的新地址）
+$filled = 0;
+foreach ($fillRows as $r) {
+    $id  = (int) $r['id'];
+    $epd = $updates[$id]['epdf'] ?? (string) $r['epdf'];
+    if ($epd === '' || isset($updates[$id]['ppdf'])) continue;
+    $updates[$id]['ppdf'] = $epd;
+    $filled++;
+}
+
 $pdo->beginTransaction();
 try {
     foreach ($updates as $id => $cols) {
@@ -232,4 +257,4 @@ try {
     exit(1);
 }
 
-echo "完成：文件归位 {$done} 处，失败 {$failed} 处，DB 更新 " . count($updates) . " 行。\n";
+echo "完成：文件归位 {$done} 处，失败 {$failed} 处，补齐 ppdf {$filled} 行，DB 更新 " . count($updates) . " 行。\n";
