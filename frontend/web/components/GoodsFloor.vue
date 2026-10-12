@@ -10,7 +10,7 @@
                   <div class="detailImg">
                     <div class="slide">
                       <ul class="slide_imgs">
-                        <li style="display: list-item">
+                        <li style="display: flex">
                           <div v-if="Number(detail.is_discount) === 1" class="tagimg">促销</div>
                           <img
                             v-if="mainImg && !mainImgFailed"
@@ -611,11 +611,25 @@
                 <div class="edit-row edit-row-auto">
                   <label class="check_label">替代品牌料号</label>
                   <div class="rsku-box">
+                    <div class="rsku-meta">
+                      <span class="rsku-count">
+                        共 {{ rskuTotal }} 条 · 前台显示 {{ rskuShownCount }} 条 · 隐藏 {{ rskuHiddenCount }} 条
+                      </span>
+                      <span class="rsku-tip">勾选框勾上 = 该料号前台不显示</span>
+                    </div>
                     <label v-if="isFloorFirst" class="rsku-all">
-                      全部替换 <input v-model="editForm.is_rsku" type="checkbox" />
+                      <input v-model="editForm.is_rsku" type="checkbox" />
+                      全部替换：保存时把这组替代料号同步覆盖到同盖楼码的全部型号（本页共 {{ totalFloors }} 个）
                     </label>
-                    <div v-for="(r, i) in editForm.rskuRows" :key="i" class="rsku-item">
-                      <input v-model="r.hidden" type="checkbox" class="rsku-show" />
+                    <div
+                      v-for="(r, i) in editForm.rskuRows"
+                      :key="i"
+                      class="rsku-item"
+                      :class="{ 'is-hidden': r.hidden }"
+                    >
+                      <label class="rsku-show" :title="r.hidden ? '前台已隐藏，勾选可恢复显示' : '前台显示中，勾选即隐藏'">
+                        <input v-model="r.hidden" type="checkbox" />{{ r.hidden ? '已隐藏' : '显示中' }}
+                      </label>
                       <input v-model="r.model" type="text" class="rname" placeholder="请输入替代料号" />
                       <button type="button" class="rsku-del" @click="editForm.rskuRows.splice(i, 1)">删除</button>
                     </div>
@@ -1509,6 +1523,13 @@ const editForm = reactive<any>({
   content: ''
 })
 
+/* 替代料号统计：勾选框勾上=前台隐藏，配合每行状态文字/置灰让「隐藏了哪几条」一眼可见 */
+const rskuTotal = computed(() => editForm.rskuRows.filter((r: any) => String(r.model || '').trim()).length)
+const rskuHiddenCount = computed(
+  () => editForm.rskuRows.filter((r: any) => r.hidden && String(r.model || '').trim()).length
+)
+const rskuShownCount = computed(() => rskuTotal.value - rskuHiddenCount.value)
+
 const ruleItems = computed<any[]>(() => {
   const d: any = props.detail || {}
   const out: any[] = []
@@ -1609,6 +1630,17 @@ const lastUpdateTime = computed(() => {
 async function submitEdit() {
   if (!props.isAdmin) return
   if (import.meta.client && !confirm('确定保存该商品的更新内容？')) return
+  // 「全部替换」会覆盖同盖楼码全部型号的替代料号，保存前把影响范围讲清楚
+  if (import.meta.client && editForm.is_rsku) {
+    const names = editForm.rskuRows.map((r: any) => String(r.model || '').trim()).filter((x: string) => !!x)
+    const list = names.length ? names.join('、') : '（当前为空）'
+    if (
+      !confirm(
+        `已勾选「全部替换」：\n这 ${names.length} 条替代料号（${list}）\n将同步覆盖同盖楼码的全部 ${props.totalFloors} 个型号，原有替代料号会被替换。\n\n确定继续？`
+      )
+    )
+      return
+  }
   saving.value = true
   try {
     const rule: Record<string, string> = {}
@@ -1682,14 +1714,35 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailInfo .detailKys {
   padding-top: 24px;
 }
-/* 轮播主图/缩略图：按原始比例显示，避免被拉伸（全局 goods.css 设了 width/height:100%） */
+/* 轮播主图/缩略图：按原始比例显示，避免被拉伸（全局 goods.css 设了 width/height:100%）。
+   主图改为自适应尺寸、不再撑满容器：撑满 + object-fit:contain 会留下留白，
+   border-radius 只能切到留白，照片四角看着仍是直角（img 上其实已有 10px 圆角）；
+   尺寸收到照片本身后圆角才真正落在画面上。 */
+.detailImg .slide_imgs > li {
+  /* 内联 display:flex 让 img 尺寸收回到照片本身（见下条规则）；
+     align-items 不能保持默认 stretch，否则图片又被拉满高度、object-fit 再留白 */
+  align-items: center;
+  justify-content: center;
+}
 .detailImg .slide_imgs > li > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 94%;
+  max-height: 94%;
   object-fit: contain;
   background: #fff;
+  border-radius: var(--r-md);
+}
+/* 缩略图框：沿用旧主题 5px 圆角，统一到令牌并显式声明裁剪 */
+.detailImg .slide_page .page-box li div {
+  border-radius: var(--r-sm);
+  overflow: hidden;
 }
 .detailImg .slide_page .page-box li div img {
   object-fit: contain;
   background: #fff;
+  border-radius: var(--r-sm);
 }
 /* PDF 工程图：铺满编辑区（宽度 100%，高度撑满可视区域） */
 .pdf-frame {
@@ -1875,11 +1928,37 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   flex: 1 1 auto;
   min-width: 0;
 }
+/* 统计行：共几条 / 前台显示几条 / 隐藏几条 */
+.rsku-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  color: #666;
+  font-size: 12px;
+  line-height: 18px;
+}
+.rsku-count {
+  color: #d40e0e;
+}
+.rsku-tip {
+  color: #999;
+}
+/* 「全部替换」：虚线框圈出，文案写明会覆盖同盖楼码的全部型号 */
 .rsku-all {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border: 1px dashed #d40e0e;
+  border-radius: 3px;
   color: #d40e0e;
   font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.rsku-all input {
+  margin: 0 4px 0 0;
+  vertical-align: -1px;
 }
 /* 替代品牌料号 */
 .edit-ta2 tr.rlc .rsku-cell {
@@ -1887,15 +1966,31 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .rsku-item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   margin-bottom: 5px;
 }
+/* 勾选框带状态文字（勾上=前台隐藏，沿用旧站语义），隐藏行整行置灰+删除线 */
 .rsku-show {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  width: 72px;
+  margin-right: 6px;
+  color: #409eff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rsku-show input {
   width: 14px;
   height: 14px;
-  margin-right: 6px;
+  margin: 0 4px 0 0;
+}
+.rsku-item.is-hidden .rsku-show {
+  color: #bbb;
+}
+.rsku-item.is-hidden .rname {
+  color: #bbb;
+  text-decoration: line-through;
 }
 .rname {
   box-sizing: border-box;
