@@ -518,13 +518,12 @@ class GoodsService
         // /storage/watermark_image_cache/<相对路径>（FPDI 读不了的 PDF 由 ghostscript 定时任务兜底）。
         // 旧逻辑在 /storage/product/<子目录>/ 里生成 datasheet_watermark.pdf 并让 epdf 指过去，
         // 水印产物与源文件混在一起、且绕开了统一的实时水印缓存目录。
-        // 后台编辑器把资料 PDF 分列在「PDF产品图(ppdf)」「PDF工程图(epdf)」两格，实际只需上传一次：
-        // 只填了其中一个时，用同一原始文件补齐另一个（管理员看 ppdf 原图，普通用户看 epdf 水印版）。
-        if (empty($baseParam['ppdf']) && !empty($baseParam['epdf'])) {
-            $baseParam['ppdf'] = $baseParam['epdf'];
-        }
-        if (empty($baseParam['epdf']) && !empty($baseParam['ppdf'])) {
+        // 后台编辑器资料 PDF 只保留可编辑的「PDF产品图」(ppdf)，epdf 由后端按 ppdf 派生（随表单回传
+        // 只为避免历史值被清空）。这里把两者对齐到同一个原始文件：ppdf 优先，ppdf 为空时用 epdf 回填。
+        if (!empty($baseParam['ppdf'])) {
             $baseParam['epdf'] = $baseParam['ppdf'];
+        } elseif (!empty($baseParam['epdf'])) {
+            $baseParam['ppdf'] = $baseParam['epdf'];
         }
 
 
