@@ -195,7 +195,7 @@
             </el-col>
             <el-col :span="12">
               <el-form-item label="3D图集">
-                <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" />
+                <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图（可拖拽排序）" sortable />
               </el-form-item>
             </el-col>
             <el-col :span="12">
