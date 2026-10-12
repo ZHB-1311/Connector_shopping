@@ -169,6 +169,15 @@ foreach ($relocateRows as $r) {
 
 // ---- 步骤 2：epdf 指向源目录里预烘焙的 *_watermark.* ----
 $unwaterRows = $pdo->query("SELECT id, ppdf, epdf FROM sp_goods WHERE epdf LIKE '%_watermark%'")->fetchAll();
+
+// 同一份预烘焙副本可能被多行引用：只有「所有引用它的行都在本次改写范围内」时才能移走该文件
+$refCount = [];     // 预烘焙路径 => 引用行数
+foreach ($unwaterRows as $r) {
+    $k = norm_path((string) $r['epdf']);
+    if ($k !== '') $refCount[$k] = ($refCount[$k] ?? 0) + 1;
+}
+$plannedCount = []; // 预烘焙路径 => 本次将改写的行数
+
 foreach ($unwaterRows as $r) {
     $id  = (int) $r['id'];
     $old = norm_path((string) $r['epdf']);
@@ -183,9 +192,10 @@ foreach ($unwaterRows as $r) {
     }
     $strayRel = '';
     if (is_file(WEB_ROOT . '/storage/' . storage_rel($old))) {
-        $strayRel = storage_rel($old);      // 移走这个预烘焙副本
+        $strayRel = storage_rel($old);      // 待移走的预烘焙副本
     }
     $unwater[] = ['id' => $id, 'field' => 'epdf', 'old' => $old, 'new' => $raw, 'strayRel' => $strayRel];
+    $plannedCount[$old] = ($plannedCount[$old] ?? 0) + 1;
     $effective[$id]['epdf'] = $raw;
 }
 
@@ -205,8 +215,10 @@ foreach ($fillRows as $r) {
 
 echo "步骤1 归位（不在 product/ 下的 PDF）：" . count($relocate) . " 处\n";
 foreach (array_slice($relocate, 0, 20) as $x) echo "  id={$x['id']} {$x['field']}: {$x['old']} -> {$x['new']}\n";
+$strayExisting = array_filter($unwater, fn($x) => $x['strayRel'] !== '');
+$strayMovable  = array_filter($strayExisting, fn($x) => ($refCount[$x['old']] ?? 0) === ($plannedCount[$x['old']] ?? 0));
 echo "步骤2 去预烘焙（epdf 指 *_watermark.*）：" . count($unwater) . " 行"
-    . "（其中移走副本 " . count(array_filter($unwater, fn($x) => $x['strayRel'] !== '')) . " 个）\n";
+    . "（副本存在 " . count($strayExisting) . " 个，可移走 " . count($strayMovable) . " 个）\n";
 foreach (array_slice($unwater, 0, 20) as $x) echo "  id={$x['id']} epdf: {$x['old']} -> {$x['new']}\n";
 echo "步骤3 补 ppdf（空→取 epdf）：" . count($fill) . " 行\n";
 foreach (array_slice($fill, 0, 20) as $x) echo "  id={$x['id']} ppdf <- {$x['new']}\n";
@@ -267,10 +279,14 @@ foreach ($relocate as $x) {
     else { echo "  FAIL id={$x['id']} {$x['field']} {$x['old']}\n"; $failed++; }
 }
 
-// 步骤 2：移走预烘焙副本（移动而非删除）
-$moved = 0;
+// 步骤 2：移走预烘焙副本（移动而非删除；仅当所有引用它的行都被改写时才动）
+$moved = 0; $kept = 0;
 foreach ($unwater as $x) {
     if ($x['strayRel'] === '') continue;
+    if (($refCount[$x['old']] ?? 0) !== ($plannedCount[$x['old']] ?? 0)) {
+        $kept++;    // 仍有未改写的行引用它，保留文件
+        continue;
+    }
     $from = WEB_ROOT . '/storage/' . $x['strayRel'];
     $to   = rtrim($strayDir, '/\\') . DIRECTORY_SEPARATOR . basename($x['strayRel']);
     if (!is_file($from)) continue;
@@ -281,6 +297,7 @@ foreach ($unwater as $x) {
     if (@rename($from, $to) || (@copy($from, $to) && @unlink($from))) $moved++;
     else echo "  STRAY-FAIL {$from}\n";
 }
+if ($kept) echo "  保留副本 {$kept} 个（仍被未改写的行引用）\n";
 
 // 步骤 1+2+3：写库
 $updates = [];
