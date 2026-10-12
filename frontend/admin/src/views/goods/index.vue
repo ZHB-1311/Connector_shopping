@@ -46,6 +46,14 @@
           <SellerSelect v-model="filters.seller_id" />
         </div>
         <div class="field">
+          <label>商品类型</label>
+          <el-select v-model="goodsType" style="width:100%" @change="reload">
+            <el-option label="普通商品" value="normal" />
+            <el-option label="品牌商品" value="brand" />
+            <el-option label="线束商品" value="xian" />
+          </el-select>
+        </div>
+        <div class="field">
           <label>商品分类</label>
           <el-tree-select v-model="filters.cate_id" :data="cateTree" node-key="id"
             :props="{ label: 'name', children: 'children' }" check-strictly clearable
@@ -271,6 +279,15 @@ const tableRef = ref()
 const filters = reactive({ name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0 })
 const dateRange = ref([])
 
+// 商品类型把两个后端标志位（isbrand 是否品牌 / isxian 是否线束）合并成一个可选项，
+// 否则列表写死 isbrand=0、isxian=0，品牌/线束商品在后台没有入口。
+const goodsType = ref('normal')
+const GOODS_TYPE_FLAGS = {
+  normal: { isbrand: 0, isxian: 0 },
+  brand: { isbrand: 1, isxian: 0 },
+  xian: { isbrand: 0, isxian: 1 }
+}
+
 const detailVisible = ref(false)
 const current = ref(null)
 
@@ -365,7 +382,8 @@ async function load() {
   try {
     const body = {
       page: page.value, limit: pageSize.value,
-      tab_type: activeTab.value, type: 1, isbrand: 0, isxian: 0,
+      tab_type: activeTab.value, type: 1,
+      ...(GOODS_TYPE_FLAGS[goodsType.value] || GOODS_TYPE_FLAGS.normal),
       name: filters.name, sku: filters.sku, glm: filters.glm,
       seller_id: filters.seller_id ?? '', cate_id: filters.cate_id ?? '',
       start_time: dateRange.value?.[0] || '', end_time: dateRange.value?.[1] || '',
@@ -391,6 +409,7 @@ function reload() { page.value = 1; load() }
 function reset() {
   Object.assign(filters, { name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0 })
   dateRange.value = []
+  goodsType.value = 'normal'
   reload()
 }
 function onTabChange(type) { activeTab.value = type; page.value = 1; load() }
