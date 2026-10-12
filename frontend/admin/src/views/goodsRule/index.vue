@@ -8,6 +8,9 @@
       <el-button :icon="Search" @click="() => {}">查询</el-button>
       <el-button :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
       <div class="ops">
+        <el-button :icon="allOpen ? Fold : Expand" @click="toggleAll">
+          {{ allOpen ? '全部收起' : '全部展开' }}
+        </el-button>
         <el-button type="primary" :icon="Plus" @click="openTop">添加顶级规格</el-button>
         <span class="tip-text">（绑定分类不能重复）</span>
       </div>
@@ -19,24 +22,66 @@
       row-key="id"
       border
       stripe
+      :row-class-name="rowClassName"
       height="calc(100vh - 245px)"
     >
-      <el-table-column prop="cate" label="绑定分类" width="180" show-overflow-tooltip>
-        <template #default="{ row }">{{ row.cate || cateName(row.cid) }}</template>
-      </el-table-column>
-      <el-table-column prop="name" label="名称" min-width="150" show-overflow-tooltip />
-      <el-table-column label="规格项 / 规格值" min-width="520">
+      <el-table-column label="绑定分类" width="250" class-name="cate-col">
         <template #default="{ row }">
-          <div v-if="(row.items || []).length" class="spec-vals">
-            <div v-for="it in row.items" :key="it.id" class="spec-line">
-              <span class="spec-line__k">{{ it.title }}</span>
-              <span class="spec-line__v">{{ (it.values || []).map((v) => v.value).join(' | ') || '无' }}</span>
-            </div>
-          </div>
-          <span v-else style="color:#c0c4cc">无</span>
+          <span class="cate-badge" :class="'lv-' + levelOf(row.cid)">{{ levelText(row.cid) }}</span>
+          <span class="cate-name" :title="catePathOf(row.cid)">{{ catePathOf(row.cid) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="210" fixed="right" align="center">
+      <el-table-column label="名称" min-width="210">
+        <template #default="{ row }">
+          <div class="name-wrap">
+            <span class="name-cell" :class="{ 'is-parent': isTop(row) }" :title="row.name">{{ row.name }}</span>
+            <el-tag
+              v-if="isTop(row) && (row.children || []).length"
+              size="small"
+              effect="plain"
+              class="child-count"
+            >{{ (row.children || []).length }} 子规格</el-tag>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="规格项 / 规格值" min-width="480">
+        <template #default="{ row }">
+          <template v-if="(row.items || []).length">
+            <div class="spec-head">
+              <span class="spec-stat">{{ row.items.length }} 项</span>
+              <span class="spec-stat">{{ valCount(row) }} 个规格值</span>
+              <el-link type="primary" :underline="false" class="spec-toggle" @click="toggle(row.id)">
+                {{ isOpen(row.id) ? '收起' : '展开' }}
+                <el-icon><ArrowUp v-if="isOpen(row.id)" /><ArrowDown v-else /></el-icon>
+              </el-link>
+            </div>
+            <!-- 收起态：只列规格项名称，一眼看清结构 -->
+            <div v-if="!isOpen(row.id)" class="spec-preview">
+              <span v-for="it in row.items" :key="it.id" class="spec-preview__t">{{ it.title }}</span>
+            </div>
+            <!-- 展开态：规格项 + 规格值 chip -->
+            <div v-else class="spec-body">
+              <div v-for="it in row.items" :key="it.id" class="spec-item">
+                <span class="spec-item__k">{{ it.title }}</span>
+                <span class="spec-item__vs">
+                  <template v-if="(it.values || []).length">
+                    <el-tag
+                      v-for="(v, vi) in it.values"
+                      :key="vi"
+                      size="small"
+                      effect="plain"
+                      class="spec-chip"
+                    >{{ v.value }}</el-tag>
+                  </template>
+                  <span v-else class="spec-empty">无</span>
+                </span>
+              </div>
+            </div>
+          </template>
+          <span v-else class="spec-empty">无</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="200" fixed="right" align="center">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button link type="success" @click="openChild(row)">子规格</el-button>
@@ -88,15 +133,21 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Delete, Close, Search } from '@element-plus/icons-vue'
+import { Plus, Refresh, Delete, Close, Search, ArrowUp, ArrowDown, Expand, Fold } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const loading = ref(false)
 const tree = ref([])
 const cateFlat = ref([])
 const cateMap = ref({})
+const catePath = ref({}) // cid -> [一级名, 二级名, ...]
 const keyword = ref('')
 const filterCid = ref('')
+
+// 每个规格行的规格项展开态（key = 规格模板 id）
+const expandedMap = reactive({})
+// 默认展开阈值：规格值总数不超过它时默认摊开，超过则先给摘要
+const AUTO_EXPAND_VALS = 20
 
 const dialogVisible = ref(false)
 const saving = ref(false)
@@ -117,8 +168,48 @@ function buildCateFlat(nodes, out = [], depth = 0) {
   return out
 }
 
+function buildCatePath(nodes, trail = []) {
+  for (const n of nodes || []) {
+    const t = [...trail, n.name]
+    catePath.value[n.id] = t
+    if (n.children && n.children.length) buildCatePath(n.children, t)
+  }
+}
+
 function cateName(id) {
   return cateMap.value[id] || (id || '-')
+}
+
+// 分类全路径，如「记忆卡座 / SIM卡座」，子分类一眼看出归属
+function catePathOf(cid) {
+  const p = catePath.value[cid]
+  return p && p.length ? p.join(' / ') : cateName(cid)
+}
+
+// 层级 = 分类在分类树里的深度
+function levelOf(cid) {
+  const p = catePath.value[cid]
+  return p && p.length ? p.length : 1
+}
+
+function levelText(cid) {
+  const lv = levelOf(cid)
+  return ['一级', '二级', '三级', '四级'][lv - 1] || `L${lv}`
+}
+
+const isTop = (row) => Number(row.pid) === 0
+
+function rowClassName({ row }) {
+  return isTop(row) ? 'row-parent' : 'row-child'
+}
+
+function valCount(row) {
+  return (row.items || []).reduce((n, it) => n + ((it.values || []).length), 0)
+}
+
+const isOpen = (id) => !!expandedMap[id]
+function toggle(id) {
+  expandedMap[id] = !expandedMap[id]
 }
 
 const topCates = computed(() => cateFlat.value.filter((c) => Number(c.pid) === 0))
@@ -181,6 +272,40 @@ const filteredTree = computed(() => {
   return (tree.value || []).map(apply).filter(Boolean)
 })
 
+const allOpen = computed(() => {
+  const ids = []
+  const walk = (ns) => {
+    for (const n of ns || []) {
+      if ((n.items || []).length) ids.push(n.id)
+      walk(n.children || [])
+    }
+  }
+  walk(filteredTree.value)
+  return ids.length > 0 && ids.every((id) => expandedMap[id])
+})
+
+function toggleAll() {
+  const next = !allOpen.value
+  const walk = (ns) => {
+    for (const n of ns || []) {
+      if ((n.items || []).length) expandedMap[n.id] = next
+      walk(n.children || [])
+    }
+  }
+  walk(filteredTree.value)
+}
+
+// 加载后按内容量决定默认展开态（内容少直接摊开，内容多先给摘要）
+function applyDefaultExpand() {
+  const walk = (ns) => {
+    for (const n of ns || []) {
+      expandedMap[n.id] = (n.items || []).length > 0 && valCount(n) <= AUTO_EXPAND_VALS
+      walk(n.children || [])
+    }
+  }
+  walk(tree.value)
+}
+
 async function load() {
   loading.value = true
   try {
@@ -190,10 +315,13 @@ async function load() {
     const map = {}
     for (const c of cateFlat.value) map[c.id] = c.name
     cateMap.value = map
+    catePath.value = {}
+    buildCatePath(cate)
     // 后端 getList 内层又包了一层 dataReturn，真身在 res.list.data.data
     const wrap = res?.list?.data
     const payload = wrap && wrap.data ? wrap.data : wrap
     tree.value = Array.isArray(payload) ? payload : []
+    applyDefaultExpand()
   } catch (e) {
     tree.value = []
   } finally {
@@ -334,10 +462,90 @@ onMounted(load)
 .ops { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .tip-text { color: #909399; font-size: 12px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; color: #909399; font-size: 13px; }
-.spec-vals { display: flex; flex-direction: column; gap: 4px; }
-.spec-line { display: flex; gap: 8px; line-height: 1.5; }
-.spec-line__k { color: #303133; font-weight: 600; flex: 0 0 auto; }
-.spec-line__v { color: #606266; word-break: break-all; }
+
+/* 一级行左侧主色竖条 */
+:deep(.el-table__body tr.row-parent > td.el-table__cell:first-child) {
+  box-shadow: inset 3px 0 0 0 var(--el-color-primary);
+}
+:deep(.el-table__body tr.row-child > td.el-table__cell:first-child) {
+  box-shadow: inset 3px 0 0 0 var(--el-border-color);
+}
+
+/* 绑定分类列：层级徽标 + 分类面包屑，与树箭头同排 */
+:deep(.cate-col .cell) { display: flex; align-items: center; }
+.cate-badge {
+  flex: 0 0 auto;
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 6px;
+  height: 20px;
+  line-height: 20px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cate-badge.lv-1 { background: var(--el-color-primary); color: #fff; }
+.cate-badge.lv-2 { background: var(--el-color-success-light-8); color: var(--el-color-success); }
+.cate-badge.lv-3 { background: var(--el-color-warning-light-8); color: var(--el-color-warning); }
+.cate-badge.lv-4 { background: var(--el-color-info-light-8); color: var(--el-color-info); }
+.cate-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #606266;
+}
+
+.name-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.name-cell {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #303133;
+}
+.name-cell.is-parent { font-weight: 600; color: #303133; }
+.child-count { flex: 0 0 auto; margin: 0; }
+
+/* 规格项 / 规格值 */
+.spec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.spec-stat {
+  display: inline-block;
+  padding: 0 6px;
+  height: 20px;
+  line-height: 20px;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #606266;
+  background: #f4f4f5;
+}
+.spec-toggle { font-size: 13px; }
+.spec-toggle .el-icon { margin-left: 2px; vertical-align: -2px; }
+
+.spec-preview {
+  color: #909399;
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: break-all;
+}
+.spec-preview__t { margin-right: 12px; }
+.spec-preview__t::before { content: '· '; color: #c0c4cc; }
+
+.spec-body { display: flex; flex-direction: column; gap: 6px; }
+.spec-item {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 2px 10px;
+  align-items: start;
+  line-height: 22px;
+}
+.spec-item__k { color: #303133; font-weight: 600; font-size: 13px; word-break: break-all; }
+.spec-item__vs { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.spec-chip { flex: 0 0 auto; margin: 0; }
+.spec-empty { color: #c0c4cc; }
+
 .items { display: flex; flex-direction: column; gap: 12px; }
 .item { border: 1px solid #ebeef5; border-radius: 6px; padding: 10px 12px; background: #fafafa; }
 .item__hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
