@@ -77,33 +77,69 @@ class GoodsRuleService
         }
 
         $goodsRuleModel = new GoodsRuleTpl();
-        $goodsCateModel = new GoodsCate();
 
-        // 获取所有规格模板数据
-        $list = $goodsRuleModel->where($where)
+        $rows = $goodsRuleModel->where($where)
             ->order('cid asc, id asc')
             ->select()
-            ->each(function ($item) use ($goodsCateModel) {
-                // 获取规格项和规格值
-                $items = GoodsRuleItem::with('values')
-                    ->where('rule_tpl_id', $item->id)
-                    ->order('sort_order asc, id asc')
-                    ->select();
-
-                $item->items = $items;
-
-                // 处理分类信息
-                $cateInfo = $goodsCateModel->where('id', $item->cid)->value('name');
-                $item->cate = $cateInfo;
-
-                return $item;
-            })
             ->toArray();
 
+        // 列表只回「规格项名称 + 项数/值数」，不再带规格值明细：
+        // 全量规格值曾有 12.8MB（单条规格的封装/规格一项就两千多个值），
+        // 明细改由前端展开某一行时再走 /admin/goodsRule/edit 按需取。
+        $ruleIds = array_column($rows, 'id');
+        $cateIds = array_values(array_unique(array_filter(array_column($rows, 'cid'))));
 
+        // 分类名一次取齐（原实现每行一次 value 查询，208 行就是 208 次）
+        $cateMap = $cateIds
+            ? (new GoodsCate())->whereIn('id', $cateIds)->column('name', 'id')
+            : [];
+
+        // 规格项一次取齐（原实现每行一次 with('values') 查询，同样是 208 次）
+        $items = $ruleIds
+            ? GoodsRuleItem::whereIn('rule_tpl_id', $ruleIds)
+                ->order('sort_order asc, id asc')
+                ->field('id,rule_tpl_id,title')
+                ->select()
+                ->toArray()
+            : [];
+
+        // 规格值数量按规格项聚合，避免把值本身取出来
+        $itemIds = array_column($items, 'id');
+        $valueCounts = [];
+        if ($itemIds) {
+            $countRows = GoodsRuleValues::whereIn('rule_item_id', $itemIds)
+                ->field('rule_item_id, COUNT(*) AS cnt')
+                ->group('rule_item_id')
+                ->select()
+                ->toArray();
+            foreach ($countRows as $cr) {
+                $valueCounts[(int) $cr['rule_item_id']] = (int) $cr['cnt'];
+            }
+        }
+
+        // 按规格模板归拢项名与计数
+        $bundle = [];
+        foreach ($items as $it) {
+            $rid = (int) $it['rule_tpl_id'];
+            if (!isset($bundle[$rid])) {
+                $bundle[$rid] = ['titles' => [], 'items_count' => 0, 'values_count' => 0];
+            }
+            $bundle[$rid]['titles'][] = $it['title'];
+            $bundle[$rid]['items_count']++;
+            $bundle[$rid]['values_count'] += $valueCounts[(int) $it['id']] ?? 0;
+        }
+
+        foreach ($rows as &$row) {
+            $rid = (int) $row['id'];
+            $row['cate'] = $cateMap[$row['cid']] ?? null;
+            $row['item_titles'] = $bundle[$rid]['titles'] ?? [];
+            $row['items_count'] = $bundle[$rid]['items_count'] ?? 0;
+            $row['values_count'] = $bundle[$rid]['values_count'] ?? 0;
+        }
+        unset($row);
 
         // 构建树形结构
-        $tree = $this->makeTree($list);
+        $tree = $this->makeTree($rows);
 
         return dataReturn(0, 'success', $tree);
     }

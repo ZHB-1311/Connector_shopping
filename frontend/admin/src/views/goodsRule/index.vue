@@ -8,9 +8,6 @@
       <el-button :icon="Search" @click="() => {}">查询</el-button>
       <el-button :icon="Refresh" :loading="loading" @click="load">刷新</el-button>
       <div class="ops">
-        <el-button :icon="allOpen ? Fold : Expand" @click="toggleAll">
-          {{ allOpen ? '全部收起' : '全部展开' }}
-        </el-button>
         <el-button type="primary" :icon="Plus" @click="openTop">添加顶级规格</el-button>
         <span class="tip-text">（绑定分类不能重复）</span>
       </div>
@@ -46,36 +43,44 @@
       </el-table-column>
       <el-table-column label="规格项 / 规格值" min-width="480">
         <template #default="{ row }">
-          <template v-if="(row.items || []).length">
+          <template v-if="(row.items_count || 0) > 0">
             <div class="spec-head">
-              <span class="spec-stat">{{ row.items.length }} 项</span>
-              <span class="spec-stat">{{ valCount(row) }} 个规格值</span>
-              <el-link type="primary" :underline="false" class="spec-toggle" @click="toggle(row.id)">
+              <span class="spec-stat">{{ row.items_count }} 项</span>
+              <span class="spec-stat">{{ row.values_count }} 个规格值</span>
+              <el-link type="primary" :underline="false" class="spec-toggle" @click="toggle(row)">
                 {{ isOpen(row.id) ? '收起' : '展开' }}
                 <el-icon><ArrowUp v-if="isOpen(row.id)" /><ArrowDown v-else /></el-icon>
               </el-link>
             </div>
-            <!-- 收起态：只列规格项名称，一眼看清结构 -->
+            <!-- 收起态：只列规格项名称，一眼看清结构（明细要展开才拉） -->
             <div v-if="!isOpen(row.id)" class="spec-preview">
-              <span v-for="it in row.items" :key="it.id" class="spec-preview__t">{{ it.title }}</span>
+              <span v-for="(t, ti) in row.item_titles" :key="ti" class="spec-preview__t">{{ t }}</span>
             </div>
-            <!-- 展开态：规格项 + 规格值 chip -->
+            <!-- 展开态：规格项 + 规格值 chip，明细按需请求 /admin/goodsRule/edit -->
             <div v-else class="spec-body">
-              <div v-for="it in row.items" :key="it.id" class="spec-item">
-                <span class="spec-item__k">{{ it.title }}</span>
-                <span class="spec-item__vs">
-                  <template v-if="(it.values || []).length">
-                    <el-tag
-                      v-for="(v, vi) in it.values"
-                      :key="vi"
-                      size="small"
-                      effect="plain"
-                      class="spec-chip"
-                    >{{ v.value }}</el-tag>
-                  </template>
-                  <span v-else class="spec-empty">无</span>
-                </span>
+              <div v-if="detailOf(row.id).loading" class="spec-loading">
+                <el-icon class="is-loading"><Loading /></el-icon> 加载中…
               </div>
+              <div v-else-if="detailOf(row.id).error" class="spec-empty">
+                明细加载失败，<el-link type="primary" :underline="false" @click="fetchDetail(row.id, true)">重试</el-link>
+              </div>
+              <template v-else>
+                <div v-for="it in detailOf(row.id).items" :key="it.id" class="spec-item">
+                  <span class="spec-item__k">{{ it.title }}</span>
+                  <span class="spec-item__vs">
+                    <template v-if="(it.values || []).length">
+                      <el-tag
+                        v-for="(v, vi) in it.values"
+                        :key="vi"
+                        size="small"
+                        effect="plain"
+                        class="spec-chip"
+                      >{{ v.value }}</el-tag>
+                    </template>
+                    <span v-else class="spec-empty">无</span>
+                  </span>
+                </div>
+              </template>
             </div>
           </template>
           <span v-else class="spec-empty">无</span>
@@ -133,7 +138,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Delete, Close, Search, ArrowUp, ArrowDown, Expand, Fold } from '@element-plus/icons-vue'
+import { Plus, Refresh, Delete, Close, Search, ArrowUp, ArrowDown, Loading } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const loading = ref(false)
@@ -144,10 +149,11 @@ const catePath = ref({}) // cid -> [一级名, 二级名, ...]
 const keyword = ref('')
 const filterCid = ref('')
 
-// 每个规格行的规格项展开态（key = 规格模板 id）
+// 展开态（key = 规格模板 id）。列表接口不再下发规格值明细（曾达 12.8MB），
+// 因此默认全部折叠，某行展开时才按需拉该行明细。
 const expandedMap = reactive({})
-// 默认展开阈值：规格值总数不超过它时默认摊开，超过则先给摘要
-const AUTO_EXPAND_VALS = 20
+// 明细缓存：ruleId -> { loading, error, items }
+const detailMap = reactive({})
 
 const dialogVisible = ref(false)
 const saving = ref(false)
@@ -203,13 +209,41 @@ function rowClassName({ row }) {
   return isTop(row) ? 'row-parent' : 'row-child'
 }
 
-function valCount(row) {
-  return (row.items || []).reduce((n, it) => n + ((it.values || []).length), 0)
+function isOpen(id) { return !!expandedMap[id] }
+
+// 展开某行：首次展开时按需取规格项/规格值明细（用 edit 的 GET，已有接口）
+async function toggle(row) {
+  const id = row.id
+  if (expandedMap[id]) {
+    expandedMap[id] = false
+    return
+  }
+  expandedMap[id] = true
+  if (detailMap[id] && !detailMap[id].error) return
+  await fetchDetail(id)
 }
 
-const isOpen = (id) => !!expandedMap[id]
-function toggle(id) {
-  expandedMap[id] = !expandedMap[id]
+async function fetchDetail(id, force = false) {
+  if (detailMap[id] && !detailMap[id].error && !force) return
+  detailMap[id] = { loading: true, error: false, items: [] }
+  try {
+    const d = await request.get('/admin/goodsRule/edit', { params: { id } })
+    detailMap[id] = {
+      loading: false,
+      error: false,
+      items: (d.items || []).map((it) => ({
+        id: it.id,
+        title: it.title,
+        values: (it.values || []).map((v) => ({ id: v.id, value: v.value }))
+      }))
+    }
+  } catch (e) {
+    detailMap[id] = { loading: false, error: true, items: [] }
+  }
+}
+
+function detailOf(id) {
+  return detailMap[id] || { loading: true, error: false, items: [] }
 }
 
 const topCates = computed(() => cateFlat.value.filter((c) => Number(c.pid) === 0))
@@ -272,40 +306,6 @@ const filteredTree = computed(() => {
   return (tree.value || []).map(apply).filter(Boolean)
 })
 
-const allOpen = computed(() => {
-  const ids = []
-  const walk = (ns) => {
-    for (const n of ns || []) {
-      if ((n.items || []).length) ids.push(n.id)
-      walk(n.children || [])
-    }
-  }
-  walk(filteredTree.value)
-  return ids.length > 0 && ids.every((id) => expandedMap[id])
-})
-
-function toggleAll() {
-  const next = !allOpen.value
-  const walk = (ns) => {
-    for (const n of ns || []) {
-      if ((n.items || []).length) expandedMap[n.id] = next
-      walk(n.children || [])
-    }
-  }
-  walk(filteredTree.value)
-}
-
-// 加载后按内容量决定默认展开态（内容少直接摊开，内容多先给摘要）
-function applyDefaultExpand() {
-  const walk = (ns) => {
-    for (const n of ns || []) {
-      expandedMap[n.id] = (n.items || []).length > 0 && valCount(n) <= AUTO_EXPAND_VALS
-      walk(n.children || [])
-    }
-  }
-  walk(tree.value)
-}
-
 async function load() {
   loading.value = true
   try {
@@ -321,7 +321,9 @@ async function load() {
     const wrap = res?.list?.data
     const payload = wrap && wrap.data ? wrap.data : wrap
     tree.value = Array.isArray(payload) ? payload : []
-    applyDefaultExpand()
+    // 明细缓存与展开态跟列表数据同生命周期，重载后失效
+    for (const k of Object.keys(detailMap)) delete detailMap[k]
+    for (const k of Object.keys(expandedMap)) delete expandedMap[k]
   } catch (e) {
     tree.value = []
   } finally {
@@ -534,6 +536,7 @@ onMounted(load)
 .spec-preview__t::before { content: '· '; color: #c0c4cc; }
 
 .spec-body { display: flex; flex-direction: column; gap: 6px; }
+.spec-loading { display: flex; align-items: center; gap: 6px; color: #909399; font-size: 13px; }
 .spec-item {
   display: grid;
   grid-template-columns: 96px 1fr;
