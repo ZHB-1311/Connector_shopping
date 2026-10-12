@@ -144,11 +144,38 @@
             <el-option v-for="r in base.rule" :key="r.id" :label="r.name || ('模板#' + r.id)" :value="r.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="规格值">
-          <el-select v-model="selectedRuleIds" multiple filterable clearable style="width:100%"
-            placeholder="请选择">
-            <el-option v-for="v in ruleValueOptions" :key="v.id" :label="v.name" :value="v.id" />
-          </el-select>
+        <!-- 大类/子类规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」 -->
+        <el-form-item v-for="grp in specGroups" :key="grp.key" label="">
+          <div style="width:100%">
+            <el-table :data="grp.items" size="small" border style="width:100%">
+              <el-table-column :label="grp.name + '规格名'" width="200">
+                <template #default="{ row }">
+                  <el-input :model-value="row.title" disabled size="small" />
+                </template>
+              </el-table-column>
+              <el-table-column :label="grp.name + '规格值'">
+                <template #default="{ row }">
+                  <el-input v-if="(row.values || []).length > 30" v-model="specFilter[row.id]" size="small"
+                    clearable placeholder="过滤规格值" style="width:200px;margin-bottom:6px" />
+                  <div class="spec-vals" :class="{ 'is-tall': (row.values || []).length > 30 }">
+                    <el-checkbox v-for="v in visibleValues(row)" :key="v.id"
+                      :model-value="isPicked(v.id)" @change="(c) => togglePick(v, c)">{{ v.value }}</el-checkbox>
+                    <span v-if="!visibleValues(row).length" class="ed-tip">无匹配</span>
+                  </div>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </el-form-item>
+        <el-form-item label="已选规格值">
+          <div style="width:100%">
+            <el-tag v-for="r in selectedRules" :key="r.id" closable size="small"
+              style="margin:0 6px 6px 0" @close="removePick(r.id)">{{ r.name || ('#' + r.id) }}</el-tag>
+            <span v-if="!selectedRules.length" class="ed-tip">未选择</span>
+            <div v-if="specGroups.length === 0" class="ed-tip">
+              当前分类没有规格模板（或模板无规格项），上面的已选值保存时会原样保留。
+            </div>
+          </div>
         </el-form-item>
 
         <!-- 详情 -->
@@ -303,30 +330,41 @@ const rules = {
   is_show: [{ required: true, message: '请选择是否上架', trigger: 'change' }]
 }
 
-const ruleValueOptions = computed(() => {
+// 商品已选规格值（[{id: val_id, name: val_name}]）：来自编辑接口的 ids，保存时原样作为 rule_ids 提交
+const selectedRules = ref([])
+
+// 规格矩阵分组：ruleData=主分类模板（旧后台叫「大类」）、ruleData1=子类分类模板（「子类」）
+const specGroups = computed(() => {
   const out = []
-  for (const detail of [ruleDetail.value, ruleDetail1.value]) {
-    for (const it of (detail?.items || [])) {
-      for (const v of (it.values || [])) out.push({ id: v.id, name: `${it.title}: ${v.value}` })
-    }
-  }
-  // 兜底：已选值若不在模板项里（如子类模板/历史数据），用其自带名称补一个选项
-  for (const r of selectedRules.value) {
-    if (r.id && !out.some((o) => o.id === r.id)) out.push({ id: r.id, name: r.name || String(r.id) })
-  }
+  const main = ruleDetail.value?.items || []
+  const sub = ruleDetail1.value?.items || []
+  if (main.length) out.push({ key: 'main', name: '大类', items: main })
+  if (sub.length) out.push({ key: 'sub', name: '子类', items: sub })
   return out
 })
+// 规格项选项很多时（如品牌项上百个）给每行的值列表加过滤 + 限高滚动
+const specFilter = reactive({})
 
-const selectedRuleIds = computed({
-  get: () => selectedRules.value.map((r) => r.id),
-  set: (ids) => {
-    selectedRules.value = (ids || []).map((id) => {
-      const opt = ruleValueOptions.value.find((o) => o.id === id)
-      return { id, name: opt ? opt.name : '' }
-    })
+const isPicked = (valId) => selectedRules.value.some((r) => r.id === valId)
+
+function togglePick(opt, checked) {
+  const id = opt?.id
+  if (id === undefined || id === null) return
+  if (checked) {
+    if (!isPicked(id)) selectedRules.value = [...selectedRules.value, { id, name: opt.value ?? '' }]
+  } else {
+    selectedRules.value = selectedRules.value.filter((r) => r.id !== id)
   }
-})
-const selectedRules = ref([])
+}
+function removePick(id) {
+  selectedRules.value = selectedRules.value.filter((r) => r.id !== id)
+}
+function visibleValues(item) {
+  const all = item?.values || []
+  const kw = String(specFilter[item?.id] || '').trim().toLowerCase()
+  if (!kw) return all
+  return all.filter((v) => String(v.value ?? '').toLowerCase().includes(kw))
+}
 
 function jsonParse(v, fallback) {
   if (Array.isArray(v)) return v
@@ -591,6 +629,9 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 /* 单列滚动容器（字段顺序对齐旧后台） */
 .ed-body { position: relative; max-height: 72vh; overflow-y: auto; padding-right: 10px; }
 .ed-tip { color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px; }
+/* 规格值复选框区：选项多时限高可滚动 */
+.spec-vals { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.spec-vals.is-tall { max-height: 132px; overflow-y: auto; }
 .ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 8px; border-radius: 50%;
   border: 1px solid #c0c4cc; color: #909399; font-size: 12px; line-height: 14px; text-align: center; cursor: help; }
 
