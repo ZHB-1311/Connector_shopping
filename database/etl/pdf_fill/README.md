@@ -60,6 +60,19 @@ FPDI 解析不了的由 `../watermark_pdf_gs.sh`（root crontab `*/2`）用 ghos
   （含 10 行完整 INSERT；回滚：`zcat … | docker exec -i mysql8-new mysql -uroot -p… nshop_tp8_v2`）
 - 文件回滚：删掉各 `<sku>/datasheet.pdf` 即可（库内 `ppdf`/`epdf` 还原为空由上面备份的 INSERT 覆盖）。
 
-## 未决
-用户清单里还有一行 **「弯插 不带LED」**——库内无此型号/名称的商品（含华秋 `Product_Source=3`
-无 PDF 的商品也不含中文型号），华秋搜索该关键词 0 结果，**未定位到对应商品**，本次未处理。
+## 追加：JXT4-1128HL（id 247222，「弯插 不带LED」）
+用户清单第 11 行 **「弯插 不带LED」** 实为商品 **`JXT4-1128HL`（id 247222，`Product_Source=2` 立创，
+`rsku=|C6281731|`）的「商品名称」**，不是华秋。同样属「源站有 PDF 链接、当年没下」的 17 条之一。
+
+- 爬虫 Excel 里的立创直链 `atta.szlcsc.com/.../datasheet_jxt4series_j502-c_5-23_….pdf` **已失效**
+  （OSS `NoSuchKey`，文件被删）。
+- 华秋也收录了该型号：`erpGoodsSn=G10986692`，desc「1 端口 RJ45通孔 10G Base-T，AutoMDIX」，
+  `docUrl = //file1.huaqiu.com/web2/M00/B5/6D/wKgZomV0KKeACR-fAAiJI_ssjRs141.pdf`（559KB，JXT4 系列手册）。
+  改用它补齐，与其它 10 条同一链路。
+- 落位 `storage/product/JXT4-1128HL/datasheet.pdf`，回写 `ppdf`/`epdf`（同上）。
+- 该行单独备份 `/www/wwwroot/backups/hq_pdf_fill_20261012_145658/sp_goods_JXT4_row_before.sql.gz`。
+
+### 仍留白（本次未处理）
+另外 6 条立创 `Product_Source=2` 无 PDF 商品（`GT-USB-9016F01/9016C01/9094C/9069B/9016A02`、
+`WP27D-S060VA3-R15000`）用户未列入清单，保持原状；其源站链接亦多为失效的旧 OSS 直链，
+如需补齐同样按「立创失效 → 到华秋按型号找 docUrl」的办法处理。
