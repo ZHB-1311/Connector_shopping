@@ -504,18 +504,12 @@ class GoodsService
             'wholesale_note' => $param['wholesale_note'] ?? '',
         ];
 
-        // 处理Logo图片水印
-        if (!empty($param['slider_image'][0])) {
-
-            $this->addWatermarkToFile($param['slider_image'][0]);
-            $pathInfo = pathinfo($param['slider_image'][0]);
-            $newFilePath = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '_watermark.' . $pathInfo['extension'];
-
-
-            $baseParam['logoimg'] =   $newFilePath;
-
-
-        }
+        // 商品图片统一归档到 /storage/product/<子目录>/（子目录 = SKU，无 SKU 用商品 ID），
+        // 与存量商品 product/<型号>/ 布局一致。用户端展示图 logoimg 直接指归档后的原图相对路径，
+        // 由 WatermarkService 实时合成水印、缓存到 /storage/watermark_image_cache/product/<子目录>/；
+        // 不再生成 *_watermark.* 预烘焙副本 —— 旧逻辑对中文文件名会因 filter_var 判定失败而漏生成副本，
+        // 使 logoimg 指向不存在的文件，用户端 404 破图（管理员看 slider_image 原图正常）。
+        // 归档须在商品写入后执行（无 SKU 商品要拿 ID），见 dealBase() 末尾与 archiveGoodsImages()。
 
         // 专门处理 epdf 文件水印 - 新增这部分
         if ( !empty($param['ppdf'])) {
@@ -573,6 +567,11 @@ class GoodsService
             $res = $goodsModel->insertOne($baseParam);
 
             $goodsId = $res['data'];
+        }
+
+        // 图片归档：统一到 /storage/product/<子目录>/ 并改写成相对 URL（幂等，重复保存不搬运）
+        if (($res['code'] ?? 0) == 0 && !empty($goodsId)) {
+            $this->archiveGoodsImages((int) $goodsId, (string) ($param['sku'] ?? ''), $baseParam);
         }
 
         return $res;
@@ -1776,26 +1775,184 @@ class GoodsService
     }
 
 
+    /**
+     * 商品图片值（JSON 数组字符串 / 数组 / 单值）统一归档到 /storage/product/<子目录>/，
+     * 并把入库地址改写成相对 URL（绝对 URL 也一并规整）。
+     * 幂等：已在 product/ 下的地址只做相对化，不重复搬运。
+     */
+    private function archiveGoodsImages(int $goodsId, string $sku, array $values): void
+    {
+        $sub = $this->goodsImageSubDir($sku, $goodsId);
+        $updates = [];
+
+        foreach (['slider_image', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg'] as $field) {
+            $val = $values[$field] ?? '';
+            if ($val === '' || $val === null) {
+                continue;
+            }
+            $new = $this->archiveImageValue($val, $sub);
+            if ($new !== $val) {
+                $updates[$field] = $new;
+            }
+        }
+
+        // 用户端展示图取归档后的轮播首图，由 WatermarkService 映射到水印缓存地址
+        $slider = json_decode((string) ($updates['slider_image'] ?? ($values['slider_image'] ?? '')), true);
+        if (is_array($slider) && !empty($slider[0])) {
+            $updates['logoimg'] = $slider[0];
+        }
+
+        if (!empty($updates)) {
+            (new Goods())->updateById($updates, $goodsId);
+        }
+    }
+
+    /**
+     * 归档子目录名：SKU 优先（去掉路径分隔符等不安全字符），为空则用商品 ID。
+     */
+    private function goodsImageSubDir(string $sku, int $goodsId): string
+    {
+        $sku = trim($sku);
+        if ($sku !== '') {
+            $safe = preg_replace('#[\\\\/:*?"<>|\x00-\x1f]#u', '_', $sku);
+            $safe = trim(str_replace('..', '_', $safe), " .\t");
+            if ($safe !== '') {
+                return $safe;
+            }
+        }
+        return (string) $goodsId;
+    }
+
+    /**
+     * 递归处理字段值里的图片地址（JSON 数组字符串 / 数组 / 单值）
+     */
+    private function archiveImageValue($value, string $sub)
+    {
+        if (is_array($value)) {
+            foreach ($value as $k => $v) {
+                $value[$k] = $this->archiveImageValue($v, $sub);
+            }
+            return $value;
+        }
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+        if ($value[0] === '[') {
+            $arr = json_decode($value, true);
+            if (is_array($arr)) {
+                return json_encode($this->archiveImageValue($arr, $sub), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+        return $this->archiveImagePath($value, $sub);
+    }
+
+    /**
+     * 归档单个地址：把 /storage 下的文件复制到 product/<sub>/，返回新的相对 URL。
+     * 文件不在本机、或已是 product/ 下的地址时不做搬运。
+     * 只复制不搬移：同一张图可能被其它商品/资源库引用，移走会让它们 404。
+     */
+    private function archiveImagePath(string $url, string $sub): string
+    {
+        $rel = $this->storageRelativePath($url);
+        if ($rel === '' || strpos($rel, '..') !== false) {
+            return $url;
+        }
+        if (strpos($rel, 'product/') === 0) {
+            return '/storage/' . $rel;
+        }
+
+        $src = Filesystem::disk('public')->path($rel);
+        if (!is_file($src)) {
+            return $url;
+        }
+
+        $name = basename($rel);
+        $dir = Filesystem::disk('public')->path('product/' . $sub);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $target = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $name;
+
+        if (!$this->isSameFile($src, $target)) {
+            if (is_file($target)) {
+                $name = $this->uniqueFileName($name, $dir);
+                $target = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $name;
+            }
+            if (!@copy($src, $target)) {
+                return $url;
+            }
+        }
+
+        return '/storage/product/' . $sub . '/' . $name;
+    }
+
+    private function isSameFile(string $a, string $b): bool
+    {
+        return is_file($b) && filesize($a) === filesize($b) && md5_file($a) === md5_file($b);
+    }
+
+    private function uniqueFileName(string $name, string $dir): string
+    {
+        $ext = pathinfo($name, PATHINFO_EXTENSION);
+        $base = pathinfo($name, PATHINFO_FILENAME);
+        for ($i = 1; $i < 100; $i++) {
+            $candidate = $base . '_' . $i . ($ext !== '' ? '.' . $ext : '');
+            if (!is_file(rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $candidate)) {
+                return $candidate;
+            }
+        }
+        return uniqid() . ($ext !== '' ? '.' . $ext : '');
+    }
+
+    /**
+     * 「绝对 URL / /storage/xxx / storage/xxx」→ storage 下的相对路径（去域名、去查询串）
+     */
+    private function storageRelativePath(string $url): string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return '';
+        }
+        if (preg_match('#^(?:https?:)?//[^/]+(.*)$#i', $url, $m)) {
+            $url = $m[1];
+        }
+        $pos = strpos($url, '/storage/');
+        if ($pos !== false) {
+            $rel = substr($url, $pos + strlen('/storage/'));
+        } else {
+            $rel = ltrim($url, '/');
+            if (strpos($rel, 'storage/') === 0) {
+                $rel = substr($rel, strlen('storage/'));
+            }
+        }
+        foreach (['?', '#'] as $mark) {
+            if (($p = strpos($rel, $mark)) !== false) {
+                $rel = substr($rel, 0, $p);
+            }
+        }
+        return rawurldecode($rel);
+    }
+
+    /**
+     * 地址 → 本机绝对路径。
+     * 只处理 storage 体系内的地址（绝对 URL / /storage/... / storage/...），其它原样返回。
+     * 注意不要用 filter_var(FILTER_VALIDATE_URL)：它对含中文等非 ASCII 字符的 URL 一律返回 false，
+     * 会让中文文件名解析失败（历史上导致 addWatermarkToFile 静默跳过、logoimg 404）。
+     */
     private function convertToLocalPath(string $filePath): string
     {
-        // 如果是URL，提取路径部分
-        if (filter_var($filePath, FILTER_VALIDATE_URL)) {
-            $parsedUrl = parse_url($filePath);
-            $urlPath = ltrim($parsedUrl['path'], '/');
-
-            // 去掉storage前缀，得到相对路径
-            $relativePath = preg_replace('/^storage\//', '', $urlPath);
-            return Filesystem::disk('public')->path($relativePath);
+        $filePath = trim($filePath);
+        if ($filePath === '') {
+            return '';
         }
-
-        // 如果是/storage/开头的相对路径
-        if (strpos($filePath, '/storage/') === 0) {
-            $relativePath = ltrim($filePath, '/storage/');
-            return Filesystem::disk('public')->path($relativePath);
+        if (strpos($filePath, '/storage/') === false && stripos($filePath, 'storage/') !== 0) {
+            return $filePath;
         }
-
-        // 其他情况直接返回
-        return $filePath;
+        $rel = $this->storageRelativePath($filePath);
+        if ($rel === '' || strpos($rel, '..') !== false) {
+            return $filePath;
+        }
+        return Filesystem::disk('public')->path($rel);
     }
 
 
