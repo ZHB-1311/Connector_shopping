@@ -79,4 +79,14 @@
   <FilesMatch "\.(jpg|jpeg|png|gif|webp|svg|pdf)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
+  # 后台/商户端的构建产物：文件名带内容哈希，内容永不重复，可长期强缓存。
+  # 只匹配 /backend/js/、/merchant/js/ 下的哈希文件；index.html 仍走上面的 no-store，
+  # 否则会锁死旧 bundle。statics/h5 下是未哈希的资源，不在此列。
+  <If "%{REQUEST_URI} =~ m#^/(backend|merchant)/js/[^/]+\.(js|css)$#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  # 运行时配置按文件名固定、内容可变，必须每次都校验
+  <FilesMatch "^config\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
