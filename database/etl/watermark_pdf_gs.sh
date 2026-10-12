@@ -36,6 +36,23 @@ while IFS= read -r -d '' cache; do
     [ "$updated" -ge "$MAX" ] && break
     rel="${cache#$CACHE/}"
     src="$STORAGE/$rel"
+    if [ ! -f "$src" ]; then
+        # 缓存 PDF 名为 <name>_watermark.pdf（与源目录里的原 PDF 区分），反推原图：
+        # product/303254/datasheet_watermark.pdf -> product/303254/datasheet.pdf
+        case "$rel" in
+            */*) d="${rel%/*}"; b="${rel##*/}" ;;
+            *)   d="";          b="$rel" ;;
+        esac
+        stem="${b%.*}"
+        ext="${b##*.}"
+        case "$stem" in
+            *_watermark)
+                cand="${stem%_watermark}.$ext"
+                if [ -n "$d" ]; then cand="$d/$cand"; fi
+                if [ -f "$STORAGE/$cand" ]; then src="$STORAGE/$cand"; fi
+                ;;
+        esac
+    fi
     [ -f "$src" ] || continue
     # 只处理「缓存与原文件完全相同」的（= FPDI 失败后的回退副本）
     cmp -s "$src" "$cache" || continue

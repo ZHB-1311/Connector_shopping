@@ -15,6 +15,9 @@ use setasign\Fpdi\Tcpdf\Fpdi;
  * 重写到 index/apiImg/watermark，由本服务现场「读原图 → 打水印 → 落缓存 → 输出」。
  * 因此存量商品无需预先批量重算，只对真正被访问的图片/PDF 生成一次。
  *
+ * 命名：图片缓存与原图同名；PDF 缓存名为 <name>_watermark.pdf，便于和源目录里的原 PDF 区分
+ * （serve() 会把该后缀去掉后找原图）。
+ *
  * 只映射「普通用户可见」的字段（列表主图 logoimg、水印版 PDF epdf）；管理员侧的
  * 原图字段（slider_image / ppdf）保持原样，沿用旧站「管理员看无水印原图」的口径。
  */
@@ -93,7 +96,11 @@ class WatermarkService
             return $url;
         }
 
-        $cacheUrl = self::CACHE_URL_PREFIX . '/' . self::encodePath($rel) . $suffix;
+        // 缓存文件名：PDF 用 <name>_watermark.pdf，与源目录里的原 PDF 区分开（资料 PDF 常被下载/另存，
+        // 同名容易与原图混淆）。图片仍沿用「与原图同名」的镜像命名，避免全站图片缓存地址整体变动。
+        $cacheRel = $ext === 'pdf' ? self::watermarkName($rel) : $rel;
+
+        $cacheUrl = self::CACHE_URL_PREFIX . '/' . self::encodePath($cacheRel) . $suffix;
 
         // 版本令牌：取原图 mtime。原图被替换（例如缩略图升级为高清图）后地址随变化，
         // 客户端不会继续命中 30 天强缓存里的旧图；服务端按同一路径出图（查询串会被忽略）。
@@ -103,6 +110,39 @@ class WatermarkService
         }
 
         return $cacheUrl;
+    }
+
+    /**
+     * 在原图相对路径的文件名后插入 _watermark：
+     * product/303254/datasheet.pdf → product/303254/datasheet_watermark.pdf
+     */
+    private static function watermarkName(string $rel): string
+    {
+        [$dir, $base, $ext] = self::splitRel($rel);
+        $name = $base . '_watermark' . ($ext !== '' ? '.' . $ext : '');
+        return $dir === '' ? $name : $dir . '/' . $name;
+    }
+
+    /**
+     * 反过来：按缓存名（可能带 _watermark 后缀）还原原图相对路径。
+     * 不带后缀时原样返回。
+     */
+    private static function stripWatermarkName(string $rel): string
+    {
+        $suffix = '_watermark';
+        [$dir, $base, $ext] = self::splitRel($rel);
+        if (strlen($base) <= strlen($suffix) || substr($base, -strlen($suffix)) !== $suffix) {
+            return $rel;
+        }
+        $name = substr($base, 0, -strlen($suffix)) . ($ext !== '' ? '.' . $ext : '');
+        return $dir === '' ? $name : $dir . '/' . $name;
+    }
+
+    /** [目录, 去扩展名的文件名, 扩展名] */
+    private static function splitRel(string $rel): array
+    {
+        $dir = strpos($rel, '/') !== false ? rtrim(dirname($rel), '/') : '';
+        return [$dir, pathinfo($rel, PATHINFO_FILENAME), pathinfo($rel, PATHINFO_EXTENSION)];
     }
 
     /**
@@ -180,8 +220,16 @@ class WatermarkService
             self::abort404();
         }
 
-        $cacheAbs = self::cachePath($rel);
-        $sourceAbs = self::sourcePath($rel);
+        $cacheAbs  = self::cachePath($rel);
+        // 缓存名可能是 <name>_watermark.<ext>（PDF）；原图用去掉后缀的名字
+        $sourceRel = $rel;
+        if (!is_file(self::sourcePath($sourceRel))) {
+            $stripped = self::stripWatermarkName($rel);
+            if ($stripped !== $rel) {
+                $sourceRel = $stripped;
+            }
+        }
+        $sourceAbs = self::sourcePath($sourceRel);
 
         // PDF/大图合成可能较慢（ghostscript 逐页重绘），放宽脚本时限
         @set_time_limit(180);
