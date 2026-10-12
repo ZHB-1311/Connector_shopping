@@ -61,10 +61,12 @@ class WatermarkService
         if ($url === '') {
             return '';
         }
-        // 已经是缓存地址 / 绝对 URL / data URI → 原样
-        if (strpos($url, self::CACHE_URL_PREFIX) === 0) {
-            return $url;
+        // 已经是缓存地址（logoimg 现在就存这个）→ 路径原样，但按原图 mtime 重算版本令牌：
+        // 令牌不能写死在库里，否则换图后浏览器会一直吃 30 天强缓存里的旧图。
+        if (strpos($url, self::CACHE_URL_PREFIX . '/') === 0) {
+            return self::refreshCacheUrl($url);
         }
+        // 绝对 URL / data URI → 原样
         if (preg_match('#^(https?:)?//#i', $url) || strpos($url, 'data:') === 0) {
             return $url;
         }
@@ -72,10 +74,9 @@ class WatermarkService
             return $url;
         }
 
-        $rel = ltrim(substr($url, strlen(self::STORAGE_URL_PREFIX)), '/');
-
         // 拆出查询串 / 片段，只对路径部分做映射
         $suffix = '';
+        $rel = ltrim(substr($url, strlen(self::STORAGE_URL_PREFIX)), '/');
         foreach (['?', '#'] as $mark) {
             if (($pos = strpos($rel, $mark)) !== false) {
                 $suffix = substr($rel, $pos) . $suffix;
@@ -83,37 +84,87 @@ class WatermarkService
             }
         }
 
-        // 安全与类型校验
-        if ($rel === '' || strpos($rel, '..') !== false) {
-            return $url;
-        }
-        $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
-        if (!in_array($ext, self::$allowedExt, true)) {
-            return $url;
-        }
-        // 已是水印副本 → 不再包装
-        if (strpos(basename($rel), '_watermark') !== false) {
+        if (!self::isWatermarkable($rel)) {
             return $url;
         }
 
-        // 缓存文件名一律加 _watermark 后缀，与源目录里的原图/原 PDF 区分开
-        // （资料 PDF 常被下载另存，商品图也常被右键另存，同名容易混淆）
-        $cacheRel = self::watermarkName($rel);
-
-        $cacheUrl = self::CACHE_URL_PREFIX . '/' . self::encodePath($cacheRel) . $suffix;
-
-        // 版本令牌：取原图 mtime。原图被替换（例如缩略图升级为高清图）后地址随变化，
-        // 客户端不会继续命中 30 天强缓存里的旧图；服务端按同一路径出图（查询串会被忽略）。
-        $ver = @filemtime(self::sourcePath($rel));
-        if ($ver) {
-            $cacheUrl .= (strpos($cacheUrl, '?') === false ? '?' : '&') . 'v=' . $ver . self::WM_VERSION;
-        }
-
-        return $cacheUrl;
+        return self::cacheUrlFor($url) . $suffix . self::versionToken($rel);
     }
 
     /**
-     * 在原图相对路径的文件名后插入 _watermark：
+     * 源地址 → 水印缓存地址（**不含版本令牌**）；不可映射时返回空串。
+     * 写库时用它（logoimg 直接存缓存地址，见 GoodsService::archiveGoodsImages），
+     * 读取时统一走 mapUrl() 补上版本令牌，避免把 mtime 写死进数据库。
+     */
+    public static function cacheUrlFor($url): string
+    {
+        $url = (string) $url;
+        if ($url === '' || preg_match('#^(https?:)?//#i', $url) || strpos($url, 'data:') === 0) {
+            return '';
+        }
+        if (strpos($url, self::STORAGE_URL_PREFIX . '/') !== 0) {
+            return '';
+        }
+        $rel = ltrim(substr($url, strlen(self::STORAGE_URL_PREFIX)), '/');
+        foreach (['?', '#'] as $mark) {
+            if (($pos = strpos($rel, $mark)) !== false) {
+                $rel = substr($rel, 0, $pos);
+            }
+        }
+        if (!self::isWatermarkable($rel)) {
+            return '';
+        }
+        return self::CACHE_URL_PREFIX . '/' . self::encodePath(self::watermarkName($rel));
+    }
+
+    /** 能否映射到水印缓存：/storage 下的图片/PDF，且不是缓存地址或已带水印后缀的副本 */
+    private static function isWatermarkable(string $rel): bool
+    {
+        if ($rel === '' || strpos($rel, '..') !== false) {
+            return false;
+        }
+        if (strpos($rel, self::STORAGE_URL_PREFIX . '/') === 0) {
+            return false;
+        }
+        $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+        if (!in_array($ext, self::$allowedExt, true)) {
+            return false;
+        }
+        // 已是水印副本 → 不再包装
+        return strpos(basename($rel), '_watermark') === false;
+    }
+
+    /**
+     * 版本令牌：取原图 mtime。原图被替换（例如缩略图升级为高清图）后地址随之变化，
+     * 客户端不会继续命中 30 天强缓存里的旧图；服务端按同一路径出图（查询串会被忽略）。
+     */
+    private static function versionToken(string $rel): string
+    {
+        $ver = @filemtime(self::sourcePath(rawurldecode($rel)));
+        return $ver ? '?v=' . $ver . self::WM_VERSION : '';
+    }
+
+    /**
+     * 缓存地址 → 按原图 mtime 重算版本令牌（路径与编码保持不变，丢掉旧令牌/片段）。
+     */
+    private static function refreshCacheUrl(string $url): string
+    {
+        $path = substr($url, strlen(self::CACHE_URL_PREFIX) + 1);
+        foreach (['?', '#'] as $mark) {
+            if (($pos = strpos($path, $mark)) !== false) {
+                $path = substr($path, 0, $pos);
+            }
+        }
+        // 缓存名带 _watermark 后缀，剥掉后才是原图相对路径（可能被百分号编码）
+        $srcRel = self::stripWatermarkName(rawurldecode($path));
+        $base = self::CACHE_URL_PREFIX . '/' . $path;
+        $ver = @filemtime(self::sourcePath($srcRel));
+        return $ver ? $base . '?v=' . $ver . self::WM_VERSION : $base;
+    }
+
+    /**
+     * 路径百分号编码：空格/非 ASCII/其他不安全字符按字节转 %XX，
+         * 在原图相对路径的文件名后插入 _watermark：
      * product/303254/datasheet.pdf → product/303254/datasheet_watermark.pdf
      */
     private static function watermarkName(string $rel): string

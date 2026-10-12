@@ -275,6 +275,8 @@ class UserService
             if (!empty($g['slider_image'])) {
                 $decoded = @json_decode($g['slider_image'], true);
                 $pic = is_array($decoded) ? ($decoded[0] ?? '') : $g['slider_image'];
+                // 展示图统一走水印缓存地址（原先是原图地址，用户端拿到的是无水印图）
+                $pic = \app\service\WatermarkService::mapUrl((string) $pic);
             }
             $pvlist[$k]['name'] = ($g['name'] ?? '') . ($g['sku'] ?? '');
             $pvlist[$k]['sku'] = $g['sku'] ?? '';

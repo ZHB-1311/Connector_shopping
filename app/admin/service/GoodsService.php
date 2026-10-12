@@ -1791,10 +1791,12 @@ class GoodsService
             }
         }
 
-        // 用户端展示图取归档后的轮播首图，由 WatermarkService 映射到水印缓存地址
+        // 用户端展示图 logoimg 直接存**水印缓存地址**（后台/DB 里看到的地址与用户实际加载的一致，
+        // 避免任何漏映射的出口把原图地址露出来）；读取时 mapUrl() 会补上版本令牌。
         $slider = json_decode((string) ($updates['slider_image'] ?? ($values['slider_image'] ?? '')), true);
         if (is_array($slider) && !empty($slider[0])) {
-            $updates['logoimg'] = $slider[0];
+            $first = (string) $slider[0];
+            $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
         }
 
         if (!empty($updates)) {
