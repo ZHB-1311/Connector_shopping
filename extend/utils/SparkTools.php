@@ -32,6 +32,16 @@ class SparkTools
         if (!is_dir($lockDir)) {
             @mkdir($lockDir, 0755, true);
         }
+
+        // 偶尔清理陈旧锁文件，避免按手机号+类型长期累积（只删1小时前的，不可能有在途请求还持有）
+        if (random_int(1, 100) === 1) {
+            foreach (glob($lockDir . DIRECTORY_SEPARATOR . '*.lock') ?: [] as $staleLock) {
+                if (filemtime($staleLock) < time() - 3600) {
+                    @unlink($staleLock);
+                }
+            }
+        }
+
         $lockHandle = @fopen($lockDir . DIRECTORY_SEPARATOR . md5($param['phone'] . '_' . $param['type']) . '.lock', 'c+');
 
         if ($lockHandle === false) {
