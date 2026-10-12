@@ -15,8 +15,8 @@ use setasign\Fpdi\Tcpdf\Fpdi;
  * 重写到 index/apiImg/watermark，由本服务现场「读原图 → 打水印 → 落缓存 → 输出」。
  * 因此存量商品无需预先批量重算，只对真正被访问的图片/PDF 生成一次。
  *
- * 命名：图片缓存与原图同名；PDF 缓存名为 <name>_watermark.pdf，便于和源目录里的原 PDF 区分
- * （serve() 会把该后缀去掉后找原图）。
+ * 命名：缓存文件一律为 <name>_watermark.<ext>（图片、PDF 都加后缀），便于和源目录里的
+ * 原文件区分；serve() 会把该后缀去掉后找原图，未加后缀的旧缓存地址 301 到新命名。
  *
  * 只映射「普通用户可见」的字段（列表主图 logoimg、水印版 PDF epdf）；管理员侧的
  * 原图字段（slider_image / ppdf）保持原样，沿用旧站「管理员看无水印原图」的口径。
@@ -96,9 +96,9 @@ class WatermarkService
             return $url;
         }
 
-        // 缓存文件名：PDF 用 <name>_watermark.pdf，与源目录里的原 PDF 区分开（资料 PDF 常被下载/另存，
-        // 同名容易与原图混淆）。图片仍沿用「与原图同名」的镜像命名，避免全站图片缓存地址整体变动。
-        $cacheRel = $ext === 'pdf' ? self::watermarkName($rel) : $rel;
+        // 缓存文件名一律加 _watermark 后缀，与源目录里的原图/原 PDF 区分开
+        // （资料 PDF 常被下载另存，商品图也常被右键另存，同名容易混淆）
+        $cacheRel = self::watermarkName($rel);
 
         $cacheUrl = self::CACHE_URL_PREFIX . '/' . self::encodePath($cacheRel) . $suffix;
 
@@ -239,9 +239,9 @@ class WatermarkService
             self::output($cacheAbs);
         }
 
-        // 旧地址（PDF 未带 _watermark 后缀）：301 到新命名，避免在缓存里重建未加后缀的副本
+        // 旧地址（未带 _watermark 后缀）：301 到新命名，避免在缓存里重建未加后缀的副本
         // （这些响应带 30 天强缓存，旧页面/浏览器可能仍持有旧地址）
-        if (strtolower(pathinfo($rel, PATHINFO_EXTENSION)) === 'pdf'
+        if (in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), self::$allowedExt, true)
             && stripos(basename($rel), '_watermark') === false
             && is_file(self::sourcePath($rel))) {
             header('Location: ' . self::CACHE_URL_PREFIX . '/' . self::encodePath(self::watermarkName($rel)), true, 301);

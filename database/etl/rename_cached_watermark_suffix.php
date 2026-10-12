@@ -1,24 +1,29 @@
 <?php
 /**
- * 一次性：把水印缓存里的 PDF 改成 <name>_watermark.pdf 命名。
+ * 一次性：把水印缓存里的文件改成 <name>_watermark.<ext> 命名。
  *
- * 背景：WatermarkService 现在给缓存 PDF 加 _watermark 后缀，与源目录里的原 PDF 区分开
- * （product/303254/datasheet.pdf 的原 PDF ↔ watermark_image_cache/product/303254/datasheet_watermark.pdf）。
- * 缓存里已有的 PDF 直接改名即可继续命中，不必重新合成（其中 volume 较大的已是 gs 补做过的水印版）。
- * 图片缓存命名不变（仍与原图同名）。
+ * 背景：WatermarkService 现在给缓存文件（图片与 PDF）都加 _watermark 后缀，与源目录里的
+ * 原文件区分开 —— 原图 /storage/product/303254/img_1.jpg
+ *            ↔ 水印缓存 /storage/watermark_image_cache/product/303254/img_1_watermark.jpg。
+ * 缓存里已有的文件直接改名即可继续命中，不必重新合成（其中不少已是 gs 补做过的 PDF 水印版）。
  *
  * 用法（服务器上）：
- *   php database/etl/rename_cached_pdf_watermark.php dry
- *   php database/etl/rename_cached_pdf_watermark.php run
+ *   php database/etl/rename_cached_watermark_suffix.php dry
+ *   php database/etl/rename_cached_watermark_suffix.php run
  */
 
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_WARNING);
 
 const CACHE = '/www/wwwroot/new.dzyjzj.com/public/storage/watermark_image_cache';
 
+/** 与水印服务允许的类型一致 */
+const EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
+
+const SUFFIX = '_watermark';
+
 $mode = $argv[1] ?? 'dry';
 if (!in_array($mode, ['dry', 'run'], true)) {
-    fwrite(STDERR, "用法：php rename_cached_pdf_watermark.php dry|run\n");
+    fwrite(STDERR, "用法：php rename_cached_watermark_suffix.php dry|run\n");
     exit(1);
 }
 if (!is_dir(CACHE)) {
@@ -28,6 +33,7 @@ if (!is_dir(CACHE)) {
 
 $rename = [];   // [from, to]
 $exists = 0;    // 已经是新命名的
+$skipped = 0;   // 非目标类型（临时文件等）
 $conflict = []; // 目标已存在
 
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(CACHE, FilesystemIterator::SKIP_DOTS));
@@ -35,17 +41,17 @@ foreach ($it as $f) {
     if (!$f->isFile()) continue;
     $path = str_replace('\\', '/', $f->getPathname());
     $ext  = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-    if ($ext !== 'pdf') continue;
+    if (!in_array($ext, EXTS, true)) { $skipped++; continue; }
 
     $base = pathinfo($path, PATHINFO_FILENAME);
-    if (substr($base, -10) === '_watermark') { $exists++; continue; }
+    if (substr($base, -strlen(SUFFIX)) === SUFFIX) { $exists++; continue; }
 
-    $to = dirname($path) . '/' . $base . '_watermark.pdf';
+    $to = dirname($path) . '/' . $base . SUFFIX . '.' . $ext;
     if (file_exists($to)) { $conflict[] = $path; continue; }
     $rename[] = [$path, $to];
 }
 
-echo "缓存 PDF：待改名 " . count($rename) . "，已是新命名 {$exists}，目标同名冲突 " . count($conflict) . "\n";
+echo "缓存文件：待改名 " . count($rename) . "，已是新命名 {$exists}，非目标类型 {$skipped}，目标同名冲突 " . count($conflict) . "\n";
 foreach (array_slice($rename, 0, 10) as $x) echo "  " . str_replace(CACHE . '/', '', $x[0]) . " -> " . basename($x[1]) . "\n";
 foreach (array_slice($conflict, 0, 10) as $c) echo "  CONFLICT {$c}\n";
 
