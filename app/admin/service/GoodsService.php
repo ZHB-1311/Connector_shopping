@@ -504,12 +504,14 @@ class GoodsService
             'wholesale_note' => $param['wholesale_note'] ?? '',
         ];
 
-        // 商品图片统一归档到 /storage/product/<子目录>/（子目录 = SKU，无 SKU 用商品 ID），
+        // 商品图片/附件统一归档到 /storage/product/<子目录>/（子目录 = SKU，无 SKU 用商品 ID），
         // 与存量商品 product/<型号>/ 布局一致。用户端展示图 logoimg 直接指归档后的原图相对路径，
         // 由 WatermarkService 实时合成水印、缓存到 /storage/watermark_image_cache/product/<子目录>/；
         // 不再生成 *_watermark.* 预烘焙副本 —— 旧逻辑对中文文件名会因 filter_var 判定失败而漏生成副本，
         // 使 logoimg 指向不存在的文件，用户端 404 破图（管理员看 slider_image 原图正常）。
         // 归档须在商品写入后执行（无 SKU 商品要拿 ID），见 dealBase() 末尾与 archiveGoodsImages()。
+        // PDF（ppdf/epdf）同样入列：后台编辑器上传落到 /storage/files/<日期>/，须随轮播图归位到
+        // product/<子目录>/，否则同一商品的图片与资料分散在两处目录。
 
         // 专门处理 epdf 文件水印 - 新增这部分
         if ( !empty($param['ppdf'])) {
@@ -1782,10 +1784,10 @@ class GoodsService
      */
     private function archiveGoodsImages(int $goodsId, string $sku, array $values): void
     {
-        $sub = $this->goodsImageSubDir($sku, $goodsId);
+        $sub = $this->resolveArchiveSubDir($goodsId, $sku, $values);
         $updates = [];
 
-        foreach (['slider_image', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg'] as $field) {
+        foreach (['slider_image', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg', 'ppdf', 'epdf'] as $field) {
             $val = $values[$field] ?? '';
             if ($val === '' || $val === null) {
                 continue;
@@ -1805,6 +1807,57 @@ class GoodsService
         if (!empty($updates)) {
             (new Goods())->updateById($updates, $goodsId);
         }
+    }
+
+    /**
+     * 归档子目录名。
+     * 优先沿用「本商品图片已在 product/<子目录>/ 里的那个子目录」——同一商品的多类文件
+     * （轮播图、资料 PDF 等）必须落进同一个目录，哪怕该目录名与当前 SKU 不一致
+     * （历史上商品先按 ID 归档、之后才补 SKU），否则图与资料会被拆到两个目录。
+     * 没有可沿用的目录时：SKU 优先，为空用商品 ID。
+     */
+    private function resolveArchiveSubDir(int $goodsId, string $sku, array $values): string
+    {
+        foreach (['slider_image', 'logoimg', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg'] as $field) {
+            $sub = $this->productSubDirFromValue($values[$field] ?? '');
+            if ($sub !== '') {
+                return $sub;
+            }
+        }
+        return $this->goodsImageSubDir($sku, $goodsId);
+    }
+
+    /**
+     * 从字段值（JSON 数组字符串 / 数组 / 单值）里取出已有 /storage/product/<子目录>/ 的子目录名，
+     * 没有则返回空串。
+     */
+    private function productSubDirFromValue($value): string
+    {
+        if (is_array($value)) {
+            foreach ($value as $v) {
+                $sub = $this->productSubDirFromValue($v);
+                if ($sub !== '') {
+                    return $sub;
+                }
+            }
+            return '';
+        }
+        if (!is_string($value) || $value === '') {
+            return '';
+        }
+        if ($value[0] === '[') {
+            $arr = json_decode($value, true);
+            if (is_array($arr)) {
+                return $this->productSubDirFromValue($arr);
+            }
+        }
+        if (preg_match('#/storage/product/([^/]+)/#i', $value, $m)) {
+            $sub = rawurldecode($m[1]);
+            if ($sub !== '' && strpos($sub, '..') === false) {
+                return $sub;
+            }
+        }
+        return '';
     }
 
     /**
