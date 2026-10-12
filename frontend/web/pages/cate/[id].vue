@@ -196,8 +196,8 @@
               :key="v.id"
               href="javascript:;"
               class="ct-opt-row"
-              :class="{ 'is-on': isAttrOn(a.id, v.id) }"
-              @click="toggleAttr(a, v)"
+              :class="{ 'is-on': isAttrOn(a.id, v.id), 'is-off': isAttrOff(a, v) }"
+              @click="onAttrClick(a, v)"
             >
               <span class="ct-opt-row__tick" aria-hidden="true"></span>
               <span class="ct-opt-row__val">{{ v.value }}</span>
@@ -452,14 +452,22 @@ function filterBy(list: any[], kw: string, key: string) {
 const ATTR_PREVIEW = 8
 const attrExpanded = reactive<Record<string, boolean>>({})
 
-// 立创式动态筛选：facets 存在时用「满足其余全部条件」的商品数覆盖静态计数，
-// 并隐藏计数为 0 的死选项（已选中的值保留，便于取消）。
+// 立创式动态筛选：facets 存在时用「满足其余全部条件」的商品数覆盖后端给的静态计数。
+// 参数项与可选值始终全部展示；当前条件下命中 0 个商品的选项标灰、不可点（像立创的 "-"）。
 function displayValues(a: any) {
   const list = filterBy(a.values, groupKw['attr' + a.id], 'value')
   const fac = facets.value && facets.value[String(a.id)]
   if (!fac) return list
-  const out = list.map((v: any) => ({ ...v, count: Number(fac[String(v.id)] ?? 0) }))
-  return out.filter((v: any) => v.count > 0 || isAttrOn(a.id, v.id))
+  return list.map((v: any) => ({ ...v, count: Number(fac[String(v.id)] ?? 0) }))
+}
+// 某选项在当前条件下不可选（无商品；已选中的保留可点，便于取消）
+function isAttrOff(a: any, v: any) {
+  if (isAttrOn(a.id, v.id)) return false
+  return v.count != null && Number(v.count) <= 0
+}
+function onAttrClick(a: any, v: any) {
+  if (isAttrOff(a, v)) return
+  toggleAttr(a, v)
 }
 // 某规格项在当前条件下已无任何可用值 → 整项隐藏
 const visibleAttrs = computed(() => attrs.value.filter((a: any) => displayValues(a).length > 0))
@@ -648,7 +656,10 @@ function buildGoodsParams() {
       const v = a?.values?.find((vv: any) => String(vv.id) === valId)
       if (!v) continue
       names.push(v.value)
-      ids.push(String(v.id))
+      // 面板项的 id 可能与商品落库的 val_id 分属「本模板 / 父模板」两份同项，
+      // 后端已归好等价 id 集合（v.ids），一起提交才能命中商品。
+      const eq = Array.isArray(v.ids) && v.ids.length ? v.ids : [String(v.id)]
+      for (const one of eq) ids.push(String(one))
     }
     if (ids.length) utObj[itemId] = { title: [a.title], name: names, id: ids }
   }
@@ -1284,6 +1295,15 @@ watch(
 .ct-opt-row:hover {
   background: var(--c-bg);
   color: var(--c-accent);
+}
+/* 当前条件下无商品的选项：保留展示但标灰、不可点（对齐参考站的 "-"） */
+.ct-opt-row.is-off {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ct-opt-row.is-off:hover {
+  background: none;
+  color: inherit;
 }
 .ct-opt-row.is-on {
   background: var(--c-accent-soft);

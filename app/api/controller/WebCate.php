@@ -110,6 +110,9 @@ class WebCate extends WebBase
                     }
                     $g = array_values(array_unique($g));
                     if ($g) {
+                        // 面板带的 id 可能是「本分类模板」的选项，而商品的规格值挂在「父分类模板」
+                        // 的同名同值选项上，展开成等价 id 集合再筛，否则会出现"有商品却 0 条"。
+                        $g = $cateService->expandAttrIds($cateId, $g);
                         $groups[] = $g;
                         $groupsMap[intval($vk)] = $g;
                     }

@@ -201,18 +201,46 @@ class CateService
             ->order('sort_order asc, id asc')
             ->select();
 
-        // 面板展示模板的「全部规格项 + 全部选项值」（对齐立创等参考站的参数栏）。
-        // 注意：不要按「是否被商品使用过（sp_goods_rule_selected）」过滤——否则模板里
-        // 有、但当前分类商品尚未录入该规格值的参数会被整组隐藏，面板比参考站少一大截。
-        // 选中某个参数后，前端会用 /api/webCate/goods 返回的 facets 隐藏计数为 0 的死选项。
+        // 面板展示模板的「全部规格项 + 全部选项值」（对齐立创等参考站的参数栏）：
+        // 不按「是否被商品使用过」整组隐藏，缺商品的选项由前端标灰、不可点。
         // 唯一例外：模板自带的「品牌」项与面板上按 goods.brand_id 聚合出的「品牌」组重复
         //（后者才真正能筛），故跳过模板的品牌项，避免出现两个「品牌」分组。
+        //
+        // 另：同一规格项在「本分类模板」和「父分类模板」里往往各存一份、选项行 id 不同，
+        // 商品的规格值可能挂在另一份上（如 543 的「包装/方式=编带」值挂在父模板 269 的
+        // item_id=1397 上）。这里按「规格项标题 + 选项文本」把分类链上的等价选项归为一类，
+        // 前端筛选时把整类的 id 一起发出去，避免"有商品却筛出 0 条"。
+        $cls = $this->ruleOptionClasses($cateId, (int) $ruleTpl['id']);
+        $counts = $this->ruleOptionCounts($cateId, $cls['itemIds']);
+
         $outItems = [];
         foreach ($items->toArray() as $it) {
             if (($it['title'] ?? '') === '品牌') {
                 continue;
             }
-            $outItems[] = $it;
+            $vals = [];
+            foreach (($it['values'] ?? []) as $v) {
+                $ids = $cls['class'][$it['title'] . "\x00" . $v['value']] ?? [(int) $v['id']];
+                $total = 0;
+                $live = [];
+                foreach ($ids as $cid) {
+                    $n = (int) ($counts[$cid] ?? 0);
+                    $total += $n;
+                    if ($n > 0) {
+                        $live[] = (string) $cid;
+                    }
+                }
+                if (!$live) {
+                    $live = [(string) $v['id']];
+                }
+                $v['count'] = $total;   // 该分类下命中此值的商品数（0 = 前端标灰、不可点）
+                $v['ids'] = $live;      // 等价选项 id（含父模板同项），前端筛选时一起提交
+                $vals[] = $v;
+            }
+            if ($vals) {
+                $it['values'] = $vals;
+                $outItems[] = $it;
+            }
         }
 
         $ruleData = $ruleTpl->toArray();
@@ -222,6 +250,119 @@ class CateService
         return $ruleData;
 
 
+    }
+
+    /**
+     * 分类链（本分类 + 各级父分类）的规格模板里，把「规格项标题 + 选项文本」相同的选项归为一类。
+     * 父子模板会为同一规格项各存一份（选项行 id 不同），商品的规格值只挂在其中一份上，
+     * 面板若发另一份的 id 就必然 0 结果。
+     *
+     * @return array{class:array<string,array<int,int>>,itemIds:array<int,int>,titleOf:array<int,string>}
+     */
+    private function ruleOptionClasses(int $cateId, int $leafTplId): array
+    {
+        $tplIds = [$leafTplId];
+        $pid = (int) GoodsCate::where('id', $cateId)->value('pid');
+        for ($i = 0; $pid > 0 && $i < 6; $i++) {
+            $t = GoodsRuleTpl::where('cid', $pid)->value('id');
+            if ($t && !in_array((int) $t, $tplIds, true)) {
+                $tplIds[] = (int) $t;
+            }
+            $pid = (int) GoodsCate::where('id', $pid)->value('pid');
+        }
+
+        $items = Db::name('goods_rule_item')->whereIn('rule_tpl_id', $tplIds)->field('id,title')->select();
+        $titleOf = [];
+        foreach ($items as $it) {
+            $titleOf[(int) $it['id']] = (string) $it['title'];
+        }
+        $itemIds = array_keys($titleOf);
+
+        $class = [];
+        if ($itemIds) {
+            $opts = Db::name('goods_rule_option')->whereIn('rule_item_id', $itemIds)
+                ->field('id,rule_item_id,value')->order('id asc')->select();
+            foreach ($opts as $o) {
+                $title = $titleOf[(int) $o['rule_item_id']] ?? '';
+                if ($title === '') {
+                    continue;
+                }
+                $class[$title . "\x00" . $o['value']][] = (int) $o['id'];
+            }
+        }
+
+        return ['class' => $class, 'itemIds' => $itemIds, 'titleOf' => $titleOf];
+    }
+
+    /**
+     * 把传入的规格值 id 展开为「同规格项标题 + 同选项文本」的等价 id 集合（分类链范围内）。
+     * 用于筛选：面板/历史链接里带的可能是本模板的选项 id，而商品的规格值挂在父模板那份上。
+     *
+     * @param int   $cateId
+     * @param array $ids
+     * @return array<int>
+     */
+    public function expandAttrIds(int $cateId, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids), function ($x) {
+            return $x > 0;
+        })));
+        if (!$ids) {
+            return [];
+        }
+        $ruleTpl = GoodsRuleTpl::where('cid', $cateId)->find();
+        if (!$ruleTpl) {
+            $pid = GoodsCate::where('id', $cateId)->value('pid');
+            $ruleTpl = $pid != 0 ? GoodsRuleTpl::where('cid', $pid)->find() : null;
+        }
+        if (!$ruleTpl) {
+            return $ids;
+        }
+        $cls = $this->ruleOptionClasses($cateId, (int) $ruleTpl['id']);
+        $classOfId = [];
+        foreach ($cls['class'] as $key => $members) {
+            foreach ($members as $m) {
+                $classOfId[$m] = $key;
+            }
+        }
+        $out = [];
+        foreach ($ids as $id) {
+            $key = $classOfId[$id] ?? null;
+            if ($key === null) {
+                $out[] = $id;
+                continue;
+            }
+            foreach ($cls['class'][$key] as $m) {
+                $out[] = $m;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * 分类内每个规格值（option id）命中的商品数（用于面板标灰不可点的选项）
+     * @return array<int,int> optionId => goodsCount
+     */
+    private function ruleOptionCounts(int $cateId, array $itemIds): array
+    {
+        if (!$itemIds) {
+            return [];
+        }
+        $goodsTable = Db::name('goods')->getTable();
+        $selTable = Db::name('goods_rule_selected')->getTable();
+        $ids = implode(',', array_map('intval', $itemIds));
+        $rows = Db::query(
+            "SELECT s.val_id AS vid, COUNT(DISTINCT s.goods_id) AS c
+             FROM {$selTable} s
+             JOIN {$goodsTable} g ON g.id = s.goods_id
+             WHERE " . cateMemberWhere($cateId, 'g') . " AND g.is_open = 0 AND s.item_id IN ({$ids})
+             GROUP BY s.val_id"
+        );
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['vid']] = (int) $r['c'];
+        }
+        return $out;
     }
 
     /**
@@ -296,9 +437,26 @@ class CateService
             $bind
         );
 
+        // 面板项的选项 id 与商品落库的 val_id 可能分属「本模板 / 父模板」两份同项，
+        // 这里按「规格项标题 + 选项文本」把等价选项归一类：统计时按整类统计，
+        // 结果写回类里每个 id，保证前端按面板自己的 id 取得到计数。
+        $cls = $this->ruleOptionClasses($cateId, (int) $ruleTpl['id']);
+        $classOfId = [];
+        foreach ($cls['class'] as $key => $ids) {
+            foreach ($ids as $id) {
+                $classOfId[$id] = $key;
+            }
+        }
+        $sameTitleItemIds = [];
+        foreach ($cls['titleOf'] as $iid => $title) {
+            $sameTitleItemIds[$title][] = $iid;
+        }
+
         $out = new \stdClass();
         foreach ($itemIds as $itemId) {
             $itemId = (int) $itemId;
+            $title = $cls['titleOf'][$itemId] ?? '';
+            $titleIds = $sameTitleItemIds[$title] ?? [$itemId];
             $missCond = 'cd.miss = 0';
             if (isset($bits[$itemId])) {
                 $missCond = '(cd.miss = 0 OR cd.miss = ' . $bits[$itemId] . ')';
@@ -307,12 +465,18 @@ class CateService
                 "SELECT s.val_id, COUNT(*) AS cnt
                  FROM sp_goods_rule_selected s
                  JOIN facet_cand cd ON cd.goods_id = s.goods_id
-                 WHERE s.item_id = {$itemId} AND {$missCond}
+                 WHERE s.item_id IN (" . implode(',', array_map('intval', $titleIds)) . ") AND {$missCond}
                  GROUP BY s.val_id"
             );
             $m = new \stdClass();
             foreach ($rows as $r) {
-                $m->{(string) $r['val_id']} = (int) $r['cnt'];
+                $vid = (int) $r['val_id'];
+                $key = $classOfId[$vid] ?? null;
+                $targets = $key !== null ? $cls['class'][$key] : [$vid];
+                foreach ($targets as $tid) {
+                    $cur = isset($m->{(string) $tid}) ? $m->{(string) $tid} : 0;
+                    $m->{(string) $tid} = $cur + (int) $r['cnt'];
+                }
             }
             $out->{(string) $itemId} = $m;
         }
