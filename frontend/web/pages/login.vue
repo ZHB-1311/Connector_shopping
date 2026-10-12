@@ -62,19 +62,23 @@ async function sendCode() {
     error.value = '请先填写手机号'
     return
   }
+  if (counting.value) return
   error.value = ''
+  // 先进入倒计时并禁用按钮，避免请求在途期间重复点击造成重复发短信
+  counting.value = true
+  seconds.value = 60
+  const t = setInterval(() => {
+    seconds.value--
+    if (seconds.value <= 0) {
+      clearInterval(t)
+      counting.value = false
+    }
+  }, 1000)
   try {
     await sendSms(form.phone, 'login_sms_code')
-    counting.value = true
-    seconds.value = 60
-    const t = setInterval(() => {
-      seconds.value--
-      if (seconds.value <= 0) {
-        clearInterval(t)
-        counting.value = false
-      }
-    }, 1000)
   } catch (e: any) {
+    clearInterval(t)
+    counting.value = false
     error.value = e?.message || '验证码发送失败'
   }
 }

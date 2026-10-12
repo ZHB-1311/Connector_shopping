@@ -27,6 +27,23 @@ class SparkTools
             return dataReturn(-1, '参数错误');
         }
 
+        // 并发保护：同一手机号+类型串行执行。否则两个并发请求会同时读到「尚未发送」，各发一条短信
+        $lockDir = runtime_path() . 'sms_lock';
+        if (!is_dir($lockDir)) {
+            @mkdir($lockDir, 0755, true);
+        }
+        $lockHandle = @fopen($lockDir . DIRECTORY_SEPARATOR . md5($param['phone'] . '_' . $param['type']) . '.lock', 'c+');
+
+        if ($lockHandle === false) {
+            return dataReturn(-1, '系统繁忙，请稍后再试');
+        }
+
+        if (!flock($lockHandle, LOCK_EX | LOCK_NB)) {
+            fclose($lockHandle);
+            return dataReturn(-2, '上一条短信尚未过期，请5分钟后再试');
+        }
+
+        try {
 
         // 有效记录5分钟
         if (!empty(cache($param['phone'] . '_' . $param['type']))) {
@@ -107,6 +124,11 @@ class SparkTools
 
 
         return $res;
+
+        } finally {
+            flock($lockHandle, LOCK_UN);
+            fclose($lockHandle);
+        }
     }
 
     /**
