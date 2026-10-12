@@ -1629,7 +1629,6 @@ const lastUpdateTime = computed(() => {
 
 async function submitEdit() {
   if (!props.isAdmin) return
-  if (import.meta.client && !confirm('确定保存该商品的更新内容？')) return
   // 「全部替换」会覆盖同盖楼码全部型号的替代料号，保存前把影响范围讲清楚
   if (import.meta.client && editForm.is_rsku) {
     const names = editForm.rskuRows.map((r: any) => String(r.model || '').trim()).filter((x: string) => !!x)

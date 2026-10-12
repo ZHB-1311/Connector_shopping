@@ -1,4 +1,4 @@
-import process from 'node:process';globalThis._importMeta_=globalThis._importMeta_||{url:"file:///_entry.js",env:process.env};import { computed, toRef, isRef, defineComponent, ref, inject, h, hasInjectionContext, getCurrentInstance, shallowRef, resolveComponent, getCurrentScope, unref, isVNode, createCommentVNode, defineAsyncComponent, provide, shallowReactive, Suspense, Fragment, useSSRContext, createApp, withAsyncContext, withCtx, createVNode, mergeProps, createTextVNode, onErrorCaptured, onServerPrefetch, resolveDynamicComponent, reactive, effectScope, nextTick, isReadonly, isShallow, isReactive, toRaw } from 'vue';
+import process from 'node:process';globalThis._importMeta_=globalThis._importMeta_||{url:"file:///_entry.js",env:process.env};import { computed, toRef, isRef, defineComponent, ref, inject, h, hasInjectionContext, getCurrentInstance, shallowRef, resolveComponent, getCurrentScope, unref, isVNode, createCommentVNode, defineAsyncComponent, provide, shallowReactive, Suspense, Fragment, useSSRContext, createApp, withAsyncContext, withCtx, createVNode, mergeProps, createTextVNode, onErrorCaptured, onServerPrefetch, resolveDynamicComponent, reactive, effectScope, shallowReadonly, nextTick, isReadonly, isShallow, isReactive, toRaw } from 'vue';
 import { i as createError$1, n as hasProtocol, o as isScriptProtocol, p as joinURL, q as klona, r as parseQuery, w as withQuery, v as sanitizeStatusCode, x as parseURL, f as encodePath, y as decodePath, z as parse, A as getRequestHeader, d as destr, B as isEqual, C as getContext, D as setCookie, E as getCookie, F as deleteCookie, G as withTrailingSlash, H as withoutTrailingSlash, $ as $fetch$1, I as defu, J as createHooks, K as executeAsync } from '../_/nitro.mjs';
 import { u as useHead$1, h as headSymbol, b as baseURL } from '../routes/renderer.mjs';
 import { RouterView, useRoute as useRoute$1, START_LOCATION, createMemoryHistory, createRouter } from 'vue-router';
@@ -605,290 +605,295 @@ const _routes = [
     name: "cart",
     path: "/cart",
     meta: { "middleware": "auth" },
-    component: () => import('./cart-BJgzFPe2.mjs')
+    component: () => import('./cart-DaAUbN92.mjs')
   },
   {
     name: __nuxt_page_meta$3?.name,
     path: "/user",
     meta: { "middleware": "auth" },
-    component: () => import('./user-BLAMFVQ-.mjs'),
+    component: () => import('./user-B1XPKPaE.mjs'),
     children: [
       {
         name: "user-bom",
         path: "bom",
-        component: () => import('./bom-D19DKxIm.mjs')
+        component: () => import('./bom-Dx2hs4CR.mjs')
       },
       {
         name: "user-note",
         path: "note",
-        component: () => import('./note-BjLay5YA.mjs')
+        component: () => import('./note-CL9oCIcJ.mjs')
       },
       {
         name: "user-apply",
         path: "apply",
-        component: () => import('./apply-CGIxCbPC.mjs')
+        component: () => import('./apply-BBLtFtn-.mjs')
       },
       {
         name: "user",
         path: "",
-        component: () => import('./index-DuyqTwA-.mjs')
+        component: () => import('./index-C9aIMsWI.mjs')
       },
       {
         name: "user-coupon",
         path: "coupon",
-        component: () => import('./coupon-DxHo7RJz.mjs')
+        component: () => import('./coupon-J_ja1Nnb.mjs')
       },
       {
         name: "user-address",
         path: "address",
-        component: () => import('./address-Bxj3jKXC.mjs')
+        component: () => import('./address-CE4Wwyqn.mjs')
       },
       {
         name: "user-balance",
         path: "balance",
-        component: () => import('./balance-C6XGkk_m.mjs')
+        component: () => import('./balance-DYdnILrZ.mjs')
       },
       {
         name: "user-collect",
         path: "collect",
-        component: () => import('./collect-BVmxPCVD.mjs')
+        component: () => import('./collect-aDwONwD5.mjs')
       },
       {
         name: "user-invoice",
         path: "invoice",
-        component: () => import('./invoice-CiBUSTPy.mjs')
+        component: () => import('./invoice-CR4fledk.mjs')
       },
       {
         name: "user-appraise",
         path: "appraise",
-        component: () => import('./appraise-BRGfNaQZ.mjs')
+        component: () => import('./appraise-DA880f-F.mjs')
       },
       {
         name: "user-integral",
         path: "integral",
-        component: () => import('./integral-ClCp-2VC.mjs')
+        component: () => import('./integral-DhBPuPdX.mjs')
       },
       {
         name: "user-personal",
         path: "personal",
-        component: () => import('./personal-CI4HGfTd.mjs')
+        component: () => import('./personal-DcmJ763h.mjs')
       },
       {
         name: "user-afterOrder",
         path: "afterOrder",
-        component: () => import('./afterOrder-BFUpXz-S.mjs')
+        component: () => import('./afterOrder-CmCkUEdw.mjs')
       },
       {
         name: "user-order-id",
         path: "order/:id()",
-        component: () => import('./_id_-CBbMe-Mi.mjs')
+        component: () => import('./_id_-tEmUWomW.mjs')
       },
       {
         name: "user-order",
         path: "order",
-        component: () => import('./index-DEvuI9WD.mjs')
+        component: () => import('./index-CT77G-6I.mjs')
       },
       {
         name: "user-refund-id",
         path: "refund/:id()",
-        component: () => import('./_id_-DD8AkLjc.mjs')
+        component: () => import('./_id_-C54Q6V_6.mjs')
       },
       {
         name: "user-supply-edit",
         path: "supply/edit",
-        component: () => import('./edit-JN8mO7Ux.mjs')
+        component: () => import('./edit-QxOE5GNM.mjs')
       },
       {
         name: "user-supply",
         path: "supply",
-        component: () => import('./index-DU2J5tnx.mjs')
+        component: () => import('./index-BjCoCtNe.mjs')
       },
       {
         name: "user-purchase-edit",
         path: "purchase/edit",
-        component: () => import('./edit-BrWmOSzv.mjs')
+        component: () => import('./edit-BRNlEsD5.mjs')
       },
       {
         name: "user-purchase",
         path: "purchase",
-        component: () => import('./index-C2x3ZAvt.mjs')
+        component: () => import('./index-D2QNBefz.mjs')
       }
     ]
   },
   {
     name: "index",
     path: "/",
-    component: () => import('./index-B54xgPBR.mjs')
+    component: () => import('./index-CcQwMwz9.mjs')
   },
   {
     name: "login",
     path: "/login",
     meta: __nuxt_page_meta$2 || {},
-    component: () => import('./login-BpkK8z3x.mjs')
+    component: () => import('./login-CRBNkTvF.mjs')
   },
   {
     name: "order",
     path: "/order",
-    component: () => import('./order-QuH9Oc7o.mjs')
+    component: () => import('./order-BheuuhWR.mjs')
   },
   {
     name: "poster",
     path: "/poster",
     meta: { "middleware": "staff" },
-    component: () => import('./poster-CMiyeEuT.mjs')
+    component: () => import('./poster-DFopYWlK.mjs')
   },
   {
     name: "search",
     path: "/search",
-    component: () => import('./search-BeIFk9cj.mjs')
+    component: () => import('./search-BG0E9aRH.mjs')
   },
   {
     name: "register",
     path: "/register",
     meta: __nuxt_page_meta$1 || {},
-    component: () => import('./register-BPMBATIz.mjs')
+    component: () => import('./register-HrU1Kn6D.mjs')
   },
   {
     name: "agreement",
     path: "/agreement",
-    component: () => import('./agreement-C8rck2Be.mjs')
+    component: () => import('./agreement-DfjDFNRd.mjs')
   },
   {
     name: "bom",
     path: "/bom",
-    component: () => import('./index-BjLLCl1u.mjs')
+    component: () => import('./index-CnbZ4Uj3.mjs')
   },
   {
     name: "cate-id",
     path: "/cate/:id()",
-    component: () => import('./_id_-DmLQGY2z.mjs')
+    component: () => import('./_id_-BuINCdXf.mjs')
   },
   {
     name: "brand-id",
     path: "/brand/:id()",
-    component: () => import('./_id_-B4I7Sj8Y.mjs')
+    component: () => import('./_id_-CeLF2HpI.mjs')
   },
   {
     name: "cate-cates",
     path: "/cate/cates",
-    component: () => import('./cates-CShslGri.mjs')
+    component: () => import('./cates-tN2zY8KQ.mjs')
   },
   {
     name: "goods-id",
     path: "/goods/:id()",
-    component: () => import('./_id_-BcqeH5JQ.mjs')
+    component: () => import('./_id_-u-6Ur6SV.mjs')
   },
   {
     name: __nuxt_page_meta?.name,
     path: "/store/:id()",
-    component: () => import('./_id_-vqeGgdn_.mjs'),
+    component: () => import('./_id_-BQtnd2bN.mjs'),
     children: [
       {
         name: "store-id-news",
         path: "news",
-        component: () => import('./news-BEk-ZSqL.mjs')
+        component: () => import('./news-IaMpKtZ2.mjs')
       },
       {
         name: "store-id",
         path: "",
-        component: () => import('./index-BOcCdwuB.mjs')
+        component: () => import('./index-nyeGxxmd.mjs')
       },
       {
         name: "store-id-photos",
         path: "photos",
-        component: () => import('./photos-Ci6gjHTr.mjs')
+        component: () => import('./photos-G8U1jm50.mjs')
       },
       {
         name: "store-id-journal",
         path: "journal",
-        component: () => import('./journal-DGkgkMov.mjs')
+        component: () => import('./journal-BFRiwckp.mjs')
       },
       {
         name: "store-id-product",
         path: "product",
-        component: () => import('./product-C5sDtnTW.mjs')
+        component: () => import('./product-CDtxAF1p.mjs')
       }
     ]
   },
   {
     name: "store-type",
     path: "/store/type",
-    component: () => import('./type-C0LN8wjH.mjs')
+    component: () => import('./type-CIc_OXBP.mjs')
   },
   {
     name: "brand",
     path: "/brand",
-    component: () => import('./index-mz0-J0kE.mjs')
+    component: () => import('./index-Gw9BARVQ.mjs')
+  },
+  {
+    name: "journal-all",
+    path: "/journal/all",
+    component: () => import('./all-pWL0O9oB.mjs')
   },
   {
     name: "store",
     path: "/store",
-    component: () => import('./index-CVCqjSnB.mjs')
+    component: () => import('./index-D5h1LfJw.mjs')
   },
   {
     name: "supply-id",
     path: "/supply/:id()",
-    component: () => import('./_id_-CSGOdspd.mjs')
+    component: () => import('./_id_-1HcX0nCx.mjs')
   },
   {
     name: "article-id",
     path: "/article/:id()",
-    component: () => import('./_id_-BWYrVYzZ.mjs')
+    component: () => import('./_id_-BBUdYgdK.mjs')
   },
   {
     name: "coupon",
     path: "/coupon",
-    component: () => import('./index-qsi9AVBX.mjs')
+    component: () => import('./index-CW75K82t.mjs')
   },
   {
     name: "journal-id",
     path: "/journal/:id()",
-    component: () => import('./_id_-L4U03Fag.mjs')
+    component: () => import('./_id_-DM2FG2cg.mjs')
   },
   {
     name: "seckill-id",
     path: "/seckill/:id()",
-    component: () => import('./_id_-B5eDe6Dx.mjs')
+    component: () => import('./_id_-DbcRGBl2.mjs')
   },
   {
     name: "supply",
     path: "/supply",
-    component: () => import('./index-Cye4mKiw.mjs')
+    component: () => import('./index-DyGIDkjx.mjs')
   },
   {
     name: "article",
     path: "/article",
-    component: () => import('./index-CqsCeIFj.mjs')
+    component: () => import('./index-m8fbBP6N.mjs')
   },
   {
     name: "journal",
     path: "/journal",
-    component: () => import('./index-BgGMDvdx.mjs')
+    component: () => import('./index-BPjIOGsT.mjs')
   },
   {
     name: "purchase-id",
     path: "/purchase/:id()",
-    component: () => import('./_id_-io9llCMs.mjs')
+    component: () => import('./_id_-Cf68lsCT.mjs')
   },
   {
     name: "replace",
     path: "/replace",
-    component: () => import('./index-Elsp48_v.mjs')
+    component: () => import('./index-COjs7epn.mjs')
   },
   {
     name: "seckill",
     path: "/seckill",
-    component: () => import('./index-CpF0TiOY.mjs')
+    component: () => import('./index-YvmU3XAu.mjs')
   },
   {
     name: "integral",
     path: "/integral",
-    component: () => import('./index-D9VLr7Hx.mjs')
+    component: () => import('./index-DxZEA5sG.mjs')
   },
   {
     name: "purchase",
     path: "/purchase",
-    component: () => import('./index-DbwkWlco.mjs')
+    component: () => import('./index-BmGKnPnB.mjs')
   }
 ];
 const validate = /* @__PURE__ */ defineNuxtRouteMiddleware(async (to) => {
@@ -922,8 +927,8 @@ const globalMiddleware = [
   manifest_45route_45rule
 ];
 const namedMiddleware = {
-  auth: () => import('./auth-BPZrBHag.mjs'),
-  staff: () => import('./staff-CfbajCMT.mjs')
+  auth: () => import('./auth-BSRMYN8U.mjs'),
+  staff: () => import('./staff-587x6Ol1.mjs')
 };
 Object.assign(/* @__PURE__ */ Object.create(null), {});
 const pageIslandRoutes = Object.assign(/* @__PURE__ */ Object.create(null), {});
@@ -1208,9 +1213,140 @@ const plugins = [
   revive_payload_server_MVtmlZaQpj6ApFmshWfUWl5PehCebzaBf2NuRMiIbms,
   components_plugin_z4hgvsiddfKkfXTP6M8M4zG5Cb7sGnDhcryKVM45Di4
 ];
+function defaultEstimatedProgress(duration, elapsed) {
+  const completionPercentage = elapsed / duration * 100;
+  return 2 / Math.PI * 100 * Math.atan(completionPercentage / 50);
+}
+function createLoadingIndicator(opts = {}) {
+  const { duration = 2e3, throttle = 200, hideDelay = 500, resetDelay = 400 } = opts;
+  opts.estimatedProgress || defaultEstimatedProgress;
+  const nuxtApp = useNuxtApp();
+  const progress = shallowRef(0);
+  const isLoading = shallowRef(false);
+  const error = shallowRef(false);
+  const start = (opts2 = {}) => {
+    error.value = false;
+    set(0, opts2);
+  };
+  function set(at = 0, opts2 = {}) {
+    if (nuxtApp.isHydrating) {
+      return;
+    }
+    if (at >= 100) {
+      return finish({ force: opts2.force });
+    }
+    progress.value = at < 0 ? 0 : at;
+    opts2.force ? 0 : throttle;
+    {
+      isLoading.value = true;
+    }
+  }
+  function finish(opts2 = {}) {
+    progress.value = 100;
+    if (opts2.error) {
+      error.value = true;
+    }
+    if (opts2.force) {
+      progress.value = 0;
+      isLoading.value = false;
+    }
+  }
+  function clear() {
+  }
+  let _cleanup = () => {
+  };
+  return {
+    _cleanup,
+    progress: shallowReadonly(progress),
+    isLoading: shallowReadonly(isLoading),
+    error: shallowReadonly(error),
+    start,
+    set,
+    finish,
+    clear
+  };
+}
+function useLoadingIndicator(opts = {}) {
+  const nuxtApp = useNuxtApp();
+  const indicator = nuxtApp._loadingIndicator ||= createLoadingIndicator(opts);
+  return indicator;
+}
+const __nuxt_component_0$1 = defineComponent({
+  name: "NuxtLoadingIndicator",
+  props: {
+    throttle: {
+      type: Number,
+      default: 200
+    },
+    duration: {
+      type: Number,
+      default: 2e3
+    },
+    hideDelay: {
+      type: Number,
+      default: 500
+    },
+    resetDelay: {
+      type: Number,
+      default: 400
+    },
+    height: {
+      type: Number,
+      default: 3
+    },
+    color: {
+      type: [String, Boolean],
+      default: "repeating-linear-gradient(to right,#00dc82 0%,#34cdfe 50%,#0047e1 100%)"
+    },
+    errorColor: {
+      type: String,
+      default: "repeating-linear-gradient(to right,#f87171 0%,#ef4444 100%)"
+    },
+    estimatedProgress: {
+      type: Function,
+      required: false
+    }
+  },
+  setup(props, { slots, expose }) {
+    const { progress, isLoading, error, start, finish, clear } = useLoadingIndicator({
+      duration: props.duration,
+      throttle: props.throttle,
+      hideDelay: props.hideDelay,
+      resetDelay: props.resetDelay,
+      estimatedProgress: props.estimatedProgress
+    });
+    expose({
+      progress,
+      isLoading,
+      error,
+      start,
+      finish,
+      clear
+    });
+    return () => h("div", {
+      class: "nuxt-loading-indicator",
+      style: {
+        position: "fixed",
+        top: 0,
+        right: 0,
+        left: 0,
+        pointerEvents: "none",
+        width: "auto",
+        height: `${props.height}px`,
+        opacity: isLoading.value ? 1 : 0,
+        background: error.value ? props.errorColor : props.color || void 0,
+        backgroundSize: `${progress.value > 0 ? 100 / progress.value * 100 : 0}% auto`,
+        transform: `scaleX(${progress.value}%)`,
+        transformOrigin: "left",
+        transition: "transform 0.1s, height 0.4s, opacity 0.4s",
+        zIndex: 999999
+      }
+    }, slots);
+  }
+});
 const layouts = {
-  blank: defineAsyncComponent(() => import('./blank-CQ5JaKK9.mjs').then((m) => m.default || m)),
-  default: defineAsyncComponent(() => import('./default-BNzXD_eX.mjs').then((m) => m.default || m))
+  blank: defineAsyncComponent(() => import('./blank-l3u_JAbc.mjs').then((m) => m.default || m)),
+  default: defineAsyncComponent(() => import('./default-DzfTmQTp.mjs').then((m) => m.default || m))
 };
 const routeRulesMatcher = _routeRulesMatcher;
 const LayoutLoader = defineComponent({
@@ -1234,7 +1370,7 @@ const nuxtLayoutProps = {
     default: null
   }
 };
-const __nuxt_component_0$1 = defineComponent({
+const __nuxt_component_1 = defineComponent({
   name: "NuxtLayout",
   inheritAttrs: false,
   props: nuxtLayoutProps,
@@ -1694,9 +1830,16 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
       [__temp, __restore] = withAsyncContext(() => fetchUser(true)), await __temp, __restore();
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLayout = __nuxt_component_0$1;
+      const _component_NuxtLoadingIndicator = __nuxt_component_0$1;
+      const _component_NuxtLayout = __nuxt_component_1;
       const _component_NuxtPage = __nuxt_component_2;
-      _push(ssrRenderComponent(_component_NuxtLayout, _attrs, {
+      _push(`<!--[-->`);
+      _push(ssrRenderComponent(_component_NuxtLoadingIndicator, {
+        color: "#2b6de5",
+        height: 3,
+        throttle: 120
+      }, null, _parent));
+      _push(ssrRenderComponent(_component_NuxtLayout, null, {
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
             _push2(ssrRenderComponent(_component_NuxtPage, null, null, _parent2, _scopeId));
@@ -1708,6 +1851,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
         }),
         _: 1
       }, _parent));
+      _push(`<!--]-->`);
     };
   }
 });
