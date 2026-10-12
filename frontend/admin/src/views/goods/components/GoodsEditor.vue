@@ -147,7 +147,7 @@
             </el-col>
             <el-col :span="24">
               <el-form-item label="3D图集">
-                <ImageUploader v-model="form.img3dlist" />
+                <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" />
               </el-form-item>
             </el-col>
             <el-col :span="24">
@@ -202,16 +202,16 @@
               <el-form-item label="产品logo图片"><FileUploader v-model="form.logoimg" tip="上传图片" /></el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="2D图"><FileUploader v-model="form.img2d" accept="image/*,.pdf,.dwg,.dxf,.igs,.iges,.stp,.step" tip="上传文件" /></el-form-item>
+              <el-form-item label="2D图"><FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="3D图"><FileUploader v-model="form.img3d" accept="image/*,.pdf,.dwg,.dxf,.igs,.iges,.stp,.step" tip="上传文件" /></el-form-item>
+              <el-form-item label="3D图"><FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="完整SGS图"><FileUploader v-model="form.sgsimg" accept="image/*,.pdf" tip="上传文件" /></el-form-item>
+              <el-form-item label="完整SGS图"><FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="完整承诺图"><FileUploader v-model="form.comimg" accept="image/*,.pdf" tip="上传文件" /></el-form-item>
+              <el-form-item label="完整承诺图"><FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="PDF工程图"><FileUploader v-model="form.epdf" accept=".pdf" tip="上传PDF" /></el-form-item>
@@ -339,6 +339,11 @@ import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
 import ImageUploader from '@/components/ImageUploader.vue'
 import FileUploader from '@/components/FileUploader.vue'
+import FileListUploader from '@/components/FileListUploader.vue'
+
+// 「图片/附件」类字段可上传的类型，与后端 app/admin/config/images.php 的 ext ∪ files 白名单保持一致
+const ATTACH_ACCEPT = 'image/*,.pdf,.dwg,.dxf,.igs,.iges,.stp,.step,.stl,.obj,.3mf,.x_t,.sldprt,.sldasm,'
+  + '.zip,.rar,.7z,.doc,.docx,.xls,.xlsx'
 
 // 商品新增/编辑编辑器：基础信息 / 规格 / 参数 / 图片附件 / 价格 / 详情 / 物流 / 其他。
 // 对接 /admin/goods/add|edit（GET 取参数、POST 提交）与 /admin/goodsRule/edit。

@@ -39,7 +39,12 @@ class Attachment extends Base
         try {
 
             $imageConf = config('images');
-            $extMap = explode('|', $imageConf['ext']);
+            // 图片/附件：除图片外还放行 config/images.php 的 files 白名单
+            // （PDF、CAD/3D 工程图、压缩包、Office），后缀比较不区分大小写
+            $extMap = array_map('strtolower', explode('|', $imageConf['ext']));
+            if (!empty($imageConf['files'])) {
+                $extMap = array_unique(array_merge($extMap, array_map('strtolower', explode('|', $imageConf['files']))));
+            }
             $mineMap = explode(',', $imageConf['acceptMime']);
 
             // 检测文件类型
@@ -49,9 +54,9 @@ class Attachment extends Base
             // }
 
             // 检测文件后缀
-            $ext = $file->getOriginalExtension();
+            $ext = strtolower($file->getOriginalExtension());
             if (!in_array($ext, $extMap)) {
-                return json(['code' => -3, 'data' => [], 'msg' => '上传图片类型有误']);
+                return json(['code' => -3, 'data' => [], 'msg' => '不支持的文件类型：' . $ext]);
             }
 
             $imageModel = new ComImages();
