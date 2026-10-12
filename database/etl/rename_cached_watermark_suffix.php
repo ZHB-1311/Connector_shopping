@@ -39,14 +39,14 @@ $conflict = []; // 目标已存在
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(CACHE, FilesystemIterator::SKIP_DOTS));
 foreach ($it as $f) {
     if (!$f->isFile()) continue;
-    $path = str_replace('\\', '/', $f->getPathname());
-    $ext  = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-    if (!in_array($ext, EXTS, true)) { $skipped++; continue; }
+    $path   = str_replace('\\', '/', $f->getPathname());
+    $extRaw = pathinfo($path, PATHINFO_EXTENSION);   // 保留原大小写（Linux 区分大小写，改大小写会与 mapUrl 生成的地址不符）
+    if (!in_array(strtolower($extRaw), EXTS, true)) { $skipped++; continue; }
 
     $base = pathinfo($path, PATHINFO_FILENAME);
     if (substr($base, -strlen(SUFFIX)) === SUFFIX) { $exists++; continue; }
 
-    $to = dirname($path) . '/' . $base . SUFFIX . '.' . $ext;
+    $to = dirname($path) . '/' . $base . SUFFIX . '.' . $extRaw;
     if (file_exists($to)) { $conflict[] = $path; continue; }
     $rename[] = [$path, $to];
 }
