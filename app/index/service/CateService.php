@@ -205,9 +205,19 @@ class CateService
         // 注意：不要按「是否被商品使用过（sp_goods_rule_selected）」过滤——否则模板里
         // 有、但当前分类商品尚未录入该规格值的参数会被整组隐藏，面板比参考站少一大截。
         // 选中某个参数后，前端会用 /api/webCate/goods 返回的 facets 隐藏计数为 0 的死选项。
+        // 唯一例外：模板自带的「品牌」项与面板上按 goods.brand_id 聚合出的「品牌」组重复
+        //（后者才真正能筛），故跳过模板的品牌项，避免出现两个「品牌」分组。
+        $outItems = [];
+        foreach ($items->toArray() as $it) {
+            if (($it['title'] ?? '') === '品牌') {
+                continue;
+            }
+            $outItems[] = $it;
+        }
+
         $ruleData = $ruleTpl->toArray();
 
-        $ruleData['items'] = $items->toArray();
+        $ruleData['items'] = $outItems;
 
         return $ruleData;
 
