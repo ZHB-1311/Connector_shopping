@@ -17,7 +17,8 @@
         <div class="tip">
           Excel 固定 8 列：SKU(商品料号) · 商品名称 · 供应商ID · 单价 · 交期 ·
           最小起订量 · 最小包装数量 · 包装单位。<br />
-          按 SKU 去重：库内已存在或文件内重复的行会被跳过。
+          按 SKU 去重：库内已存在或文件内重复的行会被跳过。<br />
+          不确定格式时，先点「下载模板」按模板填写。
         </div>
       </template>
     </el-alert>
@@ -25,6 +26,9 @@
     <div class="pick-row">
       <el-button type="primary" :icon="FolderOpened" :disabled="importing" @click="pickFolder">
         选择文件夹
+      </el-button>
+      <el-button :icon="Download" :loading="downloading" @click="downloadTemplate">
+        下载模板
       </el-button>
       <span v-if="excelName" class="pick-file">
         已选择：<b>{{ excelName }}</b>
@@ -82,13 +86,14 @@
 <script setup>
 import { ref, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import { FolderOpened } from '@element-plus/icons-vue'
+import { FolderOpened, Download } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const emit = defineEmits(['success', 'closed'])
 
 const visible = defineModel({ type: Boolean, default: false })
 const importing = ref(false)
+const downloading = ref(false)
 const excelFile = ref(null)
 const excelName = ref('')
 const fileSize = ref(0)
@@ -119,6 +124,30 @@ function humanSize(n) {
   if (n < 1024) return n + ' B'
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'
   return (n / 1024 / 1024).toFixed(2) + ' MB'
+}
+
+// 下载导入模板：后端生成一张「商品信息」表头 + 「填写说明」表，前端存成本地文件
+async function downloadTemplate() {
+  downloading.value = true
+  try {
+    const resp = await request.get('/admin/goods/importTemplate', { responseType: 'blob' })
+    if (resp && resp.type && resp.type.indexOf('application/json') !== -1) {
+      const text = await resp.text()
+      throw new Error('下载模板失败：' + text)
+    }
+    const url = URL.createObjectURL(resp)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = '商品信息模板.xlsx'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    ElMessage.error(e?.message || '下载模板失败')
+  } finally {
+    downloading.value = false
+  }
 }
 
 async function pickFolder() {

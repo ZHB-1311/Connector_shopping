@@ -25,6 +25,9 @@ class ProductExchangeService
 {
     const EXCEL_NAME = '商品信息.xlsx';
 
+    // 导入模板文件名
+    const TEMPLATE_NAME = '商品信息模板.xlsx';
+
     // 导入未分类商品归入的默认分类（与 ImportService 一致）
     const DEFAULT_CATE_ID = 369;
 
@@ -321,6 +324,70 @@ class ProductExchangeService
         foreach ($widths as $letter => $w) {
             $sheet->getColumnDimension($letter)->setWidth($w);
         }
+
+        $writer = new Xlsx($spreadsheet);
+        ob_start();
+        $writer->save('php://output');
+        $content = ob_get_clean();
+        $spreadsheet->disconnectWorksheets();
+
+        return (string) $content;
+    }
+
+    /**
+     * 生成导入模板（8 列表头 + 「填写说明」工作表）
+     *
+     * 模板只含表头、不放示例数据行，避免用户忘了删示例行而误导入一条假商品；
+     * 每个字段的含义与填写要求写在第 2 张「填写说明」表里。
+     */
+    public function buildTemplateContent(): string
+    {
+        $spreadsheet = new Spreadsheet();
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('商品信息');
+
+        $col = 1;
+        foreach (self::COLUMNS as $def) {
+            $letter = Coordinate::stringFromColumnIndex($col);
+            $sheet->setCellValue($letter . '1', $def['label']);
+            $col++;
+        }
+        $sheet->getStyle('A1:H1')->applyFromArray([
+            'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(28);
+
+        $widths = ['A' => 28, 'B' => 34, 'C' => 14, 'D' => 14, 'E' => 14, 'F' => 14, 'G' => 16, 'H' => 14];
+        foreach ($widths as $letter => $w) {
+            $sheet->getColumnDimension($letter)->setWidth($w);
+        }
+
+        $help = $spreadsheet->createSheet();
+        $help->setTitle('填写说明');
+        $help->fromArray(['列', '字段', '是否必填', '说明'], null, 'A1');
+        $help->getStyle('A1:D1')->applyFromArray([
+            'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
+        ]);
+        $helpRows = [
+            ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
+            ['B', '商品名称', '必填', '商品标题。'],
+            ['C', '供应商ID', '选填', '填 sp_seller.id；也可填商户简码（code）。留空或匹配不到记 0。'],
+            ['D', '单价', '选填', '数字，如 0.075。'],
+            ['E', '交期', '选填', '文本，如「7天」。'],
+            ['F', '最小起订量', '选填', '整数。'],
+            ['G', '最小包装数量', '选填', '整数。'],
+            ['H', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
+        ];
+        $help->fromArray($helpRows, null, 'A2');
+        foreach (['A' => 6, 'B' => 20, 'C' => 10, 'D' => 60] as $letter => $w) {
+            $help->getColumnDimension($letter)->setWidth($w);
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
 
         $writer = new Xlsx($spreadsheet);
         ob_start();

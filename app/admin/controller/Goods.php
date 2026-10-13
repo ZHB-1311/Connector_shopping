@@ -231,6 +231,16 @@ class Goods extends Base
     }
 
     /**
+     * 下载产品导入模板（8 列表头 + 「填写说明」工作表）
+     */
+    public function importTemplate(ProductExchangeService $service)
+    {
+        $content = $service->buildTemplateContent();
+
+        return download($content, ProductExchangeService::TEMPLATE_NAME, true);
+    }
+
+    /**
      * 导出清单：Excel 文件名 + 每个 SKU 的资源文件（供前端直写本地文件夹）
      */
     public function exportManifest(ProductExchangeService $service)

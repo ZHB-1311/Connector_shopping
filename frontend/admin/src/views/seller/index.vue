@@ -278,9 +278,10 @@ async function load() {
   loading.value = true
   try {
     const res = await request.get('/admin/seller/index', { params: { ...searchForm } })
-    const p = res?.list
-    list.value = pickList(p)
-    total.value = pickTotal(p, list.value.length)
+    // 分页对象已被 request 拦截器拍平成 { list:[...], total }，total 是 list 的兄弟字段，
+    // 必须把整个 res 交给 pickTotal；传 res.list 只会拿到数组，total 退化成当前页条数 → 永远只有 1 页。
+    list.value = pickList(res)
+    total.value = pickTotal(res, list.value.length)
     cateList.value = res?.cate || []
     typeList.value = res?.type || []
     Object.assign(sellerNum, res?.sellerNum || {})
