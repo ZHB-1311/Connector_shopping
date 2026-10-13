@@ -17,13 +17,24 @@ outdir = sys.argv[2] if len(sys.argv) > 2 else r"C:\Users\Administrator\Desktop\
 data = json.load(open(src, encoding="utf-8"))
 os.makedirs(outdir, exist_ok=True)
 
-# Excel sheet 名不允许 [ ] : * ? / \ ，用全角替换以保留可读性
-BAD = dict(zip("/\\:*?[]", "／＼：＊？［］"))
+# Excel sheet 名不允许 \ / * ? : [ ] ，全角同形字符部分 Excel 版本也会拒绝（会被「修复」改名成 已恢复_SheetN），
+# 故一律替换成 ASCII 安全字符：[ ] - 用括号，其余用连字符。
+ILLEGAL = set("\\/*?:[]／＼：＊？［］")
 
 
 def safe_sheet(name, used):
-    n = "".join(BAD.get(c, c) for c in str(name)).strip()
-    n = n[:31] or "Sheet"
+    out = []
+    for c in str(name).strip():
+        if c in ILLEGAL:
+            if c in "[［":
+                out.append("(")
+            elif c in "]］":
+                out.append(")")
+            else:
+                out.append("-")
+        else:
+            out.append(c)
+    n = "".join(out)[:31] or "Sheet"
     base, i = n, 2
     while n in used:
         n = base[:28] + "_" + str(i)
@@ -57,5 +68,10 @@ for root, sheets in data.items():
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = "A1:%s%d" % (get_column_letter(len(titles)), maxn)
     path = os.path.join(outdir, "立创筛选_%s.xlsx" % root)
-    wb.save(path)
+    try:
+        wb.save(path)
+    except PermissionError:
+        path = os.path.join(outdir, "立创筛选_%s_new.xlsx" % root)
+        wb.save(path)
+        print("!! 原文件被占用（Excel 打开中），已另存为:", path)
     print("%-6s sheets=%-3d -> %s" % (root, len(sheets), path))
