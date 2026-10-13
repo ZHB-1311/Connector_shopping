@@ -189,3 +189,24 @@ python database/etl/filter_rebuild/import_excel.py \
 
 验证：`/api/webCate/index?id=487` 面板 = 19 个立创规格项（品牌被面板跳过）与立创一致；
 后台「商品规格」按 `makeTree` 算法模拟 = 35 个顶层、211 个节点，连接器/端子/按键开关 各自挂 53/18/20 个子规格。
+
+## 华秋筛选面单独导出 Excel（2026-10-13，`export_hq_excel.py`）
+
+用户要求把**华秋**的筛选面单独出成表（与立创表并排比对，不再混在一起），输出目录
+`C:\Users\Administrator\Desktop\excel\华秋筛选\`。
+
+- 数据源 = 仍留在库里的中转表 `sp_rule_hq_stage`（30,639 行 / 103 类目），即 `merge_hq_api.py` 映射到
+  我们子类的结果。先从服务器导两个 TSV 再本地转 Excel（重型查询别走单条 SSH）：
+  ```bash
+  # 类目树（我们库内 409/390/370 及子类）
+  mysql ... -N -e "SELECT id,pid,name FROM sp_goods_cate WHERE id IN (409,390,370) OR pid IN (409,390,370) ORDER BY pid,id" > /tmp/hq_cates.tsv
+  # 华秋筛选行
+  mysql ... -N -e "SELECT cate_id,title,value FROM sp_rule_hq_stage ORDER BY cate_id,title,value" > /tmp/hq_stage.tsv
+  scp root@new.dzyjzj.com:/tmp/hq_{cates,stage}.tsv .
+  python export_hq_excel.py hq_cates.tsv hq_stage.tsv "C:\Users\Administrator\Desktop\excel\华秋筛选"
+  ```
+- 布局与 `export_excel.py`（立创版）完全一致：三张表（连接器/端子/按键开关），每子类一个 sheet，
+  第 1 行=华秋规格项名（含 `品牌`），每列向下为该规格项全部选项值；sheet 名同样做 ASCII 安全化+31 字符截断+去重。
+- 结果：`华秋筛选_连接器.xlsx`（59 sheet）/`华秋筛选_端子.xlsx`（20）/`华秋筛选_按键开关.xlsx`（24），共 103 sheet。
+  ⚠ 端子根与 18 个子类全部映射到华秋单一类目 1529，故这些 sheet 的列完全相同（封装/外壳、系列、触头材料、
+  触头镀层、触头镀层厚度、额定电流）——这是本地图口径，非导出 bug。
