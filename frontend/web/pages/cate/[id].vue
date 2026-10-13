@@ -623,8 +623,9 @@ function applyMeta(d: any) {
   firstCates.value = d.first_cate_list || []
   subCates.value = d.second_level_cate_list || []
   subExpanded.value = false
-  brands.value = (d.gblist || []).slice(0, 20)
-  sellers.value = (d.gslist || []).slice(0, 20)
+  // 品牌/供应商不再截断（对齐立创：候选值全部可筛）；列表本身可滚动，仅保留一个安全上限防极端卡顿
+  brands.value = (d.gblist || []).slice(0, 500)
+  sellers.value = (d.gslist || []).slice(0, 500)
   shudiList.value = d.shudi || []
   attrs.value = Array.isArray(d.arrlist) ? d.arrlist : []
   cateId.value = Number(d.cate_id || 0)
