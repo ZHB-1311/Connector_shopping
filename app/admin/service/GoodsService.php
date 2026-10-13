@@ -1011,10 +1011,16 @@ class GoodsService
 
         $gid = 0;
         if($info['gid']>0){
-            $gid = $info['gid'];
-        }else{
-            if($cate_id>0)
-                $gid =  $goodsRuleTplModel->where('cid',$cate_id)->value('id');
+            // gid 必须是本商品分类树里的模板。历史上「选择规格」是全站模板扁平下拉，
+            // 会出现商品分类是按键开关、gid 却指向连接器模板这种挂错树的情况——
+            // 编辑器就会拿连接器的规格项当「大类」。挂错树时按商品分类重推（保存时自愈写回）。
+            $gidTpl = $goodsRuleTplModel->where('id', $info['gid'])->find();
+            if ($gidTpl && in_array((int) $gidTpl['cid'], array_map('intval', $allCateIds ?? []), true)) {
+                $gid = (int) $info['gid'];
+            }
+        }
+        if (!$gid && $cate_id > 0) {
+            $gid = $goodsRuleTplModel->where('cid', $cate_id)->value('id');
         }
 
 
