@@ -464,6 +464,17 @@ function filterBy(list: any[], kw: string, key: string) {
   return (list || []).filter((it) => String(it?.[key] ?? '').toLowerCase().includes(k))
 }
 
+/* 按 name 字母 A-Z 排序：拉丁字母在前、中文/其他在后，大小写不敏感，数字按数值比较 */
+function sortByName(list: any[]) {
+  return [...(list || [])].sort((a, b) => {
+    const x = String(a?.name ?? '').trim()
+    const y = String(b?.name ?? '').trim()
+    if (!x) return 1
+    if (!y) return -1
+    return x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true })
+  })
+}
+
 // 规格值折叠：默认只渲染前 8 个（立创同款：展开/收起），避免数百个节点拖慢渲染与 hydration
 const ATTR_PREVIEW = 8
 const attrExpanded = reactive<Record<string, boolean>>({})
@@ -624,7 +635,8 @@ function applyMeta(d: any) {
   subCates.value = d.second_level_cate_list || []
   subExpanded.value = false
   // 品牌/供应商不再截断（对齐立创：候选值全部可筛）；列表本身可滚动，仅保留一个安全上限防极端卡顿
-  brands.value = (d.gblist || []).slice(0, 500)
+  // 品牌按字母 A-Z 展示（拉丁字母在前、中文等在后；大小写不敏感，含数字按数值比）
+  brands.value = sortByName(d.gblist || []).slice(0, 500)
   sellers.value = (d.gslist || []).slice(0, 500)
   shudiList.value = d.shudi || []
   attrs.value = Array.isArray(d.arrlist) ? d.arrlist : []
