@@ -19,11 +19,13 @@ SELECT 0, CONCAT(COALESCE(c.name, s.cate_id), ' 筛选模板'), s.cate_id, NULL,
 FROM (SELECT DISTINCT cate_id FROM sp_rule_lcsc_stage) s
 JOIN sp_goods_cate c ON c.id = s.cate_id;
 
+-- ⚠ tpl.pid 必须写「父类目 id」(sp_goods_cate.pid)，不是父模板 id：
+--   后台 GoodsRuleService::makeTree() 以 cid 为键建树、用 pid 去匹配父类目的 cid，
+--   写成父模板 id 会导致所有子模板挂不上、后台列表只剩旧模板。
 UPDATE sp_goods_rule_tpl ch
 JOIN sp_goods_cate c ON c.id = ch.cid
-JOIN sp_goods_rule_tpl p ON p.cid = c.pid
-SET ch.pid = p.id
-WHERE c.pid IN (409,390,370);
+SET ch.pid = c.pid
+WHERE c.id IN (409,390,370) OR c.pid IN (409,390,370);
 
 -- ---- 3) 规格项（按立创分组顺序 item_sort） ----
 INSERT INTO sp_goods_rule_item (rule_tpl_id, seller_id, title, sort_order, created_at, updated_at)

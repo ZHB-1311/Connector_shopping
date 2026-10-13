@@ -69,3 +69,30 @@ body = 该类目的 searchParams（见 lcsc_from_api.py 的 BODY_TMPL，catalogI
 - `selected` 由 `sp_goods.attrs`（仅 `Product_Source IN (1,2)`）回填，仅覆盖本站商品已有的参数；
   立创有而本站商品没有的选项**照样建入**（用户要求「不用管筛不筛到」）。
 - 配套后端改动：`app/index/service/CateService.php::ruleOptionClasses()` 父类目纳入子类模板（父页面计数/筛选）。
+
+
+## 后台「商品规格」页看不到立创规格的根因（2026-10-13 修）
+
+后台 `app/admin/service/GoodsRuleService::makeTree()` 是**以 `cid` 为键建树**，子节点用 `pid` 去匹配**父类目的 cid**：
+
+```php
+$res[$vo['cid']] = $vo;                              // 键 = 类目id
+if ($vo['pid'] != 0) $res[$vo['pid']]['children'][] = &$res[$key];   // pid 必须等于父类目id
+if ($vo['pid'] == 0) $tree[] = $vo;                  // 顶层：pid=0
+```
+
+因此 `sp_goods_rule_tpl.pid` 存的是**父类目 id**（旧模板就是这口径，如 SIM卡座 cid=2/pid=1、其父 记忆卡座 cid=1），
+**不是父模板 id**。若写成父模板 id，子模板全部挂不上、后台列表只剩旧模板（表现为「共 116 条规格」，看不到立创的）。
+修法（已并入 `rebuild_lcsc.sql`）：
+
+```sql
+UPDATE sp_goods_rule_tpl ch JOIN sp_goods_cate c ON c.id=ch.cid
+SET ch.pid = c.pid WHERE c.id IN (409,390,370) OR c.pid IN (409,390,370);
+```
+修后后台显示 **210 条规格**（116 旧 + 94 立创），连接器(53 子规格)/端子(18)/按键开关(20) 可见。
+
+## 华秋并入（2026-10-13，用户要求）
+
+`merge_hq.sql`：把 `Product_Source=3`（华秋）商品 `attrs` 的参数并集，按类目追加进立创模板——
+同名规格项缺的值 `INSERT IGNORE` 追加，立创没有的规格项整项追加（sort_order=1000，排立创之后），
+并回填华秋商品的 `sp_goods_rule_selected`。结果：规格项 1,845→2,870、选项 42,524→49,293、selected 1,310,149→1,388,936。
