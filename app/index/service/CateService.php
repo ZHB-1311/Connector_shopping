@@ -270,6 +270,17 @@ class CateService
             }
             $pid = (int) GoodsCate::where('id', $pid)->value('pid');
         }
+        // 向下：父类目页（连接器/端子/按键开关）要把子类模板一并纳入，
+        // 否则商品的规格值挂在子类模板上，父页面按父模板的选项 id 统计恒为 0（筛不出、全灰）。
+        $childCids = GoodsCate::where('pid', $cateId)->column('id');
+        if ($childCids) {
+            $childTpls = GoodsRuleTpl::whereIn('cid', $childCids)->column('id');
+            foreach ($childTpls as $t) {
+                if (!in_array((int) $t, $tplIds, true)) {
+                    $tplIds[] = (int) $t;
+                }
+            }
+        }
 
         $items = Db::name('goods_rule_item')->whereIn('rule_tpl_id', $tplIds)->field('id,title')->select();
         $titleOf = [];

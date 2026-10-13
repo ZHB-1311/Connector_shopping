@@ -1,5 +1,17 @@
 <template>
   <div class="container box-height goods_cate">
+    <QuickFilter
+      v-model:open="quickOpen"
+      :attrs="attrs"
+      :brands="brands"
+      :sellers="sellers"
+      :shudi="shudiList"
+      :selected-map="selectedAttrMap"
+      :brand-id="filters.brand_id"
+      :seller-id="filters.seller_id"
+      :shudi-id="filters.shudi_id"
+      @apply="onQuickApply"
+    />
     <!-- ===== 页面标题 ===== -->
     <header class="ct-head">
       <div class="ct-head__main">
@@ -120,6 +132,10 @@
       <aside class="ct-filters">
         <div class="ct-filters__head">
           <span>筛选条件</span>
+          <button type="button" class="ct-filters__quick" @click="quickOpen = true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            快速筛选
+          </button>
           <button v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" type="button" class="ct-filters__clear" @click="resetFilters">清空</button>
         </div>
 
@@ -760,6 +776,23 @@ function resetFilters() {
   priceForm.bnum = ''
   pushQuery({ brand_id: 0, seller_id: 0, shudi_id: 0, attr: 0, minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
+
+/* 「快速筛选」弹窗：确认后一次性写入品牌/产地/属性筛选 */
+const quickOpen = ref(false)
+function onQuickApply(p: { attrMap: Record<string, string[]>; brandId: number; sellerId: number; shudiId: number }) {
+  quickOpen.value = false
+  const cur: Record<string, string[]> = {}
+  for (const [k, list] of Object.entries(p.attrMap || {})) {
+    if (Array.isArray(list) && list.length) cur[k] = [...list]
+  }
+  pushQuery({
+    brand_id: Number(p.brandId || 0),
+    seller_id: Number(p.sellerId || 0),
+    shudi_id: Number(p.shudiId || 0),
+    attr: buildAttrStr(cur),
+    page: 1
+  })
+}
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   pushQuery({ page: p })
@@ -1140,13 +1173,31 @@ watch(
 .ct-filters__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   width: 100%;
   margin-bottom: 10px;
   color: var(--c-ink);
   font-size: 14px;
   font-weight: 700;
 }
+.ct-filters__head > span { margin-right: auto; }
+/* 「快速筛选」入口（对齐立创的快速筛选弹窗） */
+.ct-filters__quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: var(--ease);
+}
+.ct-filters__quick:hover { background: var(--c-accent); color: #fff; }
+.ct-filters__quick svg { width: 13px; height: 13px; }
 /* 筛选卡片：宽度自适应（200~300px），整行横向滚动 */
 .ct-filters__row {
   display: flex;
