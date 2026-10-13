@@ -153,12 +153,12 @@
         <el-form-item v-for="grp in specGroups" :key="grp.key" label="">
           <div style="width:100%">
             <el-table :data="grp.items" size="small" border style="width:100%">
-              <el-table-column :label="grp.name + '规格名'" width="200">
+              <el-table-column :label="grp.name + '规格名'" width="200" label-class-name="spec-grp-label">
                 <template #default="{ row }">
-                  <el-input :model-value="row.title" disabled size="small" />
+                  <div class="spec-title" :class="{ 'is-sub': grp.key === 'sub' }">{{ row.title }}</div>
                 </template>
               </el-table-column>
-              <el-table-column :label="grp.name + '规格值'">
+              <el-table-column :label="grp.name + '规格值'" label-class-name="spec-grp-label">
                 <template #default="{ row }">
                   <el-input v-if="(row.values || []).length > 30" v-model="specFilter[row.id]" size="small"
                     clearable placeholder="过滤规格值" style="width:200px;margin-bottom:6px" />
@@ -772,6 +772,13 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 /* 规格值复选框区：选项多时限高可滚动 */
 .spec-vals { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .spec-vals.is-tall { max-height: 132px; overflow-y: auto; }
+/* 「规格名」列高亮：一眼看出这一行是哪个规格项（大类蓝、子类橙，与表头呼应） */
+.spec-title { display: inline-block; max-width: 100%; padding: 3px 8px; border-radius: 4px;
+  font-size: 13px; font-weight: 600; line-height: 1.4; word-break: break-all;
+  color: var(--el-color-primary); background: var(--el-color-primary-light-9);
+  border-left: 3px solid var(--el-color-primary); }
+.spec-title.is-sub { color: #b88230; background: #fdf6ec; border-left-color: #e6a23c; }
+:deep(.spec-grp-label) { font-weight: 700; }
 .ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 8px; border-radius: 50%;
   border: 1px solid #c0c4cc; color: #909399; font-size: 12px; line-height: 14px; text-align: center; cursor: help; }
 
