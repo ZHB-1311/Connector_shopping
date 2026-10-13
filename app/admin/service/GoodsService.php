@@ -896,6 +896,10 @@ class GoodsService
             return $res;
         }
 
+        // 「包装/方式」再镜像一行到规格勾选表：分类页的筛选与计数只认 sp_goods_rule_selected，
+        // 而包装方式的真源是 bzdw（改包装单位后这里会自动跟着变）
+        syncGoodsPackRule($gid);
+
         return dataReturn(0);
     }
 

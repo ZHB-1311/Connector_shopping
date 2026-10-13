@@ -2246,3 +2246,113 @@ if (!function_exists('goodsAttrRows')) {
         return $out;
     }
 }
+
+if (!function_exists('packRuleMap')) {
+    /**
+     * 「包装/方式」映射缓存（一次装载，长驻脚本也快）：
+     *   tplByCid    [分类id => 规格模板id]        （cid→tpl 当前 1:1）
+     *   itemByTpl   [规格模板id => 规格项id]      （title = 包装/方式 的项，91+ 个模板各一份）
+     *   optByItemVal[规格项id\0值 => 规格值id]    （选项文本就是 编带/管装/托盘…）
+     */
+    function packRuleMap(): array
+    {
+        static $map = null;
+        if ($map === null) {
+            $tplByCid = [];
+            foreach (\think\facade\Db::name('goods_rule_tpl')->field('id,cid')->select() as $t) {
+                $tplByCid[(int) $t['cid']] = (int) $t['id'];
+            }
+            $itemByTpl = [];
+            foreach (\think\facade\Db::name('goods_rule_item')->where('title', '包装/方式')->field('id,rule_tpl_id')->select() as $i) {
+                $itemByTpl[(int) $i['rule_tpl_id']] = (int) $i['id'];
+            }
+            $optByItemVal = [];
+            if ($itemByTpl) {
+                foreach (\think\facade\Db::name('goods_rule_option')->whereIn('rule_item_id', array_values($itemByTpl))
+                    ->field('id,rule_item_id,value')->select() as $o) {
+                    $optByItemVal[(int) $o['rule_item_id'] . "\0" . $o['value']] = (int) $o['id'];
+                }
+            }
+            $map = ['tplByCid' => $tplByCid, 'itemByTpl' => $itemByTpl, 'optByItemVal' => $optByItemVal];
+        }
+        return $map;
+    }
+}
+
+if (!function_exists('goodsPackRuleTarget')) {
+    /**
+     * 商品「包装/方式」在规格勾选表里的落点：['item_id','tpl_id','category_id','val_id','val_name']，解析不出返回 null。
+     *
+     * 这份数据的真源是 `sp_goods.bzdw`（后台编辑器的「包装单位」下拉）。规格模板里那个「包装/方式」项
+     * 选项值就是 编带/管装/托盘/袋装/盒装，与 bzdw 同一套词表；但全站没有商品勾过它（数据都在 bzdw 里），
+     * 所以分类页筛选按规格勾选表算时这一栏恒为 0（全灰）。这里把 bzdw 映射成一行规格勾选（镜像）供筛选/计数用。
+     *
+     * 模板按「主末级分类 cate_id → 主一级分类 cate_pid」依次找，保证 item 落在该商品自己的分类模板链上
+     * ——面板统计按「分类链上的模板」取 item 集合，挂到别的分类模板上会统计不到。
+     * bzdw 为空/占位(`--`/`-`)/选项表里没有该值（如 卷装/袋/盒/管）时返回 null：该商品包装维度筛不出来。
+     */
+    function goodsPackRuleTarget(array $goods): ?array
+    {
+        $bzdw = trim((string) ($goods['bzdw'] ?? ''));
+        if ($bzdw === '' || $bzdw === '--' || $bzdw === '-') {
+            return null;
+        }
+        $m = packRuleMap();
+        foreach ([(int) ($goods['cate_id'] ?? 0), (int) ($goods['cate_pid'] ?? 0)] as $cid) {
+            if ($cid <= 0) {
+                continue;
+            }
+            $tplId = $m['tplByCid'][$cid] ?? 0;
+            $itemId = $tplId ? ($m['itemByTpl'][$tplId] ?? 0) : 0;
+            $valId = $itemId ? ($m['optByItemVal'][$itemId . "\0" . $bzdw] ?? 0) : 0;
+            if ($valId) {
+                return [
+                    'item_id' => $itemId, 'tpl_id' => $tplId, 'category_id' => $cid,
+                    'val_id' => $valId, 'val_name' => $bzdw,
+                ];
+            }
+        }
+        return null;
+    }
+}
+
+if (!function_exists('syncGoodsPackRule')) {
+    /**
+     * 把商品的 bzdw 同步成一行「包装/方式」规格勾选（镜像，供分类页筛选/计数）。
+     * 保存商品时调用（dealOther 写 attrs 之后）；bzdw 解析不出目标时清掉历史行。
+     */
+    function syncGoodsPackRule(int $goodsId): void
+    {
+        $goods = \think\facade\Db::name('goods')->where('id', $goodsId)
+            ->field('id,cate_id,cate_pid,bzdw')->find();
+        if (!$goods) {
+            return;
+        }
+        $itemIds = array_values(packRuleMap()['itemByTpl']);
+        if (!$itemIds) {
+            return;
+        }
+        $target = goodsPackRuleTarget($goods);
+        if (!$target) {
+            \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
+                ->whereIn('item_id', $itemIds)->delete();
+            return;
+        }
+        $existing = \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
+            ->where('item_id', $target['item_id'])->find();
+        $row = [
+            'val_id' => $target['val_id'], 'val_name' => $target['val_name'],
+            'tpl_id' => $target['tpl_id'], 'category_id' => $target['category_id'],
+        ];
+        if ($existing) {
+            \think\facade\Db::name('goods_rule_selected')->where('id', $existing['id'])->update($row);
+        } else {
+            \think\facade\Db::name('goods_rule_selected')->insert(
+                array_merge($row, ['goods_id' => $goodsId, 'item_id' => $target['item_id']])
+            );
+        }
+        // 同一商品挂在别的模板「包装/方式」项上的老行清掉，避免同一项两行
+        \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
+            ->whereIn('item_id', $itemIds)->where('item_id', '<>', $target['item_id'])->delete();
+    }
+}

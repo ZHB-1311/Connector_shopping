@@ -152,6 +152,9 @@
         <!-- 大类/子类规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」 -->
         <el-form-item v-for="grp in specGroups" :key="grp.key" label="">
           <div style="width:100%">
+            <div v-if="grp.key === 'main'" class="ed-tip" style="margin-bottom:4px">
+              「包装/方式」不在这里勾，它取上面的「包装单位」，分类页筛选也按它算
+            </div>
             <el-table :data="grp.items" size="small" border style="width:100%">
               <el-table-column :label="grp.name + '规格名'" width="200" label-class-name="spec-grp-label">
                 <template #default="{ row }">
@@ -174,11 +177,11 @@
         </el-form-item>
         <el-form-item label="已选规格值">
           <div style="width:100%">
-            <el-tag v-for="r in selectedRules" :key="r.id" closable size="small"
+            <el-tag v-for="r in visibleSelected" :key="r.id" closable size="small"
               :type="isForeignPick(r.id) ? 'warning' : ''"
               :title="isForeignPick(r.id) ? '不属于当前规格分类，建议点 × 移除' : ''"
               style="margin:0 6px 6px 0" @close="removePick(r.id)">{{ r.name || ('#' + r.id) }}</el-tag>
-            <span v-if="!selectedRules.length" class="ed-tip">未选择</span>
+            <span v-if="!visibleSelected.length" class="ed-tip">未选择</span>
             <div v-if="foreignPicks.length" class="ed-tip" style="color:#e6a23c">
               橙色 {{ foreignPicks.length }} 个不属于当前规格分类（规格分类改过或历史挂错树），建议点 × 移除后再保存
             </div>
@@ -384,8 +387,11 @@ function applyAttrSplit() {
 // 规格矩阵分组：ruleData=主分类模板（旧后台叫「大类」）、ruleData1=子类分类模板（「子类」）
 const specGroups = computed(() => {
   const out = []
-  const main = ruleDetail.value?.items || []
-  const sub = ruleDetail1.value?.items || []
+  // 「包装/方式」不在矩阵里勾：它的值由上面的「包装单位」(bzdw) 决定（分类页筛选也按它算），
+  // 留在这里只会让人以为勾了有用——保存时会被 bzdw 覆盖
+  const keep = (items) => (items || []).filter((it) => String(it.title || '').trim() !== '包装/方式')
+  const main = keep(ruleDetail.value?.items)
+  const sub = keep(ruleDetail1.value?.items)
   if (main.length) out.push({ key: 'main', name: '大类', items: main })
   if (sub.length) out.push({ key: 'sub', name: '子类', items: sub })
   return out
@@ -403,7 +409,10 @@ const specValIds = computed(() => {
   return s
 })
 const isForeignPick = (valId) => specValIds.value.size > 0 && !specValIds.value.has(Number(valId))
-const foreignPicks = computed(() => selectedRules.value.filter((r) => isForeignPick(r.id)))
+// 「包装/方式」的已选值由「包装单位」决定（参数信息里只读展示），不当作规格勾选展示成标签，
+// 否则会被下面的「不属于当前规格分类」告警误伤（保存时它仍会随 rule_ids 一起提交，值也是对的）
+const visibleSelected = computed(() => selectedRules.value.filter((r) => String(r.title || '').trim() !== '包装/方式'))
+const foreignPicks = computed(() => visibleSelected.value.filter((r) => isForeignPick(r.id)))
 
 const isPicked = (valId) => selectedRules.value.some((r) => r.id === valId)
 

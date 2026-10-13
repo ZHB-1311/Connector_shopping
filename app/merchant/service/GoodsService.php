@@ -929,6 +929,9 @@ class GoodsService
             return $res;
         }
 
+        // 「包装/方式」再镜像一行到规格勾选表（分类页筛选/计数只认 sp_goods_rule_selected，真源是 bzdw）
+        syncGoodsPackRule($gid);
+
         // 维护服务（关联已并入 sp_goods.ensure_ids）
         if (!empty($param['ensure'])) {
             $res = $this->goodsModel->updateById([
