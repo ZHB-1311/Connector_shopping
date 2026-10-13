@@ -96,3 +96,29 @@ SET ch.pid = c.pid WHERE c.id IN (409,390,370) OR c.pid IN (409,390,370);
 `merge_hq.sql`：把 `Product_Source=3`（华秋）商品 `attrs` 的参数并集，按类目追加进立创模板——
 同名规格项缺的值 `INSERT IGNORE` 追加，立创没有的规格项整项追加（sort_order=1000，排立创之后），
 并回填华秋商品的 `sp_goods_rule_selected`。结果：规格项 1,845→2,870、选项 42,524→49,293、selected 1,310,149→1,388,936。
+
+
+## 华秋筛选面并入（2026-10-13，接口版；取代商品 attrs 版）
+
+用户要求「把华秋的也加进来放在立创里面」。华秋（hqchip.com）的类目筛选面同样是接口可取：
+
+```
+GET https://www.hqchip.com/category/detailInfo.html?catId=<id>   （需登录 Cookie）
+→ result: {catInfo:{cat_id,cat_name,parent_id}, attrInfo:{attrId:{attr_name, attr_value:[{attr_value, attr_value_id}]}},
+           filterBrand:[{brand_id,brand_name}], childListData:[子类id...]}
+POST /category/screenAttrAggregate  body=catId=<id>&... → 当前可选值聚合（本流程不需要）
+```
+
+- `hq_walk.py`：从根 连接器(1512) / 开关及按键(848) / 线缆及配套(1356) 遍历类目树，抓每类的 `attrInfo`+`filterBrand`
+  → `/tmp/hq_tree.json`（本次 63 个类目）。
+- `merge_hq_api.py`：把库内 cate 映射到华秋类目（**精确名 → 人工映射表 MANUAL → 回退本根的华秋同级**：
+  409→1512 连接器 / 390→**1529 端子** / 370→848 开关及按键），生成 `sp_rule_hq_stage` 的 SQL。
+- `merge_hq_api.sql`：并入库内模板（缺的规格项整项追加、缺的值追加）。
+
+结果：规格项 2,870→**3,221**、选项 49,293→**68,004**。端子 18 个子类此前**完全没有**华秋数据（本站在售的 390 树无华秋商品），
+现在每类补上 4–6 个华秋规格项（封装/外壳、系列、触头材料、触头镀层厚度…）。
+
+⚠ 华秋类目粒度比立创粗（如「端子」在华秋是**一个**类目，立创拆成 18 个子类），故我们的 18 个端子子类都映射到华秋「端子」1529；
+`接线端子` 系列映射到华秋 1528，`冷压端子`→1688，`PCB焊接端子`→2111。映射表见 `merge_hq_api.py::MANUAL`。
+
+Cookie：用户提供，运行时 `/tmp/hq_cookie.txt`（chmod 600），不入库。华秋类目页 `/app/<id>` 需登录（未登录 302 到登录页）。
