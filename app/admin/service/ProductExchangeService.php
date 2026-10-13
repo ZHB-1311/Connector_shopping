@@ -146,9 +146,11 @@ class ProductExchangeService
             }
         }
 
+        // 日志按行号排序（首轮记录文件内重复、次轮记录库内重复）
+        usort($log, fn ($a, $b) => $a['row'] <=> $b['row']);
+
         return ['log' => $log, 'summary' => $summary];
     }
-
     /**
      * 组装一行 sp_goods 数据
      */
