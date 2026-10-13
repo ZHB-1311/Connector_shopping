@@ -4,7 +4,6 @@
       v-model:open="quickOpen"
       :attrs="attrs"
       :brands="brands"
-      :sellers="sellers"
       :shudi="shudiList"
       :selected-map="selectedAttrMap"
       :brand-id="filters.brand_id"
@@ -156,27 +155,6 @@
               :to="cateLink({ brand_id: filters.brand_id === b.id ? 0 : b.id, page: 1 })"
             >{{ b.name }}</NuxtLink>
             <p v-if="!filterBy(brands, groupKw.brand, 'name').length" class="ct-group__empty">没有匹配的品牌</p>
-          </div>
-        </section>
-
-        <!-- 供应商 -->
-        <section v-if="sellers.length" class="ct-group">
-          <h2 class="ct-group__title">供应商</h2>
-          <div class="ct-group__search">
-            <input v-model="groupKw.seller" type="text" placeholder="搜索供应商">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-          </div>
-          <div class="ct-group__list">
-            <label
-              v-for="s in filterBy(sellers, groupKw.seller, 'name')"
-              :key="s.id"
-              class="ct-opt-row"
-              :class="{ 'is-on': filters.seller_id === s.id }"
-            >
-              <input type="checkbox" :checked="filters.seller_id === s.id" @change="toggleSeller(filters.seller_id === s.id ? 0 : s.id)">
-              <span class="ct-opt-row__name">{{ s.name }}</span>
-            </label>
-            <p v-if="!filterBy(sellers, groupKw.seller, 'name').length" class="ct-group__empty">没有匹配的供应商</p>
           </div>
         </section>
 

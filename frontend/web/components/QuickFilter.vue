@@ -73,10 +73,10 @@ const props = defineProps<{
   open: boolean
   attrs: AttrItem[]
   brands: any[]
-  sellers: any[]
   shudi: any[]
   selectedMap: Record<string, string[]>
   brandId: number
+  // 供应商已从筛选面移除；sellerId 仅原样透传，避免「应用筛选」把 URL 上已有的 seller_id 清掉
   sellerId: number
   shudiId: number
 }>()
@@ -112,7 +112,6 @@ const tabs = computed(() => {
   if (props.brands?.length) t.push({ key: 'brand', title: '品牌', type: 'brand' })
   for (const a of props.attrs || []) t.push({ key: 'a' + a.id, title: a.title, type: 'attr', item: a })
   if (props.shudi?.length) t.push({ key: 'shudi', title: '品牌归属地', type: 'shudi' })
-  if (props.sellers?.length) t.push({ key: 'seller', title: '供应商', type: 'seller' })
   return t
 })
 const activeTab = computed(() => tabs.value.find((t) => t.key === activeKey.value) || tabs.value[0] || { key: '', title: '', type: '' })
@@ -121,7 +120,6 @@ const activeTab = computed(() => tabs.value.find((t) => t.key === activeKey.valu
 function countOf(t: { key: string; type: string; item?: AttrItem }) {
   if (t.type === 'brand') return draftBrand.value ? 1 : 0
   if (t.type === 'shudi') return draftShudi.value ? 1 : 0
-  if (t.type === 'seller') return draftSeller.value ? 1 : 0
   return (draft.value[String(t.item!.id)] || []).length
 }
 
@@ -130,7 +128,7 @@ function matchKw(label: string) {
   return !k || String(label).toLowerCase().includes(k)
 }
 
-/* 当前分栏的选项（品牌/产地/供应商为单选，规格为多选） */
+/* 当前分栏的选项（品牌/产地为单选，规格为多选） */
 const options = computed<Opt[]>(() => {
   const t = activeTab.value
   const out: Opt[] = []
@@ -143,11 +141,6 @@ const options = computed<Opt[]>(() => {
     for (const s of props.shudi || []) {
       const label = s.name || ''
       if (matchKw(label)) out.push({ id: String(s.id), label, count: null, on: Number(draftShudi.value) === Number(s.id), off: false })
-    }
-  } else if (t.type === 'seller') {
-    for (const s of props.sellers || []) {
-      const label = s.name || ''
-      if (matchKw(label)) out.push({ id: String(s.id), label, count: null, on: Number(draftSeller.value) === Number(s.id), off: false })
     }
   } else if (t.item) {
     const on = new Set((draft.value[String(t.item.id)] || []).map(String))
@@ -186,11 +179,9 @@ function toggleAll(e: Event) {
     if (!first) return
     if (t.type === 'brand') draftBrand.value = Number(first.id)
     else if (t.type === 'shudi') draftShudi.value = Number(first.id)
-    else if (t.type === 'seller') draftSeller.value = Number(first.id)
   } else {
     if (t.type === 'brand') draftBrand.value = 0
     else if (t.type === 'shudi') draftShudi.value = 0
-    else if (t.type === 'seller') draftSeller.value = 0
   }
 }
 
@@ -207,8 +198,6 @@ function pick(o: Opt) {
     draftBrand.value = Number(draftBrand.value) === Number(o.id) ? 0 : Number(o.id)
   } else if (t.type === 'shudi') {
     draftShudi.value = Number(draftShudi.value) === Number(o.id) ? 0 : Number(o.id)
-  } else if (t.type === 'seller') {
-    draftSeller.value = Number(draftSeller.value) === Number(o.id) ? 0 : Number(o.id)
   }
 }
 
@@ -217,7 +206,6 @@ function resetTab() {
   if (t.type === 'attr') delete draft.value[String(t.item!.id)]
   else if (t.type === 'brand') draftBrand.value = 0
   else if (t.type === 'shudi') draftShudi.value = 0
-  else if (t.type === 'seller') draftSeller.value = 0
 }
 
 function resetAll() {
