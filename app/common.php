@@ -2161,9 +2161,10 @@ if (!function_exists('goodsAttrRows')) {
      *
      * @param array $goodsIds  商品 id 列表
      * @param array $attrsById 可选 [goods_id => attrs 数组]；不传则内部查 sp_goods.attrs
+     * @param bool  $withPack  是否由 sp_goods.bzdw（包装单位）派生一行「包装/方式」
      * @return array [goods_id => [['name'=>规格项名, 'value'=>选中值(多个用、连接)], ...]]
      */
-    function goodsAttrRows(array $goodsIds, array $attrsById = []): array
+    function goodsAttrRows(array $goodsIds, array $attrsById = [], bool $withPack = false): array
     {
         $goodsIds = array_values(array_unique(array_filter(array_map('intval', $goodsIds))));
         if (!$goodsIds) {
@@ -2177,6 +2178,19 @@ if (!function_exists('goodsAttrRows')) {
             ->field('s.goods_id, i.title, i.sort_order, IF(s.val_name <> "", s.val_name, o.value) AS val_name')
             ->order('i.sort_order asc, i.id asc, s.val_id asc')
             ->select()->toArray();
+
+        // 「包装/方式」由商品字段 bzdw 派生：规格模板里那个同名项全站没人勾过，
+        // 而 bzdw（包装单位：编带/管装/托盘…）填了 12.8 万条，参数信息该显示它。
+        // 占位值 `--`/`-`/空 视为没填。
+        $packById = [];
+        if ($withPack) {
+            foreach (\think\facade\Db::name('goods')->whereIn('id', $goodsIds)->column('bzdw', 'id') as $gid => $bzdw) {
+                $bzdw = trim((string) $bzdw);
+                if ($bzdw !== '' && $bzdw !== '--' && $bzdw !== '-') {
+                    $packById[(int) $gid] = $bzdw;
+                }
+            }
+        }
 
         $byTitle = [];
         foreach ($rows as $r) {
@@ -2208,10 +2222,20 @@ if (!function_exists('goodsAttrRows')) {
                 $list[] = ['name' => $title, 'value' => implode('、', $vals)];
             }
             $have = array_column($list, 'name');
+            // 规格勾选里没有「包装/方式」时，用 bzdw 补一行（真勾了则以勾选值为准，不重复）
+            if ($withPack && isset($packById[$gid]) && !in_array('包装/方式', $have, true)) {
+                $list[] = ['name' => '包装/方式', 'value' => $packById[$gid]];
+                $have[] = '包装/方式';
+            }
             foreach (($attrsById[$gid] ?? []) as $a) {
                 $n = trim((string) ($a['name'] ?? ''));
                 $v = trim((string) ($a['value'] ?? ''));
                 if ($n === '' || $v === '' || in_array($n, $have, true)) {
+                    continue;
+                }
+                // attrs 里的「包装/方式」是上次写穿的残留，bzdw 才是这份数据的真源：
+                // bzdw 为空就让它消失，有值则上面已按 bzdw 补过，这里不再取旧值
+                if ($withPack && $n === '包装/方式') {
                     continue;
                 }
                 $list[] = ['name' => $n, 'value' => $v];

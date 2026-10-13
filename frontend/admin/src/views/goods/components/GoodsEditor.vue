@@ -226,6 +226,7 @@
               <el-table-column prop="value" label="参数值" />
             </el-table>
             <span v-else style="color:#909399">勾选上方「规格」后，这里会自动生成参数</span>
+            <div class="ed-tip">由「规格」勾选派生，只读；其中「包装/方式」取上面的「包装单位」，改包装单位即可</div>
           </div>
         </el-form-item>
         <el-form-item v-for="(row, i) in attrRows" :key="i" :label="i === 0 ? '附加参数' : ''">
@@ -363,7 +364,14 @@ const derivedRows = computed(() => {
     if (!byTitle.has(title)) byTitle.set(title, [])
     if (!byTitle.get(title).includes(value)) byTitle.get(title).push(value)
   }
-  return [...byTitle].map(([name, vals]) => ({ name, value: vals.join('、') }))
+  const rows = [...byTitle].map(([name, vals]) => ({ name, value: vals.join('、') }))
+  // 「包装/方式」由商品的「包装单位」(bzdw) 派生（规格模板里同名项全站没人勾过，
+  // bzdw 才是这份数据的真源），所以它只读、不进下面可编辑的「附加参数」
+  const pack = String(form.bzdw || '').trim()
+  if (pack && pack !== '--' && pack !== '-' && !rows.some((r) => r.name === '包装/方式')) {
+    rows.push({ name: '包装/方式', value: pack })
+  }
+  return rows
 })
 
 // 「附加参数」= 原 attrs 里规格项没覆盖的那些行；被规格覆盖的行交给上面派生展示，

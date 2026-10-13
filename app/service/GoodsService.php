@@ -270,10 +270,11 @@ class GoodsService
 
             //  $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'], true);
 
-            // 商品属性：规格勾选为准，attrs 补额外参数
+            // 商品属性：规格勾选为准，attrs 补额外参数，「包装/方式」由 bzdw 派生
             $goodsAttr = goodsAttrRows(
                 [(int) $goodsDetail['id']],
-                [(int) $goodsDetail['id'] => json_decode($goodsDetail['attrs'] ?? '[]', true) ?: []]
+                [(int) $goodsDetail['id'] => json_decode($goodsDetail['attrs'] ?? '[]', true) ?: []],
+                true
             )[(int) $goodsDetail['id']] ?? [];
 
             // 商品详情（已并入 sp_goods.content）
@@ -1037,10 +1038,12 @@ class GoodsService
         $goodsDetail['ext']     = pathinfo($extf, PATHINFO_EXTENSION);
 
 
-        // 商品属性：规格勾选（sp_goods_rule_selected）为准，attrs 只补规格项没覆盖到的额外参数
+        // 商品属性：规格勾选（sp_goods_rule_selected）为准，attrs 只补规格项没覆盖到的额外参数，
+        // 「包装/方式」由商品字段 bzdw 派生
         $goodsDetail['goodsAttr'] = goodsAttrRows(
             [(int) $goodsDetail['id']],
-            [(int) $goodsDetail['id'] => json_decode($goodsDetail['attrs'] ?? '[]', true) ?: []]
+            [(int) $goodsDetail['id'] => json_decode($goodsDetail['attrs'] ?? '[]', true) ?: []],
+            true
         )[(int) $goodsDetail['id']] ?? [];
         // 商品详情（已并入 sp_goods.content）
         $goodsDetail['goodsContent'] = ['content' => $goodsDetail['content'] ?? ''];
