@@ -871,7 +871,7 @@ class GoodsService
         if ($res['code'] != 0) {
             return $res;
         }
-        // 属性已并入 sp_goods.attrs（JSON 数组）
+        // 属性已并入 sp_goods.attrs（JSON 数组）：编辑器只提交规格项没覆盖到的「附加参数」
         $attrList = [];
         if (!empty($param['attr_tpl_id']) || (isset($param['attr_item']) && !empty(array_filter($param['attr_item'])))) {
             foreach ($param['attr_item'] as $key => $vo) {
@@ -882,8 +882,15 @@ class GoodsService
             }
         }
 
+        // 规格是唯一真源，attrs 是它的物化投影：规格派生行 + 附加参数，随规格保存一起写回。
+        // 编辑器没提交附加参数时（老客户端/商户端）保留库里已有的额外行，避免被清掉。
+        $gid = (int) $param['goods_id'];
+        $projected = array_key_exists('attr_item', $param)
+            ? (goodsAttrRows([$gid], [$gid => $attrList])[$gid] ?? [])
+            : (goodsAttrRows([$gid])[$gid] ?? []);
+
         $res = $goodsModel->updateById([
-            'attrs' => $attrList ? json_encode($attrList, JSON_UNESCAPED_UNICODE) : null
+            'attrs' => $projected ? json_encode($projected, JSON_UNESCAPED_UNICODE) : null
         ], $param['goods_id']);
         if ($res['code'] != 0) {
             return $res;

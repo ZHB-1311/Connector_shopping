@@ -904,23 +904,29 @@ class GoodsService
             return $res;
         }
 
+        // 属性已并入 sp_goods.attrs（JSON 数组）：编辑器只提交规格项没覆盖到的「附加参数」
+        $attrList = [];
         if (!empty($param['attr_tpl_id']) || (isset($param['attr_item']) && !empty(array_filter($param['attr_item'])))) {
-
-            // 属性已并入 sp_goods.attrs（JSON 数组）
-            $attrList = [];
             foreach ($param['attr_item'] as $key => $vo) {
                 $attrList[] = [
                     'name' => $vo,
                     'value' => $param['attr_value'][$key],
                 ];
             }
+        }
 
-            $res = $this->goodsModel->updateById([
-                'attrs' => json_encode($attrList, JSON_UNESCAPED_UNICODE)
-            ], $param['goods_id']);
-            if ($res['code'] != 0) {
-                return $res;
-            }
+        // 规格是唯一真源，attrs 是它的物化投影：规格派生行 + 附加参数，随规格保存一起写回。
+        // 编辑器没提交附加参数时保留库里已有的额外行，避免被清掉。
+        $gid = (int) $param['goods_id'];
+        $projected = array_key_exists('attr_item', $param)
+            ? (goodsAttrRows([$gid], [$gid => $attrList])[$gid] ?? [])
+            : (goodsAttrRows([$gid])[$gid] ?? []);
+
+        $res = $this->goodsModel->updateById([
+            'attrs' => $projected ? json_encode($projected, JSON_UNESCAPED_UNICODE) : null
+        ], $param['goods_id']);
+        if ($res['code'] != 0) {
+            return $res;
         }
 
         // 维护服务（关联已并入 sp_goods.ensure_ids）
