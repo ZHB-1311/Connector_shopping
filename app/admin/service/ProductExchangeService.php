@@ -1,0 +1,393 @@
+<?php
+namespace app\admin\service;
+
+use think\facade\Db;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+
+/**
+ * 产品导入 / 导出（后台商品管理「产品导入 / 导出」）
+ *
+ * 口径（与需求约定一致）：
+ *  - Excel 固定 8 列：SKU(商品料号) / 商品名称 / 供应商ID / 单价 / 交期 /
+ *    最小起订量 / 最小包装数量(bzs) / 包装单位(bzdw)。
+ *  - 导入按 SKU 去重：库内已存在、或本文件内重复的，一律跳过并记日志。
+ *  - 导入可指定 Product_Source（人工操作=1，或自定义值）。
+ *  - 导出：一张「商品信息.xlsx」+ 每个 SKU 一个同名子目录，内含
+ *    public/storage/product/<SKU>/ 下的全部资源文件（前端直写本地文件夹）。
+ */
+class ProductExchangeService
+{
+    const EXCEL_NAME = '商品信息.xlsx';
+
+    // 导入未分类商品归入的默认分类（与 ImportService 一致）
+    const DEFAULT_CATE_ID = 369;
+
+    // 列定义（导入/导出同序）；match 为该列的识别关键字
+    const COLUMNS = [
+        ['key' => 'sku',            'label' => 'SKU(商品料号)', 'match' => ['sku', '料号']],
+        ['key' => 'name',           'label' => '商品名称',       'match' => ['名称']],
+        ['key' => 'seller_id',      'label' => '供应商ID',       'match' => ['供应商']],
+        ['key' => 'price',          'label' => '单价',           'match' => ['单价', '价格']],
+        ['key' => 'original_price', 'label' => '交期',           'match' => ['交期']],
+        ['key' => 'moq',            'label' => '最小起订量',     'match' => ['起订量']],
+        ['key' => 'bzs',            'label' => '最小包装数量',   'match' => ['包装数', '最小包装']],
+        ['key' => 'bzdw',           'label' => '包装单位',       'match' => ['包装单位']],
+    ];
+
+    /**
+     * 解析 Excel 并导入商品
+     *
+     * @param string $filePath      已落盘的 Excel 路径
+     * @param int    $productSource 写入 sp_goods.Product_Source 的值
+     * @return array{log:array,summary:array}
+     */
+    public function importExcel(string $filePath, int $productSource): array
+    {
+        $spreadsheet = IOFactory::load($filePath);
+        $sheet = $spreadsheet->getActiveSheet();
+        $highestRow = (int) $sheet->getHighestDataRow();
+        $colMap = $this->resolveColumns($sheet);
+
+        $rows = $sheet->rangeToArray('A1:' . $sheet->getHighestDataColumn() . $highestRow, null, true, false, true);
+
+        $log = [];
+        $summary = ['total' => 0, 'inserted' => 0, 'skipped' => 0, 'failed' => 0];
+
+        // 第一遍：读行、校验 SKU、文件内去重
+        $pending = [];
+        $seen = [];
+        for ($r = 2; $r <= $highestRow; $r++) {
+            $row = $rows[$r] ?? [];
+            $get = function (string $key) use ($row, $colMap) {
+                $letter = $colMap[$key] ?? null;
+                if (!$letter) {
+                    return '';
+                }
+                $v = $row[$letter] ?? '';
+                return is_string($v) ? trim($v) : (string) $v;
+            };
+
+            $sku = $get('sku');
+            $name = $get('name');
+            // 整行空则跳过（不计入日志）
+            if ($sku === '' && $name === '' && $get('seller_id') === '' && $get('price') === '') {
+                continue;
+            }
+
+            $summary['total']++;
+
+            if ($sku === '') {
+                $log[] = $this->line($r, '', $name, 'failed', 'SKU 为空，无法导入');
+                $summary['failed']++;
+                continue;
+            }
+            if (isset($seen[$sku])) {
+                $log[] = $this->line($r, $sku, $name, 'skipped', '本文件内 SKU 重复（第 ' . $seen[$sku] . ' 行已处理）');
+                $summary['skipped']++;
+                continue;
+            }
+            $seen[$sku] = $r;
+
+            $pending[] = [
+                'row' => $r,
+                'sku' => $sku,
+                'name' => $name,
+                'seller_raw' => $get('seller_id'),
+                'price' => $get('price'),
+                'original_price' => $get('original_price'),
+                'moq' => $get('moq'),
+                'bzs' => $get('bzs'),
+                'bzdw' => $get('bzdw'),
+            ];
+        }
+
+        // 库内已存在的 SKU：分块查询
+        $existing = [];
+        $skuList = array_column($pending, 'sku');
+        foreach (array_chunk($skuList, 500) as $chunk) {
+            foreach (Db::name('goods')->whereIn('sku', $chunk)->column('sku') as $hit) {
+                $existing[$hit] = true;
+            }
+        }
+
+        // 供应商候选（id / code 双解析）
+        $sellerIds = Db::name('seller')->column('id', 'id');
+        $sellerCodes = Db::name('seller')->column('id', 'code');
+
+        // 第二遍：写库
+        foreach ($pending as $p) {
+            if (isset($existing[$p['sku']])) {
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', 'SKU 已存在，跳过');
+                $summary['skipped']++;
+                continue;
+            }
+
+            try {
+                $sellerId = $this->resolveSellerId($p['seller_raw'], $sellerIds, $sellerCodes);
+                $data = $this->buildGoodsRow($p, $sellerId, $productSource);
+                Db::name('goods')->insert($data);
+                $existing[$p['sku']] = true;
+
+                $note = '导入成功';
+                if ($p['seller_raw'] !== '' && $sellerId === 0) {
+                    $note .= '（供应商「' . $p['seller_raw'] . '」未匹配，seller_id=0）';
+                }
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'inserted', $note);
+                $summary['inserted']++;
+            } catch (\Throwable $e) {
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '写入失败：' . $e->getMessage());
+                $summary['failed']++;
+            }
+        }
+
+        return ['log' => $log, 'summary' => $summary];
+    }
+
+    /**
+     * 组装一行 sp_goods 数据
+     */
+    private function buildGoodsRow(array $p, int $sellerId, int $productSource): array
+    {
+        $price = (float) $p['price'];
+        $now = now();
+
+        return [
+            'sku' => $p['sku'],
+            'name' => $p['name'],
+            'seller_id' => $sellerId,
+            'price' => $price,
+            'original_price' => $p['original_price'],   // varchar：交期（如「7天」）
+            'moq' => (int) $p['moq'],
+            'bzs' => (int) $p['bzs'],
+            'bzdw' => $p['bzdw'],
+            'Product_Source' => $productSource,
+            'code' => function_exists('getEnFirstChars') ? getEnFirstChars($p['sku']) : '',
+            'cate_id' => self::DEFAULT_CATE_ID,
+            'cate_pid' => 0,
+            'cate_ids' => json_encode([self::DEFAULT_CATE_ID]),
+            'type' => 1,
+            'unit' => 'PCS',
+            'status' => 2,
+            'is_show' => 1,
+            'is_del' => 2,
+            'is_new' => 2,
+            'is_recommend' => 2,
+            'isxian' => 0,
+            'isbrand' => 0,
+            'gid' => 0,
+            'brand_id' => 0,
+            'sales' => 0,
+            'views' => 0,
+            'collects' => 0,
+            'highest_price' => 0,
+            'slider_image' => '',
+            'listprice' => json_encode(dataPrice(['price' => $price, 'highest_price' => 0]), JSON_UNESCAPED_UNICODE),
+            'create_time' => $now,
+            'update_time' => $now,
+        ];
+    }
+
+    /**
+     * 供应商：数字优先按 id 命中，否则按 code（简码）反查；查不到归 0
+     */
+    private function resolveSellerId(string $raw, array $sellerIds, array $sellerCodes): int
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return 0;
+        }
+        if (ctype_digit($raw)) {
+            $id = (int) $raw;
+            if (isset($sellerIds[$id])) {
+                return $id;
+            }
+        }
+        return isset($sellerCodes[$raw]) ? (int) $sellerCodes[$raw] : 0;
+    }
+
+    private function line(int $row, string $sku, string $name, string $status, string $msg): array
+    {
+        return ['row' => $row, 'sku' => $sku, 'name' => $name, 'status' => $status, 'msg' => $msg];
+    }
+
+    /**
+     * 按表头关键字解析列 → ['sku' => 'A', ...]；识别不到的关键字回退为定义顺序
+     */
+    private function resolveColumns($sheet): array
+    {
+        $colCount = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
+        $letters = [];
+        $headers = [];
+        for ($i = 1; $i <= $colCount; $i++) {
+            $letter = Coordinate::stringFromColumnIndex($i);
+            $letters[$i - 1] = $letter;
+            $headers[$letter] = mb_strtolower(trim((string) $sheet->getCell($letter . '1')->getValue()));
+        }
+
+        $used = [];
+        $map = [];
+        foreach (self::COLUMNS as $idx => $def) {
+            $found = null;
+            foreach ($letters as $letter) {
+                if (isset($used[$letter])) {
+                    continue;
+                }
+                $h = $headers[$letter] ?? '';
+                foreach ($def['match'] as $kw) {
+                    if ($kw !== '' && mb_strpos($h, mb_strtolower($kw)) !== false) {
+                        $found = $letter;
+                        break 2;
+                    }
+                }
+            }
+            $map[$def['key']] = $found ?: ($letters[$idx] ?? null);
+            if ($found) {
+                $used[$found] = true;
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * 导出清单：Excel 文件名 + 每个 SKU 的资源文件
+     */
+    public function exportManifest(string $ids): array
+    {
+        $goodsList = $this->fetchGoods($ids);
+
+        $skus = [];
+        foreach ($goodsList as $g) {
+            $sku = (string) $g['sku'];
+            $skus[] = [
+                'sku' => $sku,
+                'files' => $this->scanSkuResources($sku),
+            ];
+        }
+
+        return [
+            'excel_name' => self::EXCEL_NAME,
+            'goods_count' => count($goodsList),
+            'file_count' => array_sum(array_map(fn ($s) => count($s['files']), $skus)),
+            'skus' => $skus,
+        ];
+    }
+
+    /**
+     * 生成导出用 Excel（8 列）并返回二进制内容
+     */
+    public function buildExcelContent(string $ids): string
+    {
+        $goodsList = $this->fetchGoods($ids);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $col = 1;
+        foreach (self::COLUMNS as $def) {
+            $letter = Coordinate::stringFromColumnIndex($col);
+            $sheet->setCellValue($letter . '1', $def['label']);
+            $col++;
+        }
+        $sheet->getStyle('A1:H1')->applyFromArray([
+            'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(28);
+
+        $row = 2;
+        foreach ($goodsList as $g) {
+            $sheet->setCellValueExplicit('A' . $row, (string) $g['sku'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('B' . $row, (string) $g['name'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('C' . $row, (string) $g['seller_id'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('D' . $row, $this->formatPrice($g['price']), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('E' . $row, (string) $g['original_price'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('F' . $row, (string) $g['moq'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('G' . $row, (string) $g['bzs'], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('H' . $row, (string) $g['bzdw'], DataType::TYPE_STRING);
+            $row++;
+        }
+
+        $widths = ['A' => 28, 'B' => 34, 'C' => 14, 'D' => 14, 'E' => 14, 'F' => 14, 'G' => 16, 'H' => 14];
+        foreach ($widths as $letter => $w) {
+            $sheet->getColumnDimension($letter)->setWidth($w);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        ob_start();
+        $writer->save('php://output');
+        $content = ob_get_clean();
+        $spreadsheet->disconnectWorksheets();
+
+        return (string) $content;
+    }
+
+    private function fetchGoods(string $ids): array
+    {
+        $idArr = array_values(array_filter(array_map('intval', explode(',', $ids)), fn ($v) => $v > 0));
+        if (empty($idArr)) {
+            return [];
+        }
+        return Db::name('goods')
+            ->field('id,sku,name,seller_id,price,original_price,moq,bzs,bzdw')
+            ->whereIn('id', $idArr)
+            ->order('id', 'desc')
+            ->select()
+            ->toArray();
+    }
+
+    private function formatPrice($value): string
+    {
+        $n = (float) $value;
+        return rtrim(rtrim(number_format($n, 3, '.', ''), '0'), '.') ?: '0';
+    }
+
+    /**
+     * 扫描 public/storage/product/<sku>/ 下的全部资源文件
+     */
+    private function scanSkuResources(string $sku): array
+    {
+        if ($sku === '') {
+            return [];
+        }
+        $root = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'product';
+        $dir = $root . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $sku);
+
+        $realRoot = realpath($root);
+        $realDir = realpath($dir);
+        if (!$realRoot || !$realDir || !is_dir($realDir) || strpos($realDir, $realRoot) !== 0) {
+            return [];
+        }
+
+        $files = [];
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($realDir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::LEAVES_ONLY
+        );
+        foreach ($it as $file) {
+            if (!$file->isFile()) {
+                continue;
+            }
+            $path = str_replace('\\', '/', $file->getPathname());
+            $rel = ltrim(substr($path, strlen(str_replace('\\', '/', $realDir))), '/');
+            $files[] = [
+                // 相对 /storage 的路径，前端按 /storage/<path> 取文件
+                'path' => 'product/' . str_replace('\\', '/', $sku) . '/' . $rel,
+                // 相对 SKU 目录的路径，前端据此还原子目录结构
+                'rel' => $rel,
+                'name' => $file->getFilename(),
+                'size' => $file->getSize(),
+            ];
+        }
+        usort($files, fn ($a, $b) => strcmp($a['name'], $b['name']));
+
+        return $files;
+    }
+}

@@ -13,8 +13,11 @@ namespace app\admin\controller;
 
 use app\admin\service\GoodsService;
 use app\admin\service\ExportService;
+use app\admin\service\ProductExchangeService;
 use app\model\goods\Goods as GoodsModel;
 use think\facade\Db;
+use think\facade\Filesystem;
+use think\facade\Request;
 
 class Goods extends Base
 {
@@ -193,6 +196,70 @@ class Goods extends Base
             'code' => 200,
             'data' => $status
         ]);
+    }
+
+    /**
+     * 产品导入（Excel：SKU/商品名称/供应商ID/单价/交期/最小起订量/最小包装数量/包装单位）
+     * 按 SKU 去重，返回逐行日志
+     */
+    public function importProducts(ProductExchangeService $service)
+    {
+        try {
+            $file = Request::file('file');
+            if (!$file) {
+                return json(['code' => 400, 'msg' => '请选择要导入的 Excel 文件']);
+            }
+
+            // 人工操作=1；否则前端提交自定义值
+            $productSource = (int) input('post.product_source', 1);
+
+            $saveName = Filesystem::putFile('temp', $file);
+            $filePath = Filesystem::path($saveName);
+
+            $result = $service->importExcel($filePath, $productSource);
+
+            @unlink($filePath);
+
+            return json([
+                'code' => 200,
+                'msg' => '导入完成',
+                'data' => $result
+            ]);
+        } catch (\Throwable $e) {
+            return json(['code' => 500, 'msg' => '导入失败：' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 导出清单：Excel 文件名 + 每个 SKU 的资源文件（供前端直写本地文件夹）
+     */
+    public function exportManifest(ProductExchangeService $service)
+    {
+        try {
+            $ids = (string) input('param.id', '');
+            if ($ids === '') {
+                return json(['code' => 400, 'msg' => '请选择要导出的商品']);
+            }
+
+            return json(['code' => 200, 'data' => $service->exportManifest($ids)]);
+        } catch (\Throwable $e) {
+            return json(['code' => 500, 'msg' => '获取导出清单失败：' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 导出 Excel（8 列）
+     */
+    public function exportProductExcel(ProductExchangeService $service)
+    {
+        $ids = (string) input('param.id', '');
+        if ($ids === '') {
+            return json(['code' => 400, 'msg' => '请选择要导出的商品']);
+        }
+
+        $content = $service->buildExcelContent($ids);
+
+        return download($content, ProductExchangeService::EXCEL_NAME, true);
     }
 
 

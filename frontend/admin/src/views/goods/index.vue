@@ -8,7 +8,7 @@
       </div>
       <div class="page-head__ops">
         <el-button type="primary" :icon="Plus" @click="openEditor()">添加商品</el-button>
-        <el-button :icon="Upload" @click="doImport">产品导入</el-button>
+        <el-button :icon="Upload" @click="importVisible = true">产品导入</el-button>
         <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
         <el-button :icon="Search" @click="skuVisible = true">SKU 查询</el-button>
       </div>
@@ -79,7 +79,7 @@
         <template #toolbar>
           <div class="toolbar">
             <div class="toolbar__left">
-              <el-button :icon="Download" :disabled="!selection.length" @click="doExport">导出</el-button>
+              <el-button :icon="Download" :disabled="!selection.length" @click="openExport">导出</el-button>
               <el-button :icon="Operation" :disabled="!selection.length" @click="openPrivilege()">批量设置</el-button>
               <el-button :type="filters.sort === 1 ? 'primary' : 'default'" @click="setTimeSort(1)">时间↓</el-button>
               <el-button :type="filters.sort === 2 ? 'primary' : 'default'" @click="setTimeSort(2)">时间↑</el-button>
@@ -216,10 +216,9 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="exportVisible" title="导出进度" width="420px" :close-on-click-modal="false">
-      <el-progress :percentage="exportProgress" />
-      <p class="export-msg">{{ exportMsg }}</p>
-    </el-dialog>
+    <ImportProductsDialog v-model="importVisible" @success="load" />
+
+    <ExportProductsDialog v-model="exportVisible" :ids="exportIds" />
 
     <el-dialog v-model="skuVisible" title="SKU 查询" width="520px">
       <el-input v-model="skuKeyword" placeholder="输入 SKU / 料号后回车" clearable @keyup.enter="querySku">
@@ -251,6 +250,8 @@ import SellerSelect from '@/components/SellerSelect.vue'
 import WholesaleDialog from './components/WholesaleDialog.vue'
 import LogDialog from './components/LogDialog.vue'
 import GoodsEditor from './components/GoodsEditor.vue'
+import ImportProductsDialog from './components/ImportProductsDialog.vue'
+import ExportProductsDialog from './components/ExportProductsDialog.vue'
 
 const tabs = [
   { label: '销售中', type: 2, countKey: 'sellNum' },
@@ -305,9 +306,8 @@ const privilege = reactive({ type: 'is_hot', status: 1 })
 const privilegeIds = ref('')
 
 const exportVisible = ref(false)
-const exportProgress = ref(0)
-const exportMsg = ref('')
-let exportTimer = null
+const exportIds = ref('')
+const importVisible = ref(false)
 
 const isRecycle = computed(() => activeTab.value === 5)
 const isCheck = computed(() => activeTab.value === 6)
@@ -538,46 +538,11 @@ async function submitPrivilege() {
   } catch (e) {}
 }
 
-async function doExport() {
+function openExport() {
   const ids = selectedIds().join(',')
   if (!ids) return
-  try {
-    const res = await request.post('/admin/goods/exportExcel', { id: ids })
-    const taskId = res?.task_id
-    if (!taskId) { ElMessage.success('导出任务已提交'); return }
-    exportProgress.value = 0
-    exportMsg.value = '导出中...'
-    exportVisible.value = true
-    pollExport(taskId)
-  } catch (e) {}
-}
-
-function doImport() {
-  ElMessage.info('产品导入功能待后端接口支持')
-}
-
-function pollExport(taskId) {
-  clearInterval(exportTimer)
-  exportTimer = setInterval(async () => {
-    try {
-      const st = await request.get('/admin/goods/getExportProgress', { params: { task_id: taskId } })
-      exportProgress.value = Number(st?.progress || 0)
-      exportMsg.value = st?.message || ''
-      if (st?.status === 'completed') {
-        clearInterval(exportTimer)
-        exportProgress.value = 100
-        exportMsg.value = '导出完成'
-        if (st.url) window.open(st.url, '_blank')
-        ElMessage.success('导出成功')
-      } else if (st?.status === 'failed') {
-        clearInterval(exportTimer)
-        exportMsg.value = st?.message || '导出失败'
-        ElMessage.error(exportMsg.value)
-      }
-    } catch (e) {
-      clearInterval(exportTimer)
-    }
-  }, 1500)
+  exportIds.value = ids
+  exportVisible.value = true
 }
 
 async function clearAll() {
