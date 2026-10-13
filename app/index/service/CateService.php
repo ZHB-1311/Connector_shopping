@@ -728,12 +728,8 @@ class CateService
         $glms = array_values(array_unique($glms));
         $sellerIds = array_values(array_unique($sellerIds));
 
-        $attrsMap = [];
-        if ($ids) {
-            foreach (Db::name('goods')->whereIn('id', $ids)->column('attrs', 'id') as $gid => $at) {
-                $attrsMap[$gid] = json_decode($at ?? '[]', true) ?: [];
-            }
-        }
+        // 商品参数小标签：规格勾选为准，attrs 补额外参数（一次批量查，勿按商品逐条）
+        $attrsMap = $ids ? goodsAttrRows($ids) : [];
         $sellerMap = $sellerIds ? $seller->whereIn('id', $sellerIds)->column('name', 'id') : [];
         $glmMap = $glms
             ? Db::name('goods')->whereIn('glm', $glms)->where('glm', '<>', '')->group('glm')->column('COUNT(*) as c', 'glm')

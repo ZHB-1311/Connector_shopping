@@ -945,13 +945,19 @@ class GoodsService
         $goodsRuleTplModel = new GoodsRuleTpl();
         $value = new GoodsRuleValue();
         $values =  $value->where('goods_id',$id)->select()->toArray();
- 
+
+        // 规格项名：编辑器把「参数信息」由规格勾选派生展示时要显示这一行的名字
+        $itemTitles = $values
+            ? Db::name('goods_rule_item')->whereIn('id', array_column($values, 'item_id'))->column('title', 'id')
+            : [];
+
         $array = [];
         $ids =[];
         foreach ($values as $k=> $v){
             $array[$v['item_id']][] = $v['val_name'];
             $ids[$k]['id'] = $v['val_id'];
             $ids[$k]['name'] = $v['val_name'];
+            $ids[$k]['title'] = $itemTitles[(int) $v['item_id']] ?? '';
         }
         
         

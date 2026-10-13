@@ -159,7 +159,7 @@
                     clearable placeholder="过滤规格值" style="width:200px;margin-bottom:6px" />
                   <div class="spec-vals" :class="{ 'is-tall': (row.values || []).length > 30 }">
                     <el-checkbox v-for="v in visibleValues(row)" :key="v.id"
-                      :model-value="isPicked(v.id)" @change="(c) => togglePick(v, c)">{{ v.value }}</el-checkbox>
+                      :model-value="isPicked(v.id)" @change="(c) => togglePick(v, c, row.title)">{{ v.value }}</el-checkbox>
                     <span v-if="!visibleValues(row).length" class="ed-tip">无匹配</span>
                   </div>
                 </template>
@@ -207,19 +207,26 @@
         <el-form-item label="seo关键词"><el-input v-model="form.seo_keywords" /></el-form-item>
         <el-form-item label="seo描述"><el-input v-model="form.seo_desc" type="textarea" :rows="3" /></el-form-item>
 
-        <!-- 商品参数 -->
+        <!-- 商品参数：由上面的「规格」勾选派生（规格是唯一真源），这里不再手填 -->
         <el-divider content-position="left">商品参数</el-divider>
-        <el-form-item label="商品参数">
-          <el-select v-model="form.attr_tpl_id" filterable clearable style="width:320px" @change="onAttrTplChange">
-            <el-option v-for="a in base.attr" :key="a.id" :label="a.name" :value="a.id" />
-          </el-select>
+        <el-form-item label="参数信息">
+          <div style="width:100%">
+            <el-table v-if="derivedRows.length" :data="derivedRows" size="small" border style="width:720px">
+              <el-table-column prop="name" label="参数" width="220" />
+              <el-table-column prop="value" label="参数值" />
+            </el-table>
+            <span v-else style="color:#909399">勾选上方「规格」后，这里会自动生成参数</span>
+          </div>
         </el-form-item>
-        <el-form-item v-for="(row, i) in attrRows" :key="i" :label="i === 0 ? '参数' : ''">
-          <el-input v-model="row.name" placeholder="参数名" style="width:220px" />
+        <el-form-item v-for="(row, i) in attrRows" :key="i" :label="i === 0 ? '附加参数' : ''">
+          <el-input v-model="row.name" placeholder="参数名（规格里没有的）" style="width:220px" />
           <el-input v-model="row.value" placeholder="参数值" style="width:320px;margin-left:8px" />
           <el-button link type="danger" @click="attrRows.splice(i, 1)">删除</el-button>
         </el-form-item>
-        <el-form-item label=""><el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加参数</el-button></el-form-item>
+        <el-form-item label="">
+          <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加附加参数</el-button>
+          <span style="margin-left:10px;color:#909399">参数信息由「规格」自动生成；只有规格里没有的参数才在这里补</span>
+        </el-form-item>
 
         <!-- 商品推荐 / 标签 / 上架 -->
         <el-form-item label="商品推荐">
@@ -300,6 +307,8 @@ const base = reactive({ rule: [], cate: [], brands: [], attr: [], label: [], tpl
 const ruleDetail = ref(null)
 const ruleDetail1 = ref(null)
 const attrRows = ref([])
+// 商品原有的 attrs：用来拆出「规格项没覆盖到的附加参数」
+const rawAttrs = ref([])
 
 const cascaderProps = { value: 'id', label: 'name', children: 'children', multiple: true, checkStrictly: true, emitPath: true }
 const tiers = [['10+', 10], ['100+', 100], ['1000+', 1000], ['10000+', 10000]]
@@ -330,8 +339,29 @@ const rules = {
   is_show: [{ required: true, message: '请选择是否上架', trigger: 'change' }]
 }
 
-// 商品已选规格值（[{id: val_id, name: val_name}]）：来自编辑接口的 ids，保存时原样作为 rule_ids 提交
+// 商品已选规格值（[{id: val_id, name: val_name, title: 规格项名}]）：来自编辑接口的 ids，保存时原样作为 rule_ids 提交
 const selectedRules = ref([])
+
+// 参数信息：由「规格」勾选派生（规格项名 -> 选中值，同一项多个值用「、」连接）。
+// 规格是唯一真源，参数只是它的投影——不再让运营在另一个区块手填一遍。
+const derivedRows = computed(() => {
+  const byTitle = new Map()
+  for (const r of selectedRules.value) {
+    const title = String(r.title || '').trim()
+    const value = String(r.name || '').trim()
+    if (!title || !value) continue
+    if (!byTitle.has(title)) byTitle.set(title, [])
+    if (!byTitle.get(title).includes(value)) byTitle.get(title).push(value)
+  }
+  return [...byTitle].map(([name, vals]) => ({ name, value: vals.join('、') }))
+})
+
+// 「附加参数」= 原 attrs 里规格项没覆盖的那些行；被规格覆盖的行交给上面派生展示，
+// 保存时也不再写进 attrs，避免同一参数两份数据各说各话（漂移）。
+function applyAttrSplit() {
+  const names = new Set(derivedRows.value.map((r) => r.name))
+  attrRows.value = rawAttrs.value.filter((r) => r.name && !names.has(r.name)).map((r) => ({ ...r }))
+}
 
 // 规格矩阵分组：ruleData=主分类模板（旧后台叫「大类」）、ruleData1=子类分类模板（「子类」）
 const specGroups = computed(() => {
@@ -347,11 +377,12 @@ const specFilter = reactive({})
 
 const isPicked = (valId) => selectedRules.value.some((r) => r.id === valId)
 
-function togglePick(opt, checked) {
+function togglePick(opt, checked, title) {
   const id = opt?.id
   if (id === undefined || id === null) return
   if (checked) {
-    if (!isPicked(id)) selectedRules.value = [...selectedRules.value, { id, name: opt.value ?? '' }]
+    // title 带上规格项名，「参数信息」才能由规格实时派生出来
+    if (!isPicked(id)) selectedRules.value = [...selectedRules.value, { id, name: opt.value ?? '', title: title ?? '' }]
   } else {
     selectedRules.value = selectedRules.value.filter((r) => r.id !== id)
   }
@@ -508,6 +539,7 @@ async function open() {
   mode.value = props.row ? 'edit' : 'add'
   selectedRules.value = []
   attrRows.value = []
+  rawAttrs.value = []
   ruleDetail.value = null
   ruleDetail1.value = null
   try {
@@ -517,11 +549,12 @@ async function open() {
       fillForm(info)
       form.cate_path = res.goods_cate || []
       form.content = res.content?.content || ''
-      attrRows.value = (res.attrData || []).map((r) => ({ name: r.name, value: r.value }))
-      selectedRules.value = (res.ids || []).map((r) => ({ id: r.id, name: r.name }))
+      rawAttrs.value = (res.attrData || []).map((r) => ({ name: r.name, value: r.value }))
+      selectedRules.value = (res.ids || []).map((r) => ({ id: r.id, name: r.name, title: r.title || '' }))
       ruleDetail.value = res.ruleData?.items ? res.ruleData : null
       ruleDetail1.value = res.ruleData1?.items ? res.ruleData1 : null
       if (!ruleDetail.value && form.gid) await fetchRuleDetail(form.gid)
+      applyAttrSplit()
     } else {
       fillForm({ is_show: 1, unit: 'PCS', shudi: 1 })
     }
@@ -542,15 +575,7 @@ async function fetchRuleDetail(gid) {
 function onGidChange(gid) {
   selectedRules.value = []
   ruleDetail1.value = null
-  fetchRuleDetail(gid)
-}
-
-function onAttrTplChange(id) {
-  const tpl = (base.attr || []).find((a) => a.id === id)
-  const val = tpl?.value || {}
-  const items = val.item || []
-  const values = val.value || []
-  attrRows.value = items.map((n, i) => ({ name: n, value: values[i] ?? '' }))
+  fetchRuleDetail(gid).then(() => applyAttrSplit())
 }
 
 function ladder() {

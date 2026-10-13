@@ -270,8 +270,11 @@ class GoodsService
 
             //  $goodsDetail['slider_image'] = json_decode($goodsDetail['slider_image'], true);
 
-            // 商品属性（已并入 sp_goods.attrs）
-            $goodsAttr = json_decode($goodsDetail['attrs'] ?? '[]', true) ?: [];
+            // 商品属性：规格勾选为准，attrs 补额外参数
+            $goodsAttr = goodsAttrRows(
+                [(int) $goodsDetail['id']],
+                [(int) $goodsDetail['id'] => json_decode($goodsDetail['attrs'] ?? '[]', true) ?: []]
+            )[(int) $goodsDetail['id']] ?? [];
 
             // 商品详情（已并入 sp_goods.content）
             $goodsContent = [
@@ -1034,8 +1037,11 @@ class GoodsService
         $goodsDetail['ext']     = pathinfo($extf, PATHINFO_EXTENSION);
 
 
-        // 商品属性（已并入 sp_goods.attrs）
-        $goodsDetail['goodsAttr'] = json_decode($goodsDetail['attrs'] ?? '[]', true) ?: [];
+        // 商品属性：规格勾选（sp_goods_rule_selected）为准，attrs 只补规格项没覆盖到的额外参数
+        $goodsDetail['goodsAttr'] = goodsAttrRows(
+            [(int) $goodsDetail['id']],
+            [(int) $goodsDetail['id'] => json_decode($goodsDetail['attrs'] ?? '[]', true) ?: []]
+        )[(int) $goodsDetail['id']] ?? [];
         // 商品详情（已并入 sp_goods.content）
         $goodsDetail['goodsContent'] = ['content' => $goodsDetail['content'] ?? ''];
 

@@ -2152,3 +2152,73 @@ if (!function_exists("buildGoodsCateIds")) {
         ];
     }
 }
+if (!function_exists('goodsAttrRows')) {
+    /**
+     * 商品「参数信息」展示行：**以规格勾选（sp_goods_rule_selected）为主，sp_goods.attrs 补其未覆盖的额外参数**。
+     *
+     * 规格是逻辑真源、参数展示是它的投影。历史数据（尤其旧站迁过来的商品）只有规格关联、attrs 为空，
+     * 按老口径「详情页只读 attrs」就会显示「参数完善中」，明明筛得到却看不到参数。
+     *
+     * @param array $goodsIds  商品 id 列表
+     * @param array $attrsById 可选 [goods_id => attrs 数组]；不传则内部查 sp_goods.attrs
+     * @return array [goods_id => [['name'=>规格项名, 'value'=>选中值(多个用、连接)], ...]]
+     */
+    function goodsAttrRows(array $goodsIds, array $attrsById = []): array
+    {
+        $goodsIds = array_values(array_unique(array_filter(array_map('intval', $goodsIds))));
+        if (!$goodsIds) {
+            return [];
+        }
+
+        $rows = \think\facade\Db::name('goods_rule_selected')->alias('s')
+            ->leftJoin('goods_rule_item i', 'i.id = s.item_id')
+            ->leftJoin('goods_rule_option o', 'o.id = s.val_id')
+            ->whereIn('s.goods_id', $goodsIds)
+            ->field('s.goods_id, i.title, i.sort_order, IF(s.val_name <> "", s.val_name, o.value) AS val_name')
+            ->order('i.sort_order asc, i.id asc, s.val_id asc')
+            ->select()->toArray();
+
+        $byTitle = [];
+        foreach ($rows as $r) {
+            $gid = (int) $r['goods_id'];
+            $title = trim((string) $r['title']);
+            $val = trim((string) $r['val_name']);
+            if ($title === '' || $val === '') {
+                continue;
+            }
+            if (!isset($byTitle[$gid][$title])) {
+                $byTitle[$gid][$title] = [];
+            }
+            if (!in_array($val, $byTitle[$gid][$title], true)) {
+                $byTitle[$gid][$title][] = $val;
+            }
+        }
+
+        if (!$attrsById) {
+            $attrsById = [];
+            foreach (\think\facade\Db::name('goods')->whereIn('id', $goodsIds)->column('attrs', 'id') as $gid => $at) {
+                $attrsById[$gid] = json_decode($at ?? '[]', true) ?: [];
+            }
+        }
+
+        $out = [];
+        foreach ($goodsIds as $gid) {
+            $list = [];
+            foreach (($byTitle[$gid] ?? []) as $title => $vals) {
+                $list[] = ['name' => $title, 'value' => implode('、', $vals)];
+            }
+            $have = array_column($list, 'name');
+            foreach (($attrsById[$gid] ?? []) as $a) {
+                $n = trim((string) ($a['name'] ?? ''));
+                $v = trim((string) ($a['value'] ?? ''));
+                if ($n === '' || $v === '' || in_array($n, $have, true)) {
+                    continue;
+                }
+                $list[] = ['name' => $n, 'value' => $v];
+                $have[] = $n;
+            }
+            $out[$gid] = $list;
+        }
+        return $out;
+    }
+}
