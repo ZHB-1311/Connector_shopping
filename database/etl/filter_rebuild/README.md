@@ -122,3 +122,70 @@ POST /category/screenAttrAggregate  body=catId=<id>&... → 当前可选值聚�
 `接线端子` 系列映射到华秋 1528，`冷压端子`→1688，`PCB焊接端子`→2111。映射表见 `merge_hq_api.py::MANUAL`。
 
 Cookie：用户提供，运行时 `/tmp/hq_cookie.txt`（chmod 600），不入库。华秋类目页 `/app/<id>` 需登录（未登录 302 到登录页）。
+
+## Excel 往返：import_excel.py（2026-10-13）
+
+`export_excel.py`（立创筛选 JSON → 3 个 Excel）的反向工具，把 Excel 写回四表。
+
+层级口径（用户约定）：
+
+| Excel | 落到 |
+|---|---|
+| 文件名（连接器 / 端子 / 按键开关） | 顶级规格 `sp_goods_rule_tpl`（cid=根类目 409/390/370，pid=0） |
+| sheet 名 | 子规格 `sp_goods_rule_tpl`（cid=子类目，pid=根类目） |
+| 第 1 行 | 规格项 `sp_goods_rule_item.title`（sort_order=列序） |
+| 该列向下每一格 | 规格值 `sp_goods_rule_option.value`（sort_order=行序） |
+
+```bash
+# 1) 服务器导出「类目 + 模板 id」映射
+docker exec mysql8-new mysql -uroot -p'***' --default-character-set=utf8mb4 -N nshop_tp8_v2 -e "
+  SELECT p.id,p.name,c.id,c.name,IFNULL(t.id,0) FROM sp_goods_cate p
+  JOIN sp_goods_cate c ON c.pid=p.id
+  LEFT JOIN sp_goods_rule_tpl t ON t.cid=c.id WHERE p.id IN (409,390,370)
+  UNION ALL SELECT id,name,id,name,0 FROM sp_goods_cate WHERE id IN (409,390,370)
+  ORDER BY 1,3;" > rule_map.tsv
+# 2) 本地生成 SQL
+python database/etl/filter_rebuild/import_excel.py \
+  --dir "C:\Users\Administrator\Desktop\excel\立创筛选" --map rule_map.tsv \
+  --out database/etl/filter_rebuild/rebuild_from_excel.sql
+# 3) 备份 → 执行 → 清 runtime/cache/* → kill -USR2 php-fpm 8.2
+```
+
+生成的是**全量重建**：先建 3 个顶级模板，快照旧 item/option，删掉这 91 个模板的项/值、按 Excel 重插
+（id 会变），最后把 `sp_goods_rule_selected` 的 item_id/val_id 按「模板+项名 / 项+值」文本重映射到新 id。
+
+⚠ 两个坑（脚本里都已处理）：
+
+- **值以「=」开头时 Excel 会把它当公式**（库里确有 `= -`、`= O -`）。`data_only=True` 读回来是 None，
+  会把该列截断丢值 → 必须 `data_only=False` 读公式原文，并且跳过空单元格而不是遇空即止。
+- `CREATE TABLE t (列定义) SELECT ...` 在 MySQL 里会把 SELECT 的列**追加**到已声明列之后，
+  导致 `tpl_id` 恒为 0、真值落在多出来的列上，重映射命中 0 行 → 必须「先 CREATE 再 INSERT SELECT」。
+
+## 只保留立创、删除华秋（2026-10-13 15:30）
+
+`prune_hq_keep_lcsc.py`：把 409/390/370 三棵树清成**只有立创 `/parameter` 筛选面**，
+删掉 `merge_hq*.sql` 并入的华秋项/值/已选。
+
+- 立创白名单来自**重建立创面当时的全量快照**（`sort_order<1000` 的 item/value）。**不能**用现今的
+  `sort_order` 判定——该列后来被重置过（项变 0..91 连续），华秋行不再带 1000 标记。
+- 只做删除，不重建、不重排 id：立创内容与导出的 Excel 逐字节一致，重建纯属无谓改动；
+  135 万行 selected 里只有挂在华秋项/值上的那部分被删。
+- 顺带补建 3 个顶级规格模板（cid=409/390/370，pid=0）。**缺这 3 行时 91 个子模板在后台「商品规格」
+  页全部挂不上、看不见**（`GoodsRuleService::makeTree()` 以 `cid` 为键、子节点用 `pid` 匹配父**类目** id）——
+  这正是此前该页「共 117 规格」（32 根 + 85 旧子级）里看不到立创规格的原因。
+
+实测（2026-10-13 15:30，`nshop_tp8_v2`）：
+
+| 指标 | 前 | 后 |
+|---|---|---|
+| 规格项 | 2,713 | **1,317** |
+| 规格值 | 65,988 | **36,077** |
+| selected（这 91 模板） | 1,349,093 | 1,284,646 |
+| 顶级规格 | 0 | 3（连接器 53 / 端子 18 / 按键开关 20 子规格） |
+
+备份 `/www/wwwroot/backups/new.dzyjzj.com/database/sp_goods_rule_before_prune_hq_20261013_153049.sql.gz`（10.5M）。
+回滚 = 还原该备份 + 清 `runtime/cache/*` + `kill -USR2` php-fpm 8.2。
+华秋原始筛选面仍留在 `sp_rule_hq_stage`（30,639 行 / 103 类目），要重新并入可再跑 `merge_hq_api.sql`。
+
+验证：`/api/webCate/index?id=487` 面板 = 19 个立创规格项（品牌被面板跳过）与立创一致；
+后台「商品规格」按 `makeTree` 算法模拟 = 35 个顶层、211 个节点，连接器/端子/按键开关 各自挂 53/18/20 个子规格。

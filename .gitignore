@@ -26,3 +26,7 @@ extend/install
 .user.ini
 
 *.bak*
+
+# Python 缓存
+__pycache__/
+*.pyc

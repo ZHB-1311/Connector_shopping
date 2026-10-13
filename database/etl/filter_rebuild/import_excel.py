@@ -184,6 +184,8 @@ def main():
              " (SELECT COUNT(*) FROM _rrsel_val_snap) AS snap_values;")
     L.append("")
     L.append("-- 3) 清空目标模板的规格项/规格值")
+    L.append("-- 快照是 DDL（会隐式提交），故事务从这一步起：DELETE/INSERT/UPDATE 任一失败即整体回滚。")
+    L.append("START TRANSACTION;")
     L.append("DELETE FROM sp_goods_rule_option WHERE rule_tpl_id IN (%s);" % ids)
     L.append("DELETE FROM sp_goods_rule_item WHERE rule_tpl_id IN (%s);" % ids)
     L.append("")
@@ -234,7 +236,9 @@ def main():
     L.append("       (SELECT COUNT(*) FROM sp_goods_rule_option WHERE rule_tpl_id IN (%s)) AS `values`," % ids)
     L.append("       (SELECT COUNT(*) FROM sp_goods_rule_tpl WHERE cid IN (%s)) AS root_tpls," % ",".join(str(r["cid"]) for r in roots))
     L.append("       (SELECT COUNT(*) FROM sp_goods_rule_tpl WHERE pid IN (%s)) AS child_tpls;" % ",".join(str(r["cid"]) for r in roots))
+    L.append("COMMIT;")
     L.append("")
+    L.append("-- 6) 快照表清理（DDL，放在提交之后）")
     L.append("DROP TABLE IF EXISTS _rrsel_item_snap;")
     L.append("DROP TABLE IF EXISTS _rrsel_val_snap;")
 
