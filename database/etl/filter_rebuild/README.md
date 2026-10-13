@@ -210,3 +210,18 @@ python database/etl/filter_rebuild/import_excel.py \
 - 结果：`华秋筛选_连接器.xlsx`（59 sheet）/`华秋筛选_端子.xlsx`（20）/`华秋筛选_按键开关.xlsx`（24），共 103 sheet。
   ⚠ 端子根与 18 个子类全部映射到华秋单一类目 1529，故这些 sheet 的列完全相同（封装/外壳、系列、触头材料、
   触头镀层、触头镀层厚度、额定电流）——这是本地图口径，非导出 bug。
+
+### 改按华秋**自己的**类目树出表（2026-10-13，`export_hq_native_excel.py`，取代上一版）
+
+用户要求「不是按照立创的类目来，按照自己的来」——即不按库内子类映射铺开，而按华秋原生类目树。
+
+- 数据源：`hq_walk.py` 的产物 `hq_tree.json`（63 类目，`{catId:{name,parent,attrs,brands}}`）。
+- 三个根：**1512 连接器 / 848 开关及按键 / 1356 线缆及配套**，各一张表；
+  每个类目（含根）一个 sheet（sheet 名=华秋类目名），第 1 行=华秋规格项名（各 attr 顺序即华秋左栏顺序，
+  末尾追加「品牌」列），每列向下为该项全部选项值。
+- 用法：`python export_hq_native_excel.py hq_tree.json "C:\Users\Administrator\Desktop\excel\华秋筛选"`
+- 结果：`华秋筛选_连接器.xlsx`（39 sheet = 根 + 38 子类）、`华秋筛选_开关及按键.xlsx`（15）、
+  `华秋筛选_线缆及配套.xlsx`（9），共 **63** 个类目 sheet，无非法/恢复 sheet 名。
+  （`螺丝端子台` 等无 attr 的类目只有「品牌」列；`1992` 连品牌都没有时写一列占位 `（无筛选规格）`。）
+- 上一版 `export_hq_excel.py`（按库内 409/390/370 子类映射，连接器 59/端子 20/按键开关 24）保留备用，
+  现用产物是 native 版。
