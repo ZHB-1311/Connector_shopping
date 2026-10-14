@@ -84,10 +84,11 @@ class ProductExchangeService
      * @param string $filePath      已落盘的 Excel 路径
      * @param int    $productSource 写入 sp_goods.Product_Source 的值
      * @param array  $uploaded      导入前上传的资源清单（storeImportResource 的返回项），用于清理没入库的那些
-     * @param string $dupAction     库内已有同一 SKU 时怎么办：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
+     * @param string $dupAction     库内已有同一 SKU 时怎么办（前端导入弹窗的可选项，**默认 skip**）：
+     *                              skip=跳过（数据不动，资源只填空）/ update=更新（数据覆盖 + 资源合并）
      * @return array{log:array,summary:array}
      */
-    public function importExcel(string $filePath, int $productSource, array $uploaded = [], string $dupAction = 'update'): array
+    public function importExcel(string $filePath, int $productSource, array $uploaded = [], string $dupAction = 'skip'): array
     {
         $spreadsheet = IOFactory::load($filePath);
         $sheet = $spreadsheet->getActiveSheet();

@@ -11,27 +11,35 @@
       type="info"
       :closable="false"
       show-icon
-      title="选择一个文件夹，程序会自动读取其中的「商品信息.xlsx」"
+      title="把 Excel 和图片放在同一个文件夹里，再点「选择文件夹」"
     >
       <template #default>
         <div class="tip">
-          Excel 固定 11 列：SKU(商品料号) · 商品名称 · 供应商ID · 商品分类 · 盖楼码 · 单价 ·
-          交期 · 库存 · 最小起订量 · 最小包装数量 · 包装单位。<br />
-          <b>供应商ID 与商品分类是必填项</b>：供应商ID 填商户简码（sp_seller.code）；商品分类填「一级分类id|二级分类id」，
-          如 <b>18|55</b>（FPC插座 → 0.3PH FPC插座）。<br />
-          这两项<b>留空或查不到，该行会记为「上传失败」</b>并在日志里写明原因（不会兜底成 0 / 默认分类），
-          该行上传的资源文件也会被自动清理。<br />
-          <b>图片/资料</b>与 Excel 放同一个文件夹，文件名 = <code>&lt;SKU&gt;_&lt;关键字&gt;&lt;序号?&gt;.扩展名</code>：<br />
-          <span class="rules">
-            轮播图 <code>SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg</code>（多张，按序号排序）<br />
-            3D图集 <code>SKU_3D图集.jpg / SKU_3D图集1.jpg</code>（多张）<br />
-            2D图 <code>SKU_2D图.jpg</code>｜3D图 <code>SKU_3D图.stp</code>｜
-            PDF <code>SKU_PDF.pdf</code><br />
-            SGS图 <code>SKU_SGS图.pdf</code>｜承诺书 <code>SKU_承诺书.pdf</code>
-          </span><br />
-          按要求选「库内已有同一 SKU 时」的处理方式：<b>更新</b>（数据按 Excel 覆盖、资源文件合并）或
-          <b>跳过</b>（不改数据，只在字段为空时补资源）；文件内重复的 SKU 一律跳过。<br />
-          不确定格式时，先点「下载模板」按模板填写。
+          <p>① <b>供应商</b> 和 <b>商品分类</b> 必填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
+          <p>② 图片要<b>按用途命名</b>（前面是商品料号），例如
+            <code>ABC_img.jpg</code>＝轮播图、<code>ABC_3D图集.jpg</code>＝3D图集、<code>ABC_SGS图.pdf</code>＝SGS图。
+            <el-link type="primary" :underline="false" @click="showRules = !showRules">
+              {{ showRules ? '收起命名规则' : '查看全部命名规则' }}
+            </el-link>
+          </p>
+          <p>③ 表里同一个 SKU 只导第一行；库里已经有的 SKU，按下面「库内已有同一 SKU」的选择处理。</p>
+
+          <div v-if="showRules" class="rules">
+            <table class="rule-table">
+              <tr><th>图片用途</th><th>文件名示例（ABC＝商品料号）</th><th>几张</th></tr>
+              <tr><td>轮播图</td><td><code>ABC_img.jpg</code>、<code>ABC_img1.jpg</code>、<code>ABC_img2.jpg</code></td><td>可多张</td></tr>
+              <tr><td>3D图集</td><td><code>ABC_3D图集.jpg</code>、<code>ABC_3D图集1.jpg</code></td><td>可多张</td></tr>
+              <tr><td>2D图</td><td><code>ABC_2D图.jpg</code></td><td>1 张</td></tr>
+              <tr><td>3D图</td><td><code>ABC_3D图.stp</code></td><td>1 张</td></tr>
+              <tr><td>PDF产品图</td><td><code>ABC_PDF.pdf</code></td><td>1 个</td></tr>
+              <tr><td>完整SGS图</td><td><code>ABC_SGS图.pdf</code></td><td>1 个</td></tr>
+              <tr><td>完整承诺书</td><td><code>ABC_承诺书.pdf</code></td><td>1 个</td></tr>
+            </table>
+            <p class="rules-note">
+              图片格式 jpg / jpeg / png / gif / webp / bmp 都可以；序号可以不写。多张的按序号从小到大排（不写序号的最前）。
+              没有对应文件的项目就不用放。
+            </p>
+          </div>
         </div>
       </template>
     </el-alert>
@@ -87,11 +95,14 @@
     </div>
 
     <div class="dup-row">
-      <span class="source-label">库内已有同一 SKU 时？</span>
+      <span class="source-label">库内已有同一 SKU：</span>
       <el-radio-group v-model="dupAction" :disabled="importing">
-        <el-radio value="update">更新（数据按 Excel 覆盖 + 资源文件合并）</el-radio>
-        <el-radio value="skip">跳过（不改数据，仅补空资源）</el-radio>
+        <el-radio value="skip">跳过</el-radio>
+        <el-radio value="update">更新</el-radio>
       </el-radio-group>
+      <span class="dup-hint">
+        {{ dupAction === 'skip' ? '不改已有数据，只把空着的地方补上' : '按 Excel 覆盖数据，并把新增的图并进去' }}
+      </span>
     </div>
 
     <div v-if="summary" class="summary">
@@ -143,8 +154,10 @@ const fileSize = ref(0)
 
 const isManual = ref(true)
 const customSource = ref('')
-// 库内已有同一 SKU 时：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
-const dupAction = ref('update')
+// 库内已有同一 SKU 时：skip=跳过（数据不动，只补空）/ update=更新（数据覆盖 + 资源合并）；默认跳过
+const dupAction = ref('skip')
+// 命名规则默认收起，需要时再展开（省地方）
+const showRules = ref(false)
 
 // 与 Excel 同文件夹的图片/资料：{ file: File, path: '子目录/文件名' }
 const resourceFiles = ref([])
@@ -183,7 +196,8 @@ function reset() {
   progressStatus.value = ''
   isManual.value = true
   customSource.value = ''
-  dupAction.value = 'update'
+  dupAction.value = 'skip'
+  showRules.value = false
   log.value = []
   summary.value = null
   importing.value = false
@@ -416,16 +430,23 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.tip { line-height: 1.7; font-size: 12px; }
-.tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; }
-.rules { display: inline-block; margin-top: 2px; color: #606266; line-height: 1.9; }
-.pick-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; }
+.tip { font-size: 12px; color: #303133; }
+.tip p { margin: 0 0 3px; line-height: 1.65; }
+.tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; color: #c0392b; }
+.rules { margin: 6px 0 2px; }
+.rule-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.rule-table th, .rule-table td { border: 1px solid #e4e7ed; padding: 2px 6px; text-align: left; }
+.rule-table th { background: #f5f7fa; font-weight: 600; color: #606266; }
+.rule-table td:last-child { white-space: nowrap; }
+.rules-note { margin: 4px 0 0; color: #909399; font-size: 12px; }
+.pick-row { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; }
 .pick-file { font-size: 13px; color: #606266; }
 .pick-file b { color: #1f6feb; }
 .pick-file--empty { color: #a8abb2; }
 .pick-file .size { color: #909399; margin-left: 6px; font-size: 12px; }
 
-.dup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 0; }
+.dup-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; }
+.dup-hint { font-size: 12px; color: #909399; }
 .res-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .res-label { font-size: 13px; color: #606266; }
 .res-hint { font-size: 12px; color: #909399; }
