@@ -199,7 +199,7 @@ class Goods extends Base
     }
 
     /**
-     * 产品导入（Excel：SKU/商品名称/供应商ID/单价/交期/最小起订量/最小包装数量/包装单位）
+     * 产品导入（Excel：SKU/商品名称/供应商ID(code)/商品分类/盖楼码/单价/交期/库存/最小起订量/最小包装数量/包装单位）
      * 按 SKU 去重，返回逐行日志
      */
     public function importProducts(ProductExchangeService $service)
@@ -231,7 +231,7 @@ class Goods extends Base
     }
 
     /**
-     * 下载产品导入模板（8 列表头 + 「填写说明」工作表）
+     * 下载产品导入模板（列头 + 「填写说明」工作表）
      */
     public function importTemplate(ProductExchangeService $service)
     {
@@ -258,7 +258,7 @@ class Goods extends Base
     }
 
     /**
-     * 导出 Excel（8 列）
+     * 导出 Excel（列同导入模板）
      */
     public function exportProductExcel(ProductExchangeService $service)
     {

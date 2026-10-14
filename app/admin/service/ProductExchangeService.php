@@ -14,8 +14,12 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  * 产品导入 / 导出（后台商品管理「产品导入 / 导出」）
  *
  * 口径（与需求约定一致）：
- *  - Excel 固定 8 列：SKU(商品料号) / 商品名称 / 供应商ID / 单价 / 交期 /
- *    最小起订量 / 最小包装数量(bzs) / 包装单位(bzdw)。
+ *  - Excel 固定 11 列：SKU(商品料号) / 商品名称 / 供应商ID(code) / 商品分类 /
+ *    盖楼码(glm) / 单价 / 交期 / 库存(stock) / 最小起订量 / 最小包装数量(bzs) / 包装单位(bzdw)。
+ *  - 「供应商ID」列填 sp_seller.code（商户简码），导入时反查 sp_seller.id；
+ *    为兼容旧模板，纯数字且 code 匹配不到时回退按 id 命中。
+ *  - 「商品分类」列格式为「一级分类id|二级分类id」，如 `18|55`（FPC插座 → 0.3PH FPC插座）；
+ *    只填一级分类id 也可（如 `18`）。导入时按 sp_goods_cate 还原 cate_id/cate_pid/cate_ids。
  *  - 导入按 SKU 去重：库内已存在、或本文件内重复的，一律跳过并记日志。
  *  - 导入可指定 Product_Source（人工操作=1，或自定义值）。
  *  - 导出：一张「商品信息.xlsx」+ 每个 SKU 一个同名子目录，内含
@@ -31,16 +35,19 @@ class ProductExchangeService
     // 导入未分类商品归入的默认分类（与 ImportService 一致）
     const DEFAULT_CATE_ID = 369;
 
-    // 列定义（导入/导出同序）；match 为该列的识别关键字
+    // 列定义（导入/导出同序）；match 为该列的识别关键字；width 为导出/模板列宽
     const COLUMNS = [
-        ['key' => 'sku',            'label' => 'SKU(商品料号)', 'match' => ['sku', '料号']],
-        ['key' => 'name',           'label' => '商品名称',       'match' => ['名称']],
-        ['key' => 'seller_id',      'label' => '供应商ID',       'match' => ['供应商']],
-        ['key' => 'price',          'label' => '单价',           'match' => ['单价', '价格']],
-        ['key' => 'original_price', 'label' => '交期',           'match' => ['交期']],
-        ['key' => 'moq',            'label' => '最小起订量',     'match' => ['起订量']],
-        ['key' => 'bzs',            'label' => '最小包装数量',   'match' => ['包装数', '最小包装']],
-        ['key' => 'bzdw',           'label' => '包装单位',       'match' => ['包装单位']],
+        ['key' => 'sku',            'label' => 'SKU(商品料号)', 'match' => ['sku', '料号'],       'width' => 28],
+        ['key' => 'name',           'label' => '商品名称',       'match' => ['名称'],              'width' => 34],
+        ['key' => 'seller_code',    'label' => '供应商ID',       'match' => ['供应商'],            'width' => 14],
+        ['key' => 'cate',           'label' => '商品分类',       'match' => ['分类'],              'width' => 16],
+        ['key' => 'glm',            'label' => '盖楼码',         'match' => ['盖楼'],              'width' => 16],
+        ['key' => 'price',          'label' => '单价',           'match' => ['单价', '价格'],       'width' => 14],
+        ['key' => 'original_price', 'label' => '交期',           'match' => ['交期'],              'width' => 14],
+        ['key' => 'stock',          'label' => '库存',           'match' => ['库存'],              'width' => 14],
+        ['key' => 'moq',            'label' => '最小起订量',     'match' => ['起订量'],            'width' => 14],
+        ['key' => 'bzs',            'label' => '最小包装数量',   'match' => ['包装数', '最小包装'], 'width' => 16],
+        ['key' => 'bzdw',           'label' => '包装单位',       'match' => ['包装单位'],          'width' => 14],
     ];
 
     /**
@@ -79,7 +86,7 @@ class ProductExchangeService
             $sku = $get('sku');
             $name = $get('name');
             // 整行空则跳过（不计入日志）
-            if ($sku === '' && $name === '' && $get('seller_id') === '' && $get('price') === '') {
+            if ($sku === '' && $name === '' && $get('seller_code') === '' && $get('price') === '') {
                 continue;
             }
 
@@ -101,9 +108,12 @@ class ProductExchangeService
                 'row' => $r,
                 'sku' => $sku,
                 'name' => $name,
-                'seller_raw' => $get('seller_id'),
+                'seller_raw' => $get('seller_code'),
+                'cate_raw' => $get('cate'),
+                'glm' => $get('glm'),
                 'price' => $get('price'),
                 'original_price' => $get('original_price'),
+                'stock' => $get('stock'),
                 'moq' => $get('moq'),
                 'bzs' => $get('bzs'),
                 'bzdw' => $get('bzdw'),
@@ -119,9 +129,12 @@ class ProductExchangeService
             }
         }
 
-        // 供应商候选（id / code 双解析）
+        // 供应商候选（code 优先，id 兜底）
         $sellerIds = Db::name('seller')->column('id', 'id');
         $sellerCodes = Db::name('seller')->column('id', 'code');
+
+        // 分类：id => 父级 id（用于把「一级|二级」还原成 cate_id/cate_pid/cate_ids）
+        $catePids = Db::name('goods_cate')->column('pid', 'id');
 
         // 第二遍：写库
         foreach ($pending as $p) {
@@ -133,13 +146,21 @@ class ProductExchangeService
 
             try {
                 $sellerId = $this->resolveSellerId($p['seller_raw'], $sellerIds, $sellerCodes);
-                $data = $this->buildGoodsRow($p, $sellerId, $productSource);
+                $cate = $this->resolveCate($p['cate_raw'], $catePids);
+                $data = $this->buildGoodsRow($p, $sellerId, $cate, $productSource);
                 Db::name('goods')->insert($data);
                 $existing[$p['sku']] = true;
 
                 $note = '导入成功';
+                $notes = [];
                 if ($p['seller_raw'] !== '' && $sellerId === 0) {
-                    $note .= '（供应商「' . $p['seller_raw'] . '」未匹配，seller_id=0）';
+                    $notes[] = '供应商「' . $p['seller_raw'] . '」未匹配，seller_id=0';
+                }
+                if ($cate['note'] !== '') {
+                    $notes[] = $cate['note'];
+                }
+                if ($notes) {
+                    $note .= '（' . implode('；', $notes) . '）';
                 }
                 $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'inserted', $note);
                 $summary['inserted']++;
@@ -156,10 +177,16 @@ class ProductExchangeService
     }
     /**
      * 组装一行 sp_goods 数据
+     *
+     * @param array $cate resolveCate() 的结果：cate_id / cate_pid / cate_ids
      */
-    private function buildGoodsRow(array $p, int $sellerId, int $productSource): array
+    private function buildGoodsRow(array $p, int $sellerId, array $cate, int $productSource): array
     {
         $price = (float) $p['price'];
+        $stock = (int) $p['stock'];
+        if ($stock < 0) {
+            $stock = 0;   // stock 为 int unsigned
+        }
         $now = now();
 
         return [
@@ -168,14 +195,16 @@ class ProductExchangeService
             'seller_id' => $sellerId,
             'price' => $price,
             'original_price' => $p['original_price'],   // varchar：交期（如「7天」）
+            'stock' => $stock,
+            'glm' => $p['glm'],                          // 盖楼码
             'moq' => (int) $p['moq'],
             'bzs' => (int) $p['bzs'],
             'bzdw' => $p['bzdw'],
             'Product_Source' => $productSource,
             'code' => function_exists('getEnFirstChars') ? getEnFirstChars($p['sku']) : '',
-            'cate_id' => self::DEFAULT_CATE_ID,
-            'cate_pid' => 0,
-            'cate_ids' => json_encode([self::DEFAULT_CATE_ID]),
+            'cate_id' => $cate['cate_id'],
+            'cate_pid' => $cate['cate_pid'],
+            'cate_ids' => $cate['cate_ids'],
             'type' => 1,
             'unit' => 'PCS',
             'status' => 2,
@@ -199,7 +228,7 @@ class ProductExchangeService
     }
 
     /**
-     * 供应商：数字优先按 id 命中，否则按 code（简码）反查；查不到归 0
+     * 供应商：先按商户简码 code 精确命中，否则纯数字按 id 兜底；都查不到归 0
      */
     private function resolveSellerId(string $raw, array $sellerIds, array $sellerCodes): int
     {
@@ -207,13 +236,84 @@ class ProductExchangeService
         if ($raw === '') {
             return 0;
         }
+        if ($raw !== '' && isset($sellerCodes[$raw])) {
+            return (int) $sellerCodes[$raw];
+        }
         if (ctype_digit($raw)) {
             $id = (int) $raw;
             if (isset($sellerIds[$id])) {
                 return $id;
             }
         }
-        return isset($sellerCodes[$raw]) ? (int) $sellerCodes[$raw] : 0;
+        return 0;
+    }
+
+    /**
+     * 解析「商品分类」列 → cate_id(主末级) / cate_pid(主一级) / cate_ids(JSON 全量分类)
+     *
+     * 支持两种写法：
+     *   18|55  一级分类 18（FPC插座）→ 二级分类 55（0.3PH FPC插座）
+     *   18     只有一级分类
+     * 落到库里的口径与全库一致：cate_pid 恒为一级分类 id（分类本身就是一级时取它自己），
+     * cate_ids = {cate_pid, cate_id}（同一值时去重），这样分类页 cate_pid / cate_id 索引筛选才命中。
+     *
+     * @param array $catePids sp_goods_cate：id => pid
+     * @return array{cate_id:int,cate_pid:int,cate_ids:string,note:string}
+     */
+    private function resolveCate(string $raw, array $catePids): array
+    {
+        $raw = trim($raw);
+        $top = 0;
+        $leaf = 0;
+        if ($raw !== '') {
+            $parts = array_values(array_filter(
+                preg_split('/[|｜\/,，、\s]+/u', $raw),
+                fn ($v) => $v !== ''
+            ));
+            if (count($parts) >= 2) {
+                $top = (int) $parts[0];
+                $leaf = (int) $parts[count($parts) - 1];
+            } elseif (count($parts) === 1) {
+                $leaf = (int) $parts[0];
+            }
+        }
+
+        // 未填 / 分类不存在 → 默认分类（商品信息-默认分类）
+        if ($leaf <= 0 || !isset($catePids[$leaf])) {
+            $cateId = self::DEFAULT_CATE_ID;
+            $pid = (int) ($catePids[$cateId] ?? 0);
+            $note = $leaf > 0 ? '分类「' . $leaf . '」不存在，已归入默认分类 ' . $cateId : '';
+            $defaultPid = $pid > 0 ? $pid : $cateId;
+            return [
+                'cate_id' => $cateId,
+                'cate_pid' => $defaultPid,
+                'cate_ids' => json_encode(array_values(array_unique([$defaultPid, $cateId])), JSON_UNESCAPED_SLASHES),
+                'note' => $note,
+            ];
+        }
+
+        $pid = (int) $catePids[$leaf];
+        $note = '';
+        if ($pid > 0) {
+            // 二级分类：cate_pid 取该分类真实的父级（一级分类 id）
+            if ($top > 0 && $top !== $pid) {
+                $note = '分类父子关系与库内不一致（填 ' . $top . '，库内父级 ' . $pid . '），已按库内父级处理';
+            }
+            return [
+                'cate_id' => $leaf,
+                'cate_pid' => $pid,
+                'cate_ids' => json_encode(array_values(array_unique([$pid, $leaf])), JSON_UNESCAPED_SLASHES),
+                'note' => $note,
+            ];
+        }
+
+        // 一级分类：cate_pid 取它自己（与全库 3134 行一级分类商品一致）
+        return [
+            'cate_id' => $leaf,
+            'cate_pid' => $leaf,
+            'cate_ids' => json_encode([$leaf], JSON_UNESCAPED_SLASHES),
+            'note' => $note,
+        ];
     }
 
     private function line(int $row, string $sku, string $name, string $status, string $msg): array
@@ -285,7 +385,7 @@ class ProductExchangeService
     }
 
     /**
-     * 生成导出用 Excel（8 列）并返回二进制内容
+     * 生成导出用 Excel（列顺序同 COLUMNS）并返回二进制内容
      */
     public function buildExcelContent(string $ids): string
     {
@@ -294,35 +394,18 @@ class ProductExchangeService
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
-        $col = 1;
-        foreach (self::COLUMNS as $def) {
-            $letter = Coordinate::stringFromColumnIndex($col);
-            $sheet->setCellValue($letter . '1', $def['label']);
-            $col++;
-        }
-        $sheet->getStyle('A1:H1')->applyFromArray([
-            'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
-            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
-        ]);
-        $sheet->getRowDimension(1)->setRowHeight(28);
+        $this->writeHeaderRow($sheet);
+        $this->writeColumnWidths($sheet);
 
         $row = 2;
         foreach ($goodsList as $g) {
-            $sheet->setCellValueExplicit('A' . $row, (string) $g['sku'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('B' . $row, (string) $g['name'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('C' . $row, (string) $g['seller_id'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('D' . $row, $this->formatPrice($g['price']), DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('E' . $row, (string) $g['original_price'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('F' . $row, (string) $g['moq'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('G' . $row, (string) $g['bzs'], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('H' . $row, (string) $g['bzdw'], DataType::TYPE_STRING);
+            $col = 1;
+            foreach (self::COLUMNS as $def) {
+                $letter = Coordinate::stringFromColumnIndex($col);
+                $sheet->setCellValueExplicit($letter . $row, $this->exportCellValue($def['key'], $g), DataType::TYPE_STRING);
+                $col++;
+            }
             $row++;
-        }
-
-        $widths = ['A' => 28, 'B' => 34, 'C' => 14, 'D' => 14, 'E' => 14, 'F' => 14, 'G' => 16, 'H' => 14];
-        foreach ($widths as $letter => $w) {
-            $sheet->getColumnDimension($letter)->setWidth($w);
         }
 
         $writer = new Xlsx($spreadsheet);
@@ -335,7 +418,7 @@ class ProductExchangeService
     }
 
     /**
-     * 生成导入模板（8 列表头 + 「填写说明」工作表）
+     * 生成导入模板（列头 + 「填写说明」工作表）
      *
      * 模板只含表头、不放示例数据行，避免用户忘了删示例行而误导入一条假商品；
      * 每个字段的含义与填写要求写在第 2 张「填写说明」表里。
@@ -347,23 +430,8 @@ class ProductExchangeService
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('商品信息');
 
-        $col = 1;
-        foreach (self::COLUMNS as $def) {
-            $letter = Coordinate::stringFromColumnIndex($col);
-            $sheet->setCellValue($letter . '1', $def['label']);
-            $col++;
-        }
-        $sheet->getStyle('A1:H1')->applyFromArray([
-            'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
-            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
-        ]);
-        $sheet->getRowDimension(1)->setRowHeight(28);
-
-        $widths = ['A' => 28, 'B' => 34, 'C' => 14, 'D' => 14, 'E' => 14, 'F' => 14, 'G' => 16, 'H' => 14];
-        foreach ($widths as $letter => $w) {
-            $sheet->getColumnDimension($letter)->setWidth($w);
-        }
+        $this->writeHeaderRow($sheet);
+        $this->writeColumnWidths($sheet);
 
         $help = $spreadsheet->createSheet();
         $help->setTitle('填写说明');
@@ -375,15 +443,18 @@ class ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '供应商ID', '选填', '填 sp_seller.id；也可填商户简码（code）。留空或匹配不到记 0。'],
-            ['D', '单价', '选填', '数字，如 0.075。'],
-            ['E', '交期', '选填', '文本，如「7天」。'],
-            ['F', '最小起订量', '选填', '整数。'],
-            ['G', '最小包装数量', '选填', '整数。'],
-            ['H', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
+            ['C', '供应商ID', '选填', '填商户简码 sp_seller.code（如 HYC02）；为兼容旧模板，纯数字且简码匹配不到时按 sp_seller.id 查找。留空或匹配不到记 0。'],
+            ['D', '商品分类', '选填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空或分类不存在则归入默认分类 ' . self::DEFAULT_CATE_ID . '。'],
+            ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
+            ['F', '单价', '选填', '数字，如 0.075。'],
+            ['G', '交期', '选填', '文本，如「7天」。'],
+            ['H', '库存', '选填', '整数，写入 sp_goods.stock；留空记 0。'],
+            ['I', '最小起订量', '选填', '整数。'],
+            ['J', '最小包装数量', '选填', '整数。'],
+            ['K', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
-        foreach (['A' => 6, 'B' => 20, 'C' => 10, 'D' => 60] as $letter => $w) {
+        foreach (['A' => 6, 'B' => 20, 'C' => 10, 'D' => 80] as $letter => $w) {
             $help->getColumnDimension($letter)->setWidth($w);
         }
 
@@ -398,16 +469,83 @@ class ProductExchangeService
         return (string) $content;
     }
 
+    /**
+     * 写表头行（按 COLUMNS 顺序）
+     */
+    private function writeHeaderRow($sheet): void
+    {
+        $col = 1;
+        foreach (self::COLUMNS as $def) {
+            $sheet->setCellValue(Coordinate::stringFromColumnIndex($col) . '1', $def['label']);
+            $col++;
+        }
+        $last = Coordinate::stringFromColumnIndex(count(self::COLUMNS));
+        $sheet->getStyle('A1:' . $last . '1')->applyFromArray([
+            'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(28);
+    }
+
+    private function writeColumnWidths($sheet): void
+    {
+        $col = 1;
+        foreach (self::COLUMNS as $def) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($def['width'] ?? 14);
+            $col++;
+        }
+    }
+
+    /**
+     * 导出时某一列取什么值
+     */
+    private function exportCellValue(string $key, array $g): string
+    {
+        switch ($key) {
+            case 'seller_code':
+                $code = isset($g['seller_code']) ? (string) $g['seller_code'] : '';
+                // 商户没有简码时退回 id，保证导出的文件再导入还能找到同一家商户
+                return $code !== '' ? $code : (string) (int) $g['seller_id'];
+            case 'cate':
+                return $this->formatCate($g);
+            case 'price':
+                return $this->formatPrice($g['price']);
+            case 'glm':
+            case 'bzdw':
+            case 'original_price':
+            case 'sku':
+            case 'name':
+                return (string) ($g[$key] ?? '');
+            default:
+                return (string) (int) ($g[$key] ?? 0);
+        }
+    }
+
+    /**
+     * 导出「商品分类」列：「一级id|二级id」；一级分类商品（cate_pid == cate_id）只写一个 id
+     */
+    private function formatCate(array $g): string
+    {
+        $cid = (int) $g['cate_id'];
+        $pid = (int) $g['cate_pid'];
+        if ($cid <= 0) {
+            return '';
+        }
+        return ($pid > 0 && $pid !== $cid) ? $pid . '|' . $cid : (string) $cid;
+    }
+
     private function fetchGoods(string $ids): array
     {
         $idArr = array_values(array_filter(array_map('intval', explode(',', $ids)), fn ($v) => $v > 0));
         if (empty($idArr)) {
             return [];
         }
-        return Db::name('goods')
-            ->field('id,sku,name,seller_id,price,original_price,moq,bzs,bzdw')
-            ->whereIn('id', $idArr)
-            ->order('id', 'desc')
+        return Db::name('goods')->alias('g')
+            ->leftJoin('seller s', 's.id = g.seller_id')
+            ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,s.code as seller_code')
+            ->whereIn('g.id', $idArr)
+            ->order('g.id', 'desc')
             ->select()
             ->toArray();
     }
