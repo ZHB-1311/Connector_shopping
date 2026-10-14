@@ -127,6 +127,30 @@
         <!-- 图片/附件（沿用新方案，不按旧后台排布） -->
         <el-divider content-position="left">图片/附件</el-divider>
         <el-form-item label="轮播图"><ImageUploader v-model="form.slider_image" /></el-form-item>
+        <el-form-item label="轮播图 ↔ PIN">
+          <div class="pin-img-bind">
+            <template v-if="form.slider_image.length">
+              <div v-for="(img, ii) in form.slider_image" :key="ii" class="pin-img-row">
+                <img class="pin-img-thumb" :src="img" :alt="`轮播图${ii + 1}`" />
+                <span class="pin-img-name" :title="img">{{ imgName(img) }}</span>
+                <el-select
+                  :model-value="pinIdxOfImg(img)"
+                  size="small"
+                  style="width:200px"
+                  @change="(v) => bindImg(img, v)"
+                >
+                  <el-option label="不绑定" :value="-1" />
+                  <el-option v-for="(p, pi) in form.pin" :key="pi" :label="pinLabel(p, pi)" :value="pi" />
+                </el-select>
+              </div>
+              <div class="pin-img-bind__tip">
+                绑定后买/员工在前台点该 PIN 位，图廊切到这张图；未绑定时按「图片文件名 == PIN 料号」兜底。
+                <el-link type="primary" :underline="false" @click="autoBindByNo">按料号自动匹配</el-link>
+              </div>
+            </template>
+            <div v-else class="pin-img-bind__tip">先在上面上传轮播图，再给 PIN 位指定对应图片。</div>
+          </div>
+        </el-form-item>
         <el-form-item label="3D图集">
           <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图（可拖拽排序）" sortable />
         </el-form-item>
@@ -459,7 +483,7 @@ function parseLabelIds(v) {
 // —— 多PIN位管理 ——
 const isAddPins = ref(false)
 const pinForm = reactive({ pnum: '', psku: '' })
-const blankPin = () => ({ name: '', no: '', attr: tiers.map(([num]) => ({ num, price: '' })) })
+const blankPin = () => ({ name: '', no: '', attr: tiers.map(([num]) => ({ num, price: '' })), img: '' })
 
 function addPin() {
   form.pin.push(blankPin())
@@ -483,6 +507,46 @@ function copyPin() {
     })
   })
   ElMessage.success('已复制到其他PIN位')
+}
+// —— 轮播图 ↔ PIN 绑定 ——
+// 图与 PIN 一一对应：绑定存在 pin.img（sp_goods.pin 是 text JSON，加键不需改表）；
+// 前台点该 PIN 位时按 pin.img 找缩略图并切换（未绑定时退回「文件名 == PIN 料号」）。
+function imgName(u) {
+  const seg = String(u || '').split('?')[0].split('/').pop() || ''
+  try {
+    return decodeURIComponent(seg)
+  } catch (e) {
+    return seg
+  }
+}
+function sameImg(a, b) {
+  return imgName(a).replace(/\.[^/.]+$/, '') === imgName(b).replace(/\.[^/.]+$/, '')
+}
+function pinLabel(p, i) {
+  const name = String(p?.name ?? '').trim() || '(未命名)'
+  return p?.no ? `${name} · ${p.no}` : name
+}
+function pinIdxOfImg(img) {
+  return form.pin.findIndex((p) => p.img && sameImg(p.img, img))
+}
+function bindImg(img, pi) {
+  // 一张图只跟一个 PIN 走：换绑时先把指向这张图的旧绑定清掉
+  form.pin.forEach((p) => {
+    if (p.img && sameImg(p.img, img)) p.img = ''
+  })
+  if (pi >= 0 && form.pin[pi]) form.pin[pi].img = img
+}
+function autoBindByNo() {
+  let hit = 0
+  form.slider_image.forEach((img) => {
+    const stem = imgName(img).replace(/\.[^/.]+$/, '')
+    const pi = form.pin.findIndex((p) => String(p.no || '').trim() && String(p.no).trim() === stem)
+    if (pi >= 0) {
+      bindImg(img, pi)
+      hit++
+    }
+  })
+  ElMessage[hit ? 'success' : 'warning'](hit ? `已按文件名匹配 ${hit} 张` : '没有文件名与 PIN 料号相同的图片')
 }
 // 按「生成数量 1-9（可带后缀）」批量生成 PIN 位；生成Sku 中的 # 用编号替换
 // 与旧后台 addPinc 行为一致：名字用未补零编号+后缀，料号按区间最大值的位数补零（<10 补成两位）
@@ -565,7 +629,8 @@ function fillForm(info) {
   if (!form.listprice.length) form.listprice = defaultListprice()
   form.pin = form.pin.map((p) => ({
     name: p.name ?? '', no: p.no ?? '',
-    attr: tiers.map(([num], i) => ({ num: (p.attr || [])[i]?.num ?? num, price: String((p.attr || [])[i]?.price ?? '') }))
+    attr: tiers.map(([num], i) => ({ num: (p.attr || [])[i]?.num ?? num, price: String((p.attr || [])[i]?.price ?? '') })),
+    img: p.img ?? ''
   }))
 }
 
@@ -798,6 +863,15 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 :deep(.spec-grp-label) { font-weight: 700; }
 .ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 8px; border-radius: 50%;
   border: 1px solid #c0c4cc; color: #909399; font-size: 12px; line-height: 14px; text-align: center; cursor: help; }
+
+/* 轮播图 ↔ PIN 绑定：一行一张图，右侧选它对应的 PIN 位 */
+.pin-img-bind { width: 100%; max-width: 620px; }
+.pin-img-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.pin-img-thumb { flex: none; width: 40px; height: 40px; object-fit: contain; border: 1px solid #ebeef5;
+  border-radius: 4px; background: #fafafa; }
+.pin-img-name { flex: 1; min-width: 0; font-size: 12px; color: #606266;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pin-img-bind__tip { margin-top: 4px; color: #909399; font-size: 12px; line-height: 1.6; }
 
 /* 多PIN位管理：卡片并列自动换行，每档「数量/价格」并排两列 */
 .pin-list { margin-top: 10px; }

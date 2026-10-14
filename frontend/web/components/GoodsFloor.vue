@@ -922,7 +922,8 @@ const adding = ref(false)
 /* ---------- 按 Pin 位/脚位分类 ----------
    对齐 test 旧站 goods.js 的 .addpin 逻辑：选中某个 pin 位后，标题追加 pin 名、
    商品料号换成该 pin 的编号、最新价格换成该 pin 自带的价格梯度并按数量重算单价/总价，
-   图廊切到文件名等于该编号的缩略图；再点同一个 pin 取消选择并全部还原。
+   图廊切到该 pin 对应的缩略图（后台「轮播图 ↔ PIN」绑定的图优先，否则文件名等于该编号）；
+   再点同一个 pin 取消选择并全部还原。
    加入购物车/信息单时带上 pin 名（后端据此取该 pin 的 sku 与价格）。
    身份用下标而非 name/编号：同一商品可能有多条同名 pin（如「测试」），旧站也是逐个按钮独立高亮。 */
 const selectedPinIndex = ref(-1)
@@ -972,15 +973,30 @@ const listpriceEff = computed<any[]>(() => {
   return fillLadder(listprice.value)
 })
 
-/* 旧站按「缩略图文件名 == pin 编号」切换主图，无匹配则不动 */
+/* 旧站按「缩略图文件名 == pin 编号」切换主图，无匹配则不动。
+   new 侧再加一层：后台「轮播图 ↔ PIN」显式绑定的 pin.img 优先（图名与料号往往对不上，
+   旧站那套约定在新库只有极少数商品成立），绑定图找不到时仍按文件名兜底。 */
 const pinImgBackup = ref<number | null>(null)
+function imgStem(u: any): string {
+  const seg = String(u || '').split('?')[0].split('/').pop() || ''
+  let name = seg
+  try {
+    name = decodeURIComponent(seg)
+  } catch (e) { /* 非法百分号编码：按原样比较 */ }
+  // 水印缓存地址会带 _watermark 后缀（img_1.jpg ↔ img_1_watermark.jpg），比对时剥掉
+  return name.replace(/\.[^/.]+$/, '').replace(/_watermark$/, '')
+}
+function findImgIndex(target: any): number {
+  const t = imgStem(target)
+  if (!t) return -1
+  return images.value.findIndex((src) => imgStem(src) === t)
+}
 function syncPinImage() {
-  const no = skuEff.value
-  if (!no) return
-  const idx = images.value.findIndex((src) => {
-    const base = String(src).split('/').pop() || ''
-    return base.replace(/\.[^/.]+$/, '') === no
-  })
+  const pin = pins.value[selectedPinIndex.value]
+  if (!pin) return
+  // ① 后台绑定的图；② 文件名 == PIN 料号（旧站口径）
+  let idx = pin.img ? findImgIndex(pin.img) : -1
+  if (idx < 0 && skuEff.value) idx = findImgIndex(skuEff.value)
   if (idx < 0) return
   if (pinImgBackup.value === null) pinImgBackup.value = activeImg.value
   activeImg.value = idx
