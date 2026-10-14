@@ -15,7 +15,7 @@
       <span class="title">商品分类</span>
       <span class="summary">
         一级分类 <b>{{ topCount }}</b> 个 · 二级分类 <b>{{ subCount }}</b> 个
-        <em>PID / LEVEL 取自 sp_goods_cate，与 nshop 同结构</em>
+        <em>LEVEL / 产品数 取自 sp_goods_cate，与 nshop 同结构</em>
       </span>
       <div class="ops">
         <el-input v-model="keyword" class="kw" placeholder="搜索分类名 / ID" clearable :prefix-icon="Search" />
@@ -47,16 +47,6 @@
       </template>
     </el-table-column>
 
-    <!-- PID：父级分类 id（一级分类为 0） -->
-    <el-table-column label="PID" width="92" align="center">
-      <template #default="{ row }">
-        <span class="pid" :class="{ 'is-zero': Number(row.pid) === 0 }"
-          :title="Number(row.pid) === 0 ? '顶级分类' : ('父级：' + (parentName(row.pid) || '未知分类'))">
-          {{ row.pid }}
-        </span>
-      </template>
-    </el-table-column>
-
     <!-- LEVEL：分类层级（1 一级 / 2 二级 / 3 三级） -->
     <el-table-column label="LEVEL" width="112" align="center">
       <template #default="{ row }">
@@ -70,7 +60,9 @@
     <el-table-column label="产品数 / 品牌" width="132" align="center">
       <template #default="{ row }">
         <span class="num">{{ Number(row.amount) || 0 }}</span>
-        <span class="num muted"> / {{ Number(row.bmount) || 0 }}</span>
+        <span class="num muted" title="品牌 = sp_goods.isbrand=1 的商品数（后台商品编辑的「是否真实品牌」），不是有 brand_id 的商品数">
+          / {{ Number(row.bmount) || 0 }}
+        </span>
       </template>
     </el-table-column>
 
@@ -176,7 +168,7 @@ const formRules = {
 const topCount = computed(() => list.value.length)
 const subCount = computed(() => list.value.reduce((n, c) => n + (c.children || []).length, 0))
 
-// id -> { 分类名, 子类数 }：筛选后行上的 children 只是过滤结果，计数与父名要用原始树
+// id -> { 分类名, 子类数 }：筛选后行上的 children 只是过滤结果，计数要用原始树
 const index = computed(() => {
   const map = {}
   const walk = (nodes) => {
@@ -188,7 +180,6 @@ const index = computed(() => {
   walk(list.value)
   return map
 })
-function parentName(pid) { return index.value[pid]?.name || '' }
 function kidCount(row) { return index.value[row.id]?.kids ?? 0 }
 function hasKids(row) { return kidCount(row) > 0 }
 
@@ -366,8 +357,6 @@ onMounted(load)
 .sub-name { color: #c0c4cc; font-size: 12px; }
 .badge-kids { flex: none; }
 
-.pid { font-variant-numeric: tabular-nums; color: #606266; }
-.pid.is-zero { color: #c0c4cc; }
 .lv { display: inline-flex; align-items: baseline; gap: 6px; }
 .lv b { font-variant-numeric: tabular-nums; color: #1f6feb; }
 .lv em { font-style: normal; font-size: 12px; color: #909399; }
