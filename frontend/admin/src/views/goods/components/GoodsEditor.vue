@@ -147,8 +147,9 @@
                 </el-select>
               </div>
               <div class="pin-img-bind__tip">
-                绑定后买/员工在前台点该 PIN 位，图廊切到这张图；未绑定时按「图片文件名 == PIN 料号」兜底。
+                绑定后买/员工在前台点该 PIN 位，图廊切到这张图；未绑定时前台按「图片文件名 == PIN 料号」兜底。
                 <el-link type="primary" :underline="false" @click="autoBindByNo">按料号自动匹配</el-link>
+                （把文件名以该 PIN 料号开头的图绑上，如料号 ABC → ABC_img2.jpg）
               </div>
             </template>
             <div v-else class="pin-img-bind__tip">先在上面上传轮播图，再给 PIN 位指定对应图片。</div>
@@ -551,17 +552,45 @@ function bindImg(img, pi) {
   })
   if (pi >= 0 && form.pin[pi]) form.pin[pi].img = img
 }
+/**
+ * 图片文件名（去扩展名、去水印后缀）是否属于某个 PIN 料号：
+ *   文件名 == 料号           → 命中（老口径）
+ *   文件名以「料号 + 分隔符」开头 → 命中（运营习惯把料号当文件名前缀，如 料号 ABC → ABC_img2.jpg）
+ * 分隔符限定 _ - 空格 .，避免「料号 ABC」误配到「ABC1_img.jpg」（那是别的料号）。
+ */
+function stemUnderNo(stem, no) {
+  if (!no || !stem) return false
+  if (stem === no) return true
+  if (!stem.startsWith(no)) return false
+  return ['_', '-', ' ', '.'].includes(stem.charAt(no.length))
+}
 function autoBindByNo() {
   let hit = 0
+  let missed = 0
   form.slider_image.forEach((img) => {
     const stem = imgName(img).replace(/\.[^/.]+$/, '')
-    const pi = form.pin.findIndex((p) => String(p.no || '').trim() && String(p.no).trim() === stem)
+    // 多个料号都能命中时取**最长**的那个（更具体），例如同时存在 ABC 与 ABC_FPC
+    let pi = -1
+    let bestLen = -1
+    form.pin.forEach((p, i) => {
+      const no = String(p.no || '').trim()
+      if (no && no.length > bestLen && stemUnderNo(stem, no)) {
+        pi = i
+        bestLen = no.length
+      }
+    })
     if (pi >= 0) {
       bindImg(img, pi)
       hit++
+    } else {
+      missed++
     }
   })
-  ElMessage[hit ? 'success' : 'warning'](hit ? `已按文件名匹配 ${hit} 张` : '没有文件名与 PIN 料号相同的图片')
+  if (hit) {
+    ElMessage.success(`按料号匹配：已绑定 ${hit} 张${missed ? `，${missed} 张没找到对应 PIN 位` : ''}`)
+  } else {
+    ElMessage.warning(form.pin.length ? '没有文件名以某个 PIN 料号开头的图片（如料号 ABC → ABC_img2.jpg）' : '还没有 PIN 位，先添加 PIN 位')
+  }
 }
 // 按「生成数量 1-9（可带后缀）」批量生成 PIN 位；生成Sku 中的 # 用编号替换
 // 与旧后台 addPinc 行为一致：名字用未补零编号+后缀，料号按区间最大值的位数补零（<10 补成两位）
