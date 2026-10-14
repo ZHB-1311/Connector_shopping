@@ -183,6 +183,17 @@ async function startExport() {
       }
     }
 
+    // 供应商ID 写不出来的行（商户没有简码 / 没有商户）：直接报在日志里
+    const warnings = Array.isArray(manifest?.warnings) ? manifest.warnings : []
+    if (warnings.length) {
+      const shown = warnings.slice(0, 20)
+      for (const w of shown) addLog('fail', w)
+      if (warnings.length > shown.length) {
+        addLog('fail', `……另有 ${warnings.length - shown.length} 个商品的供应商ID 为空，此处不再逐条列出`)
+      }
+      ElMessage.warning(`${warnings.length} 个商品的供应商ID 列写不出来（详见导出日志）`)
+    }
+
     // 2. Excel
     progressMsg.value = '正在写入 Excel…'
     const resp = await request.get('/admin/goods/exportProductExcel', {

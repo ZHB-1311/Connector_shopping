@@ -16,8 +16,8 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  * 口径（与需求约定一致）：
  *  - Excel 固定 11 列：SKU(商品料号) / 商品名称 / 供应商ID(code) / 商品分类 /
  *    盖楼码(glm) / 单价 / 交期 / 库存(stock) / 最小起订量 / 最小包装数量(bzs) / 包装单位(bzdw)。
- *  - 「供应商ID」列填 sp_seller.code（商户简码），导入时反查 sp_seller.id；
- *    为兼容旧模板，纯数字且 code 匹配不到时回退按 id 命中。
+ *  - 「供应商ID」列填 sp_seller.code（商户简码），导入时按简码反查 sp_seller.id；
+ *    查不到就记 0 并在日志里明示，**不做 id 兜底**（导出侧同理：商户没有简码就留空并记入日志）。
  *  - 「商品分类」列格式为「一级分类id|二级分类id」，如 `18|55`（FPC插座 → 0.3PH FPC插座）；
  *    只填一级分类id 也可（如 `18`）。导入时按 sp_goods_cate 还原 cate_id/cate_pid/cate_ids。
  *  - 导入按 SKU 去重：库内已存在、或本文件内重复的，一律跳过并记日志。
@@ -129,8 +129,7 @@ class ProductExchangeService
             }
         }
 
-        // 供应商候选（code 优先，id 兜底）
-        $sellerIds = Db::name('seller')->column('id', 'id');
+        // 供应商候选（按简码 code 解析，无 id 兜底）
         $sellerCodes = Db::name('seller')->column('id', 'code');
 
         // 分类：id => 父级 id（用于把「一级|二级」还原成 cate_id/cate_pid/cate_ids）
@@ -145,7 +144,7 @@ class ProductExchangeService
             }
 
             try {
-                $sellerId = $this->resolveSellerId($p['seller_raw'], $sellerIds, $sellerCodes);
+                $sellerId = $this->resolveSellerId($p['seller_raw'], $sellerCodes);
                 $cate = $this->resolveCate($p['cate_raw'], $catePids);
                 $data = $this->buildGoodsRow($p, $sellerId, $cate, $productSource);
                 Db::name('goods')->insert($data);
@@ -154,7 +153,7 @@ class ProductExchangeService
                 $note = '导入成功';
                 $notes = [];
                 if ($p['seller_raw'] !== '' && $sellerId === 0) {
-                    $notes[] = '供应商「' . $p['seller_raw'] . '」未匹配，seller_id=0';
+                    $notes[] = '供应商简码「' . $p['seller_raw'] . '」不存在（sp_seller.code 无此值），seller_id=0';
                 }
                 if ($cate['note'] !== '') {
                     $notes[] = $cate['note'];
@@ -228,24 +227,15 @@ class ProductExchangeService
     }
 
     /**
-     * 供应商：先按商户简码 code 精确命中，否则纯数字按 id 兜底；都查不到归 0
+     * 供应商：只按商户简码 code 精确命中；查不到归 0（由调用侧在日志里明示），不做 id 兜底
      */
-    private function resolveSellerId(string $raw, array $sellerIds, array $sellerCodes): int
+    private function resolveSellerId(string $raw, array $sellerCodes): int
     {
         $raw = trim($raw);
         if ($raw === '') {
             return 0;
         }
-        if ($raw !== '' && isset($sellerCodes[$raw])) {
-            return (int) $sellerCodes[$raw];
-        }
-        if (ctype_digit($raw)) {
-            $id = (int) $raw;
-            if (isset($sellerIds[$id])) {
-                return $id;
-            }
-        }
-        return 0;
+        return isset($sellerCodes[$raw]) ? (int) $sellerCodes[$raw] : 0;
     }
 
     /**
@@ -381,7 +371,28 @@ class ProductExchangeService
             'goods_count' => count($goodsList),
             'file_count' => array_sum(array_map(fn ($s) => count($s['files']), $skus)),
             'skus' => $skus,
+            // 「供应商ID」列写不出来的行：商户没有简码 / 根本没有商户，导出日志里直接报出来
+            'warnings' => $this->sellerCodeWarnings($goodsList),
         ];
+    }
+
+    /**
+     * 找出「供应商ID」列为空的商品（商户没有简码，或商品没有商户），供导出日志提示
+     */
+    private function sellerCodeWarnings(array $goodsList): array
+    {
+        $warnings = [];
+        foreach ($goodsList as $g) {
+            $code = isset($g['seller_code']) ? (string) $g['seller_code'] : '';
+            if ($code !== '') {
+                continue;
+            }
+            $sellerId = (int) $g['seller_id'];
+            $warnings[] = $sellerId > 0
+                ? 'SKU ' . $g['sku'] . '：商户（seller_id=' . $sellerId . '）没有简码，供应商ID 列留空'
+                : 'SKU ' . $g['sku'] . '：未匹配到商户（seller_id=0），供应商ID 列留空';
+        }
+        return $warnings;
     }
 
     /**
@@ -443,7 +454,7 @@ class ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '供应商ID', '选填', '填商户简码 sp_seller.code（如 HYC02）；为兼容旧模板，纯数字且简码匹配不到时按 sp_seller.id 查找。留空或匹配不到记 0。'],
+            ['C', '供应商ID', '选填', '填商户简码 sp_seller.code（如 HYC02）；查不到该简码时按 seller_id=0 落库并在导入日志里报错，不做 id 兜底。留空记 0。'],
             ['D', '商品分类', '选填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空或分类不存在则归入默认分类 ' . self::DEFAULT_CATE_ID . '。'],
             ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
             ['F', '单价', '选填', '数字，如 0.075。'],
@@ -504,9 +515,8 @@ class ProductExchangeService
     {
         switch ($key) {
             case 'seller_code':
-                $code = isset($g['seller_code']) ? (string) $g['seller_code'] : '';
-                // 商户没有简码时退回 id，保证导出的文件再导入还能找到同一家商户
-                return $code !== '' ? $code : (string) (int) $g['seller_id'];
+                // 商户没有简码就留空，由 exportManifest() 的 warnings 在导出日志里报错，不退回写 id
+                return isset($g['seller_code']) ? (string) $g['seller_code'] : '';
             case 'cate':
                 return $this->formatCate($g);
             case 'price':
