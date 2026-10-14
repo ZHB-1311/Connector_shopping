@@ -19,7 +19,8 @@
           交期 · 库存 · 最小起订量 · 最小包装数量 · 包装单位。<br />
           <b>供应商ID 与商品分类是必填项</b>：供应商ID 填商户简码（sp_seller.code）；商品分类填「一级分类id|二级分类id」，
           如 <b>18|55</b>（FPC插座 → 0.3PH FPC插座）。<br />
-          这两项<b>留空或查不到，该行会记为「上传失败」</b>并在日志里写明原因（不会兜底成 0 / 默认分类）。<br />
+          这两项<b>留空或查不到，该行会记为「上传失败」</b>并在日志里写明原因（不会兜底成 0 / 默认分类），
+          该行上传的资源文件也会被自动清理。<br />
           <b>图片/资料</b>与 Excel 放同一个文件夹，文件名 = <code>&lt;SKU&gt;_&lt;关键字&gt;&lt;序号?&gt;.扩展名</code>：<br />
           <span class="rules">
             轮播图 <code>SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg</code>（多张，按序号排序）<br />
@@ -141,6 +142,8 @@ const progressMsg = ref('')
 const progressStatus = ref('')
 // 资源上传结果统计（{ stored, failed }），导入完成后展示
 const uploadStats = ref(null)
+// 本次上传成功的资源清单（后端据此清理「没入库商品」的那些文件；不进响应式）
+let uploadedItems = []
 
 const log = ref([])
 const summary = ref(null)
@@ -162,6 +165,7 @@ function reset() {
   resourceFiles.value = []
   resourceSize.value = 0
   uploadStats.value = null
+  uploadedItems = []
   progressPercent.value = 0
   progressMsg.value = ''
   progressStatus.value = ''
@@ -293,6 +297,7 @@ async function uploadResources() {
       const res = await request.post('/admin/goods/uploadImportResource', fd)
       const bad = Array.isArray(res?.failed) ? res.failed : []
       for (const f of bad) failures.push(`${f.name}：${f.msg}`)
+      if (Array.isArray(res?.stored)) uploadedItems.push(...res.stored)
       stored += Number(res?.stored_count ?? (Array.isArray(res?.stored) ? res.stored.length : 0)) || 0
     } catch (e) {
       for (const it of batch) failures.push(`${it.path}：上传失败（${e?.message || '请求异常'}）`)
@@ -335,6 +340,8 @@ async function confirmImport() {
     const fd = new FormData()
     fd.append('file', excelFile.value)
     fd.append('product_source', source)
+    // 上传清单：后端会把「没有入库商品」的资源文件清掉（失败行的资源不该留在服务器上）
+    fd.append('uploaded', JSON.stringify(uploadedItems))
     const res = await request.post('/admin/goods/importProducts', fd)
     log.value = Array.isArray(res?.log) ? res.log : []
     summary.value = res?.summary || null

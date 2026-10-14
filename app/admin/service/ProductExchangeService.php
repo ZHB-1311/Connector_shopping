@@ -83,9 +83,10 @@ class ProductExchangeService
      *
      * @param string $filePath      已落盘的 Excel 路径
      * @param int    $productSource 写入 sp_goods.Product_Source 的值
+     * @param array  $uploaded      导入前上传的资源清单（storeImportResource 的返回项），用于清理没入库的那些
      * @return array{log:array,summary:array}
      */
-    public function importExcel(string $filePath, int $productSource): array
+    public function importExcel(string $filePath, int $productSource, array $uploaded = []): array
     {
         $spreadsheet = IOFactory::load($filePath);
         $sheet = $spreadsheet->getActiveSheet();
@@ -234,6 +235,13 @@ class ProductExchangeService
                 $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '写入失败：' . $e->getMessage());
                 $summary['failed']++;
             }
+        }
+
+        // 资源是**导入前**上传的（前端预知不了哪行会失败），失败行会在 product/<SKU>/ 留下没人认领的文件；
+        // 这里按前端回报的上传清单，把「没有入库商品」的那些清掉（成功行 / SKU 已存在的行一律不动）。
+        foreach ($this->cleanupOrphanResources($uploaded) as $c) {
+            $log[] = $this->line(0, $c['sku'], '资源清理', 'skipped',
+                '该 SKU 没有入库商品，已清理它上传的 ' . $c['count'] . ' 个资源文件');
         }
 
         // 日志按行号排序（首轮记录文件内重复、次轮记录库内重复）
@@ -561,6 +569,51 @@ class ProductExchangeService
         Db::name('goods')->where('id', $goodsId)->update($updates);
 
         return ['updates' => $updates, 'skipped' => $skipped, 'single_warn' => $singleWarn];
+    }
+
+    /**
+     * 清理「导入前上传了、但没有入库商品」的资源文件。
+     *
+     * 只删前端本次上传清单里、且**库内不存在该 SKU 商品**的文件（失败行、前缀对不上任何 SKU 的），
+     * 并收掉因此变空的目录；SKU 已存在的行可能要靠这些文件「只填空」补图，绝不误删。
+     *
+     * @param array $uploaded storeImportResource() 的返回项列表：[{sku,name,url}, ...]
+     * @return array [{sku:int|string, count:int}, ...]
+     */
+    private function cleanupOrphanResources(array $uploaded): array
+    {
+        if (!$uploaded) {
+            return [];
+        }
+        $bySku = [];
+        foreach ($uploaded as $it) {
+            $sku = trim((string) ($it['sku'] ?? ''));
+            $name = basename((string) ($it['name'] ?? ''));
+            if ($sku !== '' && $name !== '') {
+                $bySku[$sku][] = $name;
+            }
+        }
+
+        $out = [];
+        foreach ($bySku as $sku => $names) {
+            if (Db::name('goods')->where('sku', $sku)->value('id')) {
+                continue;   // 有商品 → 保留
+            }
+            $dir = $this->resourceDir($sku);
+            $n = 0;
+            foreach (array_unique($names) as $name) {
+                $f = $dir . DIRECTORY_SEPARATOR . $name;
+                if (is_file($f) && @unlink($f)) {
+                    $n++;
+                }
+            }
+            if ($n > 0) {
+                @rmdir($dir);   // 目录还非空时 rmdir 会自然失败，不会误删别人的文件
+                $out[] = ['sku' => $sku, 'count' => $n];
+            }
+        }
+
+        return $out;
     }
 
     /**

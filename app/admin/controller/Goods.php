@@ -262,10 +262,16 @@ class Goods extends Base
             // 人工操作=1；否则前端提交自定义值
             $productSource = (int) input('post.product_source', 1);
 
+            // 导入前上传的资源清单（用于清理没入库商品的那些文件）
+            $uploaded = json_decode((string) input('post.uploaded', ''), true);
+            if (!is_array($uploaded)) {
+                $uploaded = [];
+            }
+
             $saveName = Filesystem::putFile('temp', $file);
             $filePath = Filesystem::path($saveName);
 
-            $result = $service->importExcel($filePath, $productSource);
+            $result = $service->importExcel($filePath, $productSource, $uploaded);
 
             @unlink($filePath);
 
