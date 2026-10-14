@@ -157,7 +157,7 @@
             <el-tag :type="statusType(row)" size="small" effect="light">{{ statusText(row) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column v-if="isRecycle" label="删除时间" width="170" align="center">
+        <el-table-column v-if="isRecycle" label="最后更新" width="170" align="center">
           <template #default="{ row }">{{ row.update_time || '-' }}</template>
         </el-table-column>
         <el-table-column label="操作" width="140" fixed="right" align="center">
