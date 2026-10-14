@@ -19,13 +19,13 @@
           交期 · 库存 · 最小起订量 · 最小包装数量 · 包装单位。<br />
           供应商ID 填商户简码（sp_seller.code）；商品分类填「一级分类id|二级分类id」，
           如 <b>18|55</b>（FPC插座 → 0.3PH FPC插座）。<br />
-          <b>图片/资料</b>与 Excel 放同一个文件夹，文件名含关键字即可（前缀随意，不必是 SKU）：<br />
+          <b>图片/资料</b>与 Excel 放同一个文件夹，文件名 = <code>&lt;SKU&gt;_&lt;关键字&gt;&lt;序号?&gt;.扩展名</code>：<br />
           <span class="rules">
-            轮播图 <code>img.jpg / img1.jpg / img2.jpg</code>｜3D图集 <code>3D图集.jpg / 3D图集1.jpg</code><br />
-            2D图 <code>2D图.jpg</code>｜3D图 <code>3D图.stp</code>｜PDF <code>PDF.pdf</code>｜
-            SGS图 <code>SGS图.pdf</code>｜承诺书 <code>承诺书.pdf</code><br />
-            <b>归属商品按子文件夹判断</b>：把某个商品的文件放进以它 SKU 命名的子文件夹（如
-            <code>批量上传测试123/</code>）；pin 图前缀是 pin 料号也照样归所在子目录的商品。
+            轮播图 <code>SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg</code>（多张，按序号排序）<br />
+            3D图集 <code>SKU_3D图集.jpg / SKU_3D图集1.jpg</code>（多张）<br />
+            2D图 <code>SKU_2D图.jpg</code>｜3D图 <code>SKU_3D图.stp</code>｜
+            PDF <code>SKU_PDF.pdf</code><br />
+            SGS图 <code>SKU_SGS图.pdf</code>｜承诺书 <code>SKU_承诺书.pdf</code>
           </span><br />
           按 SKU 去重：库内已存在或文件内重复的行会被跳过。<br />
           不确定格式时，先点「下载模板」按模板填写。
@@ -140,8 +140,6 @@ const progressMsg = ref('')
 const progressStatus = ref('')
 // 资源上传结果统计（{ stored, failed }），导入完成后展示
 const uploadStats = ref(null)
-// 资源暂存区 token：同一次导入的多批上传复用同一个暂存区，导入时再把这个 token 交给后端
-const stageToken = ref('')
 
 const log = ref([])
 const summary = ref(null)
@@ -163,7 +161,6 @@ function reset() {
   resourceFiles.value = []
   resourceSize.value = 0
   uploadStats.value = null
-  stageToken.value = ''
   progressPercent.value = 0
   progressMsg.value = ''
   progressStatus.value = ''
@@ -290,13 +287,9 @@ async function uploadResources() {
     }
     const fd = new FormData()
     for (const it of batch) fd.append('files[]', it.file, it.file.name)
-    // manifest = 与 files 同序的相对路径：后端因此能按「所在子目录」判断文件属于哪个商品
-    fd.append('manifest', JSON.stringify(batch.map((it) => it.path)))
-    fd.append('token', stageToken.value)
     try {
-      // request 拦截器只回传 data：{ token, stored:[…], failed:[{name,msg}], stored_count, failed_count }
+      // request 拦截器只回传 data：{ stored:[…], failed:[{name,msg}], stored_count, failed_count }
       const res = await request.post('/admin/goods/uploadImportResource', fd)
-      if (res?.token) stageToken.value = res.token
       const bad = Array.isArray(res?.failed) ? res.failed : []
       for (const f of bad) failures.push(`${f.name}：${f.msg}`)
       stored += Number(res?.stored_count ?? (Array.isArray(res?.stored) ? res.stored.length : 0)) || 0
@@ -332,17 +325,15 @@ async function confirmImport() {
   progressMsg.value = ''
   progressStatus.value = ''
   try {
-    // 1) 资源先传到暂存区（后端解析完 Excel 才知道每个文件归哪个商品，届时统一搬进商品目录并回填字段）
-    stageToken.value = 'imp' + Date.now() + Math.random().toString(36).slice(2, 8)
+    // 1) 资源文件先落盘（后端导入时按目录里的文件回填图片/资料字段）
     const uploadFailures = await uploadResources()
     progressPercent.value = 50
 
-    // 2) Excel（带上暂存区 token）
+    // 2) Excel
     progressMsg.value = '正在导入商品数据…'
     const fd = new FormData()
     fd.append('file', excelFile.value)
     fd.append('product_source', source)
-    fd.append('stage_token', resourceFiles.value.length ? stageToken.value : '')
     const res = await request.post('/admin/goods/importProducts', fd)
     log.value = Array.isArray(res?.log) ? res.log : []
     summary.value = res?.summary || null

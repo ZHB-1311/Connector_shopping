@@ -203,12 +203,11 @@ class Goods extends Base
     }
 
     /**
-     * 上传导入用的图片/资料资源（文件名含关键字即可：img / 3D图集 / 2D图 / 3D图 / SGS图 / 承诺书 / PDF）
+     * 上传导入用的图片/资料资源文件（与 Excel 同文件夹、文件名 = <SKU>_<关键字><序号?>.扩展名）
      *
-     * 前端在导入前把这些文件先传上来，落到**暂存区** storage/import_stage/<token>/；
-     * 归属（属于哪个商品）要等 Excel 解析完才定得下来，由 importProducts 统一搬到
-     * public/storage/product/<商品SKU>/ 再回填字段。支持一次多文件（files[]）。
-     * manifest = 与 files 同序的相对路径数组，用于算归属（子目录名优先）。
+     * 前端在导入前把这些文件先传上来，按文件名识别 SKU 与字段，落到
+     * public/storage/product/<SKU>/；随后 importProducts 回填商品字段。
+     * 支持一次多文件（files[]），逐个返回结果，单个失败不影响其它文件。
      */
     public function uploadImportResource(ProductExchangeService $service)
     {
@@ -223,13 +222,15 @@ class Goods extends Base
             $files = [$files];
         }
 
-        $manifest = json_decode((string) input('post.manifest', ''), true);
-        $relPaths = is_array($manifest) ? array_values($manifest) : [];
-
-        try {
-            $res = $service->stageImportResources(array_values($files), $relPaths, (string) input('post.token', ''));
-        } catch (\Throwable $e) {
-            return json(['code' => 500, 'msg' => '上传失败：' . $e->getMessage()]);
+        $ok = [];
+        $failed = [];
+        foreach ($files as $file) {
+            $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+            try {
+                $ok[] = $service->storeImportResource($file);
+            } catch (\Throwable $e) {
+                $failed[] = ['name' => $origin, 'msg' => $e->getMessage()];
+            }
         }
 
         // ⚠ 前端响应拦截器只把 data 交给页面（见 frontend/admin/src/utils/request.js），
@@ -238,11 +239,10 @@ class Goods extends Base
             'code' => 200,
             'msg' => 'ok',
             'data' => [
-                'token' => $res['token'],
-                'stored' => $res['stored'],
-                'failed' => $res['failed'],
-                'stored_count' => count($res['stored']),
-                'failed_count' => count($res['failed']),
+                'stored' => $ok,
+                'failed' => $failed,
+                'stored_count' => count($ok),
+                'failed_count' => count($failed),
             ],
         ]);
     }
@@ -261,13 +261,11 @@ class Goods extends Base
 
             // 人工操作=1；否则前端提交自定义值
             $productSource = (int) input('post.product_source', 1);
-            // 资源暂存区 token（前端先上传资源时拿到）
-            $stageToken = (string) input('post.stage_token', '');
 
             $saveName = Filesystem::putFile('temp', $file);
             $filePath = Filesystem::path($saveName);
 
-            $result = $service->importExcel($filePath, $productSource, $stageToken);
+            $result = $service->importExcel($filePath, $productSource);
 
             @unlink($filePath);
 
