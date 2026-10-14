@@ -35,9 +35,6 @@ class ProductExchangeService
     // 导入模板文件名
     const TEMPLATE_NAME = '商品信息模板.xlsx';
 
-    // 导入未分类商品归入的默认分类（与 ImportService 一致）
-    const DEFAULT_CATE_ID = 369;
-
     // 资源文件允许的扩展名
     const EXT_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
 
@@ -188,9 +185,27 @@ class ProductExchangeService
                 continue;
             }
 
+            // 供应商ID / 商品分类 都是必填：留空或查不到 → 整行记为「上传失败」，并写明原因
+            $sellerRaw = trim((string) $p['seller_raw']);
+            if ($sellerRaw === '') {
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商ID 为空（应填商户简码 sp_seller.code，如 HYC02）');
+                $summary['failed']++;
+                continue;
+            }
+            $sellerId = $this->resolveSellerId($sellerRaw, $sellerCodes);
+            if ($sellerId === 0) {
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商简码「' . $sellerRaw . '」不存在（sp_seller.code 无此值）');
+                $summary['failed']++;
+                continue;
+            }
+            $cate = $this->resolveCate($p['cate_raw'], $catePids);
+            if (!empty($cate['error'])) {
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：' . $cate['error']);
+                $summary['failed']++;
+                continue;
+            }
+
             try {
-                $sellerId = $this->resolveSellerId($p['seller_raw'], $sellerCodes);
-                $cate = $this->resolveCate($p['cate_raw'], $catePids);
                 $data = $this->buildGoodsRow($p, $sellerId, $cate, $productSource);
                 $goodsId = (int) Db::name('goods')->insertGetId($data);
                 $existing[$p['sku']] = true;
@@ -200,9 +215,6 @@ class ProductExchangeService
 
                 $note = '导入成功';
                 $notes = [];
-                if ($p['seller_raw'] !== '' && $sellerId === 0) {
-                    $notes[] = '供应商简码「' . $p['seller_raw'] . '」不存在（sp_seller.code 无此值），seller_id=0';
-                }
                 if ($cate['note'] !== '') {
                     $notes[] = $cate['note'];
                 }
@@ -303,7 +315,8 @@ class ProductExchangeService
      * cate_ids = {cate_pid, cate_id}（同一值时去重），这样分类页 cate_pid / cate_id 索引筛选才命中。
      *
      * @param array $catePids sp_goods_cate：id => pid
-     * @return array{cate_id:int,cate_pid:int,cate_ids:string,note:string}
+     * @return array{error?:string,cate_id?:int,cate_pid?:int,cate_ids?:string,note?:string}
+     *               error 非空表示这一行分类不合格（留空 / 格式不对 / 分类不存在），调用方据此记「上传失败」
      */
     private function resolveCate(string $raw, array $catePids): array
     {
@@ -323,18 +336,15 @@ class ProductExchangeService
             }
         }
 
-        // 未填 / 分类不存在 → 默认分类（商品信息-默认分类）
-        if ($leaf <= 0 || !isset($catePids[$leaf])) {
-            $cateId = self::DEFAULT_CATE_ID;
-            $pid = (int) ($catePids[$cateId] ?? 0);
-            $note = $leaf > 0 ? '分类「' . $leaf . '」不存在，已归入默认分类 ' . $cateId : '';
-            $defaultPid = $pid > 0 ? $pid : $cateId;
-            return [
-                'cate_id' => $cateId,
-                'cate_pid' => $defaultPid,
-                'cate_ids' => json_encode(array_values(array_unique([$defaultPid, $cateId])), JSON_UNESCAPED_SLASHES),
-                'note' => $note,
-            ];
+        // 商品分类是必填项：留空 / 格式不对 / 查不到 → 本行失败（不再兜底到默认分类）
+        if ($raw === '') {
+            return ['error' => '商品分类 为空'];
+        }
+        if ($leaf <= 0) {
+            return ['error' => '商品分类「' . $raw . '」格式不对（应为「一级分类id|二级分类id」，如 18|55）'];
+        }
+        if (!isset($catePids[$leaf])) {
+            return ['error' => '商品分类「' . $leaf . '」不存在（sp_goods_cate 无此 id）'];
         }
 
         $pid = (int) $catePids[$leaf];
@@ -732,8 +742,8 @@ class ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '供应商ID', '选填', '填商户简码 sp_seller.code（如 HYC02）；查不到该简码时按 seller_id=0 落库并在导入日志里报错，不做 id 兜底。留空记 0。'],
-            ['D', '商品分类', '选填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空或分类不存在则归入默认分类 ' . self::DEFAULT_CATE_ID . '。'],
+            ['C', '供应商ID', '必填', '填商户简码 sp_seller.code（如 HYC02）。留空、或库内没有该简码 → 这一行**上传失败**并在导入日志里说明原因（不做 id 兜底、不落 0）。'],
+            ['D', '商品分类', '必填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空、格式不对、或该分类 id 不存在 → 这一行**上传失败**并在导入日志里说明原因（不再归入默认分类）。'],
             ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
             ['F', '单价', '选填', '数字，如 0.075。'],
             ['G', '交期', '选填', '文本，如「7天」。'],

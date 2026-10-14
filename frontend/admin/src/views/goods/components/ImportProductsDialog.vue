@@ -17,8 +17,9 @@
         <div class="tip">
           Excel 固定 11 列：SKU(商品料号) · 商品名称 · 供应商ID · 商品分类 · 盖楼码 · 单价 ·
           交期 · 库存 · 最小起订量 · 最小包装数量 · 包装单位。<br />
-          供应商ID 填商户简码（sp_seller.code）；商品分类填「一级分类id|二级分类id」，
+          <b>供应商ID 与商品分类是必填项</b>：供应商ID 填商户简码（sp_seller.code）；商品分类填「一级分类id|二级分类id」，
           如 <b>18|55</b>（FPC插座 → 0.3PH FPC插座）。<br />
+          这两项<b>留空或查不到，该行会记为「上传失败」</b>并在日志里写明原因（不会兜底成 0 / 默认分类）。<br />
           <b>图片/资料</b>与 Excel 放同一个文件夹，文件名 = <code>&lt;SKU&gt;_&lt;关键字&gt;&lt;序号?&gt;.扩展名</code>：<br />
           <span class="rules">
             轮播图 <code>SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg</code>（多张，按序号排序）<br />
