@@ -229,12 +229,17 @@ class Goods extends Base
             }
         }
 
+        // ⚠ 前端响应拦截器只把 data 交给页面（见 frontend/admin/src/utils/request.js），
+        // 明细必须放进 data 里；data.failed 是**数组**，不是计数。
         return json([
             'code' => 200,
             'msg' => 'ok',
-            'data' => ['stored' => count($ok), 'failed' => count($failed)],
-            'stored' => $ok,
-            'failed' => $failed,
+            'data' => [
+                'stored' => $ok,
+                'failed' => $failed,
+                'stored_count' => count($ok),
+                'failed_count' => count($failed),
+            ],
         ]);
     }
 

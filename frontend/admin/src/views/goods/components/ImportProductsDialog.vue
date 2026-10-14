@@ -52,7 +52,11 @@
       <el-tag v-if="resourceFiles.length" type="success" effect="plain">
         {{ resourceFiles.length }} 个（{{ humanSize(resourceSize) }}）
       </el-tag>
-      <el-tag v-else type="info" effect="plain">未发现图片/资料（仅导入 Excel）</el-tag>
+      <el-tag v-else type="warning" effect="plain">未发现图片/资料（只导 Excel 数据）</el-tag>
+      <template v-if="uploadStats">
+        <el-tag type="success" effect="dark">已上传 {{ uploadStats.stored }}</el-tag>
+        <el-tag v-if="uploadStats.failed" type="danger" effect="dark">失败 {{ uploadStats.failed }}</el-tag>
+      </template>
       <span class="res-hint">按文件名识别 SKU 与用途，导入前先上传</span>
     </div>
 
@@ -134,6 +138,8 @@ const resourceSize = ref(0)
 const progressPercent = ref(0)
 const progressMsg = ref('')
 const progressStatus = ref('')
+// 资源上传结果统计（{ stored, failed }），导入完成后展示
+const uploadStats = ref(null)
 
 const log = ref([])
 const summary = ref(null)
@@ -154,6 +160,7 @@ function reset() {
   fileSize.value = 0
   resourceFiles.value = []
   resourceSize.value = 0
+  uploadStats.value = null
   progressPercent.value = 0
   progressMsg.value = ''
   progressStatus.value = ''
@@ -266,6 +273,7 @@ async function uploadResources() {
   if (!list.length) return []
   const failures = []
   let done = 0
+  let stored = 0
   progressStatus.value = ''
   while (done < list.length) {
     // 按「最多 10 个 / 最多 30MB」攒一批，避免撞上服务端 post_max_size
@@ -280,15 +288,19 @@ async function uploadResources() {
     const fd = new FormData()
     for (const it of batch) fd.append('files[]', it.file, it.file.name)
     try {
+      // request 拦截器只回传 data：{ stored:[…], failed:[{name,msg}], stored_count, failed_count }
       const res = await request.post('/admin/goods/uploadImportResource', fd)
-      for (const f of res?.failed || []) failures.push(`${f.name}：${f.msg}`)
+      const bad = Array.isArray(res?.failed) ? res.failed : []
+      for (const f of bad) failures.push(`${f.name}：${f.msg}`)
+      stored += Number(res?.stored_count ?? (Array.isArray(res?.stored) ? res.stored.length : 0)) || 0
     } catch (e) {
-      for (const it of batch) failures.push(`${it.path}：上传失败`)
+      for (const it of batch) failures.push(`${it.path}：上传失败（${e?.message || '请求异常'}）`)
     }
     done += batch.length
     progressPercent.value = Math.round((done / list.length) * 50) // 上传占前 50%
     progressMsg.value = `正在上传资源 ${done}/${list.length} …`
   }
+  uploadStats.value = { stored, failed: failures.length }
   return failures
 }
 
@@ -344,7 +356,13 @@ async function confirmImport() {
       : '导入完成'
 
     const s = summary.value || {}
-    const resTip = resourceFiles.value.length ? `，资源 ${resourceFiles.value.length} 个` : ''
+    // 资源上传结果单独报出来：不再出现「导入成功但图片没上去」这种看不清的情况
+    const us = uploadStats.value
+    let resTip = ''
+    if (us) {
+      resTip = `，资源成功 ${us.stored} / 失败 ${us.failed}`
+      if (us.failed) ElMessage.warning(`有 ${us.failed} 个资源文件上传失败，详见下方日志`)
+    }
     ElMessage.success(`导入完成：新增 ${s.inserted || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}${resTip}`)
     emit('success')
     await nextTick()

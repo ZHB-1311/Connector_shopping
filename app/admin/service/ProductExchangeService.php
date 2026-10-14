@@ -61,7 +61,8 @@ class ProductExchangeService
         ['keyword' => '3D图',     'field' => 'img3d',        'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => 'SGS图',    'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '承诺书',    'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => 'PDF',      'field' => 'ppdf',         'multi' => false, 'ext' => ['pdf']],
+        // PDF 产品图：字段名是 PDF，但实测运营会放 .jpg（如 <SKU>_PDF.jpg），一并接受
+        ['keyword' => 'PDF',      'field' => 'ppdf',         'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => 'img',      'field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_IMAGE],
     ];
 
@@ -168,7 +169,21 @@ class ProductExchangeService
         // 第二遍：写库
         foreach ($pending as $p) {
             if (isset($existing[$p['sku']])) {
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', 'SKU 已存在，跳过');
+                // 商品字段不覆盖，但刚上传的资源可以**只填空**补进去
+                // （运营漏传图片后补上再导一次就能补图；已有值一律不动）
+                $note = 'SKU 已存在，跳过商品字段';
+                $gid = Db::name('goods')->where('sku', $p['sku'])->order('id asc')->value('id');
+                if ($gid) {
+                    $res = $this->applySkuResources((int) $gid, $p['sku'], true);
+                    if (!empty($res['updates'])) {
+                        $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
+                        $note .= '；已补空资源：' . implode('/', $fields);
+                    }
+                    if (!empty($res['skipped'])) {
+                        $note .= '；' . implode('/', $res['skipped']) . ' 已有值，未动';
+                    }
+                }
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', $note);
                 $summary['skipped']++;
                 continue;
             }
@@ -452,13 +467,22 @@ class ProductExchangeService
      * logoimg 取轮播图第一张的**水印缓存地址**（与后台保存商品同一口径）；
      * ppdf 有值时同步 epdf（沿用后台「epdf 由 ppdf 派生」的口径，否则用户端资料下载无文件）。
      *
+     * @param bool $onlyEmpty 只填空：已有值的字段不动（用于「SKU 已存在，跳过商品字段」的行，
+     *                        让运营补传图片后重导一次就能补上，且不会覆盖已有图）
      * @return array 回填的字段（无资源时为空数组）
      */
-    public function applySkuResources(int $goodsId, string $sku): array
+    public function applySkuResources(int $goodsId, string $sku, bool $onlyEmpty = false): array
     {
         $dir = $this->resourceDir($sku);
         if ($sku === '' || !is_dir($dir)) {
             return [];
+        }
+
+        $current = [];
+        if ($onlyEmpty) {
+            $current = Db::name('goods')->where('id', $goodsId)
+                ->field('slider_image,img3dlist,img2d,img3d,sgsimg,comimg,ppdf,epdf,logoimg')
+                ->find() ?: [];
         }
 
         $grouped = [];
@@ -486,7 +510,12 @@ class ProductExchangeService
         }
 
         $updates = [];
+        $skipped = [];
         foreach ($grouped as $field => $items) {
+            if ($onlyEmpty && !$this->isBlankField($current[$field] ?? null)) {
+                $skipped[] = $field;
+                continue;
+            }
             usort($items, fn ($a, $b) => $a['index'] <=> $b['index']);
             $urls = array_values(array_unique(array_column($items, 'url')));
             $multi = (bool) $this->ruleByField($field)['multi'];
@@ -501,22 +530,39 @@ class ProductExchangeService
         }
 
         // 用户端展示图：轮播图第一张 → 水印缓存地址（读时由 WatermarkService 补版本令牌）
-        if (!empty($grouped['slider_image'])) {
-            $first = $updates['slider_image'] ? (json_decode($updates['slider_image'], true)[0] ?? '') : '';
-            if ($first !== '') {
+        if (!empty($grouped['slider_image']) && !in_array('slider_image', $skipped, true)) {
+            $first = json_decode($updates['slider_image'], true)[0] ?? '';
+            if ($first !== '' && (!$onlyEmpty || $this->isBlankField($current['logoimg'] ?? null))) {
                 $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
             }
-        } else {
+        } elseif (!$onlyEmpty) {
+            // 全库口径：没有轮播图时 slider_image 是 []，不是空串（存量 13.2 万行无空串）
             $updates['slider_image'] = json_encode([], JSON_UNESCAPED_SLASHES);
         }
-        if (!empty($updates['ppdf'])) {
+        if (!empty($updates['ppdf']) && (!$onlyEmpty || $this->isBlankField($current['epdf'] ?? null))) {
             $updates['epdf'] = $updates['ppdf'];
+        }
+
+        if (!$updates) {
+            return ['updates' => [], 'skipped' => $skipped, 'single_warn' => []];
         }
         $updates['update_time'] = now();
 
         Db::name('goods')->where('id', $goodsId)->update($updates);
 
-        return ['updates' => $updates, 'single_warn' => $singleWarn];
+        return ['updates' => $updates, 'skipped' => $skipped, 'single_warn' => $singleWarn];
+    }
+
+    /**
+     * 字段是否为空（供「只填空」判断）：null / 空串 / 空 JSON 数组 都算空
+     */
+    private function isBlankField($value): bool
+    {
+        if ($value === null) {
+            return true;
+        }
+        $s = trim((string) $value);
+        return $s === '' || $s === '[]' || $s === 'null';
     }
 
     /**
