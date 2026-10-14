@@ -38,22 +38,28 @@ class ProductExchangeService
     // 导入未分类商品归入的默认分类（与 ImportService 一致）
     const DEFAULT_CATE_ID = 369;
 
+    // 资源暂存区里的清单文件名
+    const STAGE_MANIFEST = '_manifest.json';
+
     // 资源文件允许的扩展名
     const EXT_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
 
     const EXT_MEDIA = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'pdf', 'dwg', 'dxf', 'igs', 'iges', 'stp', 'step'];
 
     /**
-     * 资源命名规则：文件名去掉扩展名后，以「<SKU>_<关键字><序号?>」结尾即认定为该字段的资源。
-     * 序号可省略（视为 0，排在带序号的之前），如：
-     *   SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg        → 轮播图（多张，按序号排序）
-     *   SKU_3D图集.jpg / SKU_3D图集1.jpg / SKU_3D图集2.jpg → 3D图集（多张）
-     *   SKU_2D图.jpg                                     → 2D图（单张）
-     *   SKU_3D图.stp                                     → 3D图（单张）
-     *   SKU_SGS图.pdf                                    → 完整SGS图（单张）
-     *   SKU_承诺书.pdf                                   → 完整承诺书（单张）
-     *   SKU_PDF.pdf                                      → PDF产品图（单张）
-     * ⚠ 顺序敏感：长关键字在前（「3D图集」必须先于「3D图」，否则 3D图集的文件会被当成 3D图）。
+     * 资源命名规则：**只认关键字**，不看 SKU。
+     *
+     * 文件名的「去扩展名」形式以 `<前缀?>_<关键字><序号?>` 结尾即认定为该字段的资源：
+     *   img / img1 / img2           → 轮播图（多张，按序号排序）
+     *   ABC_img.jpg                 → 同上（前缀可有可无，内容不参与识别）
+     *   3D图集 / 3D图集1            → 3D图集（多张）
+     *   2D图 / 3D图 / SGS图 / 承诺书 / PDF → 对应单值字段
+     *   ABC_pin9_img.jpg            → 轮播图（前缀是 pin 料号也照样认）
+     * ⚠ 为什么不再匹配 SKU：商品有 **pin 图**，pin 的料号与商品 SKU 相似但不同
+     * （如主 SKU `HYC20M/F-BTB2XN-114`、pin 料号 `HYC20M01`），
+     * 若要求文件名前缀 == 商品 SKU，pin 图永远匹配不上。
+     * 归属改由**文件所在的子目录**决定（见 resourceOwner()）。
+     * ⚠ 顺序敏感：长关键字在前（「3D图集」必须先于「3D图」）。
      */
     const RESOURCE_RULES = [
         ['keyword' => '3D图集',   'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
@@ -61,7 +67,7 @@ class ProductExchangeService
         ['keyword' => '3D图',     'field' => 'img3d',        'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => 'SGS图',    'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '承诺书',    'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
-        // PDF 产品图：字段名是 PDF，但实测运营会放 .jpg（如 <SKU>_PDF.jpg），一并接受
+        // PDF 产品图：字段名是 PDF，但实测运营会放 .jpg（如 `_PDF.jpg`），一并接受
         ['keyword' => 'PDF',      'field' => 'ppdf',         'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => 'img',      'field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_IMAGE],
     ];
@@ -86,9 +92,10 @@ class ProductExchangeService
      *
      * @param string $filePath      已落盘的 Excel 路径
      * @param int    $productSource 写入 sp_goods.Product_Source 的值
+     * @param string $stageToken    资源暂存区 token（前端先上传资源时拿到的）；空则无资源
      * @return array{log:array,summary:array}
      */
-    public function importExcel(string $filePath, int $productSource): array
+    public function importExcel(string $filePath, int $productSource, string $stageToken = ''): array
     {
         $spreadsheet = IOFactory::load($filePath);
         $sheet = $spreadsheet->getActiveSheet();
@@ -166,6 +173,19 @@ class ProductExchangeService
         // 分类：id => 父级 id（用于把「一级|二级」还原成 cate_id/cate_pid/cate_ids）
         $catePids = Db::name('goods_cate')->column('pid', 'id');
 
+        // 暂存区的资源按归属搬到各商品目录（搬完各行的目录里就是它自己的文件）
+        $dist = ['files' => [], 'unassigned' => []];
+        if ($stageToken !== '') {
+            try {
+                $dist = $this->distributeStageResources($stageToken, $pending);
+            } catch (\Throwable $e) {
+                $log[] = $this->line(0, '', '资源归档', 'failed', '资源归档失败：' . $e->getMessage());
+            }
+        }
+        foreach ($dist['unassigned'] as $path) {
+            $log[] = $this->line(0, '', '资源归档', 'failed', '无法确定归属（子目录名/文件名前缀都不是本次导入的 SKU），已跳过：' . $path);
+        }
+
         // 第二遍：写库
         foreach ($pending as $p) {
             if (isset($existing[$p['sku']])) {
@@ -173,11 +193,14 @@ class ProductExchangeService
                 // （运营漏传图片后补上再导一次就能补图；已有值一律不动）
                 $note = 'SKU 已存在，跳过商品字段';
                 $gid = Db::name('goods')->where('sku', $p['sku'])->order('id asc')->value('id');
+                if (!empty($dist['files'][$p['sku']])) {
+                    $note .= '；资源 ' . count($dist['files'][$p['sku']]) . ' 个已归档';
+                }
                 if ($gid) {
                     $res = $this->applySkuResources((int) $gid, $p['sku'], true);
                     if (!empty($res['updates'])) {
                         $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
-                        $note .= '；已补空资源：' . implode('/', $fields);
+                        $note .= '；已补空字段：' . implode('/', $fields);
                     }
                     if (!empty($res['skipped'])) {
                         $note .= '；' . implode('/', $res['skipped']) . ' 已有值，未动';
@@ -206,9 +229,12 @@ class ProductExchangeService
                 if ($cate['note'] !== '') {
                     $notes[] = $cate['note'];
                 }
+                if (!empty($dist['files'][$p['sku']])) {
+                    $notes[] = '资源 ' . count($dist['files'][$p['sku']]) . ' 个已归档';
+                }
                 if (!empty($res['updates'])) {
                     $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
-                    $notes[] = '已回填资源：' . implode('/', $fields);
+                    $notes[] = '已回填字段：' . implode('/', $fields);
                 }
                 foreach ($res['single_warn'] ?? [] as $field => $urls) {
                     $notes[] = '「' . $field . '」有 ' . count($urls) . ' 个文件，只取序号最小的一个';
@@ -226,6 +252,11 @@ class ProductExchangeService
 
         // 日志按行号排序（首轮记录文件内重复、次轮记录库内重复）
         usort($log, fn ($a, $b) => $a['row'] <=> $b['row']);
+
+        // 资源已搬进各商品目录，暂存区收工
+        if ($stageToken !== '') {
+            $this->clearStage($stageToken);
+        }
 
         return ['log' => $log, 'summary' => $summary];
     }
@@ -369,12 +400,12 @@ class ProductExchangeService
     /* ------------------------------------------------------------------ 图片/资料资源 ---- */
 
     /**
-     * 按命名规则识别一个资源文件名。
+     * 按命名规则识别一个资源文件名（**只看关键字，不看前缀是不是 SKU**）。
      *
-     * 关键字从**结尾**匹配（SKU 自身可能含下划线，如 `ABA-HDM-013-K09_A_img.jpg` 的 SKU 是
-     * `ABA-HDM-013-K09_A`），序号可省略。
+     * 前缀允许任意内容、也允许完全没有；关键字前必须是 `_` 或文件名开头，
+     * 免得 `myimg.jpg` 这种被当成 `img`。
      *
-     * @return array{sku:string,field:string,multi:bool,keyword:string,index:int,ext:string,rule:array}|null
+     * @return array{prefix:string,field:string,multi:bool,keyword:string,index:int,ext:string,rule:array}|null
      */
     private function parseResourceName(string $filename): ?array
     {
@@ -387,21 +418,17 @@ class ProductExchangeService
 
         foreach (self::RESOURCE_RULES as $rule) {
             $kw = preg_quote($rule['keyword'], '/');
-            // i：关键字的大小写不敏感（IMG / 3D / SGS / PDF 等在不同来源里大小写不一）；
-            // 中文不受影响。SKU 部分保留原样。
-            if (!preg_match('/^(.*)_' . $kw . '(\d*)$/iu', $stem, $m)) {
-                continue;
-            }
-            $sku = trim($m[1]);
-            if ($sku === '') {
+            // 前缀可有可无：(?:^(.*)_|^)  关键字  序号?
+            // i：IMG / 3D / SGS / PDF 大小写不敏感；中文不受影响
+            if (!preg_match('/^(?:(.*)_)?' . $kw . '(\d*)$/iu', $stem, $m)) {
                 continue;
             }
             return [
-                'sku' => $sku,
+                'prefix' => trim($m[1] ?? ''),
                 'field' => $rule['field'],
                 'multi' => $rule['multi'],
                 'keyword' => $rule['keyword'],
-                'index' => $m[2] === '' ? 0 : (int) $m[2],
+                'index' => ($m[2] ?? '') === '' ? 0 : (int) $m[2],
                 'ext' => $ext,
                 'rule' => $rule,
             ];
@@ -411,50 +438,236 @@ class ProductExchangeService
     }
 
     /**
-     * 导入资源的上传落盘：按文件名识别出 SKU 与字段，存进 public/storage/product/<SKU>/。
-     *
-     * @param array $file ThinkPHP 的 UploadedFile（或兼容数组）
-     * @return array{sku:string,field:string,name:string,url:string}
-     * @throws \RuntimeException 文件名不合规 / 扩展名不被该字段接受 / 落盘失败
+     * 资源文件属于哪个商品 = 它所在的**子目录名**（相对所选文件夹的第一段）；
+     * 直接放在 Excel 那层的文件，才退回用文件名前缀。
      */
-    public function storeImportResource($file): array
+    private function resourceOwner(string $relPath, ?array $parsed = null): string
     {
-        $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
-        $name = basename(str_replace('\\', '/', $origin));
-        $parsed = $this->parseResourceName($name);
-        if (!$parsed) {
-            throw new \RuntimeException('文件名不符合资源命名规则（应形如 <SKU>_img.jpg / <SKU>_3D图集1.jpg）');
+        $rel = str_replace('\\', '/', trim($relPath));
+        $rel = ltrim($rel, '/');
+        $parts = array_values(array_filter(explode('/', $rel), fn ($v) => $v !== '' && $v !== '.'));
+        if (count($parts) > 1) {
+            return trim($parts[0]);
         }
-        $accepted = in_array($parsed['ext'], $parsed['rule']['ext'], true);
-        if (!$accepted) {
-            throw new \RuntimeException('扩展名 .' . $parsed['ext'] . ' 不被「' . $parsed['keyword'] . '」接受');
-        }
-        $sku = $parsed['sku'];
-        if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
-            throw new \RuntimeException('SKU 非法');
-        }
+        return (string) ($parsed['prefix'] ?? '');
+    }
 
-        $dir = $this->resourceDir($sku);
+    /* ------------------------------------------------------- 资源暂存（导入前后） ---- */
+
+    /**
+     * 资源先落到暂存区：`public/storage/import_stage/<token>/`。
+     *
+     * 不直接进 product/ 是因为「这个文件属于哪个商品」要等 Excel 解析完、按行归属
+     * 才定得下来（子目录名 / 前缀 / 只有一行时兜底），暂存区因此不做归属判断。
+     * 同批的 `_manifest.json` 记着每个文件的原相对路径，供导入时算归属。
+     *
+     * @param array $files    ThinkPHP 的 UploadedFile 数组
+     * @param array $relPaths 与 $files 同序的文件相对路径
+     * @return array{stored:array,failed:array}
+     */
+    public function stageImportResources(array $files, array $relPaths, string $token = ''): array
+    {
+        // 同一个导入过程分多批上传：token 由前端生成并复用，保证都落进同一个暂存区
+        $token = preg_replace('/[^A-Za-z0-9_]/', '', $token) ?: $this->stageToken();
+        $dir = $this->stageDir($token);
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            throw new \RuntimeException('目录创建失败：' . $dir);
+            throw new \RuntimeException('暂存目录创建失败：' . $dir);
         }
-        $dest = $dir . DIRECTORY_SEPARATOR . $name;
 
-        if (is_array($file)) {
-            if (!@move_uploaded_file((string) $file['tmp_name'], $dest)) {
-                throw new \RuntimeException('文件落盘失败');
+        $manifest = $this->readStageManifest($token);
+        $byPath = [];
+        foreach ($manifest as $m) {
+            $byPath[$m['path']] = $m;
+        }
+
+        $stored = [];
+        $failed = [];
+        foreach ($files as $i => $file) {
+            $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+            $rel = (string) ($relPaths[$i] ?? $origin);
+            $name = basename(str_replace('\\', '/', $origin ?: $rel));
+            try {
+                $parsed = $this->parseResourceName($name);
+                if (!$parsed) {
+                    throw new \RuntimeException('文件名不含可识别的关键字（img / 3D图集 / 2D图 / 3D图 / SGS图 / 承诺书 / PDF）');
+                }
+                if (!in_array($parsed['ext'], $parsed['rule']['ext'], true)) {
+                    throw new \RuntimeException('扩展名 .' . $parsed['ext'] . ' 不被「' . $parsed['keyword'] . '」接受');
+                }
+
+                // 同一暂存区里重名（不同子目录的同名文件）时加短哈希前缀，避免互相覆盖
+                $store = $name;
+                if (isset($byPath[$rel]) || in_array($store, array_column($manifest, 'stored'), true)) {
+                    $store = substr(md5($rel), 0, 6) . '_' . $name;
+                }
+                $dest = $dir . DIRECTORY_SEPARATOR . $store;
+                if (is_array($file)) {
+                    if (!@move_uploaded_file((string) $file['tmp_name'], $dest)) {
+                        throw new \RuntimeException('文件落盘失败');
+                    }
+                } else {
+                    $file->move($dir, $store);
+                }
+                @chmod($dest, 0644);
+
+                $row = [
+                    'path' => $rel,
+                    'stored' => $store,
+                    'field' => $parsed['field'],
+                    'owner' => $this->resourceOwner($rel, $parsed),
+                ];
+                $byPath[$rel] = $row;
+                $manifest = array_values(array_filter($manifest, fn ($m) => $m['path'] !== $rel));
+                $manifest[] = $row;
+                $stored[] = ['name' => $name, 'field' => $row['field'], 'owner' => $row['owner']];
+            } catch (\Throwable $e) {
+                $failed[] = ['name' => $origin, 'msg' => $e->getMessage()];
             }
-        } else {
-            $file->move($dir, $name);
         }
-        @chmod($dest, 0644);
 
-        return [
-            'sku' => $sku,
-            'field' => $parsed['field'],
-            'name' => $name,
-            'url' => '/storage/product/' . str_replace('\\', '/', $sku) . '/' . $name,
-        ];
+        @file_put_contents(
+            $dir . DIRECTORY_SEPARATOR . self::STAGE_MANIFEST,
+            json_encode(array_values($manifest), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+        );
+        $this->purgeStaleStages($token);
+
+        return ['stored' => $stored, 'failed' => $failed, 'token' => $token];
+    }
+
+    /** 读暂存区清单：[[path, stored, field, owner], ...] */
+    private function readStageManifest(string $token): array
+    {
+        $file = $this->stageDir($token) . DIRECTORY_SEPARATOR . self::STAGE_MANIFEST;
+        if (!is_file($file)) {
+            return [];
+        }
+        $rows = json_decode((string) @file_get_contents($file), true);
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** 删掉本次导入用的暂存区 */
+    public function clearStage(string $token): void
+    {
+        $dir = $this->stageDir($token);
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (glob($dir . DIRECTORY_SEPARATOR . '*') ?: [] as $f) {
+            @unlink($f);
+        }
+        @rmdir($dir);
+    }
+
+    /** 清掉超过 1 天的遗留暂存区（导入中断时留下的） */
+    private function purgeStaleStages(string $keepToken): void
+    {
+        $root = $this->stageRoot();
+        foreach (glob($root . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) ?: [] as $d) {
+            if (basename($d) === $keepToken) {
+                continue;
+            }
+            if (@filemtime($d) < time() - 86400) {
+                foreach (glob($d . DIRECTORY_SEPARATOR . '*') ?: [] as $f) {
+                    @unlink($f);
+                }
+                @rmdir($d);
+            }
+        }
+    }
+
+    private function stageToken(): string
+    {
+        return 's' . date('YmdHis') . substr(md5(uniqid('', true)), 0, 6);
+    }
+
+    private function stageRoot(): string
+    {
+        return rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public'
+            . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'import_stage';
+    }
+
+    private function stageDir(string $token): string
+    {
+        $token = preg_replace('/[^A-Za-z0-9_]/', '', $token) ?: '';
+        return $this->stageRoot() . DIRECTORY_SEPARATOR . $token;
+    }
+
+    /**
+     * 按行归属把暂存区的文件搬进各自的 `public/storage/product/<商品SKU>/`，返回 [SKU => 文件清单]。
+     *
+     * 归属优先级：
+     *   ① 文件的子目录名（或平铺时的文件名前缀）恰好 == 某行 SKU
+     *   ② == 某行商品已有 pin 的料号（pin 图）
+     *   ③ Excel 只有 1 行 → 全部归它
+     *   ④ 都不满足 → 不搬、记进 $unassigned 由调用方写日志（绝不静默丢）
+     */
+    private function distributeStageResources(string $token, array $pending): array
+    {
+        $manifest = $this->readStageManifest($token);
+        if (!$manifest) {
+            return ['files' => [], 'unassigned' => []];
+        }
+
+        $skus = array_values(array_unique(array_column($pending, 'sku')));
+        $single = count($skus) === 1 ? $skus[0] : '';
+
+        // 各行已有的 pin 料号（pin 图的前缀就是它）
+        $pinOwners = [];
+        foreach ($skus as $sku) {
+            $pinRaw = (string) Db::name('goods')->where('sku', $sku)->order('id asc')->value('pin');
+            foreach (json_decode($pinRaw ?: '[]', true) ?: [] as $pin) {
+                $no = trim((string) ($pin['no'] ?? ''));
+                if ($no !== '') {
+                    $pinOwners[$no] = $sku;
+                }
+            }
+        }
+
+        $dir = $this->stageDir($token);
+        $bySku = [];
+        $unassigned = [];
+        foreach ($manifest as $m) {
+            $owner = trim((string) ($m['owner'] ?? ''));
+            $target = '';
+            if ($owner !== '' && in_array($owner, $skus, true)) {
+                $target = $owner;
+            } elseif ($owner !== '' && isset($pinOwners[$owner])) {
+                $target = $pinOwners[$owner];
+            } elseif ($single !== '') {
+                $target = $single;
+            }
+            if ($target === '') {
+                $unassigned[] = $m['path'];
+                continue;
+            }
+            $bySku[$target][] = ['stored' => (string) $m['stored'], 'path' => (string) $m['path']];
+        }
+
+        // 搬进商品目录（同名已存在就跳过，不覆盖已有文件）
+        foreach ($bySku as $sku => $items) {
+            $targetDir = $this->resourceDir($sku);
+            if (!is_dir($targetDir) && !@mkdir($targetDir, 0755, true) && !is_dir($targetDir)) {
+                throw new \RuntimeException('目录创建失败：' . $targetDir);
+            }
+            $moved = [];
+            foreach ($items as $it) {
+                $from = $dir . DIRECTORY_SEPARATOR . $it['stored'];
+                $to = $targetDir . DIRECTORY_SEPARATOR . basename($it['path']);
+                if (is_file($from)) {
+                    if (is_file($to)) {
+                        @unlink($from);
+                    } elseif (!@rename($from, $to)) {
+                        @copy($from, $to);
+                        @unlink($from);
+                    }
+                    @chmod($to, 0644);
+                }
+                $moved[] = basename($it['path']);
+            }
+            $bySku[$sku] = $moved;
+        }
+
+        return ['files' => $bySku, 'unassigned' => $unassigned];
     }
 
     /**
@@ -496,8 +709,9 @@ class ProductExchangeService
                 continue;
             }
             $parsed = $this->parseResourceName($fn);
-            // 只认属于本 SKU 的文件（同一目录下不该混入别的 SKU）
-            if (!$parsed || $parsed['sku'] !== $sku) {
+            // 归属已由目录决定（这个目录就是本商品的），这里只认「文件名含关键字」的文件；
+            // 前缀是商品 SKU 还是 pin 料号都无所谓，甚至没有前缀也认。
+            if (!$parsed) {
                 continue;
             }
             $grouped[$parsed['field']][] = [
@@ -743,7 +957,39 @@ class ProductExchangeService
             ['K', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
-        foreach (['A' => 6, 'B' => 20, 'C' => 10, 'D' => 80] as $letter => $w) {
+
+        // ---- 图片/资料资源的命名规则（运营最常问的部分，直接写进模板） ----
+        $row = 2 + count($helpRows) + 1;
+        $help->setCellValue('A' . $row, '图片 / 资料资源（放在本 Excel 所在的文件夹里，文件名含关键字就自动挂到商品上）');
+        $help->mergeCells('A' . $row . ':D' . $row);
+        $help->getStyle('A' . $row)->applyFromArray([
+            'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
+        ]);
+        $row++;
+        $help->fromArray(['文件名', '挂到哪个字段', '数量', '说明'], null, 'A' . $row);
+        $help->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+        $row++;
+        $resRows = [
+            ['img / img1 / img2 …', '轮播图 slider_image', '多张', '前缀可有可无：img.jpg、img1.jpg、ABC_img.jpg、pin料号_img.jpg 都认；按序号排序（无序号排最前）。图片支持 jpg / jpeg / png / gif / webp / bmp。'],
+            ['3D图集 / 3D图集1 …', '3D图集 img3dlist', '多张', '同上，按序号排序；图片与 pdf / dwg / dxf / igs / iges / stp / step 都收。'],
+            ['2D图', '2D图 img2d', '单张', '如 2D图.dwg、ABC_2D图.jpg；命中多个时取序号最小的那个。'],
+            ['3D图', '3D图 img3d', '单张', '如 3D图.stp。'],
+            ['SGS图', '完整SGS图 sgsimg', '单张', '如 SGS图.pdf、SGS图.jpg。'],
+            ['承诺书', '完整承诺书 comimg', '单张', '如 承诺书.pdf、承诺书.jpg。'],
+            ['PDF', 'PDF产品图 ppdf', '单张', '如 PDF.pdf；也接受图片（PDF.jpg）。同时同步到 epdf（用户端资料下载用）。'],
+        ];
+        $help->fromArray($resRows, null, 'A' . $row);
+        $row += count($resRows) + 1;
+        $help->setCellValue('A' . $row,
+            '归属哪个商品：按「文件所在子目录」判断 —— 把某个商品的文件放进以该商品 SKU 命名的子文件夹里（如 批量上传测试123/ 里放它的图）；'
+            . '多个商品就建多个子文件夹，互不干扰。pin 图的文件名前缀是 pin 料号（和商品 SKU 不同）也没关系，照样挂到所在子目录的那个商品上。'
+            . '直接放在 Excel 这一层的文件，才按文件名前缀认商品；Excel 只有一行时全部归这一行。以上都对不上会在导入日志里报「无法确定归属」并跳过。');
+        $help->mergeCells('A' . $row . ':D' . $row);
+        $help->getStyle('A' . $row)->getAlignment()->setWrapText(true);
+        $help->getRowDimension($row)->setRowHeight(64);
+
+        foreach (['A' => 22, 'B' => 22, 'C' => 8, 'D' => 72] as $letter => $w) {
             $help->getColumnDimension($letter)->setWidth($w);
         }
 

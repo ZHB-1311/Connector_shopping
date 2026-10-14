@@ -2034,6 +2034,40 @@ if (!function_exists('get_seller_log_type')) {
         return config('logtype.type', []);
     }
 }
+
+if (!function_exists('add_goods_log')) {
+    /**
+     * 按商品 id 记录操作日志（后台/商户端通用）。
+     * 自动从 sp_goods 补出 SKU 与所属商户，免去每个调用点各查一遍。
+     *
+     * @param int|string|array $goodsIds 单个 id、逗号串或 id 数组
+     * @param int $type 操作类型（见 config/logtype.php）
+     * @param string $content 操作内容，为空时用类型名
+     */
+    function add_goods_log($goodsIds, int $type, string $content = ''): void
+    {
+        try {
+            $ids = is_array($goodsIds) ? $goodsIds : explode(',', (string) $goodsIds);
+            $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+            if (empty($ids)) {
+                return;
+            }
+
+            $rows = \think\facade\Db::name('goods')
+                ->whereIn('id', $ids)
+                ->field('id,seller_id,sku')
+                ->select()
+                ->toArray();
+
+            foreach ($rows as $row) {
+                add_seller_log((int) $row['seller_id'], (int) $row['id'], $type, $content, (string) $row['sku']);
+            }
+        } catch (\Throwable $e) {
+            // 日志失败不能影响主流程
+            \think\facade\Log::error('记录商品操作日志失败：' . $e->getMessage());
+        }
+    }
+}
 if (!function_exists("webUrl")) {
     /**
      * 规范化网址，自动补全协议前缀，保证可直接复制访问

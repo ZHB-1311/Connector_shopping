@@ -157,6 +157,9 @@
             <el-tag :type="statusType(row)" size="small" effect="light">{{ statusText(row) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column v-if="isRecycle" label="删除时间" width="170" align="center">
+          <template #default="{ row }">{{ row.update_time || '-' }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="140" fixed="right" align="center">
           <template #default="{ row }">
             <template v-if="isRecycle">
@@ -448,8 +451,8 @@ async function batch(action) {
   if (!ids) return
   const map = {
     del: { text: '确定将选中商品移入回收站？', url: '/admin/goods/del' },
-    recover: { text: '确定恢复选中商品？', url: '/admin/goods/recover' },
-    delgoods: { text: '确定彻底删除选中商品？此操作不可恢复', url: '/admin/goods/delgoods' }
+    recover: { text: '确定恢复选中商品？恢复后商品将直接上架', url: '/admin/goods/recover' },
+    delgoods: { text: '确定彻底删除选中商品？商品数据与其图片/资料文件夹将一并删除，不可恢复', url: '/admin/goods/delgoods' }
   }
   const cfg = map[action]
   try { await confirmBox(cfg.text, action === 'delgoods') } catch (e) { return }
@@ -463,8 +466,8 @@ async function batch(action) {
 async function rowAction(action, row) {
   const map = {
     del: { text: '确定将商品移入回收站？', url: '/admin/goods/del' },
-    recover: { text: '确定恢复该商品？', url: '/admin/goods/recover' },
-    delgoods: { text: '确定彻底删除该商品？此操作不可恢复', url: '/admin/goods/delgoods' }
+    recover: { text: '确定恢复该商品？恢复后商品将直接上架', url: '/admin/goods/recover' },
+    delgoods: { text: '确定彻底删除该商品？商品数据与其图片/资料文件夹将一并删除，不可恢复', url: '/admin/goods/delgoods' }
   }
   const cfg = map[action]
   try { await confirmBox(cfg.text, action === 'delgoods') } catch (e) { return }
@@ -546,9 +549,9 @@ function openExport() {
 }
 
 async function clearAll() {
-  try { await confirmBox('确定清空回收站？此操作不可恢复', true) } catch (e) { return }
+  try { await confirmBox('确定清空回收站？回收站内商品的数据与图片/资料文件夹都会一并删除，不可恢复', true) } catch (e) { return }
   try {
-    await request.post('/admin/goods/clearall', { id: selectedIds().join(',') || 'all' })
+    await request.post('/admin/goods/clearall', { id: 'all' })
     ElMessage.success('回收站已清空')
     load()
   } catch (e) {}

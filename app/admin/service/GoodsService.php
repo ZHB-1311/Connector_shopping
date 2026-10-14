@@ -312,6 +312,8 @@ class GoodsService
             return dataReturn(-1, $e->getMessage());
         }
 
+        // 新增：goodsTemplate -> dealBase 的 insertOne 返回自增 id
+        add_goods_log((int) ($res['data'] ?? 0), 18);
 
         return dataReturn(0, '添加成功');
     }
@@ -942,6 +944,8 @@ class GoodsService
             return dataReturn(-1, $e->getMessage());
         }
 
+        add_goods_log((int) ($param['id'] ?? 0), 19);
+
         return dataReturn(0, '编辑成功');
     }
 
@@ -1205,11 +1209,15 @@ class GoodsService
             $data['remark'] = $param['remark'];
         }
 
-        return (new Goods())->updateByIds($data, $param['id']);
+        $res = (new Goods())->updateByIds($data, $param['id']);
+
+        add_goods_log((string) $param['id'], $param['type'] == 1 ? 20 : 21);
+
+        return $res;
     }
 
     /**
-     * 删除商品
+     * 删除商品（移入回收站，只改标志位，图片/资料文件原样保留，便于回收站恢复）
      * @param string $id
      * @return array
      */
@@ -1225,12 +1233,14 @@ class GoodsService
             ['id', 'in', $id]
         ]);
 
+        add_goods_log($id, 13);
+
         $res['msg'] = '操作成功';
         return $res;
     }
 
     /**
-     * 彻底删除商品
+     * 彻底删除商品：数据库行 + 各文件字段 + 该 SKU 的资源文件夹一并删除（不可恢复）
      * @param string $id
      * @return array
      */
@@ -1241,38 +1251,64 @@ class GoodsService
         $val = new GoodsRuleValue();
         // 删除文件字段
         $goodsInfo = $goodsModel->where('id', $id)->find();
+        $sku = '';
+        $sellerId = 0;
         if ($goodsInfo) {
+            $sku = (string) ($goodsInfo['sku'] ?? '');
+            $sellerId = (int) ($goodsInfo['seller_id'] ?? 0);
             $this->deleteGoodsFiles($goodsInfo);
+            // 商品没了，它的历史日志一并清掉，避免列表里出现悬空商品名
+            Db::name('seller_log')->where('goods_id', $id)->delete();
         }
 
         $res = $goodsModel->delById($id);
         $val->delByWhere(['goods_id'=>$id]);
 
+        // 删除 /storage/product/<SKU>/ 与对应的水印缓存目录
+        if ($sku !== '') {
+            $this->deleteGoodsResourceDirs($sku);
+            // 保留一条「彻底删除」的痕迹（商品行已删，商品名会为空，SKU 仍在）
+            add_seller_log($sellerId, (int) $id, 16, '', $sku);
+        }
+
+        bumpCateCache();
 
         $res['msg'] = '操作成功';
         return $res;
     }
 
+    /**
+     * 清空回收站 / 彻底删除指定商品（id 为空或 'all' 时清空整个回收站）
+     */
     public function clearGoods($id){
 
         $val = new GoodsRuleValue();
         $goodsModel = new GoodsModel();
         $where[] = ['is_del','=',1];
-        // $where[] = ['is_del','=',1];
+
+        // 传入具体 id 时只删这些；传 'all' 或不传则清空整个回收站
+        $idStr = is_array($id) ? implode(',', $id) : (string) $id;
+        if ($idStr !== '' && $idStr !== 'all') {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $idStr))));
+            $where[] = ['id', 'in', $ids ?: [-1]];
+        }
+
         $fg = $goodsModel->where($where)->select();
 
+        $res = dataReturn(0, '操作成功');
         foreach ($fg as $k=> $v){
             // 删除文件字段
             $this->deleteGoodsFiles($v);
+            Db::name('seller_log')->where('goods_id', $v['id'])->delete();
             $res = $goodsModel->delById($v['id']);
             $val->delByWhere(['goods_id'=>$v['id']]);
+            $sku = (string) ($v['sku'] ?? '');
+            if ($sku !== '') {
+                $this->deleteGoodsResourceDirs($sku);
+            }
         }
 
-
-
-
-
-        //    $res = $goodsModel->delByWhere($where);
+        bumpCateCache();
 
         $res['msg'] = '操作成功';
         return $res;
@@ -1280,7 +1316,7 @@ class GoodsService
     }
 
     /**
-     * 恢复商品
+     * 恢复商品（移出回收站并直接上架）
      * @param string $id
      * @return array
      */
@@ -1288,11 +1324,15 @@ class GoodsService
     {
         $goodsModel = new GoodsModel();
         $res = $goodsModel->updateByWhere([
-            'is_del' => 2
+            'is_del' => 2,
+            'is_show' => 1
         ], [
 
             ['id', 'in', $id]
         ]);
+
+        add_goods_log($id, 17);
+        bumpCateCache();
 
         $res['msg'] = '操作成功';
         return $res;
@@ -2122,12 +2162,21 @@ class GoodsService
                 $query->where('sl.type', $params['type']);
             }
 
+            // 按 SKU 筛：用日志自己的 sl.sku，商品删掉后仍能筛出来
             if (!empty($params['goods_sku'])) {
-                $query->where('g.sku', $params['goods_sku']);
+                $query->where('sl.sku', 'like', '%' . trim($params['goods_sku']) . '%');
             }
 
             if (!empty($params['seller_id'])) {
                 $query->where('sl.seller_id', $params['seller_id']);
+            }
+
+            // 时间范围（ctime 是 'Y-m-d H:i:s' 字符串，字典序比较即可）
+            if (!empty($params['start_date'])) {
+                $query->where('sl.ctime', '>=', date('Y-m-d 00:00:00', strtotime($params['start_date'])));
+            }
+            if (!empty($params['end_date'])) {
+                $query->where('sl.ctime', '<=', date('Y-m-d 23:59:59', strtotime($params['end_date'])));
             }
 
             // 分页参数
@@ -2140,6 +2189,8 @@ class GoodsService
 
             // 获取分页数据
             $list = $query->limit($offset, $limit)->select()->toArray();
+
+            $typeMap = get_seller_log_type();
 
             // 处理每个日志项
             foreach ($list as $k => &$v) {
@@ -2159,9 +2210,7 @@ class GoodsService
                 $v['yid'] = $unk['id'] ?? null;
                 $v['ysku'] = $unk['sku'] ?? null;
                 $v['sku'] = $searchSku; // 直接使用搜索的sku
-
-                // 如果需要保持原逻辑，可以这样写：
-                // $v['sku'] = !empty($v['nsku']) ? $v['nsku'] : $v['sku'];
+                $v['type_name'] = $typeMap[$v['type']] ?? ('类型' . $v['type']);
             }
             unset($v); // 解除引用
 
@@ -2173,7 +2222,8 @@ class GoodsService
             return [
                 'list' => $list,
                 'total' => $total,
-                'unread_count' => $unreadCount
+                'unread_count' => $unreadCount,
+                'types' => $typeMap
             ];
 
         } catch (\Exception $e) {
@@ -2450,22 +2500,27 @@ class GoodsService
      */
     private function deleteGoodsFiles($goodsInfo)
     {
-        $fileFields = ['slider_image', 'logoimg', 'epdf', 'ppdf', 'img2d', 'img3d', 'sgsimg', 'comimg'];
+        // JSON 数组字段（多图/多文件）
+        $multiFields = ['slider_image', 'img3dlist', 'imglist'];
+        // 单文件字段（含商品视频）
+        $singleFields = ['logoimg', 'epdf', 'ppdf', 'img2d', 'img3d', 'sgsimg', 'comimg', 'video_src'];
+        $fileFields = array_merge($multiFields, $singleFields);
 
         foreach ($fileFields as $field) {
             if (!empty($goodsInfo[$field])) {
                 try {
-                    // 处理多图字段 slider_image
-                    if ($field === 'slider_image') {
-                        $images = json_decode($goodsInfo[$field], true);
+                    if (in_array($field, $multiFields, true)) {
+                        $images = is_array($goodsInfo[$field])
+                            ? $goodsInfo[$field]
+                            : json_decode($goodsInfo[$field], true);
                         if (is_array($images)) {
                             foreach ($images as $imagePath) {
-                                $this->deletePhysicalFile($imagePath);
+                                $this->deletePhysicalFile(is_string($imagePath) ? $imagePath : ($imagePath['url'] ?? ''));
                             }
                         }
                     } else {
                         // 处理单文件字段
-                        $this->deletePhysicalFile($goodsInfo[$field]);
+                        $this->deletePhysicalFile(is_array($goodsInfo[$field]) ? ($goodsInfo[$field]['url'] ?? '') : $goodsInfo[$field]);
                     }
 
                     // 删除数据库字段值
@@ -2479,12 +2534,68 @@ class GoodsService
     }
 
     /**
+     * 商品资源目录（与导入侧 `public/storage/product/<SKU>/` 约定一致；SKU 里的 / 会变成子目录）。
+     * 返回 [待删目录, 该目录的停止边界] 列表——边界外（product / watermark_image_cache 本身）永不触碰。
+     * @param string $sku
+     * @return array[]
+     */
+    private function goodsResourceDirs(string $sku): array
+    {
+        $sku = str_replace('\\', '/', trim($sku));
+        $sku = trim($sku, '/');
+        // 防目录穿越：SKU 里不允许出现 .. 或盘符
+        if ($sku === '' || strpos($sku, '..') !== false || preg_match('#^[a-zA-Z]:#', $sku)) {
+            return [];
+        }
+
+        $root = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public'
+            . DIRECTORY_SEPARATOR . 'storage';
+
+        $sub = str_replace('/', DIRECTORY_SEPARATOR, $sku);
+
+        $productBase = $root . DIRECTORY_SEPARATOR . 'product';
+        $cacheBase = $root . DIRECTORY_SEPARATOR . 'watermark_image_cache' . DIRECTORY_SEPARATOR . 'product';
+
+        return [
+            ['dir' => $productBase . DIRECTORY_SEPARATOR . $sub, 'stop' => $productBase],
+            ['dir' => $cacheBase . DIRECTORY_SEPARATOR . $sub, 'stop' => $cacheBase],
+        ];
+    }
+
+    /**
+     * 彻底删除某 SKU 的资源文件夹（含实时水印缓存副本），并顺手清掉因此变空的上级目录。
+     */
+    private function deleteGoodsResourceDirs(string $sku): void
+    {
+        foreach ($this->goodsResourceDirs($sku) as $item) {
+            $dir = $item['dir'];
+            $stop = $item['stop'];
+            if (!is_dir($dir)) {
+                continue;
+            }
+
+            $this->deleteDirectory($dir);
+
+            // 回退清空上级空目录，但绝不越过 product / watermark_image_cache 这一层
+            $parent = dirname($dir);
+            while ($parent !== $stop && strlen($parent) > strlen($stop) && strpos($parent, $stop) === 0 && is_dir($parent)) {
+                $items = array_diff(scandir($parent) ?: [], ['.', '..']);
+                if (!empty($items)) {
+                    break;
+                }
+                @rmdir($parent);
+                $parent = dirname($parent);
+            }
+        }
+    }
+
+    /**
      * 删除物理文件
      * @param string $filePath
      */
     private function deletePhysicalFile($filePath)
     {
-        if (empty($filePath)) {
+        if (empty($filePath) || !is_string($filePath)) {
             return;
         }
 
