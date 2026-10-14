@@ -942,39 +942,41 @@ class ProductExchangeService
         ];
         $help->fromArray($helpRows, null, 'A2');
 
-        // ---- 图片 / 资料资源的命名规则（运营最常问的部分，直接写进模板） ----
+        // ---- 图片 / 资料文件怎么命名（运营最关心的部分：给能照抄的文件名） ----
         $row = 2 + count($helpRows) + 1;
-        $help->setCellValue('A' . $row, '图片 / 资料资源：和本 Excel 放在同一个文件夹里，文件名带「用途关键字」就自动挂到商品上');
-        $help->mergeCells('A' . $row . ':D' . $row);
+        $help->setCellValue('A' . $row, '图片 / 资料文件怎么命名：把下表里的「批量上传测试123」换成你的商品料号（Excel 里 SKU 那列的值），照抄文件名即可');
+        $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
         ]);
         $row++;
-        $help->fromArray(['文件名（ABC＝商品料号）', '挂到哪个字段', '几张', '说明'], null, 'A' . $row);
-        $help->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+        $help->fromArray(['文件名叫成这样', '这是什么图', '不止一张时怎么写'], null, 'A' . $row);
+        $help->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
         $row++;
         $resRows = [
-            ['ABC_img.jpg / ABC_img1.jpg / ABC_img2.jpg', '轮播图 slider_image', '可多张', '按序号从小到大排（不写序号的最前）。图片格式 jpg / jpeg / png / gif / webp / bmp 都收。'],
-            ['ABC_3D图集.jpg / ABC_3D图集1.jpg', '3D图集 img3dlist', '可多张', '同上，按序号排；也收 pdf / dwg / dxf / igs / iges / stp / step。'],
-            ['ABC_2D图.jpg', '2D图 img2d', '1 张', '命中多个文件时取序号最小的那个。'],
-            ['ABC_3D图.stp', '3D图 img3d', '1 张', ''],
-            ['ABC_SGS图.pdf', '完整SGS图 sgsimg', '1 个', '也可以放图片（ABC_SGS图.jpg）。'],
-            ['ABC_承诺书.pdf', '完整承诺书 comimg', '1 个', '也可以放图片。'],
-            ['ABC_PDF.pdf', 'PDF产品图 ppdf', '1 个', '也可以放图片（ABC_PDF.jpg）；会同时同步到 epdf（用户端资料下载）。'],
+            ['批量上传测试123_img.jpg', '轮播图（商品主图）', '可以多张：再加 批量上传测试123_img2.jpg、批量上传测试123_img3.jpg ……'],
+            ['批量上传测试123_3D图集.jpg', '3D图集', '可以多张：再加 批量上传测试123_3D图集2.jpg、……_3D图集3.jpg'],
+            ['批量上传测试123_2D图.jpg', '2D图', '只能一张'],
+            ['批量上传测试123_3D图.stp', '3D图', '只能一张'],
+            ['批量上传测试123_SGS图.pdf', '完整SGS图', '只能一张'],
+            ['批量上传测试123_承诺书.pdf', '完整承诺书', '只能一张'],
+            ['批量上传测试123_PDF.pdf', 'PDF产品图', '只能一张'],
         ];
         $help->fromArray($resRows, null, 'A' . $row);
         $row += count($resRows) + 1;
 
         $help->setCellValue('A' . $row,
-            '文件属于哪个商品：把某个商品的文件放进「以它的商品料号命名的子文件夹」里（例如 批量上传测试123/ 里放它的全部图片），'
-            . '这时文件名前面的 ABC 随便写；多个商品就建多个子文件夹。图片直接和 Excel 平铺在一起时，ABC 必须是该商品的料号。'
-            . '用途关键字前面必须是下划线（_img、_3D图集1…）。没有对应文件的项目不用放；文件名里没有用途关键字的会被忽略并在导入日志里报出来。');
-        $help->mergeCells('A' . $row . ':D' . $row);
+            '要点：① 图片和 Excel 放在同一个文件夹里就行（也可以放里面以料号命名的子文件夹里，文件名前面的料号写错也不影响）；'
+            . '② 名字里必须有 _img、_3D图集、_2D图、_3D图、_SGS图、_承诺书、_PDF 之一，否则会被忽略；'
+            . '③ 图片张数不多时可以一次只写一个数字：_img.jpg 是第一张，_img2.jpg 是第二张，数字小的排前面；'
+            . '④ 没有的文件不用做。');
+        $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->getAlignment()->setWrapText(true);
-        $help->getRowDimension($row)->setRowHeight(78);
+        $help->getStyle('A' . $row)->applyFromArray(['font' => ['color' => ['rgb' => '606266']]]);
+        $help->getRowDimension($row)->setRowHeight(64);
 
-        foreach (['A' => 30, 'B' => 22, 'C' => 8, 'D' => 68] as $letter => $w) {
+        foreach (['A' => 34, 'B' => 20, 'C' => 62, 'D' => 4] as $letter => $w) {
             $help->getColumnDimension($letter)->setWidth($w);
         }
 

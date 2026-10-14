@@ -16,28 +16,29 @@
       <template #default>
         <div class="tip">
           <p>① <b>供应商</b> 和 <b>商品分类</b> 必填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
-          <p>② 图片带<b>用途关键字</b>即可，例如 <code>ABC_img.jpg</code>＝轮播图、<code>ABC_3D图集.jpg</code>＝3D图集。
+          <p>② 文件名 = <b>商品料号 + 下划线 + 用途</b>，例如料号是 <code>批量上传测试123</code>，第 1 张轮播图就叫
+            <code>批量上传测试123_img.jpg</code>。
             <el-link type="primary" :underline="false" @click="showRules = !showRules">
               {{ showRules ? '收起命名规则' : '查看全部命名规则' }}
             </el-link>
           </p>
-          <p class="tip-note">图片放在<b>以商品料号命名的子文件夹</b>里时，文件名前面的 ABC 随便写；和 Excel 平铺在一起时，ABC 必须是商品料号。</p>
+          <p class="tip-note">图片和 Excel 放同一个文件夹里就行（放里面以料号命名的子文件夹里也可以；这时文件名前面的料号写错也不影响）。</p>
           <p>③ 表里同一个 SKU 只导第一行；库里已存在的 SKU 按下面「库内已有同一 SKU」的选择处理（默认跳过，跳过就什么都不改）。</p>
 
           <div v-if="showRules" class="rules">
             <table class="rule-table">
-              <tr><th>图片用途</th><th>文件名示例（ABC＝商品料号）</th><th>几张</th></tr>
-              <tr><td>轮播图</td><td><code>ABC_img.jpg</code>、<code>ABC_img1.jpg</code>、<code>ABC_img2.jpg</code></td><td>可多张</td></tr>
-              <tr><td>3D图集</td><td><code>ABC_3D图集.jpg</code>、<code>ABC_3D图集1.jpg</code></td><td>可多张</td></tr>
-              <tr><td>2D图</td><td><code>ABC_2D图.jpg</code></td><td>1 张</td></tr>
-              <tr><td>3D图</td><td><code>ABC_3D图.stp</code></td><td>1 张</td></tr>
-              <tr><td>PDF产品图</td><td><code>ABC_PDF.pdf</code></td><td>1 个</td></tr>
-              <tr><td>完整SGS图</td><td><code>ABC_SGS图.pdf</code></td><td>1 个</td></tr>
-              <tr><td>完整承诺书</td><td><code>ABC_承诺书.pdf</code></td><td>1 个</td></tr>
+              <tr><th>这是什么图</th><th>文件命名成（料号＝Excel 里 SKU 那列）</th><th>几张</th></tr>
+              <tr><td>轮播图（商品主图）</td><td><code>料号_img.jpg</code>、<code>料号_img2.jpg</code></td><td>可多张</td></tr>
+              <tr><td>3D图集</td><td><code>料号_3D图集.jpg</code>、<code>料号_3D图集2.jpg</code></td><td>可多张</td></tr>
+              <tr><td>2D图</td><td><code>料号_2D图.jpg</code></td><td>只能一张</td></tr>
+              <tr><td>3D图</td><td><code>料号_3D图.stp</code></td><td>只能一张</td></tr>
+              <tr><td>完整SGS图</td><td><code>料号_SGS图.pdf</code></td><td>只能一张</td></tr>
+              <tr><td>完整承诺书</td><td><code>料号_承诺书.pdf</code></td><td>只能一张</td></tr>
+              <tr><td>PDF产品图</td><td><code>料号_PDF.pdf</code></td><td>只能一张</td></tr>
             </table>
             <p class="rules-note">
-              图片格式 jpg / jpeg / png / gif / webp / bmp 都可以；序号可以不写。多张的按序号从小到大排（不写序号的最前）。
-              没有对应文件的项目就不用放。
+              图片格式 jpg / jpeg / png / gif / webp / bmp 都可以；名字里的用途必须是上面这几个（img、3D图集、2D图、3D图、SGS图、承诺书、PDF），
+              否则会被忽略。多张的按名字里的数字从小到大排（不写数字的最前）。没有的文件不用做。
             </p>
           </div>
         </div>
