@@ -74,6 +74,9 @@
             </el-table>
             <el-button link type="primary" style="margin-top:6px" @click="addPriceRow">+ 新增一行</el-button>
             <el-button link type="primary" style="margin-top:6px;margin-left:12px" @click="recalcListprice">按售价/最高价重算</el-button>
+            <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
+              <span class="ed-help">?</span>
+            </el-tooltip>
           </div>
         </el-form-item>
         <el-form-item label="批量价格上浮">
@@ -350,6 +353,17 @@ const rawAttrs = ref([])
 
 const cascaderProps = { value: 'id', label: 'name', children: 'children', multiple: true, checkStrictly: true, emitPath: true }
 const tiers = [['10+', 10], ['100+', 100], ['1000+', 1000], ['10000+', 10000]]
+
+// 「批量价格」的运算口径，与后端 app/common.php::dataPrice() 保持一致
+const LADDER_FORMULA = [
+  '阶梯价格运算公式（点「按售价/最高价重算」时生效）：<br/>',
+  '· 历史最高价有值时，优先以它为最高档（10000+），前三档反推：<br/>',
+  '&nbsp;&nbsp;基准 = 历史最高价 ÷ 2.2（四舍五入 2 位小数；基准 ≤ 0.5 时保留 3 位）<br/>',
+  '&nbsp;&nbsp;10+ = 基准 × 2.5&nbsp;&nbsp;100+ = 基准 × 2.4&nbsp;&nbsp;1000+ = 基准 × 2.3&nbsp;&nbsp;10000+ = 历史最高价<br/>',
+  '· 历史最高价为空（0）时，以今日价格为基准：<br/>',
+  '&nbsp;&nbsp;10+ = 今日价 × 2.5&nbsp;&nbsp;100+ = × 2.4&nbsp;&nbsp;1000+ = × 2.3&nbsp;&nbsp;10000+ = × 2.2<br/>',
+  '（倍率 2.5 / 2.4 / 2.3 / 2.2 来自「设置 - 基础」，可调整）'
+].join('')
 
 const form = reactive({
   id: null, type: 1,
