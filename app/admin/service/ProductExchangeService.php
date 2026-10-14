@@ -189,19 +189,12 @@ class ProductExchangeService
                 continue;
             }
 
-            // SKU 已存在 → 按导入时的选择处理：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
+            // SKU 已存在 → 按导入时的选择处理：skip=跳过（数据和资源都不动）/ update=更新（数据覆盖 + 资源合并）
             $old = Db::name('goods')->where('sku', $p['sku'])->order('id asc')->find();
             if ($old && $dupAction === 'skip') {
-                $res = $this->applySkuResources((int) $old['id'], $p['sku'], 'fill');
-                $notes = ['SKU 已存在，按选择跳过（未改数据）'];
-                if (!empty($res['updates'])) {
-                    $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
-                    $notes[] = '已补空资源：' . implode('/', $fields);
-                }
-                if (!empty($res['skipped'])) {
-                    $notes[] = implode('/', $res['skipped']) . ' 已有值，未动';
-                }
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', implode('；', $notes));
+                // 跳过 = 什么都不动：不写商品数据，也不回填/合并资源字段
+                // （商品目录里那几张刚上传的图仍留着，等哪天选「更新」时才会并进去）
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', 'SKU 已存在，按选择跳过：不改已有数据和资源');
                 $summary['skipped']++;
                 continue;
             }
@@ -606,7 +599,6 @@ class ProductExchangeService
      *                     merge = 重复 SKU 选「更新」：**目录里有文件的字段**按目录扫描结果重写
      *                             （多值 = 目录顺序 + 已有值里不在目录中的追加在后；单值 = 序号最小的那个），
      *                             目录里没有文件的字段一律不动（免得把编辑器里单独维护的图冲掉）
-     *                     fill  = 重复 SKU 选「跳过」：只在字段为空时补，已有值不动
      */
     public function applySkuResources(int $goodsId, string $sku, string $mode = 'full'): array
     {
@@ -649,10 +641,6 @@ class ProductExchangeService
         $updates = [];
         $skipped = [];
         foreach ($grouped as $field => $items) {
-            if ($mode === 'fill' && !$this->isBlankField($current[$field] ?? null)) {
-                $skipped[] = $field;
-                continue;
-            }
             usort($items, fn ($a, $b) => $a['index'] <=> $b['index']);
             $urls = array_values(array_unique(array_column($items, 'url')));
             $multi = (bool) $this->ruleByField($field)['multi'];
@@ -672,14 +660,14 @@ class ProductExchangeService
         // 用户端展示图：轮播图第一张 → 水印缓存地址（读时由 WatermarkService 补版本令牌）
         if (!empty($grouped['slider_image']) && !in_array('slider_image', $skipped, true)) {
             $first = json_decode($updates['slider_image'], true)[0] ?? '';
-            if ($first !== '' && ($mode !== 'fill' || $this->isBlankField($current['logoimg'] ?? null))) {
+            if ($first !== '') {
                 $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
             }
         } elseif ($mode === 'full') {
             // 全库口径：没有轮播图时 slider_image 是 []，不是空串（存量 13.2 万行无空串）
             $updates['slider_image'] = json_encode([], JSON_UNESCAPED_SLASHES);
         }
-        if (!empty($updates['ppdf']) && ($mode !== 'fill' || $this->isBlankField($current['epdf'] ?? null))) {
+        if (!empty($updates['ppdf'])) {
             $updates['epdf'] = $updates['ppdf'];
         }
 
@@ -754,18 +742,6 @@ class ProductExchangeService
         return $out;
     }
 
-
-    /**
-     * 字段是否为空（供「只填空」判断）：null / 空串 / 空 JSON 数组 都算空
-     */
-    private function isBlankField($value): bool
-    {
-        if ($value === null) {
-            return true;
-        }
-        $s = trim((string) $value);
-        return $s === '' || $s === '[]' || $s === 'null';
-    }
 
 
     /**

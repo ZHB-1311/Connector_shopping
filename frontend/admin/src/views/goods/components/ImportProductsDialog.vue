@@ -22,7 +22,7 @@
               {{ showRules ? '收起命名规则' : '查看全部命名规则' }}
             </el-link>
           </p>
-          <p>③ 表里同一个 SKU 只导第一行；库里已经有的 SKU，按下面「库内已有同一 SKU」的选择处理。</p>
+          <p>③ 表里同一个 SKU 只导第一行；库里已存在的 SKU 按下面「库内已有同一 SKU」的选择处理（默认跳过，跳过就什么都不改）。</p>
 
           <div v-if="showRules" class="rules">
             <table class="rule-table">
@@ -101,7 +101,7 @@
         <el-radio value="update">更新</el-radio>
       </el-radio-group>
       <span class="dup-hint">
-        {{ dupAction === 'skip' ? '不改已有数据，只把空着的地方补上' : '按 Excel 覆盖数据，并把新增的图并进去' }}
+        {{ dupAction === 'skip' ? '不改已有数据和资源' : '按 Excel 覆盖数据和资源' }}
       </span>
     </div>
 
