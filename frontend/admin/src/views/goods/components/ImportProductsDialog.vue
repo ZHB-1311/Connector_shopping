@@ -29,7 +29,8 @@
             PDF <code>SKU_PDF.pdf</code><br />
             SGS图 <code>SKU_SGS图.pdf</code>｜承诺书 <code>SKU_承诺书.pdf</code>
           </span><br />
-          按 SKU 去重：库内已存在或文件内重复的行会被跳过。<br />
+          按要求选「库内已有同一 SKU 时」的处理方式：<b>更新</b>（数据按 Excel 覆盖、资源文件合并）或
+          <b>跳过</b>（不改数据，只在字段为空时补资源）；文件内重复的 SKU 一律跳过。<br />
           不确定格式时，先点「下载模板」按模板填写。
         </div>
       </template>
@@ -85,8 +86,17 @@
       />
     </div>
 
+    <div class="dup-row">
+      <span class="source-label">库内已有同一 SKU 时？</span>
+      <el-radio-group v-model="dupAction" :disabled="importing">
+        <el-radio value="update">更新（数据按 Excel 覆盖 + 资源文件合并）</el-radio>
+        <el-radio value="skip">跳过（不改数据，仅补空资源）</el-radio>
+      </el-radio-group>
+    </div>
+
     <div v-if="summary" class="summary">
       <el-tag type="success" effect="dark">新增 {{ summary.inserted }}</el-tag>
+      <el-tag v-if="summary.updated" type="warning" effect="dark">更新 {{ summary.updated }}</el-tag>
       <el-tag type="info">跳过 {{ summary.skipped }}</el-tag>
       <el-tag type="danger">失败 {{ summary.failed }}</el-tag>
       <span class="summary-total">共 {{ summary.total }} 行</span>
@@ -133,6 +143,8 @@ const fileSize = ref(0)
 
 const isManual = ref(true)
 const customSource = ref('')
+// 库内已有同一 SKU 时：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
+const dupAction = ref('update')
 
 // 与 Excel 同文件夹的图片/资料：{ file: File, path: '子目录/文件名' }
 const resourceFiles = ref([])
@@ -171,6 +183,7 @@ function reset() {
   progressStatus.value = ''
   isManual.value = true
   customSource.value = ''
+  dupAction.value = 'update'
   log.value = []
   summary.value = null
   importing.value = false
@@ -342,6 +355,7 @@ async function confirmImport() {
     fd.append('product_source', source)
     // 上传清单：后端会把「没有入库商品」的资源文件清掉（失败行的资源不该留在服务器上）
     fd.append('uploaded', JSON.stringify(uploadedItems))
+    fd.append('dup_action', dupAction.value)
     const res = await request.post('/admin/goods/importProducts', fd)
     log.value = Array.isArray(res?.log) ? res.log : []
     summary.value = res?.summary || null
@@ -371,7 +385,9 @@ async function confirmImport() {
       resTip = `，资源成功 ${us.stored} / 失败 ${us.failed}`
       if (us.failed) ElMessage.warning(`有 ${us.failed} 个资源文件上传失败，详见下方日志`)
     }
-    ElMessage.success(`导入完成：新增 ${s.inserted || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}${resTip}`)
+    ElMessage.success(
+      `导入完成：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}${resTip}`
+    )
     emit('success')
     await nextTick()
     if (logBox.value) logBox.value.scrollTop = 0
@@ -409,6 +425,7 @@ defineExpose({ open })
 .pick-file--empty { color: #a8abb2; }
 .pick-file .size { color: #909399; margin-left: 6px; font-size: 12px; }
 
+.dup-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 0; }
 .res-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .res-label { font-size: 13px; color: #606266; }
 .res-hint { font-size: 12px; color: #909399; }

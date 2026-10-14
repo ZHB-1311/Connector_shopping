@@ -84,9 +84,10 @@ class ProductExchangeService
      * @param string $filePath      已落盘的 Excel 路径
      * @param int    $productSource 写入 sp_goods.Product_Source 的值
      * @param array  $uploaded      导入前上传的资源清单（storeImportResource 的返回项），用于清理没入库的那些
+     * @param string $dupAction     库内已有同一 SKU 时怎么办：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
      * @return array{log:array,summary:array}
      */
-    public function importExcel(string $filePath, int $productSource, array $uploaded = []): array
+    public function importExcel(string $filePath, int $productSource, array $uploaded = [], string $dupAction = 'update'): array
     {
         $spreadsheet = IOFactory::load($filePath);
         $sheet = $spreadsheet->getActiveSheet();
@@ -96,7 +97,7 @@ class ProductExchangeService
         $rows = $sheet->rangeToArray('A1:' . $sheet->getHighestDataColumn() . $highestRow, null, true, false, true);
 
         $log = [];
-        $summary = ['total' => 0, 'inserted' => 0, 'skipped' => 0, 'failed' => 0];
+        $summary = ['total' => 0, 'inserted' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
 
         // 第一遍：读行、校验 SKU、文件内去重
         $pending = [];
@@ -166,27 +167,8 @@ class ProductExchangeService
 
         // 第二遍：写库
         foreach ($pending as $p) {
-            if (isset($existing[$p['sku']])) {
-                // 商品字段不覆盖，但刚上传的资源可以**只填空**补进去
-                // （运营漏传图片后补上再导一次就能补图；已有值一律不动）
-                $note = 'SKU 已存在，跳过商品字段';
-                $gid = Db::name('goods')->where('sku', $p['sku'])->order('id asc')->value('id');
-                if ($gid) {
-                    $res = $this->applySkuResources((int) $gid, $p['sku'], true);
-                    if (!empty($res['updates'])) {
-                        $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
-                        $note .= '；已补空资源：' . implode('/', $fields);
-                    }
-                    if (!empty($res['skipped'])) {
-                        $note .= '；' . implode('/', $res['skipped']) . ' 已有值，未动';
-                    }
-                }
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', $note);
-                $summary['skipped']++;
-                continue;
-            }
-
             // 供应商ID / 商品分类 都是必填：留空或查不到 → 整行记为「上传失败」，并写明原因
+            // （新增和更新都要过这一关：更新同样会把这些列写回商品）
             $sellerRaw = trim((string) $p['seller_raw']);
             if ($sellerRaw === '') {
                 $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商ID 为空（应填商户简码 sp_seller.code，如 HYC02）');
@@ -203,6 +185,62 @@ class ProductExchangeService
             if (!empty($cate['error'])) {
                 $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：' . $cate['error']);
                 $summary['failed']++;
+                continue;
+            }
+
+            // SKU 已存在 → 按导入时的选择处理：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
+            $old = Db::name('goods')->where('sku', $p['sku'])->order('id asc')->find();
+            if ($old && $dupAction === 'skip') {
+                $res = $this->applySkuResources((int) $old['id'], $p['sku'], 'fill');
+                $notes = ['SKU 已存在，按选择跳过（未改数据）'];
+                if (!empty($res['updates'])) {
+                    $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
+                    $notes[] = '已补空资源：' . implode('/', $fields);
+                }
+                if (!empty($res['skipped'])) {
+                    $notes[] = implode('/', $res['skipped']) . ' 已有值，未动';
+                }
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', implode('；', $notes));
+                $summary['skipped']++;
+                continue;
+            }
+            if ($old) {
+                try {
+                    $updates = $this->buildGoodsUpdateRow($p, $sellerId, $cate, $old);
+                    if ($updates) {
+                        Db::name('goods')->where('id', $old['id'])->update($updates);
+                    }
+                    $res = $this->applySkuResources((int) $old['id'], $p['sku'], 'merge');
+
+                    $notes = [];
+                    $diff = $this->describeRowDiff($p, $updates, $old);
+                    if ($diff) {
+                        $notes[] = '已更新 ' . $diff;
+                    } else {
+                        $notes[] = '数值无变化';
+                    }
+                    if ($cate['note'] !== '') {
+                        $notes[] = $cate['note'];
+                    }
+                    if (!empty($res['updates'])) {
+                        $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
+                        $notes[] = '已合并资源：' . implode('/', $fields);
+                    }
+                    foreach ($res['single_warn'] ?? [] as $field => $urls) {
+                        $notes[] = '「' . $field . '」有 ' . count($urls) . ' 个文件，只取序号最小的一个';
+                    }
+                    if ((string) $old['is_del'] === '1') {
+                        $notes[] = '该商品在回收站（is_del=1），只更新数据、未恢复上架';
+                    }
+                    if ((string) $old['is_show'] !== '1') {
+                        $notes[] = '该商品当前未上架（is_show=' . $old['is_show'] . '），数据已更新但前台看不到';
+                    }
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'updated', 'SKU 已存在，' . implode('；', $notes));
+                    $summary['updated']++;
+                } catch (\Throwable $e) {
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '更新失败：' . $e->getMessage());
+                    $summary['failed']++;
+                }
                 continue;
             }
 
@@ -246,6 +284,11 @@ class ProductExchangeService
 
         // 日志按行号排序（首轮记录文件内重复、次轮记录库内重复）
         usort($log, fn ($a, $b) => $a['row'] <=> $b['row']);
+
+        // 价格/分类/在售数量都动过 → 让分类页缓存失效，否则前台还显示旧价
+        if (($summary['inserted'] + $summary['updated']) > 0 && function_exists('bumpCateCache')) {
+            bumpCateCache();
+        }
 
         return ['log' => $log, 'summary' => $summary];
     }
@@ -299,6 +342,86 @@ class ProductExchangeService
             'create_time' => $now,
             'update_time' => $now,
         ];
+    }
+
+    /**
+     * 组装「SKU 已存在」时要写回的更新数据。
+     *
+     * 只写**这次 Excel 明确提供的列**（名称/供应商/单价/交期/库存/起订量/包装/盖楼码/分类），
+     * 其余列（Product_Source、status、is_show、is_del、brand_id、gid、销量浏览收藏、create_time…）一律不动，
+     * 避免「重导一次把上架状态/排序/统计冲掉」。
+     * listprice（价格梯度）按后台编辑器的口径重算：`dataPrice(price, 商品现有 highest_price)`。
+     *
+     * @param array $old 该商品当前行（至少含 id/highest_price）
+     */
+    private function buildGoodsUpdateRow(array $p, int $sellerId, array $cate, array $old): array
+    {
+        $price = (float) $p['price'];
+        $stock = (int) $p['stock'];
+        if ($stock < 0) {
+            $stock = 0;   // stock 为 int unsigned
+        }
+
+        return [
+            'name' => $p['name'],
+            'seller_id' => $sellerId,
+            'price' => $price,
+            'original_price' => $p['original_price'],
+            'stock' => $stock,
+            'glm' => $p['glm'],
+            'moq' => (int) $p['moq'],
+            'bzs' => (int) $p['bzs'],
+            'bzdw' => $p['bzdw'],
+            'cate_id' => $cate['cate_id'],
+            'cate_pid' => $cate['cate_pid'],
+            'cate_ids' => $cate['cate_ids'],
+            'listprice' => json_encode(
+                dataPrice(['price' => $price, 'highest_price' => (float) ($old['highest_price'] ?? 0)]),
+                JSON_UNESCAPED_UNICODE
+            ),
+            'update_time' => now(),
+        ];
+    }
+
+    /**
+     * 描述这次更新改了什么（只报值真的变了的列），给日志用
+     */
+    private function describeRowDiff(array $p, array $updates, array $old): string
+    {
+        $labels = [
+            'name' => '商品名称',
+            'seller_id' => '供应商',
+            'price' => '单价',
+            'original_price' => '交期',
+            'stock' => '库存',
+            'glm' => '盖楼码',
+            'moq' => '最小起订量',
+            'bzs' => '最小包装数量',
+            'bzdw' => '包装单位',
+            'cate_id' => '商品分类',
+            'listprice' => '价格梯度',
+        ];
+        $parts = [];
+        foreach ($labels as $key => $label) {
+            if (!array_key_exists($key, $updates)) {
+                continue;
+            }
+            $newV = $updates[$key];
+            $oldV = $old[$key] ?? '';
+            // 数字列按数值比，避免 '1.000' 与 '1' 被当成变化
+            $changed = in_array($key, ['price', 'stock', 'moq', 'bzs', 'seller_id', 'cate_id'], true)
+                ? (string) (float) $newV !== (string) (float) $oldV
+                : (string) $newV !== (string) $oldV;
+            if (!$changed) {
+                continue;
+            }
+            if ($key === 'listprice') {
+                $parts[] = $label . '已重算';
+                continue;
+            }
+            $parts[] = $label . '：' . ($oldV === '' ? '（空）' : $oldV) . ' → ' . ($newV === '' ? '（空）' : $newV);
+        }
+        return implode('；', $parts);
     }
 
     /**
@@ -476,20 +599,15 @@ class ProductExchangeService
     }
 
     /**
-     * 扫描某个 SKU 的资源目录，按命名规则回填商品的图片/资料字段。
+     * 把商品目录里的资源文件回填到字段。
      *
-     * 规则（与 RESOURCE_RULES 一致）：
-     *   轮播图   img / img1 / img2 …   → slider_image（JSON 数组，按序号排序）
-     *   3D图集   3D图集 / 3D图集1 …     → img3dlist（JSON 数组，按序号排序）
-     *   2D图 / 3D图 / 完整SGS图 / 完整承诺书 / PDF产品图 → 对应单值字段
-     * logoimg 取轮播图第一张的**水印缓存地址**（与后台保存商品同一口径）；
-     * ppdf 有值时同步 epdf（沿用后台「epdf 由 ppdf 派生」的口径，否则用户端资料下载无文件）。
-     *
-     * @param bool $onlyEmpty 只填空：已有值的字段不动（用于「SKU 已存在，跳过商品字段」的行，
-     *                        让运营补传图片后重导一次就能补上，且不会覆盖已有图）
-     * @return array 回填的字段（无资源时为空数组）
+     * @param string $mode full  = 新插入的商品：按目录全量写（目录里没有轮播图就写 `[]`，与全库口径一致）
+     *                     merge = 重复 SKU 选「更新」：**目录里有文件的字段**按目录扫描结果重写
+     *                             （多值 = 目录顺序 + 已有值里不在目录中的追加在后；单值 = 序号最小的那个），
+     *                             目录里没有文件的字段一律不动（免得把编辑器里单独维护的图冲掉）
+     *                     fill  = 重复 SKU 选「跳过」：只在字段为空时补，已有值不动
      */
-    public function applySkuResources(int $goodsId, string $sku, bool $onlyEmpty = false): array
+    public function applySkuResources(int $goodsId, string $sku, string $mode = 'full'): array
     {
         $dir = $this->resourceDir($sku);
         if ($sku === '' || !is_dir($dir)) {
@@ -497,7 +615,7 @@ class ProductExchangeService
         }
 
         $current = [];
-        if ($onlyEmpty) {
+        if ($mode !== 'full') {
             $current = Db::name('goods')->where('id', $goodsId)
                 ->field('slider_image,img3dlist,img2d,img3d,sgsimg,comimg,ppdf,epdf,logoimg')
                 ->find() ?: [];
@@ -530,7 +648,7 @@ class ProductExchangeService
         $updates = [];
         $skipped = [];
         foreach ($grouped as $field => $items) {
-            if ($onlyEmpty && !$this->isBlankField($current[$field] ?? null)) {
+            if ($mode === 'fill' && !$this->isBlankField($current[$field] ?? null)) {
                 $skipped[] = $field;
                 continue;
             }
@@ -538,6 +656,9 @@ class ProductExchangeService
             $urls = array_values(array_unique(array_column($items, 'url')));
             $multi = (bool) $this->ruleByField($field)['multi'];
             if ($multi) {
+                if ($mode === 'merge') {
+                    $urls = $this->mergeMultiValue($current[$field] ?? null, $urls);
+                }
                 $updates[$field] = json_encode($urls, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             } else {
                 if (count($urls) > 1) {
@@ -550,14 +671,14 @@ class ProductExchangeService
         // 用户端展示图：轮播图第一张 → 水印缓存地址（读时由 WatermarkService 补版本令牌）
         if (!empty($grouped['slider_image']) && !in_array('slider_image', $skipped, true)) {
             $first = json_decode($updates['slider_image'], true)[0] ?? '';
-            if ($first !== '' && (!$onlyEmpty || $this->isBlankField($current['logoimg'] ?? null))) {
+            if ($first !== '' && ($mode !== 'fill' || $this->isBlankField($current['logoimg'] ?? null))) {
                 $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
             }
-        } elseif (!$onlyEmpty) {
+        } elseif ($mode === 'full') {
             // 全库口径：没有轮播图时 slider_image 是 []，不是空串（存量 13.2 万行无空串）
             $updates['slider_image'] = json_encode([], JSON_UNESCAPED_SLASHES);
         }
-        if (!empty($updates['ppdf']) && (!$onlyEmpty || $this->isBlankField($current['epdf'] ?? null))) {
+        if (!empty($updates['ppdf']) && ($mode !== 'fill' || $this->isBlankField($current['epdf'] ?? null))) {
             $updates['epdf'] = $updates['ppdf'];
         }
 
@@ -569,6 +690,22 @@ class ProductExchangeService
         Db::name('goods')->where('id', $goodsId)->update($updates);
 
         return ['updates' => $updates, 'skipped' => $skipped, 'single_warn' => $singleWarn];
+    }
+
+    /**
+     * 多值字段合并：目录扫描结果在前（按序号），已有值里不在目录中的追加在后
+     * —— 既不丢「编辑器里单独加的图」，也不会让重传的 1..6 乱序
+     */
+    private function mergeMultiValue($current, array $dirUrls): array
+    {
+        $dirSet = array_flip($dirUrls);
+        $keep = [];
+        foreach (json_decode((string) $current, true) ?: [] as $u) {
+            if (is_string($u) && $u !== '' && !isset($dirSet[$u])) {
+                $keep[] = $u;
+            }
+        }
+        return array_values(array_unique(array_merge($dirUrls, $keep)));
     }
 
     /**
@@ -616,6 +753,7 @@ class ProductExchangeService
         return $out;
     }
 
+
     /**
      * 字段是否为空（供「只填空」判断）：null / 空串 / 空 JSON 数组 都算空
      */
@@ -627,6 +765,7 @@ class ProductExchangeService
         $s = trim((string) $value);
         return $s === '' || $s === '[]' || $s === 'null';
     }
+
 
     /**
      * 按字段名取规则定义

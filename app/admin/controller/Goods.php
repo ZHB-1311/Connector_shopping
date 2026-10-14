@@ -271,7 +271,10 @@ class Goods extends Base
             $saveName = Filesystem::putFile('temp', $file);
             $filePath = Filesystem::path($saveName);
 
-            $result = $service->importExcel($filePath, $productSource, $uploaded);
+            // 库内已有同一 SKU 时：update=更新（数据覆盖 + 资源合并）/ skip=跳过（数据不动，资源只填空）
+            $dupAction = input('post.dup_action', 'update') === 'skip' ? 'skip' : 'update';
+
+            $result = $service->importExcel($filePath, $productSource, $uploaded, $dupAction);
 
             @unlink($filePath);
 
