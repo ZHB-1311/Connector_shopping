@@ -1,20 +1,5 @@
 <template>
   <div class="container box-height goods_cate">
-    <QuickFilter
-      v-model:open="quickOpen"
-      :attrs="quickAttrs"
-      :brands="brands"
-      :shudi="shudiList"
-      :selected-map="selectedAttrMap"
-      :brand-id="filters.brand_id"
-      :seller-id="filters.seller_id"
-      :shudi-id="filters.shudi_id"
-      :cate-name="cateInfo?.name || ''"
-      :result-count="quickCount"
-      :count-loading="quickCountLoading"
-      @change="onQuickChange"
-      @apply="onQuickApply"
-    />
     <!-- ===== 页面标题 ===== -->
     <header class="ct-head">
       <div class="ct-head__main">
@@ -135,22 +120,27 @@
       <aside class="ct-filters">
         <div class="ct-filters__head">
           <span>筛选条件</span>
-          <button type="button" class="ct-filters__quick" @click="quickOpen = true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-            快速筛选
-          </button>
           <button v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" type="button" class="ct-filters__clear" @click="resetFilters">清空</button>
         </div>
 
         <div class="ct-filters__row">
         <!-- 品牌 -->
-        <section v-if="brands.length" class="ct-group">
-          <h2 class="ct-group__title">品牌</h2>
+        <section
+          v-if="brands.length"
+          :ref="(el) => setGroupRef(GROUP_BRAND, el)"
+          v-show="isGroupVisible(GROUP_BRAND)"
+          class="ct-group"
+          :class="{ 'is-focus': focusGroup === GROUP_BRAND }"
+        >
+          <div class="ct-group__bar">
+            <h2 class="ct-group__title">品牌</h2>
+            <button type="button" class="ct-group__more" @click="toggleGroupFocus(GROUP_BRAND)">{{ focusGroup === GROUP_BRAND ? '收起' : '更多' }}</button>
+          </div>
           <div class="ct-group__search">
             <input v-model="groupKw.brand" type="text" placeholder="搜索品牌">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           </div>
-          <div class="ct-group__list">
+          <div class="ct-group__list" :class="{ 'is-focus': focusGroup === GROUP_BRAND }">
             <NuxtLink
               v-for="b in filterBy(brands, groupKw.brand, 'name')"
               :key="b.id"
@@ -163,13 +153,22 @@
         </section>
 
         <!-- 产地 -->
-        <section v-if="shudiList.length" class="ct-group">
-          <h2 class="ct-group__title">产地</h2>
+        <section
+          v-if="shudiList.length"
+          :ref="(el) => setGroupRef(GROUP_SHUDI, el)"
+          v-show="isGroupVisible(GROUP_SHUDI)"
+          class="ct-group"
+          :class="{ 'is-focus': focusGroup === GROUP_SHUDI }"
+        >
+          <div class="ct-group__bar">
+            <h2 class="ct-group__title">产地</h2>
+            <button type="button" class="ct-group__more" @click="toggleGroupFocus(GROUP_SHUDI)">{{ focusGroup === GROUP_SHUDI ? '收起' : '更多' }}</button>
+          </div>
           <div class="ct-group__search">
             <input v-model="groupKw.shudi" type="text" placeholder="搜索产地">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           </div>
-          <div class="ct-group__list">
+          <div class="ct-group__list" :class="{ 'is-focus': focusGroup === GROUP_SHUDI }">
             <NuxtLink
               v-for="s in filterBy(shudiList, groupKw.shudi, 'name')"
               :key="s.id"
@@ -182,13 +181,23 @@
         </section>
 
         <!-- 属性筛选 -->
-        <section v-for="a in visibleAttrs" :key="a.id" class="ct-group ct-group--opts">
-          <h2 class="ct-group__title">{{ a.title }}</h2>
+        <section
+          v-for="a in visibleAttrs"
+          :key="a.id"
+          :ref="(el) => setGroupRef(GROUP_ATTR + a.id, el)"
+          v-show="isGroupVisible(GROUP_ATTR + a.id)"
+          class="ct-group ct-group--opts"
+          :class="{ 'is-focus': focusGroup === GROUP_ATTR + a.id }"
+        >
+          <div class="ct-group__bar">
+            <h2 class="ct-group__title">{{ a.title }}</h2>
+            <button type="button" class="ct-group__more" @click="toggleGroupFocus(GROUP_ATTR + a.id)">{{ focusGroup === GROUP_ATTR + a.id ? '收起' : '更多' }}</button>
+          </div>
           <div class="ct-group__search">
             <input v-model="groupKw['attr' + a.id]" type="text" placeholder="搜索">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           </div>
-          <div class="ct-group__list">
+          <div class="ct-group__list" :class="{ 'is-focus': focusGroup === GROUP_ATTR + a.id }">
             <a
               v-for="v in shownAttrValues(a)"
               :key="v.id"
@@ -201,12 +210,6 @@
               <span class="ct-opt-row__val">{{ v.value }}</span>
             </a>
           </div>
-          <button
-            v-if="attrMoreCount(a) > 0 || attrExpanded[a.id]"
-            type="button"
-            class="ct-group__more"
-            @click="toggleAttrExpand(a)"
-          >{{ attrExpanded[a.id] ? '收起' : ('展开 +' + attrMoreCount(a)) }}</button>
         </section>
 
         <p v-if="!brands.length && !sellers.length && !shudiList.length && !attrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
@@ -440,6 +443,27 @@ const priceTip = ref(0)
 /* 各筛选分组的搜索关键词（对齐 test 站卡片内的搜索框） */
 const groupKw = reactive<Record<string, string>>({})
 
+/* 卡片带「更多」：把某个筛选项放大到整条（定位到该筛选项），其余卡片收起，跟立创一致 */
+const GROUP_BRAND = 'brand'
+const GROUP_SHUDI = 'shudi'
+const GROUP_ATTR = 'attr'
+const focusGroup = ref('')
+const groupEls: Record<string, HTMLElement | null> = {}
+function setGroupRef(key: string, el: any) {
+  groupEls[key] = (el as HTMLElement) || null
+}
+/* 有卡片处于放大态时只显示该卡（v-show 保留 DOM，展开/收起不丢滚动位置与输入） */
+function isGroupVisible(key: string) {
+  return !focusGroup.value || focusGroup.value === key
+}
+function toggleGroupFocus(key: string) {
+  focusGroup.value = focusGroup.value === key ? '' : key
+  if (!focusGroup.value) return
+  nextTick(() => {
+    groupEls[key]?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+  })
+}
+
 function filterBy(list: any[], kw: string, key: string) {
   const k = String(kw || '').trim().toLowerCase()
   if (!k) return list || []
@@ -457,9 +481,8 @@ function sortByName(list: any[]) {
   })
 }
 
-// 规格值折叠：默认只渲染前 8 个（立创同款：展开/收起），避免数百个节点拖慢渲染与 hydration
+// 规格值折叠：默认只渲染前 8 个（立创同款）；卡片「更多」放大后铺开全部
 const ATTR_PREVIEW = 8
-const attrExpanded = reactive<Record<string, boolean>>({})
 
 // 立创式动态筛选：facets 存在时用「满足其余全部条件」的商品数覆盖后端给的静态计数。
 // 参数项与可选值始终全部展示；当前条件下命中 0 个商品的选项标灰、不可点（像立创的 "-"）。
@@ -482,13 +505,7 @@ function onAttrClick(a: any, v: any) {
 const visibleAttrs = computed(() => attrs.value.filter((a: any) => displayValues(a).length > 0))
 function shownAttrValues(a: any) {
   const all = displayValues(a)
-  return attrExpanded[a.id] ? all : all.slice(0, ATTR_PREVIEW)
-}
-function attrMoreCount(a: any) {
-  return Math.max(0, displayValues(a).length - ATTR_PREVIEW)
-}
-function toggleAttrExpand(a: any) {
-  attrExpanded[a.id] = !attrExpanded[a.id]
+  return focusGroup.value === GROUP_ATTR + a.id ? all : all.slice(0, ATTR_PREVIEW)
 }
 
 const page = computed(() => Number(route.query.page || 1))
@@ -647,28 +664,18 @@ async function loadMeta() {
   }
 }
 
-interface QuickDraft { attrMap: Record<string, string[]>; brandId: number; sellerId: number; shudiId: number }
-/* 传 draft 时：只取 1 条，用于「快速筛选」弹窗里预取应用后的商品数 */
-function buildGoodsParams(draft?: QuickDraft) {
-  const attrMap = draft ? (draft.attrMap || {}) : selectedAttrMap.value
+function buildGoodsParams() {
   const params: Record<string, any> = {
     id: id.value,
-    page: draft ? 1 : page.value,
-    limit: draft ? 1 : 42,
+    page: page.value,
+    limit: 42,
     sortname: sortname.value,
     sorttype: sorttype.value,
     isxian: Number(route.query.isxian || 0),
-    ...filters.value,
-    ...(draft
-      ? {
-          brand_id: Number(draft.brandId || 0),
-          seller_id: Number(draft.sellerId || 0),
-          shudi_id: Number(draft.shudiId || 0)
-        }
-      : {})
+    ...filters.value
   }
   const utObj: Record<string, any> = {}
-  for (const [itemId, valIds] of Object.entries(attrMap)) {
+  for (const [itemId, valIds] of Object.entries(selectedAttrMap.value)) {
     const a = attrs.value.find((x) => String(x.id) === itemId)
     if (!a) continue
     const names: string[] = []
@@ -782,60 +789,6 @@ function resetFilters() {
   pushQuery({ brand_id: 0, seller_id: 0, shudi_id: 0, attr: 0, minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 
-/* 「快速筛选」弹窗：面板值带动态计数（沿用列表返回的 facets），确认后一次性写入品牌/产地/属性筛选 */
-const quickOpen = ref(false)
-// 弹窗用的规格面板：把 facets 的实时计数并进候选值（与左侧面板 displayValues 同口径）
-const quickAttrs = computed(() => {
-  return attrs.value.map((a: any) => {
-    const fac = facets.value && facets.value[String(a.id)]
-    if (!fac) return a
-    return { ...a, values: (a.values || []).map((v: any) => ({ ...v, count: Number(fac[String(v.id)] ?? 0) })) }
-  })
-})
-// 「应用筛选结果数」：草稿变化后 debounce 预取一次（limit=1 只取 total），序号比对丢弃过期响应
-const quickCount = ref<number | null>(null)
-const quickCountLoading = ref(false)
-let quickTimer: ReturnType<typeof setTimeout> | null = null
-let quickSeq = 0
-function onQuickChange(p: QuickDraft) {
-  if (quickTimer) clearTimeout(quickTimer)
-  quickCountLoading.value = true
-  quickTimer = setTimeout(async () => {
-    const seq = ++quickSeq
-    try {
-      const d = await apiGet<any>('/api/webCate/goods', buildGoodsParams(p))
-      if (seq !== quickSeq) return
-      quickCount.value = Number(d?.list?.total ?? 0)
-    } catch {
-      if (seq === quickSeq) quickCount.value = null
-    } finally {
-      if (seq === quickSeq) quickCountLoading.value = false
-    }
-  }, 350)
-}
-watch(quickOpen, (v) => {
-  if (v) {
-    quickCount.value = null
-    return
-  }
-  quickSeq++
-  if (quickTimer) clearTimeout(quickTimer)
-  quickCountLoading.value = false
-})
-function onQuickApply(p: QuickDraft) {
-  quickOpen.value = false
-  const cur: Record<string, string[]> = {}
-  for (const [k, list] of Object.entries(p.attrMap || {})) {
-    if (Array.isArray(list) && list.length) cur[k] = [...list]
-  }
-  pushQuery({
-    brand_id: Number(p.brandId || 0),
-    seller_id: Number(p.sellerId || 0),
-    shudi_id: Number(p.shudiId || 0),
-    attr: buildAttrStr(cur),
-    page: 1
-  })
-}
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   pushQuery({ page: p })
@@ -1224,23 +1177,6 @@ watch(
   font-weight: 700;
 }
 .ct-filters__head > span { margin-right: auto; }
-/* 「快速筛选」入口（对齐立创的快速筛选弹窗） */
-.ct-filters__quick {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--c-accent);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  cursor: pointer;
-  transition: var(--ease);
-}
-.ct-filters__quick:hover { background: var(--c-accent); color: #fff; }
-.ct-filters__quick svg { width: 13px; height: 13px; }
 /* 筛选卡片：宽度自适应（200~300px），整行横向滚动 */
 .ct-filters__row {
   display: flex;
@@ -1364,15 +1300,26 @@ watch(
 .ct-group--opts .ct-opt-row {
   padding: 5px 8px;
 }
-.ct-group--opts .ct-group__more {
-  grid-column: 1 / -1;
-}
 /* 品牌/供应商/产地：名称可能较长，两列自适应 */
 .ct-group:not(.ct-group--opts) .ct-group__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 2px 4px;
   align-content: start;
+}
+/* 「更多」放大态：该卡片独占整条（定位到该筛选项），其余卡片收起 */
+.ct-group.is-focus {
+  flex: 1 1 100%;
+  min-width: 100%;
+  max-width: 100%;
+}
+.ct-group.is-focus .ct-group__list {
+  max-height: 420px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.ct-group--opts.is-focus .ct-group__list {
+  max-height: 420px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 }
 .ct-opt-row {
   display: flex;
@@ -1449,21 +1396,32 @@ watch(
   color: var(--c-accent);
 }
 /* 规格值折叠：展开/收起按钮 */
+/* 卡片头：标题 + 「更多」（放大该筛选项到整条） */
+.ct-group__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ct-group__bar .ct-group__title {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .ct-group__more {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  padding: 5px 8px;
+  flex: 0 0 auto;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-sm);
   background: transparent;
   color: var(--c-accent);
   font-size: 12.5px;
-  text-align: left;
+  line-height: 1;
   cursor: pointer;
 }
 .ct-group__more:hover {
-  background: var(--c-bg);
+  text-decoration: underline;
 }
 .ct-opt-row__name {
   flex: 1 1 auto;
