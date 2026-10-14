@@ -57,13 +57,8 @@
       </template>
     </el-table-column>
 
-    <el-table-column label="产品数 / 品牌" width="132" align="center">
-      <template #default="{ row }">
-        <span class="num">{{ Number(row.amount) || 0 }}</span>
-        <span class="num muted" title="品牌 = sp_goods.isbrand=1 的商品数（后台商品编辑的「是否真实品牌」），不是有 brand_id 的商品数">
-          / {{ Number(row.bmount) || 0 }}
-        </span>
-      </template>
+    <el-table-column label="产品数" width="100" align="center">
+      <template #default="{ row }"><span class="num">{{ Number(row.amount) || 0 }}</span></template>
     </el-table-column>
 
     <el-table-column label="排序" width="120" align="center">
@@ -362,7 +357,6 @@ onMounted(load)
 .lv em { font-style: normal; font-size: 12px; color: #909399; }
 
 .num { font-variant-numeric: tabular-nums; color: #1f6feb; font-weight: 600; }
-.num.muted { color: #909399; font-weight: 400; }
 
 /* 一级分类行：左侧主色竖条（对齐参考稿） */
 :deep(.el-table__row--level-0 > td:first-child) { box-shadow: inset 3px 0 0 #1f6feb; }
