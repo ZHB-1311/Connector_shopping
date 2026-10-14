@@ -24,8 +24,8 @@
             轮播图 <code>SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg</code>（多张，按序号排序）<br />
             3D图集 <code>SKU_3D图集.jpg / SKU_3D图集1.jpg</code>（多张）<br />
             2D图 <code>SKU_2D图.jpg</code>｜3D图 <code>SKU_3D图.stp</code>｜
-            PDF产品图 <code>SKU_PDF产品图.pdf</code><br />
-            完整SGS图 <code>SKU_完整SGS图.pdf</code>｜完整承诺书 <code>SKU_完整承诺书.pdf</code>
+            PDF <code>SKU_PDF.pdf</code><br />
+            SGS图 <code>SKU_SGS图.pdf</code>｜承诺书 <code>SKU_承诺书.pdf</code>
           </span><br />
           按 SKU 去重：库内已存在或文件内重复的行会被跳过。<br />
           不确定格式时，先点「下载模板」按模板填写。

@@ -24,7 +24,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *  - 导入可指定 Product_Source（人工操作=1，或自定义值）。
  *  - **图片/资料资源**：放在 Excel 同一个文件夹里，文件名 = `<SKU>_<关键字><序号?>.<扩展名>`
  *    （见 RESOURCE_RULES）。导入后按 SKU 归档到 `public/storage/product/<SKU>/`，
- *    再按命名规则回填商品的图片/资料字段（轮播图 / 3D图集 / 2D图 / 3D图 / SGS / 承诺书 / PDF产品图）。
+ *    再按命名规则回填商品的图片/资料字段（轮播图 / 3D图集 / 2D图 / 3D图 / SGS图 / 承诺书 / PDF）。
  *  - 导出：一张「商品信息.xlsx」+ 每个 SKU 一个同名子目录，内含
  *    public/storage/product/<SKU>/ 下的全部资源文件（前端直写本地文件夹）。
  */
@@ -50,18 +50,18 @@ class ProductExchangeService
      *   SKU_3D图集.jpg / SKU_3D图集1.jpg / SKU_3D图集2.jpg → 3D图集（多张）
      *   SKU_2D图.jpg                                     → 2D图（单张）
      *   SKU_3D图.stp                                     → 3D图（单张）
-     *   SKU_完整SGS图.pdf                                 → 完整SGS图（单张）
-     *   SKU_完整承诺书.pdf                                → 完整承诺书（单张）
-     *   SKU_PDF产品图.pdf                                 → PDF产品图（单张）
+     *   SKU_SGS图.pdf                                    → 完整SGS图（单张）
+     *   SKU_承诺书.pdf                                   → 完整承诺书（单张）
+     *   SKU_PDF.pdf                                      → PDF产品图（单张）
      * ⚠ 顺序敏感：长关键字在前（「3D图集」必须先于「3D图」，否则 3D图集的文件会被当成 3D图）。
      */
     const RESOURCE_RULES = [
         ['keyword' => '3D图集',   'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
         ['keyword' => '2D图',     'field' => 'img2d',        'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '3D图',     'field' => 'img3d',        'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => '完整SGS图', 'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => '完整承诺书', 'field' => 'comimg',      'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => 'PDF产品图', 'field' => 'ppdf',        'multi' => false, 'ext' => ['pdf']],
+        ['keyword' => 'SGS图',    'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => '承诺书',    'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => 'PDF',      'field' => 'ppdf',         'multi' => false, 'ext' => ['pdf']],
         ['keyword' => 'img',      'field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_IMAGE],
     ];
 
