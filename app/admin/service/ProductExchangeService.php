@@ -204,7 +204,14 @@ class ProductExchangeService
                     if ($updates) {
                         Db::name('goods')->where('id', $old['id'])->update($updates);
                     }
-                    $res = $this->applySkuResources((int) $old['id'], $p['sku'], 'merge');
+                    // 本次导入为这个 SKU 上传了哪些文件（前端回传的清单）→ 更新时以此为准
+                    $onlyNames = [];
+                    foreach ($uploaded as $it) {
+                        if ((string) ($it['sku'] ?? '') === $p['sku'] && !empty($it['name'])) {
+                            $onlyNames[] = (string) $it['name'];
+                        }
+                    }
+                    $res = $onlyNames ? $this->applySkuResources((int) $old['id'], $p['sku'], 'merge', $onlyNames) : [];
 
                     $notes = [];
                     $diff = $this->describeRowDiff($p, $updates, $old);
@@ -218,7 +225,9 @@ class ProductExchangeService
                     }
                     if (!empty($res['updates'])) {
                         $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
-                        $notes[] = '已合并资源：' . implode('/', $fields);
+                        $notes[] = '已按本次上传的 ' . count($onlyNames) . ' 个文件更新资源：' . implode('/', $fields);
+                    } elseif (!$onlyNames) {
+                        $notes[] = '本次没上传图片，资源未动';
                     }
                     foreach ($res['single_warn'] ?? [] as $field => $urls) {
                         $notes[] = '「' . $field . '」有 ' . count($urls) . ' 个文件，只取序号最小的一个';
@@ -273,7 +282,8 @@ class ProductExchangeService
         // 这里按前端回报的上传清单，把「没有入库商品」的那些清掉（成功行 / SKU 已存在的行一律不动）。
         foreach ($this->cleanupOrphanResources($uploaded) as $c) {
             $log[] = $this->line(0, $c['sku'], '资源清理', 'skipped',
-                '该 SKU 没有入库商品，已清理它上传的 ' . $c['count'] . ' 个资源文件');
+                '「' . $c['sku'] . '」不是本次导入的商品料号，已清理它名下的 ' . $c['count'] . ' 个资源文件'
+                . '（把图片放进以商品料号命名的子文件夹里，或在文件名前加上商品料号即可）');
         }
 
         // 日志按行号排序（首轮记录文件内重复、次轮记录库内重复）
@@ -506,8 +516,9 @@ class ProductExchangeService
     /**
      * 按命名规则识别一个资源文件名。
      *
-     * 关键字从**结尾**匹配（SKU 自身可能含下划线，如 `ABA-HDM-013-K09_A_img.jpg` 的 SKU 是
-     * `ABA-HDM-013-K09_A`），序号可省略。
+     * 只认**用途关键字 + 可选序号**，前面那截「料号」可有可无：
+     *   `img1.jpg` / `2D图` / `SGS图.pdf`           → 料号为空（归属看所在子目录）
+     *   `ABC_img1.jpg` / `ABA-HDM-013-K09_A_img.jpg` → 料号取前缀（前缀里可以带下划线，从结尾锚定）
      *
      * @return array{sku:string,field:string,multi:bool,keyword:string,index:int,ext:string,rule:array}|null
      */
@@ -522,15 +533,13 @@ class ProductExchangeService
 
         foreach (self::RESOURCE_RULES as $rule) {
             $kw = preg_quote($rule['keyword'], '/');
-            // i：关键字的大小写不敏感（IMG / 3D / SGS / PDF 等在不同来源里大小写不一）；
-            // 中文不受影响。SKU 部分保留原样。
-            if (!preg_match('/^(.*)_' . $kw . '(\d*)$/iu', $stem, $m)) {
+            // 料号前缀**可以省略**：`img1` / `2D图` / `SGS图` 这种只写用途也认
+            // （这时归属完全靠文件所在的子目录名）；写了前缀就在「与 Excel 平铺」时当料号用。
+            // i：关键字大小写不敏感（IMG / 3D / SGS / PDF），中文不受影响。
+            if (!preg_match('/^(?:(.*)_)?' . $kw . '(\d*)$/iu', $stem, $m)) {
                 continue;
             }
-            $sku = trim($m[1]);
-            if ($sku === '') {
-                continue;
-            }
+            $sku = trim($m[1] ?? '');
             return [
                 'sku' => $sku,
                 'field' => $rule['field'],
@@ -583,6 +592,10 @@ class ProductExchangeService
         // 归属哪个商品：**优先看文件所在的子目录**（子目录名 = 商品料号），文件名前缀不参与判断；
         // 与 Excel 平铺时才退回用文件名前缀。
         $sku = $this->resourceOwner($relPath, $parsed);
+        if ($sku === '') {
+            throw new \RuntimeException('认不出这张图属于哪个商品：文件名里没有料号，又不在以料号命名的子文件夹里。'
+                . '请把图片放进以商品料号命名的子文件夹（如 批量上传测试123/），或在文件名前面加上料号（如 批量上传测试123_img.jpg）');
+        }
         if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
             throw new \RuntimeException('SKU 非法');
         }
@@ -614,16 +627,21 @@ class ProductExchangeService
      * 把商品目录里的资源文件回填到字段。
      *
      * @param string $mode full  = 新插入的商品：按目录全量写（目录里没有轮播图就写 `[]`，与全库口径一致）
-     *                     merge = 重复 SKU 选「更新」：**目录里有文件的字段**按目录扫描结果重写
-     *                             （多值 = 目录顺序 + 已有值里不在目录中的追加在后；单值 = 序号最小的那个），
-     *                             目录里没有文件的字段一律不动（免得把编辑器里单独维护的图冲掉）
+     *                     merge = 重复 SKU 选「更新」：**用本次上传的图片**重写对应字段
+     *                             （配合 $onlyNames 只认这一批文件；多值按序号排序，单值取序号最小的），
+     *                             本次没上传图片的字段一律不动（免得把编辑器里单独维护的图冲掉）
      */
-    public function applySkuResources(int $goodsId, string $sku, string $mode = 'full'): array
+    public function applySkuResources(int $goodsId, string $sku, string $mode = 'full', array $onlyNames = []): array
     {
         $dir = $this->resourceDir($sku);
         if ($sku === '' || !is_dir($dir)) {
             return [];
         }
+        // $onlyNames 非空时只认这几个文件（= 本次导入上传的那批）：运营把文件改名/删名后重新导入，
+        // 字段就跟着文件夹走，不会再把上一批残留的老图并进来
+        $names = $onlyNames
+            ? array_values(array_unique(array_filter(array_map(fn ($v) => basename((string) $v), $onlyNames))))
+            : (scandir($dir) ?: []);
 
         $current = [];
         if ($mode !== 'full') {
@@ -634,7 +652,7 @@ class ProductExchangeService
 
         $grouped = [];
         $singleWarn = [];
-        foreach (scandir($dir) ?: [] as $fn) {
+        foreach ($names as $fn) {
             if ($fn === '.' || $fn === '..') {
                 continue;
             }
@@ -664,9 +682,6 @@ class ProductExchangeService
             $urls = array_values(array_unique(array_column($items, 'url')));
             $multi = (bool) $this->ruleByField($field)['multi'];
             if ($multi) {
-                if ($mode === 'merge') {
-                    $urls = $this->mergeMultiValue($current[$field] ?? null, $urls);
-                }
                 $updates[$field] = json_encode($urls, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             } else {
                 if (count($urls) > 1) {
@@ -698,22 +713,6 @@ class ProductExchangeService
         Db::name('goods')->where('id', $goodsId)->update($updates);
 
         return ['updates' => $updates, 'skipped' => $skipped, 'single_warn' => $singleWarn];
-    }
-
-    /**
-     * 多值字段合并：目录扫描结果在前（按序号），已有值里不在目录中的追加在后
-     * —— 既不丢「编辑器里单独加的图」，也不会让重传的 1..6 乱序
-     */
-    private function mergeMultiValue($current, array $dirUrls): array
-    {
-        $dirSet = array_flip($dirUrls);
-        $keep = [];
-        foreach (json_decode((string) $current, true) ?: [] as $u) {
-            if (is_string($u) && $u !== '' && !isset($dirSet[$u])) {
-                $keep[] = $u;
-            }
-        }
-        return array_values(array_unique(array_merge($dirUrls, $keep)));
     }
 
     /**
@@ -760,7 +759,6 @@ class ProductExchangeService
 
         return $out;
     }
-
 
 
     /**
@@ -944,7 +942,7 @@ class ProductExchangeService
 
         // ---- 图片 / 资料文件怎么命名（运营最关心的部分：给能照抄的文件名） ----
         $row = 2 + count($helpRows) + 1;
-        $help->setCellValue('A' . $row, '图片 / 资料文件怎么命名：把下表里的「批量上传测试123」换成你的商品料号（Excel 里 SKU 那列的值），照抄文件名即可');
+        $help->setCellValue('A' . $row, '图片 / 资料文件怎么命名：在 Excel 旁边建一个「以商品料号命名的子文件夹」，把图片放进去，文件名照下表写即可');
         $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
@@ -955,28 +953,28 @@ class ProductExchangeService
         $help->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
         $row++;
         $resRows = [
-            ['批量上传测试123_img.jpg', '轮播图（商品主图）', '可以多张：再加 批量上传测试123_img2.jpg、批量上传测试123_img3.jpg ……'],
-            ['批量上传测试123_3D图集.jpg', '3D图集', '可以多张：再加 批量上传测试123_3D图集2.jpg、……_3D图集3.jpg'],
-            ['批量上传测试123_2D图.jpg', '2D图', '只能一张'],
-            ['批量上传测试123_3D图.stp', '3D图', '只能一张'],
-            ['批量上传测试123_SGS图.pdf', '完整SGS图', '只能一张'],
-            ['批量上传测试123_承诺书.pdf', '完整承诺书', '只能一张'],
-            ['批量上传测试123_PDF.pdf', 'PDF产品图', '只能一张'],
+            ['img.jpg', '轮播图（商品主图）', '可以多张：再加 img2.jpg、img3.jpg ……'],
+            ['3D图集.jpg', '3D图集', '可以多张：再加 3D图集2.jpg、3D图集3.jpg'],
+            ['2D图.jpg', '2D图', '只能一张'],
+            ['3D图.stp', '3D图', '只能一张'],
+            ['SGS图.pdf', '完整SGS图', '只能一张'],
+            ['承诺书.pdf', '完整承诺书', '只能一张'],
+            ['PDF.pdf', 'PDF产品图', '只能一张'],
         ];
         $help->fromArray($resRows, null, 'A' . $row);
         $row += count($resRows) + 1;
 
         $help->setCellValue('A' . $row,
-            '要点：① 图片和 Excel 放在同一个文件夹里就行（也可以放里面以料号命名的子文件夹里，文件名前面的料号写错也不影响）；'
-            . '② 名字里必须有 _img、_3D图集、_2D图、_3D图、_SGS图、_承诺书、_PDF 之一，否则会被忽略；'
-            . '③ 图片张数不多时可以一次只写一个数字：_img.jpg 是第一张，_img2.jpg 是第二张，数字小的排前面；'
-            . '④ 没有的文件不用做。');
+            '要点：① 子文件夹名必须是商品料号（例如 批量上传测试123/），系统按文件夹认商品，文件名里不用再写料号；'
+            . '② 也可以把图片和 Excel 平铺在一起，这时文件名前面要加上料号（批量上传测试123_img.jpg）——料号写错就认不出商品，导入日志会提示；'
+            . '③ 名字里必须有 img、3D图集、2D图、3D图、SGS图、承诺书、PDF 之一，否则会被忽略；'
+            . '④ 序号小的排前面（img.jpg 是第一张、img2.jpg 是第二张）；⑤ 没有的文件不用做。');
         $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->getAlignment()->setWrapText(true);
         $help->getStyle('A' . $row)->applyFromArray(['font' => ['color' => ['rgb' => '606266']]]);
-        $help->getRowDimension($row)->setRowHeight(64);
+        $help->getRowDimension($row)->setRowHeight(78);
 
-        foreach (['A' => 34, 'B' => 20, 'C' => 62, 'D' => 4] as $letter => $w) {
+        foreach (['A' => 30, 'B' => 20, 'C' => 66, 'D' => 4] as $letter => $w) {
             $help->getColumnDimension($letter)->setWidth($w);
         }
 
