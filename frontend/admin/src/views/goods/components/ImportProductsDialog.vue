@@ -19,6 +19,14 @@
           交期 · 库存 · 最小起订量 · 最小包装数量 · 包装单位。<br />
           供应商ID 填商户简码（sp_seller.code）；商品分类填「一级分类id|二级分类id」，
           如 <b>18|55</b>（FPC插座 → 0.3PH FPC插座）。<br />
+          <b>图片/资料</b>与 Excel 放同一个文件夹，文件名 = <code>&lt;SKU&gt;_&lt;关键字&gt;&lt;序号?&gt;.扩展名</code>：<br />
+          <span class="rules">
+            轮播图 <code>SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg</code>（多张，按序号排序）<br />
+            3D图集 <code>SKU_3D图集.jpg / SKU_3D图集1.jpg</code>（多张）<br />
+            2D图 <code>SKU_2D图.jpg</code>｜3D图 <code>SKU_3D图.stp</code>｜
+            PDF产品图 <code>SKU_PDF产品图.pdf</code><br />
+            完整SGS图 <code>SKU_完整SGS图.pdf</code>｜完整承诺书 <code>SKU_完整承诺书.pdf</code>
+          </span><br />
           按 SKU 去重：库内已存在或文件内重复的行会被跳过。<br />
           不确定格式时，先点「下载模板」按模板填写。
         </div>
@@ -38,6 +46,23 @@
       </span>
       <span v-else class="pick-file pick-file--empty">尚未选择文件夹</span>
     </div>
+
+    <div v-if="excelName" class="res-row">
+      <span class="res-label">资源文件：</span>
+      <el-tag v-if="resourceFiles.length" type="success" effect="plain">
+        {{ resourceFiles.length }} 个（{{ humanSize(resourceSize) }}）
+      </el-tag>
+      <el-tag v-else type="info" effect="plain">未发现图片/资料（仅导入 Excel）</el-tag>
+      <span class="res-hint">按文件名识别 SKU 与用途，导入前先上传</span>
+    </div>
+
+    <el-progress
+      v-if="importing"
+      class="imp-progress"
+      :percentage="progressPercent"
+      :status="progressStatus"
+    />
+    <p v-if="importing && progressMsg" class="progress-msg">{{ progressMsg }}</p>
 
     <div class="source-row">
       <span class="source-label">是否为人工操作？</span>
@@ -103,9 +128,22 @@ const fileSize = ref(0)
 const isManual = ref(true)
 const customSource = ref('')
 
+// 与 Excel 同文件夹的图片/资料：{ file: File, path: '子目录/文件名' }
+const resourceFiles = ref([])
+const resourceSize = ref(0)
+const progressPercent = ref(0)
+const progressMsg = ref('')
+const progressStatus = ref('')
+
 const log = ref([])
 const summary = ref(null)
 const logBox = ref()
+
+// 一次请求最多带多少个资源文件 / 总体积（服务端 post_max_size=50M，留足余量）
+const UPLOAD_BATCH = 10
+const UPLOAD_BATCH_BYTES = 30 * 1024 * 1024
+// 资源文件（按名识别）允许的扩展名
+const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step)$/i
 
 function open() {
   visible.value = true
@@ -114,6 +152,11 @@ function reset() {
   excelFile.value = null
   excelName.value = ''
   fileSize.value = 0
+  resourceFiles.value = []
+  resourceSize.value = 0
+  progressPercent.value = 0
+  progressMsg.value = ''
+  progressStatus.value = ''
   isManual.value = true
   customSource.value = ''
   log.value = []
@@ -126,6 +169,26 @@ function humanSize(n) {
   if (n < 1024) return n + ' B'
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'
   return (n / 1024 / 1024).toFixed(2) + ' MB'
+}
+
+/**
+ * 递归收集文件夹里的资源文件（跳过 Excel 自身）。
+ * 同时兼容两种摆放：与 Excel 平铺在一起，或放在「导出」生成的 <SKU>/ 子目录里。
+ */
+async function collectResources(dirHandle, prefix = '', depth = 0) {
+  const out = []
+  if (depth > 3) return out
+  for await (const entry of dirHandle.values()) {
+    if (entry.name.startsWith('.')) continue
+    if (entry.kind === 'directory') {
+      out.push(...(await collectResources(entry, prefix + entry.name + '/', depth + 1)))
+      continue
+    }
+    if (!RESOURCE_EXT.test(entry.name)) continue // 含 xlsx/xls，天然排除
+    const file = await entry.getFile()
+    out.push({ file, path: prefix + entry.name })
+  }
+  return out
 }
 
 // 下载导入模板：后端生成一张「商品信息」表头 + 「填写说明」表，前端存成本地文件
@@ -182,6 +245,51 @@ async function pickFolder() {
   fileSize.value = file.size
   log.value = []
   summary.value = null
+
+  // 顺带把同文件夹里的图片/资料收集起来（导入时先上传，再由后端按 SKU 回填字段）
+  try {
+    const list = await collectResources(dir)
+    resourceFiles.value = list
+    resourceSize.value = list.reduce((s, it) => s + (it.file.size || 0), 0)
+  } catch (e) {
+    resourceFiles.value = []
+    resourceSize.value = 0
+  }
+}
+
+/**
+ * 先上传资源文件（分批），返回失败清单；后端的 INSERT 靠目录里的文件回填字段，
+ * 所以资源必须在 Excel 导入之前落盘。
+ */
+async function uploadResources() {
+  const list = resourceFiles.value
+  if (!list.length) return []
+  const failures = []
+  let done = 0
+  progressStatus.value = ''
+  while (done < list.length) {
+    // 按「最多 10 个 / 最多 30MB」攒一批，避免撞上服务端 post_max_size
+    const batch = []
+    let bytes = 0
+    for (let i = done; i < list.length; i++) {
+      const size = list[i].file.size || 0
+      if (batch.length && (batch.length >= UPLOAD_BATCH || bytes + size > UPLOAD_BATCH_BYTES)) break
+      batch.push(list[i])
+      bytes += size
+    }
+    const fd = new FormData()
+    for (const it of batch) fd.append('files[]', it.file, it.file.name)
+    try {
+      const res = await request.post('/admin/goods/uploadImportResource', fd)
+      for (const f of res?.failed || []) failures.push(`${f.name}：${f.msg}`)
+    } catch (e) {
+      for (const it of batch) failures.push(`${it.path}：上传失败`)
+    }
+    done += batch.length
+    progressPercent.value = Math.round((done / list.length) * 50) // 上传占前 50%
+    progressMsg.value = `正在上传资源 ${done}/${list.length} …`
+  }
+  return failures
 }
 
 async function confirmImport() {
@@ -201,19 +309,49 @@ async function confirmImport() {
   importing.value = true
   log.value = []
   summary.value = null
+  progressPercent.value = 0
+  progressMsg.value = ''
+  progressStatus.value = ''
   try {
+    // 1) 资源文件先落盘（后端导入时按目录里的文件回填图片/资料字段）
+    const uploadFailures = await uploadResources()
+    progressPercent.value = 50
+
+    // 2) Excel
+    progressMsg.value = '正在导入商品数据…'
     const fd = new FormData()
     fd.append('file', excelFile.value)
     fd.append('product_source', source)
     const res = await request.post('/admin/goods/importProducts', fd)
     log.value = Array.isArray(res?.log) ? res.log : []
     summary.value = res?.summary || null
+    if (uploadFailures.length) {
+      for (const f of uploadFailures.slice(0, 20)) {
+        log.value.unshift({ row: '-', sku: '', name: '资源上传', status: 'failed', msg: f })
+      }
+      if (uploadFailures.length > 20) {
+        log.value.unshift({
+          row: '-', sku: '', name: '资源上传',
+          status: 'failed',
+          msg: `另有 ${uploadFailures.length - 20} 个资源文件上传失败，此处不再逐条列出`
+        })
+      }
+    }
+    progressPercent.value = 100
+    progressStatus.value = uploadFailures.length ? 'warning' : 'success'
+    progressMsg.value = uploadFailures.length
+      ? `导入完成，但有 ${uploadFailures.length} 个资源文件上传失败`
+      : '导入完成'
+
     const s = summary.value || {}
-    ElMessage.success(`导入完成：新增 ${s.inserted || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}`)
+    const resTip = resourceFiles.value.length ? `，资源 ${resourceFiles.value.length} 个` : ''
+    ElMessage.success(`导入完成：新增 ${s.inserted || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}${resTip}`)
     emit('success')
     await nextTick()
     if (logBox.value) logBox.value.scrollTop = 0
   } catch (e) {
+    progressStatus.value = 'exception'
+    progressMsg.value = e?.message || '导入失败'
     // 错误提示由 request 拦截器给出
   } finally {
     importing.value = false
@@ -237,11 +375,20 @@ defineExpose({ open })
 
 <style scoped>
 .tip { line-height: 1.7; font-size: 12px; }
+.tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; }
+.rules { display: inline-block; margin-top: 2px; color: #606266; line-height: 1.9; }
 .pick-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; }
 .pick-file { font-size: 13px; color: #606266; }
 .pick-file b { color: #1f6feb; }
 .pick-file--empty { color: #a8abb2; }
 .pick-file .size { color: #909399; margin-left: 6px; font-size: 12px; }
+
+.res-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.res-label { font-size: 13px; color: #606266; }
+.res-hint { font-size: 12px; color: #909399; }
+
+.imp-progress { margin: 4px 0 0; }
+.progress-msg { margin: 6px 0 0; font-size: 12px; color: #606266; }
 
 .source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .source-label { font-size: 13px; color: #606266; }

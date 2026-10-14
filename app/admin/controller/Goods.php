@@ -199,6 +199,46 @@ class Goods extends Base
     }
 
     /**
+     * 上传导入用的图片/资料资源文件（与 Excel 同文件夹、文件名 = <SKU>_<关键字><序号?>.扩展名）
+     *
+     * 前端在导入前把这些文件先传上来，按文件名识别 SKU 与字段，落到
+     * public/storage/product/<SKU>/；随后 importProducts 回填商品字段。
+     * 支持一次多文件（files[]），逐个返回结果，单个失败不影响其它文件。
+     */
+    public function uploadImportResource(ProductExchangeService $service)
+    {
+        $files = Request::file('files');
+        if (!$files) {
+            $files = Request::file('file');
+        }
+        if (!$files) {
+            return json(['code' => 400, 'msg' => '没有收到文件']);
+        }
+        if (!is_array($files)) {
+            $files = [$files];
+        }
+
+        $ok = [];
+        $failed = [];
+        foreach ($files as $file) {
+            $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+            try {
+                $ok[] = $service->storeImportResource($file);
+            } catch (\Throwable $e) {
+                $failed[] = ['name' => $origin, 'msg' => $e->getMessage()];
+            }
+        }
+
+        return json([
+            'code' => 200,
+            'msg' => 'ok',
+            'data' => ['stored' => count($ok), 'failed' => count($failed)],
+            'stored' => $ok,
+            'failed' => $failed,
+        ]);
+    }
+
+    /**
      * 产品导入（Excel：SKU/商品名称/供应商ID(code)/商品分类/盖楼码/单价/交期/库存/最小起订量/最小包装数量/包装单位）
      * 按 SKU 去重，返回逐行日志
      */

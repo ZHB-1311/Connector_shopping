@@ -22,6 +22,9 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *    只填一级分类id 也可（如 `18`）。导入时按 sp_goods_cate 还原 cate_id/cate_pid/cate_ids。
  *  - 导入按 SKU 去重：库内已存在、或本文件内重复的，一律跳过并记日志。
  *  - 导入可指定 Product_Source（人工操作=1，或自定义值）。
+ *  - **图片/资料资源**：放在 Excel 同一个文件夹里，文件名 = `<SKU>_<关键字><序号?>.<扩展名>`
+ *    （见 RESOURCE_RULES）。导入后按 SKU 归档到 `public/storage/product/<SKU>/`，
+ *    再按命名规则回填商品的图片/资料字段（轮播图 / 3D图集 / 2D图 / 3D图 / SGS / 承诺书 / PDF产品图）。
  *  - 导出：一张「商品信息.xlsx」+ 每个 SKU 一个同名子目录，内含
  *    public/storage/product/<SKU>/ 下的全部资源文件（前端直写本地文件夹）。
  */
@@ -34,6 +37,33 @@ class ProductExchangeService
 
     // 导入未分类商品归入的默认分类（与 ImportService 一致）
     const DEFAULT_CATE_ID = 369;
+
+    // 资源文件允许的扩展名
+    const EXT_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+
+    const EXT_MEDIA = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'pdf', 'dwg', 'dxf', 'igs', 'iges', 'stp', 'step'];
+
+    /**
+     * 资源命名规则：文件名去掉扩展名后，以「<SKU>_<关键字><序号?>」结尾即认定为该字段的资源。
+     * 序号可省略（视为 0，排在带序号的之前），如：
+     *   SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg        → 轮播图（多张，按序号排序）
+     *   SKU_3D图集.jpg / SKU_3D图集1.jpg / SKU_3D图集2.jpg → 3D图集（多张）
+     *   SKU_2D图.jpg                                     → 2D图（单张）
+     *   SKU_3D图.stp                                     → 3D图（单张）
+     *   SKU_完整SGS图.pdf                                 → 完整SGS图（单张）
+     *   SKU_完整承诺书.pdf                                → 完整承诺书（单张）
+     *   SKU_PDF产品图.pdf                                 → PDF产品图（单张）
+     * ⚠ 顺序敏感：长关键字在前（「3D图集」必须先于「3D图」，否则 3D图集的文件会被当成 3D图）。
+     */
+    const RESOURCE_RULES = [
+        ['keyword' => '3D图集',   'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
+        ['keyword' => '2D图',     'field' => 'img2d',        'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => '3D图',     'field' => 'img3d',        'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => '完整SGS图', 'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => '完整承诺书', 'field' => 'comimg',      'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => 'PDF产品图', 'field' => 'ppdf',        'multi' => false, 'ext' => ['pdf']],
+        ['keyword' => 'img',      'field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_IMAGE],
+    ];
 
     // 列定义（导入/导出同序）；match 为该列的识别关键字；width 为导出/模板列宽
     const COLUMNS = [
@@ -147,8 +177,11 @@ class ProductExchangeService
                 $sellerId = $this->resolveSellerId($p['seller_raw'], $sellerCodes);
                 $cate = $this->resolveCate($p['cate_raw'], $catePids);
                 $data = $this->buildGoodsRow($p, $sellerId, $cate, $productSource);
-                Db::name('goods')->insert($data);
+                $goodsId = (int) Db::name('goods')->insertGetId($data);
                 $existing[$p['sku']] = true;
+
+                // 同一文件夹里按 SKU 命名的图片/资料：归档目录里已有的直接回填字段
+                $res = $goodsId > 0 ? $this->applySkuResources($goodsId, $p['sku']) : [];
 
                 $note = '导入成功';
                 $notes = [];
@@ -157,6 +190,13 @@ class ProductExchangeService
                 }
                 if ($cate['note'] !== '') {
                     $notes[] = $cate['note'];
+                }
+                if (!empty($res['updates'])) {
+                    $fields = array_values(array_diff(array_keys($res['updates']), ['update_time']));
+                    $notes[] = '已回填资源：' . implode('/', $fields);
+                }
+                foreach ($res['single_warn'] ?? [] as $field => $urls) {
+                    $notes[] = '「' . $field . '」有 ' . count($urls) . ' 个文件，只取序号最小的一个';
                 }
                 if ($notes) {
                     $note .= '（' . implode('；', $notes) . '）';
@@ -219,7 +259,7 @@ class ProductExchangeService
             'views' => 0,
             'collects' => 0,
             'highest_price' => 0,
-            'slider_image' => '',
+            'slider_image' => json_encode([], JSON_UNESCAPED_SLASHES),   // 全库口径：没有轮播图时是 []，不是空串
             'listprice' => json_encode(dataPrice(['price' => $price, 'highest_price' => 0]), JSON_UNESCAPED_UNICODE),
             'create_time' => $now,
             'update_time' => $now,
@@ -309,6 +349,198 @@ class ProductExchangeService
     private function line(int $row, string $sku, string $name, string $status, string $msg): array
     {
         return ['row' => $row, 'sku' => $sku, 'name' => $name, 'status' => $status, 'msg' => $msg];
+    }
+
+    /* ------------------------------------------------------------------ 图片/资料资源 ---- */
+
+    /**
+     * 按命名规则识别一个资源文件名。
+     *
+     * 关键字从**结尾**匹配（SKU 自身可能含下划线，如 `ABA-HDM-013-K09_A_img.jpg` 的 SKU 是
+     * `ABA-HDM-013-K09_A`），序号可省略。
+     *
+     * @return array{sku:string,field:string,multi:bool,keyword:string,index:int,ext:string,rule:array}|null
+     */
+    private function parseResourceName(string $filename): ?array
+    {
+        $name = basename(str_replace('\\', '/', $filename));
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        $stem = pathinfo($name, PATHINFO_FILENAME);
+        if ($stem === '' || $ext === '') {
+            return null;
+        }
+
+        foreach (self::RESOURCE_RULES as $rule) {
+            $kw = preg_quote($rule['keyword'], '/');
+            // i：关键字的大小写不敏感（IMG / 3D / SGS / PDF 等在不同来源里大小写不一）；
+            // 中文不受影响。SKU 部分保留原样。
+            if (!preg_match('/^(.*)_' . $kw . '(\d*)$/iu', $stem, $m)) {
+                continue;
+            }
+            $sku = trim($m[1]);
+            if ($sku === '') {
+                continue;
+            }
+            return [
+                'sku' => $sku,
+                'field' => $rule['field'],
+                'multi' => $rule['multi'],
+                'keyword' => $rule['keyword'],
+                'index' => $m[2] === '' ? 0 : (int) $m[2],
+                'ext' => $ext,
+                'rule' => $rule,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * 导入资源的上传落盘：按文件名识别出 SKU 与字段，存进 public/storage/product/<SKU>/。
+     *
+     * @param array $file ThinkPHP 的 UploadedFile（或兼容数组）
+     * @return array{sku:string,field:string,name:string,url:string}
+     * @throws \RuntimeException 文件名不合规 / 扩展名不被该字段接受 / 落盘失败
+     */
+    public function storeImportResource($file): array
+    {
+        $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+        $name = basename(str_replace('\\', '/', $origin));
+        $parsed = $this->parseResourceName($name);
+        if (!$parsed) {
+            throw new \RuntimeException('文件名不符合资源命名规则（应形如 <SKU>_img.jpg / <SKU>_3D图集1.jpg）');
+        }
+        $accepted = in_array($parsed['ext'], $parsed['rule']['ext'], true);
+        if (!$accepted) {
+            throw new \RuntimeException('扩展名 .' . $parsed['ext'] . ' 不被「' . $parsed['keyword'] . '」接受');
+        }
+        $sku = $parsed['sku'];
+        if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
+            throw new \RuntimeException('SKU 非法');
+        }
+
+        $dir = $this->resourceDir($sku);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new \RuntimeException('目录创建失败：' . $dir);
+        }
+        $dest = $dir . DIRECTORY_SEPARATOR . $name;
+
+        if (is_array($file)) {
+            if (!@move_uploaded_file((string) $file['tmp_name'], $dest)) {
+                throw new \RuntimeException('文件落盘失败');
+            }
+        } else {
+            $file->move($dir, $name);
+        }
+        @chmod($dest, 0644);
+
+        return [
+            'sku' => $sku,
+            'field' => $parsed['field'],
+            'name' => $name,
+            'url' => '/storage/product/' . str_replace('\\', '/', $sku) . '/' . $name,
+        ];
+    }
+
+    /**
+     * 扫描某个 SKU 的资源目录，按命名规则回填商品的图片/资料字段。
+     *
+     * 规则（与 RESOURCE_RULES 一致）：
+     *   轮播图   img / img1 / img2 …   → slider_image（JSON 数组，按序号排序）
+     *   3D图集   3D图集 / 3D图集1 …     → img3dlist（JSON 数组，按序号排序）
+     *   2D图 / 3D图 / 完整SGS图 / 完整承诺书 / PDF产品图 → 对应单值字段
+     * logoimg 取轮播图第一张的**水印缓存地址**（与后台保存商品同一口径）；
+     * ppdf 有值时同步 epdf（沿用后台「epdf 由 ppdf 派生」的口径，否则用户端资料下载无文件）。
+     *
+     * @return array 回填的字段（无资源时为空数组）
+     */
+    public function applySkuResources(int $goodsId, string $sku): array
+    {
+        $dir = $this->resourceDir($sku);
+        if ($sku === '' || !is_dir($dir)) {
+            return [];
+        }
+
+        $grouped = [];
+        $singleWarn = [];
+        foreach (scandir($dir) ?: [] as $fn) {
+            if ($fn === '.' || $fn === '..') {
+                continue;
+            }
+            $path = $dir . DIRECTORY_SEPARATOR . $fn;
+            if (!is_file($path)) {
+                continue;
+            }
+            $parsed = $this->parseResourceName($fn);
+            // 只认属于本 SKU 的文件（同一目录下不该混入别的 SKU）
+            if (!$parsed || $parsed['sku'] !== $sku) {
+                continue;
+            }
+            $grouped[$parsed['field']][] = [
+                'index' => $parsed['index'],
+                'url' => '/storage/product/' . str_replace('\\', '/', $sku) . '/' . $fn,
+            ];
+        }
+        if (!$grouped) {
+            return [];
+        }
+
+        $updates = [];
+        foreach ($grouped as $field => $items) {
+            usort($items, fn ($a, $b) => $a['index'] <=> $b['index']);
+            $urls = array_values(array_unique(array_column($items, 'url')));
+            $multi = (bool) $this->ruleByField($field)['multi'];
+            if ($multi) {
+                $updates[$field] = json_encode($urls, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            } else {
+                if (count($urls) > 1) {
+                    $singleWarn[$field] = $urls;
+                }
+                $updates[$field] = $urls[0];
+            }
+        }
+
+        // 用户端展示图：轮播图第一张 → 水印缓存地址（读时由 WatermarkService 补版本令牌）
+        if (!empty($grouped['slider_image'])) {
+            $first = $updates['slider_image'] ? (json_decode($updates['slider_image'], true)[0] ?? '') : '';
+            if ($first !== '') {
+                $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
+            }
+        } else {
+            $updates['slider_image'] = json_encode([], JSON_UNESCAPED_SLASHES);
+        }
+        if (!empty($updates['ppdf'])) {
+            $updates['epdf'] = $updates['ppdf'];
+        }
+        $updates['update_time'] = now();
+
+        Db::name('goods')->where('id', $goodsId)->update($updates);
+
+        return ['updates' => $updates, 'single_warn' => $singleWarn];
+    }
+
+    /**
+     * 按字段名取规则定义
+     */
+    private function ruleByField(string $field): array
+    {
+        foreach (self::RESOURCE_RULES as $rule) {
+            if ($rule['field'] === $field) {
+                return $rule;
+            }
+        }
+        return ['keyword' => '', 'field' => $field, 'multi' => false, 'ext' => []];
+    }
+
+    /**
+     * 商品资源的归档目录：public/storage/product/<SKU>
+     */
+    private function resourceDir(string $sku): string
+    {
+        $root = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public'
+            . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'product';
+        $sku = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, trim($sku));
+        return $sku === '' ? rtrim($root, DIRECTORY_SEPARATOR) : $root . DIRECTORY_SEPARATOR . $sku;
     }
 
     /**
