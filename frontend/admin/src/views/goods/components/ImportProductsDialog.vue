@@ -22,7 +22,8 @@
               {{ showRules ? '收起命名规则' : '查看全部命名规则' }}
             </el-link>
           </p>
-          <p class="tip-note">也可以和 Excel 平铺在一起，这时文件名前面要加料号：<code>批量上传测试123_img.jpg</code>（料号写错就认不出商品）。</p>
+          <p class="tip-note">图片<b>必须放进这样的子文件夹</b>里，平铺在 Excel 旁边的图片不会导入。
+            文件名前面的料号加不加都行、写错也没关系（归属只看文件夹）。</p>
           <p>③ 表里同一个 SKU 只导第一行；库里已存在的 SKU 按下面「库内已有同一 SKU」的选择处理（默认跳过，跳过就什么都不改）。</p>
 
           <div v-if="showRules" class="rules">
@@ -37,7 +38,8 @@
               <tr><td>PDF产品图</td><td><code>PDF.pdf</code></td><td>只能一张</td></tr>
             </table>
             <p class="rules-note">
-              与 Excel 平铺时，文件名前面要加商品料号：<code>批量上传测试123_img.jpg</code>。
+              文件名前面的「料号」不用写：文件放进以商品料号命名的子文件夹里，名字只写用途就行；写上前缀也不影响（写错也认，归属只看文件夹）。
+              平铺在 Excel 旁边的图片不导入。
               图片格式 jpg / jpeg / png / gif / webp / bmp 都可以；名字里的用途必须是上面这几个词，否则会被忽略。
               多张的按名字里的数字从小到大排（不写数字的最前）。没有的文件不用做。
             </p>
@@ -66,6 +68,7 @@
         {{ resourceFiles.length }} 个（{{ humanSize(resourceSize) }}）
       </el-tag>
       <el-tag v-else type="warning" effect="plain">未发现图片/资料（只导 Excel 数据）</el-tag>
+      <el-tag v-if="flatIgnored" type="danger" effect="plain">已忽略平铺的 {{ flatIgnored }} 个图片</el-tag>
       <template v-if="uploadStats">
         <el-tag type="success" effect="dark">已上传 {{ uploadStats.stored }}</el-tag>
         <el-tag v-if="uploadStats.failed" type="danger" effect="dark">失败 {{ uploadStats.failed }}</el-tag>
@@ -169,6 +172,8 @@ const progressMsg = ref('')
 const progressStatus = ref('')
 // 资源上传结果统计（{ stored, failed }），导入完成后展示
 const uploadStats = ref(null)
+// 平铺在所选文件夹根下、被忽略的图片数（这类图片不导入）
+const flatIgnored = ref(0)
 // 本次上传成功的资源清单（后端据此清理「没入库商品」的那些文件；不进响应式）
 let uploadedItems = []
 
@@ -192,6 +197,7 @@ function reset() {
   resourceFiles.value = []
   resourceSize.value = 0
   uploadStats.value = null
+  flatIgnored.value = 0
   uploadedItems = []
   progressPercent.value = 0
   progressMsg.value = ''
@@ -213,8 +219,8 @@ function humanSize(n) {
 }
 
 /**
- * 递归收集文件夹里的资源文件（跳过 Excel 自身）。
- * 同时兼容两种摆放：与 Excel 平铺在一起，或放在「导出」生成的 <SKU>/ 子目录里。
+ * 递归收集文件夹里的资源文件（跳过 Excel 自身与平铺在根下的图片）。
+ * **只收子目录里的文件**：归属只看子目录名（= 商品料号），平铺在 Excel 旁边的图片不导入。
  */
 async function collectResources(dirHandle, prefix = '', depth = 0) {
   const out = []
@@ -226,6 +232,11 @@ async function collectResources(dirHandle, prefix = '', depth = 0) {
       continue
     }
     if (!RESOURCE_EXT.test(entry.name)) continue // 含 xlsx/xls，天然排除
+    // 平铺在所选文件夹根下的图片**不导入**（归属只看子文件夹名），这里直接不收、不上传
+    if (prefix === '') {
+      flatIgnored.value++
+      continue
+    }
     const file = await entry.getFile()
     out.push({ file, path: prefix + entry.name })
   }
@@ -292,6 +303,11 @@ async function pickFolder() {
     const list = await collectResources(dir)
     resourceFiles.value = list
     resourceSize.value = list.reduce((s, it) => s + (it.file.size || 0), 0)
+    if (flatIgnored.value) {
+      ElMessage.warning(
+        `有 ${flatIgnored.value} 个图片平铺在文件夹里，不会导入：请新建一个以商品料号命名的子文件夹，把它们放进去`
+      )
+    }
   } catch (e) {
     resourceFiles.value = []
     resourceSize.value = 0

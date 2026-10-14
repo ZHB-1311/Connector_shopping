@@ -283,7 +283,7 @@ class ProductExchangeService
         foreach ($this->cleanupOrphanResources($uploaded) as $c) {
             $log[] = $this->line(0, $c['sku'], '资源清理', 'skipped',
                 '「' . $c['sku'] . '」不是本次导入的商品料号，已清理它名下的 ' . $c['count'] . ' 个资源文件'
-                . '（把图片放进以商品料号命名的子文件夹里，或在文件名前加上商品料号即可）');
+                . '（把图片放进以商品料号命名的子文件夹里即可）');
         }
 
         // 日志按行号排序（首轮记录文件内重复、次轮记录库内重复）
@@ -559,14 +559,11 @@ class ProductExchangeService
      *   ① 文件在子目录里 → 用**子目录名**（相对所选文件夹的第一段），文件名前缀不参与；
      *   ② 与 Excel 平铺 → 用文件名 `_关键字` 前面的前缀。
      */
-    private function resourceOwner(string $relPath, ?array $parsed = null): string
+    private function resourceOwner(string $relPath): string
     {
         $rel = str_replace('\\', '/', trim($relPath));
         $parts = array_values(array_filter(explode('/', ltrim($rel, '/')), fn ($v) => $v !== '' && $v !== '.'));
-        if (count($parts) > 1 && trim($parts[0]) !== '') {
-            return trim($parts[0]);
-        }
-        return (string) ($parsed['sku'] ?? '');
+        return count($parts) > 1 ? trim($parts[0]) : '';
     }
 
     /**
@@ -590,11 +587,11 @@ class ProductExchangeService
         }
 
         // 归属哪个商品：**优先看文件所在的子目录**（子目录名 = 商品料号），文件名前缀不参与判断；
-        // 与 Excel 平铺时才退回用文件名前缀。
-        $sku = $this->resourceOwner($relPath, $parsed);
+        // 平铺在所选文件夹根下的图片不算（返回空串 → 调用方拒绝）。
+        $sku = $this->resourceOwner($relPath);
         if ($sku === '') {
-            throw new \RuntimeException('认不出这张图属于哪个商品：文件名里没有料号，又不在以料号命名的子文件夹里。'
-                . '请把图片放进以商品料号命名的子文件夹（如 批量上传测试123/），或在文件名前面加上料号（如 批量上传测试123_img.jpg）');
+            // 平铺在所选文件夹根下的图片一律**不导入**（归属只看子目录名）
+            throw new \RuntimeException('平铺在文件夹里的图片不导入：请新建一个以商品料号命名的子文件夹（如 批量上传测试123/），把图片放进去再导');
         }
         if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
             throw new \RuntimeException('SKU 非法');
@@ -716,6 +713,17 @@ class ProductExchangeService
     }
 
     /**
+     * 目录空了就删掉（只删空目录，不会碰别人还有文件的情况）
+     */
+    private function pruneEmptyDir(string $sku): void
+    {
+        $dir = $this->resourceDir($sku);
+        if ($sku !== '' && is_dir($dir)) {
+            @rmdir($dir);
+        }
+    }
+
+    /**
      * 清理「导入前上传了、但没有入库商品」的资源文件。
      *
      * 只删前端本次上传清单里、且**库内不存在该 SKU 商品**的文件（失败行、前缀对不上任何 SKU 的），
@@ -759,7 +767,6 @@ class ProductExchangeService
 
         return $out;
     }
-
 
     /**
      * 按字段名取规则定义
@@ -942,7 +949,7 @@ class ProductExchangeService
 
         // ---- 图片 / 资料文件怎么命名（运营最关心的部分：给能照抄的文件名） ----
         $row = 2 + count($helpRows) + 1;
-        $help->setCellValue('A' . $row, '图片 / 资料文件怎么命名：在 Excel 旁边建一个「以商品料号命名的子文件夹」，把图片放进去，文件名照下表写即可');
+        $help->setCellValue('A' . $row, '图片 / 资料文件怎么命名：在 Excel 旁边建一个「以商品料号命名的子文件夹」，把图片放进去（平铺在 Excel 旁边的图片不导入）');
         $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
@@ -965,10 +972,11 @@ class ProductExchangeService
         $row += count($resRows) + 1;
 
         $help->setCellValue('A' . $row,
-            '要点：① 子文件夹名必须是商品料号（例如 批量上传测试123/），系统按文件夹认商品，文件名里不用再写料号；'
-            . '② 也可以把图片和 Excel 平铺在一起，这时文件名前面要加上料号（批量上传测试123_img.jpg）——料号写错就认不出商品，导入日志会提示；'
-            . '③ 名字里必须有 img、3D图集、2D图、3D图、SGS图、承诺书、PDF 之一，否则会被忽略；'
-            . '④ 序号小的排前面（img.jpg 是第一张、img2.jpg 是第二张）；⑤ 没有的文件不用做。');
+            '要点：① 子文件夹名必须写商品料号（例如 批量上传测试123/），系统按文件夹认商品；'
+            . '② 图片必须放进这样的子文件夹里，平铺在 Excel 旁边的图片不会导入；'
+            . '③ 文件名里只写用途就够了，前面的料号想加就加、写错也不影响（归属只看文件夹）；'
+            . '④ 名字里必须有 img、3D图集、2D图、3D图、SGS图、承诺书、PDF 之一，否则会被忽略；'
+            . '⑤ 序号小的排前面（img.jpg 是第一张、img2.jpg 是第二张）；⑥ 没有的文件不用做。');
         $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->getAlignment()->setWrapText(true);
         $help->getStyle('A' . $row)->applyFromArray(['font' => ['color' => ['rgb' => '606266']]]);
