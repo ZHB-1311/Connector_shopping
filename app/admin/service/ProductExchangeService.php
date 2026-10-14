@@ -546,25 +546,43 @@ class ProductExchangeService
     }
 
     /**
+     * 资源文件归属哪个商品：
+     *   ① 文件在子目录里 → 用**子目录名**（相对所选文件夹的第一段），文件名前缀不参与；
+     *   ② 与 Excel 平铺 → 用文件名 `_关键字` 前面的前缀。
+     */
+    private function resourceOwner(string $relPath, ?array $parsed = null): string
+    {
+        $rel = str_replace('\\', '/', trim($relPath));
+        $parts = array_values(array_filter(explode('/', ltrim($rel, '/')), fn ($v) => $v !== '' && $v !== '.'));
+        if (count($parts) > 1 && trim($parts[0]) !== '') {
+            return trim($parts[0]);
+        }
+        return (string) ($parsed['sku'] ?? '');
+    }
+
+    /**
      * 导入资源的上传落盘：按文件名识别出 SKU 与字段，存进 public/storage/product/<SKU>/。
      *
      * @param array $file ThinkPHP 的 UploadedFile（或兼容数组）
      * @return array{sku:string,field:string,name:string,url:string}
      * @throws \RuntimeException 文件名不合规 / 扩展名不被该字段接受 / 落盘失败
      */
-    public function storeImportResource($file): array
+    public function storeImportResource($file, string $relPath = ''): array
     {
         $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
         $name = basename(str_replace('\\', '/', $origin));
         $parsed = $this->parseResourceName($name);
         if (!$parsed) {
-            throw new \RuntimeException('文件名不符合资源命名规则（应形如 <SKU>_img.jpg / <SKU>_3D图集1.jpg）');
+            throw new \RuntimeException('文件名里没有可识别的用途关键字（img / 3D图集 / 2D图 / 3D图 / SGS图 / 承诺书 / PDF）');
         }
         $accepted = in_array($parsed['ext'], $parsed['rule']['ext'], true);
         if (!$accepted) {
             throw new \RuntimeException('扩展名 .' . $parsed['ext'] . ' 不被「' . $parsed['keyword'] . '」接受');
         }
-        $sku = $parsed['sku'];
+
+        // 归属哪个商品：**优先看文件所在的子目录**（子目录名 = 商品料号），文件名前缀不参与判断；
+        // 与 Excel 平铺时才退回用文件名前缀。
+        $sku = $this->resourceOwner($relPath, $parsed);
         if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
             throw new \RuntimeException('SKU 非法');
         }
@@ -625,8 +643,9 @@ class ProductExchangeService
                 continue;
             }
             $parsed = $this->parseResourceName($fn);
-            // 只认属于本 SKU 的文件（同一目录下不该混入别的 SKU）
-            if (!$parsed || $parsed['sku'] !== $sku) {
+            // 归属已由**目录**决定（这个目录就是本商品的），所以只看文件名里有没有用途关键字：
+            // 前缀写的是商品料号、别的料号、甚至不写，都算本商品的资源
+            if (!$parsed) {
                 continue;
             }
             $grouped[$parsed['field']][] = [

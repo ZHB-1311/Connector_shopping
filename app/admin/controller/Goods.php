@@ -222,12 +222,16 @@ class Goods extends Base
             $files = [$files];
         }
 
+        // manifest = 与 files 同序的相对路径（如 批量上传测试123/xxx_img1.jpg），用于按**所在子目录**判断归属
+        $manifest = json_decode((string) input('post.manifest', ''), true);
+        $relPaths = is_array($manifest) ? array_values($manifest) : [];
+
         $ok = [];
         $failed = [];
-        foreach ($files as $file) {
+        foreach (array_values($files) as $i => $file) {
             $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
             try {
-                $ok[] = $service->storeImportResource($file);
+                $ok[] = $service->storeImportResource($file, (string) ($relPaths[$i] ?? ''));
             } catch (\Throwable $e) {
                 $failed[] = ['name' => $origin, 'msg' => $e->getMessage()];
             }

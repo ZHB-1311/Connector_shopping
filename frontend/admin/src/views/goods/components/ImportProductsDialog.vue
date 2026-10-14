@@ -16,12 +16,12 @@
       <template #default>
         <div class="tip">
           <p>① <b>供应商</b> 和 <b>商品分类</b> 必填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
-          <p>② 图片要<b>按用途命名</b>（前面是商品料号），例如
-            <code>ABC_img.jpg</code>＝轮播图、<code>ABC_3D图集.jpg</code>＝3D图集、<code>ABC_SGS图.pdf</code>＝SGS图。
+          <p>② 图片带<b>用途关键字</b>即可，例如 <code>ABC_img.jpg</code>＝轮播图、<code>ABC_3D图集.jpg</code>＝3D图集。
             <el-link type="primary" :underline="false" @click="showRules = !showRules">
               {{ showRules ? '收起命名规则' : '查看全部命名规则' }}
             </el-link>
           </p>
+          <p class="tip-note">图片放在<b>以商品料号命名的子文件夹</b>里时，文件名前面的 ABC 随便写；和 Excel 平铺在一起时，ABC 必须是商品料号。</p>
           <p>③ 表里同一个 SKU 只导第一行；库里已存在的 SKU 按下面「库内已有同一 SKU」的选择处理（默认跳过，跳过就什么都不改）。</p>
 
           <div v-if="showRules" class="rules">
@@ -319,6 +319,8 @@ async function uploadResources() {
     }
     const fd = new FormData()
     for (const it of batch) fd.append('files[]', it.file, it.file.name)
+    // manifest = 与 files 同序的相对路径：后端据此按「所在子目录」判断文件属于哪个商品（前缀可随意）
+    fd.append('manifest', JSON.stringify(batch.map((it) => it.path)))
     try {
       // request 拦截器只回传 data：{ stored:[…], failed:[{name,msg}], stored_count, failed_count }
       const res = await request.post('/admin/goods/uploadImportResource', fd)
@@ -439,6 +441,7 @@ defineExpose({ open })
 .rule-table th { background: #f5f7fa; font-weight: 600; color: #606266; }
 .rule-table td:last-child { white-space: nowrap; }
 .rules-note { margin: 4px 0 0; color: #909399; font-size: 12px; }
+.tip-note { color: #909399; }
 .pick-row { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; }
 .pick-file { font-size: 13px; color: #606266; }
 .pick-file b { color: #1f6feb; }
