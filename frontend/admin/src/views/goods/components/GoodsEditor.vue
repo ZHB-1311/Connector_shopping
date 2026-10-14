@@ -554,15 +554,15 @@ function bindImg(img, pi) {
 }
 /**
  * 图片文件名（去扩展名、去水印后缀）是否属于某个 PIN 料号：
- *   文件名 == 料号           → 命中（老口径）
- *   文件名以「料号 + 分隔符」开头 → 命中（运营习惯把料号当文件名前缀，如 料号 ABC → ABC_img2.jpg）
- * 分隔符限定 _ - 空格 .，避免「料号 ABC」误配到「ABC1_img.jpg」（那是别的料号）。
+ *   文件名 == 料号             → 命中（老口径）
+ *   文件名以「料号 + 下划线」开头 → 命中（运营习惯把料号当文件名前缀，如 料号 ABC → ABC_img2.jpg）
+ * 分隔符**只认下划线 `_`**：这样「料号 ABC」不会误配到「ABC-3D」「ABC1_img」这类（那是别的料号）。
  */
 function stemUnderNo(stem, no) {
   if (!no || !stem) return false
   if (stem === no) return true
   if (!stem.startsWith(no)) return false
-  return ['_', '-', ' ', '.'].includes(stem.charAt(no.length))
+  return stem.charAt(no.length) === '_'
 }
 function autoBindByNo() {
   let hit = 0
