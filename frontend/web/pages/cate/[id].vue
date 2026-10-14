@@ -2,13 +2,17 @@
   <div class="container box-height goods_cate">
     <QuickFilter
       v-model:open="quickOpen"
-      :attrs="attrs"
+      :attrs="quickAttrs"
       :brands="brands"
       :shudi="shudiList"
       :selected-map="selectedAttrMap"
       :brand-id="filters.brand_id"
       :seller-id="filters.seller_id"
       :shudi-id="filters.shudi_id"
+      :cate-name="cateInfo?.name || ''"
+      :result-count="quickCount"
+      :count-loading="quickCountLoading"
+      @change="onQuickChange"
       @apply="onQuickApply"
     />
     <!-- ===== 页面标题 ===== -->
@@ -643,18 +647,28 @@ async function loadMeta() {
   }
 }
 
-function buildGoodsParams() {
+interface QuickDraft { attrMap: Record<string, string[]>; brandId: number; sellerId: number; shudiId: number }
+/* 传 draft 时：只取 1 条，用于「快速筛选」弹窗里预取应用后的商品数 */
+function buildGoodsParams(draft?: QuickDraft) {
+  const attrMap = draft ? (draft.attrMap || {}) : selectedAttrMap.value
   const params: Record<string, any> = {
     id: id.value,
-    page: page.value,
-    limit: 42,
+    page: draft ? 1 : page.value,
+    limit: draft ? 1 : 42,
     sortname: sortname.value,
     sorttype: sorttype.value,
     isxian: Number(route.query.isxian || 0),
-    ...filters.value
+    ...filters.value,
+    ...(draft
+      ? {
+          brand_id: Number(draft.brandId || 0),
+          seller_id: Number(draft.sellerId || 0),
+          shudi_id: Number(draft.shudiId || 0)
+        }
+      : {})
   }
   const utObj: Record<string, any> = {}
-  for (const [itemId, valIds] of Object.entries(selectedAttrMap.value)) {
+  for (const [itemId, valIds] of Object.entries(attrMap)) {
     const a = attrs.value.find((x) => String(x.id) === itemId)
     if (!a) continue
     const names: string[] = []
@@ -768,9 +782,47 @@ function resetFilters() {
   pushQuery({ brand_id: 0, seller_id: 0, shudi_id: 0, attr: 0, minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 
-/* 「快速筛选」弹窗：确认后一次性写入品牌/产地/属性筛选 */
+/* 「快速筛选」弹窗：面板值带动态计数（沿用列表返回的 facets），确认后一次性写入品牌/产地/属性筛选 */
 const quickOpen = ref(false)
-function onQuickApply(p: { attrMap: Record<string, string[]>; brandId: number; sellerId: number; shudiId: number }) {
+// 弹窗用的规格面板：把 facets 的实时计数并进候选值（与左侧面板 displayValues 同口径）
+const quickAttrs = computed(() => {
+  return attrs.value.map((a: any) => {
+    const fac = facets.value && facets.value[String(a.id)]
+    if (!fac) return a
+    return { ...a, values: (a.values || []).map((v: any) => ({ ...v, count: Number(fac[String(v.id)] ?? 0) })) }
+  })
+})
+// 「应用筛选结果数」：草稿变化后 debounce 预取一次（limit=1 只取 total），序号比对丢弃过期响应
+const quickCount = ref<number | null>(null)
+const quickCountLoading = ref(false)
+let quickTimer: ReturnType<typeof setTimeout> | null = null
+let quickSeq = 0
+function onQuickChange(p: QuickDraft) {
+  if (quickTimer) clearTimeout(quickTimer)
+  quickCountLoading.value = true
+  quickTimer = setTimeout(async () => {
+    const seq = ++quickSeq
+    try {
+      const d = await apiGet<any>('/api/webCate/goods', buildGoodsParams(p))
+      if (seq !== quickSeq) return
+      quickCount.value = Number(d?.list?.total ?? 0)
+    } catch {
+      if (seq === quickSeq) quickCount.value = null
+    } finally {
+      if (seq === quickSeq) quickCountLoading.value = false
+    }
+  }, 350)
+}
+watch(quickOpen, (v) => {
+  if (v) {
+    quickCount.value = null
+    return
+  }
+  quickSeq++
+  if (quickTimer) clearTimeout(quickTimer)
+  quickCountLoading.value = false
+})
+function onQuickApply(p: QuickDraft) {
   quickOpen.value = false
   const cur: Record<string, string[]> = {}
   for (const [k, list] of Object.entries(p.attrMap || {})) {
