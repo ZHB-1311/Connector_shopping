@@ -207,6 +207,10 @@ class CateService
         // 「品牌」项：模板里的品牌项是品牌名录（后台「商品规格」页维护的那份，全站没有商品勾过它），
         // 所以它的计数与筛选都不走规格勾选表，而是按商品的 sp_goods.seller_id（供应商）判定 ——
         // 每个品牌规格值在 sp_goods_rule_option.seller_id 上绑一个供应商，属于该供应商的商品即命中。
+        // 立创的品牌字典里同一家供应商往往存了多种写法（Amphenol / Amphenol(安费诺)、MOLEX / Molex(莫仕)、
+        // C&K / C&K(C&K)…），绑到同一 seller_id 后前台会出现两条连计数都一样的重复项，
+        // 故这里**按供应商去重**、显示名直接用供应商名（与商品参数里的「品牌」同一口径）；
+        // 未绑定供应商的值照旧展示（标灰、不可点），并保留原始规格值在 rule_value 里给前端做悬浮提示。
         //
         // 另：同一规格项在「本分类模板」和「父分类模板」里往往各存一份、选项行 id 不同，
         // 商品的规格值可能挂在另一份上（如 543 的「包装/方式=编带」值挂在父模板 269 的
@@ -216,14 +220,49 @@ class CateService
         $counts = $this->ruleOptionCounts($cateId, $cls['itemIds']);
         $sellerCounts = $this->cateSellerCounts($cateId);
 
+        $itemRows = $items->toArray();
+
+        // 品牌项用到的供应商名（一次批量查）
+        $sellerNames = [];
+        foreach ($itemRows as $row) {
+            if (($row['title'] ?? '') !== '品牌') {
+                continue;
+            }
+            $sids = [];
+            foreach (($row['values'] ?? []) as $bv) {
+                $sid = (int) ($bv['seller_id'] ?? 0);
+                if ($sid > 0) {
+                    $sids[] = $sid;
+                }
+            }
+            if ($sids) {
+                $sellerNames = array_replace(
+                    $sellerNames,
+                    Db::name('seller')->whereIn('id', array_values(array_unique($sids)))->column('name', 'id')
+                );
+            }
+        }
+
         $outItems = [];
-        foreach ($items->toArray() as $it) {
+        foreach ($itemRows as $it) {
             $isBrand = ($it['title'] ?? '') === '品牌';
             $vals = [];
+            $usedSellers = [];   // 品牌：同一供应商只出一条
             foreach (($it['values'] ?? []) as $v) {
                 if ($isBrand) {
                     $sid = (int) ($v['seller_id'] ?? 0);
-                    $v['seller_id'] = $sid;      // 该品牌值绑定的供应商（0 = 未绑定，前端标灰）
+                    $v['rule_value'] = $v['value'];   // 后台「商品规格」页里填的原文，供前端悬浮提示
+                    if ($sid > 0) {
+                        if (isset($usedSellers[$sid])) {
+                            continue;   // 同一供应商的其它写法：丢弃（前台只保留一条）
+                        }
+                        $usedSellers[$sid] = true;
+                        $name = trim((string) ($sellerNames[$sid] ?? ''));
+                        if ($name !== '') {
+                            $v['value'] = $name;   // 显示供应商名（与商品参数口径一致）
+                        }
+                    }
+                    $v['seller_id'] = $sid;      // 0 = 未绑定，前端标灰
                     $v['count'] = $sid > 0 ? (int) ($sellerCounts[$sid] ?? 0) : 0;
                     $v['ids'] = [(string) $v['id']];
                     $vals[] = $v;

@@ -155,6 +155,7 @@
               href="javascript:;"
               class="ct-opt-row"
               :class="{ 'is-on': isSellerOn(v), 'is-off': isSellerOff(v) }"
+              :title="v.rule_value && v.rule_value !== v.value ? `后台规格值：${v.rule_value}` : v.value"
               @click="onBrandClick(v)"
             >
               <span class="ct-opt-row__tick" aria-hidden="true"></span>

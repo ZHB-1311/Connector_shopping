@@ -48,7 +48,7 @@
                   :class="{ 'is-on': o.on, 'is-off': o.off }"
                 >
                   <input type="checkbox" :checked="o.on" :disabled="o.off" @change="pick(o)">
-                  <span class="qf__opt-name" :title="o.label">{{ o.label }}</span>
+                  <span class="qf__opt-name" :title="o.hint || o.label">{{ o.label }}</span>
                   <em v-if="o.count != null" class="qf__opt-count" :class="{ 'is-zero': !o.count }">{{ o.count }}</em>
                 </label>
                 <p v-if="!options.length" class="qf__empty">没有匹配的选项</p>
@@ -66,9 +66,9 @@
 </template>
 
 <script setup lang="ts">
-interface AttrValue { id: number | string; value: string; count?: number; seller_id?: number }
+interface AttrValue { id: number | string; value: string; count?: number; seller_id?: number; rule_value?: string }
 interface AttrItem { id: number | string; title: string; values: AttrValue[] }
-interface Opt { id: string; label: string; count: number | null; on: boolean; off: boolean }
+interface Opt { id: string; label: string; hint?: string; count: number | null; on: boolean; off: boolean }
 
 const props = defineProps<{
   open: boolean
@@ -145,7 +145,7 @@ const options = computed<Opt[]>(() => {
       const isOn = sid > 0 && on.has(String(sid))
       const off = !isOn && (sid <= 0 || cnt <= 0)
       if (off && hideOff.value) continue
-      out.push({ id: String(sid), label: v.value, count: cnt, on: isOn, off })
+      out.push({ id: String(sid), label: v.value, hint: v.rule_value || v.value, count: cnt, on: isOn, off })
     }
   } else if (t.type === 'shudi') {
     for (const s of props.shudi || []) {
