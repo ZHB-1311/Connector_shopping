@@ -90,7 +90,8 @@ const draftSellers = ref<string[]>([])
 
 const activeKey = ref('brand')
 const kw = ref('')
-const hideOff = ref(true)
+// 默认**不勾选**：默认把后台那份完整名单（含没商品的）都列出来，勾上才隐藏没商品的
+const hideOff = ref(false)
 
 function syncDraft() {
   const m: Record<string, string[]> = {}
@@ -155,8 +156,9 @@ const options = computed<Opt[]>(() => {
       const cnt = Number(v.count ?? 0)
       const isOn = ids.some((id) => on.has(id))
       const off = !isOn && cnt <= 0
-      // 品牌组**不受「隐藏不可选」影响**：它的值就是后台商品规格页那份品牌名单（立创/华秋），
-      // 要原样列出来（没商品的置灰、不可点），否则与立创类目页/后台对不上。
+      // 「隐藏不可选」对品牌组同样生效（默认**不勾选** → 默认列出后台那份完整品牌名单 = 立创/华秋那份；
+      // 勾上后只留有商品的，控件必须真的有反应）
+      if (off && hideOff.value) continue
       out.push({ id: String(v.id ?? ids[0] ?? v.value), label: v.value, hint: v.value, count: cnt, on: isOn, off, ids })
     }
   } else if (t.item) {
