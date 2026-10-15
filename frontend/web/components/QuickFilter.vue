@@ -275,15 +275,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .qf__check { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--c-ink-2); cursor: pointer; user-select: none; }
 .qf__link { border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); cursor: pointer; padding: 0; }
 .qf__link:hover { text-decoration: underline; }
-.qf__grid { flex: 1; overflow-y: auto; padding: 14px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px 14px; align-content: start; }
-.qf__opt { display: flex; align-items: center; gap: 7px; font-size: var(--fs-sm); color: var(--c-ink-2); cursor: pointer; min-width: 0; }
+.qf__grid { flex: 1; overflow-y: auto; padding: 14px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px 26px; align-content: start; }
+.qf__opt { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--c-ink-2); cursor: pointer; min-width: 0; }
 .qf__opt input { flex: 0 0 auto; width: 15px; height: 15px; accent-color: var(--c-accent); }
-.qf__opt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qf__opt-count { font-style: normal; font-size: 12px; color: var(--c-label); }
-.qf__opt-count.is-zero { color: #c9d2dd; }
+/* 名称不再撑满整格：计数紧贴名称（做成带底色的角标），避免被误读成右侧邻项的数量 */
+.qf__opt-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qf__opt-count { flex: 0 0 auto; font-style: normal; font-size: 11px; line-height: 17px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-accent-soft); color: var(--c-accent); font-weight: 700; }
+.qf__opt-count.is-zero { background: #f1f3f6; color: #b6bfca; font-weight: 400; }
 .qf__opt.is-on .qf__opt-name { color: var(--c-accent); font-weight: 600; }
+.qf__opt.is-on .qf__opt-count { background: var(--c-accent); color: #fff; }
 .qf__opt.is-off { cursor: not-allowed; }
-.qf__opt.is-off .qf__opt-name, .qf__opt.is-off .qf__opt-count { color: #c3ccd8; }
+.qf__opt.is-off .qf__opt-name { color: #c3ccd8; }
+.qf__opt.is-off .qf__opt-count { background: #f1f3f6; color: #c9d2dd; font-weight: 400; }
 .qf__empty { grid-column: 1 / -1; color: var(--c-label); font-size: var(--fs-sm); padding: 20px 0; text-align: center; }
 .qf__foot { display: flex; justify-content: flex-end; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--c-line); }
 .qf__btn { min-width: 96px; height: 38px; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); color: var(--c-ink-2); font-size: var(--fs-sm); cursor: pointer; transition: var(--ease); }
