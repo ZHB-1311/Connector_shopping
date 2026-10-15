@@ -1241,34 +1241,44 @@ class GoodsService
 
     /**
      * 彻底删除商品：数据库行 + 各文件字段 + 该 SKU 的资源文件夹一并删除（不可恢复）
-     * @param string $id
+     * 支持单个 id / 逗号串 / 数组（后台列表可多选批量删除）
+     * @param string|array $id
      * @return array
      */
     public function delRealGoods($id): array
     {
+        $ids = is_array($id) ? $id : explode(',', (string) $id);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (empty($ids)) {
+            return dataReturn(0, '操作成功');
+        }
 
         $goodsModel = new GoodsModel();
         $val = new GoodsRuleValue();
-        // 删除文件字段
-        $goodsInfo = $goodsModel->where('id', $id)->find();
-        $sku = '';
-        $sellerId = 0;
-        if ($goodsInfo) {
-            $sku = (string) ($goodsInfo['sku'] ?? '');
-            $sellerId = (int) ($goodsInfo['seller_id'] ?? 0);
-            $this->deleteGoodsFiles($goodsInfo);
-            // 商品没了，它的历史日志一并清掉，避免列表里出现悬空商品名
-            Db::name('seller_log')->where('goods_id', $id)->delete();
-        }
+        $res = dataReturn(0, '操作成功');
 
-        $res = $goodsModel->delById($id);
-        $val->delByWhere(['goods_id'=>$id]);
+        foreach ($ids as $gid) {
+            // 删除文件字段
+            $goodsInfo = $goodsModel->where('id', $gid)->find();
+            $sku = '';
+            $sellerId = 0;
+            if ($goodsInfo) {
+                $sku = (string) ($goodsInfo['sku'] ?? '');
+                $sellerId = (int) ($goodsInfo['seller_id'] ?? 0);
+                $this->deleteGoodsFiles($goodsInfo);
+                // 商品没了，它的历史日志一并清掉，避免列表里出现悬空商品名
+                Db::name('seller_log')->where('goods_id', $gid)->delete();
+            }
 
-        // 删除 /storage/product/<SKU>/ 与对应的水印缓存目录
-        if ($sku !== '') {
-            $this->deleteGoodsResourceDirs($sku);
-            // 保留一条「彻底删除」的痕迹（商品行已删，商品名会为空，SKU 仍在）
-            add_seller_log($sellerId, (int) $id, 16, '', $sku);
+            $res = $goodsModel->delById($gid);
+            $val->delByWhere(['goods_id' => $gid]);
+
+            // 删除 /storage/product/<SKU>/ 与对应的水印缓存目录
+            if ($sku !== '') {
+                $this->deleteGoodsResourceDirs($sku);
+                // 保留一条「彻底删除」的痕迹（商品行已删，商品名会为空，SKU 仍在）
+                add_seller_log($sellerId, $gid, 16, '', $sku);
+            }
         }
 
         bumpCateCache();
