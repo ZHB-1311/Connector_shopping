@@ -144,7 +144,8 @@ const options = computed<Opt[]>(() => {
       const cnt = Number(v.count ?? 0)
       const isOn = ids.some((id) => on.has(id))
       const off = !isOn && cnt <= 0
-      if (off && hideOff.value) continue
+      // 品牌组**不受「隐藏不可选」影响**：它的值就是后台商品规格页那份品牌名单（立创/华秋），
+      // 要原样列出来（没商品的置灰、不可点），否则与立创类目页/后台对不上。
       out.push({ id: String(v.id ?? ids[0] ?? v.value), label: v.value, hint: v.value, count: cnt, on: isOn, off, ids })
     }
   } else if (t.item) {
