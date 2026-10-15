@@ -12,8 +12,6 @@ use think\facade\Db;
 
 class WebCate extends WebBase
 {
-    public $shudi = [['id' => 1, 'name' => '国际'], ['id' => 2, 'name' => '中国大陆'], ['id' => 3, 'name' => '中国台湾']];
-
     /**
      * 分类页首屏：分类信息 + 推荐/热卖/求购/供应
      */
@@ -88,7 +86,6 @@ class WebCate extends WebBase
             }
         }
         $sellerIds = array_values(array_unique($sellerIds));
-        $shudiId = intval($this->param('shudi_id', 0));
         $stock = $this->param('stock');
         $minprice = floatval($this->param('minprice', 0));
         $maxprice = floatval($this->param('maxprice', 0));
@@ -136,10 +133,6 @@ class WebCate extends WebBase
             $whe['goods.brand_id'] = $brandId;
             $b = GoodsBrands::field('name,enname')->find($brandId);
             $nut['brand_id'] = ['title' => '品牌', 'id' => $brandId, 'name' => 'brand_id', 'item' => $b ? ($b->name . '/' . $b->enname) : ''];
-        }
-        if ($shudiId > 0) {
-            $whe['goods.shudi'] = $shudiId;
-            $nut['shudi_id'] = ['title' => '品牌属地', 'id' => $shudiId, 'name' => 'shudi_id', 'item' => $this->shudi[$shudiId - 1]['name'] ?? ''];
         }
         if ($sellerIds) {
             if (count($sellerIds) === 1) {

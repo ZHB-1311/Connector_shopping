@@ -13,13 +13,6 @@
         <el-form-item label="所属供应商">
           <SellerSelect v-model="form.seller_id" style="width:300px" />
         </el-form-item>
-        <el-form-item label="品牌属地">
-          <el-select v-model="form.shudi" style="width:300px">
-            <el-option label="国际" :value="1" />
-            <el-option label="中国大陆" :value="2" />
-            <el-option label="中国台湾" :value="3" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="盖楼码"><el-input v-model="form.glm" style="width:300px" /></el-form-item>
         <el-form-item label="替代料号" prop="rsku">
           <el-input v-model="form.rsku" type="textarea" :rows="6" style="width:300px"
@@ -859,6 +852,7 @@ async function submit() {
       name: form.name, sub_name: form.sub_name, sku: form.sku, osku: form.osku, glm: form.glm, spu: form.spu,
       brand_id: form.brand_id || 0,
       cate_id: form.cate_path,
+      // shudi（品牌属地）已从表单下线，仍随表单回传原值，否则保存会把它刷成 0
       unit: form.unit, shudi: form.shudi,
       price: form.price, highest_price: form.highest_price,
       cost_price: form.cost_price, original_price: form.original_price,
