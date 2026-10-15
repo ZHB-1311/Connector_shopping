@@ -293,6 +293,17 @@ public function getMaxCodeByFirstChar()
     }
 
     /**
+     * 商户全量下拉选项（含虚拟商户，共 800+ 家）：给「商品规格-规格值绑定供应商」用。
+     * 不复用 getAllSeller 是因为它只给真实商户（is_xn=0），而虚拟商户名下也挂着商品。
+     * @return array
+     */
+    public function sellerOptions(): array
+    {
+        $list = Db::name('seller')->field('id,name,code,is_xn')->order('code asc, id asc')->select()->toArray();
+        return dataReturn(0, 'success', $list);
+    }
+
+    /**
      * 商户登录
      * @param array $param
      * @return array

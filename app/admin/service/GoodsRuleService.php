@@ -435,6 +435,8 @@ class GoodsRuleService
                             'rule_item_id' => $itemId,
                             'rule_tpl_id' => $ruleTplId,
                             'value' => $valueText,
+                            // 「品牌」等规格值可绑定供应商：分类页按它判定商品（seller_id → 商品）
+                            'seller_id' => is_array($valueItem) ? intval($valueItem['seller_id'] ?? 0) : 0,
                             'sort_order' => $valueIndex,
                             'created_at' => date('Y-m-d H:i:s'),
                             'updated_at' => date('Y-m-d H:i:s')
@@ -452,6 +454,7 @@ class GoodsRuleService
             }
 
             Db::commit();
+            bumpCateCache();   // 规格值绑定的供应商变了 → 分类页「品牌」面板计数要重算
             return dataReturn(0, '添加成功');
 
         } catch (\Exception $e) {
@@ -639,6 +642,8 @@ class GoodsRuleService
                         'rule_item_id' => $item['id'],
                         'rule_tpl_id' => $id,
                         'value' => $valueText,
+                        // 「品牌」等规格值可绑定供应商：分类页按它判定商品（seller_id → 商品）
+                        'seller_id' => is_array($valueItem) ? intval($valueItem['seller_id'] ?? 0) : 0,
                         'sort_order' => $valueSortOrder++,
                         'updated_at' => date('Y-m-d H:i:s')
                     ];
@@ -678,6 +683,7 @@ class GoodsRuleService
             }
 
             Db::commit();
+            bumpCateCache();   // 规格值绑定的供应商变了 → 分类页「品牌」面板计数要重算
             return dataReturn(0, '更新成功');
 
         } catch (\Exception $e) {

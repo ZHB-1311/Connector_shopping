@@ -75,7 +75,8 @@
                         size="small"
                         effect="plain"
                         class="spec-chip"
-                      >{{ v.value }}</el-tag>
+                        :title="chipTitle(it, v)"
+                      >{{ chipLabel(it, v) }}</el-tag>
                     </template>
                     <span v-else class="spec-empty">无</span>
                   </span>
@@ -118,10 +119,25 @@
             <div class="item__vals">
               <div v-for="(v, vi) in it.values" :key="vi" class="val">
                 <el-input v-model="v.value" size="small" placeholder="规格值" style="width:150px" />
+                <el-select
+                  v-if="isBrandItem(it)"
+                  v-model="v.seller_id"
+                  size="small"
+                  filterable
+                  clearable
+                  placeholder="绑定供应商"
+                  style="width:210px"
+                >
+                  <el-option v-for="s in sellers" :key="s.id" :label="s.name" :value="s.id" />
+                </el-select>
                 <el-button link type="danger" :icon="Close" @click="removeValue(ii, vi)" />
               </div>
               <el-button size="small" :icon="Plus" @click="addValue(ii)">添加规格值</el-button>
             </div>
+            <p v-if="isBrandItem(it)" class="item__tip">
+              品牌：前台分类页的「品牌」筛选列表就是这里的规格值；给每个规格值绑定供应商后，筛选按该供应商（seller_id）命中商品。
+              商品参数里的「品牌」显示的是商品自己的供应商名。
+            </p>
           </div>
           <el-empty v-if="!form.items.length" description="请添加规格项" :image-size="60" />
         </div>
@@ -161,6 +177,24 @@ const formRef = ref()
 const mode = ref('top') // top | child | edit
 const parentCid = ref('')
 const form = reactive({ id: 0, name: '', cid: '', items: [] })
+// 商户全量选项（含虚拟商户）：规格值绑定供应商用
+const sellers = ref([])
+const sellerNameById = computed(() => {
+  const m = {}
+  for (const s of sellers.value) m[Number(s.id)] = s.name
+  return m
+})
+// 「品牌」规格项才需要绑定供应商（前台品牌筛选据此判定商品）
+const isBrandItem = (it) => String(it?.title || '').includes('品牌')
+function chipLabel(it, v) {
+  const sid = Number(v.seller_id || 0)
+  if (!isBrandItem(it) || !sid) return v.value
+  return `${v.value} · ${sellerNameById.value[sid] || '#' + sid}`
+}
+function chipTitle(it, v) {
+  const sid = Number(v.seller_id || 0)
+  return isBrandItem(it) && sid ? `已绑定供应商：${sellerNameById.value[sid] || '#' + sid}` : ''
+}
 const formRules = {
   name: [{ required: true, message: '请填写规格名称', trigger: 'blur' }],
   cid: [{ required: true, message: '请选择绑定分类', trigger: 'change' }]
@@ -234,7 +268,7 @@ async function fetchDetail(id, force = false) {
       items: (d.items || []).map((it) => ({
         id: it.id,
         title: it.title,
-        values: (it.values || []).map((v) => ({ id: v.id, value: v.value }))
+        values: (it.values || []).map((v) => ({ id: v.id, value: v.value, seller_id: v.seller_id || 0 }))
       }))
     }
   } catch (e) {
@@ -339,7 +373,7 @@ function resetForm() {
 }
 
 function newItem() {
-  return { title: '', values: [{ id: 0, value: '' }] }
+  return { title: '', values: [{ id: 0, value: '', seller_id: 0 }] }
 }
 
 function openTop() {
@@ -370,7 +404,7 @@ function openEdit(row) {
       form.items = (d.items || []).map((it) => ({
         id: it.id,
         title: it.title,
-        values: (it.values || []).map((v) => ({ id: v.id, value: v.value }))
+        values: (it.values || []).map((v) => ({ id: v.id, value: v.value, seller_id: v.seller_id || 0 }))
       }))
     })
     .catch(() => {})
@@ -383,7 +417,7 @@ function removeItem(i) {
   form.items.splice(i, 1)
 }
 function addValue(i) {
-  form.items[i].values.push({ id: 0, value: '' })
+  form.items[i].values.push({ id: 0, value: '', seller_id: 0 })
 }
 function removeValue(i, j) {
   form.items[i].values.splice(j, 1)
@@ -400,7 +434,7 @@ async function save() {
       id: it.id || 0,
       title: String(it.title || '').trim(),
       values: (it.values || [])
-        .map((v) => ({ id: v.id || 0, value: String(v.value || '').trim() }))
+        .map((v) => ({ id: v.id || 0, value: String(v.value || '').trim(), seller_id: Number(v.seller_id || 0) || 0 }))
         .filter((v) => v.value)
     }))
     .filter((it) => it.title)
@@ -425,6 +459,7 @@ async function save() {
     it.values.forEach((v, j) => {
       if (v.id) p.append(`items[${i}][values][${j}][id]`, v.id)
       p.append(`items[${i}][values][${j}][value]`, v.value)
+      p.append(`items[${i}][values][${j}][seller_id]`, v.seller_id || 0)
     })
   })
 
@@ -456,7 +491,19 @@ async function remove(row) {
   }
 }
 
-onMounted(load)
+async function loadSellers() {
+  try {
+    const d = await request.get('/admin/seller/options')
+    sellers.value = Array.isArray(d) ? d : (d?.data || [])
+  } catch (e) {
+    sellers.value = []
+  }
+}
+
+onMounted(() => {
+  load()
+  loadSellers()
+})
 </script>
 
 <style scoped>
@@ -554,5 +601,6 @@ onMounted(load)
 .item__hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .item__idx { width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #409eff; color: #fff; font-size: 12px; }
 .item__vals { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-left: 32px; }
-.val { display: inline-flex; align-items: center; }
+.item__tip { margin: 6px 0 0 32px; color: #909399; font-size: 12px; line-height: 1.6; }
+.val { display: inline-flex; align-items: center; gap: 4px; }
 </style>

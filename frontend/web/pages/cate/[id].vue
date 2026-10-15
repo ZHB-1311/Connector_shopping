@@ -5,11 +5,11 @@
       v-model:open="quickOpen"
       :focus-key="quickFocusKey"
       :attrs="attrs"
-      :brands="brands"
+      :brand-item="brandItem"
       :shudi="shudiList"
       :selected-map="selectedAttrMap"
+      :selected-sellers="selectedSellerIds"
       :brand-id="filters.brand_id"
-      :seller-id="filters.seller_id"
       :shudi-id="filters.shudi_id"
       @apply="onQuickApply"
     />
@@ -137,8 +137,9 @@
         </div>
 
         <div class="ct-filters__row">
-        <!-- 品牌 -->
-        <section v-if="brands.length" class="ct-group">
+        <!-- 品牌：数据源 = 后台「商品规格」页该分类模板里的品牌规格值（后台填什么这里就展示什么）；
+             点击筛的是该规格值绑定的供应商（seller_id），商品按自己的 seller_id 归属 -->
+        <section v-if="brandItem" class="ct-group ct-group--opts">
           <div class="ct-group__bar">
             <h2 class="ct-group__title">品牌</h2>
             <button type="button" class="ct-group__more" @click="openQuick('brand')">更多</button>
@@ -148,14 +149,18 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           </div>
           <div class="ct-group__list">
-            <NuxtLink
-              v-for="b in filterBy(brands, groupKw.brand, 'name')"
-              :key="b.id"
+            <a
+              v-for="v in shownBrandValues"
+              :key="v.id"
+              href="javascript:;"
               class="ct-opt-row"
-              :class="{ 'is-on': filters.brand_id === b.id }"
-              :to="cateLink({ brand_id: filters.brand_id === b.id ? 0 : b.id, page: 1 })"
-            >{{ b.name }}</NuxtLink>
-            <p v-if="!filterBy(brands, groupKw.brand, 'name').length" class="ct-group__empty">没有匹配的品牌</p>
+              :class="{ 'is-on': isSellerOn(v), 'is-off': isSellerOff(v) }"
+              @click="onBrandClick(v)"
+            >
+              <span class="ct-opt-row__tick" aria-hidden="true"></span>
+              <span class="ct-opt-row__val">{{ v.value }}</span>
+            </a>
+            <p v-if="!shownBrandValues.length" class="ct-group__empty">没有匹配的品牌</p>
           </div>
         </section>
 
@@ -206,7 +211,7 @@
           </div>
         </section>
 
-        <p v-if="!brands.length && !sellers.length && !shudiList.length && !attrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
+        <p v-if="!brandItem && !shudiList.length && !attrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
         </div>
       </aside>
 
@@ -215,7 +220,9 @@
         <!-- 已选条件 -->
         <div v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" class="ct-chips">
           <span v-if="filters.brand_id" class="ct-chip">品牌：{{ brandName }}<em @click="toggleBrand(filters.brand_id)">×</em></span>
-          <span v-if="filters.seller_id" class="ct-chip">供应商：{{ sellerName }}<em @click="toggleSeller(filters.seller_id)">×</em></span>
+          <span v-for="sid in selectedSellerIds" :key="'brand' + sid" class="ct-chip">
+            品牌：{{ sellerNameOf(sid) }}<em @click="removeSeller(sid)">×</em>
+          </span>
           <span v-if="filters.shudi_id" class="ct-chip">产地：{{ shudiName }}<em @click="toggleShudi(filters.shudi_id)">×</em></span>
           <span v-if="filters.minprice || filters.maxprice" class="ct-chip">
             价格：{{ filters.minprice || 0 }} - {{ filters.maxprice || '不限' }}
@@ -410,6 +417,8 @@ const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const shudiList = ref<any[]>([])
 const attrs = ref<any[]>([])
+// 「品牌」筛选项（后台「商品规格」页该分类模板里的品牌规格项；每值带绑定的 seller_id）
+const brandItem = ref<any>(null)
 // 动态筛选计数（立创式）：itemId -> { valId: count }，由 /api/webCate/goods 返回
 const facets = ref<Record<string, Record<string, number>> | null>(null)
 const recList = ref<any[]>([])
@@ -444,16 +453,16 @@ function openQuick(key: string) {
   quickFocusKey.value = key
   quickOpen.value = true
 }
-/* 弹窗「应用筛选」：一次性写入品牌/产地/属性筛选 */
-function onQuickApply(p: { attrMap: Record<string, string[]>; brandId: number; sellerId: number; shudiId: number }) {
+/* 弹窗「应用筛选」：一次性写入品牌（供应商 id 多选）/产地/属性筛选 */
+function onQuickApply(p: { attrMap: Record<string, string[]>; brandIds: number[]; shudiId: number }) {
   quickOpen.value = false
   const cur: Record<string, string[]> = {}
   for (const [k, list] of Object.entries(p.attrMap || {})) {
     if (Array.isArray(list) && list.length) cur[k] = [...list]
   }
   pushQuery({
-    brand_id: Number(p.brandId || 0),
-    seller_id: Number(p.sellerId || 0),
+    brand_id: 0,
+    seller_id: (p.brandIds || []).filter((x) => Number(x) > 0).join(','),
     shudi_id: Number(p.shudiId || 0),
     attr: buildAttrStr(cur),
     page: 1
@@ -504,12 +513,44 @@ function shownAttrValues(a: any) {
   return all.slice(0, ATTR_PREVIEW)
 }
 
+/* ---- 品牌：URL 用 seller_id（逗号串，多选），值取自后台品牌规格值绑定的供应商 ---- */
+const selectedSellerIds = computed<string[]>(() =>
+  String(route.query.seller_id || '').split(',').map((s) => s.trim()).filter(Boolean)
+)
+// 卡片里只渲染前 8 个值（与规格项一致），全部走卡片「更多」的快速筛选弹窗
+const shownBrandValues = computed(() => filterBy(brandItem.value?.values || [], groupKw.brand, 'value').slice(0, ATTR_PREVIEW))
+function isSellerOn(v: any) {
+  const sid = Number(v?.seller_id || 0)
+  return sid > 0 && selectedSellerIds.value.includes(String(sid))
+}
+// 未绑定供应商 / 该分类下没有该供应商的商品 → 标灰不可点（已选中的保留可点，便于取消）
+function isSellerOff(v: any) {
+  if (isSellerOn(v)) return false
+  return Number(v?.seller_id || 0) <= 0 || Number(v?.count || 0) <= 0
+}
+function onBrandClick(v: any) {
+  const sid = Number(v?.seller_id || 0)
+  if (!sid || isSellerOff(v)) return
+  const cur = selectedSellerIds.value.filter((x) => Number(x) !== sid)
+  if (cur.length === selectedSellerIds.value.length) cur.push(String(sid))
+  pushQuery({ seller_id: cur.join(','), page: 1 })
+}
+function removeSeller(sid: any) {
+  const cur = selectedSellerIds.value.filter((x) => Number(x) !== Number(sid))
+  pushQuery({ seller_id: cur.join(','), page: 1 })
+}
+function sellerNameOf(sid: any) {
+  const id = Number(sid)
+  const hit = (brandItem.value?.values || []).find((v: any) => Number(v.seller_id) === id)
+  return hit?.value || `#${id}`
+}
+
 const page = computed(() => Number(route.query.page || 1))
 const sortname = computed(() => String(route.query.sortname || 'comprehensive'))
 const sorttype = computed(() => String(route.query.sorttype || 'desc'))
 const filters = computed(() => ({
   brand_id: Number(route.query.brand_id || 0),
-  seller_id: Number(route.query.seller_id || 0),
+  seller_id: String(route.query.seller_id || ''),
   shudi_id: Number(route.query.shudi_id || 0),
   minprice: Number(route.query.minprice || 0),
   maxprice: Number(route.query.maxprice || 0),
@@ -517,9 +558,8 @@ const filters = computed(() => ({
   stock: Number(route.query.stock || 0)
 }))
 
-const hasFilters = computed(() => !!(filters.value.brand_id || filters.value.seller_id || filters.value.shudi_id || Object.keys(selectedAttrMap.value).length))
+const hasFilters = computed(() => !!(filters.value.brand_id || selectedSellerIds.value.length || filters.value.shudi_id || Object.keys(selectedAttrMap.value).length))
 const brandName = computed(() => brands.value.find((b) => Number(b.id) === filters.value.brand_id)?.name || '')
-const sellerName = computed(() => sellers.value.find((s) => Number(s.id) === filters.value.seller_id)?.name || '')
 const shudiName = computed(() => shudiList.value.find((s) => Number(s.id) === filters.value.shudi_id)?.name || '')
 
 /* 排序（可升/降序，带箭头） */
@@ -634,7 +674,10 @@ function applyMeta(d: any) {
   brands.value = sortByName(d.gblist || []).slice(0, 500)
   sellers.value = (d.gslist || []).slice(0, 500)
   shudiList.value = d.shudi || []
-  attrs.value = Array.isArray(d.arrlist) ? d.arrlist : []
+  // 品牌项由后端单独标出（is_brand）：它筛的是 seller_id（供应商），不是规格值 id
+  const arrList = Array.isArray(d.arrlist) ? d.arrlist : []
+  brandItem.value = arrList.find((a: any) => a.is_brand || a.title === '品牌') || null
+  attrs.value = arrList.filter((a: any) => !(a.is_brand || a.title === '品牌'))
   cateId.value = Number(d.cate_id || 0)
   oneNum.value = Number(d.oneNum || 0)
   recList.value = (d.rec || []).map((r: any) => ({ ...r, _img: firstImage(r.slider_image) }))
@@ -754,9 +797,6 @@ function toggleTag(name: string) {
 }
 function toggleBrand(v: number) {
   pushQuery({ brand_id: filters.value.brand_id === v ? 0 : v, page: 1 })
-}
-function toggleSeller(v: number) {
-  pushQuery({ seller_id: filters.value.seller_id === v ? 0 : v, page: 1 })
 }
 function toggleShudi(v: number) {
   pushQuery({ shudi_id: filters.value.shudi_id === v ? 0 : v, page: 1 })

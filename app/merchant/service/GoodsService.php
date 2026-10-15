@@ -919,8 +919,8 @@ class GoodsService
         // 编辑器没提交附加参数时保留库里已有的额外行，避免被清掉。
         $gid = (int) $param['goods_id'];
         $projected = array_key_exists('attr_item', $param)
-            ? (goodsAttrRows([$gid], [$gid => $attrList], true)[$gid] ?? [])
-            : (goodsAttrRows([$gid], [], true)[$gid] ?? []);
+            ? (goodsAttrRows([$gid], [$gid => $attrList], true, true)[$gid] ?? [])
+            : (goodsAttrRows([$gid], [], true, true)[$gid] ?? []);
 
         $res = $this->goodsModel->updateById([
             'attrs' => $projected ? json_encode($projected, JSON_UNESCAPED_UNICODE) : null

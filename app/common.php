@@ -2196,9 +2196,10 @@ if (!function_exists('goodsAttrRows')) {
      * @param array $goodsIds  商品 id 列表
      * @param array $attrsById 可选 [goods_id => attrs 数组]；不传则内部查 sp_goods.attrs
      * @param bool  $withPack  是否由 sp_goods.bzdw（包装单位）派生一行「包装/方式」
+     * @param bool  $withBrand 是否由 sp_goods.seller_id（供应商）派生一行「品牌」
      * @return array [goods_id => [['name'=>规格项名, 'value'=>选中值(多个用、连接)], ...]]
      */
-    function goodsAttrRows(array $goodsIds, array $attrsById = [], bool $withPack = false): array
+    function goodsAttrRows(array $goodsIds, array $attrsById = [], bool $withPack = false, bool $withBrand = false): array
     {
         $goodsIds = array_values(array_unique(array_filter(array_map('intval', $goodsIds))));
         if (!$goodsIds) {
@@ -2222,6 +2223,22 @@ if (!function_exists('goodsAttrRows')) {
                 $bzdw = trim((string) $bzdw);
                 if ($bzdw !== '' && $bzdw !== '--' && $bzdw !== '-') {
                     $packById[(int) $gid] = $bzdw;
+                }
+            }
+        }
+
+        // 「品牌」= 商品所属供应商名（sp_goods.seller_id → sp_seller.name）。
+        // 规格模板里那个「品牌」项是品牌名录（全站没有商品勾过它），真源是商品的 seller_id。
+        $brandById = [];
+        if ($withBrand) {
+            $brandRows = \think\facade\Db::name('goods')->alias('g')
+                ->leftJoin('seller s', 's.id = g.seller_id')
+                ->whereIn('g.id', $goodsIds)
+                ->field('g.id, s.name')->select()->toArray();
+            foreach ($brandRows as $r) {
+                $name = trim((string) $r['name']);
+                if ($name !== '') {
+                    $brandById[(int) $r['id']] = $name;
                 }
             }
         }
@@ -2256,6 +2273,11 @@ if (!function_exists('goodsAttrRows')) {
                 $list[] = ['name' => $title, 'value' => implode('、', $vals)];
             }
             $have = array_column($list, 'name');
+            // 规格勾选里没有「品牌」时，用供应商名补一行（真勾了则以勾选值为准，不重复）
+            if ($withBrand && isset($brandById[$gid]) && !in_array('品牌', $have, true)) {
+                $list[] = ['name' => '品牌', 'value' => $brandById[$gid]];
+                $have[] = '品牌';
+            }
             // 规格勾选里没有「包装/方式」时，用 bzdw 补一行（真勾了则以勾选值为准，不重复）
             if ($withPack && isset($packById[$gid]) && !in_array('包装/方式', $have, true)) {
                 $list[] = ['name' => '包装/方式', 'value' => $packById[$gid]];
@@ -2270,6 +2292,10 @@ if (!function_exists('goodsAttrRows')) {
                 // attrs 里的「包装/方式」是上次写穿的残留，bzdw 才是这份数据的真源：
                 // bzdw 为空就让它消失，有值则上面已按 bzdw 补过，这里不再取旧值
                 if ($withPack && $n === '包装/方式') {
+                    continue;
+                }
+                // 「品牌」同理：以商品的供应商（seller_id）为准，attrs 里的旧值是残留
+                if ($withBrand && $n === '品牌') {
                     continue;
                 }
                 $list[] = ['name' => $n, 'value' => $v];

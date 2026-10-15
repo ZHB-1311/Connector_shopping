@@ -77,6 +77,14 @@ class Seller extends Base
     }
 
     /**
+     * 商户下拉全量选项（含虚拟商户）：规格值绑定供应商等场景需要能选到任意一家
+     */
+    public function options(SellerService $sellerService)
+    {
+        return json($sellerService->sellerOptions());
+    }
+
+    /**
      * 登录商户账号
      */
     public function login(SellerService $sellerService)

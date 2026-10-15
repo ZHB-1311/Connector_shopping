@@ -203,8 +203,10 @@ class CateService
 
         // 面板展示模板的「全部规格项 + 全部选项值」（对齐立创等参考站的参数栏）：
         // 不按「是否被商品使用过」整组隐藏，缺商品的选项由前端标灰、不可点。
-        // 唯一例外：模板自带的「品牌」项与面板上按 goods.brand_id 聚合出的「品牌」组重复
-        //（后者才真正能筛），故跳过模板的品牌项，避免出现两个「品牌」分组。
+        //
+        // 「品牌」项：模板里的品牌项是品牌名录（后台「商品规格」页维护的那份，全站没有商品勾过它），
+        // 所以它的计数与筛选都不走规格勾选表，而是按商品的 sp_goods.seller_id（供应商）判定 ——
+        // 每个品牌规格值在 sp_goods_rule_option.seller_id 上绑一个供应商，属于该供应商的商品即命中。
         //
         // 另：同一规格项在「本分类模板」和「父分类模板」里往往各存一份、选项行 id 不同，
         // 商品的规格值可能挂在另一份上（如 543 的「包装/方式=编带」值挂在父模板 269 的
@@ -212,14 +214,21 @@ class CateService
         // 前端筛选时把整类的 id 一起发出去，避免"有商品却筛出 0 条"。
         $cls = $this->ruleOptionClasses($cateId, (int) $ruleTpl['id']);
         $counts = $this->ruleOptionCounts($cateId, $cls['itemIds']);
+        $sellerCounts = $this->cateSellerCounts($cateId);
 
         $outItems = [];
         foreach ($items->toArray() as $it) {
-            if (($it['title'] ?? '') === '品牌') {
-                continue;
-            }
+            $isBrand = ($it['title'] ?? '') === '品牌';
             $vals = [];
             foreach (($it['values'] ?? []) as $v) {
+                if ($isBrand) {
+                    $sid = (int) ($v['seller_id'] ?? 0);
+                    $v['seller_id'] = $sid;      // 该品牌值绑定的供应商（0 = 未绑定，前端标灰）
+                    $v['count'] = $sid > 0 ? (int) ($sellerCounts[$sid] ?? 0) : 0;
+                    $v['ids'] = [(string) $v['id']];
+                    $vals[] = $v;
+                    continue;
+                }
                 $ids = $cls['class'][$it['title'] . "\x00" . $v['value']] ?? [(int) $v['id']];
                 $total = 0;
                 $live = [];
@@ -239,6 +248,9 @@ class CateService
             }
             if ($vals) {
                 $it['values'] = $vals;
+                if ($isBrand) {
+                    $it['is_brand'] = 1;    // 前端据此把它渲染成「品牌」组（筛 seller_id 而非规格值 id）
+                }
                 $outItems[] = $it;
             }
         }
@@ -372,6 +384,31 @@ class CateService
         $out = [];
         foreach ($rows as $r) {
             $out[(int) $r['vid']] = (int) $r['c'];
+        }
+        return $out;
+    }
+
+    /**
+     * 分类内每个供应商（seller_id）的在售商品数 —— 「品牌」筛选维度的计数真源。
+     *
+     * 品牌不是规格勾选：模板里的「品牌」规格项是品牌名录，商品属于哪个品牌由
+     * sp_goods_rule_option.seller_id 与 sp_goods.seller_id 的对应关系决定（见 proFilter）。
+     *
+     * @return array<int,int> seller_id => goodsCount
+     */
+    private function cateSellerCounts(int $cateId): array
+    {
+        $goodsTable = Db::name('goods')->getTable();
+        $rows = Db::query(
+            "SELECT g.seller_id AS sid, COUNT(DISTINCT g.id) AS c
+             FROM {$goodsTable} g
+             WHERE " . cateMemberWhere($cateId, 'g') . "
+               AND g.is_del = 2 AND g.is_show = 1 AND g.is_open = 0 AND g.seller_id > 0
+             GROUP BY g.seller_id"
+        );
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['sid']] = (int) $r['c'];
         }
         return $out;
     }
@@ -542,7 +579,19 @@ class CateService
             }
             list($field, $op, $val) = $c;
             $fields = explode('|', str_replace('goods.', 'g.', $field));
-            if ($op === 'like' && count($fields) > 1) {
+            if (strtolower((string) $op) === 'in') {
+                // 多值筛选（如「品牌」多选 → goods.seller_id IN (...)）
+                $vals = array_values(array_filter(is_array($val) ? $val : [$val], function ($x) {
+                    return $x !== '' && $x !== null;
+                }));
+                if (!$vals) {
+                    continue;
+                }
+                $out .= ' AND ' . implode('|', $fields) . ' IN (' . implode(',', array_fill(0, count($vals), '?')) . ')';
+                foreach ($vals as $v) {
+                    $bind[] = $v;
+                }
+            } elseif ($op === 'like' && count($fields) > 1) {
                 $or = [];
                 foreach ($fields as $f) {
                     $or[] = "{$f} like ?";

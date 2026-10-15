@@ -33,7 +33,10 @@
               <div class="qf__bar">
                 <span class="qf__hint">提示：可勾选多个条件，同类条件之间为「或」，不同类之间为「且」</span>
                 <label class="qf__check"><input type="checkbox" v-model="hideOff">隐藏不可选</label>
-                <label class="qf__check"><input type="checkbox" :checked="allChecked" @change="toggleAll">全选</label>
+                <!-- 「产地」是单选，全选对它没有意义（品牌曾因单选表现为"全选只选一个"），故只对多选栏显示 -->
+                <label v-if="activeTab.type !== 'shudi'" class="qf__check">
+                  <input type="checkbox" :checked="allChecked" @change="toggleAll">全选
+                </label>
                 <button type="button" class="qf__link" @click="resetTab">重置本页条件</button>
               </div>
 
@@ -63,29 +66,29 @@
 </template>
 
 <script setup lang="ts">
-interface AttrValue { id: number | string; value: string; count?: number }
+interface AttrValue { id: number | string; value: string; count?: number; seller_id?: number }
 interface AttrItem { id: number | string; title: string; values: AttrValue[] }
 interface Opt { id: string; label: string; count: number | null; on: boolean; off: boolean }
 
 const props = defineProps<{
   open: boolean
   attrs: AttrItem[]
-  brands: any[]
+  /** 品牌规格项（后台「商品规格」页维护的规格值，每个值绑定一个供应商 seller_id） */
+  brandItem: AttrItem | null
   shudi: any[]
   selectedMap: Record<string, string[]>
+  /** 已选品牌（供应商 id 字符串） */
+  selectedSellers: string[]
   brandId: number
-  // 供应商已从筛选面移除；sellerId 仅原样透传，避免「应用筛选」把 URL 上已有的 seller_id 清掉
-  sellerId: number
   shudiId: number
   // 打开时定位到的筛选项（卡片「更多」传入：'brand' | 'a<itemId>' | 'shudi'）
   focusKey?: string
 }>()
-const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'apply', v: { attrMap: Record<string, string[]>; brandId: number; sellerId: number; shudiId: number }): void }>()
+const emit = defineEmits<{ (e: 'update:open', v: boolean): void; (e: 'apply', v: { attrMap: Record<string, string[]>; brandIds: number[]; shudiId: number }): void }>()
 
 /* ---- 草稿（点击「应用筛选」才提交到 URL） ---- */
 const draft = ref<Record<string, string[]>>({})
-const draftBrand = ref(0)
-const draftSeller = ref(0)
+const draftSellers = ref<string[]>([])
 const draftShudi = ref(0)
 
 const activeKey = ref('brand')
@@ -96,8 +99,7 @@ function syncDraft() {
   const m: Record<string, string[]> = {}
   for (const [k, v] of Object.entries(props.selectedMap || {})) m[k] = [...v]
   draft.value = m
-  draftBrand.value = Number(props.brandId || 0)
-  draftSeller.value = Number(props.sellerId || 0)
+  draftSellers.value = [...(props.selectedSellers || [])]
   draftShudi.value = Number(props.shudiId || 0)
   kw.value = ''
   // 「更多」打开时定位到该筛选项，否则落在第一个分栏
@@ -110,7 +112,7 @@ watch(activeKey, () => { kw.value = '' })
 
 const tabs = computed(() => {
   const t: Array<{ key: string; title: string; type: string; item?: AttrItem }> = []
-  if (props.brands?.length) t.push({ key: 'brand', title: '品牌', type: 'brand' })
+  if (props.brandItem?.values?.length) t.push({ key: 'brand', title: '品牌', type: 'brand' })
   for (const a of props.attrs || []) t.push({ key: 'a' + a.id, title: a.title, type: 'attr', item: a })
   if (props.shudi?.length) t.push({ key: 'shudi', title: '品牌归属地', type: 'shudi' })
   return t
@@ -119,7 +121,7 @@ const activeTab = computed(() => tabs.value.find((t) => t.key === activeKey.valu
 
 /* 各分栏已选数量（用于左栏角标） */
 function countOf(t: { key: string; type: string; item?: AttrItem }) {
-  if (t.type === 'brand') return draftBrand.value ? 1 : 0
+  if (t.type === 'brand') return draftSellers.value.length
   if (t.type === 'shudi') return draftShudi.value ? 1 : 0
   return (draft.value[String(t.item!.id)] || []).length
 }
@@ -129,14 +131,21 @@ function matchKw(label: string) {
   return !k || String(label).toLowerCase().includes(k)
 }
 
-/* 当前分栏的选项（品牌/产地为单选，规格为多选） */
+/* 当前分栏的选项（品牌/规格为多选，产地为单选） */
 const options = computed<Opt[]>(() => {
   const t = activeTab.value
   const out: Opt[] = []
   if (t.type === 'brand') {
-    for (const b of props.brands || []) {
-      const label = b.name || b.enname || ''
-      if (matchKw(label)) out.push({ id: String(b.id), label, count: null, on: Number(draftBrand.value) === Number(b.id), off: false })
+    const on = new Set((draftSellers.value || []).map(String))
+    for (const v of props.brandItem?.values || []) {
+      if (!matchKw(v.value)) continue
+      const sid = Number(v.seller_id || 0)
+      // 没绑供应商的值没有商品归属，等价于不可选
+      const cnt = sid > 0 ? Number(v.count ?? 0) : 0
+      const isOn = sid > 0 && on.has(String(sid))
+      const off = !isOn && (sid <= 0 || cnt <= 0)
+      if (off && hideOff.value) continue
+      out.push({ id: String(sid), label: v.value, count: cnt, on: isOn, off })
     }
   } else if (t.type === 'shudi') {
     for (const s of props.shudi || []) {
@@ -165,7 +174,15 @@ const allChecked = computed(() => {
 function toggleAll(e: Event) {
   const want = (e.target as HTMLInputElement).checked
   const t = activeTab.value
-  if (t.type === 'attr') {
+  if (t.type === 'brand') {
+    const cur = new Set(draftSellers.value.map(String))
+    for (const o of options.value) {
+      if (o.off) continue
+      if (want) cur.add(o.id)
+      else cur.delete(o.id)
+    }
+    draftSellers.value = [...cur]
+  } else if (t.type === 'attr') {
     const key = String(t.item!.id)
     const cur = new Set((draft.value[key] || []).map(String))
     for (const o of options.value) {
@@ -178,25 +195,26 @@ function toggleAll(e: Event) {
   } else if (want) {
     const first = options.value.find((o) => !o.off)
     if (!first) return
-    if (t.type === 'brand') draftBrand.value = Number(first.id)
-    else if (t.type === 'shudi') draftShudi.value = Number(first.id)
+    draftShudi.value = Number(first.id)
   } else {
-    if (t.type === 'brand') draftBrand.value = 0
-    else if (t.type === 'shudi') draftShudi.value = 0
+    draftShudi.value = 0
   }
 }
 
 function pick(o: Opt) {
   const t = activeTab.value
-  if (t.type === 'attr') {
+  if (t.type === 'brand') {
+    const cur = new Set(draftSellers.value.map(String))
+    if (o.on) cur.delete(o.id)
+    else cur.add(o.id)
+    draftSellers.value = [...cur]
+  } else if (t.type === 'attr') {
     const key = String(t.item!.id)
     const cur = new Set((draft.value[key] || []).map(String))
     if (o.on) cur.delete(o.id)
     else cur.add(o.id)
     if (cur.size) draft.value[key] = [...cur]
     else delete draft.value[key]
-  } else if (t.type === 'brand') {
-    draftBrand.value = Number(draftBrand.value) === Number(o.id) ? 0 : Number(o.id)
   } else if (t.type === 'shudi') {
     draftShudi.value = Number(draftShudi.value) === Number(o.id) ? 0 : Number(o.id)
   }
@@ -205,19 +223,22 @@ function pick(o: Opt) {
 function resetTab() {
   const t = activeTab.value
   if (t.type === 'attr') delete draft.value[String(t.item!.id)]
-  else if (t.type === 'brand') draftBrand.value = 0
+  else if (t.type === 'brand') draftSellers.value = []
   else if (t.type === 'shudi') draftShudi.value = 0
 }
 
 function resetAll() {
   draft.value = {}
-  draftBrand.value = 0
-  draftSeller.value = 0
+  draftSellers.value = []
   draftShudi.value = 0
 }
 
 function apply() {
-  emit('apply', { attrMap: draft.value, brandId: draftBrand.value, sellerId: draftSeller.value, shudiId: draftShudi.value })
+  emit('apply', {
+    attrMap: draft.value,
+    brandIds: draftSellers.value.map((x) => Number(x)).filter((x) => x > 0),
+    shudiId: draftShudi.value
+  })
 }
 
 function close() {

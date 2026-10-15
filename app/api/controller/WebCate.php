@@ -77,7 +77,17 @@ class WebCate extends WebBase
             $ut = is_array($decoded) ? $decoded : [];
         }
         $brandId = intval($this->param('brand_id', 0));
-        $sellerId = intval($this->param('seller_id', 0));
+        // 「品牌」维度 = 供应商（seller_id）：品牌规格值在后台绑定供应商（sp_goods_rule_option.seller_id），
+        // 前端多选后按逗号串提交（如 seller_id=12,34），这里解析成 id 列表。
+        $sellerRaw = $this->param('seller_id', '');
+        $sellerIds = [];
+        foreach ((is_array($sellerRaw) ? $sellerRaw : explode(',', (string) $sellerRaw)) as $one) {
+            $one = intval($one);
+            if ($one > 0) {
+                $sellerIds[] = $one;
+            }
+        }
+        $sellerIds = array_values(array_unique($sellerIds));
         $shudiId = intval($this->param('shudi_id', 0));
         $stock = $this->param('stock');
         $minprice = floatval($this->param('minprice', 0));
@@ -131,10 +141,15 @@ class WebCate extends WebBase
             $whe['goods.shudi'] = $shudiId;
             $nut['shudi_id'] = ['title' => '品牌属地', 'id' => $shudiId, 'name' => 'shudi_id', 'item' => $this->shudi[$shudiId - 1]['name'] ?? ''];
         }
-        if ($sellerId > 0) {
-            $whe['goods.seller_id'] = $sellerId;
-            $s = Seller::field('name')->find($sellerId);
-            $nut['seller_id'] = ['title' => '供应商', 'id' => $sellerId, 'name' => 'seller_id', 'item' => $s ? (mb_substr($s->name, 0, 1, 'UTF-8') . '**' . mb_substr($s->name, -1, 1, 'UTF-8')) : ''];
+        if ($sellerIds) {
+            if (count($sellerIds) === 1) {
+                $whe['goods.seller_id'] = $sellerIds[0];
+            } else {
+                // 品牌多选：同维度多值 OR
+                $whe[] = ['goods.seller_id', 'in', $sellerIds];
+            }
+            $names = Seller::whereIn('id', $sellerIds)->column('name');
+            $nut['seller_id'] = ['title' => '品牌', 'id' => $sellerIds, 'name' => 'seller_id', 'item' => implode(' / ', $names)];
         }
         if (in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'])) {
             $whe['goods.' . $sortname] = 1;
