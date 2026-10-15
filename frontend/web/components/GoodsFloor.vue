@@ -2393,9 +2393,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-viewer__bar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
   flex: 0 0 auto;
-  padding: 8px 14px;
+  padding: 10px 18px;
   border: 1px solid rgba(226, 232, 240, 0.16);
   border-radius: var(--r-pill);
   background: rgba(15, 23, 42, 0.6);
@@ -2403,15 +2403,15 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-viewer__act {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 16px;
+  gap: 9px;
+  height: 48px;
+  padding: 0 22px;
   border: 1px solid rgba(226, 232, 240, 0.2);
   border-radius: var(--r-pill);
   background: transparent;
   color: #dbe6f0;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 16px;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
@@ -2425,46 +2425,46 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   cursor: not-allowed;
 }
 .gd-viewer__act svg {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
 }
 .gd-viewer__zoom {
-  min-width: 52px;
+  min-width: 64px;
   color: #fff;
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .gd-viewer__sep {
   width: 1px;
-  height: 20px;
+  height: 28px;
   background: rgba(226, 232, 240, 0.2);
 }
 .gd-viewer__hint {
   flex: 0 0 auto;
   margin: 0;
   color: rgba(148, 163, 184, 0.85);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.02em;
 }
 .gd-viewer__sku {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
   padding: 0 8px;
   white-space: nowrap;
 }
 .gd-viewer__sku b {
   color: rgba(148, 163, 184, 0.9);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 400;
 }
 .gd-viewer__sku em {
   color: #fff;
-  font-size: 14px;
+  font-size: 22px;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* ---------- 站内轻提示 ---------- */
