@@ -36,6 +36,9 @@ class CateService
 
     public $shudi = [['id' => 1, 'name' => '国际'], ['id' => 2, 'name' => '中国大陆'], ['id' => 3, 'name' => '中国台湾']];
 
+    /** 供应商名索引缓存（brandSellerIndex 用，单请求内只装载一次） */
+    private $brandSellerIdx = null;
+
     /**
      * 分类列表
      * @param int $cateId
@@ -204,11 +207,12 @@ class CateService
         // 面板展示模板的「全部规格项 + 全部选项值」（对齐立创等参考站的参数栏）：
         // 不按「是否被商品使用过」整组隐藏，缺商品的选项由前端标灰、不可点。
         //
-        // 「品牌」项例外：本分类的品牌列表**由商品实际所属的供应商决定**（见 brandPanelItem()），
-        // 不走模板里那份品牌名录 —— 名录是立创/华秋抓来的品牌字典，与 sp_seller 的命名本来对不齐
-        // （写法重复、命中的多家、名录里压根没有的供应商），靠它筛不全：实测 492 有 4/40 个型号、
-        // 487 有 75/6951、连接器整棵树有 30506/101658 个型号筛不出来。改成按 seller_id 聚合后
-        // 「各品牌计数之和 = 该分类在售商品数」，且天然无重复、无灰条。
+        // 「品牌」项：**值取自模板**（= 后台「商品规格」页该分类的品牌规格值，也就是立创/华秋那份名单，
+        // 后台填什么这里就展示什么，与立创类目页的品牌面一致，2026-10-15 改回）；
+        // 每个值筛的是它**绑定的供应商**（sp_goods_rule_option.seller_id，名称对不上时按归一化兜底），
+        // 商品按自己的 seller_id 归属 —— 与写进 sp_goods_rule_selected 的品牌勾选同一套口径，一一对应。
+        // ⚠ 此前一版把「品牌」直接按在售商品的供应商聚合、不走模板，结果与后台/立创对不上，已废止
+        //   （仅在该分类模板**没有**品牌规格项时，仍退回按供应商列，见 brandPanelItem()）。
         //
         // 另：同一规格项在「本分类模板」和「父分类模板」里往往各存一份、选项行 id 不同，
         // 商品的规格值可能挂在另一份上（如 543 的「包装/方式=编带」值挂在父模板 269 的
@@ -252,7 +256,11 @@ class CateService
             }
         }
 
-        $brandItem = $this->brandPanelItem($sellerCounts, $brandRow);
+        $brandItem = $this->brandPanelFromTemplate($brandRow, $sellerCounts);
+        if (!$brandItem) {
+            // 兜底：该分类模板里没有「品牌」规格项（如 530/570-577 这些立创没对应类目的）→ 仍按供应商列
+            $brandItem = $this->brandPanelItem($sellerCounts, $brandRow);
+        }
         if ($brandItem) {
             array_unshift($outItems, $brandItem);   // 品牌排在最前
         }
@@ -391,11 +399,112 @@ class CateService
     }
 
     /**
-     * 分类页「品牌」筛选组 —— 由**本分类在售商品实际所属的供应商**生成（品牌 = 供应商）。
+     * 分类页「品牌」筛选组 —— **值取自模板**（后台「商品规格」页该分类的品牌规格值 = 立创/华秋那份名单）。
+     *
+     * 每个值筛的是它绑定的供应商（`sp_goods_rule_option.seller_id`）；商户名与值写法不一致时
+     * （立创值带中文后缀、商户名不带，或商户名带 `/` 分支）按归一化兜底匹配，多命中取全部。
+     * 计数 = 这些供应商在本分类的在售商品数（cateSellerCounts 求和），0 = 前端标灰/隐藏。
+     * 与写进 `sp_goods_rule_selected` 的品牌勾选同一套口径，故「面板能筛出的 = 商品参数显示的」。
+     *
+     * @param array|null     $tplRow       模板里的「品牌」规格项行（含 values）
+     * @param array<int,int> $sellerCounts seller_id => 本分类在售商品数
+     */
+    private function brandPanelFromTemplate(?array $tplRow, array $sellerCounts): ?array
+    {
+        if (!$tplRow || empty($tplRow['values'])) {
+            return null;
+        }
+        $idx = $this->brandSellerIndex();
+        $vals = [];
+        foreach ($tplRow['values'] as $v) {
+            $sids = [];
+            if (!empty($v['seller_id'])) {
+                $sids[] = (int) $v['seller_id'];
+            }
+            foreach ($this->brandSellerIds((string) $v['value'], $idx) as $sid) {
+                $sids[] = $sid;
+            }
+            $sids = array_values(array_unique(array_filter($sids)));
+            $cnt = 0;
+            foreach ($sids as $sid) {
+                $cnt += (int) ($sellerCounts[$sid] ?? 0);
+            }
+            $vals[] = [
+                'id'         => (int) $v['id'],
+                'value'      => $v['value'],
+                'seller_id'  => $sids ? min($sids) : 0,          // 主供应商（回显/移除用）
+                'seller_ids' => array_map('strval', $sids),      // 该值对应的全部供应商：筛选时一起提交
+                'count'      => $cnt,
+                'sort_order' => (int) ($v['sort_order'] ?? 0),
+                'ids'        => [],
+            ];
+        }
+        if (!$vals) {
+            return null;
+        }
+        return [
+            'id'          => (int) $tplRow['id'],
+            'rule_tpl_id' => (int) ($tplRow['rule_tpl_id'] ?? 0),
+            'title'       => '品牌',
+            'sort_order'  => (int) ($tplRow['sort_order'] ?? 0),
+            'is_brand'    => 1,
+            'values'      => $vals,
+        ];
+    }
+
+    /** 品牌值/商户名归一口径（与 database/etl/filter_rebuild/bind_brand_seller.py 一致）：
+     *  去中英文括号及其内容、去空白与 - _ /，忽略大小写 */
+    private function brandNameNorm(string $s): string
+    {
+        $s = (string) preg_replace('/[（(].*?[)）]/u', '', $s);
+        $s = (string) preg_replace('/[\s\-_\/]+/u', '', $s);
+        return mb_strtolower($s, 'UTF-8');
+    }
+
+    /** 供应商名索引（一次装载）：exact=全名，norm=归一化名（去括号/空白/横线、忽略大小写），
+     *  prefix=名称「/」前一段的归一化（如 `TE Connectivity/DEUTSCH` → `teconnectivity`，可对上立创值的 `TE Connectivity(泰科电子)`） */
+    private function brandSellerIndex(): array
+    {
+        if ($this->brandSellerIdx !== null) {
+            return $this->brandSellerIdx;
+        }
+        $idx = ['exact' => [], 'norm' => [], 'prefix' => []];
+        $rows = Db::name('seller')->field('id,name')->select()->toArray();
+        foreach ($rows as $r) {
+            $name = trim((string) $r['name']);
+            if ($name === '') {
+                continue;
+            }
+            $idx['exact'][$name][] = (int) $r['id'];
+            $n = $this->brandNameNorm($name);
+            if ($n !== '') {
+                $idx['norm'][$n][] = (int) $r['id'];
+                $ph = $this->brandNameNorm(explode('/', $name)[0]);
+                if ($ph !== '' && $ph !== $n) {
+                    $idx['prefix'][$ph][] = (int) $r['id'];
+                }
+            }
+        }
+        return $this->brandSellerIdx = $idx;
+    }
+
+    /** 某个品牌值对应哪些供应商（全名精确 ∪ 归一化同名 ∪ 商户名「/」前缀），返回 seller_id 列表 */
+    private function brandSellerIds(string $value, array $idx): array
+    {
+        $out = $idx['exact'][$value] ?? [];
+        $n = $this->brandNameNorm($value);
+        if ($n !== '') {
+            $out = array_merge($out, $idx['norm'][$n] ?? [], $idx['prefix'][$n] ?? []);
+        }
+        return $out;
+    }
+
+    /**
+     * 【兜底】分类页「品牌」筛选组 —— 由**本分类在售商品实际所属的供应商**生成（品牌 = 供应商）。
+     * 只在模板里没有「品牌」规格项时用（2026-10-15 起，正常路径见 brandPanelFromTemplate()）。
      *
      * 一个供应商一条（同名供应商合并成一条，筛选时把它们的 id 一起提交），
      * 计数 = 该供应商在本分类的在售商品数，按商品数从多到少排，故「各行计数之和 = 该分类在售商品数」。
-     * 模板里那份品牌名录只借用它的 id 与位置（前端 key / 排序用），值不再从名录来。
      *
      * @param array<int,int> $sellerCounts seller_id => 商品数（cateSellerCounts）
      * @param array|null     $tplRow       模板里的「品牌」规格项行（可能没有）
