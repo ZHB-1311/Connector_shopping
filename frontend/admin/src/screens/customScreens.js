@@ -77,9 +77,11 @@ export const customScreens = {
   'quotation/index': () => import('@/views/quotation/index.vue'),
   'cart/index': () => import('@/views/cart/index.vue'),
 
-  // ============ 期刊（2） ============
+  // ============ 期刊（3） ============
   'journal/index': () => import('@/views/journal/index.vue'),
   'journal/cates': () => import('@/views/journalCates/index.vue'),
+  // 海报列表（菜单 node 354 /journal/posters）：漏登记会回退通用壳并请求 /admin/journal/posters（该动作不存在）
+  'journal/posters': () => import('@/views/journal/posters.vue'),
 
   // ============ 首页（1） ============
   'index/home': () => import('@/views/home/index.vue'),

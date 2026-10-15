@@ -131,30 +131,25 @@ async function save() {
   try { await formRef.value?.validate() } catch (e) { return }
   saving.value = true
   try {
-    const url = editing.value ? '/admin/journal/editCate' : '/admin/journal/addCate'
+    // 后端分类接口是 cateadd / cateedit（操作 sp_journal_cate）；
+    // 早期误用 /admin/journal/{add,edit} 会写到 sp_journal（期刊表），故不做任何回退。
+    const url = editing.value ? '/admin/journal/cateedit' : '/admin/journal/cateadd'
     await request.post(url, { ...form })
     ElMessage.success(editing.value ? '保存成功' : '新增成功')
     dialogVisible.value = false
     load()
-  } catch (e) {
-    // 兜底：若 editCate/addCate 不存在，回退到通用 add/edit
-    try {
-      const url2 = editing.value ? '/admin/journal/edit' : '/admin/journal/add'
-      await request.post(url2, { ...form })
-      ElMessage.success(editing.value ? '保存成功' : '新增成功')
-      dialogVisible.value = false
-      load()
-    } catch (e2) {}
-  } finally { saving.value = false }
+  } catch (e) { /* 拦截器已提示 */ } finally { saving.value = false }
 }
 
 async function remove(row) {
   try { await ElMessageBox.confirm('确定删除该分类？', '提示', { type: 'warning' }) } catch (e) { return }
   try {
-    await request.get('/admin/journal/del', { params: { id: row.id } })
+    // 后端删除分类接口是 catedel（删 sp_journal_cate）；
+    // 早期误用 /admin/journal/del 实际删的是 sp_journal 里同 id 的期刊行（分类却还在，故“删除成功但没删掉”）。
+    await request.get('/admin/journal/catedel', { params: { id: row.id } })
     ElMessage.success('删除成功')
     load()
-  } catch (e) {}
+  } catch (e) { /* 拦截器已提示 */ }
 }
 
 onMounted(load)

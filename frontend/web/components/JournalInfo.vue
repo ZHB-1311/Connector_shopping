@@ -105,9 +105,10 @@
     </div>
 
     <!-- 大图查看：复刻旧站 viewer（模糊背景 / 关闭按钮 / 缩放·1:1·旋转工具条 / 左右翻页） -->
-    <div v-if="lightboxIdx >= 0" class="viewer-container" @click="lightboxIdx = -1">
+    <div v-if="lightboxIdx >= 0" class="viewer-container" @click="lightboxIdx = -1" @wheel.prevent="lbWheel">
       <div class="viewer-canvas" @click="lightboxIdx = -1">
         <img
+          ref="lbImgEl"
           :src="lbImg"
           alt=""
           class="viewer-move"
@@ -193,6 +194,7 @@ const lbTitle = computed(() => {
 })
 
 /* 缩放 / 旋转 / 拖动（同旧站 viewer 能力） */
+const lbImgEl = ref<HTMLImageElement | null>(null)
 const lbScale = ref(1)
 const lbAngle = ref(0)
 const lbOffset = ref({ x: 0, y: 0 })
@@ -207,8 +209,21 @@ function lbTransformReset() {
 function lbZoom(factor: number) {
   lbScale.value = Math.min(5, Math.max(0.1, lbScale.value * factor))
 }
+/* 滚轮缩放（旧站 viewer 的 wheel 行为） */
+function lbWheel(e: WheelEvent) {
+  if (lightboxIdx.value < 0) return
+  lbZoom(e.deltaY > 0 ? 1 / 1.1 : 1.1)
+}
+/* 原始尺寸：先按图片自身像素显示（1:1），再点一次回到适应窗口（旧站 viewer 的 one-to-one 是切换） */
 function lbOneToOne() {
-  lbScale.value = 1
+  const el = lbImgEl.value
+  if (!el || !el.naturalWidth || !el.clientWidth) {
+    lbScale.value = 1
+    return
+  }
+  // clientWidth 不受 transform 影响，即“适应窗口”时的宽度
+  lbScale.value = lbScale.value > 1.02 ? 1 : el.naturalWidth / el.clientWidth
+  lbOffset.value = { x: 0, y: 0 }
 }
 function lbRotate(deg: number) {
   lbAngle.value += deg
@@ -280,7 +295,20 @@ function onLbKey(e: KeyboardEvent) {
   else if (e.key === 'Escape') lightboxIdx.value = -1
 }
 onMounted(() => window.addEventListener('keydown', onLbKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onLbKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onLbKey)
+  lockScroll(false)
+})
+
+/* 大图打开时锁住页面滚动（旧站 viewer.js 会给 html 加 viewer-open/overflow:hidden）：
+   否则页面滚动条会占掉视口高度，图片适配区域变小 */
+function lockScroll(on: boolean) {
+  document.documentElement.style.overflow = on ? 'hidden' : ''
+  if (document.body) document.body.style.overflow = on ? 'hidden' : ''
+}
+watch(lightboxIdx, (v) => {
+  if (import.meta.client) lockScroll(v >= 0)
+})
 
 /* 数据刷新（期刊切换/排序切换）后重置交互状态 */
 watch(() => props.info, () => {
@@ -326,15 +354,20 @@ watch(() => props.info, () => {
 }
 .viewer-canvas {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  /* 让出底部工具条高度：旧站 viewer.js 的适配区域是 (窗口宽, 窗口高 - footer 高度) */
+  bottom: 55px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 .viewer-canvas img {
-  max-width: 92vw;
-  max-height: 88vh;
+  /* 与旧站 viewer.js 一致：按适配区域缩放，且不超过图片原始像素 */
+  max-width: 100%;
+  max-height: 100%;
   user-select: none;
   cursor: move;
 }
