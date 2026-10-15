@@ -221,8 +221,8 @@
         <!-- 已选条件 -->
         <div v-if="hasFilters || filters.minprice || filters.maxprice || filters.bnum" class="ct-chips">
           <span v-if="filters.brand_id" class="ct-chip">品牌：{{ brandName }}<em @click="toggleBrand(filters.brand_id)">×</em></span>
-          <span v-for="sid in selectedSellerIds" :key="'brand' + sid" class="ct-chip">
-            品牌：{{ sellerNameOf(sid) }}<em @click="removeSeller(sid)">×</em>
+          <span v-for="v in selectedBrands" :key="'brand' + v.id" class="ct-chip">
+            品牌：{{ v.value }}<em @click="removeBrand(v)">×</em>
           </span>
           <span v-if="filters.shudi_id" class="ct-chip">产地：{{ shudiName }}<em @click="toggleShudi(filters.shudi_id)">×</em></span>
           <span v-if="filters.minprice || filters.maxprice" class="ct-chip">
@@ -514,37 +514,41 @@ function shownAttrValues(a: any) {
   return all.slice(0, ATTR_PREVIEW)
 }
 
-/* ---- 品牌：URL 用 seller_id（逗号串，多选），值取自后台品牌规格值绑定的供应商 ---- */
+/* ---- 品牌：URL 用 seller_id（逗号串，多选）；列表来自本分类有商品的供应商（同名供应商合并成一条） ---- */
 const selectedSellerIds = computed<string[]>(() =>
   String(route.query.seller_id || '').split(',').map((s) => s.trim()).filter(Boolean)
 )
-// 卡片里只渲染前 8 个值（与规格项一致），全部走卡片「更多」的快速筛选弹窗
+// 一个品牌条目可能对应多个供应商（同名合并），筛选时整组一起勾/取消
+function brandIds(v: any): string[] {
+  const raw = Array.isArray(v?.seller_ids) && v.seller_ids.length ? v.seller_ids : [v?.seller_id]
+  return raw.map((x: any) => String(x)).filter((x: string) => x && x !== '0')
+}
+// 卡片里只渲染前 8 个（后端已按商品数从多到少排），全部走卡片「更多」的快速筛选弹窗
 const shownBrandValues = computed(() => filterBy(brandItem.value?.values || [], groupKw.brand, 'value').slice(0, ATTR_PREVIEW))
 function isSellerOn(v: any) {
-  const sid = Number(v?.seller_id || 0)
-  return sid > 0 && selectedSellerIds.value.includes(String(sid))
+  return brandIds(v).some((id) => selectedSellerIds.value.includes(id))
 }
-// 未绑定供应商 / 该分类下没有该供应商的商品 → 标灰不可点（已选中的保留可点，便于取消）
+// 该分类下没有商品 → 标灰不可点（已选中的保留可点，便于取消）
 function isSellerOff(v: any) {
   if (isSellerOn(v)) return false
-  return Number(v?.seller_id || 0) <= 0 || Number(v?.count || 0) <= 0
+  return Number(v?.count || 0) <= 0
 }
 function onBrandClick(v: any) {
-  const sid = Number(v?.seller_id || 0)
-  if (!sid || isSellerOff(v)) return
-  const cur = selectedSellerIds.value.filter((x) => Number(x) !== sid)
-  if (cur.length === selectedSellerIds.value.length) cur.push(String(sid))
+  const ids = brandIds(v)
+  if (!ids.length || isSellerOff(v)) return
+  const has = ids.some((id) => selectedSellerIds.value.includes(id))
+  const cur = has
+    ? selectedSellerIds.value.filter((x) => !ids.includes(x))
+    : [...selectedSellerIds.value, ...ids.filter((id) => !selectedSellerIds.value.includes(id))]
   pushQuery({ seller_id: cur.join(','), page: 1 })
 }
-function removeSeller(sid: any) {
-  const cur = selectedSellerIds.value.filter((x) => Number(x) !== Number(sid))
-  pushQuery({ seller_id: cur.join(','), page: 1 })
+// 移除整组（同名供应商一起移除）
+function removeBrand(v: any) {
+  const ids = brandIds(v)
+  pushQuery({ seller_id: selectedSellerIds.value.filter((x) => !ids.includes(x)).join(','), page: 1 })
 }
-function sellerNameOf(sid: any) {
-  const id = Number(sid)
-  const hit = (brandItem.value?.values || []).find((v: any) => Number(v.seller_id) === id)
-  return hit?.value || `#${id}`
-}
+// chips：每个已选品牌一条（不是每个供应商一条）
+const selectedBrands = computed(() => (brandItem.value?.values || []).filter((v: any) => isSellerOn(v)))
 
 const page = computed(() => Number(route.query.page || 1))
 const sortname = computed(() => String(route.query.sortname || 'comprehensive'))

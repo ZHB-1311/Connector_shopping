@@ -204,13 +204,11 @@ class CateService
         // 面板展示模板的「全部规格项 + 全部选项值」（对齐立创等参考站的参数栏）：
         // 不按「是否被商品使用过」整组隐藏，缺商品的选项由前端标灰、不可点。
         //
-        // 「品牌」项：模板里的品牌项是品牌名录（后台「商品规格」页维护的那份，全站没有商品勾过它），
-        // 所以它的计数与筛选都不走规格勾选表，而是按商品的 sp_goods.seller_id（供应商）判定 ——
-        // 每个品牌规格值在 sp_goods_rule_option.seller_id 上绑一个供应商，属于该供应商的商品即命中。
-        // 立创的品牌字典里同一家供应商往往存了多种写法（Amphenol / Amphenol(安费诺)、MOLEX / Molex(莫仕)、
-        // C&K / C&K(C&K)…），绑到同一 seller_id 后前台会出现两条连计数都一样的重复项，
-        // 故这里**按供应商去重**、显示名直接用供应商名（与商品参数里的「品牌」同一口径）；
-        // 未绑定供应商的值照旧展示（标灰、不可点），并保留原始规格值在 rule_value 里给前端做悬浮提示。
+        // 「品牌」项例外：本分类的品牌列表**由商品实际所属的供应商决定**（见 brandPanelItem()），
+        // 不走模板里那份品牌名录 —— 名录是立创/华秋抓来的品牌字典，与 sp_seller 的命名本来对不齐
+        // （写法重复、命中的多家、名录里压根没有的供应商），靠它筛不全：实测 492 有 4/40 个型号、
+        // 487 有 75/6951、连接器整棵树有 30506/101658 个型号筛不出来。改成按 seller_id 聚合后
+        // 「各品牌计数之和 = 该分类在售商品数」，且天然无重复、无灰条。
         //
         // 另：同一规格项在「本分类模板」和「父分类模板」里往往各存一份、选项行 id 不同，
         // 商品的规格值可能挂在另一份上（如 543 的「包装/方式=编带」值挂在父模板 269 的
@@ -222,52 +220,15 @@ class CateService
 
         $itemRows = $items->toArray();
 
-        // 品牌项用到的供应商名（一次批量查）
-        $sellerNames = [];
-        foreach ($itemRows as $row) {
-            if (($row['title'] ?? '') !== '品牌') {
+        $outItems = [];
+        $brandRow = null;   // 模板里的「品牌」项（只借用它的 id/位置，值由 brandPanelItem 生成）
+        foreach ($itemRows as $it) {
+            if (($it['title'] ?? '') === '品牌') {
+                $brandRow = $it;
                 continue;
             }
-            $sids = [];
-            foreach (($row['values'] ?? []) as $bv) {
-                $sid = (int) ($bv['seller_id'] ?? 0);
-                if ($sid > 0) {
-                    $sids[] = $sid;
-                }
-            }
-            if ($sids) {
-                $sellerNames = array_replace(
-                    $sellerNames,
-                    Db::name('seller')->whereIn('id', array_values(array_unique($sids)))->column('name', 'id')
-                );
-            }
-        }
-
-        $outItems = [];
-        foreach ($itemRows as $it) {
-            $isBrand = ($it['title'] ?? '') === '品牌';
             $vals = [];
-            $usedSellers = [];   // 品牌：同一供应商只出一条
             foreach (($it['values'] ?? []) as $v) {
-                if ($isBrand) {
-                    $sid = (int) ($v['seller_id'] ?? 0);
-                    $v['rule_value'] = $v['value'];   // 后台「商品规格」页里填的原文，供前端悬浮提示
-                    if ($sid > 0) {
-                        if (isset($usedSellers[$sid])) {
-                            continue;   // 同一供应商的其它写法：丢弃（前台只保留一条）
-                        }
-                        $usedSellers[$sid] = true;
-                        $name = trim((string) ($sellerNames[$sid] ?? ''));
-                        if ($name !== '') {
-                            $v['value'] = $name;   // 显示供应商名（与商品参数口径一致）
-                        }
-                    }
-                    $v['seller_id'] = $sid;      // 0 = 未绑定，前端标灰
-                    $v['count'] = $sid > 0 ? (int) ($sellerCounts[$sid] ?? 0) : 0;
-                    $v['ids'] = [(string) $v['id']];
-                    $vals[] = $v;
-                    continue;
-                }
                 $ids = $cls['class'][$it['title'] . "\x00" . $v['value']] ?? [(int) $v['id']];
                 $total = 0;
                 $live = [];
@@ -287,11 +248,13 @@ class CateService
             }
             if ($vals) {
                 $it['values'] = $vals;
-                if ($isBrand) {
-                    $it['is_brand'] = 1;    // 前端据此把它渲染成「品牌」组（筛 seller_id 而非规格值 id）
-                }
                 $outItems[] = $it;
             }
+        }
+
+        $brandItem = $this->brandPanelItem($sellerCounts, $brandRow);
+        if ($brandItem) {
+            array_unshift($outItems, $brandItem);   // 品牌排在最前
         }
 
         $ruleData = $ruleTpl->toArray();
@@ -425,6 +388,71 @@ class CateService
             $out[(int) $r['vid']] = (int) $r['c'];
         }
         return $out;
+    }
+
+    /**
+     * 分类页「品牌」筛选组 —— 由**本分类在售商品实际所属的供应商**生成（品牌 = 供应商）。
+     *
+     * 一个供应商一条（同名供应商合并成一条，筛选时把它们的 id 一起提交），
+     * 计数 = 该供应商在本分类的在售商品数，按商品数从多到少排，故「各行计数之和 = 该分类在售商品数」。
+     * 模板里那份品牌名录只借用它的 id 与位置（前端 key / 排序用），值不再从名录来。
+     *
+     * @param array<int,int> $sellerCounts seller_id => 商品数（cateSellerCounts）
+     * @param array|null     $tplRow       模板里的「品牌」规格项行（可能没有）
+     */
+    private function brandPanelItem(array $sellerCounts, ?array $tplRow): ?array
+    {
+        if (!$sellerCounts) {
+            return null;
+        }
+        $names = Db::name('seller')->whereIn('id', array_keys($sellerCounts))->column('name', 'id');
+
+        $groups = [];   // 归一化名称 => ['name'=>显示名,'ids'=>[seller_id...],'count'=>n]
+        foreach ($sellerCounts as $sid => $cnt) {
+            $name = trim((string) ($names[$sid] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $key = mb_strtolower(preg_replace('/\s+/u', '', $name), 'UTF-8');
+            if (!isset($groups[$key])) {
+                $groups[$key] = ['name' => $name, 'ids' => [], 'count' => 0];
+            }
+            $groups[$key]['ids'][] = (int) $sid;
+            $groups[$key]['count'] += (int) $cnt;
+        }
+        if (!$groups) {
+            return null;
+        }
+        uasort($groups, function ($a, $b) {
+            if ($a['count'] !== $b['count']) {
+                return $b['count'] <=> $a['count'];
+            }
+            return strcasecmp($a['name'], $b['name']);
+        });
+
+        $vals = [];
+        foreach ($groups as $g) {
+            sort($g['ids']);
+            $vals[] = [
+                'id'          => 'b' . $g['ids'][0],
+                'value'       => $g['name'],
+                'seller_id'   => (int) $g['ids'][0],                 // 主供应商（回显/移除用）
+                'seller_ids'  => array_map('strval', $g['ids']),     // 同名供应商：筛选时一起提交
+                'count'       => (int) $g['count'],
+                'sort_order'  => 0,
+                'ids'         => [],
+            ];
+        }
+
+        $itemId = (int) ($tplRow['id'] ?? 0);
+        return [
+            'id'          => $itemId > 0 ? $itemId : -1,
+            'rule_tpl_id' => (int) ($tplRow['rule_tpl_id'] ?? 0),
+            'title'       => '品牌',
+            'sort_order'  => (int) ($tplRow['sort_order'] ?? 0),
+            'is_brand'    => 1,
+            'values'      => $vals,
+        ];
     }
 
     /**

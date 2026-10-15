@@ -66,9 +66,9 @@
 </template>
 
 <script setup lang="ts">
-interface AttrValue { id: number | string; value: string; count?: number; seller_id?: number; rule_value?: string }
+interface AttrValue { id: number | string; value: string; count?: number; seller_id?: number; seller_ids?: string[]; rule_value?: string }
 interface AttrItem { id: number | string; title: string; values: AttrValue[] }
-interface Opt { id: string; label: string; hint?: string; count: number | null; on: boolean; off: boolean }
+interface Opt { id: string; label: string; hint?: string; count: number | null; on: boolean; off: boolean; ids?: string[] }
 
 const props = defineProps<{
   open: boolean
@@ -121,9 +121,18 @@ const activeTab = computed(() => tabs.value.find((t) => t.key === activeKey.valu
 
 /* 各分栏已选数量（用于左栏角标） */
 function countOf(t: { key: string; type: string; item?: AttrItem }) {
-  if (t.type === 'brand') return draftSellers.value.length
+  if (t.type === 'brand') {
+    const sel = new Set(draftSellers.value.map(String))
+    return (props.brandItem?.values || []).filter((v) => brandIdsOf(v).some((id) => sel.has(id))).length
+  }
   if (t.type === 'shudi') return draftShudi.value ? 1 : 0
   return (draft.value[String(t.item!.id)] || []).length
+}
+
+/* 一个品牌条目可能对应多个供应商（同名合并），整组一起勾/取消 */
+function brandIdsOf(v: any): string[] {
+  const raw = Array.isArray(v?.seller_ids) && v.seller_ids.length ? v.seller_ids : [v?.seller_id]
+  return raw.map((x: any) => String(x)).filter((x: string) => x && x !== '0')
 }
 
 function matchKw(label: string) {
@@ -139,13 +148,12 @@ const options = computed<Opt[]>(() => {
     const on = new Set((draftSellers.value || []).map(String))
     for (const v of props.brandItem?.values || []) {
       if (!matchKw(v.value)) continue
-      const sid = Number(v.seller_id || 0)
-      // 没绑供应商的值没有商品归属，等价于不可选
-      const cnt = sid > 0 ? Number(v.count ?? 0) : 0
-      const isOn = sid > 0 && on.has(String(sid))
-      const off = !isOn && (sid <= 0 || cnt <= 0)
+      const ids = brandIdsOf(v)
+      const cnt = Number(v.count ?? 0)
+      const isOn = ids.some((id) => on.has(id))
+      const off = !isOn && cnt <= 0
       if (off && hideOff.value) continue
-      out.push({ id: String(sid), label: v.value, hint: v.rule_value || v.value, count: cnt, on: isOn, off })
+      out.push({ id: String(v.id ?? ids[0] ?? v.value), label: v.value, hint: v.value, count: cnt, on: isOn, off, ids })
     }
   } else if (t.type === 'shudi') {
     for (const s of props.shudi || []) {
@@ -178,8 +186,10 @@ function toggleAll(e: Event) {
     const cur = new Set(draftSellers.value.map(String))
     for (const o of options.value) {
       if (o.off) continue
-      if (want) cur.add(o.id)
-      else cur.delete(o.id)
+      for (const id of o.ids || [o.id]) {
+        if (want) cur.add(id)
+        else cur.delete(id)
+      }
     }
     draftSellers.value = [...cur]
   } else if (t.type === 'attr') {
@@ -205,8 +215,10 @@ function pick(o: Opt) {
   const t = activeTab.value
   if (t.type === 'brand') {
     const cur = new Set(draftSellers.value.map(String))
-    if (o.on) cur.delete(o.id)
-    else cur.add(o.id)
+    for (const id of o.ids || [o.id]) {
+      if (o.on) cur.delete(id)
+      else cur.add(id)
+    }
     draftSellers.value = [...cur]
   } else if (t.type === 'attr') {
     const key = String(t.item!.id)
