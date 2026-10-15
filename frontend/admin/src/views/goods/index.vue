@@ -108,7 +108,9 @@
         <el-table-column label="商品" min-width="280">
           <template #default="{ row }">
             <div class="gcell">
-              <el-image v-if="firstImg(row)" :src="firstImg(row)" class="gcell__img" fit="cover"
+              <!-- 用浏览器原生 loading=lazy（延迟屏外图的下载），不要用 el-image 的 lazy：
+                   后者走 IntersectionObserver，在后台/未聚焦的标签页里帧循环被挂起时不触发 -->
+              <el-image v-if="firstImg(row)" :src="firstImg(row)" class="gcell__img" fit="cover" loading="lazy"
                 :preview-src-list="imgList(row)" preview-teleported />
               <div v-else class="gcell__img gcell__img--ph">
                 <el-icon><Picture /></el-icon>
@@ -336,8 +338,18 @@ function countOf(t) {
 }
 
 function firstImg(row) { const a = imgList(row); return a.length ? a[0] : '' }
+// 图片列表来自 slider_image（JSON 字符串），每行渲染会问到 3 次以上（v-if / :src / 预览列表），
+// 用 WeakMap 按行对象缓存解析结果，避免同一个 JSON 反复 parse。
+const imgCache = new WeakMap()
 function imgList(row) {
-  if (!row) return []
+  if (!row || typeof row !== 'object') return []
+  const hit = imgCache.get(row)
+  if (hit) return hit
+  const list = parseImgList(row)
+  imgCache.set(row, list)
+  return list
+}
+function parseImgList(row) {
   const v = row.slider_image || row.sliderImage || row.img
   if (Array.isArray(v)) return v
   if (typeof v === 'string' && v) {

@@ -174,7 +174,26 @@ class GoodsService
             // 分类成员判定：sp_goods.cate_ids JSON 数组（多值索引）
             $goodsQuery->whereRaw(cateMemberWhere($cateId));
         }
-        $list = $goodsQuery->order($od)->paginate($limit);
+
+        // 分页总数：默认视图（没填任何筛选）只按「页签」缓存 60 秒。
+        // 键空间固定（每个页签一个），且沿用 bumpCateCache 的戳失效 → 增删改商品立即反映；
+        // 否则每翻一页、每切一次页签都要在 6.3 万行的覆盖索引上重数一遍（实测 ~110ms）。
+        // 带筛选条件时不缓存（键会随关键词爆炸），照旧真查。
+        $noFilter = empty($name) && empty($sku) && empty($glm) && empty($sellerName)
+            && empty($param['seller_id']) && empty($cateId) && empty($start_time) && empty($end_time);
+        if ($noFilter) {
+            $totalKey = 'admin_goods_cnt_tab' . (int) $type . '_t' . (int) $goodsType
+                . '_b' . (int) $isbrand . '_x' . (int) $isxian . '_' . cateCacheVer();
+            $total = cache($totalKey);
+            if (!is_int($total)) {
+                $total = (clone $goodsQuery)->count();
+                cache($totalKey, $total, 60);
+            }
+        } else {
+            $total = (clone $goodsQuery)->count();
+        }
+
+        $list = $goodsQuery->order($od)->paginate($limit, $total);
         $items = $list->items();
         $ids = array_column($items, 'id');
 
