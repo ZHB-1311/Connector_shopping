@@ -932,6 +932,9 @@ class GoodsService
         // 「包装/方式」再镜像一行到规格勾选表（分类页筛选/计数只认 sp_goods_rule_selected，真源是 bzdw）
         syncGoodsPackRule($gid);
 
+        // 「品牌归属地」同理（真源是 shudi，即后台「品牌属地」下拉）
+        syncGoodsBrandOriginRule($gid);
+
         // 维护服务（关联已并入 sp_goods.ensure_ids）
         if (!empty($param['ensure'])) {
             $res = $this->goodsModel->updateById([

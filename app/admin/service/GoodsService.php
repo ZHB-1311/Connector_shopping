@@ -243,8 +243,29 @@ class GoodsService
 
         return dataReturn(0, 'success', [
             'list' => $list,
-            'goodsNum' => $this->censusNum($goodsModel)
+            'goodsNum' => $this->censusNumCached($goodsModel)
         ]);
+    }
+
+    /**
+     * 各状态商品数（页签角标）
+     *
+     * 9 个 SUM CASE 要扫一遍全表（实测 110~300ms），而它只是页面角标，不必每次翻页都重算。
+     * 缓存 60 秒；版本号沿用 bumpCateCache() 的戳（增/改/删商品、上下架、恢复、清回收站都会 bump），
+     * 所以运营自己的操作立即反映，只有绕过这些入口的写入（导入脚本、直改库）最多 60 秒后才一致。
+     */
+    private function censusNumCached(Goods $goodsModel): array
+    {
+        $key = 'admin_goods_census_' . cateCacheVer();
+        $cached = cache($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $num = $this->censusNum($goodsModel);
+        cache($key, $num, 60);
+
+        return $num;
     }
 
     private function censusNum(Goods $goodsModel)
@@ -902,6 +923,9 @@ class GoodsService
         // 而包装方式的真源是 bzdw（改包装单位后这里会自动跟着变）
         syncGoodsPackRule($gid);
 
+        // 「品牌归属地」同理：真源是 shudi（后台「品牌属地」下拉），镜像进规格勾选表供前台筛选
+        syncGoodsBrandOriginRule($gid);
+
         return dataReturn(0);
     }
 
@@ -1111,23 +1135,37 @@ class GoodsService
     }
 
     /**
-     * 构建基础信息
+     * 构建基础信息（编辑器用的全站静态下拉数据）
+     *
+     * 这份数据是「全站配置」而不是商品数据：规格模板 227 行、分类 340 行、标签、运费模板、base 配置……
+     * 实测 ~100ms / 102KB，且每开关一次商品编辑器就要整份重查一遍。这里做两件事：
+     *   1) 结果缓存 60 秒；版本号沿用 bumpCateCache() 的戳 → 增删改商品/上下架后立即失效；
+     *   2) 砍掉编辑器用不到的部分：brands（1000 行）与 attr（参数模板，编辑器早就不填了）前端从不读，
+     *      rule 只留「类目 id → 规格模板 id」映射需要的 id/cid（原来回全字段含 value JSON）。
+     *
+     * @param int $isxian 1=线材线束（分类只取 144 子树）
      * @return array
      */
     public function getBaseParam($isxian = 0): array
     {
-        $goodsRuleModel = new GoodsRuleTpl();
-        $rule = $goodsRuleModel->getAllList([], '*', 'cid asc, id asc')['data'];
-        foreach ($rule as $vo) {
-            $vo->value = json_decode($vo->value, true);
+        $cacheKey = 'admin_goods_base_' . ($isxian == 1 ? 'x' : 'n') . '_' . cateCacheVer();
+        $cached = cache($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
         }
 
-        $goodsBrandsModel = new goodsBrands();
-        $brands = $goodsBrandsModel->getAllList([
-            'status' => 1,
+        $data = $this->buildBaseParam((int) $isxian);
+        cache($cacheKey, $data, 60);
 
-        ], 'id,name,enname', 'isz desc,id asc', '1000')['data']->toArray();
+        return $data;
+    }
 
+    /**
+     * getBaseParam 的真实查询：只放全站静态配置，结果会被缓存 60 秒
+     */
+    private function buildBaseParam(int $isxian): array
+    {
+        $rule = Db::name('goods_rule_tpl')->field('id,cid')->order('cid asc, id asc')->select()->toArray();
 
         $goodsCateModel = new goodsCate();
         $wh = [
@@ -1155,18 +1193,13 @@ class GoodsService
             $cate = $goodsCateModel->getAllList($wh, 'id,pid,name', 'sort asc, id asc')['data']->toArray();
         }
 
-
-        //
-
-        $attr = GoodsAttrTplService::list();
-
         $labelModel = new UserLabel();
-        $labelList = $labelModel->getAllList([], 'id value,name', 'id asc')['data'];
+        $labelList = $labelModel->getAllList([], 'id value,name', 'id asc')['data']->toArray();
 
         $shippingTemplatesModel = new ShippingTemplates();
         $list = $shippingTemplatesModel->getAllList([
             'is_del' => 1
-        ], 'id,name', 'id asc')['data'];
+        ], 'id,name', 'id asc')['data']->toArray();
         $base =  getConfByType('base');
         $price1 = $base['price1'];
         $price100 = $base['price100'];
@@ -1175,8 +1208,6 @@ class GoodsService
         return [
             'rule' => $rule,
             'cate' => makeTree($cate),
-            'brands' => $brands,
-            'attr' => $attr,
             'label' => $labelList,
             'tpl' => $list,
             'price1'=>$price1,

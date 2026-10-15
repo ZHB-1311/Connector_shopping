@@ -13,6 +13,13 @@
         <el-form-item label="所属供应商">
           <SellerSelect v-model="form.seller_id" style="width:300px" />
         </el-form-item>
+        <el-form-item label="品牌属地">
+          <el-select v-model="form.shudi" style="width:300px">
+            <el-option label="国际" :value="1" />
+            <el-option label="中国大陆" :value="2" />
+            <el-option label="中国台湾" :value="3" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="盖楼码"><el-input v-model="form.glm" style="width:300px" /></el-form-item>
         <el-form-item label="替代料号" prop="rsku">
           <el-input v-model="form.rsku" type="textarea" :rows="6" style="width:300px"
@@ -338,7 +345,8 @@ const loading = ref(false)
 const saving = ref(false)
 const mode = ref('add')
 const formRef = ref()
-const base = reactive({ rule: [], cate: [], brands: [], attr: [], label: [], tpl: [], price1: 1, price100: 1, price1000: 1, price10000: 1 })
+// brands/attr 接口早就不下发（编辑器不用），别再挂着等它们
+const base = reactive({ rule: [], cate: [], label: [], tpl: [], price1: 1, price100: 1, price1000: 1, price10000: 1 })
 const ruleDetail = ref(null)
 const ruleDetail1 = ref(null)
 const attrRows = ref([])
@@ -621,8 +629,8 @@ async function loadBase() {
     ? await request.get('/admin/goods/edit', { params: { id: props.row?.id } })
     : await request.get('/admin/goods/add')
   Object.assign(base, {
-    rule: res.rule || [], cate: res.cate || [], brands: res.brands || [],
-    attr: res.attr || [], label: res.label || [], tpl: res.tpl || [],
+    rule: res.rule || [], cate: res.cate || [],
+    label: res.label || [], tpl: res.tpl || [],
     price1: res.price1 ?? 1, price100: res.price100 ?? 1,
     price1000: res.price1000 ?? 1, price10000: res.price10000 ?? 1
   })
@@ -852,7 +860,6 @@ async function submit() {
       name: form.name, sub_name: form.sub_name, sku: form.sku, osku: form.osku, glm: form.glm, spu: form.spu,
       brand_id: form.brand_id || 0,
       cate_id: form.cate_path,
-      // shudi（品牌属地）已从表单下线，仍随表单回传原值，否则保存会把它刷成 0
       unit: form.unit, shudi: form.shudi,
       price: form.price, highest_price: form.highest_price,
       cost_price: form.cost_price, original_price: form.original_price,

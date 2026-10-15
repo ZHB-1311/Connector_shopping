@@ -778,18 +778,8 @@ function dateReturn($date, $type = 'time')
 
 
 function shudi($val){
-    $name ='';
-    switch ($val){
-        case $val == 1:
-            $name = '国际';
-        case $val == 2:
-            $name = '中国大陆';
-        case $val == 3:
-            $name = '中国台湾';
-        default:
-            $name='中国大陆';
-    }
-    return $name;
+    // 原实现是 switch + `case $val == N:` 且没有 break，会一路穿透到 default，恒返回「中国大陆」
+    return brandOriginNames()[(int) $val] ?? '';
 }
 
 /**
@@ -2412,6 +2402,121 @@ if (!function_exists('syncGoodsPackRule')) {
             );
         }
         // 同一商品挂在别的模板「包装/方式」项上的老行清掉，避免同一项两行
+        \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
+            ->whereIn('item_id', $itemIds)->where('item_id', '<>', $target['item_id'])->delete();
+    }
+}
+
+if (!function_exists('brandOriginNames')) {
+    /**
+     * 「品牌归属地」的词表：sp_goods.shudi 的取值 → 规格值文本（与规格模板里那三个选项同名）。
+     */
+    function brandOriginNames(): array
+    {
+        return [1 => '国际', 2 => '中国大陆', 3 => '中国台湾'];
+    }
+}
+
+if (!function_exists('brandOriginRuleMap')) {
+    /**
+     * 「品牌归属地」映射缓存（结构同 packRuleMap）：tplByCid / itemByTpl / optByItemVal，
+     * 项标题 = 品牌归属地（立创筛选面重建时建了 91 个模板各一份）。
+     */
+    function brandOriginRuleMap(): array
+    {
+        static $map = null;
+        if ($map === null) {
+            $tplByCid = [];
+            foreach (\think\facade\Db::name('goods_rule_tpl')->field('id,cid')->select() as $t) {
+                $tplByCid[(int) $t['cid']] = (int) $t['id'];
+            }
+            $itemByTpl = [];
+            foreach (\think\facade\Db::name('goods_rule_item')->where('title', '品牌归属地')->field('id,rule_tpl_id')->select() as $i) {
+                $itemByTpl[(int) $i['rule_tpl_id']] = (int) $i['id'];
+            }
+            $optByItemVal = [];
+            if ($itemByTpl) {
+                foreach (\think\facade\Db::name('goods_rule_option')->whereIn('rule_item_id', array_values($itemByTpl))
+                    ->field('id,rule_item_id,value')->select() as $o) {
+                    $optByItemVal[(int) $o['rule_item_id'] . "\0" . $o['value']] = (int) $o['id'];
+                }
+            }
+            $map = ['tplByCid' => $tplByCid, 'itemByTpl' => $itemByTpl, 'optByItemVal' => $optByItemVal];
+        }
+        return $map;
+    }
+}
+
+if (!function_exists('goodsBrandOriginTarget')) {
+    /**
+     * 商品「品牌归属地」在规格勾选表里的落点，解析不出返回 null。
+     *
+     * 真源是 `sp_goods.shudi`（后台编辑器的「品牌属地」下拉，1/2/3 = 国际/中国大陆/中国台湾），
+     * 而分类页面板只统计「该商品分类模板链上的」规格项——所以必须落到商品自己分类的模板上，
+     * 挂到别的分类模板上会统计不到。分类模板里没有这个项（或没有该值的选项）时返回 null：
+     * 这类商品在这一维度上筛不出来（与「包装/方式」同样的边界）。
+     */
+    function goodsBrandOriginTarget(array $goods): ?array
+    {
+        $name = brandOriginNames()[(int) ($goods['shudi'] ?? 0)] ?? '';
+        if ($name === '') {
+            return null;
+        }
+        $m = brandOriginRuleMap();
+        foreach ([(int) ($goods['cate_id'] ?? 0), (int) ($goods['cate_pid'] ?? 0)] as $cid) {
+            if ($cid <= 0) {
+                continue;
+            }
+            $tplId = $m['tplByCid'][$cid] ?? 0;
+            $itemId = $tplId ? ($m['itemByTpl'][$tplId] ?? 0) : 0;
+            $valId = $itemId ? ($m['optByItemVal'][$itemId . "\0" . $name] ?? 0) : 0;
+            if ($valId) {
+                return [
+                    'item_id' => $itemId, 'tpl_id' => $tplId, 'category_id' => $cid,
+                    'val_id' => $valId, 'val_name' => $name,
+                ];
+            }
+        }
+        return null;
+    }
+}
+
+if (!function_exists('syncGoodsBrandOriginRule')) {
+    /**
+     * 把商品的 shudi 同步成一行「品牌归属地」规格勾选（镜像，供分类页筛选/计数）。
+     * 保存商品时调用（dealOther 写 attrs 之后）；解析不出目标时清掉历史行。
+     */
+    function syncGoodsBrandOriginRule(int $goodsId): void
+    {
+        $goods = \think\facade\Db::name('goods')->where('id', $goodsId)
+            ->field('id,cate_id,cate_pid,shudi')->find();
+        if (!$goods) {
+            return;
+        }
+        $itemIds = array_values(brandOriginRuleMap()['itemByTpl']);
+        if (!$itemIds) {
+            return;
+        }
+        $target = goodsBrandOriginTarget($goods);
+        if (!$target) {
+            \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
+                ->whereIn('item_id', $itemIds)->delete();
+            return;
+        }
+        $existing = \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
+            ->where('item_id', $target['item_id'])->find();
+        $row = [
+            'val_id' => $target['val_id'], 'val_name' => $target['val_name'],
+            'tpl_id' => $target['tpl_id'], 'category_id' => $target['category_id'],
+        ];
+        if ($existing) {
+            \think\facade\Db::name('goods_rule_selected')->where('id', $existing['id'])->update($row);
+        } else {
+            \think\facade\Db::name('goods_rule_selected')->insert(
+                array_merge($row, ['goods_id' => $goodsId, 'item_id' => $target['item_id']])
+            );
+        }
+        // 同一商品挂在别的模板「品牌归属地」项上的老行清掉，避免同一项两行
         \think\facade\Db::name('goods_rule_selected')->where('goods_id', $goodsId)
             ->whereIn('item_id', $itemIds)->where('item_id', '<>', $target['item_id'])->delete();
     }
