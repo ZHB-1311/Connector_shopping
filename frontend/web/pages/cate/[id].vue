@@ -146,7 +146,7 @@
             <input v-model="groupKw.brand" type="text" placeholder="搜索品牌">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           </div>
-          <div class="ct-group__list">
+          <div class="ct-group__list" @scroll="onCardScroll($event, 'brand')">
             <a
               v-for="v in shownBrandValues"
               :key="v.id"
@@ -173,7 +173,7 @@
             <input v-model="groupKw['attr' + a.id]" type="text" placeholder="搜索">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           </div>
-          <div class="ct-group__list">
+          <div class="ct-group__list" @scroll="onCardScroll($event, 'attr' + a.id)">
             <a
               v-for="v in shownAttrValues(a)"
               :key="v.id"
@@ -462,8 +462,24 @@ function sortByName(list: any[]) {
   })
 }
 
-// 规格值折叠：卡片里只渲染前 8 个（立创同款），看全部走卡片「更多」弹出的快速筛选
-const ATTR_PREVIEW = 8
+// 规格值不再截断成固定 8 个：卡片里**首屏渲染 CARD_CHUNK 个，滚到底部自动追加**，
+// 可以一直往下拉（478 线对板针座有 5678 个规格值、单项最多 1000 个，全量渲染会把页面撑到 1.3MB+）
+const CARD_CHUNK = 30
+const cardLimit = reactive<Record<string, number>>({})
+function cardShown(key: string, list: any[]) {
+  return list.slice(0, cardLimit[key] ?? CARD_CHUNK)
+}
+function onCardScroll(e: Event, key: string) {
+  const el = e.target as HTMLElement
+  if (!el) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+    cardLimit[key] = (cardLimit[key] ?? CARD_CHUNK) + CARD_CHUNK
+  }
+}
+// 搜索词变了就回到首屏数量
+watch(groupKw, () => {
+  Object.keys(cardLimit).forEach((k) => delete cardLimit[k])
+}, { deep: true })
 
 // 立创式动态筛选：facets 存在时用「满足其余全部条件」的商品数覆盖后端给的静态计数。
 // 参数项与可选值始终全部展示；当前条件下命中 0 个商品的选项标灰、不可点（像立创的 "-"）。
@@ -485,8 +501,7 @@ function onAttrClick(a: any, v: any) {
 // 某规格项在当前条件下已无任何可用值 → 整项隐藏
 const visibleAttrs = computed(() => attrs.value.filter((a: any) => displayValues(a).length > 0))
 function shownAttrValues(a: any) {
-  const all = displayValues(a)
-  return all.slice(0, ATTR_PREVIEW)
+  return cardShown('attr' + a.id, displayValues(a))
 }
 
 /* ---- 品牌：URL 用 seller_id（逗号串，多选）；列表来自本分类有商品的供应商（同名供应商合并成一条） ---- */
@@ -498,8 +513,10 @@ function brandIds(v: any): string[] {
   const raw = Array.isArray(v?.seller_ids) && v.seller_ids.length ? v.seller_ids : [v?.seller_id]
   return raw.map((x: any) => String(x)).filter((x: string) => x && x !== '0')
 }
-// 卡片里只渲染前 8 个（后端已按商品数从多到少排），全部走卡片「更多」的快速筛选弹窗
-const shownBrandValues = computed(() => filterBy(brandItem.value?.values || [], groupKw.brand, 'value').slice(0, ATTR_PREVIEW))
+// 卡片里首屏 30 个、滚到底自动追加（后端已按商品数从多到少排）
+const shownBrandValues = computed(() =>
+  cardShown('brand', filterBy(brandItem.value?.values || [], groupKw.brand, 'value'))
+)
 function isSellerOn(v: any) {
   return brandIds(v).some((id) => selectedSellerIds.value.includes(id))
 }

@@ -24,6 +24,7 @@
             <section class="qf__pane">
               <div class="qf__pane-head">
                 <strong class="qf__pane-title">{{ activeTab.title }}</strong>
+                <span class="qf__pane-stat">共 {{ activeStat.total }} 个规格值 · {{ activeStat.live }} 个有商品</span>
                 <label class="qf__search">
                   <input v-model="kw" type="text" placeholder="搜索筛选条件">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
@@ -112,6 +113,16 @@ const tabs = computed(() => {
   return t
 })
 const activeTab = computed(() => tabs.value.find((t) => t.key === activeKey.value) || tabs.value[0] || { key: '', title: '', type: '' })
+
+/* 当前分栏：规格值总数 / 其中有商品的个数（点分栏即在右栏标题旁展示） */
+const activeStat = computed(() => {
+  const t = activeTab.value
+  const vs: any[] = (t.type === 'brand' ? (props.brandItem?.values || []) : ((t as any).item?.values || []))
+  return {
+    total: vs.length,
+    live: vs.filter((v) => Number(v?.count ?? 0) > 0).length,
+  }
+})
 
 /* 各分栏已选数量（用于左栏角标） */
 function countOf(t: { key: string; type: string; item?: AttrItem }) {
@@ -256,6 +267,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .qf__pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .qf__pane-head { display: flex; align-items: center; gap: 16px; padding: 14px 20px 8px; }
 .qf__pane-title { font-size: var(--fs-sm); color: var(--c-ink); }
+/* 当前分栏的规格值总量 / 其中有商品的个数 */
+.qf__pane-stat { font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; }
 .qf__search { position: relative; flex: 0 0 320px; max-width: 46%; }
 .qf__search input { width: 100%; height: 34px; border: 1px solid var(--c-line); border-radius: var(--r-sm); padding: 0 32px 0 12px; font-size: var(--fs-sm); color: var(--c-ink); background: var(--c-card); }
 .qf__search svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--c-label); }
