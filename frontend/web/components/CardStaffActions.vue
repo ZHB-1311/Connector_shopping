@@ -31,6 +31,9 @@
 const props = defineProps<{ goods: any; column?: boolean }>()
 
 const { user, token, fetchUser } = useAuth()
+// loadSite(true) 重新拉 /api/webCommon/config —— 右侧浮动栏「海报」「信息单」的角标数字来自它，
+// 加入成功后必须刷新，否则角标要等下次整页刷新才变
+const { load: loadSite } = useSite()
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 
 // 列表页不会主动拉用户信息，这里按需拉一次（未登录直接跳过）
@@ -47,6 +50,7 @@ async function addInfoSheet() {
   addingInfo.value = true
   try {
     await apiPost('/api/cart/add', { goods_id: g.id, num: Number(g.moq) > 0 ? Number(g.moq) : 1, type: 2 })
+    await loadSite(true)
     toast('已加入信息单')
   } catch (e: any) {
     toast(e?.message || '加入信息单失败', 'error')
@@ -60,8 +64,10 @@ async function addPoster() {
   if (!g.id) return
   addingPoster.value = true
   try {
-    await apiPost('/api/goods/addPoster', { id: g.id })
-    toast('已加入海报')
+    // 后端对「已经加入过」返回 exists=true（不是错误），这里提示「已在海报中」
+    const d = await apiPost<any>('/api/goods/addPoster', { id: g.id })
+    await loadSite(true)
+    toast(d?.exists ? '该商品已在海报中' : '已加入海报')
   } catch (e: any) {
     toast(e?.message || '加入海报失败', 'error')
   } finally {

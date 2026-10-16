@@ -1189,16 +1189,16 @@ async function addInfoSheet() {
   }
 }
 
-/* 加入海报：写入 saved_products，可在 /poster 生成海报 */
+/* 加入海报：写入 saved_products，可在 /poster 生成海报；已加入过则提示「已在海报中」 */
 const addingPoster = ref(false)
 async function addPoster() {
   const d: any = props.detail || {}
   if (!d.id) return
   addingPoster.value = true
   try {
-    await apiPost('/api/goods/addPoster', { id: d.id })
-    showToast('已加入海报')
+    const res: any = await apiPost('/api/goods/addPoster', { id: d.id })
     await loadSite(true)
+    showToast(res?.exists ? '该商品已在海报中' : '已加入海报')
   } catch (e: any) {
     showToast(e?.message || '加入海报失败')
   } finally {

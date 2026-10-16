@@ -113,7 +113,8 @@ class Goods extends BaseController
 
     /**
      * 加入海报：把商品存入 saved_products（供 /poster 生成海报）
-     * 沿用旧站 /index/index/addToPoster 逻辑，返回已保存数量
+     * 沿用旧站 /index/index/addToPoster 逻辑，返回 { count: 已加入数量, exists: 是否本来就已加入 }
+     * 「已加入过」不算失败：重复点击时前端提示「该商品已在海报中」，而不是报错
      */
     public function addPoster()
     {
@@ -126,9 +127,16 @@ class Goods extends BaseController
         session('home_user_id', $uid);
 
         $goodsId = intval(input('param.id'));
-        $ok = (new CateService())->addProduct($goodsId, $uid);
+        $exists = Db::name('saved_products')->where('uid', $uid)->where('product_id', $goodsId)->count() > 0;
+        if (!$exists) {
+            $ok = (new CateService())->addProduct($goodsId, $uid);
+            if (!$ok) {
+                $count = Db::name('saved_products')->where('uid', $uid)->count();
+                return json(dataReturn(-1, '加入失败', ['count' => (int) $count, 'exists' => false]));
+            }
+        }
         $count = Db::name('saved_products')->where('uid', $uid)->count();
-        return json(dataReturn($ok ? 0 : -1, $ok ? 'success' : '加入失败', $count));
+        return json(dataReturn(0, 'success', ['count' => (int) $count, 'exists' => (bool) $exists]));
     }
 
     /**
