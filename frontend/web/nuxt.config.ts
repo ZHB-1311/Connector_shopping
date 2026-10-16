@@ -33,6 +33,9 @@ export default defineNuxtConfig({
       // /statics 是旧主题页面级 CSS（usePageCss 按页加载），不代理的话本地全部 404，
       // 会导致本地与线上渲染不一致、旧样式冲突类问题（如商品页购买按钮溢出）在开发期暴露不出来
       '/api': { target: 'https://new.dzyjzj.com/api', changeOrigin: true },
+      // /index 是旧 PC 应用（海报生成页的取数/计数接口都在 /index/index/*，不经 /api），
+      // 不代理的话本地这张页面取不到分类与商品，只能看到空壳
+      '/index': { target: 'https://new.dzyjzj.com/index', changeOrigin: true },
       '/storage': { target: 'https://new.dzyjzj.com/storage', changeOrigin: true },
       '/statics': { target: 'https://new.dzyjzj.com/statics', changeOrigin: true }
     }

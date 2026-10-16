@@ -209,13 +209,31 @@ class Index extends Base
         $id = input('param.id');
         $limit = input('param.limit')??63;
         $type = input('param.type')??0;
+        $page = input('param.page/d', 1);
         $cate = new CateService();
-        $list = $cate->getProduct($id,$limit,$type);
+        $list = $cate->getProduct($id,$limit,$type,$page);
         foreach ($list as $k=>$v){
             $list[$k]['price'] = sprintf("%.2f",  $v['price']*$base['price1']);
         }
         return jsonReturn(0, 'success', $list);
 
+    }
+
+    // 当前分类下（含子分类）的商品总数，供海报页展示「共 N 个商品」
+    public function productCount(){
+        $id = input('param.id');
+        $cate = new CateService();
+        return jsonReturn(0, 'success', $cate->getProductCount($id));
+    }
+
+    // 当前供应商的在售商品总数
+    public function sellerProductCount(){
+        $sellerId = input('id/d', 0);
+        if (!$sellerId) {
+            return jsonReturn(1, '请选择供应商');
+        }
+        $cate = new CateService();
+        return jsonReturn(0, 'success', $cate->getSellerProductCount($sellerId));
     }
 
     // 在控制器中添加

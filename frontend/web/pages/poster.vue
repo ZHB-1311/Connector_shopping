@@ -169,6 +169,7 @@
                     <option v-for="o in c.options" :key="o.id" :value="o.id">{{ o.name }}</option>
                   </optgroup>
                 </select>
+                <span v-if="cateTotal > 0" class="fm-hint">共 {{ cateTotal }} 个商品</span>
               </div>
             </div>
 
@@ -179,6 +180,7 @@
                   <option :value="0">请选择供应商</option>
                   <option v-for="s in seller" :key="s.id" :value="s.id">{{ s.name }}</option>
                 </select>
+                <span v-if="sellerTotal > 0" class="fm-hint">共 {{ sellerTotal }} 个商品</span>
               </div>
             </div>
 
@@ -213,7 +215,7 @@
             <div class="product-selector" v-if="categoryProducts.length > 0">
               <div class="product-selector-title">
                 <i class="layui-icon layui-icon-goods"></i>
-                <span>选择产品 ({{ selectedProducts.length }} 已选)</span>
+                <span>选择产品 (共 {{ totalProducts }} 个商品 · 已选 {{ selectedProducts.length }})</span>
               </div>
 
               <div class="pagination">
@@ -252,32 +254,6 @@
               <button class="pt-btn" @click="clearSelected"><i class="layui-icon layui-icon-delete"></i> 清空已选</button>
             </div>
 
-            <div class="selected-products">
-              <div class="selected-title">
-                <i class="layui-icon layui-icon-cart"></i>
-                <span>已选择的产品 ({{ selectedProducts.length }}) - 可拖动排序</span>
-                <div class="sku-search-box">
-                  <input v-model="skuSearchTerm" type="text" class="pt-input" placeholder="输入SKU定位产品..." @keyup.enter="locateProductBySku" />
-                  <button class="pt-btn pt-btn--primary" @click="locateProductBySku">定位</button>
-                </div>
-              </div>
-              <div ref="selectedList" class="selected-list">
-                <div v-for="(product, index) in selectedProducts" :key="product.id + '-' + index" class="selected-item" :data-id="product.id">
-                  <div class="item-handle"><i class="layui-icon layui-icon-screen-full"></i></div>
-                  <div class="item-info">
-                    <div class="product-name">{{ product.name }}</div>
-                    <div class="product-sku">SKU: {{ product.sku }}</div>
-                    <div v-if="price != 1" class="product-price">
-                      <span>价格: {{ product.price || 0 }}元</span>
-                      <span class="price-edit-btn" @click="openPriceEditor(product, index)"><i class="layui-icon layui-icon-edit"></i> 编辑</span>
-                    </div>
-                  </div>
-                  <div class="remove-btn" @click="removeSelectedProduct(index, product.id)"><i class="layui-icon layui-icon-close"></i></div>
-                </div>
-                <div v-if="!selectedProducts.length" class="pt-empty">还没有选择产品</div>
-              </div>
-            </div>
-
             <div class="fm-item fm-item-saved">
               <label>已保存的产品</label>
               <div class="fm-ctl">
@@ -293,34 +269,42 @@
           <h3 class="preview-title"><i class="layui-icon layui-icon-picture"></i><span>海报预览</span></h3>
 
           <div class="mini-preview">
-            <div class="mini-preview-container">
-              <div
-                class="mini-poster"
-                :class="form.style"
-                :style="{
-                  transform: 'scale(' + miniScale + ')',
-                  transformOrigin: 'top left',
-                  width: form.posterWidth + 'px',
-                  height: form.posterHeight + 'px',
-                  position: 'absolute',
-                  top: 0,
-                  left: 0
-                }"
-              >
-                <PosterBody
-                  :form="form"
-                  :groups="currentPosterGroups"
-                  :price="price"
-                  :cuname="cuname"
-                  :header-background="headerBackground"
-                  :header-text-color="headerTextColor"
-                  :header-text-shadow="headerTextShadow"
-                  :header-divider-color="headerDividerColor"
-                  :footer-background="footerBackground"
-                  :footer-text-color="footerTextColor"
-                  :footer-divider-color="footerDividerColor"
-                  :get-glm-number="getGlmNumber"
-                />
+            <div class="mini-preview-wrap" @mouseover="onPosterHover" @mouseleave="onPosterLeave">
+              <div class="mini-preview-container">
+                <div
+                  class="mini-poster"
+                  :class="form.style"
+                  :style="{
+                    transform: 'scale(' + miniScale + ')',
+                    transformOrigin: 'top left',
+                    width: form.posterWidth + 'px',
+                    height: form.posterHeight + 'px',
+                    position: 'absolute',
+                    top: 0,
+                    left: 0
+                  }"
+                >
+                  <PosterBody
+                    :form="form"
+                    :groups="currentPosterGroups"
+                    :price="price"
+                    :cuname="cuname"
+                    :header-background="headerBackground"
+                    :header-text-color="headerTextColor"
+                    :header-text-shadow="headerTextShadow"
+                    :header-divider-color="headerDividerColor"
+                    :footer-background="footerBackground"
+                    :footer-text-color="footerTextColor"
+                    :footer-divider-color="footerDividerColor"
+                    :get-glm-number="getGlmNumber"
+                  />
+                </div>
+              </div>
+              <!-- 海报上直接操作：覆盖层在缩放之外，不进入导出用的隐藏真实尺寸副本 -->
+              <div v-if="hoverProduct" class="poster-focus" :style="focusStyle"></div>
+              <div v-if="hoverProduct" class="poster-acts" :style="actsStyle">
+                <button class="pt-btn pt-btn--primary" @click="editHoverProduct">改价</button>
+                <button class="pt-btn pt-btn--danger" @click="deleteHoverProduct">删除</button>
               </div>
             </div>
           </div>
@@ -372,18 +356,21 @@ const activeTab = ref('products')
 const loading = ref(false)
 const batchGenerateLoading = ref(false)
 const posterEl = ref<HTMLElement | null>(null)
-const selectedList = ref<HTMLElement | null>(null)
 
 const categories = ref<any[]>([])
 const selectedCategory = ref<number>(0)
+const cateTotal = ref(0)
 const seller = ref<any[]>([])
 const sellerId = ref<number>(0)
+const sellerTotal = ref(0)
 
 const currentPage = ref(1)
-const pageSize = ref(72)
+const pageSize = ref(48)
 const price = ref(1)
 const cuname = ref('海报产品')
 const totalProducts = ref(0)
+// 「获取所有产品」后为真：此时列表已全量取回，翻页改为本地切片
+const allLoaded = ref(false)
 
 const allCategoryProducts = ref<any[]>([])
 const categoryProducts = ref<any[]>([])
@@ -391,7 +378,6 @@ const selectedProducts = ref<any[]>([])
 const savedProducts = ref<any[]>([])
 
 const currentPosterPage = ref(1)
-const skuSearchTerm = ref('')
 
 const priceEditDialogVisible = ref(false)
 const currentEditProduct = ref<any>({})
@@ -452,15 +438,16 @@ async function api(url: string, params?: Record<string, any>) {
 }
 
 // ---------- 分类 / 供应商 ----------
-// 旧站是 el-cascader（单控件、可展开两级）；这里用原生 select + optgroup 复刻：
-// 一级分类作分组名，其下所有后代分类（含自身，若无下级）作选项
+// 旧站是 el-cascader（单控件、checkStrictly 可选中父节点）；这里用原生 select + optgroup 复刻：
+// 一级分类作分组名，组内第一项是该一级分类自身（「全部」，对应整棵子树），其余为全部后代分类
 type CateOpt = { id: number; name: string; options: { id: number; name: string }[] }
 const cateOptions = computed<CateOpt[]>(() => {
   const flatten = (nodes: any[]): { id: number; name: string }[] =>
     (nodes || []).flatMap((n) => [{ id: n.id, name: n.name }, ...flatten(n.children)])
   return (categories.value || []).map((c) => {
+    const self = { id: c.id, name: c.name }
     const children = flatten(c.children)
-    return { id: c.id, name: c.name, options: children.length ? children : [{ id: c.id, name: c.name }] }
+    return { id: c.id, name: c.name, options: children.length ? [{ ...self, name: c.name + '（全部）' }, ...children] : [self] }
   })
 })
 
@@ -489,7 +476,24 @@ function currentCategoryId() {
 function handleCategoryChange() {
   selectedCategory.value = Number(selectedCategory.value) || 0
   currentPage.value = 1
+  allLoaded.value = false
+  sellerTotal.value = 0
+  fetchCategoryTotal()
   fetchProductsByCategory()
+}
+
+async function fetchCategoryTotal() {
+  const id = currentCategoryId()
+  if (!id) {
+    cateTotal.value = 0
+    return
+  }
+  try {
+    const res = await api('/index/index/productCount', { id })
+    cateTotal.value = Number(res?.data || 0)
+  } catch (e) {
+    cateTotal.value = 0
+  }
 }
 
 async function fetchProductsByCategory() {
@@ -502,7 +506,7 @@ async function fetchProductsByCategory() {
   try {
     const res = await api('/index/index/product', { id, page: currentPage.value, limit: pageSize.value })
     categoryProducts.value = res?.data || []
-    totalProducts.value = categoryProducts.value.length
+    totalProducts.value = cateTotal.value || categoryProducts.value.length
   } catch (e) {
     toast('获取产品失败')
     categoryProducts.value = []
@@ -517,6 +521,8 @@ async function fetchAllProducts(type?: any) {
     const res = await api('/index/index/product', { id, limit: 1000, type })
     allCategoryProducts.value = res?.data || []
     categoryProducts.value = [...allCategoryProducts.value]
+    // 已全量取回，翻页在本地进行，页数按实际取回的条数算
+    allLoaded.value = true
     totalProducts.value = categoryProducts.value.length
   } catch (e) {
     toast('获取产品失败')
@@ -531,7 +537,7 @@ async function fetchSellerProductsByPage(page: number) {
   try {
     const res = await api('/index/index/sellerProducts', { id: sellerId.value, page, limit: pageSize.value })
     categoryProducts.value = res?.data || []
-    totalProducts.value = categoryProducts.value.length
+    totalProducts.value = sellerTotal.value || categoryProducts.value.length
   } catch (e) {
     toast('获取供应商产品失败')
     categoryProducts.value = []
@@ -541,8 +547,13 @@ async function fetchSellerProductsByPage(page: number) {
 
 function handlePageChange(page: number) {
   if (page < 1) return
+  if (page === currentPage.value) return
+  if (!allLoaded.value && page > Math.ceil(totalProducts.value / pageSize.value)) return
   currentPage.value = page
+  // 全量已取回时只翻本地切片；否则按页向后端取
+  if (allLoaded.value) return
   if (sellerId.value) fetchSellerProductsByPage(page)
+  else fetchProductsByCategory()
 }
 
 async function handleSellerChange() {
@@ -550,17 +561,22 @@ async function handleSellerChange() {
   if (!sellerId.value) {
     categoryProducts.value = []
     totalProducts.value = 0
+    sellerTotal.value = 0
+    allLoaded.value = false
     form.name = '深圳市华宇创精密电子有限公司'
     form.style = 'style9'
     return
   }
   currentPage.value = 1
+  allLoaded.value = false
   try {
     const info = await api('/index/index/getSellerInfo', { id: sellerId.value })
     const sellerInfo = info?.data || {}
+    const countRes = await api('/index/index/sellerProductCount', { id: sellerId.value })
+    sellerTotal.value = Number(countRes?.data || 0)
     const res = await api('/index/index/sellerProducts', { id: sellerId.value, page: 1, limit: pageSize.value })
     categoryProducts.value = res?.data || []
-    totalProducts.value = categoryProducts.value.length
+    totalProducts.value = sellerTotal.value || categoryProducts.value.length
     if (sellerInfo.name) form.name = sellerInfo.name
     if (sellerInfo.phone) form.phone = sellerInfo.phone
     if (sellerInfo.email) form.email = sellerInfo.email
@@ -602,7 +618,9 @@ async function clearSavedProducts() {
 }
 
 // ---------- 已选产品 ----------
+// 逐页向后端取数时 categoryProducts 就是当页数据；「获取所有产品」后是全量，改本地切片
 const currentPageProducts = computed(() => {
+  if (!allLoaded.value) return categoryProducts.value
   const start = (currentPage.value - 1) * pageSize.value
   return categoryProducts.value.slice(start, start + pageSize.value)
 })
@@ -733,28 +751,52 @@ function savePriceEdit() {
   priceEditDialogVisible.value = false
 }
 
-// ---------- SKU 定位 ----------
-function locateProductBySku() {
-  const term = skuSearchTerm.value.trim()
-  if (!term) {
-    toast('请输入SKU进行搜索')
-    return
+// ---------- 海报上直接改价 / 删除 ----------
+// 预览海报是 0.25 缩放的 2480 画布，按钮若放进海报内部会一并缩小到看不见，
+// 因此覆盖层放在缩放之外，按 hover 到的 .plist 的视觉矩形定位；导出用的是隐藏的真实尺寸副本，不受影响。
+const hoverProduct = ref<any>(null)
+const hoverRect = ref({ x: 0, y: 0, w: 0, h: 0 })
+const ACTS_W = 92
+
+function onPosterHover(e: MouseEvent) {
+  const el = (e.target as HTMLElement)?.closest?.('.mini-poster .plist') as HTMLElement | null
+  if (!el) return
+  const id = Number(el.getAttribute('data-id'))
+  const product = currentPosterProducts.value.find((p: any) => p.id === id)
+  if (!product) return
+  const wrap = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  hoverProduct.value = product
+  hoverRect.value = {
+    x: Math.round(r.left - wrap.left),
+    y: Math.round(r.top - wrap.top),
+    w: Math.round(r.width),
+    h: Math.round(r.height)
   }
-  const index = selectedProducts.value.findIndex((p) => p.sku && p.sku.includes(term))
-  if (index === -1) {
-    toast(`未找到包含 "${term}" 的产品`)
-    return
-  }
-  nextTick(() => {
-    const list = document.querySelector('.selected-list')
-    const item = list?.querySelector(`.selected-item[data-id="${selectedProducts.value[index].id}"]`)
-    if (item && list) {
-      item.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
-      item.classList.add('highlighted')
-      setTimeout(() => item.classList.remove('highlighted'), 3000)
-      toast(`已定位到第 ${index + 1} 个产品`)
-    }
-  })
+}
+function onPosterLeave() {
+  hoverProduct.value = null
+}
+const focusStyle = computed(() => ({
+  left: hoverRect.value.x + 'px',
+  top: hoverRect.value.y + 'px',
+  width: hoverRect.value.w + 'px',
+  height: hoverRect.value.h + 'px'
+}))
+const actsStyle = computed(() => ({
+  left: Math.max(0, Math.min(hoverRect.value.x, MINI_W - ACTS_W)) + 'px',
+  top: Math.max(0, hoverRect.value.y + 2) + 'px'
+}))
+function editHoverProduct() {
+  if (!hoverProduct.value) return
+  const i = selectedProducts.value.findIndex((p) => p.id === hoverProduct.value.id)
+  openPriceEditor(hoverProduct.value, i)
+}
+function deleteHoverProduct() {
+  if (!hoverProduct.value) return
+  const i = selectedProducts.value.findIndex((p) => p.id === hoverProduct.value.id)
+  if (i >= 0) removeSelectedProduct(i, hoverProduct.value.id)
+  hoverProduct.value = null
 }
 
 // ---------- 分组 / 分页 ----------
@@ -959,6 +1001,7 @@ function getGlmNumber(id: any) {
 function handlePosterPageChange(page: number) {
   const valid = Math.max(1, Math.min(page, totalPosterPages.value))
   currentPosterPage.value = valid
+  hoverProduct.value = null
 }
 
 // ---------- 样式 ----------
@@ -1093,25 +1136,8 @@ async function generateAllPosters() {
   }
 }
 
-// ---------- 拖拽排序 ----------
-let sortable: any = null
+// ---------- 拖拽排序（仅在预览海报上进行）----------
 let previewSortable: any = null
-
-async function initSortable() {
-  if (!selectedList.value) return
-  const { default: Sortable } = await import('sortablejs')
-  if (sortable) sortable.destroy()
-  sortable = new Sortable(selectedList.value, {
-    animation: 150,
-    ghostClass: 'sortable-ghost',
-    handle: '.item-handle',
-    onEnd: (evt: any) => {
-      const item = selectedProducts.value[evt.oldIndex]
-      selectedProducts.value.splice(evt.oldIndex, 1)
-      selectedProducts.value.splice(evt.newIndex, 0, item)
-    }
-  })
-}
 
 async function initPreviewSortable() {
   const content = document.querySelector('.mini-preview .content')
@@ -1154,8 +1180,8 @@ watch(
   selectedProducts,
   () => {
     currentPosterPage.value = 1
+    hoverProduct.value = null
     nextTick(() => {
-      initSortable()
       initPreviewSortable()
     })
   },
@@ -1171,7 +1197,6 @@ onMounted(async () => {
   fetchSavedProducts()
   fetchSellers()
   setTimeout(() => {
-    initSortable()
     initPreviewSortable()
   }, 500)
 })
@@ -1479,38 +1504,23 @@ onMounted(async () => {
   color: #606266;
 }
 
-/* 已选列表 */
-.selected-title {
-  padding: 10px;
-  background: #f5f5f5;
-  border-radius: 4px;
-}
-.sku-search-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
-.sku-search-box .pt-input {
-  width: 200px;
-}
-.selected-list {
-  max-height: 300px;
-}
-.selected-item .product-price {
+/* 表单行右侧的计数提示 */
+.fm-hint {
+  flex: none;
   font-size: 12px;
-}
-.pt-empty {
-  text-align: center;
-  color: #c0c4cc;
-  font-size: 13px;
-  padding: 24px 0;
+  color: #909399;
+  white-space: nowrap;
 }
 
 /* 预览舞台：固定 620×900（旧站内联尺寸），海报按 620/画布宽 缩放 */
 .mini-preview {
   display: flex;
   justify-content: center;
+}
+.mini-preview-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
 }
 .mini-preview-container {
   width: 620px;
@@ -1519,6 +1529,26 @@ onMounted(async () => {
   background: #fff;
   overflow: hidden;
   position: relative;
+}
+/* 海报上 hover 到的商品：描边 + 改价/删除（覆盖层不参与缩放，不进导出） */
+.poster-focus {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid #409eff;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.25);
+}
+.poster-acts {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.poster-acts .pt-btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 3px;
 }
 
 /* 底部海报分页 */
@@ -1623,11 +1653,6 @@ onMounted(async () => {
   object-fit: contain;
   border: 1px solid #eef2f6;
   border-radius: 4px;
-}
-
-:deep(.selected-item.highlighted) {
-  background: linear-gradient(135deg, rgba(255, 193, 7, 0.15), rgba(255, 193, 7, 0.3));
-  border-left: 4px solid #e6a23c;
 }
 
 /* 窄屏：两栏纵向堆叠，表单标签上移 */

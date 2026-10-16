@@ -2698,11 +2698,13 @@ private function calculateKeywordWeight($keywordLength)
     function getProductsBySeller($sellerId, $page = 1, $limit = 10)
     {
         $goodsModel = new Goods();
-        $result = $goodsModel->getAllList([
-            'seller_id' => $sellerId,
-            'status' => 2
-        ], 'id,name,slider_image,logoimg,sku', 'id desc', $limit);
-
+        $query = $goodsModel->field('id,name,slider_image,logoimg,sku,price,bzs,bzdw,glm,cate_id,cate_pid')
+            ->where(['seller_id' => $sellerId, 'status' => 2])
+            ->order('id desc');
+        if ($limit > 0) {
+            $query->page($page, $limit);
+        }
+        $result = ['data' => $query->select()->toArray()];
 
         foreach ($result['data'] as $key => $vo) {
 
@@ -2711,9 +2713,38 @@ private function calculateKeywordWeight($keywordLength)
         return $result;
     }
 
+    /**
+     * 供应商在售商品总数（与 getProductsBySeller 同口径）
+     */
+    function getSellerProductCount($sellerId)
+    {
+        $sellerId = (int) $sellerId;
+        if ($sellerId <= 0) {
+            return 0;
+        }
+        $goodsModel = new Goods();
+        return (int) $goodsModel->where(['seller_id' => $sellerId, 'status' => 2])->count();
+    }
+
+    /**
+     * 分类下（含子分类）的商品总数，过滤条件与 getProduct 保持一致
+     */
+    function getProductCount($cateId)
+    {
+        $cateId = (int) $cateId;
+        if ($cateId <= 0) {
+            return 0;
+        }
+        $goodsModel = new Goods();
+        return (int) $goodsModel->alias('goods')
+            ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })
+            ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0])
+            ->count();
+    }
+
 
 // 服务层
-    function getProduct($cateId, $limit,$type)
+    function getProduct($cateId, $limit, $type = 0, $page = 1)
     {
 
         $goodsModel = new Goods();
@@ -2726,140 +2757,55 @@ private function calculateKeywordWeight($keywordLength)
 
         // 判断是否是父分类
         if ($currentCate['pid'] == 0) {
-            // 1. 先获取该大类直接关联的产品（如果存在）
-            if($type == 1) {  // 叠层
-                $mainCategoryProducts = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
+            // 顶级分类：cate_pid = 该分类即覆盖整棵子树，直接 SQL 分页 + LEFT JOIN 分类表取子类名。
+            // 旧写法会把整树商品（连接器 10 万条）全读进内存再切片，必然 503，这里改为数据库侧分页。
+            if ($type == 1) {  // 叠层：按 glm 去重
+                $query = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm,ANY_VALUE(goods.cate_id) as cate_id,ANY_VALUE(c.name) as cate_name')
                     ->alias('goods')
-                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
-                    ->order('goods.glm asc')
+                    ->join([$cateModel->getTable() => 'c'], 'c.id = goods.cate_id', 'LEFT')
+                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })
+                    ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0])
                     ->group('goods.glm')
-                    ->select()
-                    ->toArray();
-            }else{
-                $mainCategoryProducts = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
-                    ->alias('goods')
-                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
-                    ->order('goods.glm asc')
-                    ->select()
-                    ->toArray();
-
-            }
-
-
-            foreach ($mainCategoryProducts as $key => $vo) {
-                $mainCategoryProducts[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
-                $mainCategoryProducts[$key]['cate_name'] = $currentCate['name'];
-                $mainCategoryProducts[$key]['cate_id'] = $currentCate['id'];
-                $mainCategoryProducts[$key]['is_main_category'] = true;
-            }
-
-            // 2. 获取所有子分类并按产品数量排序
-            $subCates = $cateModel->where('pid', $cateId)->select();
-            $subCategoryProducts = [];
-
-            if (!$subCates->isEmpty()) {
-                // 获取每个子分类的产品数量并排序
-                $subCatesWithCount = [];
-                foreach ($subCates as $subCate) {
-                    $count = $goodsModel->alias('goods')
-                            ->where(function ($q) use ($subCate) { $q->whereRaw(cateMemberWhere($subCate['id'], 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
-                        ->count();
-
-                    $subCatesWithCount[] = [
-                        'cate' => $subCate,
-                        'count' => $count
-                    ];
-                }
-
-                // 按产品数量降序排序
-                usort($subCatesWithCount, function ($a, $b) {
-                    return $b['count'] - $a['count'];
-                });
-
-
-                // 获取所有子分类产品（不限制数量）
-                $allSubCategoryProducts = [];
-                foreach ($subCatesWithCount as $item) {
-                    $subCate = $item['cate'];
-
-                    if($type == 1){  // 叠层
-
-                        $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
-                            ->alias('goods')
-                                    ->where(function ($q) use ($subCate) { $q->whereRaw(cateMemberWhere($subCate['id'], 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
-                            ->order('goods.glm asc')
-                            ->group('goods.glm')
-                            ->select()
-                            ->toArray();
-                    }else{
-                        $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
-                            ->alias('goods')
-                                    ->where(function ($q) use ($subCate) { $q->whereRaw(cateMemberWhere($subCate['id'], 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
-                            ->order('goods.glm asc')
-                            ->select()
-                            ->toArray();
-                    }
-
-
-                    foreach ($products as $key => $vo) {
-                        $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
-                        $products[$key]['cate_name'] = $subCate['name'];
-                        $products[$key]['cate_id'] = $subCate['id'];
-                        $products[$key]['is_sub_category'] = true;
-                    }
-
-                    $allSubCategoryProducts = array_merge($allSubCategoryProducts, $products);
-                }
-
-                // 合并所有产品：子类产品在前，大类产品在后
-                $allProducts = array_merge($allSubCategoryProducts, $mainCategoryProducts);
-
-                // 去重 - 保留子类中的产品
-                $uniqueProducts = [];
-                $seenIds = [];
-                foreach ($allProducts as $product) {
-                    if (!in_array($product['id'], $seenIds)) {
-                        $seenIds[] = $product['id'];
-                        $uniqueProducts[] = $product;
-                    }
-                }
-
-                // 应用分页限制
-                if ($limit > 0) {
-                    $result = array_slice($uniqueProducts, 0, $limit);
-                } else {
-                    $result = $uniqueProducts;
-                }
-
-                return $result;
+                    ->order('goods.glm asc');
             } else {
-                // 没有子分类，直接返回大类产品
-                if ($limit > 0) {
-                    $mainCategoryProducts = array_slice($mainCategoryProducts, 0, $limit);
-                }
-                return $mainCategoryProducts;
+                $query = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm,goods.cate_id,c.name as cate_name')
+                    ->alias('goods')
+                    ->join([$cateModel->getTable() => 'c'], 'c.id = goods.cate_id', 'LEFT')
+                    ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })
+                    ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0])
+                    ->order('goods.cate_id asc,goods.glm asc');
             }
+            if ($limit > 0) {
+                $query->page($page, $limit);
+            }
+            $products = $query->select()->toArray();
+
+            foreach ($products as $key => $vo) {
+                $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+                // 分类表里查不到所属子类时回落到本大类名，避免海报分组出现空标题
+                $products[$key]['cate_name'] = !empty($vo['cate_name']) ? $vo['cate_name'] : $currentCate['name'];
+                $products[$key]['cate_id'] = !empty($vo['cate_id']) ? $vo['cate_id'] : $currentCate['id'];
+            }
+
+            return $products;
         } else {
             // 子分类直接获取产品
             if($type == 1) {  // 叠层
-                $products = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
+                $query = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm')
                     ->alias('goods')
                     ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
                     ->order('goods.glm asc')
-                    ->limit($limit)
-                    ->group('goods.glm')
-                    ->select()
-                    ->toArray();
+                    ->group('goods.glm');
             }else{
-                $products = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
+                $query = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm')
                     ->alias('goods')
                     ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1,'goods.is_open'=>0])
-                    ->order('goods.glm asc')
-                    ->limit($limit)
-                    ->select()
-                    ->toArray();
-
+                    ->order('goods.glm asc');
             }
+            if ($limit > 0) {
+                $query->page($page, $limit);
+            }
+            $products = $query->select()->toArray();
 
 
             foreach ($products as $key => $vo) {
