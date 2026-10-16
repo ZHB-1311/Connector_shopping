@@ -227,7 +227,10 @@
             <section class="pd-sec">
               <h4 class="pd-sec-head">
                 <i class="pd-num">2</i>选择商品
-                <span class="pd-sec-sub">已选 <b class="pd-em">{{ selectedProducts.length }}</b> 个</span>
+                <span class="pd-sec-sub">
+                  已选 <b class="pd-em">{{ selectedProducts.length }}</b> 个
+                  <template v-if="mergeStack && mergedAwayCount > 0">· 海报上 {{ posterProducts.length }} 个（已合并 {{ mergedAwayCount }} 个同型号）</template>
+                </span>
               </h4>
 
               <div class="product-grid" v-if="categoryProducts.length > 0">
@@ -274,14 +277,17 @@
                   <option value="page">本页（{{ Math.min(pageSize, categoryProducts.length) }} 个）</option>
                   <option value="all">整个筛选（最多 {{ ADD_LIMIT }} 个）</option>
                 </select>
-                <button v-if="selectedProducts.length > 0" class="pt-btn" :class="{ 'pt-btn--merged': stackMerged }" @click="toggleStackMerge">
-                  <i class="layui-icon layui-icon-template"></i> {{ stackMerged ? '还原合并前' : '全部合并叠层' }}
-                </button>
                 <span class="pd-spacer"></span>
                 <button class="pt-btn pt-btn--danger" :disabled="!selectedProducts.length" @click="clearSelected">
                   <i class="layui-icon layui-icon-delete"></i> 清空已选
                 </button>
               </div>
+
+              <label class="pd-check" :class="{ 'is-off': !selectedProducts.length }">
+                <input v-model="mergeStack" type="checkbox" :disabled="!selectedProducts.length" />
+                <span class="pd-check-title">合并同型号（叠层）</span>
+                <span class="pd-tip">海报上同一型号只保留一条；取消勾选即恢复，已选商品不会被删掉</span>
+              </label>
             </section>
 
             <section class="pd-sec">
@@ -612,7 +618,6 @@ async function fetchSavedProducts() {
   try {
     const res = await apiGet<any>('/api/goods/savedProducts')
     savedProducts.value = res || []
-    resetStackState()
     selectedProducts.value = [...savedProducts.value]
     toast(`已加载 ${savedProducts.value.length} 个已保存产品`)
   } catch (e) {
@@ -625,7 +630,6 @@ async function clearSavedProducts() {
   try {
     await apiPost('/api/goods/clearSavedProducts')
     savedProducts.value = []
-    resetStackState()
     selectedProducts.value = []
     await loadSite(true)
     toast('已清空保存的产品')
@@ -640,14 +644,12 @@ function isProductSelected(product: any) {
 }
 
 function toggleProductSelection(product: any) {
-  resetStackState()
   const idx = selectedProducts.value.findIndex((p) => p.id === product.id)
   if (idx >= 0) selectedProducts.value.splice(idx, 1)
   else selectedProducts.value.push({ ...product })
 }
 
 function removeSelectedProduct1(product: any) {
-  resetStackState()
   const index = selectedProducts.value.findIndex((p) => p.id === product.id)
   if (index >= 0) selectedProducts.value.splice(index, 1)
   const idx1 = categoryProducts.value.findIndex((p) => p.id === product.id)
@@ -673,7 +675,6 @@ async function addProducts() {
       return
     }
   }
-  resetStackState()
   let added = 0
   list.forEach((product: any) => {
     if (!selectedProducts.value.some((p) => p.id === product.id)) {
@@ -687,15 +688,9 @@ async function addProducts() {
   )
 }
 
-// 全部合并叠层是可来回切换的：合并前先留一份快照，再点一次还原
-const stackMerged = ref(false)
-let stackBackup: any[] | null = null
-
-// 已选集合被别处改动（增/删/清空/载入）后，合并状态作废，避免拿旧快照还原
-function resetStackState() {
-  stackMerged.value = false
-  stackBackup = null
-}
+// 「合并同型号（叠层）」是一个**状态**而不是动作：勾上即生效（海报上同一型号只保留一条），
+// 取消勾选立刻回到完整集合，且与之后的增删商品互不影响（不再需要合并前快照）。
+const mergeStack = ref(false)
 
 // 同 glm（同型号不同叠层）只留一条，保留 id 最小的
 function dedupeStack(list: any[]) {
@@ -722,27 +717,12 @@ function dedupeStack(list: any[]) {
   return merged
 }
 
-function toggleStackMerge() {
-  if (stackMerged.value) {
-    if (stackBackup) selectedProducts.value = stackBackup
-    resetStackState()
-    toast('已还原合并前的商品')
-    return
-  }
-  const merged = dedupeStack(selectedProducts.value)
-  const removed = selectedProducts.value.length - merged.length
-  if (removed === 0) {
-    toast('没有可合并的同型号产品')
-    return
-  }
-  stackBackup = selectedProducts.value.map((p) => ({ ...p }))
-  selectedProducts.value = merged
-  stackMerged.value = true
-  toast(`已合并 ${removed} 个同型号叠层，再点一次可还原`)
-}
+// 已选（原始，不合并）与真正排到海报上的（合并后）分开：
+// 海报预览、分页、导出全部走 posterProducts，所以合并只影响呈现，不动已选数据
+const posterProducts = computed(() => (mergeStack.value ? dedupeStack(selectedProducts.value) : selectedProducts.value))
+const mergedAwayCount = computed(() => selectedProducts.value.length - posterProducts.value.length)
 
 async function removeSelectedProduct(index: number, id: any) {
-  resetStackState()
   selectedProducts.value.splice(index, 1)
   try {
     await api('/index/index/removeProduct', { id })
@@ -752,7 +732,6 @@ async function removeSelectedProduct(index: number, id: any) {
 }
 
 function clearSelected() {
-  resetStackState()
   selectedProducts.value = []
   currentPosterPage.value = 1
 }
@@ -824,9 +803,9 @@ function deleteHoverProduct() {
 
 // ---------- 分组 / 分页 ----------
 const groupedProducts = computed(() => {
-  if (!selectedProducts.value || selectedProducts.value.length === 0) return []
+  if (!posterProducts.value || posterProducts.value.length === 0) return []
   const groups: Record<string, any> = {}
-  selectedProducts.value.forEach((product) => {
+  posterProducts.value.forEach((product) => {
     const key = product.cate_id + (product.is_main_category ? '_main' : '')
     if (!groups[key]) groups[key] = { cate_name: product.cate_name, products: [], is_main_category: !!product.is_main_category, product_count: 0 }
     groups[key].products.push(product)
@@ -991,9 +970,9 @@ const currentPosterGroups = computed(() => {
 const currentPosterProducts = computed(() => currentPosterGroups.value.flatMap((g: any) => g.products))
 
 const glmGroupedProducts = computed(() => {
-  if (!selectedProducts.value || selectedProducts.value.length === 0) return []
+  if (!posterProducts.value || posterProducts.value.length === 0) return []
   const groups: Record<string, any> = {}
-  selectedProducts.value.forEach((product) => {
+  posterProducts.value.forEach((product) => {
     const glm = product.glm || ''
     if (glm === '') {
       groups[`empty_glm_${product.id}`] = { glm: '', products: [product], count: 1 }
@@ -1178,21 +1157,19 @@ async function initPreviewSortable() {
       const pageBefore = currentPosterPage.value
       const els = Array.from(content.querySelectorAll('.plist'))
       const ids = els.map((el) => parseInt(el.getAttribute('data-id') || '0'))
-      const perPage = productsPerPosterPage.value
-      const start = (pageBefore - 1) * perPage
-      const end = start + ids.length
+      // 按「本页可见商品在已选里的原始位置」作为槽位，把拖拽后的顺序写回这些槽位。
+      // 这样勾了「合并同型号」时（可见商品比槽位少）也不会错位，被合并掉的不受影响。
       const all = [...selectedProducts.value]
-      const original = all.slice(start, end)
-      const reordered: any[] = []
-      ids.forEach((id) => {
-        const p = original.find((x) => x.id === id)
-        if (p) reordered.push(p)
+      const slots = ids
+        .map((id) => all.findIndex((p) => p.id === id))
+        .filter((i) => i >= 0)
+        .sort((a, b) => a - b)
+      const moved = ids.map((id) => all.find((p) => p.id === id)).filter(Boolean) as any[]
+      const next = [...all]
+      slots.forEach((slot, i) => {
+        if (moved[i]) next[slot] = moved[i]
       })
-      original.forEach((p) => {
-        if (!reordered.find((x) => x.id === p.id)) reordered.push(p)
-      })
-      all.splice(start, reordered.length, ...reordered)
-      selectedProducts.value = all
+      selectedProducts.value = next
       currentPosterPage.value = pageBefore
       toast(`第${pageBefore}页产品顺序已更新`)
     }
@@ -1462,6 +1439,40 @@ onMounted(async () => {
   flex: 1 1 auto;
 }
 
+/* 「合并同型号（叠层）」是状态开关而非动作，故用勾选框、独立成行，避免被当成「按范围合并」 */
+.pd-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: #fafbfc;
+  border: 1px solid #eef2f6;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #5b6570;
+  cursor: pointer;
+}
+.pd-check input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  accent-color: #409eff;
+  cursor: pointer;
+}
+.pd-check-title {
+  font-weight: 600;
+  color: #1f2329;
+}
+.pd-check.is-off {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.pd-check.is-off input {
+  cursor: not-allowed;
+}
+
 /* ---- 控件（el-input / el-input-number 观感）---- */
 .pt-input,
 .pt-textarea {
@@ -1575,19 +1586,6 @@ onMounted(async () => {
   color: #fff;
 }
 
-/* 已合并叠层：按钮保持高亮，便于看出还能点回还原。
-   双类提权，避免依赖与 .pt-btn 的书写先后（同优先级时后者才能覆盖，挪动一下就静默失效） */
-.pt-btn.pt-btn--merged {
-  background: #ecf5ff;
-  border-color: #409eff;
-  color: #409eff;
-  font-weight: 600;
-}
-.pt-btn.pt-btn--merged:hover {
-  background: #d9ecff;
-  border-color: #409eff;
-  color: #409eff;
-}
 
 /* 预览区三个按钮：等宽铺开（旧站 .controls .el-button{width:150px}） */
 .controls {
