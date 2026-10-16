@@ -40,178 +40,191 @@
             <button type="button" class="pt-tab" :class="{ on: activeTab === 'products' }" @click="activeTab = 'products'">产品选择</button>
           </div>
 
-          <!-- 基本配置 -->
+          <!-- 基本配置：海报长什么样 -->
           <div v-show="activeTab === 'basic'">
-            <div class="poster-size-controls">
-              <div class="size-control-group">
+            <section class="pd-sec">
+              <h4 class="pd-sec-head"><i class="pd-num">1</i>画布与模板</h4>
+              <div class="fm-item">
                 <label>海报宽度</label>
-                <div class="size-input"><input v-model.number="form.posterWidth" type="range" min="600" max="2480" step="50" class="pt-range" /></div>
-                <input v-model.number="form.posterWidth" type="number" min="600" max="2480" class="pt-num-in" />
-                <span class="size-unit">px</span>
+                <div class="fm-ctl">
+                  <input v-model.number="form.posterWidth" type="range" min="600" max="2480" step="50" class="pt-range" />
+                  <input v-model.number="form.posterWidth" type="number" min="600" max="2480" class="pt-num-in" />
+                  <span class="pd-unit">px</span>
+                </div>
               </div>
-              <div class="size-control-group">
+              <div class="fm-item">
                 <label>海报高度</label>
-                <div class="size-input"><input v-model.number="form.posterHeight" type="range" min="800" max="3588" step="50" class="pt-range" /></div>
-                <input v-model.number="form.posterHeight" type="number" min="800" max="3588" class="pt-num-in" />
-                <span class="size-unit">px</span>
+                <div class="fm-ctl">
+                  <input v-model.number="form.posterHeight" type="range" min="800" max="3588" step="50" class="pt-range" />
+                  <input v-model.number="form.posterHeight" type="number" min="800" max="3588" class="pt-num-in" />
+                  <span class="pd-unit">px</span>
+                </div>
               </div>
-            </div>
-
-            <div class="fm-item">
-              <label>海报样式</label>
-              <div class="fm-ctl fm-ctl-block">
-                <select v-model="form.style" class="pt-input">
-                  <option v-for="s in styles" :key="s.value" :value="s.value">{{ s.label }}</option>
-                </select>
-                <div class="style-preview">
-                  <div
-                    v-for="s in styles"
-                    :key="s.value"
-                    class="style-option"
-                    :class="{ active: form.style === s.value }"
-                    :style="{ background: s.preview }"
-                    @click="form.style = s.value"
-                  >
-                    <div class="style-label">{{ s.label }}</div>
+              <div class="fm-item">
+                <label>海报样式</label>
+                <div class="fm-ctl fm-ctl-block">
+                  <select v-model="form.style" class="pt-input">
+                    <option v-for="s in styles" :key="s.value" :value="s.value">{{ s.label }}</option>
+                  </select>
+                  <div class="style-preview">
+                    <div
+                      v-for="s in styles"
+                      :key="s.value"
+                      class="style-option"
+                      :class="{ active: form.style === s.value }"
+                      :style="{ background: s.preview }"
+                      @click="form.style = s.value"
+                    >
+                      <div class="style-label">{{ s.label }}</div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div class="fm-item">
-              <label>海报标题</label>
-              <div class="fm-ctl"><input v-model="form.name" type="text" class="pt-input" placeholder="输入海报标题" /></div>
-            </div>
-            <div class="fm-item">
-              <label>副标题</label>
-              <div class="fm-ctl"><input v-model="form.subtitle" type="text" class="pt-input" placeholder="输入副标题" /></div>
-            </div>
-
-            <div class="fm-item">
-              <label>主标题字体大小</label>
-              <div class="fm-ctl"><input v-model.number="form.titleFontSize" type="range" min="12" max="72" step="2" class="pt-range" /><input v-model.number="form.titleFontSize" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>副标题字体大小</label>
-              <div class="fm-ctl"><input v-model.number="form.subtitleFontSize" type="range" min="10" max="48" step="2" class="pt-range" /><input v-model.number="form.subtitleFontSize" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>头部联系方式字体大小</label>
-              <div class="fm-ctl"><input v-model.number="form.lianxisize" type="range" min="10" max="48" step="2" class="pt-range" /><input v-model.number="form.lianxisize" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>底部信息字体大小</label>
-              <div class="fm-ctl"><input v-model.number="form.footerFontSize" type="range" min="8" max="36" step="2" class="pt-range" /><input v-model.number="form.footerFontSize" type="number" class="pt-num-in" /></div>
-            </div>
-
-            <div class="fm-item">
-              <label>海报头部高度</label>
-              <div class="fm-ctl"><input v-model.number="form.topHeight" type="range" min="100" max="580" step="10" class="pt-range" /><input v-model.number="form.topHeight" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>产品区域高度</label>
-              <div class="fm-ctl"><input v-model.number="form.contentHeight" type="range" min="500" max="2988" step="10" class="pt-range" /><input v-model.number="form.contentHeight" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>海报底部高度</label>
-              <div class="fm-ctl"><input v-model.number="form.bottomHeight" type="range" min="100" max="640" step="10" class="pt-range" /><input v-model.number="form.bottomHeight" type="number" class="pt-num-in" /></div>
-            </div>
-
-            <div class="fm-item">
-              <label>每行产品数</label>
-              <div class="fm-ctl"><input v-model.number="form.columns" type="range" min="2" max="7" step="1" class="pt-range" /><input v-model.number="form.columns" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>产品间距</label>
-              <div class="fm-ctl"><input v-model.number="form.gap" type="range" min="5" max="60" step="5" class="pt-range" /><input v-model.number="form.gap" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>产品高度</label>
-              <div class="fm-ctl"><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="pt-range" /><input v-model.number="form.productHeight" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>图片高度</label>
-              <div class="fm-ctl"><input v-model.number="form.imageHeight" type="range" min="50" max="1400" step="10" class="pt-range" /><input v-model.number="form.imageHeight" type="number" class="pt-num-in" /></div>
-            </div>
-
-            <div class="fm-item">
-              <label>料号字体大小</label>
-              <div class="fm-ctl"><input v-model.number="form.skuFontSize" type="range" min="14" max="30" step="1" class="pt-range" /><input v-model.number="form.skuFontSize" type="number" class="pt-num-in" /></div>
-            </div>
-            <div class="fm-item">
-              <label>产品名字体大小</label>
-              <div class="fm-ctl"><input v-model.number="form.nameFontSize" type="range" min="14" max="30" step="1" class="pt-range" /><input v-model.number="form.nameFontSize" type="number" class="pt-num-in" /></div>
-            </div>
-
-            <div class="fm-item fm-item-top">
-              <label>底部信息</label>
-              <div class="fm-ctl"><textarea v-model="form.footer" rows="3" class="pt-textarea" placeholder="输入底部联系信息"></textarea></div>
-            </div>
-
-            <div class="fm-item">
-              <label>二维码图片</label>
-              <div class="fm-ctl">
-                <label class="ps-file"><input type="file" accept="image/*" @change="onQrUpload" /><span>选择图片</span></label>
-                <img v-if="form.qrCode" :src="form.qrCode" class="ps-qr" />
-                <button v-if="form.qrCode" class="pt-btn" @click="form.qrCode = ''">清除</button>
+            <section class="pd-sec">
+              <h4 class="pd-sec-head"><i class="pd-num">2</i>标题与文案</h4>
+              <div class="fm-item">
+                <label>海报标题</label>
+                <div class="fm-ctl"><input v-model="form.name" type="text" class="pt-input" placeholder="输入海报标题" /></div>
               </div>
-            </div>
-          </div>
-
-          <!-- 产品选择 -->
-          <div v-show="activeTab === 'products'">
-            <div class="fm-item">
-              <label>商品分类</label>
-              <div class="fm-ctl">
-                <select v-model.number="selectedCategory" class="pt-input" @change="onFilterChange">
-                  <option :value="0">请选择商品分类</option>
-                  <optgroup v-for="c in cateOptions" :key="c.id" :label="c.name">
-                    <option v-for="o in c.options" :key="o.id" :value="o.id">{{ o.name }}</option>
-                  </optgroup>
-                </select>
+              <div class="fm-item">
+                <label>副标题</label>
+                <div class="fm-ctl"><input v-model="form.subtitle" type="text" class="pt-input" placeholder="输入副标题" /></div>
               </div>
-            </div>
-
-            <div class="fm-item">
-              <label>按供应商</label>
-              <div class="fm-ctl">
-                <select v-model.number="sellerId" class="pt-input" @change="onFilterChange">
-                  <option :value="0">请选择供应商</option>
-                  <option v-for="s in seller" :key="s.id" :value="s.id">{{ s.name }}</option>
-                </select>
-                <button class="pt-btn" :disabled="!sellerId" @click="applySellerInfo"><i class="layui-icon layui-icon-transfer"></i> 套用供应商信息</button>
-              </div>
-            </div>
-
-            <div class="fm-item">
-              <label>筛选结果</label>
-              <div class="fm-ctl">
-                <span class="fm-hint" v-if="hasFilter">共 {{ totalProducts }} 个商品（商品分类与按供应商取交集，只选一个时按该条件单独筛）</span>
-                <span class="fm-hint" v-else>请先选择商品分类或供应商</span>
-              </div>
-            </div>
-
-            <div class="fm-item">
-              <label>标题</label>
-              <div class="fm-ctl"><input v-model="cuname" type="text" class="pt-input" placeholder="输入标题默认为海报产品" /></div>
-            </div>
-
-            <div class="fm-item">
-              <label>价格显示模式</label>
-              <div class="fm-ctl">
-                <div class="pt-radio-group">
-                  <label class="pt-radio"><input v-model.number="price" type="radio" :value="1" />不显示</label>
-                  <label class="pt-radio"><input v-model.number="price" type="radio" :value="3" />模式一</label>
-                  <label class="pt-radio"><input v-model.number="price" type="radio" :value="2" />模式二</label>
+              <div class="fm-item">
+                <label>分组标题</label>
+                <div class="fm-ctl">
+                  <input v-model="cuname" type="text" class="pt-input" placeholder="默认「海报产品」" />
+                  <span class="pd-tip">商品没有分类名时，用它作分组标题</span>
                 </div>
               </div>
-            </div>
-
-            <div class="product-selector" v-if="hasFilter">
-              <div class="product-selector-title">
-                <i class="layui-icon layui-icon-goods"></i>
-                <span>选择产品 (共 {{ totalProducts }} 个商品 · 已选 {{ selectedProducts.length }})</span>
+              <div class="fm-item fm-item-top">
+                <label>底部信息</label>
+                <div class="fm-ctl"><textarea v-model="form.footer" rows="3" class="pt-textarea" placeholder="输入底部联系信息"></textarea></div>
               </div>
+              <div class="fm-item">
+                <label>价格显示</label>
+                <div class="fm-ctl">
+                  <div class="pt-radio-group">
+                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="1" />不显示</label>
+                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="3" />模式一</label>
+                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="2" />模式二</label>
+                  </div>
+                </div>
+              </div>
+              <div class="fm-item">
+                <label>二维码图片</label>
+                <div class="fm-ctl">
+                  <label class="ps-file"><input type="file" accept="image/*" @change="onQrUpload" /><span>选择图片</span></label>
+                  <img v-if="form.qrCode" :src="form.qrCode" class="ps-qr" />
+                  <button v-if="form.qrCode" class="pt-btn" @click="form.qrCode = ''">清除</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="pd-sec">
+              <h4 class="pd-sec-head"><i class="pd-num">3</i>字体大小</h4>
+              <div class="fm-item">
+                <label>主标题</label>
+                <div class="fm-ctl"><input v-model.number="form.titleFontSize" type="range" min="12" max="72" step="2" class="pt-range" /><input v-model.number="form.titleFontSize" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>副标题</label>
+                <div class="fm-ctl"><input v-model.number="form.subtitleFontSize" type="range" min="10" max="48" step="2" class="pt-range" /><input v-model.number="form.subtitleFontSize" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>头部联系方式</label>
+                <div class="fm-ctl"><input v-model.number="form.lianxisize" type="range" min="10" max="48" step="2" class="pt-range" /><input v-model.number="form.lianxisize" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>底部信息</label>
+                <div class="fm-ctl"><input v-model.number="form.footerFontSize" type="range" min="8" max="36" step="2" class="pt-range" /><input v-model.number="form.footerFontSize" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>料号</label>
+                <div class="fm-ctl"><input v-model.number="form.skuFontSize" type="range" min="14" max="30" step="1" class="pt-range" /><input v-model.number="form.skuFontSize" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>产品名</label>
+                <div class="fm-ctl"><input v-model.number="form.nameFontSize" type="range" min="14" max="30" step="1" class="pt-range" /><input v-model.number="form.nameFontSize" type="number" class="pt-num-in" /></div>
+              </div>
+            </section>
+
+            <section class="pd-sec">
+              <h4 class="pd-sec-head"><i class="pd-num">4</i>版式与产品区</h4>
+              <div class="fm-item">
+                <label>头部高度</label>
+                <div class="fm-ctl"><input v-model.number="form.topHeight" type="range" min="100" max="580" step="10" class="pt-range" /><input v-model.number="form.topHeight" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>产品区域高度</label>
+                <div class="fm-ctl"><input v-model.number="form.contentHeight" type="range" min="500" max="2988" step="10" class="pt-range" /><input v-model.number="form.contentHeight" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>底部高度</label>
+                <div class="fm-ctl"><input v-model.number="form.bottomHeight" type="range" min="100" max="640" step="10" class="pt-range" /><input v-model.number="form.bottomHeight" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>每行产品数</label>
+                <div class="fm-ctl"><input v-model.number="form.columns" type="range" min="2" max="7" step="1" class="pt-range" /><input v-model.number="form.columns" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>产品间距</label>
+                <div class="fm-ctl"><input v-model.number="form.gap" type="range" min="5" max="60" step="5" class="pt-range" /><input v-model.number="form.gap" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>产品高度</label>
+                <div class="fm-ctl"><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="pt-range" /><input v-model.number="form.productHeight" type="number" class="pt-num-in" /></div>
+              </div>
+              <div class="fm-item">
+                <label>图片高度</label>
+                <div class="fm-ctl"><input v-model.number="form.imageHeight" type="range" min="50" max="1400" step="10" class="pt-range" /><input v-model.number="form.imageHeight" type="number" class="pt-num-in" /></div>
+              </div>
+            </section>
+          </div>
+
+          <!-- 产品选择：筛选 → 挑商品 → 加入海报 → 已保存 -->
+          <div v-show="activeTab === 'products'">
+            <section class="pd-sec">
+              <h4 class="pd-sec-head"><i class="pd-num">1</i>筛选商品<span class="pd-sec-sub">两个条件同时生效（取交集）</span></h4>
+              <div class="fm-item">
+                <label>商品分类</label>
+                <div class="fm-ctl">
+                  <select v-model.number="selectedCategory" class="pt-input" @change="onFilterChange">
+                    <option :value="0">全部商品分类</option>
+                    <optgroup v-for="c in cateOptions" :key="c.id" :label="c.name">
+                      <option v-for="o in c.options" :key="o.id" :value="o.id">{{ o.name }}</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+              <div class="fm-item">
+                <label>按供应商</label>
+                <div class="fm-ctl">
+                  <select v-model.number="sellerId" class="pt-input" @change="onFilterChange">
+                    <option :value="0">全部供应商</option>
+                    <option v-for="s in seller" :key="s.id" :value="s.id">{{ s.name }}</option>
+                  </select>
+                  <button class="pt-btn" :disabled="!sellerId" @click="applySellerInfo">套用供应商信息</button>
+                </div>
+              </div>
+              <div class="pd-result" v-if="hasFilter">
+                <span class="pd-result-cond">
+                  <template v-if="categoryLabel">分类「{{ categoryLabel }}」</template>
+                  <template v-if="categoryLabel && sellerLabel"> ∩ </template>
+                  <template v-if="sellerLabel">供应商「{{ sellerLabel }}」</template>
+                </span>
+                <span class="pd-result-num">共 <b>{{ fmtNum(totalProducts) }}</b> 个商品</span>
+              </div>
+              <div class="pd-result pd-result-empty" v-else>未设置筛选条件，选择商品分类或供应商后开始挑商品</div>
+            </section>
+
+            <section class="pd-sec">
+              <h4 class="pd-sec-head">
+                <i class="pd-num">2</i>选择商品
+                <span class="pd-sec-sub">已选 <b class="pd-em">{{ selectedProducts.length }}</b> 个</span>
+              </h4>
 
               <div class="product-grid" v-if="categoryProducts.length > 0">
                 <div
@@ -233,11 +246,12 @@
                   <div class="remove-btn" @click.stop="removeSelectedProduct1(product)"><i class="layui-icon layui-icon-close"></i></div>
                 </div>
               </div>
-              <div v-else class="pt-empty">该筛选下没有商品</div>
+              <div class="pt-empty" v-else-if="hasFilter">该筛选下没有商品</div>
+              <div class="pt-empty" v-else>先在上面设置筛选条件</div>
 
               <div class="pagination" v-if="categoryProducts.length > 0">
                 <button class="pt-btn" :disabled="currentPage <= 1" @click="turnPage(-1)">上一页</button>
-                <span class="pt-pageinfo">{{ currentPage }} / {{ maxPage }}</span>
+                <span class="pt-pageinfo">第 {{ currentPage }} / {{ maxPage }} 页</span>
                 <button class="pt-btn" :disabled="currentPage >= maxPage" @click="turnPage(1)">下一页</button>
                 <span class="pt-pagesize">
                   每页
@@ -247,31 +261,32 @@
                   个
                 </span>
               </div>
-            </div>
 
-            <div class="batch-controls">
-              <div class="pt-addgroup">
-                <button class="pt-btn" :disabled="!categoryProducts.length" @click="addProducts">
+              <div class="pd-actions">
+                <button class="pt-btn pt-btn--primary" :disabled="!categoryProducts.length" @click="addProducts">
                   <i class="layui-icon layui-icon-add-1"></i> 添加产品
                 </button>
                 <select v-model="addScope" class="pt-select-sm" title="添加范围">
-                  <option value="page">本页</option>
-                  <option value="all">整个筛选</option>
+                  <option value="page">本页（{{ Math.min(pageSize, categoryProducts.length) }} 个）</option>
+                  <option value="all">整个筛选（最多 {{ ADD_LIMIT }} 个）</option>
                 </select>
+                <button v-if="selectedProducts.length > 0" class="pt-btn" @click="mergeStackedProducts">
+                  <i class="layui-icon layui-icon-template"></i> 全部合并叠层
+                </button>
+                <span class="pd-spacer"></span>
+                <button class="pt-btn pt-btn--danger" :disabled="!selectedProducts.length" @click="clearSelected">
+                  <i class="layui-icon layui-icon-delete"></i> 清空已选
+                </button>
               </div>
-              <button v-if="selectedProducts.length > 0" class="pt-btn" @click="mergeStackedProducts">
-                <i class="layui-icon layui-icon-template"></i> 全部合并叠层
-              </button>
-              <button class="pt-btn" @click="clearSelected"><i class="layui-icon layui-icon-delete"></i> 清空已选</button>
-            </div>
+            </section>
 
-            <div class="fm-item fm-item-saved">
-              <label>已保存的产品</label>
-              <div class="fm-ctl">
+            <section class="pd-sec">
+              <h4 class="pd-sec-head"><i class="pd-num">3</i>已保存的产品<span class="pd-sec-sub">之前存到服务器的产品，可一次性载入海报</span></h4>
+              <div class="pd-actions pd-actions-flat">
                 <button class="pt-btn" @click="fetchSavedProducts"><i class="layui-icon layui-icon-refresh"></i> 获取已保存产品</button>
-                <button class="pt-btn pt-btn--danger" @click="clearSavedProducts"><i class="layui-icon layui-icon-delete"></i> 清空已保存</button>
+                <button class="pt-btn" @click="clearSavedProducts"><i class="layui-icon layui-icon-delete"></i> 清空已保存</button>
               </div>
-            </div>
+            </section>
           </div>
         </div>
 
@@ -462,6 +477,25 @@ const cateOptions = computed<CateOpt[]>(() => {
     return { id: c.id, name: c.name, options: children.length ? [{ ...self, name: c.name + '（全部）' }, ...children] : [self] }
   })
 })
+
+// 结果条上回显当前筛选条件（分类名 / 供应商名），免得还要往回看两个下拉
+const categoryLabel = computed(() => {
+  const id = selectedCategory.value
+  if (!id) return ''
+  for (const g of cateOptions.value) {
+    const hit = g.options.find((o) => o.id === id)
+    if (hit) return hit.name
+  }
+  return ''
+})
+const sellerLabel = computed(() => {
+  const hit = seller.value.find((s) => Number(s.id) === Number(sellerId.value))
+  return hit ? hit.name : ''
+})
+function fmtNum(n: number | string) {
+  const v = Number(n || 0)
+  return Number.isFinite(v) ? v.toLocaleString('en-US') : String(n)
+}
 
 async function fetchCategories() {
   try {
@@ -1246,8 +1280,122 @@ onMounted(async () => {
 .fm-ctl-block {
   display: block;
 }
-.fm-item-saved {
-  margin-top: 20px;
+/* 一行里控件 + 按钮：输入框可压缩，按钮不换行不被挤扁 */
+.fm-ctl .pt-input {
+  min-width: 0;
+}
+.fm-ctl > .pt-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---- 分区卡片：一区一件事（筛选 / 挑商品 / 已保存）---- */
+.pd-sec {
+  background: #fff;
+  border: 1px solid #e6ebf2;
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.pd-sec:last-child {
+  margin-bottom: 0;
+}
+.pd-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2329;
+  line-height: 18px;
+}
+.pd-num {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #409eff;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  text-align: center;
+  line-height: 18px;
+}
+.pd-sec-sub {
+  font-weight: 400;
+  font-size: 12px;
+  color: #8f959e;
+}
+.pd-em {
+  color: #409eff;
+  font-size: 14px;
+}
+.pd-unit {
+  flex: none;
+  font-size: 12px;
+  color: #909399;
+}
+.pd-tip {
+  flex: none;
+  font-size: 12px;
+  color: #909399;
+}
+
+/* ---- 筛选结果条 ---- */
+.pd-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: #f4f9ff;
+  border: 1px solid #dcebfb;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #5b6570;
+}
+.pd-result-cond {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-result-num {
+  flex: none;
+}
+.pd-result-num b {
+  color: #409eff;
+  font-size: 17px;
+  line-height: 1;
+}
+.pd-result-empty {
+  justify-content: flex-start;
+  background: #fafbfc;
+  border-color: #eceff3;
+  color: #a7adb5;
+}
+
+/* ---- 卡片底部操作条 ---- */
+.pd-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f6;
+}
+.pd-actions-flat {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.pd-spacer {
+  flex: 1 1 auto;
 }
 
 /* ---- 控件（el-input / el-input-number 观感）---- */
@@ -1293,12 +1441,6 @@ onMounted(async () => {
 }
 .pt-num-in:focus {
   border-color: #409eff;
-}
-
-/* 尺寸区的 label 与其他表单行对齐 */
-.poster-size-controls .size-control-group > label {
-  width: 140px;
-  font-weight: 700;
 }
 
 /* ---- 单选组（el-radio）---- */
@@ -1381,6 +1523,8 @@ onMounted(async () => {
 .config-panel .product-grid {
   width: auto;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  max-height: 460px;
+  padding: 2px;
 }
 .config-panel .product-card {
   width: auto;
@@ -1439,14 +1583,6 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-/* 表单行右侧的计数提示 */
-.fm-hint {
-  flex: none;
-  font-size: 12px;
-  color: #909399;
-  white-space: nowrap;
 }
 
 /* 预览舞台：固定 620×900（旧站内联尺寸），海报按 620/画布宽 缩放 */
@@ -1612,17 +1748,23 @@ onMounted(async () => {
     justify-content: flex-start;
     overflow-x: auto;
   }
-  .fm-item,
-  .size-control-group {
+  .fm-item {
     display: block;
   }
-  .fm-item > label,
-  .poster-size-controls .size-control-group > label {
+  .fm-item > label {
     display: block;
     width: auto;
     padding-right: 0;
     margin-bottom: 6px;
     text-align: left;
+  }
+  .pd-sec {
+    padding: 12px;
+  }
+  .pd-result {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
   .controls .pt-btn {
     width: auto;
