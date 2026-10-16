@@ -803,17 +803,17 @@
         <span class="gd-viewer__sep" />
 
         <button type="button" class="gd-viewer__act" aria-label="向左旋转" title="左旋转" @click="rotateViewer(-90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M5 10h8.8a5.4 5.4 0 0 1 0 10.8H9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.48 6.97A7 7 0 1 1 5.74 14.51" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M8.48 6.97 6.51 8.35" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M7.83 10.23 3.56 10.42 5.19 6.47Z" fill="currentColor" /></svg>
         </button>
 
         <button type="button" class="gd-viewer__act" aria-label="向右旋转" title="右旋转" @click="rotateViewer(90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 19 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M19 10H10.2a5.4 5.4 0 0 0 0 10.8h4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.52 6.97A7 7 0 1 0 19.26 14.51" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M16.52 6.97 18.49 8.35" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M17.17 10.23 21.44 10.42 19.81 6.47Z" fill="currentColor" /></svg>
         </button>
 
         <span class="gd-viewer__sep" />
 
         <button type="button" class="gd-viewer__act" aria-label="复位" title="复位" @click="resetViewer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-2.6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M20 6v5.5h-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 9.4V6.2A2.4 2.4 0 0 1 6.2 3.8h3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M14.6 3.8h3.2A2.4 2.4 0 0 1 20.2 6.2v3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M20.2 14.6v3.2a2.4 2.4 0 0 1-2.4 2.4h-3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M9.4 20.2H6.2A2.4 2.4 0 0 1 3.8 17.8v-3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><rect x="9" y="9" width="6" height="6" rx="0.6" fill="currentColor" /></svg>
         </button>
 
       </div>
