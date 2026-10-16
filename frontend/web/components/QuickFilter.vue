@@ -24,7 +24,7 @@
             <section class="qf__pane">
               <div class="qf__pane-head">
                 <strong class="qf__pane-title">{{ activeTab.title }}</strong>
-                <span class="qf__pane-stat">共 {{ activeStat.total }} 个规格值 · {{ activeStat.live }} 个有商品</span>
+                <span class="qf__pane-stat">共 {{ activeStat.live }} 个可选</span>
                 <label class="qf__search">
                   <input v-model="kw" type="text" placeholder="搜索筛选条件">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
@@ -32,8 +32,7 @@
               </div>
 
               <div class="qf__bar">
-                <span class="qf__hint">提示：可勾选多个条件，同类条件之间为「或」，不同类之间为「且」</span>
-                <label class="qf__check"><input type="checkbox" v-model="hideOff">隐藏不可选</label>
+                <span class="qf__hint">提示：可勾选多个条件，同类条件之间为「或」，不同类之间为「且」；没有商品的选项不展示</span>
                 <label class="qf__check">
                   <input type="checkbox" :checked="allChecked" @change="toggleAll">全选
                 </label>
@@ -90,9 +89,8 @@ const draftSellers = ref<string[]>([])
 
 const activeKey = ref('brand')
 const kw = ref('')
-// 默认**勾选**（与分类页筛选卡片同一口径，也同立创）：默认隐藏「本分类没有商品」的灰色选项，
-// 取消勾选才把后台那份完整名单（含 0 计数的）列出来
-const hideOff = ref(true)
+// 「没有商品的选项一律不展示」（2026-10-16 用户口径）：卡片、弹窗都不显示 0 计数的值，
+// 也不再提供「隐藏不可选」开关（取消勾选也看不到灰值）。已勾选过的项/值始终保留，否则取消不掉。
 
 function syncDraft() {
   const m: Record<string, string[]> = {}
@@ -114,7 +112,7 @@ const tabs = computed(() => {
   for (const a of props.attrs || []) t.push({ key: 'a' + a.id, title: a.title, type: 'attr', item: a })
   // 「值为空」的筛选项不列出来（勾了隐藏不可选时，该项一个可用值都没有 → 点开也是空的）；
   // 取消勾选「隐藏不可选」后这些项会重新出现；已勾选过的项始终保留（否则取消不掉）。
-  return t.filter((x) => countOf(x) > 0 || !hideOff.value || hasLiveValue(x))
+  return t.filter((x) => countOf(x) > 0 || hasLiveValue(x))
 })
 // 该项是否有「有商品」的值
 function hasLiveValue(x: { key: string; type: string; item?: AttrItem }) {
@@ -164,8 +162,8 @@ const options = computed<Opt[]>(() => {
       const cnt = Number(v.count ?? 0)
       const isOn = ids.some((id) => on.has(id))
       const off = !isOn && cnt <= 0
-      // 「隐藏不可选」对品牌组同样生效（默认勾选 → 只留有商品的品牌；取消勾选可看后台那份完整名单）
-      if (off && hideOff.value) continue
+      // 没有商品的品牌值不展示（isOn 的保留，否则取消不掉）
+      if (off) continue
       out.push({ id: String(v.id ?? ids[0] ?? v.value), label: v.value, hint: v.value, count: cnt, on: isOn, off, ids })
     }
   } else if (t.item) {
@@ -175,7 +173,7 @@ const options = computed<Opt[]>(() => {
       const isOn = on.has(String(v.id))
       const cnt = v.count == null ? null : Number(v.count)
       const off = cnt != null && cnt <= 0 && !isOn
-      if (off && hideOff.value) continue
+      if (off) continue
       out.push({ id: String(v.id), label: v.value, count: cnt, on: isOn, off })
     }
   }
