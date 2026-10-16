@@ -104,16 +104,6 @@
                 <div class="fm-ctl"><textarea v-model="form.footer" rows="3" class="pt-textarea" placeholder="输入底部联系信息"></textarea></div>
               </div>
               <div class="fm-item">
-                <label>价格显示</label>
-                <div class="fm-ctl">
-                  <div class="pt-radio-group">
-                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="1" />不显示</label>
-                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="3" />模式一</label>
-                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="2" />模式二</label>
-                  </div>
-                </div>
-              </div>
-              <div class="fm-item">
                 <label>二维码图片</label>
                 <div class="fm-ctl">
                   <label class="ps-file"><input type="file" accept="image/*" @change="onQrUpload" /><span>选择图片</span></label>
@@ -222,6 +212,17 @@
                 <span class="pd-result-num">共 <b>{{ fmtNum(totalProducts) }}</b> 个商品</span>
               </div>
               <div class="pd-result pd-result-empty" v-else>未设置筛选条件，选择商品分类或供应商后开始挑商品</div>
+              <div class="fm-item fm-item-price">
+                <label>价格显示</label>
+                <div class="fm-ctl">
+                  <div class="pt-radio-group">
+                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="1" />不显示</label>
+                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="3" />模式一</label>
+                    <label class="pt-radio"><input v-model.number="price" type="radio" :value="2" />模式二</label>
+                  </div>
+                  <span class="pd-tip">选好后，商品网格与海报都会按这个模式显示价格</span>
+                </div>
+              </div>
             </section>
 
             <section class="pd-sec">
@@ -1804,6 +1805,29 @@ onUnmounted(() => {
 }
 .pd-result-num {
   flex: none;
+}
+
+/* 价格显示（在产品选择 → 筛选商品区）：与上面的筛选结果条用虚线隔开 */
+.fm-item-price {
+  margin-top: 16px;
+  margin-bottom: 0;
+  padding-top: 14px;
+  border-top: 1px dashed #e4e7ed;
+}
+/* 左栏窄：三档单选不参与收缩（否则文字被压成竖排），提示文字单独占一行 */
+.fm-item-price .fm-ctl {
+  flex-wrap: wrap;
+}
+.fm-item-price .pt-radio-group,
+.fm-item-price .pt-radio {
+  flex: none;
+}
+.fm-item-price .pt-radio {
+  white-space: nowrap;
+}
+.fm-item-price .pd-tip {
+  flex: 1 1 100%;
+  margin-top: 2px;
 }
 .pd-result-num b {
   color: #409eff;
