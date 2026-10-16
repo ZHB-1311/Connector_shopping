@@ -273,9 +273,9 @@
                 <button class="pt-btn pt-btn--primary" :disabled="!categoryProducts.length" @click="addProducts">
                   <i class="layui-icon layui-icon-add-1"></i> 添加产品
                 </button>
-                <select v-model="addScope" class="pt-select-sm" title="添加范围">
+                <select v-model="addScope" class="pt-select-sm" :title="`添加范围（全部单次上限 ${fmtNum(ADD_LIMIT)} 个）`">
                   <option value="page">本页（{{ Math.min(pageSize, categoryProducts.length) }} 个）</option>
-                  <option value="all">全部（{{ fmtNum(totalProducts) }} 个）</option>
+                  <option value="all">全部（{{ fmtNum(Math.min(ADD_LIMIT, totalProducts)) }} 个）</option>
                 </select>
                 <span class="pd-spacer"></span>
                 <button class="pt-btn pt-btn--danger" :disabled="!selectedProducts.length" @click="clearSelected">
@@ -428,7 +428,7 @@
           <div class="controls">
             <button class="pt-btn pt-btn--danger" :disabled="loading" @click="downloadCurrentPoster">{{ loading ? '生成中...' : '下载当前页' }}</button>
             <button class="pt-btn pt-btn--danger" @click="view">大图预览</button>
-            <button class="pt-btn pt-btn--danger" :disabled="batchGenerateLoading" @click="generateAllPosters">{{ batchGenerateLoading ? '生成中...' : '批量生成所有页' }}</button>
+            <button class="pt-btn pt-btn--danger" :disabled="batchGenerateLoading" @click="generateAllPosters">{{ batchGenerateLoading ? (batchPage ? `生成中… ${batchPage}/${batchTotal} 页` : '准备图片中…') : '批量生成所有页' }}</button>
           </div>
 
           <!-- 隐藏的真实尺寸海报（导出用） -->
@@ -464,6 +464,9 @@ useHead({ title: '海报生成页面 - 电子元器件之家' })
 const activeTab = ref('products')
 const loading = ref(false)
 const batchGenerateLoading = ref(false)
+// 批量导出的进度（第几页 / 共几页），只在生成期间有值
+const batchPage = ref(0)
+const batchTotal = ref(0)
 const posterEl = ref<HTMLElement | null>(null)
 
 const categories = ref<any[]>([])
@@ -475,6 +478,8 @@ const hasFilter = computed(() => !!(selectedCategory.value || sellerId.value))
 
 const currentPage = ref(1)
 const PAGE_SIZES = [24, 48, 96, 200]
+// 「添加产品 → 全部」的单次上限：海报是 0.25 缩放的大画布，页数一多浏览器扛不住
+const ADD_LIMIT = 2500
 const pageSize = ref(48)
 const addScope = ref<'page' | 'all'>('page')
 const price = ref(1)
@@ -702,25 +707,20 @@ function removeSelectedProduct1(product: any) {
   if (idx1 >= 0) categoryProducts.value.splice(idx1, 1)
 }
 
-// 添加产品：范围取「本页」或「全部」（全部=当前筛选下所有商品，不设数量上限）
-const ADD_CONFIRM_OVER = 3000
+// 添加产品：范围取「本页」或「全部」（全部=当前筛选下的商品，最多 ADD_LIMIT 个）
 async function addProducts() {
   let list = categoryProducts.value
+  let capped = false
   if (addScope.value === 'all') {
-    if (totalProducts.value > ADD_CONFIRM_OVER && !confirm(
-      `即将把当前筛选的 ${fmtNum(totalProducts.value)} 个商品全部加入海报（不设数量上限），` +
-        `数量很大时浏览器会明显卡顿、海报页数也会非常多。确定继续？`
-    )) {
-      return
-    }
     try {
       const res = await api('/index/index/productFilter', {
         id: selectedCategory.value,
         seller_id: sellerId.value,
         page: 1,
-        limit: totalProducts.value || 1
+        limit: ADD_LIMIT
       })
       list = res?.data || []
+      capped = totalProducts.value > ADD_LIMIT
     } catch (e) {
       toast('获取产品失败')
       return
@@ -735,7 +735,10 @@ async function addProducts() {
       added++
     }
   })
-  toast(`已添加 ${added} 个产品${addScope.value === 'all' ? `（全部 ${fmtNum(list.length)} 个）` : ''}`)
+  toast(
+    `已添加 ${added} 个产品` +
+      (capped ? `（该筛选共 ${fmtNum(totalProducts.value)} 个，仅取前 ${fmtNum(ADD_LIMIT)} 个）` : '')
+  )
 }
 
 // 「合并同型号（叠层）」是一个**状态**而不是动作：勾上即生效（海报上同一型号只保留一条），
@@ -1243,15 +1246,61 @@ function closePreview() {
 }
 
 // ---------- 导出 ----------
-async function waitImages(root: HTMLElement) {
-  const imgs = Array.from(root.querySelectorAll('img'))
-  await Promise.all(
-    imgs.map((img) => {
-      if ((img as HTMLImageElement).complete) return Promise.resolve()
-      return new Promise<void>((resolve) => {
-        img.addEventListener('load', () => resolve(), { once: true })
-        img.addEventListener('error', () => resolve(), { once: true })
+// html2canvas 默认 imageTimeout=15s：批量时一页 48 张图经常来不及，超时后它会把没加载完的图
+// 直接画成空白（线上表现为「海报上没商品图」）。所以导出一律 imageTimeout:0（不放弃、一直等），
+// 再配合「先预热 + 等解码」保证绘制时每张图都已就绪。
+const H2C_OPTS = { scale: 1, logging: false, useCORS: true, backgroundColor: null, imageTimeout: 0 } as const
+
+// 把待画的所有图片先并发加载进浏览器缓存（限并发 6），避免截图时边下边画
+async function preloadImages(urls: (string | undefined)[], concurrency = 6) {
+  const list = Array.from(new Set(urls.filter(Boolean) as string[]))
+  if (list.length === 0) return
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < list.length) {
+      const url = list[cursor++]
+      await new Promise<void>((resolve) => {
+        const img = new Image()
+        img.onload = () => {
+          // decode 完成才代表「能立刻画出来」，否则 html2canvas 画到未解码的图就是空白
+          if (typeof img.decode === 'function') img.decode().then(() => resolve()).catch(() => resolve())
+          else resolve()
+        }
+        img.onerror = () => resolve()
+        img.src = url
       })
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, () => worker()))
+}
+
+// 等这一页的图片真正可用：complete + naturalWidth>0，再等 decode 完成
+async function waitImages(root: HTMLElement) {
+  const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[]
+  await Promise.all(
+    imgs.map(async (img) => {
+      if (!img.getAttribute('src')) return
+      const ready = () => img.complete && img.naturalWidth > 0
+      if (!ready()) {
+        await new Promise<void>((resolve) => {
+          let settled = false
+          const done = () => {
+            if (settled) return
+            settled = true
+            resolve()
+          }
+          img.addEventListener('load', done, { once: true })
+          img.addEventListener('error', done, { once: true })
+          // 已经 complete 但 naturalWidth=0（上次加载失败）→ 重设 src 强制重取一次
+          if (img.complete) {
+            const src = img.src
+            img.src = ''
+            img.src = src
+          }
+          setTimeout(done, 20000)
+        })
+      }
+      if (typeof img.decode === 'function') await img.decode().catch(() => {})
     })
   )
 }
@@ -1265,9 +1314,10 @@ async function downloadCurrentPoster() {
   loading.value = true
   try {
     const { default: html2canvas } = await import('html2canvas')
+    await preloadImages(currentPosterProducts.value.map((p: any) => p.image))
     await waitImages(posterEl.value)
     await new Promise((r) => setTimeout(r, 300))
-    const canvas = await html2canvas(posterEl.value, { scale: 1, logging: false, useCORS: true, backgroundColor: null })
+    const canvas = await html2canvas(posterEl.value, H2C_OPTS)
     const link = document.createElement('a')
     link.download = `${form.name || 'poster'}_${currentPosterPage.value}.jpg`
     link.href = canvas.toDataURL('image/jpeg', 0.95)
@@ -1295,12 +1345,17 @@ async function generateAllPosters() {
     const zip = new JSZip()
     const folder = zip.folder('posters')!
     const original = currentPosterPage.value
+    batchTotal.value = totalPosterPages.value
+    // 先把所有页要用的商品图一次性预热进缓存：之后逐页截图都能命中缓存，
+    // 不会再出现「图还没加载完就画下来 → 海报上没商品图」
+    await preloadImages(posterProducts.value.map((p: any) => p.image))
     for (let page = 1; page <= totalPosterPages.value; page++) {
+      batchPage.value = page
       currentPosterPage.value = page
       await nextTick()
       await waitImages(posterEl.value)
       await new Promise((r) => setTimeout(r, 150))
-      const canvas = await html2canvas(posterEl.value, { scale: 1, logging: false, useCORS: true, backgroundColor: null })
+      const canvas = await html2canvas(posterEl.value, H2C_OPTS)
       const data = canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
       folder.file(`${form.name || 'poster'}_${page}.jpg`, data, { base64: true })
     }
@@ -1315,6 +1370,7 @@ async function generateAllPosters() {
     toast('生成Zip失败: ' + (err?.message || err))
   } finally {
     batchGenerateLoading.value = false
+    batchPage.value = 0
   }
 }
 
@@ -2219,6 +2275,105 @@ onUnmounted(() => {
   object-fit: contain;
   border: 1px solid #eef2f6;
   border-radius: 4px;
+}
+
+/* ---- 海报上的商品卡（信息展示） ----
+   主题 poster.css 只读、不改，这里覆盖它的几处毛病：
+   ① .plist 是 white-space:nowrap，长料号/长商品名会被硬裁（没有省略号）；
+   ② .pbzd（包装）绝对定位在图片右下，超出卡片右侧被裁（线上见到「00个/-」）；
+   ③ .pimg 的白底被后写的 background:none 顶掉，商品图直接飘在卡片底色上；
+   ④ .tag（海报编号）height:15px + line-height:2px，文字不在标签中间。 */
+.ps-page :deep(.plist) {
+  box-sizing: border-box;
+  padding: 6px 6px 8px;
+  white-space: normal;
+  gap: 2px;
+  /* .mini-preview-wrap 的 line-height:0（消 inline 间隙用）会被继承进来，
+     导致预览里的文字行高度算成 0、料号看不见（导出图却正常）——补一个明确的 line-height */
+  line-height: 1.35;
+}
+.ps-page :deep(.pimg) {
+  background: #fff;
+  border-radius: 4px;
+  padding: 4px;
+  /* 关键：允许图片区收缩。主题里 .pimg 是 flex:1，默认 min-height:auto 时会被
+     行内 height=imageHeight 的 <img> 撑开，剩下的空间不够文字行 → 料号/商品名被
+     .plist 的 overflow:hidden 直接裁掉（图片高度调大一点就整行消失） */
+  min-height: 0;
+}
+.ps-page :deep(.pimg img) {
+  object-fit: contain;
+}
+.ps-page :deep(.tag) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 28px;
+  height: 18px;
+  padding: 0 8px;
+  line-height: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* 包装信息改成图右下角一条胶囊，不再被卡片右边裁掉 */
+.ps-page :deep(.pbzd) {
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  height: 18px;
+  padding: 0 6px;
+  line-height: 18px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 料号是选型主键：加粗、不参与收缩；商品名给两行，超出才省略（原来是单行硬裁） */
+.ps-page :deep(.psku) {
+  flex: none;
+  margin-top: 2px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-page :deep(.pname) {
+  flex: none;
+  height: auto;
+  line-height: 1.25;
+  margin-top: 2px;
+  opacity: 0.9;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+/* 价格：模式一（图片价签）缩小一点少遮商品图；模式二（纯文字价）加深色底，浅色模板上也能看清 */
+.ps-page :deep(.tag-price) {
+  width: 66px;
+  height: 70px;
+  line-height: 50px;
+  font-size: 12px;
+}
+.ps-page :deep(.tag-price3) {
+  line-height: 1;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+}
+.ps-page :deep(.style9 .tag-price3) {
+  color: #d40e0e;
+  background: rgba(0, 0, 0, 0.06);
 }
 
 /* 窄屏：两栏纵向堆叠，表单标签上移 */
