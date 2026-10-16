@@ -57,6 +57,7 @@
           <article v-for="g in list" :key="g.id" class="ct-row">
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
+              <CardStaffActions :goods="g" column />
             </NuxtLink>
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
@@ -94,6 +95,7 @@
             <NuxtLink class="ct-card__media" :to="`/goods/${g.id}`">
               <span v-if="Number(g.low) > 1" class="ct-card__low">{{ g.low }}</span>
               <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
+              <CardStaffActions :goods="g" />
             </NuxtLink>
             <div class="ct-card__body">
               <NuxtLink class="ct-card__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
@@ -508,6 +510,7 @@ watch(() => route.fullPath, load)
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
 .ct-row__media {
+  position: relative;
   display: block;
   width: 96px;
   height: 96px;

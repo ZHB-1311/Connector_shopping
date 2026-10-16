@@ -232,6 +232,7 @@
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img v-if="g._img" :src="g._img" :alt="g.name" loading="lazy" decoding="async">
               <span v-else class="ct-noimg">暂无图片</span>
+              <CardStaffActions :goods="g" column />
             </NuxtLink>
 
             <div class="ct-row__info">
@@ -285,6 +286,7 @@
               <span v-if="Number(g.low) > 1" class="ct-card__low">{{ g.low }}</span>
               <img v-if="g._img" :src="g._img" :alt="g.name" loading="lazy" decoding="async">
               <span v-else class="ct-noimg">暂无图片</span>
+              <CardStaffActions :goods="g" />
             </NuxtLink>
             <div class="ct-card__body">
               <NuxtLink class="ct-card__title" :to="`/goods/${g.id}`">{{ g.name }}</NuxtLink>
@@ -1863,6 +1865,7 @@ watch(
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
 .ct-row__media {
+  position: relative;
   display: block;
   width: 100px;
   height: 100px;

@@ -1,0 +1,137 @@
+<template>
+  <div v-if="isStaff" class="ct-staff" :class="{ 'ct-staff--col': column }" @click.stop.prevent>
+    <button
+      type="button"
+      class="ct-staff__btn ct-staff__btn--info"
+      :disabled="addingInfo"
+      title="把商品加入信息单"
+      @click.stop.prevent="addInfoSheet"
+    >
+      {{ addingInfo ? '加入中…' : '加入信息单' }}
+    </button>
+    <button
+      type="button"
+      class="ct-staff__btn ct-staff__btn--poster"
+      :disabled="addingPoster"
+      title="把商品加入海报（打开 /poster 时自动载入）"
+      @click.stop.prevent="addPoster"
+    >
+      {{ addingPoster ? '加入中…' : '加入海报' }}
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+/* 商品卡片上的运营/管理员快捷操作（加入信息单 / 加入海报），鼠标悬停卡片时出现。
+   只对 管理员(group_id=1) / 运维(group_id=2) 渲染，与商品详情页的同类按钮走同一套接口：
+     · 加入信息单 POST /api/cart/add   { type: 2 }
+     · 加入海报   POST /api/goods/addPoster（写 saved_products，/poster 打开时自动载入）
+   放在卡片缩略图容器内（分类页/搜索页为 .ct-card__media / .ct-row__media，
+   列表视图用 column 竖排，因为缩略图只有 100px 宽）。 */
+const props = defineProps<{ goods: any; column?: boolean }>()
+
+const { user, token, fetchUser } = useAuth()
+const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
+
+// 列表页不会主动拉用户信息，这里按需拉一次（未登录直接跳过）
+onMounted(() => {
+  if (token.value && !user.value) fetchUser()
+})
+
+const addingInfo = ref(false)
+const addingPoster = ref(false)
+
+async function addInfoSheet() {
+  const g = props.goods || {}
+  if (!g.id) return
+  addingInfo.value = true
+  try {
+    await apiPost('/api/cart/add', { goods_id: g.id, num: Number(g.moq) > 0 ? Number(g.moq) : 1, type: 2 })
+    toast('已加入信息单')
+  } catch (e: any) {
+    toast(e?.message || '加入信息单失败', 'error')
+  } finally {
+    addingInfo.value = false
+  }
+}
+
+async function addPoster() {
+  const g = props.goods || {}
+  if (!g.id) return
+  addingPoster.value = true
+  try {
+    await apiPost('/api/goods/addPoster', { id: g.id })
+    toast('已加入海报')
+  } catch (e: any) {
+    toast(e?.message || '加入海报失败', 'error')
+  } finally {
+    addingPoster.value = false
+  }
+}
+</script>
+
+<style scoped>
+.ct-staff {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.ct-staff--col {
+  flex-direction: column;
+  align-items: flex-end;
+}
+/* 悬停卡片才出现。最后一个选择器带 scoped 属性，能命中本组件内部元素；
+   前面的 .ct-card / .ct-row 是分类页、搜索页的卡片容器类名。 */
+.ct-card:hover .ct-staff,
+.ct-card:focus-within .ct-staff,
+.ct-row:hover .ct-staff,
+.ct-row:focus-within .ct-staff {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 触屏没有 hover：常显 */
+@media (hover: none) {
+  .ct-staff {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.ct-staff__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  transition: background 0.15s ease;
+}
+.ct-staff__btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.ct-staff__btn--info {
+  background: var(--c-accent);
+}
+.ct-staff__btn--info:hover:not(:disabled) {
+  background: var(--c-accent-dark);
+}
+.ct-staff__btn--poster {
+  background: var(--c-hot);
+}
+.ct-staff__btn--poster:hover:not(:disabled) {
+  background: #b42318;
+}
+</style>

@@ -2914,14 +2914,17 @@ private function calculateKeywordWeight($keywordLength)
     public function addProduct($productId, $uid)
     {
         // 1. 先获取产品完整信息
+        // cate_id/cate_name/glm/bzs/bzdw：海报页要按分类分组、显示型号与包装，
+        // 只存 id/name/sku/price 的话，卡片「加入海报」进来的商品在 /poster 里会缺这些
         $product = Db::name('goods')
             ->where('id', $productId)
-            ->field('id,name,sku,slider_image,logoimg,price,listprice')
+            ->field('id,name,sku,slider_image,logoimg,price,listprice,cate_id,glm,bzs,bzdw')
             ->find();
 
         if (!$product) {
             return false;
         }
+        $product['cate_name'] = (string) (Db::name('goods_cate')->where('id', intval($product['cate_id'] ?? 0))->value('name') ?: '');
 
         if (is_string($product['listprice'])) {
             $listprice = json_decode($product['listprice'], true);

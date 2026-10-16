@@ -690,6 +690,29 @@ async function applySellerInfo() {
   }
 }
 
+// ---------- 打开页面时载入「加入海报」的商品 ----------
+// 运营/管理员在商品卡片上点「加入海报」会把商品存到服务器（saved_products），
+// 打开本页时自动载入成已选；未登录或接口异常静默忽略，不打扰手工挑商品的人。
+async function loadSavedProducts() {
+  try {
+    const res = await apiGet<any>('/api/goods/savedProducts')
+    const list = Array.isArray(res) ? res : []
+    if (!list.length) return
+    const has = new Set(selectedProducts.value.map((p: any) => p.id))
+    let added = 0
+    list.forEach((p: any) => {
+      if (p && p.id && !has.has(p.id)) {
+        selectedProducts.value.push(p)
+        has.add(p.id)
+        added++
+      }
+    })
+    if (added > 0) toast(`已载入 ${added} 个「加入海报」的商品`)
+  } catch (e) {
+    /* 未登录 / 接口异常：忽略 */
+  }
+}
+
 // ---------- 已选产品 ----------
 function isProductSelected(product: any) {
   return selectedProducts.value.some((p) => p.id === product.id)
@@ -1436,6 +1459,7 @@ watch(posterPages, () => {
 onMounted(async () => {
   fetchCategories()
   fetchSellers()
+  loadSavedProducts()
   setTimeout(() => {
     initPreviewSortable()
   }, 500)
