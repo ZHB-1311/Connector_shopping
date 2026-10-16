@@ -233,7 +233,7 @@ class CateService
             }
             $vals = [];
             foreach (($it['values'] ?? []) as $v) {
-                $ids = $cls['class'][$it['title'] . "\x00" . $v['value']] ?? [(int) $v['id']];
+                $ids = $cls['class'][$this->ruleClassKey((string) $it['title'], (string) $v['value'])] ?? [(int) $v['id']];
                 $total = 0;
                 $live = [];
                 foreach ($ids as $cid) {
@@ -320,11 +320,33 @@ class CateService
                 if ($title === '') {
                     continue;
                 }
-                $class[$title . "\x00" . $o['value']][] = (int) $o['id'];
+                $class[$this->ruleClassKey($title, (string) $o['value'])][] = (int) $o['id'];
             }
         }
 
         return ['class' => $class, 'itemIds' => $itemIds, 'titleOf' => $titleOf];
+    }
+
+    /**
+     * 归「同一类规格值」用的 key = 规格项标题 + 归一化后的选项文本。
+     *
+     * 除了父子模板的「同名项同值」（原本就归一类），还要把**同义写法**归一类，否则面板显示、
+     * 计数与筛选会在两份数据上各说各话：
+     *   · 立创「19P」 ⇄ 华秋「19Pin」：同一个总PIN数，两边写法不同（去尾 `Pin` 后比大小写不敏感）；
+     *   · 华秋项名「总PIN位数」 ⇄ 立创项名「总PIN数」：同一件事的两种叫法（华秋并入时新建的重复项）。
+     * 归一**只用于分组**，面板展示的仍是各选项自己的原文。
+     */
+    private function ruleClassKey(string $title, string $value): string
+    {
+        $title = trim($title);
+        $val = trim($value);
+        if ($title === '总PIN位数') {
+            $title = '总PIN数';
+        }
+        if ($title === '总PIN数') {
+            $val = strtolower((string) preg_replace('/pin$/i', 'p', (string) preg_replace('/\s+/', '', $val)));
+        }
+        return $title . "\x00" . $val;
     }
 
     /**
