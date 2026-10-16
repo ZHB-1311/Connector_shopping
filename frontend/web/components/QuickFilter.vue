@@ -112,8 +112,15 @@ const tabs = computed(() => {
   const t: Array<{ key: string; title: string; type: string; item?: AttrItem }> = []
   if (props.brandItem?.values?.length) t.push({ key: 'brand', title: '品牌', type: 'brand' })
   for (const a of props.attrs || []) t.push({ key: 'a' + a.id, title: a.title, type: 'attr', item: a })
-  return t
+  // 「值为空」的筛选项不列出来（勾了隐藏不可选时，该项一个可用值都没有 → 点开也是空的）；
+  // 取消勾选「隐藏不可选」后这些项会重新出现；已勾选过的项始终保留（否则取消不掉）。
+  return t.filter((x) => countOf(x) > 0 || !hideOff.value || hasLiveValue(x))
 })
+// 该项是否有「有商品」的值
+function hasLiveValue(x: { key: string; type: string; item?: AttrItem }) {
+  const vs: any[] = x.type === 'brand' ? (props.brandItem?.values || []) : (x.item?.values || [])
+  return vs.some((v) => Number(v?.count ?? 0) > 0)
+}
 const activeTab = computed(() => tabs.value.find((t) => t.key === activeKey.value) || tabs.value[0] || { key: '', title: '', type: '' })
 
 /* 当前分栏：规格值总数 / 其中有商品的个数（点分栏即在右栏标题旁展示） */
