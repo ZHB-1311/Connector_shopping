@@ -2313,18 +2313,13 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   position: fixed;
   inset: 0;
   z-index: 3000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 32px;
   background: rgba(8, 14, 24, 0.92);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 .gd-viewer__close {
   position: absolute;
+  z-index: 3;
   top: 22px;
   right: 24px;
   display: inline-flex;
@@ -2349,13 +2344,13 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   width: 17px;
   height: 17px;
 }
+/* 舞台铺满整屏：图片可在任意位置自由拖动，料号/按键作为浮层压在其上 */
 .gd-viewer__stage {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
   overflow: hidden;
   cursor: zoom-in;
   user-select: none;
@@ -2365,7 +2360,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .gd-viewer__img {
   max-width: 100%;
-  max-height: 100%;
+  max-height: calc(100% - 150px);
   object-fit: contain;
   transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
   will-change: transform;
@@ -2379,15 +2374,20 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-size: 14px;
 }
 .gd-viewer__bar {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 0 0 auto;
   padding: 5px 10px;
   border-radius: 13px;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 .gd-viewer__act {
   display: inline-flex;
@@ -2417,11 +2417,18 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   height: 27px;
 }
 .gd-viewer__sku {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: baseline;
   gap: 10px;
   padding: 0 8px;
   white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 .gd-viewer__sku b {
   color: #e8eef6;
