@@ -2360,7 +2360,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .gd-viewer__img {
   max-width: 100%;
-  max-height: calc(100% - 150px);
+  max-height: calc(100% - 200px);
   object-fit: contain;
   transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
   will-change: transform;
@@ -2420,7 +2420,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 84px;
+  bottom: 118px;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: baseline;
