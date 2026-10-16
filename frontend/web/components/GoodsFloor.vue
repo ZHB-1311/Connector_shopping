@@ -790,35 +790,30 @@
       </div>
 
       <div class="gd-viewer__bar" @click.stop>
-        <button type="button" class="gd-viewer__act" aria-label="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
+        <button type="button" class="gd-viewer__act" aria-label="缩小" title="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-          <span>缩小</span>
         </button>
 
         <span class="gd-viewer__zoom num">{{ Math.round(viewerZoom * 100) }}%</span>
 
-        <button type="button" class="gd-viewer__act" aria-label="放大" :disabled="viewerZoom >= 5" @click="zoomViewer(0.25)">
+        <button type="button" class="gd-viewer__act" aria-label="放大" title="放大" :disabled="viewerZoom >= 5" @click="zoomViewer(0.25)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8M11 7.6v6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-          <span>放大</span>
         </button>
 
         <span class="gd-viewer__sep" />
 
-        <button type="button" class="gd-viewer__act" aria-label="向左旋转" @click="rotateViewer(-90)">
+        <button type="button" class="gd-viewer__act" aria-label="向左旋转" title="左旋转" @click="rotateViewer(-90)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M5 10h8.8a5.4 5.4 0 0 1 0 10.8H9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span>左旋转</span>
         </button>
 
-        <button type="button" class="gd-viewer__act" aria-label="向右旋转" @click="rotateViewer(90)">
+        <button type="button" class="gd-viewer__act" aria-label="向右旋转" title="右旋转" @click="rotateViewer(90)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 19 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /><path d="M19 10H10.2a5.4 5.4 0 0 0 0 10.8h4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span>右旋转</span>
         </button>
 
         <span class="gd-viewer__sep" />
 
-        <button type="button" class="gd-viewer__act" aria-label="复位" @click="resetViewer">
+        <button type="button" class="gd-viewer__act" aria-label="复位" title="复位" @click="resetViewer">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-2.6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M20 6v5.5h-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span>复位</span>
         </button>
 
       </div>
@@ -2393,43 +2388,43 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-viewer__bar {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 6px;
   flex: 0 0 auto;
-  padding: 10px 18px;
-  border: 1px solid rgba(226, 232, 240, 0.16);
-  border-radius: var(--r-pill);
-  background: rgba(15, 23, 42, 0.6);
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 .gd-viewer__act {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  height: 48px;
-  padding: 0 22px;
-  border: 1px solid rgba(226, 232, 240, 0.2);
-  border-radius: var(--r-pill);
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
   background: transparent;
-  color: #dbe6f0;
+  color: #f1f5f9;
   font-family: inherit;
-  font-size: 16px;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 .gd-viewer__act:hover:not(:disabled) {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
+  background: rgba(255, 255, 255, 0.16);
   color: #fff;
 }
 .gd-viewer__act:disabled {
-  opacity: 0.38;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 .gd-viewer__act svg {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
 }
 .gd-viewer__zoom {
-  min-width: 64px;
+  min-width: 58px;
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -2438,8 +2433,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .gd-viewer__sep {
   width: 1px;
-  height: 28px;
-  background: rgba(226, 232, 240, 0.2);
+  height: 30px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.22);
 }
 .gd-viewer__hint {
   flex: 0 0 auto;
@@ -2456,8 +2452,8 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   white-space: nowrap;
 }
 .gd-viewer__sku b {
-  color: rgba(148, 163, 184, 0.9);
-  font-size: 15px;
+  color: rgba(226, 232, 240, 0.95);
+  font-size: 22px;
   font-weight: 400;
 }
 .gd-viewer__sku em {
