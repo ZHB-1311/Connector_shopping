@@ -768,9 +768,6 @@
         @click.stop
         @wheel.prevent="onViewerWheel"
         @mousedown="onViewerDown"
-        @mousemove="onViewerMove"
-        @mouseup="onViewerUp"
-        @mouseleave="onViewerUp"
         @dblclick="resetViewer"
       >
         <img
@@ -791,28 +788,27 @@
 
       <div class="gd-viewer__bar" @click.stop>
         <button type="button" class="gd-viewer__act" aria-label="放大" title="放大" :disabled="viewerZoom >= 5" @click="zoomViewer(0.25)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.7" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M6.9 10.7h7.6M10.7 6.9v7.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.5 16.5 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.7" fill="none" stroke="currentColor" stroke-width="2.3" /><path d="M6.9 10.7h7.6M10.7 6.9v7.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="m16.5 16.5 4.6 4.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /></svg>
         </button>
 
         <button type="button" class="gd-viewer__act" aria-label="缩小" title="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.7" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M6.9 10.7h7.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.5 16.5 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.7" fill="none" stroke="currentColor" stroke-width="2.3" /><path d="M6.9 10.7h7.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="m16.5 16.5 4.6 4.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /></svg>
         </button>
 
         <button type="button" class="gd-viewer__act" aria-label="复位" title="复位" @click="resetViewer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 9V5.8A2.4 2.4 0 0 1 4.8 3.4h3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M16 3.4h3.2A2.4 2.4 0 0 1 21.6 5.8V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M21.6 15v3.2a2.4 2.4 0 0 1-2.4 2.4H16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M8 20.6H4.8A2.4 2.4 0 0 1 2.4 18.2V15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="0.6" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 9V5.8A2.4 2.4 0 0 1 4.8 3.4h3.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M16 3.4h3.2A2.4 2.4 0 0 1 21.6 5.8V9" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M21.6 15v3.2a2.4 2.4 0 0 1-2.4 2.4H16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M8 20.6H4.8A2.4 2.4 0 0 1 2.4 18.2V15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="0.6" fill="currentColor" /></svg>
         </button>
 
         <button type="button" class="gd-viewer__act" aria-label="向左旋转" title="左旋转" @click="rotateViewer(-90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.71 6.35A8 8 0 1 1 4.57 14.97" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M7.71 6.35 5.74 7.73" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M7.06 9.61 2.79 9.80 4.42 5.85Z" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.71 6.35A8 8 0 1 1 4.57 14.97" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M7.71 6.35 5.74 7.73" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M7.06 9.61 2.79 9.80 4.42 5.85Z" fill="currentColor" /></svg>
         </button>
 
         <button type="button" class="gd-viewer__act" aria-label="向右旋转" title="右旋转" @click="rotateViewer(90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.89 6.35A8 8 0 1 0 20.03 14.97" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M16.89 6.35 18.86 7.73" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M17.54 9.61 21.81 9.80 20.18 5.85Z" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.89 6.35A8 8 0 1 0 20.03 14.97" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M16.89 6.35 18.86 7.73" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" /><path d="M17.54 9.61 21.81 9.80 20.18 5.85Z" fill="currentColor" /></svg>
         </button>
 
       </div>
 
-      <p class="gd-viewer__hint">滚轮缩放 · 按住拖动 · 双击复位 · Esc 关闭</p>
     </div>
   </Teleport>
 </template>
@@ -1068,6 +1064,7 @@ function openViewerAt(url: string) {
 function closeViewer() {
   viewerOpen.value = false
   viewerSrc.value = ''
+  onViewerUp()
   resetViewer()
 }
 function rotateViewer(deg: number) {
@@ -1076,10 +1073,6 @@ function rotateViewer(deg: number) {
 function zoomViewer(delta: number) {
   const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number((viewerZoom.value + delta).toFixed(2))))
   viewerZoom.value = next
-  if (next <= 1) {
-    viewerPanX.value = 0
-    viewerPanY.value = 0
-  }
 }
 function resetViewer() {
   viewerRotate.value = 0
@@ -1092,10 +1085,14 @@ function onViewerWheel(e: WheelEvent) {
   zoomViewer(e.deltaY < 0 ? 0.2 : -0.2)
 }
 let dragStart: { x: number; y: number; px: number; py: number } | null = null
+/* 拖动用 window 级监听：鼠标移出舞台/移出浏览器窗口也能继续拖，同旧站 viewer 的随手拖动 */
 function onViewerDown(e: MouseEvent) {
   if (e.button !== 0) return
+  e.preventDefault()
   dragStart = { x: e.clientX, y: e.clientY, px: viewerPanX.value, py: viewerPanY.value }
   viewerDragging.value = true
+  window.addEventListener('mousemove', onViewerMove)
+  window.addEventListener('mouseup', onViewerUp)
 }
 function onViewerMove(e: MouseEvent) {
   if (!dragStart) return
@@ -1105,6 +1102,8 @@ function onViewerMove(e: MouseEvent) {
 function onViewerUp() {
   dragStart = null
   viewerDragging.value = false
+  window.removeEventListener('mousemove', onViewerMove)
+  window.removeEventListener('mouseup', onViewerUp)
 }
 function onViewerKey(e: KeyboardEvent) {
   if (!viewerOpen.value) return
@@ -2382,10 +2381,10 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-viewer__bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: 0 0 auto;
-  padding: 6px 12px;
-  border-radius: 14px;
+  padding: 5px 10px;
+  border-radius: 13px;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -2394,11 +2393,11 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 62px;
-  height: 58px;
+  width: 54px;
+  height: 52px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: #f1f5f9;
   font-family: inherit;
@@ -2414,15 +2413,8 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   cursor: not-allowed;
 }
 .gd-viewer__act svg {
-  width: 30px;
-  height: 30px;
-}
-.gd-viewer__hint {
-  flex: 0 0 auto;
-  margin: 0;
-  color: rgba(148, 163, 184, 0.85);
-  font-size: 13px;
-  letter-spacing: 0.02em;
+  width: 27px;
+  height: 27px;
 }
 .gd-viewer__sku {
   display: inline-flex;
@@ -2432,9 +2424,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   white-space: nowrap;
 }
 .gd-viewer__sku b {
-  color: rgba(226, 232, 240, 0.95);
+  color: #e8eef6;
   font-size: 22px;
-  font-weight: 400;
+  font-weight: 700;
 }
 .gd-viewer__sku em {
   color: #fff;
