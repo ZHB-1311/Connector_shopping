@@ -304,6 +304,58 @@
         <div class="preview-panel">
           <h3 class="preview-title"><i class="layui-icon layui-icon-picture"></i><span>海报预览</span></h3>
 
+          <!-- 按「商品名称 / 料号」在**已加入海报**的商品里搜索；定位 = 跳到它所在的那一页并高亮（同悬停效果） -->
+          <div class="ps-search">
+            <div class="ps-search-box">
+              <i class="layui-icon layui-icon-search"></i>
+              <input
+                v-model="searchKeyword"
+                type="text"
+                class="ps-search-in"
+                placeholder="搜索已加入海报的商品：名称 / 料号"
+                @focus="searchOpen = true"
+                @input="searchOpen = true"
+                @keyup.enter="locateFirstMatch"
+                @keyup.esc="closeSearch"
+                @blur="onSearchBlur"
+              />
+              <button v-if="searchKeyword" type="button" class="ps-search-x" title="清空" @mousedown.prevent="clearSearch">&times;</button>
+            </div>
+            <button type="button" class="pt-btn pt-btn--primary" :disabled="!searchResults.length" @click="locateFirstMatch">定位</button>
+            <button v-if="locatedProduct" type="button" class="pt-btn" @click="clearLocate">取消定位</button>
+            <span v-if="searchKeyword.trim()" class="ps-search-num">匹配 {{ searchResults.length }} 个</span>
+
+            <div class="ps-search-list" v-if="searchListVisible">
+              <div v-if="!searchResults.length" class="ps-search-empty">
+                <span v-if="searchHiddenCount > 0">
+                  「{{ searchKeyword.trim() }}」匹配到 {{ searchHiddenCount }} 个商品，但被「合并同型号（叠层）」合并隐藏了，取消勾选后可定位
+                </span>
+                <span v-else>海报里没有匹配「{{ searchKeyword.trim() }}」的商品</span>
+              </div>
+              <button
+                v-for="r in searchResults.slice(0, 30)"
+                :key="r.id"
+                type="button"
+                class="ps-search-row"
+                :class="{ on: locatedProduct && locatedProduct.id === r.id }"
+                @mousedown.prevent="locateProduct(r.product)"
+              >
+                <img class="ps-search-thumb" :src="r.product.image || ''" :alt="r.product.name" />
+                <span class="ps-search-txt">
+                  <b>{{ r.product.name || '（未设置商品名）' }}</b>
+                  <i>{{ r.product.sku || '-' }}</i>
+                </span>
+                <span class="ps-search-meta">
+                  <em>编号 {{ r.no }}</em>
+                  <u>第 {{ r.page }} 页</u>
+                </span>
+              </button>
+              <div v-if="searchResults.length > 30" class="ps-search-more">
+                另有 {{ searchResults.length - 30 }} 个匹配，输入更多关键字缩小范围
+              </div>
+            </div>
+          </div>
+
           <div class="mini-preview">
             <div class="mini-preview-wrap" @mouseover="onPosterHover" @mouseleave="onPosterLeave">
               <div class="mini-preview-container">
@@ -337,37 +389,37 @@
                 </div>
               </div>
               <!-- 海报上直接操作：覆盖层在缩放之外，不进入导出用的隐藏真实尺寸副本 -->
-              <div v-if="hoverProduct" class="poster-focus" :style="focusStyle"></div>
-              <div v-if="hoverProduct" class="poster-acts" :style="actsStyle">
-                <button class="pt-btn pt-btn--primary" @click="editHoverProduct">改价</button>
-                <button class="pt-btn pt-btn--danger" @click="deleteHoverProduct">删除</button>
+              <div v-if="overlayProduct" class="poster-focus" :class="{ 'is-locate': locatedFocus }" :style="focusStyle"></div>
+              <div v-if="overlayProduct" class="poster-acts" :style="actsStyle">
+                <button class="pt-btn pt-btn--primary" @click="editOverlayProduct">改价</button>
+                <button class="pt-btn pt-btn--danger" @click="deleteOverlayProduct">删除</button>
               </div>
 
-              <!-- 悬停商品详情：贴在海报左侧放大展示（pointer-events:none，不抢鼠标） -->
-              <div v-if="hoverProduct" class="poster-hover-card" :style="{ top: hoverCardTop + 'px' }">
+              <!-- 悬停/定位到的商品详情：贴在海报左侧放大展示（pointer-events:none，不抢鼠标） -->
+              <div v-if="overlayProduct" class="poster-hover-card" :style="{ top: hoverCardTop + 'px' }">
                 <div class="phc-img">
-                  <img :src="hoverProduct.image || ''" :alt="hoverProduct.name" />
+                  <img :src="overlayProduct.image || ''" :alt="overlayProduct.name" />
                 </div>
                 <div class="phc-body">
-                  <div class="phc-name">{{ hoverProduct.name || '（未设置商品名）' }}</div>
+                  <div class="phc-name">{{ overlayProduct.name || '（未设置商品名）' }}</div>
                   <div class="phc-row">
-                    <span>海报编号</span><b>{{ getGlmNumber(hoverProduct.id) }}</b>
+                    <span>海报编号</span><b>{{ getGlmNumber(overlayProduct.id) }}</b>
                   </div>
-                  <div v-if="hoverProduct.glm" class="phc-row">
-                    <span>型号</span><b>{{ hoverProduct.glm }}</b>
-                  </div>
-                  <div class="phc-row">
-                    <span>料号</span><b>{{ hoverProduct.sku || '-' }}</b>
+                  <div v-if="overlayProduct.glm" class="phc-row">
+                    <span>型号</span><b>{{ overlayProduct.glm }}</b>
                   </div>
                   <div class="phc-row">
-                    <span>价格</span><b class="phc-price">￥{{ hoverProduct.price || 0 }}</b>
+                    <span>料号</span><b>{{ overlayProduct.sku || '-' }}</b>
+                  </div>
+                  <div class="phc-row">
+                    <span>价格</span><b class="phc-price">￥{{ overlayProduct.price || 0 }}</b>
                     <i v-if="price === 1" class="phc-note">海报上不显示</i>
                   </div>
-                  <div v-if="hoverProduct.bzs" class="phc-row">
-                    <span>包装</span><b>{{ hoverProduct.bzs }} 个/{{ hoverProduct.bzdw || '-' }}</b>
+                  <div v-if="overlayProduct.bzs" class="phc-row">
+                    <span>包装</span><b>{{ overlayProduct.bzs }} 个/{{ overlayProduct.bzdw || '-' }}</b>
                   </div>
-                  <div v-if="hoverProduct.cate_name" class="phc-row">
-                    <span>分类</span><b>{{ hoverProduct.cate_name }}</b>
+                  <div v-if="overlayProduct.cate_name" class="phc-row">
+                    <span>分类</span><b>{{ overlayProduct.cate_name }}</b>
                   </div>
                 </div>
               </div>
@@ -785,6 +837,7 @@ function savePriceEdit() {
 // ---------- 海报上直接改价 / 删除 ----------
 // 预览海报是 0.25 缩放的 2480 画布，按钮若放进海报内部会一并缩小到看不见，
 // 因此覆盖层放在缩放之外，按 hover 到的 .plist 的视觉矩形定位；导出用的是隐藏的真实尺寸副本，不受影响。
+// 覆盖层有两个来源：鼠标悬停（hoverProduct）与「搜索定位」（locatedProduct），悬停时优先显示悬停的。
 const hoverProduct = ref<any>(null)
 const hoverRect = ref({ x: 0, y: 0, w: 0, h: 0 })
 const ACTS_W = 92
@@ -808,32 +861,142 @@ function onPosterHover(e: MouseEvent) {
 function onPosterLeave() {
   hoverProduct.value = null
 }
+const overlayProduct = computed(() => hoverProduct.value || locatedProduct.value)
+// 定位（非悬停）时高亮用橙色虚线，和蓝色实线的悬停区分开
+const locatedFocus = computed(() => !hoverProduct.value && !!locatedProduct.value)
+const overlayRect = computed(() => (hoverProduct.value ? hoverRect.value : locatedRect.value))
 const focusStyle = computed(() => ({
-  left: hoverRect.value.x + 'px',
-  top: hoverRect.value.y + 'px',
-  width: hoverRect.value.w + 'px',
-  height: hoverRect.value.h + 'px'
+  left: overlayRect.value.x + 'px',
+  top: overlayRect.value.y + 'px',
+  width: overlayRect.value.w + 'px',
+  height: overlayRect.value.h + 'px'
 }))
 const actsStyle = computed(() => ({
-  left: Math.max(0, Math.min(hoverRect.value.x, MINI_W - ACTS_W)) + 'px',
-  top: Math.max(0, hoverRect.value.y + 2) + 'px'
+  left: Math.max(0, Math.min(overlayRect.value.x, MINI_W - ACTS_W)) + 'px',
+  top: Math.max(0, overlayRect.value.y + 2) + 'px'
 }))
-// 详情浮窗跟着悬停商品所在行，纵向夹在海报范围内，避免超出海报上下边界
+// 详情浮窗跟着商品所在行，纵向夹在海报范围内，避免超出海报上下边界
 const CARD_MAX_H = 360
 const hoverCardTop = computed(() => {
   const posterH = form.posterHeight * miniScale.value
-  return Math.round(Math.max(0, Math.min(hoverRect.value.y, Math.max(0, posterH - CARD_MAX_H))))
+  return Math.round(Math.max(0, Math.min(overlayRect.value.y, Math.max(0, posterH - CARD_MAX_H))))
 })
-function editHoverProduct() {
-  if (!hoverProduct.value) return
-  const i = selectedProducts.value.findIndex((p) => p.id === hoverProduct.value.id)
-  openPriceEditor(hoverProduct.value, i)
+function editOverlayProduct() {
+  const p = overlayProduct.value
+  if (!p) return
+  openPriceEditor(p, selectedProducts.value.findIndex((x) => x.id === p.id))
 }
-function deleteHoverProduct() {
-  if (!hoverProduct.value) return
-  const i = selectedProducts.value.findIndex((p) => p.id === hoverProduct.value.id)
-  if (i >= 0) removeSelectedProduct(i, hoverProduct.value.id)
+function deleteOverlayProduct() {
+  const p = overlayProduct.value
+  if (!p) return
+  const i = selectedProducts.value.findIndex((x) => x.id === p.id)
+  if (i >= 0) removeSelectedProduct(i, p.id)
+  if (locatedProduct.value && locatedProduct.value.id === p.id) locatedProduct.value = null
   hoverProduct.value = null
+}
+
+// ---------- 搜索并定位（只在已加入海报的商品里找，命中后跳到它所在页并高亮） ----------
+const searchKeyword = ref('')
+const searchOpen = ref(false)
+const locatedProduct = ref<any>(null)
+const locatedRect = ref({ x: 0, y: 0, w: 0, h: 0 })
+
+// 商品 id → 海报页码（合并后的呈现顺序），定位与结果列表都用它
+const posterPageMap = computed(() => {
+  const map = new Map<any, number>()
+  posterPages.value.forEach((groups, i) => {
+    ;(groups || []).forEach((g: any) => {
+      ;(g.products || []).forEach((p: any) => {
+        if (!map.has(p.id)) map.set(p.id, i + 1)
+      })
+    })
+  })
+  return map
+})
+function findPosterPageOf(id: any) {
+  return posterPageMap.value.get(id) || 1
+}
+
+function matchKeyword(product: any, kw: string) {
+  return (product.name || '').toLowerCase().includes(kw) || (product.sku || '').toLowerCase().includes(kw)
+}
+
+const searchResults = computed(() => {
+  const kw = searchKeyword.value.trim().toLowerCase()
+  if (!kw) return []
+  return posterProducts.value
+    .filter((p: any) => matchKeyword(p, kw))
+    .map((p: any) => ({ id: p.id, product: p, page: findPosterPageOf(p.id), no: getGlmNumber(p.id) }))
+})
+
+// 命中但被「合并同型号（叠层）」合并掉的：提醒用户取消勾选后即可定位
+const searchHiddenCount = computed(() => {
+  const kw = searchKeyword.value.trim().toLowerCase()
+  if (!kw || !mergeStack.value) return 0
+  const visible = new Set(posterProducts.value.map((p: any) => p.id))
+  return selectedProducts.value.filter((p: any) => !visible.has(p.id) && matchKeyword(p, kw)).length
+})
+
+const searchListVisible = computed(() => searchOpen.value && !!searchKeyword.value.trim())
+
+function onSearchBlur() {
+  // 结果行用 @mousedown.prevent，不会触发 blur；这里的延时只为「点到别处」时收起列表
+  setTimeout(() => (searchOpen.value = false), 120)
+}
+function closeSearch() {
+  searchOpen.value = false
+}
+function clearSearch() {
+  searchKeyword.value = ''
+  searchOpen.value = false
+}
+function clearLocate() {
+  locatedProduct.value = null
+}
+
+// 定位：把该商品所在页切过来，再按它渲染出来的 .plist 位置画高亮（矩形同样在缩放之外）
+async function locateProduct(product: any) {
+  if (!product) return
+  locatedProduct.value = product
+  searchOpen.value = false
+  await resyncLocated()
+  toast(`已定位到「${product.sku || product.name || ''}」（第 ${findPosterPageOf(product.id)} 页 / 编号 ${getGlmNumber(product.id)}）`)
+}
+function locateFirstMatch() {
+  if (!searchResults.value.length) {
+    toast(searchHiddenCount.value > 0 ? '匹配到的商品被「合并同型号」隐藏了' : '海报里没有匹配的商品')
+    return
+  }
+  locateProduct(searchResults.value[0].product)
+}
+async function resyncLocated() {
+  const p = locatedProduct.value
+  if (!p) return
+  if (!posterProducts.value.some((x: any) => x.id === p.id)) {
+    locatedProduct.value = null
+    return
+  }
+  const page = findPosterPageOf(p.id)
+  if (page !== currentPosterPage.value) currentPosterPage.value = page
+  await nextTick()
+  measureLocated(p.id)
+}
+function measureLocated(id: any) {
+  const wrap = document.querySelector('.mini-preview-wrap') as HTMLElement | null
+  const el = document.querySelector(`.mini-poster .plist[data-id="${id}"]`) as HTMLElement | null
+  if (!wrap || !el) return
+  const wr = wrap.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  locatedRect.value = {
+    x: Math.round(r.left - wr.left),
+    y: Math.round(r.top - wr.top),
+    w: Math.round(r.width),
+    h: Math.round(r.height)
+  }
+}
+// 版式/分页变化后，定位的商品可能换页或换位置，跟着重算（watch 见文件末尾，posterPages 声明之后）
+function onWindowResize() {
+  if (locatedProduct.value) measureLocated(locatedProduct.value.id)
 }
 
 // ---------- 分组 / 分页 ----------
@@ -915,15 +1078,17 @@ const totalPosterPages = computed(() => {
   return Math.max(1, totalPages)
 })
 
-const currentPosterGroups = computed(() => {
-  if (groupedProducts.value.length === 0) return []
+// 分页算法：把（合并后的）呈现商品切成若干页。抽成独立 computed 是为了让「搜索定位」能算出某商品在第几页；
+// 切页规则与原来的 currentPosterGroups 逐字一致，只是把 allPages 暴露出来。
+const posterPages = computed<any[][]>(() => {
+  if (groupedProducts.value.length === 0) return [[]]
   const perPage = productsPerPosterPage.value
   const threshold = Math.floor(perPage * 1)
   const columns = form.columns
   const maxGroupsPerPage = 3
 
   if (selectedProducts.value.length <= perPage && groupedProducts.value.length <= maxGroupsPerPage) {
-    return groupedProducts.value.map((g: any) => ({ cate_name: g.cate_name, products: g.products }))
+    return [groupedProducts.value.map((g: any) => ({ cate_name: g.cate_name, products: g.products }))]
   }
 
   const allPages: any[] = []
@@ -998,8 +1163,13 @@ const currentPosterGroups = computed(() => {
   }
   if (currentPageGroups.length > 0) allPages.push(currentPageGroups)
   if (allPages.length === 0) allPages.push([])
-  const idx = Math.min(currentPosterPage.value - 1, allPages.length - 1)
-  return allPages[idx] || []
+  return allPages
+})
+
+const currentPosterGroups = computed(() => {
+  const pages = posterPages.value
+  const idx = Math.min(currentPosterPage.value - 1, pages.length - 1)
+  return pages[idx] || []
 })
 
 const currentPosterProducts = computed(() => currentPosterGroups.value.flatMap((g: any) => g.products))
@@ -1039,6 +1209,12 @@ function handlePosterPageChange(page: number) {
   const valid = Math.max(1, Math.min(page, totalPosterPages.value))
   currentPosterPage.value = valid
   hoverProduct.value = null
+  // 手动翻页后，搜索定位的高亮只在「目标商品还在这一页」时保留，否则收起
+  const located = locatedProduct.value
+  if (located) {
+    if (findPosterPageOf(located.id) !== valid) locatedProduct.value = null
+    else nextTick(() => measureLocated(located.id))
+  }
 }
 
 // ---------- 样式 ----------
@@ -1226,6 +1402,11 @@ watch(totalPosterPages, (n) => {
   if (currentPosterPage.value > n) currentPosterPage.value = Math.max(1, n)
 })
 
+// 版式（列数/间距/尺寸）或分页变化后，定位的商品可能换页或换位置，跟着重算
+watch(posterPages, () => {
+  if (locatedProduct.value) resyncLocated()
+})
+
 onMounted(async () => {
   fetchCategories()
   fetchSavedProducts()
@@ -1233,6 +1414,11 @@ onMounted(async () => {
   setTimeout(() => {
     initPreviewSortable()
   }, 500)
+  window.addEventListener('resize', onWindowResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', onWindowResize)
 })
 </script>
 
@@ -1274,6 +1460,158 @@ onMounted(async () => {
   margin: 0 0 16px;
   font-size: 17px;
   font-weight: 700;
+}
+
+/* ---- 海报内搜索定位 ---- */
+.ps-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #f7f9fc;
+  border: 1px solid #e6ebf2;
+  border-radius: 6px;
+}
+.ps-search-box {
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 180px;
+  height: 32px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+}
+.ps-search-box:focus-within {
+  border-color: #409eff;
+}
+.ps-search-box > i {
+  flex: none;
+  margin-right: 6px;
+  font-size: 14px;
+  color: #a8abb2;
+}
+.ps-search-in {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 13px;
+  color: #303133;
+}
+.ps-search-x {
+  flex: none;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: #c0c4cc;
+  cursor: pointer;
+}
+.ps-search-x:hover {
+  color: #909399;
+}
+.ps-search-num {
+  font-size: 12px;
+  color: #909399;
+}
+.ps-search-list {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: calc(100% - 8px);
+  z-index: 8;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e0e6ef;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgba(15, 40, 70, 0.16);
+}
+.ps-search-empty {
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #909399;
+}
+.ps-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border: none;
+  background: none;
+  border-radius: 4px;
+  text-align: left;
+  font-size: 12px;
+  color: #5b6570;
+  cursor: pointer;
+}
+.ps-search-row:hover,
+.ps-search-row.on {
+  background: #f0f7ff;
+}
+.ps-search-thumb {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  background: #f5f7fa;
+  border: 1px solid #eef2f6;
+  border-radius: 3px;
+}
+.ps-search-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ps-search-txt b {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f2329;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-search-txt i {
+  font-style: normal;
+  font-size: 11px;
+  color: #909399;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-search-meta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 11px;
+  color: #909399;
+}
+.ps-search-meta em {
+  font-style: normal;
+  font-weight: 600;
+  color: #409eff;
+}
+.ps-search-meta u {
+  text-decoration: none;
+}
+.ps-search-more {
+  padding: 6px 12px;
+  font-size: 11px;
+  color: #909399;
 }
 
 /* ---- Tab（el-tabs 下划线式）---- */
@@ -1721,6 +2059,11 @@ onMounted(async () => {
   border: 2px solid #409eff;
   border-radius: 2px;
   box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.25);
+}
+/* 搜索定位的高亮（鼠标没悬停时）用橙色虚线，与悬停的蓝色实线区分 */
+.poster-focus.is-locate {
+  border: 2px dashed #ff8f00;
+  box-shadow: 0 0 0 2px rgba(255, 143, 0, 0.2);
 }
 .poster-acts {
   position: absolute;
