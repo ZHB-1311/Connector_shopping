@@ -275,7 +275,7 @@
                 </button>
                 <select v-model="addScope" class="pt-select-sm" title="添加范围">
                   <option value="page">本页（{{ Math.min(pageSize, categoryProducts.length) }} 个）</option>
-                  <option value="all">整个筛选（最多 {{ ADD_LIMIT }} 个）</option>
+                  <option value="all">全部（{{ fmtNum(totalProducts) }} 个）</option>
                 </select>
                 <span class="pd-spacer"></span>
                 <button class="pt-btn pt-btn--danger" :disabled="!selectedProducts.length" @click="clearSelected">
@@ -290,13 +290,6 @@
               </label>
             </section>
 
-            <section class="pd-sec">
-              <h4 class="pd-sec-head"><i class="pd-num">3</i>已保存的产品<span class="pd-sec-sub">之前存到服务器的产品，可一次性载入海报</span></h4>
-              <div class="pd-actions pd-actions-flat">
-                <button class="pt-btn" @click="fetchSavedProducts"><i class="layui-icon layui-icon-refresh"></i> 获取已保存产品</button>
-                <button class="pt-btn" @click="clearSavedProducts"><i class="layui-icon layui-icon-delete"></i> 清空已保存</button>
-              </div>
-            </section>
           </div>
         </div>
 
@@ -466,7 +459,6 @@
 <script setup lang="ts">
 usePageCss('poster')
 definePageMeta({ middleware: 'staff' })
-const { load: loadSite } = useSite()
 useHead({ title: '海报生成页面 - 电子元器件之家' })
 
 const activeTab = ref('products')
@@ -483,7 +475,6 @@ const hasFilter = computed(() => !!(selectedCategory.value || sellerId.value))
 
 const currentPage = ref(1)
 const PAGE_SIZES = [24, 48, 96, 200]
-const ADD_LIMIT = 1000
 const pageSize = ref(48)
 const addScope = ref<'page' | 'all'>('page')
 const price = ref(1)
@@ -493,7 +484,6 @@ const maxPage = computed(() => Math.max(1, Math.ceil(totalProducts.value / pageS
 
 const categoryProducts = ref<any[]>([])
 const selectedProducts = ref<any[]>([])
-const savedProducts = ref<any[]>([])
 
 const currentPosterPage = ref(1)
 
@@ -694,31 +684,6 @@ async function applySellerInfo() {
   }
 }
 
-// ---------- 已保存产品 ----------
-async function fetchSavedProducts() {
-  try {
-    const res = await apiGet<any>('/api/goods/savedProducts')
-    savedProducts.value = res || []
-    selectedProducts.value = [...savedProducts.value]
-    toast(`已加载 ${savedProducts.value.length} 个已保存产品`)
-  } catch (e) {
-    toast('获取已保存产品失败')
-  }
-}
-
-async function clearSavedProducts() {
-  if (!confirm('确定清空已保存的产品？')) return
-  try {
-    await apiPost('/api/goods/clearSavedProducts')
-    savedProducts.value = []
-    selectedProducts.value = []
-    await loadSite(true)
-    toast('已清空保存的产品')
-  } catch (e) {
-    toast('清空保存产品失败')
-  }
-}
-
 // ---------- 已选产品 ----------
 function isProductSelected(product: any) {
   return selectedProducts.value.some((p) => p.id === product.id)
@@ -737,36 +702,40 @@ function removeSelectedProduct1(product: any) {
   if (idx1 >= 0) categoryProducts.value.splice(idx1, 1)
 }
 
-// 添加产品：范围取「本页」或「整个筛选」（后者最多取 ADD_LIMIT 条）
+// 添加产品：范围取「本页」或「全部」（全部=当前筛选下所有商品，不设数量上限）
+const ADD_CONFIRM_OVER = 3000
 async function addProducts() {
   let list = categoryProducts.value
-  let capped = false
   if (addScope.value === 'all') {
+    if (totalProducts.value > ADD_CONFIRM_OVER && !confirm(
+      `即将把当前筛选的 ${fmtNum(totalProducts.value)} 个商品全部加入海报（不设数量上限），` +
+        `数量很大时浏览器会明显卡顿、海报页数也会非常多。确定继续？`
+    )) {
+      return
+    }
     try {
       const res = await api('/index/index/productFilter', {
         id: selectedCategory.value,
         seller_id: sellerId.value,
         page: 1,
-        limit: ADD_LIMIT
+        limit: totalProducts.value || 1
       })
       list = res?.data || []
-      capped = totalProducts.value > ADD_LIMIT
     } catch (e) {
       toast('获取产品失败')
       return
     }
   }
   let added = 0
+  const has = new Set(selectedProducts.value.map((p) => p.id))
   list.forEach((product: any) => {
-    if (!selectedProducts.value.some((p) => p.id === product.id)) {
+    if (!has.has(product.id)) {
       selectedProducts.value.push({ ...product })
+      has.add(product.id)
       added++
     }
   })
-  toast(
-    `已添加 ${added} 个产品` +
-      (capped ? `（该筛选共 ${totalProducts.value} 个，仅取前 ${ADD_LIMIT} 个）` : '')
-  )
+  toast(`已添加 ${added} 个产品${addScope.value === 'all' ? `（全部 ${fmtNum(list.length)} 个）` : ''}`)
 }
 
 // 「合并同型号（叠层）」是一个**状态**而不是动作：勾上即生效（海报上同一型号只保留一条），
@@ -1409,7 +1378,6 @@ watch(posterPages, () => {
 
 onMounted(async () => {
   fetchCategories()
-  fetchSavedProducts()
   fetchSellers()
   setTimeout(() => {
     initPreviewSortable()
