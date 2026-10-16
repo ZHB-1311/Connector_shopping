@@ -790,30 +790,24 @@
       </div>
 
       <div class="gd-viewer__bar" @click.stop>
-        <button type="button" class="gd-viewer__act" aria-label="缩小" title="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-        </button>
-
-        <span class="gd-viewer__zoom num">{{ Math.round(viewerZoom * 100) }}%</span>
-
         <button type="button" class="gd-viewer__act" aria-label="放大" title="放大" :disabled="viewerZoom >= 5" @click="zoomViewer(0.25)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M7.6 11h6.8M11 7.6v6.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.7" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M6.9 10.7h7.6M10.7 6.9v7.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.5 16.5 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
         </button>
 
-        <span class="gd-viewer__sep" />
+        <button type="button" class="gd-viewer__act" aria-label="缩小" title="缩小" :disabled="viewerZoom <= 0.25" @click="zoomViewer(-0.25)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="7.7" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="M6.9 10.7h7.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="m16.5 16.5 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+        </button>
+
+        <button type="button" class="gd-viewer__act" aria-label="复位" title="复位" @click="resetViewer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 9V5.8A2.4 2.4 0 0 1 4.8 3.4h3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M16 3.4h3.2A2.4 2.4 0 0 1 21.6 5.8V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M21.6 15v3.2a2.4 2.4 0 0 1-2.4 2.4H16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M8 20.6H4.8A2.4 2.4 0 0 1 2.4 18.2V15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="0.6" fill="currentColor" /></svg>
+        </button>
 
         <button type="button" class="gd-viewer__act" aria-label="向左旋转" title="左旋转" @click="rotateViewer(-90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.48 6.97A7 7 0 1 1 5.74 14.51" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M8.48 6.97 6.51 8.35" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M7.83 10.23 3.56 10.42 5.19 6.47Z" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.71 6.35A8 8 0 1 1 4.57 14.97" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M7.71 6.35 5.74 7.73" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M7.06 9.61 2.79 9.80 4.42 5.85Z" fill="currentColor" /></svg>
         </button>
 
         <button type="button" class="gd-viewer__act" aria-label="向右旋转" title="右旋转" @click="rotateViewer(90)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.52 6.97A7 7 0 1 0 19.26 14.51" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M16.52 6.97 18.49 8.35" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M17.17 10.23 21.44 10.42 19.81 6.47Z" fill="currentColor" /></svg>
-        </button>
-
-        <span class="gd-viewer__sep" />
-
-        <button type="button" class="gd-viewer__act" aria-label="复位" title="复位" @click="resetViewer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 9.4V6.2A2.4 2.4 0 0 1 6.2 3.8h3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M14.6 3.8h3.2A2.4 2.4 0 0 1 20.2 6.2v3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M20.2 14.6v3.2a2.4 2.4 0 0 1-2.4 2.4h-3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M9.4 20.2H6.2A2.4 2.4 0 0 1 3.8 17.8v-3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><rect x="9" y="9" width="6" height="6" rx="0.6" fill="currentColor" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.89 6.35A8 8 0 1 0 20.03 14.97" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M16.89 6.35 18.86 7.73" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /><path d="M17.54 9.61 21.81 9.80 20.18 5.85Z" fill="currentColor" /></svg>
         </button>
 
       </div>
@@ -2400,7 +2394,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 58px;
+  width: 62px;
   height: 58px;
   padding: 0;
   border: 0;
@@ -2422,20 +2416,6 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-viewer__act svg {
   width: 30px;
   height: 30px;
-}
-.gd-viewer__zoom {
-  min-width: 58px;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.gd-viewer__sep {
-  width: 1px;
-  height: 30px;
-  margin: 0 4px;
-  background: rgba(255, 255, 255, 0.22);
 }
 .gd-viewer__hint {
   flex: 0 0 auto;
