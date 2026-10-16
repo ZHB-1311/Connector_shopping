@@ -137,7 +137,7 @@
         <div class="ct-filters__row">
         <!-- 品牌：数据源 = 后台「商品规格」页该分类模板里的品牌规格值（后台填什么这里就展示什么）；
              点击筛的是该规格值绑定的供应商（seller_id），商品按自己的 seller_id 归属 -->
-        <section v-if="brandItem" class="ct-group ct-group--opts">
+        <section v-if="brandCardVisible" class="ct-group ct-group--opts">
           <div class="ct-group__bar">
             <h2 class="ct-group__title">品牌</h2>
             <button type="button" class="ct-group__more" @click="openQuick('brand')">更多</button>
@@ -188,7 +188,7 @@
           </div>
         </section>
 
-        <p v-if="!brandItem && !attrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
+        <p v-if="!brandCardVisible && !visibleAttrs.length" class="ct-filters__empty">该分类暂无可筛选条件</p>
         </div>
       </aside>
 
@@ -484,7 +484,6 @@ watch(groupKw, () => {
 }, { deep: true })
 
 // 立创式动态筛选：facets 存在时用「满足其余全部条件」的商品数覆盖后端给的静态计数。
-// 参数项与可选值始终全部展示；当前条件下命中 0 个商品的选项标灰、不可点（像立创的 "-"）。
 function displayValues(a: any) {
   const list = filterBy(a.values, groupKw['attr' + a.id], 'value')
   const fac = facets.value && facets.value[String(a.id)]
@@ -500,10 +499,16 @@ function onAttrClick(a: any, v: any) {
   if (isAttrOff(a, v)) return
   toggleAttr(a, v)
 }
-// 某规格项在当前条件下已无任何可用值 → 整项隐藏
-const visibleAttrs = computed(() => attrs.value.filter((a: any) => displayValues(a).length > 0))
+// 卡片里**不展示无商品的选项**（灰色无值的一律清掉，省得刷一屏恒灰的值）；
+// 已选中的例外——留着才点得掉。要看到全部值（含无货的）走卡片右上「更多」→ 快速筛选弹窗，
+// 弹窗里有「隐藏不可选」开关可切换。
+function cardAttrValues(a: any) {
+  return displayValues(a).filter((v: any) => isAttrOn(a.id, v.id) || Number(v?.count ?? 0) > 0)
+}
+// 某规格项在卡片里一个可用值都没有 → 整项隐藏（不再出现"整栏全灰"的卡片）
+const visibleAttrs = computed(() => attrs.value.filter((a: any) => cardAttrValues(a).length > 0))
 function shownAttrValues(a: any) {
-  return cardShown('attr' + a.id, displayValues(a))
+  return cardShown('attr' + a.id, cardAttrValues(a))
 }
 
 /* ---- 品牌：URL 用 seller_id（逗号串，多选）；列表来自本分类有商品的供应商（同名供应商合并成一条） ---- */
@@ -515,9 +520,16 @@ function brandIds(v: any): string[] {
   const raw = Array.isArray(v?.seller_ids) && v.seller_ids.length ? v.seller_ids : [v?.seller_id]
   return raw.map((x: any) => String(x)).filter((x: string) => x && x !== '0')
 }
-// 卡片里首屏 30 个、滚到底自动追加（后端已按商品数从多到少排）
-const shownBrandValues = computed(() =>
-  cardShown('brand', filterBy(brandItem.value?.values || [], groupKw.brand, 'value'))
+// 卡片里首屏 30 个、滚到底自动追加（后端已按商品数从多到少排）；
+// 与规格值同一口径：无商品的品牌清掉（已选中的留着，便于取消），整卡都没货的就不再显示
+const brandCardValues = computed(() =>
+  filterBy(brandItem.value?.values || [], groupKw.brand, 'value')
+    .filter((v: any) => isSellerOn(v) || Number(v?.count || 0) > 0)
+)
+const shownBrandValues = computed(() => cardShown('brand', brandCardValues.value))
+// 搜索品牌时不隐藏整卡（否则搜不到就没了搜索框）
+const brandCardVisible = computed(() =>
+  !!brandItem.value && (brandCardValues.value.length > 0 || !!String(groupKw.brand || '').trim())
 )
 function isSellerOn(v: any) {
   return brandIds(v).some((id) => selectedSellerIds.value.includes(id))
