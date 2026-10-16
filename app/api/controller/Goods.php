@@ -140,6 +140,25 @@ class Goods extends BaseController
     }
 
     /**
+     * 移出海报：把商品从 saved_products 删掉（与 addPoster 对称，按 JWT 的 uid）
+     * 返回 { count: 剩余数量 }
+     * 注：旧站 /index/index/removeProduct 用 session('home_user_id')，Nuxt 页面的请求不带该 session，
+     * 会静默删不掉，所以海报页的「删除」改走这里
+     */
+    public function removePoster()
+    {
+        $u = getJWT(getHeaderToken());
+        $uid = intval($u['id'] ?? 0);
+        if (!$uid) {
+            return json(dataReturn(403, '请登录'));
+        }
+        $goodsId = intval(input('param.id'));
+        Db::name('saved_products')->where(['uid' => $uid, 'product_id' => $goodsId])->delete();
+        $count = Db::name('saved_products')->where('uid', $uid)->count();
+        return json(dataReturn(0, 'success', ['count' => (int) $count]));
+    }
+
+    /**
      * 获取已加入海报的商品（JWT，避免依赖旧站 session）
      */
     public function savedProducts()

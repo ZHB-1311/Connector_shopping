@@ -460,6 +460,8 @@
 <script setup lang="ts">
 usePageCss('poster')
 definePageMeta({ middleware: 'staff' })
+// 站点头部/页脚/浮动栏的配置（含「海报」「信息单」角标数）：增删海报商品后要重拉一次
+const { load: loadSite } = useSite()
 useHead({ title: '海报生成页面 - 电子元器件之家' })
 
 const activeTab = ref('products')
@@ -724,11 +726,20 @@ function toggleProductSelection(product: any) {
   else selectedProducts.value.push({ ...product })
 }
 
-function removeSelectedProduct1(product: any) {
+async function removeSelectedProduct1(product: any) {
   const index = selectedProducts.value.findIndex((p) => p.id === product.id)
   if (index >= 0) selectedProducts.value.splice(index, 1)
   const idx1 = categoryProducts.value.findIndex((p) => p.id === product.id)
   if (idx1 >= 0) categoryProducts.value.splice(idx1, 1)
+  // 取消已选同样视为「移出海报」：服务器记录删掉，角标跟着减
+  if (index >= 0) {
+    try {
+      await apiPost('/api/goods/removePoster', { id: product.id })
+      await loadSite(true)
+    } catch (e) {
+      /* ignore */
+    }
+  }
 }
 
 // 添加产品：范围取「本页」或「全部」（全部=当前筛选下的商品，最多 ADD_LIMIT 个）
@@ -799,18 +810,32 @@ function dedupeStack(list: any[]) {
 const posterProducts = computed(() => (mergeStack.value ? dedupeStack(selectedProducts.value) : selectedProducts.value))
 const mergedAwayCount = computed(() => selectedProducts.value.length - posterProducts.value.length)
 
+// 删除 = 移出海报：本地移除的同时删掉服务器 saved_products 里那条，
+// 并重拉站点配置刷新右侧浮动栏的「海报」角标（角标数就来自它）
 async function removeSelectedProduct(index: number, id: any) {
   selectedProducts.value.splice(index, 1)
   try {
-    await api('/index/index/removeProduct', { id })
+    await apiPost('/api/goods/removePoster', { id })
+    await loadSite(true)
   } catch (e) {
     /* ignore */
   }
 }
 
-function clearSelected() {
+// 清空已选：服务器上「已加入海报」的商品一并清掉（否则下次打开本页又会被自动载入）
+async function clearSelected() {
+  if (!selectedProducts.value.length) return
+  if (!confirm('确定清空已选的商品？\n\n这会同时把它们从服务器的「已加入海报」列表里移除，下次打开本页不会再自动带进来。')) return
   selectedProducts.value = []
   currentPosterPage.value = 1
+  locatedProduct.value = null
+  try {
+    await apiPost('/api/goods/clearSavedProducts')
+    await loadSite(true)
+    toast('已清空海报商品')
+  } catch (e) {
+    toast('清空失败，请重试')
+  }
 }
 
 // ---------- 价格编辑 ----------
