@@ -342,6 +342,35 @@
                 <button class="pt-btn pt-btn--primary" @click="editHoverProduct">改价</button>
                 <button class="pt-btn pt-btn--danger" @click="deleteHoverProduct">删除</button>
               </div>
+
+              <!-- 悬停商品详情：贴在海报左侧放大展示（pointer-events:none，不抢鼠标） -->
+              <div v-if="hoverProduct" class="poster-hover-card" :style="{ top: hoverCardTop + 'px' }">
+                <div class="phc-img">
+                  <img :src="hoverProduct.image || ''" :alt="hoverProduct.name" />
+                </div>
+                <div class="phc-body">
+                  <div class="phc-name">{{ hoverProduct.name || '（未设置商品名）' }}</div>
+                  <div class="phc-row">
+                    <span>海报编号</span><b>{{ getGlmNumber(hoverProduct.id) }}</b>
+                  </div>
+                  <div v-if="hoverProduct.glm" class="phc-row">
+                    <span>型号</span><b>{{ hoverProduct.glm }}</b>
+                  </div>
+                  <div class="phc-row">
+                    <span>料号</span><b>{{ hoverProduct.sku || '-' }}</b>
+                  </div>
+                  <div class="phc-row">
+                    <span>价格</span><b class="phc-price">￥{{ hoverProduct.price || 0 }}</b>
+                    <i v-if="price === 1" class="phc-note">海报上不显示</i>
+                  </div>
+                  <div v-if="hoverProduct.bzs" class="phc-row">
+                    <span>包装</span><b>{{ hoverProduct.bzs }} 个/{{ hoverProduct.bzdw || '-' }}</b>
+                  </div>
+                  <div v-if="hoverProduct.cate_name" class="phc-row">
+                    <span>分类</span><b>{{ hoverProduct.cate_name }}</b>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -789,6 +818,12 @@ const actsStyle = computed(() => ({
   left: Math.max(0, Math.min(hoverRect.value.x, MINI_W - ACTS_W)) + 'px',
   top: Math.max(0, hoverRect.value.y + 2) + 'px'
 }))
+// 详情浮窗跟着悬停商品所在行，纵向夹在海报范围内，避免超出海报上下边界
+const CARD_MAX_H = 360
+const hoverCardTop = computed(() => {
+  const posterH = form.posterHeight * miniScale.value
+  return Math.round(Math.max(0, Math.min(hoverRect.value.y, Math.max(0, posterH - CARD_MAX_H))))
+})
 function editHoverProduct() {
   if (!hoverProduct.value) return
   const i = selectedProducts.value.findIndex((p) => p.id === hoverProduct.value.id)
@@ -1699,6 +1734,77 @@ onMounted(async () => {
   font-size: 12px;
   border-radius: 3px;
 }
+/* 悬停商品详情：贴在海报左侧，pointer-events:none 保证不抢鼠标、不会造成悬停抖动 */
+.poster-hover-card {
+  position: absolute;
+  right: calc(100% + 12px);
+  z-index: 4;
+  width: 260px;
+  max-height: 360px;
+  overflow: hidden;
+  pointer-events: none;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(15, 40, 70, 0.18);
+  line-height: 1.4;
+  font-size: 12px;
+  color: #5b6570;
+}
+.phc-img {
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fa;
+  border-bottom: 1px solid #eef2f6;
+}
+.phc-img img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.phc-body {
+  padding: 10px 12px 12px;
+}
+.phc-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2329;
+  line-height: 1.35;
+  margin-bottom: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.phc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+.phc-row > span {
+  flex: none;
+  width: 52px;
+  color: #8f959e;
+}
+.phc-row > b {
+  min-width: 0;
+  font-weight: 600;
+  color: #1f2329;
+  word-break: break-all;
+}
+.phc-price {
+  color: #e4393c !important;
+  font-size: 13px;
+}
+.phc-note {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  color: #c0c4cc;
+}
 
 /* 底部海报分页 */
 .pt-pager {
@@ -1845,6 +1951,11 @@ onMounted(async () => {
   .controls .pt-btn {
     width: auto;
     flex: 1;
+  }
+  /* 窄屏两栏堆叠后海报贴左，详情浮窗改挂到海报右侧 */
+  .poster-hover-card {
+    right: auto;
+    left: calc(100% + 12px);
   }
 }
 </style>
