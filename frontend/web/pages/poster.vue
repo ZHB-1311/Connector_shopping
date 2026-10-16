@@ -187,7 +187,11 @@
           <!-- 产品选择：筛选 → 挑商品 → 加入海报 → 已保存 -->
           <div v-show="activeTab === 'products'">
             <section class="pd-sec">
-              <h4 class="pd-sec-head"><i class="pd-num">1</i>筛选商品<span class="pd-sec-sub">两个条件同时生效（取交集）</span></h4>
+              <h4 class="pd-sec-head">
+                <i class="pd-num">1</i>筛选商品
+                <span class="pd-sec-sub">两个条件同时生效（取交集）</span>
+                <button class="pd-link" :disabled="!hasFilter" @click="clearFilter"><i class="layui-icon layui-icon-refresh"></i> 清空筛选</button>
+              </h4>
               <div class="fm-item">
                 <label>商品分类</label>
                 <div class="fm-ctl">
@@ -270,8 +274,8 @@
                   <option value="page">本页（{{ Math.min(pageSize, categoryProducts.length) }} 个）</option>
                   <option value="all">整个筛选（最多 {{ ADD_LIMIT }} 个）</option>
                 </select>
-                <button v-if="selectedProducts.length > 0" class="pt-btn" @click="mergeStackedProducts">
-                  <i class="layui-icon layui-icon-template"></i> 全部合并叠层
+                <button v-if="selectedProducts.length > 0" class="pt-btn" :class="{ 'pt-btn--merged': stackMerged }" @click="toggleStackMerge">
+                  <i class="layui-icon layui-icon-template"></i> {{ stackMerged ? '还原合并前' : '全部合并叠层' }}
                 </button>
                 <span class="pd-spacer"></span>
                 <button class="pt-btn pt-btn--danger" :disabled="!selectedProducts.length" @click="clearSelected">
@@ -528,6 +532,15 @@ async function onFilterChange() {
   await Promise.all([fetchTotal(), fetchProducts()])
 }
 
+function clearFilter() {
+  selectedCategory.value = 0
+  sellerId.value = 0
+  currentPage.value = 1
+  categoryProducts.value = []
+  totalProducts.value = 0
+  toast('已清空筛选条件')
+}
+
 async function fetchTotal() {
   if (!hasFilter.value) {
     totalProducts.value = 0
@@ -599,6 +612,7 @@ async function fetchSavedProducts() {
   try {
     const res = await apiGet<any>('/api/goods/savedProducts')
     savedProducts.value = res || []
+    resetStackState()
     selectedProducts.value = [...savedProducts.value]
     toast(`已加载 ${savedProducts.value.length} 个已保存产品`)
   } catch (e) {
@@ -611,6 +625,7 @@ async function clearSavedProducts() {
   try {
     await apiPost('/api/goods/clearSavedProducts')
     savedProducts.value = []
+    resetStackState()
     selectedProducts.value = []
     await loadSite(true)
     toast('已清空保存的产品')
@@ -625,12 +640,14 @@ function isProductSelected(product: any) {
 }
 
 function toggleProductSelection(product: any) {
+  resetStackState()
   const idx = selectedProducts.value.findIndex((p) => p.id === product.id)
   if (idx >= 0) selectedProducts.value.splice(idx, 1)
   else selectedProducts.value.push({ ...product })
 }
 
 function removeSelectedProduct1(product: any) {
+  resetStackState()
   const index = selectedProducts.value.findIndex((p) => p.id === product.id)
   if (index >= 0) selectedProducts.value.splice(index, 1)
   const idx1 = categoryProducts.value.findIndex((p) => p.id === product.id)
@@ -656,6 +673,7 @@ async function addProducts() {
       return
     }
   }
+  resetStackState()
   let added = 0
   list.forEach((product: any) => {
     if (!selectedProducts.value.some((p) => p.id === product.id)) {
@@ -669,11 +687,21 @@ async function addProducts() {
   )
 }
 
-// 全部合并叠层：把已放进海报的同 glm（同型号不同叠层）商品合并，保留 id 最小的一条
-function mergeStackedProducts() {
+// 全部合并叠层是可来回切换的：合并前先留一份快照，再点一次还原
+const stackMerged = ref(false)
+let stackBackup: any[] | null = null
+
+// 已选集合被别处改动（增/删/清空/载入）后，合并状态作废，避免拿旧快照还原
+function resetStackState() {
+  stackMerged.value = false
+  stackBackup = null
+}
+
+// 同 glm（同型号不同叠层）只留一条，保留 id 最小的
+function dedupeStack(list: any[]) {
   const merged: any[] = []
   const seen = new Map<string, any>()
-  selectedProducts.value.forEach((product) => {
+  list.forEach((product) => {
     const glm = (product.glm || '').toString()
     if (glm === '') {
       merged.push(product)
@@ -691,13 +719,30 @@ function mergeStackedProducts() {
       seen.set(glm, product)
     }
   })
+  return merged
+}
+
+function toggleStackMerge() {
+  if (stackMerged.value) {
+    if (stackBackup) selectedProducts.value = stackBackup
+    resetStackState()
+    toast('已还原合并前的商品')
+    return
+  }
+  const merged = dedupeStack(selectedProducts.value)
   const removed = selectedProducts.value.length - merged.length
+  if (removed === 0) {
+    toast('没有可合并的同型号产品')
+    return
+  }
+  stackBackup = selectedProducts.value.map((p) => ({ ...p }))
   selectedProducts.value = merged
-  currentPosterPage.value = 1
-  toast(removed > 0 ? `已合并 ${removed} 个同型号叠层` : '没有可合并的同型号产品')
+  stackMerged.value = true
+  toast(`已合并 ${removed} 个同型号叠层，再点一次可还原`)
 }
 
 async function removeSelectedProduct(index: number, id: any) {
+  resetStackState()
   selectedProducts.value.splice(index, 1)
   try {
     await api('/index/index/removeProduct', { id })
@@ -707,6 +752,7 @@ async function removeSelectedProduct(index: number, id: any) {
 }
 
 function clearSelected() {
+  resetStackState()
   selectedProducts.value = []
   currentPosterPage.value = 1
 }
@@ -1156,7 +1202,6 @@ async function initPreviewSortable() {
 watch(
   selectedProducts,
   () => {
-    currentPosterPage.value = 1
     hoverProduct.value = null
     nextTick(() => {
       initPreviewSortable()
@@ -1327,6 +1372,25 @@ onMounted(async () => {
   font-weight: 400;
   font-size: 12px;
   color: #8f959e;
+}
+/* 卡片标题右侧的文字按钮（如「清空筛选」） */
+.pd-link {
+  margin-left: auto;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #409eff;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.pd-link:hover {
+  color: #66b1ff;
+}
+.pd-link:disabled {
+  color: #c0c4cc;
+  cursor: not-allowed;
 }
 .pd-em {
   color: #409eff;
@@ -1509,6 +1573,20 @@ onMounted(async () => {
   background: #f78989;
   border-color: #f78989;
   color: #fff;
+}
+
+/* 已合并叠层：按钮保持高亮，便于看出还能点回还原。
+   双类提权，避免依赖与 .pt-btn 的书写先后（同优先级时后者才能覆盖，挪动一下就静默失效） */
+.pt-btn.pt-btn--merged {
+  background: #ecf5ff;
+  border-color: #409eff;
+  color: #409eff;
+  font-weight: 600;
+}
+.pt-btn.pt-btn--merged:hover {
+  background: #d9ecff;
+  border-color: #409eff;
+  color: #409eff;
 }
 
 /* 预览区三个按钮：等宽铺开（旧站 .controls .el-button{width:150px}） */
