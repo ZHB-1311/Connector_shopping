@@ -50,12 +50,16 @@ ALIAS = {
     "触头数": "触点数量",
     "触头额定电流": "触点电流",
     "操作寿命": "工作寿命",
+    "机械寿命": "工作寿命",        # 华秋全库没有「工作寿命」项，它那两个模板里机械寿命就是唯一寿命项
     "操作力": "作用力",
     "插针结构": "结构",
     "配接行距": "行距",
     "排距": "行距",
     "本体材料": "本体材质",
     "系列": "参考系列",
+    # 值的**候选项数组**：同一件事立创按类目叫法不同，按顺序取该模板里第一个存在的项。
+    "高度": ["板上高度", "Z轴-板上高度", "本体最大高度", "开关高度"],
+    "颜色": ["外壳颜色", "塑胶颜色"],
 }
 
 ROOT_NAME = {409: "连接器", 390: "端子", 370: "按键开关", 410: "线缆及配套"}
@@ -103,6 +107,37 @@ def read_sheets(path):
         out[sn] = items
     wb.close()
     return out
+
+
+def emit_item_sql(L, cid, h, vals, idx):
+    """为「一个华秋项 → 某模板」生成 SQL：探测目标项名并补项补值。
+
+    ALIAS 的值可以是**候选项名数组**：同一件事在立创里因类目不同叫法不同
+    （高度 = 板上高度 / Z轴-板上高度 / 本体最大高度 / 开关高度），
+    按顺序取该模板里第一个存在的项合并进去；都不存在才用第一个名字新建。
+    """
+    canon = ALIAS.get(h, h)
+    cands = [canon] if isinstance(canon, str) else list(canon)
+    L.append("-- 项 %s%s" % (h, "" if cands == [h] else " -> %s" % " / ".join(cands)))
+    L.append("SET @has  := (SELECT i.title FROM sp_goods_rule_item i JOIN sp_goods_rule_tpl t ON t.id=i.rule_tpl_id"
+             " WHERE t.cid=%d AND i.title=%s LIMIT 1);" % (cid, q(h)))
+    for ci, cand in enumerate(cands):
+        L.append("SET @c%d := (SELECT i.title FROM sp_goods_rule_item i JOIN sp_goods_rule_tpl t ON t.id=i.rule_tpl_id"
+                  " WHERE t.cid=%d AND i.title=%s LIMIT 1);" % (ci, cid, q(cand)))
+    L.append("SET @ti := COALESCE(@has,%s,%s);" % (
+        ",".join("@c%d" % i for i in range(len(cands))), q(cands[0])))
+    L.append("INSERT INTO sp_goods_rule_item (rule_tpl_id,seller_id,title,sort_order,created_at,updated_at)")
+    L.append("SELECT t.id,0,@ti,%d,NOW(),NOW() FROM sp_goods_rule_tpl t" % (SORT_BASE + idx))
+    L.append("WHERE t.cid=%d AND NOT EXISTS (SELECT 1 FROM (SELECT rule_tpl_id,title FROM sp_goods_rule_item) x"
+              " WHERE x.rule_tpl_id=t.id AND x.title=@ti) ORDER BY t.id LIMIT 1;" % cid)
+    if vals:
+        uni = ["SELECT %s AS value,%d AS so" % (q(vals[0]), SORT_BASE)]
+        uni += ["SELECT %s,%d" % (q(v), SORT_BASE + i) for i, v in enumerate(vals[1:], start=1)]
+        L.append("INSERT IGNORE INTO sp_goods_rule_option (rule_item_id,rule_tpl_id,seller_id,value,sort_order,created_at,updated_at)")
+        L.append("SELECT i.id,i.rule_tpl_id,0,v.value,v.so,NOW(),NOW() FROM sp_goods_rule_item i")
+        L.append("JOIN sp_goods_rule_tpl t ON t.id=i.rule_tpl_id AND t.cid=%d" % cid)
+        L.append("JOIN (" + " UNION ALL ".join(uni) + ") v ON 1=1")
+        L.append("WHERE i.title=@ti;")
 
 
 def main():
@@ -205,25 +240,7 @@ def main():
         L.append("")
         L.append("-- %s / sheet「%s」 (%d 项)" % (cname, sn, len(items)))
         for idx, (h, vals) in enumerate(items):
-            canon = ALIAS.get(h, h)
-            L.append("-- 项 %s%s" % (h, "" if canon == h else " -> %s" % canon))
-            L.append("SET @has  := (SELECT i.title FROM sp_goods_rule_item i JOIN sp_goods_rule_tpl t ON t.id=i.rule_tpl_id"
-                      " WHERE t.cid=%d AND i.title=%s LIMIT 1);" % (cid, q(h)))
-            L.append("SET @has2 := (SELECT i.title FROM sp_goods_rule_item i JOIN sp_goods_rule_tpl t ON t.id=i.rule_tpl_id"
-                      " WHERE t.cid=%d AND i.title=%s LIMIT 1);" % (cid, q(canon)))
-            L.append("SET @ti := IFNULL(IFNULL(@has,@has2),%s);" % q(canon))
-            L.append("INSERT INTO sp_goods_rule_item (rule_tpl_id,seller_id,title,sort_order,created_at,updated_at)")
-            L.append("SELECT t.id,0,@ti,%d,NOW(),NOW() FROM sp_goods_rule_tpl t" % (SORT_BASE + idx))
-            L.append("WHERE t.cid=%d AND NOT EXISTS (SELECT 1 FROM (SELECT rule_tpl_id,title FROM sp_goods_rule_item) x"
-                      " WHERE x.rule_tpl_id=t.id AND x.title=@ti) ORDER BY t.id LIMIT 1;" % cid)
-            if vals:
-                uni = ["SELECT %s AS value,%d AS so" % (q(vals[0]), SORT_BASE)]
-                uni += ["SELECT %s,%d" % (q(v), SORT_BASE + i) for i, v in enumerate(vals[1:], start=1)]
-                L.append("INSERT IGNORE INTO sp_goods_rule_option (rule_item_id,rule_tpl_id,seller_id,value,sort_order,created_at,updated_at)")
-                L.append("SELECT i.id,i.rule_tpl_id,0,v.value,v.so,NOW(),NOW() FROM sp_goods_rule_item i")
-                L.append("JOIN sp_goods_rule_tpl t ON t.id=i.rule_tpl_id AND t.cid=%d" % cid)
-                L.append("JOIN (" + " UNION ALL ".join(uni) + ") v ON 1=1")
-                L.append("WHERE i.title=@ti;")
+            emit_item_sql(L, cid, h, vals, idx)
 
     L.append("")
     L.append("-- 3) 校验")

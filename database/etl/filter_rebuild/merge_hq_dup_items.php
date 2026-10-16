@@ -58,8 +58,10 @@ function hqInsertSql(string $table, array $row): string
 }
 
 /**
- * 华秋项名 => 立创项名（人工白名单，逐对核对过选项值）
- * 说明列在右边注释，便于将来复核 / 扩充。
+ * 华秋项名 => 立创项名（人工白名单，逐对核对过选项值）。
+ * 值可以是**候选名数组**：同一件事在立创里因类目不同叫法不同（开关叫「开关高度」、连接器叫「板上高度」
+ * /「Z轴-板上高度」/「本体最大高度」），数组时按顺序取该模板里**第一个存在**的项合并；
+ * 一个都没有就跳过（不猜、不硬并）。数组形式只做「合并」，不做「改名」。
  */
 const MERGES = [
     '总PIN位数'      => '总PIN数',       // 19Pin == 19P（值层面由 ruleClassKey 归一到一起）
@@ -68,12 +70,16 @@ const MERGES = [
     '触头数'         => '触点数量',       // 触点数量，值都是 2P/10P/…
     '触头额定电流'   => '触点电流',       // 触点额定电流，值都是 25mA/300mA/…
     '操作寿命'       => '工作寿命',       // 寿命（万次），值同型
+    '机械寿命'       => '工作寿命',       // 华秋全库没有「工作寿命」项，这两个模板里它是唯一寿命项
     '操作力'         => '作用力',         // 按压力，值都是 30gf/1.2N
     '插针结构'       => '结构',           // 排布结构，值都是 1x3P/2x10P
     '配接行距'       => '行距',           // 行距（mm）
     '排距'           => '行距',           // 排距 == 行距
     '本体材料'       => '本体材质',       // 材料/材质，值都是黄铜/磷青铜…
     '系列'           => '参考系列',       // 连接器系列，值都是 MX 系列名/2510 等
+    '高度'           => ['板上高度', 'Z轴-板上高度', '本体最大高度', '开关高度'], // 同一条「高多少 mm」，
+    //                    只是立创按类目叫法不同；逐模板取存在的那个（实测每个模板只会命中一个）
+    '颜色'           => ['外壳颜色', '塑胶颜色'],  // 都是颜色名（黑/白/透明/红…）
 ];
 
 $mode = $argv[1] ?? 'dry';
@@ -94,7 +100,10 @@ if ($run) {
 echo "模式: {$mode}\n";
 $stat = ['merged' => 0, 'values' => 0, 'dropped' => 0, 'renamed' => 0, 'skipped' => 0];
 
-foreach (MERGES as $hqTitle => $lcTitle) {
+foreach (MERGES as $hqTitle => $target) {
+    $candidates = is_array($target) ? array_values($target) : [$target];
+    $allowRename = !is_array($target);   // 候选名数组只合并、不改名（目标名随类目不同，改名会起错名）
+
     $hqItems = Db::name('goods_rule_item')->alias('i')
         ->join('goods_rule_tpl t', 't.id = i.rule_tpl_id')
         ->where('i.title', $hqTitle)->where('i.sort_order', '>=', 1000)
@@ -103,16 +112,37 @@ foreach (MERGES as $hqTitle => $lcTitle) {
     if (!$hqItems) {
         continue;
     }
-    echo "\n=== 「{$hqTitle}」 -> 「{$lcTitle}」（华秋项 " . count($hqItems) . " 个）\n";
+    echo "\n=== 「{$hqTitle}」 -> 「" . implode(' / ', $candidates) . "」（华秋项 " . count($hqItems) . " 个）\n";
 
     foreach ($hqItems as $hqRow) {
         $hqItem = (int) $hqRow['id'];
         $tpl = (int) $hqRow['rule_tpl_id'];
         $sels = Db::name('goods_rule_selected')->where('item_id', $hqItem)->count();
-        $lcRow = Db::name('goods_rule_item')->where('rule_tpl_id', $tpl)
-            ->where('title', $lcTitle)->where('sort_order', '<', 1000)->find();
 
+        // 候选名里取该模板实际存在的那个；数组形式且一个都没有 -> 跳过（不猜目标）
+        $lcTitle = '';
+        $lcRow = null;
+        foreach ($candidates as $cand) {
+            $found = Db::name('goods_rule_item')->where('rule_tpl_id', $tpl)
+                ->where('title', $cand)->where('sort_order', '<', 1000)->find();
+            if ($found) {
+                $lcTitle = $cand;
+                $lcRow = $found;
+                break;
+            }
+        }
         $tag = "  cid={$hqRow['cid']} tpl={$tpl} " . mb_substr((string) $hqRow['tpl_name'], 0, 18, 'UTF-8');
+
+        if (!$lcTitle) {
+            if ($allowRename) {
+                $lcTitle = $candidates[0];   // 本模板没有同名立创项 -> 改名统一叫法
+            } else {
+                echo "{$tag} #{$hqItem} 跳过：本模板没有候选项（" . implode(' / ', $candidates) . "）\n";
+                $stat['skipped']++;
+                continue;
+            }
+        }
+
         if ($sels > 0) {
             echo "{$tag} #{$hqItem} ⚠ 有 {$sels} 条商品勾选，跳过（需人工确认）\n";
             $stat['skipped']++;
