@@ -23,294 +23,290 @@
           <div class="ps-drow"><label>价格</label><input v-model.number="currentEditProduct.price" type="number" min="0" step="0.01" class="ps-input" /></div>
         </div>
         <div class="ps-dialog-footer">
-          <button class="ps-btn" @click="priceEditDialogVisible = false">取消</button>
-          <button class="ps-btn ps-btn-primary" @click="savePriceEdit">确认</button>
+          <button class="pt-btn" @click="priceEditDialogVisible = false">取消</button>
+          <button class="pt-btn pt-btn--primary" @click="savePriceEdit">确认</button>
         </div>
       </div>
     </div>
 
-    <div class="container ps-wrap">
-      <!-- 顶部信息条 -->
-      <div class="ps-head">
-        <div class="ps-head-l">
-          <h1>智能海报生成器</h1>
-          <p>选择分类或供应商批量挑图，拖动排序后一键生成下载</p>
-        </div>
-        <div class="ps-head-r">
-          <span class="ps-stat"><b>{{ selectedProducts.length }}</b> 已选产品</span>
-          <span class="ps-stat"><b>{{ totalPosterPages }}</b> 海报页数</span>
-        </div>
-      </div>
+    <div class="container">
+      <div class="ps-header"><span>智能海报生成器</span></div>
 
-      <div class="ps-layout">
-        <!-- 左侧：配置 -->
-        <aside class="ps-config">
-          <div class="ps-tabs">
-            <button type="button" class="ps-tab" :class="{ on: activeTab === 'basic' }" @click="activeTab = 'basic'">基本配置</button>
-            <button type="button" class="ps-tab" :class="{ on: activeTab === 'products' }" @click="activeTab = 'products'">产品选择</button>
+      <div class="main-content">
+        <!-- 左：配置 -->
+        <div class="config-panel">
+          <div class="pt-tabs">
+            <button type="button" class="pt-tab" :class="{ on: activeTab === 'basic' }" @click="activeTab = 'basic'">基本配置</button>
+            <button type="button" class="pt-tab" :class="{ on: activeTab === 'products' }" @click="activeTab = 'products'">产品选择</button>
           </div>
 
-          <div class="ps-panes">
-            <!-- 基本配置 -->
-            <div v-show="activeTab === 'basic'" class="ps-pane ps-pane-basic">
-              <div class="ps-sec">
-                <div class="ps-sec-title">画布尺寸</div>
-                <div class="ps-row">
-                  <label>宽度</label>
-                  <input v-model.number="form.posterWidth" type="range" min="600" max="2480" step="50" class="ps-range" />
-                  <input v-model.number="form.posterWidth" type="number" class="ps-num" />
-                  <span class="ps-unit">px</span>
-                </div>
-                <div class="ps-row">
-                  <label>高度</label>
-                  <input v-model.number="form.posterHeight" type="range" min="800" max="3588" step="50" class="ps-range" />
-                  <input v-model.number="form.posterHeight" type="number" class="ps-num" />
-                  <span class="ps-unit">px</span>
-                </div>
+          <!-- 基本配置 -->
+          <div v-show="activeTab === 'basic'">
+            <div class="poster-size-controls">
+              <div class="size-control-group">
+                <label>海报宽度</label>
+                <div class="size-input"><input v-model.number="form.posterWidth" type="range" min="600" max="2480" step="50" class="pt-range" /></div>
+                <input v-model.number="form.posterWidth" type="number" min="600" max="2480" class="pt-num-in" />
+                <span class="size-unit">px</span>
               </div>
+              <div class="size-control-group">
+                <label>海报高度</label>
+                <div class="size-input"><input v-model.number="form.posterHeight" type="range" min="800" max="3588" step="50" class="pt-range" /></div>
+                <input v-model.number="form.posterHeight" type="number" min="800" max="3588" class="pt-num-in" />
+                <span class="size-unit">px</span>
+              </div>
+            </div>
 
-              <div class="ps-sec">
-                <div class="ps-sec-title">海报模板</div>
-                <div class="ps-styles">
+            <div class="fm-item">
+              <label>海报样式</label>
+              <div class="fm-ctl fm-ctl-block">
+                <select v-model="form.style" class="pt-input">
+                  <option v-for="s in styles" :key="s.value" :value="s.value">{{ s.label }}</option>
+                </select>
+                <div class="style-preview">
                   <div
                     v-for="s in styles"
                     :key="s.value"
-                    class="ps-style"
-                    :class="{ on: form.style === s.value }"
+                    class="style-option"
+                    :class="{ active: form.style === s.value }"
                     :style="{ background: s.preview }"
                     @click="form.style = s.value"
                   >
-                    <span>{{ s.label }}</span>
+                    <div class="style-label">{{ s.label }}</div>
                   </div>
-                </div>
-              </div>
-
-              <div class="ps-sec">
-                <div class="ps-sec-title">文案</div>
-                <div class="ps-row"><label>主标题</label><input v-model="form.name" type="text" class="ps-input" placeholder="输入海报标题" /></div>
-                <div class="ps-row"><label>副标题</label><input v-model="form.subtitle" type="text" class="ps-input" placeholder="输入副标题" /></div>
-              </div>
-
-              <div class="ps-sec">
-                <div class="ps-sec-title">字体大小</div>
-                <div class="ps-row"><label>主标题</label><input v-model.number="form.titleFontSize" type="range" min="12" max="72" step="2" class="ps-range" /><b class="ps-val">{{ form.titleFontSize }}</b></div>
-                <div class="ps-row"><label>副标题</label><input v-model.number="form.subtitleFontSize" type="range" min="10" max="48" step="2" class="ps-range" /><b class="ps-val">{{ form.subtitleFontSize }}</b></div>
-                <div class="ps-row"><label>头部联系</label><input v-model.number="form.lianxisize" type="range" min="10" max="48" step="2" class="ps-range" /><b class="ps-val">{{ form.lianxisize }}</b></div>
-                <div class="ps-row"><label>底部信息</label><input v-model.number="form.footerFontSize" type="range" min="8" max="36" step="2" class="ps-range" /><b class="ps-val">{{ form.footerFontSize }}</b></div>
-                <div class="ps-row"><label>料号</label><input v-model.number="form.skuFontSize" type="range" min="14" max="30" step="1" class="ps-range" /><b class="ps-val">{{ form.skuFontSize }}</b></div>
-                <div class="ps-row"><label>产品名</label><input v-model.number="form.nameFontSize" type="range" min="14" max="30" step="1" class="ps-range" /><b class="ps-val">{{ form.nameFontSize }}</b></div>
-              </div>
-
-              <div class="ps-sec">
-                <div class="ps-sec-title">版式与产品区</div>
-                <div class="ps-row"><label>头部高度</label><input v-model.number="form.topHeight" type="range" min="100" max="580" step="10" class="ps-range" /><b class="ps-val">{{ form.topHeight }}</b></div>
-                <div class="ps-row"><label>内容高度</label><input v-model.number="form.contentHeight" type="range" min="500" max="2988" step="10" class="ps-range" /><b class="ps-val">{{ form.contentHeight }}</b></div>
-                <div class="ps-row"><label>底部高度</label><input v-model.number="form.bottomHeight" type="range" min="100" max="640" step="10" class="ps-range" /><b class="ps-val">{{ form.bottomHeight }}</b></div>
-                <div class="ps-row"><label>每行产品</label><input v-model.number="form.columns" type="range" min="2" max="7" step="1" class="ps-range" /><b class="ps-val">{{ form.columns }}</b></div>
-                <div class="ps-row"><label>产品间距</label><input v-model.number="form.gap" type="range" min="5" max="60" step="5" class="ps-range" /><b class="ps-val">{{ form.gap }}</b></div>
-                <div class="ps-row"><label>产品高度</label><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="ps-range" /><b class="ps-val">{{ form.productHeight }}</b></div>
-                <div class="ps-row"><label>图片高度</label><input v-model.number="form.imageHeight" type="range" min="50" max="1400" step="10" class="ps-range" /><b class="ps-val">{{ form.imageHeight }}</b></div>
-              </div>
-
-              <div class="ps-sec">
-                <div class="ps-sec-title">底部与二维码</div>
-                <div class="ps-row ps-row-col"><label>底部信息</label><textarea v-model="form.footer" rows="3" class="ps-textarea" placeholder="输入底部联系信息"></textarea></div>
-                <div class="ps-row">
-                  <label>二维码</label>
-                  <label class="ps-file"><input type="file" accept="image/*" @change="onQrUpload" /><span>选择图片</span></label>
-                  <button v-if="form.qrCode" class="ps-btn ps-btn-sm" @click="form.qrCode = ''">清除</button>
-                  <img v-if="form.qrCode" :src="form.qrCode" class="ps-qr" />
                 </div>
               </div>
             </div>
 
-            <!-- 产品选择 -->
-            <div v-show="activeTab === 'products'" class="ps-pane ps-pane-products">
-              <div class="ps-sec">
-                <div class="ps-sec-title">商品范围</div>
-                <div class="ps-row">
-                  <label>一级分类</label>
-                  <select v-model="categoryL1" class="ps-input" @change="onCategoryL1">
-                    <option :value="0">请选择一级分类</option>
-                    <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-                  </select>
-                </div>
-                <div v-if="subCategories.length" class="ps-row">
-                  <label>子分类</label>
-                  <select v-model="categoryL2" class="ps-input" @change="handleCategoryChange">
-                    <option :value="0">（当前一级分类）</option>
-                    <option v-for="c in subCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
-                  </select>
-                </div>
-                <div class="ps-row">
-                  <label>按供应商</label>
-                  <select v-model="sellerId" class="ps-input" @change="handleSellerChange">
-                    <option :value="0">请选择供应商</option>
-                    <option v-for="s in seller" :key="s.id" :value="s.id">{{ s.name }}</option>
-                  </select>
-                </div>
-              </div>
+            <div class="fm-item">
+              <label>海报标题</label>
+              <div class="fm-ctl"><input v-model="form.name" type="text" class="pt-input" placeholder="输入海报标题" /></div>
+            </div>
+            <div class="fm-item">
+              <label>副标题</label>
+              <div class="fm-ctl"><input v-model="form.subtitle" type="text" class="pt-input" placeholder="输入副标题" /></div>
+            </div>
 
-              <div class="ps-sec">
-                <div class="ps-sec-title">取数与价格</div>
-                <div class="ps-row">
-                  <label>每页数量</label>
-                  <input v-model.number="pageSize" type="number" min="1" max="100" class="ps-num" />
-                  <button class="ps-btn ps-btn-sm" @click="fetchAllProducts()">获取所有产品</button>
-                </div>
-                <div class="ps-row"><label>标题</label><input v-model="cuname" type="text" class="ps-input" placeholder="默认「海报产品」" /></div>
-                <div class="ps-row">
-                  <label>价格显示</label>
-                  <div class="ps-pills">
-                    <button type="button" class="ps-pill" :class="{ on: price === 1 }" @click="price = 1">不显示</button>
-                    <button type="button" class="ps-pill" :class="{ on: price === 3 }" @click="price = 3">模式一</button>
-                    <button type="button" class="ps-pill" :class="{ on: price === 2 }" @click="price = 2">模式二</button>
-                  </div>
-                </div>
-              </div>
+            <div class="fm-item">
+              <label>主标题字体大小</label>
+              <div class="fm-ctl"><input v-model.number="form.titleFontSize" type="range" min="12" max="72" step="2" class="pt-range" /><input v-model.number="form.titleFontSize" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>副标题字体大小</label>
+              <div class="fm-ctl"><input v-model.number="form.subtitleFontSize" type="range" min="10" max="48" step="2" class="pt-range" /><input v-model.number="form.subtitleFontSize" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>头部联系方式字体大小</label>
+              <div class="fm-ctl"><input v-model.number="form.lianxisize" type="range" min="10" max="48" step="2" class="pt-range" /><input v-model.number="form.lianxisize" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>底部信息字体大小</label>
+              <div class="fm-ctl"><input v-model.number="form.footerFontSize" type="range" min="8" max="36" step="2" class="pt-range" /><input v-model.number="form.footerFontSize" type="number" class="pt-num-in" /></div>
+            </div>
 
-              <div v-if="categoryProducts.length > 0" class="ps-sec">
-                <div class="ps-sec-title">
-                  选择产品
-                  <span class="ps-sec-sub">已选 {{ selectedProducts.length }}</span>
-                </div>
-                <div class="product-grid">
-                  <div
-                    v-for="product in currentPageProducts"
-                    :key="product.id"
-                    class="product-card"
-                    :class="{ selected: isProductSelected(product) }"
-                    @click="toggleProductSelection(product)"
-                  >
-                    <div class="product-image"><img :src="product.image || ''" :alt="product.name" /></div>
-                    <div class="product-info">
-                      <div class="product-name">{{ product.name }}</div>
-                      <div class="product-sku">SKU: {{ product.sku }}</div>
-                      <div v-if="price != 1" class="product-price">
-                        <span>￥{{ product.price || 0 }}</span>
-                        <span class="price-edit-btn" @click.stop="openPriceEditor(product)">编辑</span>
-                      </div>
-                    </div>
-                    <div class="remove-btn" @click.stop="removeSelectedProduct1(product)">×</div>
-                  </div>
-                </div>
-                <div class="ps-pager">
-                  <button class="ps-btn ps-btn-sm" :disabled="currentPage <= 1" @click="handlePageChange(currentPage - 1)">上一页</button>
-                  <span>{{ currentPage }} / {{ Math.max(1, Math.ceil(totalProducts / pageSize)) }}</span>
-                  <button class="ps-btn ps-btn-sm" :disabled="currentPage >= Math.ceil(totalProducts / pageSize)" @click="handlePageChange(currentPage + 1)">下一页</button>
-                </div>
-              </div>
+            <div class="fm-item">
+              <label>海报头部高度</label>
+              <div class="fm-ctl"><input v-model.number="form.topHeight" type="range" min="100" max="580" step="10" class="pt-range" /><input v-model.number="form.topHeight" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>产品区域高度</label>
+              <div class="fm-ctl"><input v-model.number="form.contentHeight" type="range" min="500" max="2988" step="10" class="pt-range" /><input v-model.number="form.contentHeight" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>海报底部高度</label>
+              <div class="fm-ctl"><input v-model.number="form.bottomHeight" type="range" min="100" max="640" step="10" class="pt-range" /><input v-model.number="form.bottomHeight" type="number" class="pt-num-in" /></div>
+            </div>
 
-              <div class="ps-sec">
-                <div class="ps-sec-title">批量操作</div>
-                <div class="ps-actions">
-                  <button class="ps-btn ps-btn-sm" @click="addAllVisibleProducts">添加本页全部</button>
-                  <button class="ps-btn ps-btn-sm" @click="addAllCategoryProducts">添加分类全部</button>
-                  <button class="ps-btn ps-btn-sm" @click="addAllCategoryProducts1">全部合并叠层</button>
-                  <button v-if="sellerId" class="ps-btn ps-btn-sm" @click="addAllSellerProducts">添加供应商全部</button>
-                  <button class="ps-btn ps-btn-sm ps-btn-danger" @click="clearSelected">清空已选</button>
-                </div>
-              </div>
+            <div class="fm-item">
+              <label>每行产品数</label>
+              <div class="fm-ctl"><input v-model.number="form.columns" type="range" min="2" max="7" step="1" class="pt-range" /><input v-model.number="form.columns" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>产品间距</label>
+              <div class="fm-ctl"><input v-model.number="form.gap" type="range" min="5" max="60" step="5" class="pt-range" /><input v-model.number="form.gap" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>产品高度</label>
+              <div class="fm-ctl"><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="pt-range" /><input v-model.number="form.productHeight" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>图片高度</label>
+              <div class="fm-ctl"><input v-model.number="form.imageHeight" type="range" min="50" max="1400" step="10" class="pt-range" /><input v-model.number="form.imageHeight" type="number" class="pt-num-in" /></div>
+            </div>
 
-              <div class="ps-sec">
-                <div class="ps-sec-title">
-                  已选产品
-                  <span class="ps-sec-sub">共 {{ selectedProducts.length }} 个 · 可拖动排序</span>
-                </div>
-                <div class="ps-search">
-                  <input v-model="skuSearchTerm" type="text" class="ps-input" placeholder="输入 SKU 定位产品..." @keyup.enter="locateProductBySku" />
-                  <button class="ps-btn ps-btn-sm" @click="locateProductBySku">定位</button>
-                </div>
-                <div ref="selectedList" class="selected-list">
-                  <div v-for="(product, index) in selectedProducts" :key="product.id + '-' + index" class="selected-item" :data-id="product.id">
-                    <div class="item-handle"><i class="layui-icon layui-icon-shrink-right"></i></div>
-                    <div class="item-info">
-                      <div class="product-name">{{ product.name }}</div>
-                      <div class="product-sku">SKU: {{ product.sku }}</div>
-                      <div v-if="price != 1" class="product-price">
-                        <span>￥{{ product.price || 0 }}</span>
-                        <span class="price-edit-btn" @click="openPriceEditor(product, index)">编辑</span>
-                      </div>
-                    </div>
-                    <div class="remove-btn" @click="removeSelectedProduct(index, product.id)">×</div>
-                  </div>
-                  <div v-if="!selectedProducts.length" class="ps-empty">还没有选择产品</div>
-                </div>
-              </div>
+            <div class="fm-item">
+              <label>料号字体大小</label>
+              <div class="fm-ctl"><input v-model.number="form.skuFontSize" type="range" min="14" max="30" step="1" class="pt-range" /><input v-model.number="form.skuFontSize" type="number" class="pt-num-in" /></div>
+            </div>
+            <div class="fm-item">
+              <label>产品名字体大小</label>
+              <div class="fm-ctl"><input v-model.number="form.nameFontSize" type="range" min="14" max="30" step="1" class="pt-range" /><input v-model.number="form.nameFontSize" type="number" class="pt-num-in" /></div>
+            </div>
 
-              <div class="ps-sec">
-                <div class="ps-sec-title">已保存的产品</div>
-                <div class="ps-actions">
-                  <button class="ps-btn ps-btn-sm" @click="fetchSavedProducts">获取已保存产品</button>
-                  <button class="ps-btn ps-btn-sm ps-btn-danger" @click="clearSavedProducts">清空已保存</button>
-                </div>
+            <div class="fm-item fm-item-top">
+              <label>底部信息</label>
+              <div class="fm-ctl"><textarea v-model="form.footer" rows="3" class="pt-textarea" placeholder="输入底部联系信息"></textarea></div>
+            </div>
+
+            <div class="fm-item">
+              <label>二维码图片</label>
+              <div class="fm-ctl">
+                <label class="ps-file"><input type="file" accept="image/*" @change="onQrUpload" /><span>选择图片</span></label>
+                <img v-if="form.qrCode" :src="form.qrCode" class="ps-qr" />
+                <button v-if="form.qrCode" class="pt-btn" @click="form.qrCode = ''">清除</button>
               </div>
             </div>
           </div>
-        </aside>
 
-        <!-- 右侧：预览 -->
-        <section class="ps-preview">
-          <div class="ps-preview-card">
-            <div class="ps-preview-head">
-              <h3>海报预览</h3>
-              <span>第 {{ currentPosterPage }} / {{ totalPosterPages }} 页 · {{ currentPosterProducts.length }} 个产品</span>
+          <!-- 产品选择 -->
+          <div v-show="activeTab === 'products'">
+            <div class="fm-item">
+              <label>商品分类</label>
+              <div class="fm-ctl">
+                <select v-model.number="selectedCategory" class="pt-input" @change="handleCategoryChange">
+                  <option :value="0">请选择商品分类</option>
+                  <optgroup v-for="c in cateOptions" :key="c.id" :label="c.name">
+                    <option v-for="o in c.options" :key="o.id" :value="o.id">{{ o.name }}</option>
+                  </optgroup>
+                </select>
+              </div>
             </div>
 
-            <div class="ps-stage">
-              <div class="ps-stage-inner" :style="{ width: stageW + 'px', height: stageH + 'px' }">
-                <div
-                  class="mini-poster"
-                  :class="form.style"
-                  :style="{
-                    transform: 'scale(' + miniScale + ')',
-                    transformOrigin: 'top left',
-                    width: form.posterWidth + 'px',
-                    height: form.posterHeight + 'px',
-                    position: 'absolute',
-                    top: 0,
-                    left: 0
-                  }"
-                >
-                  <PosterBody
-                    :form="form"
-                    :groups="currentPosterGroups"
-                    :price="price"
-                    :cuname="cuname"
-                    :header-background="headerBackground"
-                    :header-text-color="headerTextColor"
-                    :header-text-shadow="headerTextShadow"
-                    :header-divider-color="headerDividerColor"
-                    :footer-background="footerBackground"
-                    :footer-text-color="footerTextColor"
-                    :footer-divider-color="footerDividerColor"
-                    :get-glm-number="getGlmNumber"
-                  />
+            <div class="fm-item">
+              <label>按供应商</label>
+              <div class="fm-ctl">
+                <select v-model.number="sellerId" class="pt-input" @change="handleSellerChange">
+                  <option :value="0">请选择供应商</option>
+                  <option v-for="s in seller" :key="s.id" :value="s.id">{{ s.name }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="fm-item">
+              <label>每页产品数</label>
+              <div class="fm-ctl">
+                <div class="pt-stepper">
+                  <button type="button" @click="pageSize = Math.max(1, pageSize - 1)">−</button>
+                  <input v-model.number="pageSize" type="number" min="1" max="100" />
+                  <button type="button" @click="pageSize = Math.min(100, pageSize + 1)">+</button>
+                </div>
+                <button class="pt-btn pt-btn--primary" @click="fetchAllProducts()">获取所有产品</button>
+              </div>
+            </div>
+
+            <div class="fm-item">
+              <label>标题</label>
+              <div class="fm-ctl"><input v-model="cuname" type="text" class="pt-input" placeholder="输入标题默认为海报产品" /></div>
+            </div>
+
+            <div class="fm-item">
+              <label>价格显示模式</label>
+              <div class="fm-ctl">
+                <div class="pt-radio-group">
+                  <label class="pt-radio"><input v-model.number="price" type="radio" :value="1" />不显示</label>
+                  <label class="pt-radio"><input v-model.number="price" type="radio" :value="3" />模式一</label>
+                  <label class="pt-radio"><input v-model.number="price" type="radio" :value="2" />模式二</label>
                 </div>
               </div>
             </div>
 
-            <div v-if="totalPosterPages > 1" class="ps-pager">
-              <button class="ps-btn ps-btn-sm" :disabled="currentPosterPage <= 1" @click="handlePosterPageChange(currentPosterPage - 1)">上一页</button>
-              <span>{{ currentPosterPage }} / {{ totalPosterPages }}</span>
-              <button class="ps-btn ps-btn-sm" :disabled="currentPosterPage >= totalPosterPages" @click="handlePosterPageChange(currentPosterPage + 1)">下一页</button>
-            </div>
+            <div class="product-selector" v-if="categoryProducts.length > 0">
+              <div class="product-selector-title">
+                <i class="layui-icon layui-icon-goods"></i>
+                <span>选择产品 ({{ selectedProducts.length }} 已选)</span>
+              </div>
 
-            <div class="ps-toolbar">
-              <button class="ps-btn ps-btn-primary ps-btn-lg ps-btn-block" :disabled="loading" @click="downloadCurrentPoster">
-                <i class="layui-icon layui-icon-download-circle"></i>{{ loading ? '生成中...' : '下载当前页' }}
-              </button>
-              <div class="ps-toolbar-row">
-                <button class="ps-btn" @click="view"><i class="layui-icon layui-icon-search"></i>大图预览</button>
-                <button class="ps-btn ps-btn-dark" :disabled="batchGenerateLoading" @click="generateAllPosters">
-                  <i class="layui-icon layui-icon-file-zip"></i>{{ batchGenerateLoading ? '生成中...' : '批量生成' }}
-                </button>
+              <div class="pagination">
+                <button class="pt-btn" :disabled="currentPage <= 1" @click="handlePageChange(currentPage - 1)">上一页</button>
+                <span class="pt-pageinfo">{{ currentPage }} / {{ Math.max(1, Math.ceil(totalProducts / pageSize)) }}</span>
+                <button class="pt-btn" :disabled="currentPage >= Math.ceil(totalProducts / pageSize)" @click="handlePageChange(currentPage + 1)">下一页</button>
+              </div>
+
+              <div class="product-grid">
+                <div
+                  v-for="product in currentPageProducts"
+                  :key="product.id"
+                  class="product-card"
+                  :class="{ selected: isProductSelected(product) }"
+                  @click="toggleProductSelection(product)"
+                >
+                  <div class="product-image"><img :src="product.image || ''" :alt="product.name" /></div>
+                  <div class="product-info">
+                    <div class="product-name">{{ product.name }}</div>
+                    <div class="product-sku">SKU: {{ product.sku }}</div>
+                    <div v-if="price != 1" class="product-price">
+                      <span>价格: {{ product.price || 0 }}元</span>
+                      <span class="price-edit-btn" @click.stop="openPriceEditor(product)"><i class="layui-icon layui-icon-edit"></i> 编辑</span>
+                    </div>
+                  </div>
+                  <div class="remove-btn" @click.stop="removeSelectedProduct1(product)"><i class="layui-icon layui-icon-close"></i></div>
+                </div>
               </div>
             </div>
 
-            <!-- 隐藏的真实尺寸海报（导出用） -->
-            <div class="preview-container">
-              <div ref="posterEl" class="poster" :class="form.style" :style="{ width: form.posterWidth + 'px', height: form.posterHeight + 'px' }">
+            <div class="batch-controls">
+              <button class="pt-btn" @click="addAllVisibleProducts"><i class="layui-icon layui-icon-add-1"></i> 添加本页全部</button>
+              <button class="pt-btn" @click="addAllCategoryProducts"><i class="layui-icon layui-icon-add-1"></i> 添加分类全部</button>
+              <button class="pt-btn" @click="addAllCategoryProducts1"><i class="layui-icon layui-icon-add-1"></i> 全部合并叠层</button>
+              <button v-if="sellerId" class="pt-btn" @click="addAllSellerProducts"><i class="layui-icon layui-icon-add-1"></i> 添加供应商全部</button>
+              <button class="pt-btn" @click="clearSelected"><i class="layui-icon layui-icon-delete"></i> 清空已选</button>
+            </div>
+
+            <div class="selected-products">
+              <div class="selected-title">
+                <i class="layui-icon layui-icon-cart"></i>
+                <span>已选择的产品 ({{ selectedProducts.length }}) - 可拖动排序</span>
+                <div class="sku-search-box">
+                  <input v-model="skuSearchTerm" type="text" class="pt-input" placeholder="输入SKU定位产品..." @keyup.enter="locateProductBySku" />
+                  <button class="pt-btn pt-btn--primary" @click="locateProductBySku">定位</button>
+                </div>
+              </div>
+              <div ref="selectedList" class="selected-list">
+                <div v-for="(product, index) in selectedProducts" :key="product.id + '-' + index" class="selected-item" :data-id="product.id">
+                  <div class="item-handle"><i class="layui-icon layui-icon-screen-full"></i></div>
+                  <div class="item-info">
+                    <div class="product-name">{{ product.name }}</div>
+                    <div class="product-sku">SKU: {{ product.sku }}</div>
+                    <div v-if="price != 1" class="product-price">
+                      <span>价格: {{ product.price || 0 }}元</span>
+                      <span class="price-edit-btn" @click="openPriceEditor(product, index)"><i class="layui-icon layui-icon-edit"></i> 编辑</span>
+                    </div>
+                  </div>
+                  <div class="remove-btn" @click="removeSelectedProduct(index, product.id)"><i class="layui-icon layui-icon-close"></i></div>
+                </div>
+                <div v-if="!selectedProducts.length" class="pt-empty">还没有选择产品</div>
+              </div>
+            </div>
+
+            <div class="fm-item fm-item-saved">
+              <label>已保存的产品</label>
+              <div class="fm-ctl">
+                <button class="pt-btn" @click="fetchSavedProducts"><i class="layui-icon layui-icon-refresh"></i> 获取已保存产品</button>
+                <button class="pt-btn pt-btn--danger" @click="clearSavedProducts"><i class="layui-icon layui-icon-delete"></i> 清空已保存</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：预览 -->
+        <div class="preview-panel">
+          <h3 class="preview-title"><i class="layui-icon layui-icon-picture"></i><span>海报预览</span></h3>
+
+          <div class="mini-preview">
+            <div class="mini-preview-container">
+              <div
+                class="mini-poster"
+                :class="form.style"
+                :style="{
+                  transform: 'scale(' + miniScale + ')',
+                  transformOrigin: 'top left',
+                  width: form.posterWidth + 'px',
+                  height: form.posterHeight + 'px',
+                  position: 'absolute',
+                  top: 0,
+                  left: 0
+                }"
+              >
                 <PosterBody
                   :form="form"
                   :groups="currentPosterGroups"
@@ -328,7 +324,39 @@
               </div>
             </div>
           </div>
-        </section>
+
+          <div class="pt-pager" v-if="totalPosterPages > 1">
+            <span>第 {{ currentPosterPage }} 页 / 共 {{ totalPosterPages }} 页 ({{ currentPosterProducts.length }} 个产品)</span>
+            <button class="pt-btn" :disabled="currentPosterPage <= 1" @click="handlePosterPageChange(currentPosterPage - 1)">上一页</button>
+            <button class="pt-btn" :disabled="currentPosterPage >= totalPosterPages" @click="handlePosterPageChange(currentPosterPage + 1)">下一页</button>
+          </div>
+
+          <div class="controls">
+            <button class="pt-btn pt-btn--danger" :disabled="loading" @click="downloadCurrentPoster">{{ loading ? '生成中...' : '下载当前页' }}</button>
+            <button class="pt-btn pt-btn--danger" @click="view">大图预览</button>
+            <button class="pt-btn pt-btn--danger" :disabled="batchGenerateLoading" @click="generateAllPosters">{{ batchGenerateLoading ? '生成中...' : '批量生成所有页' }}</button>
+          </div>
+
+          <!-- 隐藏的真实尺寸海报（导出用） -->
+          <div class="preview-container">
+            <div ref="posterEl" class="poster" :class="form.style" :style="{ width: form.posterWidth + 'px', height: form.posterHeight + 'px' }">
+              <PosterBody
+                :form="form"
+                :groups="currentPosterGroups"
+                :price="price"
+                :cuname="cuname"
+                :header-background="headerBackground"
+                :header-text-color="headerTextColor"
+                :header-text-shadow="headerTextShadow"
+                :header-divider-color="headerDividerColor"
+                :footer-background="footerBackground"
+                :footer-text-color="footerTextColor"
+                :footer-divider-color="footerDividerColor"
+                :get-glm-number="getGlmNumber"
+              />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -347,8 +375,7 @@ const posterEl = ref<HTMLElement | null>(null)
 const selectedList = ref<HTMLElement | null>(null)
 
 const categories = ref<any[]>([])
-const categoryL1 = ref<number>(0)
-const categoryL2 = ref<number>(0)
+const selectedCategory = ref<number>(0)
 const seller = ref<any[]>([])
 const sellerId = ref<number>(0)
 
@@ -407,15 +434,9 @@ const styles = ref([
   { value: 'style2', label: '供应商模板', preview: 'linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%)' }
 ])
 
-// 预览舞台尺寸：预览列宽见 .ps-layout（380px），扣掉卡片/舞台内边距后按「宽+高」双向约束缩放
-const PREVIEW_COL_W = 380
-const CARD_PAD = 14
-const STAGE_PAD = 12
-const STAGE_MAX_H = 420
-const stageMaxW = PREVIEW_COL_W - CARD_PAD * 2 - STAGE_PAD * 2
-const miniScale = computed(() => Math.min(stageMaxW / form.posterWidth, STAGE_MAX_H / form.posterHeight))
-const stageW = computed(() => Math.round(form.posterWidth * miniScale.value))
-const stageH = computed(() => Math.round(form.posterHeight * miniScale.value))
+// 旧站「迷你预览」是固定 620×900 的框，海报按 620/画布宽 等比缩放
+const MINI_W = 620
+const miniScale = computed(() => MINI_W / form.posterWidth)
 
 function toast(msg: string) {
   const el = document.createElement('div')
@@ -431,15 +452,17 @@ async function api(url: string, params?: Record<string, any>) {
 }
 
 // ---------- 分类 / 供应商 ----------
-const subCategories = computed(() => {
-  const c = categories.value.find((x) => x.id === categoryL1.value)
-  return c?.children || []
+// 旧站是 el-cascader（单控件、可展开两级）；这里用原生 select + optgroup 复刻：
+// 一级分类作分组名，其下所有后代分类（含自身，若无下级）作选项
+type CateOpt = { id: number; name: string; options: { id: number; name: string }[] }
+const cateOptions = computed<CateOpt[]>(() => {
+  const flatten = (nodes: any[]): { id: number; name: string }[] =>
+    (nodes || []).flatMap((n) => [{ id: n.id, name: n.name }, ...flatten(n.children)])
+  return (categories.value || []).map((c) => {
+    const children = flatten(c.children)
+    return { id: c.id, name: c.name, options: children.length ? children : [{ id: c.id, name: c.name }] }
+  })
 })
-
-function onCategoryL1() {
-  categoryL2.value = 0
-  handleCategoryChange()
-}
 
 async function fetchCategories() {
   try {
@@ -460,10 +483,11 @@ async function fetchSellers() {
 }
 
 function currentCategoryId() {
-  return categoryL2.value || categoryL1.value || 0
+  return selectedCategory.value || 0
 }
 
 function handleCategoryChange() {
+  selectedCategory.value = Number(selectedCategory.value) || 0
   currentPage.value = 1
   fetchProductsByCategory()
 }
@@ -522,6 +546,7 @@ function handlePageChange(page: number) {
 }
 
 async function handleSellerChange() {
+  sellerId.value = Number(sellerId.value) || 0
   if (!sellerId.value) {
     categoryProducts.value = []
     totalProducts.value = 0
@@ -1089,7 +1114,7 @@ async function initSortable() {
 }
 
 async function initPreviewSortable() {
-  const content = document.querySelector('.ps-stage .content')
+  const content = document.querySelector('.mini-preview .content')
   if (!content) return
   const { default: Sortable } = await import('sortablejs')
   if (previewSortable) previewSortable.destroy()
@@ -1153,534 +1178,366 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* 版面复刻旧站 app/index/view/default/index/poster.html：
+   .main-content / .config-panel / .preview-panel / .mini-preview* / .product-* /
+   .batch-controls / .selected-* / .controls 等类名与样式来自页面级 poster.css（只读，不改）。
+   这里只补「旧站用 Element Plus、本页用原生控件」的观感差异。 */
 .ps-page {
   padding: 16px 0 40px;
 }
 
-/* 顶部信息条：与 header 同宽（.container 1200px），只留标题 + 两个关键数字 */
-.ps-head {
+/* 标题条（旧站为 .header，避免与站点全局 .header 冲突改用自有类名） */
+.ps-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: #fff;
-  border: 1px solid #eef2f6;
-  border-radius: var(--r-sm);
-  padding: 12px 16px;
-  margin-bottom: 14px;
+  margin: 0 0 16px;
+  padding-left: 12px;
+  border-left: 4px solid #409eff;
 }
-.ps-head-l {
+.ps-header span {
+  font-size: 20px;
+  font-weight: 700;
+  color: #303133;
+}
+
+/* 两栏：左配置自适应，右预览固定 640px */
+.ps-page .main-content {
+  align-items: flex-start;
+  padding: 0 0 20px;
+}
+.ps-page .config-panel {
   min-width: 0;
 }
-.ps-head h1 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: #1f2329;
-  line-height: 1.3;
-}
-.ps-head p {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: #8f959e;
-}
-.ps-head-r {
-  display: flex;
-  gap: 10px;
+.ps-page .preview-panel {
   flex: none;
 }
-.ps-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  background: var(--c-accent-soft);
-  border: 1px solid #d9ecfb;
-  color: #5b6570;
-  border-radius: var(--r-pill);
-  padding: 5px 14px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.ps-stat b {
-  font-size: 16px;
-  color: var(--c-accent);
+.ps-page .preview-title {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 700;
 }
 
-/* 布局：左配置自适应，右预览固定窄列（贴合海报竖版比例，避免舞台留白） */
-.ps-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 16px;
-  align-items: start;
-}
-
-/* 左：配置卡片 */
-.ps-config {
-  background: #fff;
-  border: 1px solid #eef2f6;
-  border-radius: var(--r-sm);
-  overflow: hidden;
-}
-.ps-tabs {
+/* ---- Tab（el-tabs 下划线式）---- */
+.pt-tabs {
   display: flex;
-  padding: 8px;
-  gap: 8px;
-  background: var(--c-bg);
-  border-bottom: 1px solid #eef2f6;
-  position: sticky;
-  top: 0;
-  z-index: 5;
+  border-bottom: 2px solid #e4e7ed;
+  margin-bottom: 20px;
 }
-.ps-tab {
-  flex: 1;
-  height: 38px;
+.pt-tab {
+  position: relative;
+  margin-right: 32px;
+  padding: 0 4px 10px;
   border: none;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: #5b6570;
-  font-size: 14px;
-  font-weight: 600;
+  background: none;
+  font-size: 15px;
+  color: #303133;
   cursor: pointer;
-  transition: all 0.15s;
 }
-.ps-tab.on {
-  background: #fff;
-  color: var(--c-accent);
-  box-shadow: 0 2px 8px rgba(0, 148, 232, 0.16);
+.pt-tab:hover {
+  color: #409eff;
 }
-.ps-panes {
-  padding: 4px 18px 18px;
+.pt-tab.on {
+  color: #409eff;
 }
-/* 分区不再套盒子，改用分隔线，避免卡中卡 */
-.ps-sec {
-  padding: 16px 0;
-  border-top: 1px solid #eef2f6;
+.pt-tab.on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: #409eff;
 }
-.ps-sec:first-child {
-  border-top: 0;
-  padding-top: 4px;
-}
-/* 基本配置：标题在左、控件在右的横向分区 */
-.ps-pane-basic .ps-sec {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  column-gap: 18px;
-  align-items: start;
-}
-.ps-pane-basic .ps-sec-title {
-  grid-column: 1;
-  grid-row: 1;
-  margin-bottom: 0;
-}
-.ps-pane-basic .ps-sec > *:not(.ps-sec-title) {
-  grid-column: 2;
-}
-.ps-sec-title {
+
+/* ---- 表单行（el-form label-width 120 + 控件占满）---- */
+.fm-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1f2329;
-  margin-bottom: 12px;
-  padding-left: 9px;
-  border-left: 3px solid var(--c-accent);
-  line-height: 18px;
+  margin-bottom: 18px;
 }
-.ps-sec-sub {
-  font-weight: 400;
-  font-size: 12px;
-  color: #8f959e;
-}
-.ps-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-  min-height: 36px;
-}
-.ps-row:last-child {
-  margin-bottom: 0;
-}
-.ps-row > label {
-  flex: none;
-  width: 72px;
-  font-size: 13px;
-  color: #5b6570;
-}
-.ps-row-col {
+.fm-item-top {
   align-items: flex-start;
 }
-.ps-input,
-.ps-num,
-.ps-textarea {
+.fm-item > label {
+  flex: none;
+  width: 140px;
+  padding-right: 12px;
+  box-sizing: border-box;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  color: #606266;
+}
+.fm-ctl {
   flex: 1;
   min-width: 0;
-  max-width: 360px;
-  height: 36px;
-  border: 1px solid #dfe5ec;
-  border-radius: var(--r-sm);
-  padding: 0 10px;
-  font-size: 13px;
-  color: #1f2329;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fm-ctl-block {
+  display: block;
+}
+.fm-item-saved {
+  margin-top: 20px;
+}
+
+/* ---- 控件（el-input / el-input-number 观感）---- */
+.pt-input,
+.pt-textarea {
+  width: 100%;
+  height: 32px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 0 11px;
+  font-size: 14px;
+  color: #606266;
   background: #fff;
   outline: none;
   box-sizing: border-box;
 }
-.ps-input:focus,
-.ps-num:focus,
-.ps-textarea:focus {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px rgba(0, 148, 232, 0.12);
+.pt-input:focus,
+.pt-textarea:focus {
+  border-color: #409eff;
 }
-.ps-num {
-  flex: none;
-  width: 96px;
-}
-.ps-textarea {
-  max-width: 560px;
+.pt-textarea {
   height: auto;
-  padding: 8px 10px;
+  padding: 6px 11px;
+  line-height: 1.5;
   resize: vertical;
 }
-.ps-range {
+.pt-range {
   flex: 1;
   min-width: 0;
-  max-width: 340px;
-  accent-color: var(--c-accent);
+  accent-color: #409eff;
 }
-.ps-val {
+.pt-num-in {
   flex: none;
-  width: 34px;
-  text-align: right;
-  font-size: 13px;
-  color: var(--c-accent);
+  width: 100px;
+  height: 32px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 0 8px;
+  font-size: 14px;
+  color: #606266;
+  outline: none;
+  box-sizing: border-box;
 }
-.ps-unit {
-  flex: none;
-  font-size: 12px;
-  color: var(--c-label);
+.pt-num-in:focus {
+  border-color: #409eff;
 }
 
-/* 模板选择 */
-.ps-styles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-.ps-style {
-  height: 62px;
-  border-radius: var(--r-sm);
-  cursor: pointer;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 8px;
-  border: 2px solid transparent;
-  transition: all 0.15s;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
-}
-.ps-style span {
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  background: rgba(0, 0, 0, 0.28);
-  padding: 2px 8px;
-  border-radius: var(--r-pill);
-}
-.ps-style.on {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px rgba(0, 148, 232, 0.2);
+/* 尺寸区的 label 与其他表单行对齐 */
+.poster-size-controls .size-control-group > label {
+  width: 140px;
+  font-weight: 700;
 }
 
-/* 价格模式 pill */
-.ps-pills {
+/* ---- 单选组（el-radio）---- */
+.pt-radio-group {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 24px;
 }
-.ps-pill {
-  border: 1px solid #dfe5ec;
-  background: #fff;
-  border-radius: var(--r-pill);
-  padding: 6px 14px;
-  font-size: 13px;
-  color: #5b6570;
+.pt-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #606266;
   cursor: pointer;
 }
-.ps-pill.on {
-  border-color: var(--c-accent);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-weight: 600;
+.pt-radio input {
+  width: 14px;
+  height: 14px;
+  accent-color: #409eff;
+  cursor: pointer;
 }
 
-/* 按钮 */
-.ps-btn {
+/* ---- 步进器（el-input-number）---- */
+.pt-stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pt-stepper button {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: #f5f7fa;
+  color: #606266;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pt-stepper button:hover {
+  color: #409eff;
+}
+.pt-stepper input {
+  width: 56px;
+  height: 30px;
+  border: none;
+  border-left: 1px solid #dcdfe6;
+  border-right: 1px solid #dcdfe6;
+  text-align: center;
+  font-size: 14px;
+  color: #606266;
+  outline: none;
+}
+
+/* ---- 按钮（el-button）---- */
+.pt-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 16px;
-  border: 1px solid #dfe5ec;
-  border-radius: var(--r-sm);
+  gap: 5px;
+  height: 32px;
+  padding: 0 15px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
   background: #fff;
-  color: #3a4550;
+  color: #606266;
   font-size: 14px;
+  line-height: 1;
   cursor: pointer;
   transition: all 0.15s;
 }
-.ps-btn:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+.pt-btn:hover {
+  border-color: #409eff;
+  color: #409eff;
+  background: #ecf5ff;
 }
-.ps-btn:disabled {
-  opacity: 0.5;
+.pt-btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
-.ps-btn-sm {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
-  border-radius: var(--r-sm);
-}
-.ps-btn-lg {
-  height: 46px;
-  padding: 0 20px;
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: var(--r-sm);
-}
-.ps-btn-primary {
-  background: linear-gradient(90deg, var(--c-accent), #35baf6);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(0, 148, 232, 0.28);
-}
-.ps-btn-primary:hover {
-  color: #fff;
-  filter: brightness(1.05);
-}
-.ps-btn-dark {
-  background: #1f2d3d;
-  border-color: #1f2d3d;
+.pt-btn--primary {
+  background: #409eff;
+  border-color: #409eff;
   color: #fff;
 }
-.ps-btn-dark:hover {
+.pt-btn--primary:hover {
+  background: #66b1ff;
+  border-color: #66b1ff;
   color: #fff;
-  background: #2b3b4e;
 }
-.ps-btn-danger {
-  color: #e93323;
-  border-color: #f6c9c4;
+.pt-btn--danger {
+  background: #f56c6c;
+  border-color: #f56c6c;
+  color: #fff;
 }
-.ps-btn-danger:hover {
-  background: #fef0ef;
-  color: #e93323;
-  border-color: #e93323;
-}
-.ps-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.ps-search {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
+.pt-btn--danger:hover {
+  background: #f78989;
+  border-color: #f78989;
+  color: #fff;
 }
 
-/* 产品网格（覆盖旧 poster.css） */
-.ps-config .product-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
+/* 预览区三个按钮：等宽铺开（旧站 .controls .el-button{width:150px}） */
+.controls {
+  margin-top: 20px;
+}
+.controls .pt-btn {
+  width: 150px;
+}
+
+/* ---- 产品网格：旧站写死 850px 宽，容器只有 ~500px，改为自适应 ---- */
+.config-panel .product-grid {
   width: auto;
-  max-height: 420px;
-  overflow-y: auto;
-  padding: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
-.ps-config .product-card {
+.config-panel .product-card {
   width: auto;
-  border: 1px solid #eef2f6;
-  border-radius: var(--r-sm);
-  padding: 8px;
-  cursor: pointer;
-  transition: all 0.15s;
-  position: relative;
-  background: #fff;
 }
-.ps-config .product-card:hover {
-  border-color: var(--c-accent);
-  box-shadow: 0 6px 16px rgba(0, 148, 232, 0.12);
+.config-panel .product-image {
+  background: #f5f7fa;
 }
-.ps-config .product-card.selected {
-  border-color: #23c343;
-  background: #f0fbf2;
-}
-.ps-config .product-image {
-  height: 84px;
-  margin-bottom: 8px;
-}
-.ps-config .product-name {
-  font-size: 12px;
-}
-.ps-config .product-sku {
-  font-size: 11px;
-}
-.ps-config .product-price {
-  font-size: 12px;
-  color: #e4393c;
-  margin-top: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.ps-config .remove-btn {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  background: #fff;
-  border-radius: 50%;
-}
-.ps-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 12px;
+.config-panel .product-name {
   font-size: 13px;
-  color: #5b6570;
+}
+.config-panel .product-sku {
+  font-size: 12px;
+}
+.config-panel .product-price {
+  font-size: 12px;
+  color: #606266;
+  margin-top: 4px;
+}
+.config-panel .remove-btn {
+  margin-left: auto;
+}
+
+/* 分页条（旧站 .pagination 里放 el-pagination） */
+.pagination {
+  align-items: center;
+  gap: 12px;
+}
+.pt-pageinfo {
+  font-size: 13px;
+  color: #606266;
 }
 
 /* 已选列表 */
-.ps-config .selected-list {
-  min-height: 90px;
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 8px;
-  background: var(--c-bg);
-  border-radius: var(--r-sm);
-  border: 1px dashed #dfe5ec;
+.selected-title {
+  padding: 10px;
+  background: #f5f5f5;
+  border-radius: 4px;
 }
-.ps-config .selected-item {
+.sku-search-box {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px;
-  margin-bottom: 8px;
-  background: #fff;
-  border: 1px solid #eef2f6;
-  border-radius: var(--r-sm);
-  cursor: move;
-  transition: box-shadow 0.15s;
+  margin-left: auto;
 }
-.ps-config .selected-item:hover {
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+.sku-search-box .pt-input {
+  width: 200px;
 }
-.ps-config .item-handle {
-  color: var(--c-label);
-  cursor: move;
+.selected-list {
+  max-height: 300px;
 }
-.ps-config .item-info {
-  flex: 1;
-  min-width: 0;
-}
-.ps-config .item-info .product-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1f2329;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ps-config .item-info .product-sku {
+.selected-item .product-price {
   font-size: 12px;
-  color: #8f959e;
 }
-.ps-config .remove-btn {
-  color: var(--c-label);
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-}
-.ps-config .remove-btn:hover {
-  color: #e93323;
-}
-.ps-empty {
+.pt-empty {
   text-align: center;
-  color: var(--c-label);
+  color: #c0c4cc;
   font-size: 13px;
   padding: 24px 0;
 }
 
-/* 右：预览 */
-.ps-preview {
-  position: sticky;
-  top: 12px;
-}
-.ps-preview-card {
-  background: #fff;
-  border: 1px solid #eef2f6;
-  border-radius: var(--r-sm);
-  padding: 14px;
-}
-.ps-preview-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.ps-preview-head h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #1f2329;
-}
-.ps-preview-head span {
-  font-size: 12px;
-  color: #8f959e;
-}
-.ps-stage {
+/* 预览舞台：固定 620×900（旧站内联尺寸），海报按 620/画布宽 缩放 */
+.mini-preview {
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  background: repeating-conic-gradient(#f2f5f8 0% 25%, #e9eef3 0% 50%) 50% / 22px 22px;
-  border-radius: var(--r-sm);
-  padding: 12px;
 }
-.ps-stage-inner {
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+.mini-preview-container {
+  width: 620px;
+  height: 900px;
+  border: 2px solid #ddd;
   background: #fff;
-  border-radius: var(--r-xs);
-}
-.ps-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
-}
-.ps-toolbar-row {
-  display: flex;
-  gap: 10px;
-}
-.ps-toolbar-row .ps-btn {
-  flex: 1;
-  min-width: 0;
-}
-.ps-btn-block {
-  width: 100%;
+  overflow: hidden;
+  position: relative;
 }
 
-/* 弹窗 */
+/* 底部海报分页 */
+.pt-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #606266;
+}
+
+/* ---- 价格编辑弹窗 ---- */
 .ps-mask {
   position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.5);
+  background: rgba(0, 0, 0, 0.5);
   z-index: 9998;
   display: flex;
   align-items: center;
@@ -1688,15 +1545,16 @@ onMounted(async () => {
 }
 .ps-dialog {
   background: #fff;
-  border-radius: var(--r-md);
+  border-radius: 4px;
   width: 420px;
   max-width: calc(100vw - 32px);
   padding: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 .ps-dialog-title {
   font-size: 16px;
   font-weight: 700;
+  color: #303133;
   margin-bottom: 16px;
 }
 .ps-drow {
@@ -1705,10 +1563,28 @@ onMounted(async () => {
   gap: 10px;
   margin-bottom: 12px;
   font-size: 13px;
+  color: #606266;
 }
 .ps-drow label {
+  flex: none;
   width: 70px;
-  color: #5b6570;
+  text-align: right;
+  color: #606266;
+}
+.ps-dialog .ps-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: #606266;
+  outline: none;
+  box-sizing: border-box;
+}
+.ps-dialog .ps-input:focus {
+  border-color: #409eff;
 }
 .ps-dialog-footer {
   display: flex;
@@ -1716,23 +1592,18 @@ onMounted(async () => {
   gap: 10px;
   margin-top: 8px;
 }
-.ps-qr {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-  border: 1px solid #eef2f6;
-  border-radius: var(--r-sm);
-}
+
+/* 二维码上传 */
 .ps-file {
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: 36px;
+  height: 32px;
   padding: 0 14px;
   border: 1px dashed #b9c4cf;
-  border-radius: var(--r-sm);
+  border-radius: 4px;
   font-size: 13px;
-  color: #5b6570;
+  color: #606266;
   cursor: pointer;
   background: #fff;
 }
@@ -1743,8 +1614,15 @@ onMounted(async () => {
   cursor: pointer;
 }
 .ps-file:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+  border-color: #409eff;
+  color: #409eff;
+}
+.ps-qr {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border: 1px solid #eef2f6;
+  border-radius: 4px;
 }
 
 :deep(.selected-item.highlighted) {
@@ -1752,15 +1630,41 @@ onMounted(async () => {
   border-left: 4px solid #e6a23c;
 }
 
-@media (max-width: 1080px) {
-  .ps-layout {
-    grid-template-columns: 1fr;
-  }
-  .ps-preview {
-    position: static;
-  }
-  .ps-pane-basic .ps-sec {
+/* 窄屏：两栏纵向堆叠，表单标签上移 */
+@media (max-width: 1100px) {
+  .ps-page .main-content {
     display: block;
+  }
+  .ps-page .config-panel {
+    padding-right: 0;
+  }
+  .ps-page .preview-panel {
+    width: auto;
+    margin-top: 20px;
+    padding-top: 20px;
+    padding-left: 0;
+    border-top: 1px solid #ebeef5;
+    border-left: 0;
+  }
+  .mini-preview {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .fm-item,
+  .size-control-group {
+    display: block;
+  }
+  .fm-item > label,
+  .poster-size-controls .size-control-group > label {
+    display: block;
+    width: auto;
+    padding-right: 0;
+    margin-bottom: 6px;
+    text-align: left;
+  }
+  .controls .pt-btn {
+    width: auto;
+    flex: 1;
   }
 }
 </style>
