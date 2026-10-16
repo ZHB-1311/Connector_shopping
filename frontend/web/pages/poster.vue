@@ -163,36 +163,31 @@
             <div class="fm-item">
               <label>商品分类</label>
               <div class="fm-ctl">
-                <select v-model.number="selectedCategory" class="pt-input" @change="handleCategoryChange">
+                <select v-model.number="selectedCategory" class="pt-input" @change="onFilterChange">
                   <option :value="0">请选择商品分类</option>
                   <optgroup v-for="c in cateOptions" :key="c.id" :label="c.name">
                     <option v-for="o in c.options" :key="o.id" :value="o.id">{{ o.name }}</option>
                   </optgroup>
                 </select>
-                <span v-if="cateTotal > 0" class="fm-hint">共 {{ cateTotal }} 个商品</span>
               </div>
             </div>
 
             <div class="fm-item">
               <label>按供应商</label>
               <div class="fm-ctl">
-                <select v-model.number="sellerId" class="pt-input" @change="handleSellerChange">
+                <select v-model.number="sellerId" class="pt-input" @change="onFilterChange">
                   <option :value="0">请选择供应商</option>
                   <option v-for="s in seller" :key="s.id" :value="s.id">{{ s.name }}</option>
                 </select>
-                <span v-if="sellerTotal > 0" class="fm-hint">共 {{ sellerTotal }} 个商品</span>
+                <button class="pt-btn" :disabled="!sellerId" @click="applySellerInfo"><i class="layui-icon layui-icon-transfer"></i> 套用供应商信息</button>
               </div>
             </div>
 
             <div class="fm-item">
-              <label>每页产品数</label>
+              <label>筛选结果</label>
               <div class="fm-ctl">
-                <div class="pt-stepper">
-                  <button type="button" @click="pageSize = Math.max(1, pageSize - 1)">−</button>
-                  <input v-model.number="pageSize" type="number" min="1" max="100" />
-                  <button type="button" @click="pageSize = Math.min(100, pageSize + 1)">+</button>
-                </div>
-                <button class="pt-btn pt-btn--primary" @click="fetchAllProducts()">获取所有产品</button>
+                <span class="fm-hint" v-if="hasFilter">共 {{ totalProducts }} 个商品（商品分类与按供应商取交集，只选一个时按该条件单独筛）</span>
+                <span class="fm-hint" v-else>请先选择商品分类或供应商</span>
               </div>
             </div>
 
@@ -212,21 +207,15 @@
               </div>
             </div>
 
-            <div class="product-selector" v-if="categoryProducts.length > 0">
+            <div class="product-selector" v-if="hasFilter">
               <div class="product-selector-title">
                 <i class="layui-icon layui-icon-goods"></i>
                 <span>选择产品 (共 {{ totalProducts }} 个商品 · 已选 {{ selectedProducts.length }})</span>
               </div>
 
-              <div class="pagination">
-                <button class="pt-btn" :disabled="currentPage <= 1" @click="handlePageChange(currentPage - 1)">上一页</button>
-                <span class="pt-pageinfo">{{ currentPage }} / {{ Math.max(1, Math.ceil(totalProducts / pageSize)) }}</span>
-                <button class="pt-btn" :disabled="currentPage >= Math.ceil(totalProducts / pageSize)" @click="handlePageChange(currentPage + 1)">下一页</button>
-              </div>
-
-              <div class="product-grid">
+              <div class="product-grid" v-if="categoryProducts.length > 0">
                 <div
-                  v-for="product in currentPageProducts"
+                  v-for="product in categoryProducts"
                   :key="product.id"
                   class="product-card"
                   :class="{ selected: isProductSelected(product) }"
@@ -244,13 +233,35 @@
                   <div class="remove-btn" @click.stop="removeSelectedProduct1(product)"><i class="layui-icon layui-icon-close"></i></div>
                 </div>
               </div>
+              <div v-else class="pt-empty">该筛选下没有商品</div>
+
+              <div class="pagination" v-if="categoryProducts.length > 0">
+                <button class="pt-btn" :disabled="currentPage <= 1" @click="turnPage(-1)">上一页</button>
+                <span class="pt-pageinfo">{{ currentPage }} / {{ maxPage }}</span>
+                <button class="pt-btn" :disabled="currentPage >= maxPage" @click="turnPage(1)">下一页</button>
+                <span class="pt-pagesize">
+                  每页
+                  <select v-model.number="pageSize" class="pt-select-sm" @change="onPageSizeChange">
+                    <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n }}</option>
+                  </select>
+                  个
+                </span>
+              </div>
             </div>
 
             <div class="batch-controls">
-              <button class="pt-btn" @click="addAllVisibleProducts"><i class="layui-icon layui-icon-add-1"></i> 添加本页全部</button>
-              <button class="pt-btn" @click="addAllCategoryProducts"><i class="layui-icon layui-icon-add-1"></i> 添加分类全部</button>
-              <button class="pt-btn" @click="addAllCategoryProducts1"><i class="layui-icon layui-icon-add-1"></i> 全部合并叠层</button>
-              <button v-if="sellerId" class="pt-btn" @click="addAllSellerProducts"><i class="layui-icon layui-icon-add-1"></i> 添加供应商全部</button>
+              <div class="pt-addgroup">
+                <button class="pt-btn" :disabled="!categoryProducts.length" @click="addProducts">
+                  <i class="layui-icon layui-icon-add-1"></i> 添加产品
+                </button>
+                <select v-model="addScope" class="pt-select-sm" title="添加范围">
+                  <option value="page">本页</option>
+                  <option value="all">整个筛选</option>
+                </select>
+              </div>
+              <button v-if="selectedProducts.length > 0" class="pt-btn" @click="mergeStackedProducts">
+                <i class="layui-icon layui-icon-template"></i> 全部合并叠层
+              </button>
               <button class="pt-btn" @click="clearSelected"><i class="layui-icon layui-icon-delete"></i> 清空已选</button>
             </div>
 
@@ -359,20 +370,21 @@ const posterEl = ref<HTMLElement | null>(null)
 
 const categories = ref<any[]>([])
 const selectedCategory = ref<number>(0)
-const cateTotal = ref(0)
 const seller = ref<any[]>([])
 const sellerId = ref<number>(0)
-const sellerTotal = ref(0)
+// 商品分类与按供应商取交集；只选一个时按该条件单独筛
+const hasFilter = computed(() => !!(selectedCategory.value || sellerId.value))
 
 const currentPage = ref(1)
+const PAGE_SIZES = [24, 48, 96, 200]
+const ADD_LIMIT = 1000
 const pageSize = ref(48)
+const addScope = ref<'page' | 'all'>('page')
 const price = ref(1)
 const cuname = ref('海报产品')
 const totalProducts = ref(0)
-// 「获取所有产品」后为真：此时列表已全量取回，翻页改为本地切片
-const allLoaded = ref(false)
+const maxPage = computed(() => Math.max(1, Math.ceil(totalProducts.value / pageSize.value)))
 
-const allCategoryProducts = ref<any[]>([])
 const categoryProducts = ref<any[]>([])
 const selectedProducts = ref<any[]>([])
 const savedProducts = ref<any[]>([])
@@ -469,126 +481,82 @@ async function fetchSellers() {
   }
 }
 
-function currentCategoryId() {
-  return selectedCategory.value || 0
-}
-
-function handleCategoryChange() {
+// 筛选条件（分类/供应商）变化：回到第 1 页重取
+async function onFilterChange() {
   selectedCategory.value = Number(selectedCategory.value) || 0
-  currentPage.value = 1
-  allLoaded.value = false
-  sellerTotal.value = 0
-  fetchCategoryTotal()
-  fetchProductsByCategory()
-}
-
-async function fetchCategoryTotal() {
-  const id = currentCategoryId()
-  if (!id) {
-    cateTotal.value = 0
-    return
-  }
-  try {
-    const res = await api('/index/index/productCount', { id })
-    cateTotal.value = Number(res?.data || 0)
-  } catch (e) {
-    cateTotal.value = 0
-  }
-}
-
-async function fetchProductsByCategory() {
-  const id = currentCategoryId()
-  if (!id) {
-    categoryProducts.value = []
-    totalProducts.value = 0
-    return
-  }
-  try {
-    const res = await api('/index/index/product', { id, page: currentPage.value, limit: pageSize.value })
-    categoryProducts.value = res?.data || []
-    totalProducts.value = cateTotal.value || categoryProducts.value.length
-  } catch (e) {
-    toast('获取产品失败')
-    categoryProducts.value = []
-    totalProducts.value = 0
-  }
-}
-
-async function fetchAllProducts(type?: any) {
-  const id = currentCategoryId()
-  if (!id) return
-  try {
-    const res = await api('/index/index/product', { id, limit: 1000, type })
-    allCategoryProducts.value = res?.data || []
-    categoryProducts.value = [...allCategoryProducts.value]
-    // 已全量取回，翻页在本地进行，页数按实际取回的条数算
-    allLoaded.value = true
-    totalProducts.value = categoryProducts.value.length
-  } catch (e) {
-    toast('获取产品失败')
-    allCategoryProducts.value = []
-    categoryProducts.value = []
-    totalProducts.value = 0
-  }
-}
-
-async function fetchSellerProductsByPage(page: number) {
-  if (!sellerId.value) return
-  try {
-    const res = await api('/index/index/sellerProducts', { id: sellerId.value, page, limit: pageSize.value })
-    categoryProducts.value = res?.data || []
-    totalProducts.value = sellerTotal.value || categoryProducts.value.length
-  } catch (e) {
-    toast('获取供应商产品失败')
-    categoryProducts.value = []
-    totalProducts.value = 0
-  }
-}
-
-function handlePageChange(page: number) {
-  if (page < 1) return
-  if (page === currentPage.value) return
-  if (!allLoaded.value && page > Math.ceil(totalProducts.value / pageSize.value)) return
-  currentPage.value = page
-  // 全量已取回时只翻本地切片；否则按页向后端取
-  if (allLoaded.value) return
-  if (sellerId.value) fetchSellerProductsByPage(page)
-  else fetchProductsByCategory()
-}
-
-async function handleSellerChange() {
   sellerId.value = Number(sellerId.value) || 0
-  if (!sellerId.value) {
+  currentPage.value = 1
+  if (!hasFilter.value) {
     categoryProducts.value = []
     totalProducts.value = 0
-    sellerTotal.value = 0
-    allLoaded.value = false
-    form.name = '深圳市华宇创精密电子有限公司'
-    form.style = 'style9'
     return
   }
+  await Promise.all([fetchTotal(), fetchProducts()])
+}
+
+async function fetchTotal() {
+  if (!hasFilter.value) {
+    totalProducts.value = 0
+    return
+  }
+  try {
+    const res = await api('/index/index/productFilterCount', { id: selectedCategory.value, seller_id: sellerId.value })
+    totalProducts.value = Number(res?.data || 0)
+  } catch (e) {
+    totalProducts.value = categoryProducts.value.length
+  }
+}
+
+async function fetchProducts() {
+  if (!hasFilter.value) {
+    categoryProducts.value = []
+    return
+  }
+  try {
+    const res = await api('/index/index/productFilter', {
+      id: selectedCategory.value,
+      seller_id: sellerId.value,
+      page: currentPage.value,
+      limit: pageSize.value
+    })
+    categoryProducts.value = res?.data || []
+  } catch (e) {
+    toast('获取产品失败')
+    categoryProducts.value = []
+  }
+}
+
+function turnPage(delta: number) {
+  const p = Math.min(Math.max(1, currentPage.value + delta), maxPage.value)
+  if (p === currentPage.value) return
+  currentPage.value = p
+  fetchProducts()
+}
+
+function onPageSizeChange() {
   currentPage.value = 1
-  allLoaded.value = false
+  fetchProducts()
+}
+
+// 按供应商下拉只做筛选；公司信息/模板由这个按钮显式套用
+async function applySellerInfo() {
+  if (!sellerId.value) {
+    toast('请先选择供应商')
+    return
+  }
   try {
     const info = await api('/index/index/getSellerInfo', { id: sellerId.value })
     const sellerInfo = info?.data || {}
-    const countRes = await api('/index/index/sellerProductCount', { id: sellerId.value })
-    sellerTotal.value = Number(countRes?.data || 0)
-    const res = await api('/index/index/sellerProducts', { id: sellerId.value, page: 1, limit: pageSize.value })
-    categoryProducts.value = res?.data || []
-    totalProducts.value = sellerTotal.value || categoryProducts.value.length
-    if (sellerInfo.name) form.name = sellerInfo.name
-    if (sellerInfo.phone) form.phone = sellerInfo.phone
-    if (sellerInfo.email) form.email = sellerInfo.email
-    if (sellerInfo.website) form.website = sellerInfo.website
-    if (sellerInfo.address) form.address = sellerInfo.address
+    form.name = sellerInfo.name || ''
+    form.phone = sellerInfo.phone || ''
+    form.email = sellerInfo.email || ''
+    form.website = sellerInfo.website || ''
+    form.address = sellerInfo.address || ''
     form.subtitle = `${sellerInfo.name || '供应商'}产品目录 - 欢迎代理商|生产工厂|同行来电合作`
     form.style = 'style2'
-    toast(`已切换到供应商: ${form.name}`)
+    toast(`已套用供应商信息：${form.name || '（该供应商无名称）'}`)
   } catch (e) {
     toast('获取供应商信息失败')
-    categoryProducts.value = []
-    totalProducts.value = 0
   }
 }
 
@@ -618,13 +586,6 @@ async function clearSavedProducts() {
 }
 
 // ---------- 已选产品 ----------
-// 逐页向后端取数时 categoryProducts 就是当页数据；「获取所有产品」后是全量，改本地切片
-const currentPageProducts = computed(() => {
-  if (!allLoaded.value) return categoryProducts.value
-  const start = (currentPage.value - 1) * pageSize.value
-  return categoryProducts.value.slice(start, start + pageSize.value)
-})
-
 function isProductSelected(product: any) {
   return selectedProducts.value.some((p) => p.id === product.id)
 }
@@ -642,82 +603,64 @@ function removeSelectedProduct1(product: any) {
   if (idx1 >= 0) categoryProducts.value.splice(idx1, 1)
 }
 
-function addAllVisibleProducts() {
-  currentPageProducts.value.forEach((product) => {
-    if (!selectedProducts.value.some((p) => p.id === product.id)) selectedProducts.value.push({ ...product })
+// 添加产品：范围取「本页」或「整个筛选」（后者最多取 ADD_LIMIT 条）
+async function addProducts() {
+  let list = categoryProducts.value
+  let capped = false
+  if (addScope.value === 'all') {
+    try {
+      const res = await api('/index/index/productFilter', {
+        id: selectedCategory.value,
+        seller_id: sellerId.value,
+        page: 1,
+        limit: ADD_LIMIT
+      })
+      list = res?.data || []
+      capped = totalProducts.value > ADD_LIMIT
+    } catch (e) {
+      toast('获取产品失败')
+      return
+    }
+  }
+  let added = 0
+  list.forEach((product: any) => {
+    if (!selectedProducts.value.some((p) => p.id === product.id)) {
+      selectedProducts.value.push({ ...product })
+      added++
+    }
   })
-  toast(`已添加${currentPageProducts.value.length}个产品`)
+  toast(
+    `已添加 ${added} 个产品` +
+      (capped ? `（该筛选共 ${totalProducts.value} 个，仅取前 ${ADD_LIMIT} 个）` : '')
+  )
 }
 
-function addAllCategoryProducts() {
-  if (!currentCategoryId()) {
-    toast('请先选择商品分类')
-    return
-  }
-  const add = () => {
-    allCategoryProducts.value.forEach((product) => {
-      if (!selectedProducts.value.some((p) => p.id === product.id)) selectedProducts.value.push({ ...product })
-    })
-    toast(`已添加${allCategoryProducts.value.length}个产品`)
-  }
-  if (allCategoryProducts.value.length === 0) fetchAllProducts().then(add)
-  else add()
-}
-
-function addAllCategoryProducts1() {
-  if (!currentCategoryId()) {
-    toast('请先选择商品分类')
-    return
-  }
-  fetchAllProducts().then(() => {
-    allCategoryProducts.value.forEach((product) => {
-      if (!selectedProducts.value.some((p) => p.id === product.id)) selectedProducts.value.push({ ...product })
-    })
-    const merged: any[] = []
-    const seen = new Map<string, any>()
-    selectedProducts.value.forEach((product) => {
-      const glm = (product.glm || '').toString()
-      if (glm === '') {
-        merged.push(product)
-        return
-      }
-      if (!seen.has(glm)) {
-        seen.set(glm, product)
-        merged.push(product)
-      } else {
-        const cur = seen.get(glm)!
-        if (product.id < cur.id) {
-          const idx = merged.indexOf(cur)
-          if (idx >= 0) merged[idx] = product
-          seen.set(glm, product)
-        }
-      }
-    })
-    selectedProducts.value = merged
-    currentPosterPage.value = 1
-    toast('已添加' + allCategoryProducts.value.length + '个产品，合并叠层完成')
+// 全部合并叠层：把已放进海报的同 glm（同型号不同叠层）商品合并，保留 id 最小的一条
+function mergeStackedProducts() {
+  const merged: any[] = []
+  const seen = new Map<string, any>()
+  selectedProducts.value.forEach((product) => {
+    const glm = (product.glm || '').toString()
+    if (glm === '') {
+      merged.push(product)
+      return
+    }
+    if (!seen.has(glm)) {
+      seen.set(glm, product)
+      merged.push(product)
+      return
+    }
+    const cur = seen.get(glm)!
+    if (product.id < cur.id) {
+      const idx = merged.indexOf(cur)
+      if (idx >= 0) merged[idx] = product
+      seen.set(glm, product)
+    }
   })
-}
-
-async function addAllSellerProducts() {
-  if (!sellerId.value) {
-    toast('请先选择供应商')
-    return
-  }
-  try {
-    const res = await api('/index/index/sellerAllProducts', { id: sellerId.value, limit: 1000 })
-    const list = res?.data || []
-    let added = 0
-    list.forEach((product: any) => {
-      if (!selectedProducts.value.some((p) => p.id === product.id)) {
-        selectedProducts.value.push({ ...product })
-        added++
-      }
-    })
-    toast(`已添加${added}个供应商产品`)
-  } catch (e) {
-    toast('获取供应商产品失败')
-  }
+  const removed = selectedProducts.value.length - merged.length
+  selectedProducts.value = merged
+  currentPosterPage.value = 1
+  toast(removed > 0 ? `已合并 ${removed} 个同型号叠层` : '没有可合并的同型号产品')
 }
 
 async function removeSelectedProduct(index: number, id: any) {
@@ -1379,40 +1322,6 @@ onMounted(async () => {
   cursor: pointer;
 }
 
-/* ---- 步进器（el-input-number）---- */
-.pt-stepper {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.pt-stepper button {
-  width: 30px;
-  height: 30px;
-  border: none;
-  background: #f5f7fa;
-  color: #606266;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-}
-.pt-stepper button:hover {
-  color: #409eff;
-}
-.pt-stepper input {
-  width: 56px;
-  height: 30px;
-  border: none;
-  border-left: 1px solid #dcdfe6;
-  border-right: 1px solid #dcdfe6;
-  text-align: center;
-  font-size: 14px;
-  color: #606266;
-  outline: none;
-}
-
 /* ---- 按钮（el-button）---- */
 .pt-btn {
   display: inline-flex;
@@ -1494,14 +1403,42 @@ onMounted(async () => {
   margin-left: auto;
 }
 
-/* 分页条（旧站 .pagination 里放 el-pagination） */
+/* 分页条（旧站 .pagination 里放 el-pagination）：位于商品网格下方 */
 .pagination {
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 .pt-pageinfo {
   font-size: 13px;
   color: #606266;
+}
+.pt-pagesize {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #606266;
+}
+.pt-select-sm {
+  height: 32px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 13px;
+  color: #606266;
+  background: #fff;
+  outline: none;
+  cursor: pointer;
+}
+.pt-select-sm:focus {
+  border-color: #409eff;
+}
+/* 添加产品：按钮 + 范围下拉贴在一起 */
+.pt-addgroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* 表单行右侧的计数提示 */

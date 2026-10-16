@@ -219,21 +219,28 @@ class Index extends Base
 
     }
 
-    // 当前分类下（含子分类）的商品总数，供海报页展示「共 N 个商品」
-    public function productCount(){
-        $id = input('param.id');
+    // 海报页取数：商品分类 ∩ 供应商（两者都可空，都空则不返回数据）
+    public function productFilter(){
+        $base = getConfByType('base');
+        $id = input('param.id/d', 0);
+        $sellerId = input('param.seller_id/d', 0);
+        $limit = input('param.limit/d', 48);
+        $page = input('param.page/d', 1);
+        $type = input('param.type/d', 0);
         $cate = new CateService();
-        return jsonReturn(0, 'success', $cate->getProductCount($id));
+        $list = $cate->getProductList($id, $sellerId, $limit, $page, $type);
+        foreach ($list as $k => $v) {
+            $list[$k]['price'] = sprintf("%.2f", $v['price'] * $base['price1']);
+        }
+        return jsonReturn(0, 'success', $list);
     }
 
-    // 当前供应商的在售商品总数
-    public function sellerProductCount(){
-        $sellerId = input('id/d', 0);
-        if (!$sellerId) {
-            return jsonReturn(1, '请选择供应商');
-        }
+    // 当前筛选（分类 ∩ 供应商）下的商品总数
+    public function productFilterCount(){
+        $id = input('param.id/d', 0);
+        $sellerId = input('param.seller_id/d', 0);
         $cate = new CateService();
-        return jsonReturn(0, 'success', $cate->getSellerProductCount($sellerId));
+        return jsonReturn(0, 'success', $cate->getProductListCount($id, $sellerId));
     }
 
     // 在控制器中添加

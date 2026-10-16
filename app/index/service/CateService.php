@@ -2714,32 +2714,70 @@ private function calculateKeywordWeight($keywordLength)
     }
 
     /**
-     * 供应商在售商品总数（与 getProductsBySeller 同口径）
+     * 海报页取数：商品分类 ∩ 供应商，数据库侧分页。
+     * 两个条件都可为空（都为空则不返回），顶级分类靠 cate_pid 条件覆盖整棵子树。
      */
-    function getSellerProductCount($sellerId)
+    function getProductList($cateId = 0, $sellerId = 0, $limit = 48, $page = 1, $type = 0)
     {
+        $cateId = (int) $cateId;
         $sellerId = (int) $sellerId;
-        if ($sellerId <= 0) {
-            return 0;
+        if ($cateId <= 0 && $sellerId <= 0) {
+            return [];
         }
         $goodsModel = new Goods();
-        return (int) $goodsModel->where(['seller_id' => $sellerId, 'status' => 2])->count();
+        $cateModel = new GoodsCate();
+
+        if ($type == 1) {  // 叠层：按 glm 去重
+            $query = $goodsModel->field('ANY_VALUE(goods.id) as id,ANY_VALUE(goods.name) as name,ANY_VALUE(goods.sku) as sku,ANY_VALUE(goods.slider_image) as slider_image,ANY_VALUE(goods.logoimg) as logoimg,ANY_VALUE(goods.bzs) as bzs,ANY_VALUE(goods.bzdw) as bzdw,ANY_VALUE(goods.price) as price,ANY_VALUE(goods.glm) as glm,ANY_VALUE(goods.cate_id) as cate_id,ANY_VALUE(c.name) as cate_name')
+                ->alias('goods')
+                ->join([$cateModel->getTable() => 'c'], 'c.id = goods.cate_id', 'LEFT')
+                ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0])
+                ->group('goods.glm')
+                ->order('goods.glm asc');
+        } else {
+            $query = $goodsModel->field('goods.id,goods.name,goods.sku,goods.slider_image,goods.logoimg,goods.bzs,goods.bzdw,goods.price,goods.glm,goods.cate_id,c.name as cate_name')
+                ->alias('goods')
+                ->join([$cateModel->getTable() => 'c'], 'c.id = goods.cate_id', 'LEFT')
+                ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0])
+                ->order('goods.cate_id asc,goods.glm asc');
+        }
+        if ($cateId > 0) {
+            $query->whereRaw(cateMemberWhere($cateId, 'goods'));
+        }
+        if ($sellerId > 0) {
+            $query->where('goods.seller_id', $sellerId);
+        }
+        if ($limit > 0) {
+            $query->page($page, $limit);
+        }
+        $products = $query->select()->toArray();
+
+        foreach ($products as $key => $vo) {
+            $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+        }
+        return $products;
     }
 
     /**
-     * 分类下（含子分类）的商品总数，过滤条件与 getProduct 保持一致
+     * 当前筛选（分类 ∩ 供应商）下的商品总数
      */
-    function getProductCount($cateId)
+    function getProductListCount($cateId = 0, $sellerId = 0)
     {
         $cateId = (int) $cateId;
-        if ($cateId <= 0) {
+        $sellerId = (int) $sellerId;
+        if ($cateId <= 0 && $sellerId <= 0) {
             return 0;
         }
         $goodsModel = new Goods();
-        return (int) $goodsModel->alias('goods')
-            ->where(function ($q) use ($cateId) { $q->whereRaw(cateMemberWhere($cateId, 'goods')); })
-            ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0])
-            ->count();
+        $query = $goodsModel->alias('goods')
+            ->where(['goods.status' => 2, 'goods.is_del' => 2, 'goods.is_show' => 1, 'goods.is_open' => 0]);
+        if ($cateId > 0) {
+            $query->whereRaw(cateMemberWhere($cateId, 'goods'));
+        }
+        if ($sellerId > 0) {
+            $query->where('goods.seller_id', $sellerId);
+        }
+        return (int) $query->count();
     }
 
 
