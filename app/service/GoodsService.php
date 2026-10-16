@@ -1050,6 +1050,12 @@ class GoodsService
         // 商品详情（已并入 sp_goods.content）
         $goodsDetail['goodsContent'] = ['content' => $goodsDetail['content'] ?? ''];
 
+        // 面包屑：一级(cate_pid) → 二级(cate_id)，与旧站 goods/detail.html 的 {$cinfo} 同口径
+        $goodsDetail['catePath'] = goodsCatePath(
+            (int) ($goodsDetail['cate_pid'] ?? 0),
+            (int) ($goodsDetail['cate_id'] ?? 0)
+        );
+
 
 
 

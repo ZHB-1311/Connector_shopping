@@ -2176,6 +2176,31 @@ if (!function_exists("buildGoodsCateIds")) {
         ];
     }
 }
+if (!function_exists('goodsCatePath')) {
+    /**
+     * 商品详情页面包屑的分类路径：一级(cate_pid) → 二级(cate_id)。
+     * 口径与旧站 app/index/view/default/goods/detail.html 的 {$cinfo} 一致（旧站同样是一级 + 二级）。
+     *
+     * @param int $pid sp_goods.cate_pid（一级分类，0 表示商品只挂了一个分类）
+     * @param int $cid sp_goods.cate_id（末级分类）
+     * @return array [['id'=>409,'name'=>'连接器'], ['id'=>491,'name'=>'HDMI连接器']]
+     */
+    function goodsCatePath(int $pid, int $cid): array
+    {
+        $ids = array_values(array_unique(array_filter([$pid, $cid], fn($v) => $v > 0)));
+        if (!$ids) {
+            return [];
+        }
+        $names = \app\model\goods\GoodsCate::whereIn('id', $ids)->column('name', 'id');
+        $out = [];
+        foreach ($ids as $id) {
+            if (isset($names[$id])) {
+                $out[] = ['id' => (int) $id, 'name' => (string) $names[$id]];
+            }
+        }
+        return $out;
+    }
+}
 if (!function_exists('goodsAttrRows')) {
     /**
      * 商品「参数信息」展示行：**以规格勾选（sp_goods_rule_selected）为主，sp_goods.attrs 补其未覆盖的额外参数**。

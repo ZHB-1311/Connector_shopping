@@ -1,10 +1,13 @@
 <template>
   <div v-if="detail" class="goods-detail-page">
-    <!-- 面包屑 -->
+    <!-- 面包屑：首页 > 分类目录 > 一级分类 > 二级分类 > 商品名（与旧站 goods/detail.html 的 {$cinfo} 一致） -->
     <div class="bar">
       <div class="container bar-div">
         首页 &gt;
         <NuxtLink to="/cate/cates"> 分类目录</NuxtLink> &gt;
+        <template v-for="c in catePath" :key="c.id">
+          <NuxtLink :to="`/cate/${c.id}`"> {{ c.name }} </NuxtLink> &gt;
+        </template>
         <span>{{ detail.name }}</span>
       </div>
     </div>
@@ -117,6 +120,12 @@ const routeFloor = computed(() => Number(floors.value.find((f: any) => Number(f.
 const rskus = computed<string[]>(() => {
   const d: any = detail.value || {}
   return Array.isArray(d.rskus) ? d.rskus : []
+})
+
+/* 面包屑分类路径（一级分类 → 二级分类）：后端 getDetail() 按旧站 {$cinfo} 口径给出 */
+const catePath = computed<Array<{ id: number; name: string }>>(() => {
+  const list = (detail.value as any)?.catePath
+  return Array.isArray(list) ? list : []
 })
 
 /* ---------- 楼层导航：当前楼层跟踪 + 滚动定位 ---------- */
