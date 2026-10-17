@@ -23,16 +23,18 @@ function authHeaders(): Record<string, string> {
 
 export class ApiError extends Error {
   code: number
-  constructor(code: number, msg: string) {
+  data: any
+  constructor(code: number, msg: string, data: any = null) {
     super(msg)
     this.code = code
+    this.data = data
   }
 }
 
 export function unwrap<T = any>(res: any): T {
   if (res && typeof res === 'object' && 'code' in res) {
     if (res.code === 0 || res.code === 200) return res.data as T
-    throw new ApiError(Number(res.code), res.msg || '接口请求失败')
+    throw new ApiError(Number(res.code), res.msg || '接口请求失败', res.data)
   }
   return res as T
 }

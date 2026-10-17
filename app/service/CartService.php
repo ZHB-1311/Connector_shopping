@@ -37,6 +37,21 @@ class CartService
 
             if($type == 1){
 
+                if (!empty($goodsInfo)) {
+                    $cfg = ClearanceService::config((int) $goodsInfo['id']);
+                    // 清仓启用：暂停展示视为不存在；暂停销售/售罄拒绝加购
+                    if (ClearanceService::isEnabled($cfg) && intval($cfg['is_show'] ?? 0) !== 1) {
+                        return dataReturn(-1, "该商品不存在");
+                    }
+                    if (ClearanceService::isPresent($cfg)) {
+                        if (intval($cfg['allow_purchase'] ?? 0) !== 1) {
+                            return dataReturn(1003, "该清仓商品暂停销售");
+                        }
+                        if (intval($goodsInfo['stock']) <= 0) {
+                            return dataReturn(1004, "该商品已售罄");
+                        }
+                    }
+                }
 
 
                 if (empty($goodsInfo)) {
@@ -55,6 +70,10 @@ class CartService
             // 取价：与前台详情同一套规则（梯度为空/整列 0 时按「历史最高价优先」算法补出；
             // 命中档没填价就往有价的档算）；pin 位按其自身梯度，该 pin 一档没填则退回商品自身梯度
             $price = goodsLadderPrice($goodsInfo, intval($goodsNum), (string)$name);
+            if ($type == 1) {
+                // 自营清仓：作为价格的最后一层（不改变梯度规则）
+                $price = ClearanceService::unitPrice(ClearanceService::config((int) $goodsInfo['id']), $price);
+            }
             $sku = $goodsInfo['sku'];
             $title = $goodsInfo['name'];
             if ($name !== '') {
@@ -338,6 +357,7 @@ class CartService
         if (intval($row['type']) === 1) {
             $goodsInfo = (new Goods())->field('price,listprice,highest_price,pin')->where('id', $row['goods_id'])->find();
             $price = goodsLadderPrice($goodsInfo ? $goodsInfo->toArray() : [], intval($param['num']), (string)($row['pin'] ?? ''));
+            $price = ClearanceService::unitPrice(ClearanceService::config((int) $row['goods_id']), $price);
             return $cartModel->updateByWhere([
                 'goods_num' => $param['num'],
                 'price' => $price,
@@ -418,6 +438,7 @@ class CartService
         $cartPin = (string)($cartModel->where($where)->value('pin') ?? '');
         $goodsInfo = $goods->field('price,listprice,highest_price,pin')->where('id', $goods_id)->find();
         $price = goodsLadderPrice($goodsInfo ? $goodsInfo->toArray() : [], intval($num), $cartPin);
+        $price = ClearanceService::unitPrice(ClearanceService::config((int) $goods_id), $price);
 
         $res =  $cartModel->where($where)->update(['goods_num'=>$num,'price'=>$price]);
         return  [];

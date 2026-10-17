@@ -69,6 +69,7 @@
             <div class="ct-row__price">
               <div class="ct-price">
                 <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
+                <span v-if="g.clearance" class="ct-clr-badge">{{ g.clearance.discount_text }}</span>
               </div>
               <p class="ct-row__moq">起订量 {{ g.moq || 1 }}</p>
             </div>
@@ -111,6 +112,7 @@
             <div class="ct-card__foot">
               <div class="ct-price">
                 <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
+                <span v-if="g.clearance" class="ct-clr-badge">{{ g.clearance.discount_text }}</span>
               </div>
               <div class="ct-stepper ct-stepper--sm">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
@@ -716,5 +718,15 @@ watch(() => route.fullPath, load)
     width: 80px;
     height: 80px;
   }
+}
+.ct-clr-badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: 2px;
 }
 </style>

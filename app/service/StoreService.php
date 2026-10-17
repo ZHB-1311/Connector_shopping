@@ -1526,6 +1526,25 @@ $ins = arrayReturnString($cateStr);
             $base =  getConfByType('base');
 
             $goodslist[$k]['pricex'] = sprintf("%.2f", $v['price']*$base['price1'])??'面议';
+
+            // 自营清仓：店铺列表价格与详情一致（D-10）
+            $clearanceCfg = \app\service\ClearanceService::config((int) ($v['goods_id'] ?? $v['id'] ?? 0));
+            if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+                $rate = (float) $clearanceCfg['discount_rate'];
+                $px = (float) $goodslist[$k]['pricex'];
+                if ($px > 0) {
+                    $goodslist[$k]['pricex_original'] = $goodslist[$k]['pricex'];
+                    $goodslist[$k]['pricex'] = \app\service\ClearanceService::trimPrice(
+                        \app\service\ClearanceService::calc($px, $rate)
+                    );
+                }
+                $goodslist[$k]['clearance'] = [
+                    'rate' => number_format($rate, 4, '.', ''),
+                    'discount_text' => \app\service\ClearanceService::discountText($rate),
+                    'is_featured' => intval($clearanceCfg['is_featured'] ?? 0),
+                    'allow_purchase' => intval($clearanceCfg['allow_purchase'] ?? 0),
+                ];
+            }
             $goodslist[$k]['shudiv'] = shudi($v['shudi']);
 
             if(isset(json_decode($v['slider_image'], true)[0])){

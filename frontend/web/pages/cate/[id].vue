@@ -257,6 +257,10 @@
                 </div>
               </div>
               <p class="ct-row__moq">起订 {{ g.moq || 1 }}</p>
+              <p v-if="g.clearance" class="ct-row__clr">
+                清仓 {{ g.clearance.discount_text }}
+                <s v-if="g.pricex_original">¥{{ g.pricex_original }}</s>
+              </p>
             </div>
 
             <div class="ct-row__stock">
@@ -305,6 +309,7 @@
             <div class="ct-card__foot">
               <div class="ct-price">
                 <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
+                <span v-if="g.clearance" class="ct-clr-badge">{{ g.clearance.discount_text }}</span>
               </div>
               <div class="ct-stepper ct-stepper--sm">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
@@ -2150,5 +2155,28 @@ watch(
   .ct-filters {
     position: static;
   }
+}
+
+/* 自营清仓标识（列表卡片） */
+.ct-row__clr {
+  margin: 3px 0 0;
+  color: var(--c-hot);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ct-row__clr s {
+  margin-left: 4px;
+  color: var(--c-label);
+  font-weight: 400;
+}
+.ct-clr-badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: 2px;
 }
 </style>

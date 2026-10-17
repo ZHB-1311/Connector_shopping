@@ -20,6 +20,11 @@ export default defineNuxtConfig({
   ssr: true,
   devtools: { enabled: false },
   css: ['~/assets/css/main.css', '~/assets/css/user-center.css'],
+  // D-01：旧入口 /supply 301 到二手市场；供应列表迁至 /supply/list
+  routeRules: {
+    '/supply': { redirect: { to: '/market', statusCode: 301 } },
+    '/supply/': { redirect: { to: '/market', statusCode: 301 } }
+  },
   runtimeConfig: {
     public: {
       // 生产同源；如需指向独立域名可覆盖

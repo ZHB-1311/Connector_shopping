@@ -101,10 +101,25 @@ class PurchaseService
         $limit = isset($param['limit']) ? $param['limit'] :20;
         $type = $param['type'] ?? null;
         $cateId = $param['cate_id'] ?? '';
-        $name = $param['name'] ?? '';
+        $name = $param['keyword'] ?? $param['name'] ?? '';
         $Purchase = new Purchase();
 
         $where=[];
+        // 状态 Tab：wait 待审 / open 开放 / closed 关闭 / done 成交 / recycle 回收站
+        $tab = (string) ($param['tab'] ?? '');
+        if (isset($param['status']) && $param['status'] !== '') {
+            $where[] = ['status', '=', intval($param['status'])];
+        } elseif ($tab === 'wait') {
+            $where[] = ['status', 'in', [0, 3]];
+        } elseif ($tab === 'open') {
+            $where[] = ['status', '=', 1];
+        } elseif ($tab === 'closed') {
+            $where[] = ['status', '=', 4];
+        } elseif ($tab === 'done') {
+            $where[] = ['status', '=', 2];
+        } elseif ($tab === 'recycle') {
+            $where[] = ['status', '=', 9];
+        }
         if (!empty($name)) {
             $where[] = ['title', 'like', '%' . $name . '%'];
         }
@@ -131,14 +146,11 @@ class PurchaseService
             ],
         ]);
 
-        $user = new User();
-        $seller = new  Seller();
+        $statusText = [0 => '待审核', 1 => '开放中', 2 => '已成交', 3 => '审核未通过', 4 => '已关闭', 9 => '回收站'];
         foreach ($list as $k => $v) {
-            $list[$k]['name'] = mb_substr($v['name'], 0, 1, 'UTF-8');
-
-            $list[$k]['creat_time'] = date('Y-m-d H:i:s',$v['creat_time']);
-
-
+            // 后台可见完整联系人（页面标注「仅管理员可见」）
+            $list[$k]['creat_time'] = date('Y-m-d H:i:s', intval($v['creat_time']));
+            $list[$k]['status_text'] = $statusText[intval($v['status'])] ?? '未知';
         }
 
         $count = count($list);
@@ -159,6 +171,8 @@ class PurchaseService
             'cate' => makeTree($cate1),
             'pages' => $list->render(),
             'count' => $count,
+            'total' => $list->total(),
+            'last_page' => $list->lastPage(),
 
         ]);
     }
@@ -368,8 +382,80 @@ class PurchaseService
         return dataReturn(0, '操作成功');
     }
 
+    /* =====================================================================
+     * 二手市场：后台状态操作 / 详情 / 日志
+     * ===================================================================*/
 
+    /** 后台详情（含联系方式与操作日志） */
+    public function getDetail(int $id): array
+    {
+        $row = Purchase::where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        $info = $row->toArray();
+        $info['contacts'] = \think\facade\Db::name('purchase_contact')
+            ->where('request_id', $id)->order('type asc')->select()->toArray();
+        $info['product_arr'] = json_decode($info['product'] ?? '[]', true) ?: [];
+        $info['pics_arr'] = json_decode($info['pics'] ?? '[]', true) ?: [];
+        $info['logs'] = \think\facade\Db::name('purchase_log')
+            ->where('request_id', $id)->order('id desc')->limit(50)->select()->toArray();
+        return dataReturn(0, 'success', $info);
+    }
 
+    public function close(int $id): array
+    {
+        return (new \app\service\PurchaseService())->close($id, $this->operatorId(), true);
+    }
 
+    public function reopen(int $id): array
+    {
+        return (new \app\service\PurchaseService())->reopen($id, $this->operatorId(), true);
+    }
 
+    public function recycle(int $id): array
+    {
+        return (new \app\service\PurchaseService())->recycle($id, $this->operatorId(), true);
+    }
+
+    public function restore(int $id): array
+    {
+        return (new \app\service\PurchaseService())->restore($id, $this->operatorId(), true);
+    }
+
+    public function forceDelete(int $id): array
+    {
+        return (new \app\service\PurchaseService())->forceDelete($id, $this->operatorId(), true);
+    }
+
+    /** 后台保存：走统一 save，管理员可代发任意用户 */
+    public function saveAdmin(array $param): array
+    {
+        $uid = intval($param['uid'] ?? 0);
+        if ($uid <= 0) {
+            $uid = $this->operatorId();
+        }
+        return (new \app\service\PurchaseService())->save($param, $uid, true);
+    }
+
+    /** 卡片字段配置 */
+    public function cardFields(array $param): array
+    {
+        $svc = new \app\service\PurchaseService();
+        if (isset($param['fields'])) {
+            $fields = $param['fields'];
+            if (is_string($fields)) {
+                $decoded = json_decode($fields, true);
+                $fields = is_array($decoded) ? $decoded : [];
+            }
+            return $svc->saveCardFields(is_array($fields) ? $fields : []);
+        }
+        return dataReturn(0, 'success', ['fields' => $svc->cardFields()]);
+    }
+
+    private function operatorId(): int
+    {
+        $u = getJWT(getHeaderToken());
+        return intval($u['id'] ?? 0);
+    }
 }

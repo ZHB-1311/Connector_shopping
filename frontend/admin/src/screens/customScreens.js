@@ -68,10 +68,11 @@ export const customScreens = {
   'financeLog/withdraw': () => import('@/views/financeLog/withdraw.vue'),
   'financeLog/applyLog': () => import('@/views/financeLog/applyLog.vue'),
 
-  // ============ 供采（3） ============
+  // ============ 供采（4） ============
   'market/index': () => import('@/views/market/index.vue'),
   'supply/index': () => import('@/views/supply/index.vue'),
   'purchase/index': () => import('@/views/purchase/index.vue'),
+  'clearance/index': () => import('@/views/clearance/index.vue'),
   // 供应求购下的三个定制模块（BOM / 报价单 / 信息单）：漏登记会回退通用壳并 500
   'bom/index': () => import('@/views/bom/index.vue'),
   'quotation/index': () => import('@/views/quotation/index.vue'),

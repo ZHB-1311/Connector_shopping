@@ -1,5 +1,16 @@
 <template>
-  <div v-if="detail" class="goods-detail-page">
+  <!-- D-03：生效清仓商品对游客展示登录引导（不泄露 SKU / 库存 / 价格 / 售后） -->
+  <div v-if="clearanceWall" class="gd-gate">
+    <div class="gd-gate__box">
+      <img v-if="clearanceWall.logoimg" class="gd-gate__img" :src="clearanceWall.logoimg" :alt="clearanceWall.name || '清仓商品'" />
+      <h1 class="gd-gate__ttl">{{ clearanceWall.name || '清仓商品' }}</h1>
+      <p class="gd-gate__sub">该商品为平台自营清仓商品，登录后可查看完整信息、库存与售后规则。</p>
+      <NuxtLink class="gd-gate__btn" :to="`/login?redirect=${encodeURIComponent(route.fullPath)}`">登录查看</NuxtLink>
+      <NuxtLink class="gd-gate__link" to="/clearance">返回清仓列表</NuxtLink>
+    </div>
+  </div>
+
+  <div v-else-if="detail" class="goods-detail-page">
     <!-- 面包屑：首页 > 分类目录 > 一级分类 > 二级分类 > 商品名（与旧站 goods/detail.html 的 {$cinfo} 一致） -->
     <div class="bar">
       <div class="container bar-div">
@@ -96,11 +107,20 @@ const { loggedIn, user } = useAuth()
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 
 const { data, refresh } = await useAsyncData(`goods-${id}`, async () => {
-  const res = await apiGet<any>('/api/goods/detail', { id })
-  return { res }
+  try {
+    const res = await apiGet<any>('/api/goods/detail', { id })
+    return { res }
+  } catch (e: any) {
+    return { res: null, error: { code: Number(e?.code || 0), msg: e?.message || '', data: e?.data || null } }
+  }
 })
 
 const detail = computed(() => data.value?.res?.goodsDetail || null)
+// D-03：游客访问生效清仓商品 → 401 + 登录引导（后端只返回 id/name/logoimg）
+const clearanceWall = computed<any | null>(() => {
+  const err = (data.value as any)?.error
+  return err && Number(err.code) === 401 ? (err.data || {}) : null
+})
 
 /* 盖楼：同盖楼码(glm)下的全部商品（含完整明细），按楼层顺序平铺。
    后端 floorDetails 仅在多楼层时返回；单商品时退化为一个楼层。 */
@@ -219,8 +239,11 @@ onUnmounted(() => {
 })
 
 useHead(() => ({
-  title: detail.value ? `${detail.value.seo_title || detail.value.name} - 电子元器件之家` : '商品详情',
+  title: clearanceWall.value
+    ? `${clearanceWall.value.name || '清仓商品'}（登录查看） - 电子元器件之家`
+    : detail.value ? `${detail.value.seo_title || detail.value.name} - 电子元器件之家` : '商品详情',
   meta: [
+    ...(clearanceWall.value ? [{ name: 'robots', content: 'noindex,follow' }] : []),
     { name: 'description', content: detail.value?.seo_desc || detail.value?.name || '' },
     {
       name: 'keywords',
@@ -544,5 +567,67 @@ useHead(() => ({
   .gd-dock-leave-to {
     transform: translateY(16px);
   }
+}
+
+/* 清仓登录引导（D-03） */
+.gd-gate {
+  padding: 40px 16px 60px;
+  background: var(--c-bg);
+}
+.gd-gate__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 40px 32px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
+  text-align: center;
+}
+.gd-gate__img {
+  max-width: 220px;
+  max-height: 220px;
+  margin-bottom: 20px;
+  object-fit: contain;
+}
+.gd-gate__ttl {
+  margin: 0 0 10px;
+  color: var(--c-ink);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.gd-gate__sub {
+  margin: 0 0 24px;
+  color: var(--c-muted);
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+.gd-gate__btn {
+  display: inline-block;
+  min-width: 160px;
+  padding: 11px 28px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(10, 111, 214, 0.24);
+}
+.gd-gate__btn:hover {
+  background: var(--c-accent-dark);
+}
+.gd-gate__link {
+  margin-top: 16px;
+  color: var(--c-label);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.gd-gate__link:hover {
+  color: var(--c-accent);
 }
 </style>

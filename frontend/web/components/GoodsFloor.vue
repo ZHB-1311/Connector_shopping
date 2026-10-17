@@ -216,6 +216,31 @@
           <!-- 楼层角标：盖楼码相同即为同一「楼」，此处显示当前是第几层 -->
           <div v-if="totalFloors > 1" class="loug">{{ floor }}F</div>
           <div class="detailSec">
+            <!-- 自营清仓信息区（价格区上方） -->
+            <div v-if="clearance" class="clr-info">
+              <div class="clr-info__hd">
+                <span class="clr-info__tag">平台自营清仓</span>
+                <span class="clr-info__rate">{{ clearance.discount_text }}</span>
+              </div>
+              <div class="clr-info__price">
+                <span class="clr-info__now">¥{{ clearance.clearance_price }}</span>
+                <span v-if="Number(clearance.original_price) > 0" class="clr-info__old">¥{{ clearance.original_price }}</span>
+                <span v-if="Number(clearance.saved) > 0" class="clr-info__save">省 ¥{{ clearance.saved }}</span>
+              </div>
+              <p v-if="clearance.reason" class="clr-info__row"><em>清仓原因</em>{{ clearance.reason }}</p>
+              <p v-if="clearance.condition_desc" class="clr-info__row"><em>成色说明</em>{{ clearance.condition_desc }}</p>
+              <p v-if="clearance.defect_desc" class="clr-info__row"><em>瑕疵说明</em>{{ clearance.defect_desc }}</p>
+              <details v-if="hasAfterSales" class="clr-info__after">
+                <summary>售后规则</summary>
+                <p v-if="clearance.after_sales.return"><em>退货</em>{{ clearance.after_sales.return }}</p>
+                <p v-if="clearance.after_sales.exchange"><em>换货</em>{{ clearance.after_sales.exchange }}</p>
+                <p v-if="clearance.after_sales.warranty"><em>保修</em>{{ clearance.after_sales.warranty }}</p>
+                <p v-if="clearance.after_sales.extra"><em>其他</em>{{ clearance.after_sales.extra }}</p>
+                <p class="clr-info__note">清仓商品售后以客服审核为准</p>
+              </details>
+              <p v-if="clearance.sold_out" class="clr-info__state is-out">已售罄，暂时无法购买</p>
+              <p v-else-if="Number(clearance.allow_purchase) !== 1" class="clr-info__state is-pause">暂停销售</p>
+            </div>
             <div class="mintitle">最新价格</div>
             <div class="detailPri">
               <table>
@@ -223,7 +248,7 @@
                   <tr>
                     <th class="td-num">价格梯度</th>
                     <th class="td-num1">{{ Number(detail.zhekou) > 1 ? '折扣价' : '单价' }}</th>
-                    <th v-if="Number(detail.zhekou) > 1 || Number(detail.is_discount) === 1" class="td-num22">原价</th>
+                    <th v-if="Number(detail.zhekou) > 1 || Number(detail.is_discount) === 1 || clearance" class="td-num22">原价</th>
                   </tr>
                 </thead>
                 <tbody class="kprice">
@@ -246,6 +271,9 @@
                       style="text-decoration: line-through; color: #888"
                     >
                       {{ Number(p.price) > 0 ? '￥' + (Number(p.price) * 1.5).toFixed(3) : '' }}
+                    </td>
+                    <td v-else-if="clearance" style="text-decoration: line-through; color: #888">
+                      {{ Number(p.price_original) > 0 ? '￥' + p.price_original : '' }}
                     </td>
                   </tr>
                 </tbody>
@@ -314,15 +342,17 @@
                 <span v-if="detail.bzs" class="bb2">{{ detail.bzs }}个/{{ detail.bzdw }}</span>
               </div>
 
-              <!-- 按「当前选中价」判断：选中了面议的 pin 位时只能在线咨询，
-                   否则客户会把 ￥0 的商品加进购物车/下单 -->
-              <div v-if="unitPrice > 0" class="detailAdd_op clearfix">
+              <!-- 按「当前选中价 + 清仓可购买谓词」判断：面议只能咨询；清仓售罄/暂停销售禁用交易 -->
+              <div v-if="unitPrice > 0 && canBuy" class="detailAdd_op clearfix">
                 <button type="button" class="btn btn-primary is-add addCart" :disabled="adding" @click="addCart">
                   加入购物车
                 </button>
                 <button type="button" class="btn btn-primary-bd is-buy" :disabled="adding" @click="buyNow">
                   立即购买
                 </button>
+              </div>
+              <div v-else-if="unitPrice > 0 && !canBuy" class="detailAdd_op clearfix">
+                <button type="button" class="btn btn-primary is-add" disabled>{{ buyBlockedText }}</button>
               </div>
               <div v-else class="detailAdd_op clearfix">
                 <button type="button" class="btn btn-primary is-add" @click="consult">在线咨询</button>
@@ -870,6 +900,25 @@ const img3dlist = computed<string[]>(() => (Array.isArray(props.detail?.img3dlis
 const moq = computed(() => Number(props.detail?.moq || 1))
 const stock = computed(() => Number(props.detail?.stock || 0))
 
+/* 自营清仓（后端 ClearanceService 已把 listprice/price 换成折后价） */
+const clearance = computed<any | null>(() => {
+  const c = props.detail?.clearance
+  return c && c.active ? c : null
+})
+const canBuy = computed(() => {
+  if (!clearance.value) return true
+  return Number(clearance.value.allow_purchase) === 1 && Number(clearance.value.stock) > 0
+})
+const buyBlockedText = computed(() => {
+  if (!clearance.value) return '暂不可购买'
+  return Number(clearance.value.stock) <= 0 ? '已售罄' : '暂停销售'
+})
+const hasAfterSales = computed(() => {
+  const a = clearance.value?.after_sales
+  if (!a) return false
+  return !!(a.return || a.exchange || a.warranty || a.extra)
+})
+
 const activeImg = ref(0)
 const activeTab = ref(5)
 /* 管理员编辑图标（右下角）：与 test 旧站一致，点开编辑面板，再点回到 PDF 工程图 */
@@ -1164,6 +1213,12 @@ const origPrice = computed(() => {
   const d: any = props.detail || {}
   const base = unitPrice.value
   if (!(base > 0)) return ''
+  // 清仓：原价取当前梯度档的 price_original（后端给出的折前价）
+  if (clearance.value) {
+    const tier = listpriceEff.value.find((t: any) => Number(t.number) <= qty.value)
+      || listpriceEff.value[listpriceEff.value.length - 1]
+    return tier?.price_original ? money(Number(tier.price_original)) : ''
+  }
   if (Number(d.zhekou) > 1) return money(base * Number(d.zhekou))
   if (Number(d.is_discount) === 1) return money(base * 1.5)
   return ''
@@ -2828,5 +2883,105 @@ defineExpose({ buyNow, unitPrice, moq, qty })
    仅用于单块显隐，这里统一改为 flow-root。 */
 .container.box-height.products.pro-active {
   display: flow-root !important;
+}
+
+/* 自营清仓信息区（价格区上方；沿用旧主题观感，但色值走设计令牌） */
+.clr-info {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(231, 76, 60, 0.35);
+  border-radius: var(--r-sm);
+  background: rgba(231, 76, 60, 0.05);
+}
+.clr-info__hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.clr-info__tag {
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.clr-info__rate {
+  color: var(--c-hot);
+  font-size: 13px;
+  font-weight: 700;
+}
+.clr-info__price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.clr-info__now {
+  color: var(--c-price);
+  font-size: 22px;
+  font-weight: 800;
+}
+.clr-info__old {
+  color: var(--c-label);
+  font-size: 12.5px;
+  text-decoration: line-through;
+}
+.clr-info__save {
+  padding: 1px 8px;
+  border-radius: var(--r-xs);
+  background: rgba(231, 76, 60, 0.12);
+  color: var(--c-hot);
+  font-size: 11.5px;
+}
+.clr-info__row {
+  margin: 4px 0;
+  color: var(--c-ink-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.clr-info__row em,
+.clr-info__after p em {
+  margin-right: 6px;
+  color: var(--c-label);
+  font-style: normal;
+}
+.clr-info__after {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(231, 76, 60, 0.25);
+}
+.clr-info__after summary {
+  color: var(--c-accent);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.clr-info__after p {
+  margin: 5px 0 0;
+  color: var(--c-ink-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.clr-info__note {
+  color: var(--c-label) !important;
+  font-size: 11.5px !important;
+}
+.clr-info__state {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--r-xs);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+.clr-info__state.is-out {
+  background: var(--c-line-2);
+  color: var(--c-label);
+}
+.clr-info__state.is-pause {
+  background: rgba(231, 76, 60, 0.12);
+  color: var(--c-hot);
 }
 </style>

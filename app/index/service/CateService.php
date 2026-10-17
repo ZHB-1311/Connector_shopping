@@ -1042,7 +1042,29 @@ class CateService
                 $goodslist[$k]['pricex'] = rtrim(sprintf("%.3f", $v['price'] * $base['price10000']),'0.') ?? '面议';
             }
 
-
+            // 自营清仓：列表卡片价格与详情口径一致（D-10），并带清仓标识
+            $clearanceCfg = \app\service\ClearanceService::config($gid);
+            if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+                $rate = (float) $clearanceCfg['discount_rate'];
+                $px = (float) $goodslist[$k]['pricex'];
+                if ($px > 0) {
+                    $goodslist[$k]['pricex_original'] = $goodslist[$k]['pricex'];
+                    $goodslist[$k]['pricex'] = \app\service\ClearanceService::trimPrice(
+                        \app\service\ClearanceService::calc($px, $rate)
+                    );
+                }
+                $goodslist[$k]['clearance'] = [
+                    'rate' => number_format($rate, 4, '.', ''),
+                    'discount_text' => \app\service\ClearanceService::discountText($rate),
+                    'is_featured' => intval($clearanceCfg['is_featured'] ?? 0),
+                    'allow_purchase' => intval($clearanceCfg['allow_purchase'] ?? 0),
+                    'original_price' => $goodslist[$k]['pricex_original'] ?? '',
+                    'clearance_price' => $goodslist[$k]['pricex'],
+                ];
+                if (!empty($goodslist[$k]['listprice']) && is_array($goodslist[$k]['listprice'])) {
+                    $goodslist[$k]['listprice'] = \app\service\ClearanceService::applyLadder($goodslist[$k]['listprice'], $clearanceCfg);
+                }
+            }
 
         }
 

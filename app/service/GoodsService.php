@@ -252,6 +252,27 @@ class GoodsService
     {
         try {
             $base =  getConfByType('base');
+            // 清仓详情可见性（D-03）：暂停展示一律按不存在处理；生效配置对游客返回登录引导
+            $clearanceCfg = ClearanceService::config($goodsId);
+            if (ClearanceService::isEnabled($clearanceCfg) && intval($clearanceCfg['is_show'] ?? 0) !== 1) {
+                return dataReturn(-10, '商品不存在');
+            }
+            if (ClearanceService::isPresent($clearanceCfg)) {
+                $jwtUser = getJWT(getHeaderToken());
+                $viewerUid = intval($jwtUser['id'] ?? 0);
+                if ($viewerUid <= 0) {
+                    $brief = (new Goods())->field('id,name,logoimg,slider_image')->where('id', $goodsId)->find();
+                    $brief = $brief ? $brief->toArray() : [];
+                    $img = goods_display_img($brief['logoimg'] ?? '', $brief['slider_image'] ?? '');
+                    return dataReturn(401, '请登录后查看清仓商品', [
+                        'id' => $goodsId,
+                        'name' => $brief['name'] ?? '',
+                        'logoimg' => $img,
+                        'clearance_wall' => true,
+                    ]);
+                }
+            }
+
             $goodsModel = new Goods();
             $goodsDetail = $goodsModel->findOne([
                 'id' => $goodsId,
@@ -1225,6 +1246,21 @@ class GoodsService
         }
         if (!empty($goodsDetail['epdf'])) {
             $goodsDetail['epdf'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['epdf']);
+        }
+
+        // 自营清仓：只在商品可售且有生效配置时套用（价格梯度、单价同步折后价）
+        $clearanceCfg = ClearanceService::config((int) $goodsId);
+        if (ClearanceService::isPresent($clearanceCfg) && ClearanceService::goodsSellable($goodsDetail)) {
+            $block = ClearanceService::detailBlock($goodsDetail, $clearanceCfg, $goodsDetail['listprice']);
+            $rate = (float) $clearanceCfg['discount_rate'];
+            $goodsDetail['price_original'] = $goodsDetail['price'];
+            if ((float) $goodsDetail['price'] > 0) {
+                $goodsDetail['price'] = round(ClearanceService::calc((float) $goodsDetail['price'], $rate), 3);
+            }
+            $goodsDetail['listprice'] = ClearanceService::applyLadder($goodsDetail['listprice'], $clearanceCfg);
+            $goodsDetail['clearance'] = $block;
+        } else {
+            $goodsDetail['clearance'] = ['active' => false];
         }
 
         return $goodsDetail;

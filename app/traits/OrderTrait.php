@@ -1656,6 +1656,21 @@ trait OrderTrait
             $sellerPostage[$sellerId]['volume'] += $vo['volume'] * $num;
         }
 
+        // 自营清仓：试算/下单统一重算（不信任购物车落库价），并执行暂停销售/售罄判定
+        $clearanceCfg = \app\service\ClearanceService::config((int) $vo['id']);
+        if (\app\service\ClearanceService::isEnabled($clearanceCfg) && intval($clearanceCfg['is_show'] ?? 0) !== 1) {
+            return dataReturn(-10, $vo['name'] . '商品不存在');
+        }
+        if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+            if (intval($clearanceCfg['allow_purchase'] ?? 0) !== 1) {
+                return dataReturn(1003, $vo['name'] . '（清仓）暂停销售');
+            }
+            if (intval($vo['stock']) <= 0) {
+                return dataReturn(1004, $vo['name'] . '已售罄');
+            }
+            $price = \app\service\ClearanceService::unitPrice($clearanceCfg, $price);
+        }
+
         $sellerGoodsOrder[$sellerId]['goodsList'][] = [
             'goods_id' => $vo['id'],
             'num' => $num,

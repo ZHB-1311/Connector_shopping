@@ -4,7 +4,8 @@ export default defineEventHandler(async (event) => {
   const base = (config.public.apiBase as string) || 'https://new.dzyjzj.com'
   const site = 'https://new.dzyjzj.com'
 
-  const urls: string[] = ['/', '/brand', '/article', '/journal', '/store', '/coupon', '/integral', '/seckill', '/purchase', '/supply', '/bom', '/replace']
+  // 求购 / 求购详情需要登录（noindex），不进 sitemap；/supply 已 301 到 /market
+  const urls: string[] = ['/', '/brand', '/article', '/journal', '/store', '/coupon', '/integral', '/seckill', '/market', '/clearance', '/bom', '/replace']
 
   try {
     const cates: any = await $fetch(`${base}/api/goodsCate/index`)
@@ -13,10 +14,21 @@ export default defineEventHandler(async (event) => {
     }
   } catch { /* ignore */ }
 
+  // 清仓商品详情走登录墙（D-03），从 sitemap 排除
+  let clearanceIds = new Set<string>()
+  try {
+    const res: any = await $fetch(`${base}/api/webClearance/ids`)
+    const list = Array.isArray(res?.data) ? res.data : []
+    clearanceIds = new Set(list.map((x: any) => String(x)))
+  } catch { /* ignore */ }
+
   try {
     const hot: any = await $fetch(`${base}/api/goods/getHot`, { params: { limit: 200 } })
     const list = hot?.data?.data || []
-    for (const g of list) urls.push(`/goods/${g.id}`)
+    for (const g of list) {
+      if (clearanceIds.has(String(g.id))) continue
+      urls.push(`/goods/${g.id}`)
+    }
   } catch { /* ignore */ }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

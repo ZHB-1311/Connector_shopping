@@ -417,7 +417,7 @@
             <li v-for="i in 6" :key="i" class="mk-item mk-item--skel"><span class="skeleton" /></li>
           </ul>
 
-          <NuxtLink class="mk-more" to="/supply">
+          <NuxtLink class="mk-more" to="/supply/list">
             <span>查看更多供应</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </NuxtLink>

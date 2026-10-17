@@ -1,505 +1,1032 @@
 <?php
 // +----------------------------------------------------------------------
-// | SparkShop 坚持做优秀的商城系统
-// +----------------------------------------------------------------------
-// | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: NickBai  <1902822973@qq.com>
+// | 求购需求服务（二手市场）
+// | 文档：docs/prd/二手市场-PRD.md 第 4 章
+// | 要点：公开侧字段白名单（联系方式永不 JOIN）、状态机、筛选、操作日志。
 // +----------------------------------------------------------------------
 namespace app\service;
 
 use app\model\goods\GoodsCate;
 use app\model\system\Purchase;
-use think\captcha\facade\Captcha;
-use think\db\exception\DbException;
-
+use think\facade\Db;
+use think\facade\Log;
 
 class PurchaseService
 {
+    /** 状态常量 */
+    const ST_WAIT = 0;      // 待审/历史隐藏
+    const ST_OPEN = 1;      // 开放
+    const ST_DONE = 2;      // 已成交（沿用旧值）
+    const ST_REJECT = 3;    // 审核拒绝（沿用旧值）
+    const ST_CLOSED = 4;    // 已关闭
+    const ST_RECYCLE = 9;   // 回收站
 
+    /** 公开详情字段白名单 */
+    const PUBLIC_FIELDS = [
+        'id', 'title', 'product_name', 'cate_id', 'brand', 'model',
+        'condition_require', 'qty', 'budget_min', 'budget_max',
+        'creat_time', 'up_time', 'status',
+    ];
+
+    /** 卡片字段白名单 */
+    const CARD_FIELDS = ['title', 'category', 'brand_model', 'condition', 'qty', 'budget', 'desc', 'image', 'publish_time', 'status'];
+    const CARD_DEFAULT = ['image', 'title', 'category', 'brand_model', 'qty', 'budget', 'publish_time'];
+
+    /* =====================================================================
+     * 保存 / 编辑
+     * ===================================================================*/
 
     /**
+     * 新建或编辑（统一入口）。
+     *
      * @param array $param
-     * @param int $userId
+     * @param int $uid 登录用户（不等同于请求体里的 uid）
+     * @param bool $isAdmin
      * @return array
      */
-    public function saveData(array $param, int $userId)
+    public function save(array $param, int $uid, bool $isAdmin = false): array
     {
-
-
-        if (empty($param['tel'])) {
-            return dataReturn(-1, "手机号不能为空");
+        if ($uid <= 0) {
+            return dataReturn(401, '请先登录');
         }
 
-        if ($userId <= 0) {
-            if (empty($param['captcha']) || !Captcha::check($param['captcha'])) {
-                return dataReturn(-2, "验证码错误");
+        $id = intval($param['id'] ?? 0);
+        $title = trim((string) ($param['title'] ?? ''));
+        $productList = $this->normalizeProducts($param);
+        $first = $productList[0] ?? [];
+
+        $productName = trim((string) ($param['product_name'] ?? ($first['productname'] ?? '')));
+        $cateId = intval($param['cate_id'] ?? ($first['cid'] ?? 0));
+        $brand = trim((string) ($param['brand'] ?? ($first['brand'] ?? '')));
+        $model = trim((string) ($param['model'] ?? ($first['model'] ?? '')));
+        $condition = intval($param['condition_require'] ?? $param['condition'] ?? 3);
+        $qty = intval($param['qty'] ?? ($first['buynum'] ?? 0));
+        $budgetMin = $this->toDecimal($param['budget_min'] ?? null);
+        $budgetMax = $this->toDecimal($param['budget_max'] ?? null);
+        $note = (string) ($param['note'] ?? ($param['content'] ?? ''));
+        $name = trim((string) ($param['name'] ?? ''));
+        $imgs = $param['pics'] ?? ($param['imgs'] ?? []);
+
+        // ---------- 校验 ----------
+        $len = function ($s) {
+            return mb_strlen(trim((string) $s), 'UTF-8');
+        };
+        if ($len($title) < 2 || $len($title) > 80) {
+            return dataReturn(1001, '需求标题需 2–80 字');
+        }
+        if ($len($productName) < 2 || $len($productName) > 100) {
+            return dataReturn(1001, '商品名称需 2–100 字');
+        }
+        if ($cateId <= 0 || !Db::name('goods_cate')->where('id', $cateId)->count()) {
+            return dataReturn(1001, '请选择商品分类');
+        }
+        if (!in_array($condition, [1, 2, 3], true)) {
+            $condition = 3;
+        }
+        if ($qty < 1 || $qty > 999999999) {
+            return dataReturn(1001, '需求数量需为 1–999999999 的整数');
+        }
+        if ($budgetMin !== null && $budgetMin < 0) {
+            return dataReturn(1001, '预算不能为负数');
+        }
+        if ($budgetMax !== null && $budgetMax < 0) {
+            return dataReturn(1001, '预算不能为负数');
+        }
+        if ($budgetMin !== null && $budgetMax !== null && $budgetMin > $budgetMax) {
+            return dataReturn(1001, '预算下限不能大于上限');
+        }
+        if ($len($note) > 2000) {
+            return dataReturn(1001, '需求描述不能超过 2000 字');
+        }
+        if ($len($brand) > 50) {
+            return dataReturn(1001, '品牌不能超过 50 字');
+        }
+        if ($len($model) > 100) {
+            return dataReturn(1001, '型号不能超过 100 字');
+        }
+        if ($len($name) < 1 || $len($name) > 20) {
+            return dataReturn(1001, '请填写 1–20 字的联系人姓名');
+        }
+        if (is_string($imgs)) {
+            $decoded = json_decode($imgs, true);
+            $imgs = is_array($decoded) ? $decoded : array_filter(explode(',', $imgs));
+        }
+        if (!is_array($imgs)) {
+            $imgs = [];
+        }
+        $imgs = array_values(array_filter(array_map('trim', $imgs)));
+        if (count($imgs) > 6) {
+            return dataReturn(1001, '参考图片最多 6 张');
+        }
+
+        $contacts = $this->normalizeContacts($param);
+        if (!$contacts) {
+            return dataReturn(1001, '请至少填写一种联系方式');
+        }
+
+        $existing = null;
+        if ($id > 0) {
+            $existing = Purchase::where('id', $id)->find();
+            if (!$existing) {
+                return dataReturn(404, '需求不存在');
+            }
+            if (!$isAdmin && intval($existing['uid']) !== $uid) {
+                return dataReturn(403, '无权操作他人的需求');
+            }
+            if (intval($existing['status']) === self::ST_RECYCLE) {
+                return dataReturn(1002, '回收站中的需求请先恢复');
             }
         }
 
+        // ---------- 组装 ----------
+        $productItem = [
+            'productname' => $productName,
+            'cid' => (string) $cateId,
+            'brand' => $brand,
+            'model' => $model,
+            'buynum' => $qty,
+            'condition' => $condition,
+            'remark' => $note,
+        ];
+        if (isset($first['unitprice'])) {
+            $productItem['unitprice'] = $first['unitprice'];
+        }
+        $productJson = json_encode([$productItem], JSON_UNESCAPED_UNICODE);
 
-        $purchase = new Purchase();
+        $data = [
+            'title' => $title,
+            'product_name' => $productName,
+            'product' => $productJson,
+            'brand' => $brand,
+            'model' => $model,
+            'condition_require' => $condition,
+            'qty' => $qty,
+            'budget_min' => $budgetMin,
+            'budget_max' => $budgetMax,
+            'note' => $note,
+            'content' => $note,
+            'cate_id' => '|' . $cateId . '|',
+            'pics' => json_encode($imgs, JSON_UNESCAPED_UNICODE),
+            'name' => $name,
+            'tel' => $this->contactValue($contacts, 1),
+            'wechat' => $this->contactValue($contacts, 2),
+            'qq' => $this->contactValue($contacts, 3),
+            'up_time' => (string) time(),
+            'province' => (string) ($param['province'] ?? ''),
+            'city' => (string) ($param['city'] ?? ''),
+            'county' => (string) ($param['county'] ?? ''),
+            'address' => (string) ($param['address'] ?? ''),
+            'ctime' => (string) ($param['ctime'] ?? ''),
+        ];
 
-
-        $temparray = [];
-        $strarr = '|';
-        foreach ($param['product'] as $k => $v) {
-            if ($v['productname']) {
-                $temparray[] = $v;
-                $strarr .= $v['cid'] . '|';
+        if ($id > 0) {
+            $old = $existing->toArray();
+            // 审核拒绝 → 编辑后重新提交
+            if (intval($old['status']) === self::ST_REJECT) {
+                $data['status'] = self::ST_OPEN;
             }
-
+            // creat_time 保持原始发布时间（字符串时间戳）
+            Purchase::where('id', $id)->update($data);
+            $changed = [];
+            foreach ($data as $k => $v) {
+                if (array_key_exists($k, $old) && (string) $old[$k] !== (string) $v) {
+                    $changed[] = $k;
+                }
+            }
+            $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'edit', '修改字段：' . implode(',', $changed));
+            $this->syncContacts($id, $contacts);
+            return dataReturn(0, '保存成功', ['id' => $id]);
         }
 
+        $data['uid'] = $uid;
+        $data['status'] = self::ST_OPEN;
+        $data['creat_time'] = (string) time();
+        $data['ip'] = (string) request()->ip();
+        $data['ord'] = 0;
+        $data['sex'] = 0;
+        $data['fapiao'] = 0;
+        $data['type'] = $condition === 2 ? 1 : 0;
+        $data['note1'] = '';
+        $data['prev_status'] = 0;
 
-        $ip = request()->ip();
-        $param['uid'] = $userId;
-        $param['ip'] = $ip;
-        $param['product'] = json_encode($temparray);
-        $param['cate_id'] = $strarr;
-        $param['status'] = 0;
-
-        if (isset($param['imgs'])) {
-            $param['pics'] = json_encode($param['imgs']);
+        $newId = (int) Db::name('purchase')->insertGetId($data);
+        if (!$newId) {
+            return dataReturn(1001, '发布失败，请稍后重试');
         }
-
-
-        unset($param['imgs']);
-        unset($param['file']);
-        unset($param['captcha']);
-
-        if (isset($param['id'])) {
-
-            $res = $purchase->updateById($param, $param['id']);
-
-
-        } else {
-            $param['creat_time'] = time();
-            $param['up_time'] = time();
-
-
-            $res = $purchase->insert($param);
-
-            // $goodsId = $res['data'];
-
-        }
-
-        return dataReturn(0);
-
+        $this->syncContacts($newId, $contacts);
+        $this->writeLog($newId, $uid, $isAdmin ? 2 : 1, 'create', '发布需求');
+        return dataReturn(0, '发布成功', ['id' => $newId]);
     }
 
     /**
-     * @param $param
-     * @param $uid
-     * @return array
-     * @throws DbException
+     * 兼容旧入口（app/index/controller/User.php 等）；新代码请用 save()。
+     */
+    public function saveData(array $param, int $userId): array
+    {
+        return $this->save($param, $userId);
+    }
+
+    /** 兼容旧入口：已废弃，保留一个版本周期返回 410 */
+    public function fastSave($data): array
+    {
+        return dataReturn(410, '该接口已废弃，请使用 /api/webPurchase/save');
+    }
+
+    /* =====================================================================
+     * 查询
+     * ===================================================================*/
+
+    /**
+     * 公开列表（仅 status=1）
+     */
+    public function publicList(array $param, int $uid = 0): array
+    {
+        $page = max(1, intval($param['page'] ?? 1));
+        $limit = intval($param['limit'] ?? 20);
+        $limit = max(1, min(50, $limit));
+
+        $query = Db::name('purchase')->where('status', self::ST_OPEN);
+
+        $keyword = trim((string) ($param['keyword'] ?? ''));
+        if ($keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $like = '%' . $keyword . '%';
+                $q->whereLike('title', $like)
+                    ->whereOr('product_name', 'like', $like)
+                    ->whereOr('brand', 'like', $like)
+                    ->whereOr('model', 'like', $like)
+                    ->whereOr('note', 'like', $like);
+            });
+        }
+
+        $cid = intval($param['cid'] ?? 0);
+        if ($cid > 0) {
+            $ids = [$cid];
+            $children = Db::name('goods_cate')->where('pid', $cid)->column('id');
+            foreach ($children ?: [] as $child) {
+                $ids[] = intval($child);
+            }
+            $query->where(function ($q) use ($ids) {
+                foreach ($ids as $i) {
+                    $q->whereOr('cate_id', 'like', '%|' . $i . '|%');
+                }
+            });
+        }
+
+        $brand = trim((string) ($param['brand'] ?? ''));
+        if ($brand !== '') {
+            $query->where('brand', 'like', $brand . '%');
+        }
+
+        $condition = intval($param['condition'] ?? 0);
+        if (in_array($condition, [1, 2, 3], true)) {
+            $query->where('condition_require', $condition);
+        }
+
+        $budgetMin = isset($param['budget_min']) && $param['budget_min'] !== '' ? (float) $param['budget_min'] : null;
+        $budgetMax = isset($param['budget_max']) && $param['budget_max'] !== '' ? (float) $param['budget_max'] : null;
+        if ($budgetMin !== null) {
+            // 与需求预算区间求交：需求无上限视为无上限；完全没填预算的需求排除
+            $query->where(function ($q) use ($budgetMin) {
+                $q->where(function ($q2) use ($budgetMin) {
+                    $q2->whereNotNull('budget_max')->where('budget_max', '>=', $budgetMin);
+                })->whereOr(function ($q2) use ($budgetMin) {
+                    $q2->whereNull('budget_max')->whereNotNull('budget_min')->where('budget_min', '>=', $budgetMin);
+                });
+            });
+        }
+        if ($budgetMax !== null) {
+            $query->where(function ($q) use ($budgetMax) {
+                $q->where(function ($q2) use ($budgetMax) {
+                    $q2->whereNotNull('budget_min')->where('budget_min', '<=', $budgetMax);
+                })->whereOr(function ($q2) use ($budgetMax) {
+                    $q2->whereNull('budget_min')->whereNotNull('budget_max')->where('budget_max', '<=', $budgetMax);
+                });
+            });
+        }
+
+        if (!empty($param['date_from'])) {
+            $query->where('creat_time', '>=', strtotime((string) $param['date_from']) ?: 0);
+        }
+        if (!empty($param['date_to'])) {
+            $query->where('creat_time', '<=', (strtotime((string) $param['date_to']) ?: time()) + 86399);
+        }
+
+        $sort = (string) ($param['sort'] ?? 'new');
+        if ($sort === 'budget_asc') {
+            $query->order('budget_min asc, id desc');
+        } elseif ($sort === 'budget_desc') {
+            $query->order('budget_min desc, id desc');
+        } else {
+            $query->order('creat_time desc, id desc');
+        }
+
+        $total = (clone $query)->count();
+        $rows = $query->page($page, $limit)->select()->toArray();
+
+        $list = [];
+        $cateNames = $this->cateNameMap(array_column($rows, 'cate_id'));
+        foreach ($rows as $r) {
+            $list[] = $this->publicRow($r, $cateNames, $uid);
+        }
+
+        return dataReturn(0, 'success', [
+            'list' => $list,
+            'total' => $total,
+            'page' => $page,
+            'limit' => $limit,
+            'last_page' => (int) ceil($total / $limit),
+            'clist' => $this->topCates(),
+            'card_fields' => $this->cardFields(),
+        ]);
+    }
+
+    /**
+     * 公开详情：登录用户可看；发布者额外拿到联系方式与操作权。
+     */
+    public function publicInfo(int $id, int $uid, bool $isAdmin = false): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        $status = intval($row['status']);
+        $owner = intval($row['uid']) === $uid && $uid > 0;
+        if ($status !== self::ST_OPEN && !$owner && !$isAdmin) {
+            return dataReturn(404, '需求不存在或已关闭');
+        }
+
+        $cateNames = $this->cateNameMap([$row['cate_id']]);
+        $data = $this->publicRow($row, $cateNames, $uid);
+        $data['description'] = (string) ($row['note'] ?? '');
+        $data['pics'] = $this->decodePics($row['pics'] ?? '');
+        $data['publisher_display_name'] = $this->displayName($row['name'] ?? '');
+
+        if ($owner || $isAdmin) {
+            $data['contacts'] = $this->contactsOf($id);
+            $data['can_edit'] = true;
+            $data['can_close'] = $status === self::ST_OPEN;
+            $data['can_delete'] = true;
+            $data['can_quote'] = false;
+        } else {
+            $data['can_quote'] = $status === self::ST_OPEN;
+        }
+
+        return dataReturn(0, 'success', $data);
+    }
+
+    /**
+     * 我的求购列表（发布者视角，含联系方式）
+     */
+    public function myList(int $uid, array $param): array
+    {
+        if ($uid <= 0) {
+            return dataReturn(401, '请先登录');
+        }
+        $page = max(1, intval($param['page'] ?? 1));
+        $limit = intval($param['limit'] ?? 20);
+        $limit = max(1, min(50, $limit));
+
+        $tab = (string) ($param['tab'] ?? 'all');
+        $query = Db::name('purchase')->where('uid', $uid);
+        switch ($tab) {
+            case 'open':
+                $query->where('status', self::ST_OPEN);
+                break;
+            case 'closed':
+                $query->where('status', self::ST_CLOSED);
+                break;
+            case 'done':
+                $query->where('status', self::ST_DONE);
+                break;
+            case 'recycle':
+                $query->where('status', self::ST_RECYCLE);
+                break;
+            case 'wait':
+                $query->whereIn('status', [self::ST_WAIT, self::ST_REJECT]);
+                break;
+        }
+        if (!empty($param['keyword'])) {
+            $kw = '%' . trim((string) $param['keyword']) . '%';
+            $query->where(function ($q) use ($kw) {
+                $q->whereLike('title', $kw)->whereOr('product_name', 'like', $kw);
+            });
+        }
+
+        $total = (clone $query)->count();
+        $rows = $query->order('up_time desc, id desc')->page($page, $limit)->select()->toArray();
+        $cateNames = $this->cateNameMap(array_column($rows, 'cate_id'));
+
+        $ids = array_column($rows, 'id');
+        $quoteCounts = [];
+        if ($ids) {
+            try {
+                $quoteCounts = Db::name('quotation')
+                    ->whereIn('qid', $ids)
+                    ->where('status', '>', 0)
+                    ->group('qid')
+                    ->column('COUNT(*) as c', 'qid');
+            } catch (\Throwable $e) {
+                $quoteCounts = [];
+            }
+        }
+
+        $list = [];
+        foreach ($rows as $r) {
+            $item = $this->publicRow($r, $cateNames, $uid);
+            $item['contacts'] = $this->contactsOf(intval($r['id']));
+            $item['quotation_count'] = intval($quoteCounts[intval($r['id'])] ?? 0);
+            $item['recycle_time'] = $r['recycle_time'] ?? null;
+            $item['closed_time'] = $r['closed_time'] ?? null;
+            $item['prev_status'] = intval($r['prev_status'] ?? 0);
+            $list[] = $item;
+        }
+
+        return dataReturn(0, 'success', [
+            'list' => $list,
+            'total' => $total,
+            'page' => $page,
+            'limit' => $limit,
+            'last_page' => (int) ceil($total / $limit),
+        ]);
+    }
+
+    /**
+     * 发布者编辑回显（含联系方式）
+     */
+    public function myEdit(int $id, int $uid): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (intval($row['uid']) !== $uid) {
+            return dataReturn(403, '无权查看');
+        }
+        if (intval($row['status']) === self::ST_RECYCLE) {
+            return dataReturn(1002, '回收站中的需求请先恢复');
+        }
+        $cateNames = $this->cateNameMap([$row['cate_id']]);
+        $data = $this->publicRow($row, $cateNames, $uid);
+        $data['description'] = (string) ($row['note'] ?? '');
+        $data['content'] = (string) ($row['content'] ?? $row['note'] ?? '');
+        $data['pics'] = $this->decodePics($row['pics'] ?? '');
+        $data['contacts'] = $this->contactsOf($id);
+        $data['contact_name'] = (string) ($row['name'] ?? '');
+        $data['contact_types'] = array_column($data['contacts'], 'type');
+        $data['province'] = (string) ($row['province'] ?? '');
+        $data['city'] = (string) ($row['city'] ?? '');
+        $data['county'] = (string) ($row['county'] ?? '');
+        $data['address'] = (string) ($row['address'] ?? '');
+        $data['ctime'] = (string) ($row['ctime'] ?? '');
+        $data['product'] = $this->productForClient($row['product'] ?? '');
+        return dataReturn(0, 'success', $data);
+    }
+
+    /* =====================================================================
+     * 状态操作
+     * ===================================================================*/
+
+    public function close(int $id, int $uid, bool $isAdmin = false): array
+    {
+        return $this->changeStatus($id, $uid, self::ST_CLOSED, 'close', $isAdmin);
+    }
+
+    public function reopen(int $id, int $uid, bool $isAdmin = false): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!$this->canOperate($row, $uid, $isAdmin)) {
+            return dataReturn(403, '无权操作');
+        }
+        if (!in_array(intval($row['status']), [self::ST_DONE, self::ST_REJECT, self::ST_CLOSED], true)) {
+            return dataReturn(1002, '当前状态不可重新开放');
+        }
+        Db::name('purchase')->where('id', $id)->update([
+            'status' => self::ST_OPEN,
+            'closed_time' => null,
+            'up_time' => (string) time(),
+        ]);
+        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'reopen', '重新开放');
+        return dataReturn(0, '已重新开放');
+    }
+
+    public function recycle(int $id, int $uid, bool $isAdmin = false): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!$this->canOperate($row, $uid, $isAdmin)) {
+            return dataReturn(403, '无权操作');
+        }
+        $status = intval($row['status']);
+        if ($status === self::ST_RECYCLE) {
+            return dataReturn(1002, '已在回收站');
+        }
+        if (!in_array($status, [self::ST_WAIT, self::ST_OPEN, self::ST_DONE, self::ST_REJECT, self::ST_CLOSED], true)) {
+            return dataReturn(1002, '当前状态不可移入回收站');
+        }
+        Db::name('purchase')->where('id', $id)->update([
+            'prev_status' => $status,
+            'status' => self::ST_RECYCLE,
+            'recycle_time' => date('Y-m-d H:i:s'),
+            'up_time' => (string) time(),
+        ]);
+        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'recycle', '移入回收站（原状态 ' . $status . '）');
+        return dataReturn(0, '已移入回收站');
+    }
+
+    public function restore(int $id, int $uid, bool $isAdmin = false): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!$this->canOperate($row, $uid, $isAdmin)) {
+            return dataReturn(403, '无权操作');
+        }
+        if (intval($row['status']) !== self::ST_RECYCLE) {
+            return dataReturn(1002, '该需求不在回收站');
+        }
+        $prev = intval($row['prev_status'] ?? 0);
+        if (!in_array($prev, [self::ST_WAIT, self::ST_OPEN, self::ST_DONE, self::ST_REJECT, self::ST_CLOSED], true)) {
+            $prev = self::ST_OPEN;
+        }
+        Db::name('purchase')->where('id', $id)->update([
+            'status' => $prev,
+            'prev_status' => 0,
+            'recycle_time' => null,
+            'up_time' => (string) time(),
+        ]);
+        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'restore', '从回收站恢复（状态 ' . $prev . '）');
+        return dataReturn(0, '已恢复');
+    }
+
+    public function forceDelete(int $id, int $uid, bool $isAdmin = false): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!$this->canOperate($row, $uid, $isAdmin)) {
+            return dataReturn(403, '无权操作');
+        }
+        if (intval($row['status']) !== self::ST_RECYCLE) {
+            return dataReturn(1002, '仅回收站中的需求可永久删除');
+        }
+        Db::transaction(function () use ($id, $uid, $isAdmin) {
+            Db::name('purchase_contact')->where('request_id', $id)->delete();
+            Db::name('purchase')->where('id', $id)->delete();
+            $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'force_delete', '永久删除需求及联系方式');
+        });
+        return dataReturn(0, '已永久删除');
+    }
+
+    /** 发布者标记成交 */
+    public function markDone(int $id, int $uid, bool $isAdmin = false): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!$this->canOperate($row, $uid, $isAdmin)) {
+            return dataReturn(403, '无权操作');
+        }
+        if (intval($row['status']) !== self::ST_OPEN) {
+            return dataReturn(1002, '仅开放中的需求可标记成交');
+        }
+        Db::name('purchase')->where('id', $id)->update([
+            'status' => self::ST_DONE,
+            'up_time' => (string) time(),
+        ]);
+        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'close', '标记成交');
+        return dataReturn(0, '已标记成交');
+    }
+
+    /* =====================================================================
+     * 兼容旧页面（PHP 模板）
+     * ===================================================================*/
+
+    /**
+     * 旧列表接口：uid>0 时看本人，否则看公开列表。
      */
     public function getList($param, $uid)
     {
-        $limit = isset($param['limit']) ? $param['limit'] : 20;
-        $cid = isset($param['cid']) ? $param['cid'] : 0;
-
-
-        $purchase = new Purchase();
-
-        if ($uid == 0) {
-            $where = [];
-        } else {
-            $where[] = ['uid', '=', $uid];
+        if ($uid > 0) {
+            $res = $this->myList((int) $uid, is_array($param) ? $param : []);
+            $data = $res['data'];
+            return dataReturn(0, 'success', [
+                'list' => $this->pagedShim($data['list'], $data['page'], $data['limit'], $data['total']),
+                'clist' => $this->topCates(),
+                'pages' => '',
+                'count' => $data['total'],
+            ]);
         }
-        if ($cid > 0) {
-            $where[] = ['product', 'like', '%"cid":"' . $cid . '"%'];
-        }
-
-        //   $where[] = ['status', '=', 1];
-
-        $orderBy = 'ctime desc ,id desc';
-        $list = $purchase->where($where)->order($orderBy)->paginate([
-            'list_rows' => $limit,
-            'query' => [
-                'id' => @$param['id']
-            ],
-        ]);
-
-
-        foreach ($list as $k => $v) {
-
-            $list[$k]['name'] = mb_substr($v['name'], 0, 1, 'UTF-8');
-            $remaining_time = strtotime($v['ctime']) - time();
-            $days = floor($remaining_time / (60 * 60 * 24)); // 天数
-            $hours = floor(($remaining_time % (60 * 60 * 24)) / (60 * 60)); // 小时数
-            $minutes = floor(($remaining_time % (60 * 60)) / 60); // 分钟数
-            $seconds = $remaining_time % 60; // 秒数
-            if ($minutes > 0) {
-                $list[$k]['date'] = '<span> ' . $minutes . ' </span>分钟';
-            }
-            if ($hours > 0) {
-                $list[$k]['date'] = '<span> ' . $hours . ' </span>小时';
-            }
-            if ($days > 0) {
-                $list[$k]['date'] = '<span> ' . $days . ' </span>天';
-            }
-
-            $l = json_decode($v['product'], true);
-            $nu = 0;
-            foreach ($l as $ks => $vs) {
-
-                $nu += $vs['buynum'];
-
-            }
-            $list[$k]['num'] = $nu;
-
-
-        }
-
-
-        $count = count($list);
-
-
-        $goodsCate = new GoodsCate();
-        $alllist = $goodsCate->getAllList([
-            'status' => 1,
-        ], 'id,name,pid,amount', 'amount desc')['data'];
-
-        $cclist = $alllist->toArray();
-        $clist = $this->buildCategoryTree($cclist, 0);
-
+        $res = $this->publicList(is_array($param) ? $param : [], 0);
+        $data = $res['data'];
         return dataReturn(0, 'success', [
-
-            'list' => $list,
-            'clist' => $clist,
-
-            'pages' => $list->render(),
-            'count' => $count,
-
+            'list' => $this->pagedShim($data['list'], $data['page'], $data['limit'], $data['total']),
+            'clist' => $data['clist'],
+            'pages' => '',
+            'count' => $data['total'],
         ]);
-    }
-
-    /**
-     * @param $categories //分类数组
-     * @param $parentId //父id
-     * @return array
-     *
-     */
-
-    private function buildCategoryTree($categories, $parentId)
-    {
-        $branch = [];
-
-        foreach ($categories as $category) {
-            if ($category['pid'] == $parentId) {
-                $children = $this->buildCategoryTree($categories, $category['id']);
-                if ($children) {
-                    $category['children'] = $children;
-                }
-                $branch[] = $category;
-            }
-        }
-
-        return $branch;
-    }
-
-    /**
-     * @param $param
-     * @param $uid
-     * @return array
-     */
-    public function getInfo($param, $uid)
-    {
-
-        $purchase = new Purchase();
-        $where[] = ['id', '=', $param['id']];
-        $where[] = ['uid', '=', $uid];
-
-        $info = $purchase->findOne($where, '*');
-
-        return $info['data'];
-
-
-//        return dataReturn(0, 'success', [
-//
-//            'info' => $info,
-//
-//
-//        ]);
-
-
-    }
-
-    public function purchaseDel($id,$uid)
-    {
-        $purchase = new Purchase();
-        $res = $purchase->delByWhere(['id'=>$id,'uid'=>$uid]);
-        $res['msg'] = '操作成功';
-        return $res;
-
-    }
-
-    public function quotation($array, $type = 1)
-    {
-        if ($type == 1) {
-            $userInfo = getUserInfo();
-        } else {
-            $userInfo = getUserInfoInPlugin();
-        }
-
-
-//        if (empty($userInfo)) {
-//            return dataReturn(-11, '请先登陆');
-//        }
-
-
-        return $this->getInfoOne($array);
-
-
     }
 
     public function getInfoOne($param)
     {
-
-        $purchase = new Purchase();
-        $where[] = ['id', '=', $param['id']];
-        $where[] = ['status', '<>',0];
-        $info = $purchase->findOne($where, '*')['data'];
-
-
-
-        if($info){
-
-
-            $info['name'] = mb_substr($info['name'], 0, 1, 'UTF-8');
-            $remaining_time = strtotime($info['ctime']) - time();
-            $days = floor($remaining_time / (60 * 60 * 24)); // 天数
-            $hours = floor(($remaining_time % (60 * 60 * 24)) / (60 * 60)); // 小时数
-            $minutes = floor(($remaining_time % (60 * 60)) / 60); // 分钟数
-            $seconds = $remaining_time % 60; // 秒数
-            if ($minutes > 0) {
-                $info['date'] = '<span> ' . $minutes . ' </span>分钟';
-            }
-            if ($hours > 0) {
-                $info['date'] = '<span> ' . $hours . ' </span>小时';
-            }
-            if ($days > 0) {
-                $info['date'] = '<span> ' . $days . ' </span> 天';
-            }
-
-            $l = json_decode($info['product'], true);
-            $nu = 0;
-            foreach ($l as $ks => $vs) {
-                $nu += $vs['buynum'];
-
-            }
-            $info['num'] = $nu;
-
-            $info['product'] = json_decode($info['product'], true);
-            $goodsCateModel = new GoodsCate();
-
-            $arry = [];
-            foreach ($info['product'] as $k => $v) {
-                $arry[$k] = $v;
-                $name = $goodsCateModel->findOne(['id' => $v['cid']], 'name')['data']->toArray();
-                $arry[$k]['cname'] = isset($name['name']) ? $name['name'] : '';
-
-            }
-
-            $ccid = explode('|', $info['cate_id']);;
-
-            $info['product'] = $arry;
-
-
-            $lists = [];
-
-            foreach ($ccid as $k => $v) {
-                if ($v) {
-
-                    $where1[] = ["cate_id", "like", "%|$v|%"];
-                    $lists[] = $purchase->getAllList($where1, '*', '', 3)['data']->toArray();
-
-
-                }
-
-            }
-
-            $list = [];
-            foreach ($lists as $k => $v) {
-                foreach ($v as $ks => $vs) {
-                    $list[$vs['id']] = $vs;
-
-                }
-            }
-
-
-            $info['tel'] = substr($info['tel'], 0, 3) . '*****' . substr($info['tel'], -3);
-
-
-            return dataReturn(0, 'success', [
-
-                'info' => $info,
-                'lists' => $list,
-
-
-            ]);
-
+        $id = intval($param['id'] ?? 0);
+        $res = $this->publicInfo($id, 0);
+        if (($res['code'] ?? -1) !== 0) {
+            return $res;
         }
+        return dataReturn(0, 'success', ['info' => $res['data'], 'lists' => []]);
+    }
+
+    public function getInfo($param, $uid)
+    {
+        return $this->myEdit(intval($param['id'] ?? 0), (int) $uid);
+    }
+
+    public function purchaseDel($id, $uid)
+    {
+        return $this->recycle((int) $id, (int) $uid);
+    }
+
+    public function quotation($array, $type = 1)
+    {
+        return $this->getInfoOne($array);
     }
 
     public function getCateList($param, $uid)
     {
-        $limit = isset($param['limit']) ? $param['limit'] : 15;
-        $cid = isset($param['cid']) ? $param['cid'] : 0;
-
-
-        $purchase = new Purchase();
-
-
-        if ($uid == 0) {
-            $where = [];
-        } else {
-            $where[] = ['uid', '=', $uid];
-        }
-        if ($cid > 0) {
-            $where[] = ['product', 'like', '%"cid":"' . $cid . '"%'];
-
-        }
-
-        $where[] = ['status', 'in', '1,2'];
-
-
-        $orderBy = 'id desc';
-        $list = $purchase->where($where)->order($orderBy)->paginate([
-            'list_rows' => $limit,
-            'query' => [
-                'id' => @$param['id']
-            ],
-        ]);
-
-
-        foreach ($list as $k => $v) {
-            $list[$k]['name'] = mb_substr($v['name'], 0, 1, 'UTF-8');
-
-
-            $remaining_time = strtotime($v['ctime']) - time();
-            $days = floor($remaining_time / (60 * 60 * 24)); // 天数
-            $hours = floor(($remaining_time % (60 * 60 * 24)) / (60 * 60)); // 小时数
-            $minutes = floor(($remaining_time % (60 * 60)) / 60); // 分钟数
-            $seconds = $remaining_time % 60; // 秒数
-            if ($minutes > 0) {
-                $list[$k]['date'] = '<span> ' . $minutes . ' </span>分钟';
-            }
-            if ($hours > 0) {
-                $list[$k]['date'] = '<span> ' . $hours . ' </span>小时';
-            }
-            if ($days > 0) {
-                $list[$k]['date'] = '<span> ' . $days . ' </span> 天';
-            }
-
-
-            $l = json_decode($v['product'], true);
-
-            $nu = 0;
-            foreach ($l as $ks => $vs) {
-
-                $nu += $vs['buynum'];
-
-            }
-            if ($nu > 0) {
-                $list[$k]['num'] = $nu;
-            } else {
-                $list[$k]['num'] = '--';
-            }
-
-
-        }
-        $count = count($list);
-
-
-        $goodsCate = new GoodsCate();
-
-        $nsupply = [];
-        $cinfo = [];
-
-
-        $cinfo = $goodsCate->where([['id', '=', $cid]])->find();
-
-        if ($cinfo) {
-            $cinfo = $cinfo->toArray();
-        } else {
-            $cinfo['name'] = '全部';
-        }
-
-//        if ($cid > 0) {
-//            $clist = $goodsCate->getAllList([
-//                ['pid', '=', $cinfo['pid']]
-//            ],'*','sort asc')['data'];
-//        } else {
-            $clist = $goodsCate->getAllList([
-                ['pid', '=', 0]
-            ],'*','sort asc')['data'];
-    //    }
-
-
+        $res = $this->publicList($param, (int) $uid);
+        $data = $res['data'];
         return dataReturn(0, 'success', [
-            'list' => $list,
-
-            'cinfo' => $cinfo,
-
-            'clist' => $clist,
-            'pages' => $list->render(),
-            'count' => $count,
-
-
+            'list' => $this->pagedShim($data['list'], $data['page'], $data['limit'], $data['total']),
+            'clist' => $data['clist'],
+            'cinfo' => ['name' => '全部'],
+            'pages' => '',
+            'count' => $data['total'],
         ]);
     }
 
+    /* =====================================================================
+     * 卡片字段配置
+     * ===================================================================*/
 
-    public function fastSave($data)
+    public function cardFields(): array
     {
-
-        $ip = request()->ip();
-        if ($data['category_id']) {
-            $product[0]['cid'] = $data['parent_id'];
-            $product[0]['buynum'] = 0;
-            $product[1]['cid'] = $data['category_id'];
-            $product[1]['buynum'] = 0;
-
-        } else {
-            $product[0]['cid'] = $data['parent_id'];
-            $product[0]['buynum'] = 0;
-
+        try {
+            $raw = Db::name('sys_setting')->where('type', 'purchase_card')->where('key', 'purchase_card_fields')->value('value');
+        } catch (\Throwable $e) {
+            $raw = null;
         }
-
-
-        $array = [
-            'title' => $data['title'],
-            'uid' =>  session('home_user_id')>0?session('home_user_id'):0,
-            'product' => json_encode($product),
-            'content' => $data['details'],
-            'note' => $data['details'],
-            'cate_id' => $data['parent_id'] . '|' . $data['category_id'],
-            'tel' => $data['mobile'],
-            'ip' => $ip,
-            'creat_time' => time(),
-            'up_time' => time(),
-            'status' => 0,
-            'ctime' => date('Y-m-d', strtotime('+1 month'))
-
-        ];
-
-
-        $purchase = new Purchase();
-        $res = $purchase->insert($array);
-
-
-        if ($res) {
-            return dataReturn(1, '提交成功，等待管理员审核', []);
-        } else {
-            return dataReturn(-1, '提交失败', []);
+        $fields = [];
+        if ($raw) {
+            $decoded = json_decode((string) $raw, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $f) {
+                    if (in_array($f, self::CARD_FIELDS, true)) {
+                        $fields[] = $f;
+                    }
+                }
+            }
         }
-
-
+        return $fields ?: self::CARD_DEFAULT;
     }
 
+    public function saveCardFields(array $fields): array
+    {
+        $clean = [];
+        foreach ($fields as $f) {
+            if (in_array($f, self::CARD_FIELDS, true) && !in_array($f, $clean, true)) {
+                $clean[] = $f;
+            }
+        }
+        if (!$clean) {
+            $clean = self::CARD_DEFAULT;
+        }
+        $value = json_encode($clean);
+        $exists = Db::name('sys_setting')->where('type', 'purchase_card')->where('key', 'purchase_card_fields')->value('id');
+        if ($exists) {
+            Db::name('sys_setting')->where('id', $exists)->update(['value' => $value]);
+        } else {
+            Db::name('sys_setting')->insert([
+                'type' => 'purchase_card',
+                'text' => '求购列表卡片字段',
+                'key' => 'purchase_card_fields',
+                'value' => $value,
+            ]);
+        }
+        return dataReturn(0, '保存成功', ['fields' => $clean]);
+    }
 
+    /* =====================================================================
+     * 内部工具
+     * ===================================================================*/
+
+    private function changeStatus(int $id, int $uid, int $to, string $action, bool $isAdmin): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!$this->canOperate($row, $uid, $isAdmin)) {
+            return dataReturn(403, '无权操作');
+        }
+        if (intval($row['status']) !== self::ST_OPEN) {
+            return dataReturn(1002, '仅开放中的需求可执行该操作');
+        }
+        $update = ['status' => $to, 'up_time' => (string) time()];
+        if ($to === self::ST_CLOSED) {
+            $update['closed_time'] = date('Y-m-d H:i:s');
+        }
+        Db::name('purchase')->where('id', $id)->update($update);
+        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, $action, $to === self::ST_CLOSED ? '关闭需求' : '状态变更');
+        return dataReturn(0, $to === self::ST_CLOSED ? '已关闭' : '操作成功');
+    }
+
+    private function canOperate(array $row, int $uid, bool $isAdmin): bool
+    {
+        return $isAdmin || ($uid > 0 && intval($row['uid']) === $uid);
+    }
+
+    private function publicRow(array $r, array $cateNames, int $uid): array
+    {
+        $status = intval($r['status']);
+        $isOwner = $uid > 0 && intval($r['uid']) === $uid;
+        $cateIds = $this->parseCateIds($r['cate_id'] ?? '');
+        $leaf = $cateIds ? end($cateIds) : 0;
+        $pics = $this->decodePics($r['pics'] ?? '');
+        return [
+            'id' => intval($r['id']),
+            'title' => (string) $r['title'],
+            'product_name' => (string) ($r['product_name'] ?? ''),
+            'cate_id' => $leaf,
+            'cate_name' => $cateNames[$leaf] ?? '',
+            'brand' => (string) ($r['brand'] ?? ''),
+            'model' => (string) ($r['model'] ?? ''),
+            'condition_require' => intval($r['condition_require'] ?? 3),
+            'qty' => intval($r['qty'] ?? 0),
+            'budget_min' => $r['budget_min'] !== null ? (float) $r['budget_min'] : null,
+            'budget_max' => $r['budget_max'] !== null ? (float) $r['budget_max'] : null,
+            'creat_time' => (string) ($r['creat_time'] ?? ''),
+            'up_time' => (string) ($r['up_time'] ?? ''),
+            'status' => $status,
+            'status_text' => $this->statusText($status),
+            'description' => mb_substr((string) ($r['note'] ?? ''), 0, 200, 'UTF-8'),
+            'image' => $pics[0] ?? '',
+            'publisher_display_name' => $this->displayName($r['name'] ?? ''),
+            'is_owner' => $isOwner,
+            'num' => intval($r['qty'] ?? 0),
+        ];
+    }
+
+    private function statusText(int $status): string
+    {
+        return [
+            self::ST_WAIT => '待审核',
+            self::ST_OPEN => '开放中',
+            self::ST_DONE => '已成交',
+            self::ST_REJECT => '审核未通过',
+            self::ST_CLOSED => '已关闭',
+            self::ST_RECYCLE => '回收站',
+        ][$status] ?? '未知';
+    }
+
+    /** 公开侧只显示首字 + ** */
+    private function displayName($name): string
+    {
+        $name = trim((string) $name);
+        if ($name === '') {
+            return '匿名';
+        }
+        return mb_substr($name, 0, 1, 'UTF-8') . '**';
+    }
+
+    private function parseCateIds($raw): array
+    {
+        $raw = (string) $raw;
+        if (strpos($raw, '|') === false) {
+            return array_values(array_filter(array_map('intval', preg_split('/[,|]/', $raw) ?: [])));
+        }
+        return array_values(array_filter(array_map('intval', explode('|', $raw))));
+    }
+
+    private function cateNameMap(array $rawIds): array
+    {
+        $ids = [];
+        foreach ($rawIds as $raw) {
+            foreach ($this->parseCateIds($raw) as $id) {
+                $ids[] = $id;
+            }
+        }
+        $ids = array_values(array_unique(array_filter($ids)));
+        if (!$ids) {
+            return [];
+        }
+        try {
+            return Db::name('goods_cate')->whereIn('id', $ids)->column('name', 'id');
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    private function topCates(): array
+    {
+        try {
+            return Db::name('goods_cate')
+                ->where('pid', 0)
+                ->where('status', 1)
+                ->order('sort asc, id asc')
+                ->field('id,name')
+                ->select()
+                ->toArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    private function normalizeProducts(array $param): array
+    {
+        $product = $param['product'] ?? [];
+        if (is_string($product)) {
+            $decoded = json_decode($product, true);
+            $product = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($product)) {
+            return [];
+        }
+        $out = [];
+        foreach ($product as $p) {
+            if (!is_array($p)) {
+                continue;
+            }
+            if (trim((string) ($p['productname'] ?? '')) === '' && empty($p['cid']) && empty($p['buynum'])) {
+                continue;
+            }
+            $out[] = $p;
+        }
+        return $out;
+    }
+
+    private function productForClient($raw): array
+    {
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true) ?: [];
+        }
+        return is_array($raw) ? $raw : [];
+    }
+
+    private function decodePics($raw): array
+    {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                return array_values($decoded);
+            }
+            return $raw === '' ? [] : array_values(array_filter(explode(',', $raw)));
+        }
+        return is_array($raw) ? $raw : [];
+    }
+
+    private function toDecimal($v)
+    {
+        if ($v === null || $v === '' || $v === false) {
+            return null;
+        }
+        if (!is_numeric($v)) {
+            return null;
+        }
+        return round((float) $v, 2);
+    }
+
+    /**
+     * 联系方式归一：contacts[] 优先，退回 tel/wechat/qq 单值。
+     */
+    private function normalizeContacts(array $param): array
+    {
+        $out = [];
+        $contacts = $param['contacts'] ?? [];
+        if (is_string($contacts)) {
+            $decoded = json_decode($contacts, true);
+            $contacts = is_array($decoded) ? $decoded : [];
+        }
+        if (is_array($contacts)) {
+            foreach ($contacts as $c) {
+                if (!is_array($c)) {
+                    continue;
+                }
+                $type = intval($c['type'] ?? 0);
+                $value = trim((string) ($c['value'] ?? ''));
+                if (in_array($type, [1, 2, 3], true) && $value !== '') {
+                    $out[$type] = $value;
+                }
+            }
+        }
+        $legacy = [1 => 'tel', 2 => 'wechat', 3 => 'qq'];
+        foreach ($legacy as $type => $key) {
+            if (!isset($out[$type])) {
+                $v = trim((string) ($param[$key] ?? ''));
+                if ($v !== '') {
+                    $out[$type] = $v;
+                }
+            }
+        }
+        foreach ($out as $type => $value) {
+            if (mb_strlen($value, 'UTF-8') < 2 || mb_strlen($value, 'UTF-8') > 40) {
+                if ($type === 1 && !preg_match('/^[0-9+\-\s]{5,20}$/', $value)) {
+                    return [];
+                }
+                if ($type !== 1 && mb_strlen($value, 'UTF-8') < 2) {
+                    return [];
+                }
+            }
+        }
+        return $out;
+    }
+
+    private function contactValue(array $contacts, int $type): string
+    {
+        return (string) ($contacts[$type] ?? '');
+    }
+
+    private function syncContacts(int $requestId, array $contacts): void
+    {
+        Db::name('purchase_contact')->where('request_id', $requestId)->delete();
+        $now = date('Y-m-d H:i:s');
+        foreach ($contacts as $type => $value) {
+            Db::name('purchase_contact')->insert([
+                'request_id' => $requestId,
+                'type' => $type,
+                'value' => $value,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+    }
+
+    private function contactsOf(int $requestId): array
+    {
+        try {
+            $rows = Db::name('purchase_contact')
+                ->where('request_id', $requestId)
+                ->order('type asc')
+                ->select()
+                ->toArray();
+        } catch (\Throwable $e) {
+            return [];
+        }
+        return array_map(function ($r) {
+            return ['type' => intval($r['type']), 'value' => (string) $r['value']];
+        }, $rows);
+    }
+
+    private function writeLog(int $requestId, int $operatorId, int $role, string $action, string $summary): void
+    {
+        try {
+            Db::name('purchase_log')->insert([
+                'request_id' => $requestId,
+                'operator_id' => $operatorId,
+                'operator_role' => $role,
+                'action' => $action,
+                'summary' => mb_substr($this->maskText($summary), 0, 500, 'UTF-8'),
+                'ip' => (string) request()->ip(),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            Log::record('[purchase_log] ' . $e->getMessage(), 'warning');
+        }
+    }
+
+    /** 日志打码：手机号 138****5678，微信/QQ 只留前 2 位 */
+    private function maskText(string $text): string
+    {
+        $text = preg_replace('/(1[3-9]\d)\d{4}(\d{4})/', '$1****$2', $text);
+        return $text;
+    }
+
+    /** 旧模板兼容：把数组包装成带 render() 的假分页对象 */
+    private function pagedShim(array $list, int $page, int $limit, int $total)
+    {
+        $obj = new class($list) {
+            private $items;
+            public function __construct($items)
+            {
+                $this->items = $items;
+            }
+            public function toArray()
+            {
+                return $this->items;
+            }
+            public function render()
+            {
+                return '';
+            }
+        };
+        return $obj;
+    }
 }

@@ -589,6 +589,24 @@ class BrandsService
 
             $goodslist[$k]['listprice'] = $listp;
 
+            // 自营清仓：品牌页/店铺页价格与详情一致（D-10）
+            $clearanceCfg = \app\service\ClearanceService::config((int) ($v['id'] ?? $v['goods_id'] ?? 0));
+            if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+                $rate = (float) $clearanceCfg['discount_rate'];
+                $goodslist[$k]['listprice'] = \app\service\ClearanceService::applyLadder($listp, $clearanceCfg);
+                if (isset($goodslist[$k]['price']) && (float) $goodslist[$k]['price'] > 0) {
+                    $goodslist[$k]['price_original'] = $goodslist[$k]['price'];
+                    $goodslist[$k]['price'] = \app\service\ClearanceService::trimPrice(
+                        \app\service\ClearanceService::calc((float) $v['price'], $rate)
+                    );
+                }
+                $goodslist[$k]['clearance'] = [
+                    'rate' => number_format($rate, 4, '.', ''),
+                    'discount_text' => \app\service\ClearanceService::discountText($rate),
+                    'is_featured' => intval($clearanceCfg['is_featured'] ?? 0),
+                    'allow_purchase' => intval($clearanceCfg['allow_purchase'] ?? 0),
+                ];
+            }
 
         }
         return $goodslist;

@@ -1,0 +1,781 @@
+<template>
+  <div class="mk-page">
+    <!-- 面包屑 -->
+    <div class="mk-bar">
+      <div class="container mk-bar__in">
+        <NuxtLink to="/">首页</NuxtLink>
+        <span class="mk-bar__sep">&gt;</span>
+        <span class="mk-bar__cur">二手市场</span>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- M1 Hero -->
+      <header class="mk-hero">
+        <div class="mk-hero__main">
+          <p class="mk-hero__eyebrow">SECOND-HAND MARKET</p>
+          <h1 class="mk-hero__ttl">二手市场</h1>
+          <p class="mk-hero__sub">真实采购需求 · 平台自营清仓</p>
+          <div class="mk-hero__acts">
+            <button class="mk-hero__cta" type="button" @click="goPublish">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              发布求购需求
+            </button>
+            <button v-if="summary.clearance_count > 0" class="mk-hero__stat" type="button" @click="scrollToClearance">
+              清仓在售 <b>{{ summary.clearance_count }}</b> 件
+              <template v-if="summary.lowest_discount_text"> · 低至 <b>{{ summary.lowest_discount_text }}</b></template>
+            </button>
+          </div>
+        </div>
+        <div class="mk-hero__side">
+          <form class="mk-srh" @submit.prevent="onSearch">
+            <select v-model="scope" class="mk-srh__scope" aria-label="搜索范围">
+              <option value="purchase">求购</option>
+              <option value="clearance">清仓</option>
+            </select>
+            <input v-model.trim="keyword" class="mk-srh__input" type="text" :placeholder="scope === 'purchase' ? '搜索求购标题 / 型号' : '搜索清仓商品 / 料号'" />
+            <button class="mk-srh__btn" type="submit">搜索</button>
+          </form>
+          <p class="mk-hero__hint">登录后可查看求购详情并在线报价</p>
+        </div>
+      </header>
+
+      <!-- M2 清仓甩卖 -->
+      <section id="mk-clearance" class="mk-sec">
+        <div class="mk-sec__hd">
+          <div class="mk-sec__title">
+            <h2>清仓甩卖</h2>
+            <span class="mk-sec__meta" v-if="clearance.total">
+              在售 {{ clearance.total }} 件
+              <template v-if="summary.lowest_discount_text"> · 低至 {{ summary.lowest_discount_text }}</template>
+            </span>
+          </div>
+          <NuxtLink class="mk-sec__more" to="/clearance">查看全部 →</NuxtLink>
+        </div>
+
+        <div class="mk-filter">
+          <div class="mk-filter__chips">
+            <button v-for="f in quickFilters" :key="f.key" class="mk-chip" :class="{ 'is-on': quick === f.key }" type="button" @click="setQuick(f.key)">
+              {{ f.label }}
+            </button>
+          </div>
+          <select v-model="clearCate" class="mk-select" @change="loadClearance">
+            <option value="0">全部分类</option>
+            <option v-for="c in clearance.filters.cates" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div v-if="clearanceError" class="mk-error">
+          清仓商品加载失败，请稍后重试
+          <button type="button" @click="loadClearance">重试</button>
+        </div>
+        <div v-else-if="clearanceLoading && !clearance.list.length" class="mk-grid">
+          <div v-for="i in 8" :key="i" class="mk-skeleton"></div>
+        </div>
+        <div v-else-if="clearance.list.length" class="mk-grid">
+          <ClearanceCard v-for="item in clearance.list" :key="item.id" :item="item" />
+        </div>
+        <div v-else class="mk-empty">
+          <p>暂无清仓商品</p>
+          <NuxtLink class="mk-empty__btn" to="/cate/cates">去逛逛其他商品</NuxtLink>
+        </div>
+      </section>
+
+      <!-- M3 最新求购 -->
+      <section class="mk-sec mk-sec--purchase">
+        <div class="mk-sec__hd">
+          <div class="mk-sec__title">
+            <h2>最新采购需求</h2>
+            <span v-if="loggedIn && summary.purchase_open > 0" class="mk-sec__meta">开放 {{ summary.purchase_open }} 条</span>
+          </div>
+          <NuxtLink v-if="loggedIn" class="mk-sec__more" to="/purchase">查看全部 →</NuxtLink>
+        </div>
+
+        <div v-if="!loggedIn" class="mk-gate">
+          <p class="mk-gate__ttl">登录后查看采购需求</p>
+          <p class="mk-gate__sub">真实买家需求与报价闭环，联系方式不公开</p>
+          <NuxtLink class="mk-gate__btn" :to="`/login?redirect=${encodeURIComponent('/market')}`">登录 / 注册</NuxtLink>
+        </div>
+
+        <template v-else>
+          <div v-if="purchaseError" class="mk-error">
+            采购需求加载失败
+            <button type="button" @click="loadPurchase">重试</button>
+          </div>
+          <ul v-else-if="purchase.list.length" class="mk-plist">
+            <li v-for="p in purchase.list" :key="p.id" class="mk-prow">
+              <div class="mk-prow__main">
+                <NuxtLink class="mk-prow__ttl" :to="`/purchase/${p.id}`">{{ p.title }}</NuxtLink>
+                <div class="mk-prow__meta">
+                  <span>{{ p.cate_name || '未分类' }}</span>
+                  <span>数量 {{ p.qty }}</span>
+                  <span class="mk-prow__budget">{{ budgetText(p) }}</span>
+                  <span>{{ relTime(p.creat_time) }}</span>
+                </div>
+              </div>
+              <NuxtLink v-if="p.is_owner" class="mk-prow__btn is-manage" to="/user/purchase">管理</NuxtLink>
+              <NuxtLink v-else class="mk-prow__btn" :to="`/purchase/${p.id}`">我要报价</NuxtLink>
+            </li>
+          </ul>
+          <div v-else-if="purchaseLoading" class="mk-skeleton mk-skeleton--row"></div>
+          <div v-else class="mk-empty">
+            <p>还没有开放的求购需求，发布第一条</p>
+            <NuxtLink class="mk-empty__btn" to="/purchase/publish">发布需求</NuxtLink>
+          </div>
+        </template>
+      </section>
+
+      <!-- M4 使用说明 -->
+      <section class="mk-sec mk-how">
+        <h2 class="mk-how__ttl">如何使用二手市场</h2>
+        <ol class="mk-steps">
+          <li class="mk-step">
+            <span class="mk-step__no">01</span>
+            <h3>发布需求</h3>
+            <p>登录后填写商品、数量与预算，发布即公开。</p>
+          </li>
+          <li class="mk-step">
+            <span class="mk-step__no">02</span>
+            <h3>浏览并报价</h3>
+            <p>其他登录用户浏览需求并在线提交报价，发布者联系方式始终不公开。</p>
+          </li>
+          <li class="mk-step">
+            <span class="mk-step__no">03</span>
+            <h3>查看报价并成交</h3>
+            <p>在「我的求购 → 报价记录」查看报价，线下洽谈成交。</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { apiGet } from '~/composables/useApi'
+
+const { loggedIn } = useAuth()
+
+const summary = ref<any>({ clearance_count: 0, lowest_discount_text: '', purchase_open: 0 })
+const clearance = reactive<any>({ list: [], total: 0, filters: { cates: [] } })
+const purchase = reactive<any>({ list: [], total: 0 })
+const clearanceLoading = ref(false)
+const purchaseLoading = ref(false)
+const clearanceError = ref(false)
+const purchaseError = ref(false)
+
+const quick = ref<'all' | 'in' | 'featured'>('all')
+const clearCate = ref('0')
+const keyword = ref('')
+const scope = ref<'purchase' | 'clearance'>('purchase')
+
+const quickFilters = [
+  { key: 'all', label: '全部' },
+  { key: 'in', label: '有货' },
+  { key: 'featured', label: '精选' }
+] as const
+
+async function loadSummary() {
+  try {
+    const d: any = await apiGet('/api/webMarket/summary')
+    summary.value = { ...summary.value, ...d }
+  } catch {
+    /* 统计失败不影响主体 */
+  }
+}
+
+async function loadClearance() {
+  clearanceLoading.value = true
+  clearanceError.value = false
+  try {
+    const params: any = { limit: 8, page: 1 }
+    if (quick.value === 'in') params.stock = 'in'
+    if (quick.value === 'featured') params.featured = 1
+    if (clearCate.value !== '0') params.cate_id = clearCate.value
+    const d: any = await apiGet('/api/webClearance/index', params)
+    clearance.list = d.list || []
+    clearance.total = d.total || 0
+    clearance.filters = d.filters || { cates: [] }
+  } catch {
+    clearanceError.value = true
+    clearance.list = []
+  } finally {
+    clearanceLoading.value = false
+  }
+}
+
+async function loadPurchase() {
+  if (!loggedIn.value) return
+  purchaseLoading.value = true
+  purchaseError.value = false
+  try {
+    const d: any = await apiGet('/api/webPurchase/index', { limit: 6, page: 1, sort: 'new' })
+    purchase.list = d.list || []
+    purchase.total = d.total || 0
+  } catch {
+    purchaseError.value = true
+    purchase.list = []
+  } finally {
+    purchaseLoading.value = false
+  }
+}
+
+function setQuick(key: 'all' | 'in' | 'featured') {
+  quick.value = key
+  loadClearance()
+}
+
+function scrollToClearance() {
+  if (!import.meta.client) return
+  document.getElementById('mk-clearance')?.scrollIntoView({ behavior: 'smooth' })
+}
+
+function goPublish() {
+  navigateTo(loggedIn.value ? '/purchase/publish' : '/login?redirect=' + encodeURIComponent('/purchase/publish'))
+}
+
+function onSearch() {
+  const q = keyword.value
+  if (scope.value === 'clearance') {
+    navigateTo({ path: '/clearance', query: q ? { keyword: q } : {} })
+  } else if (!loggedIn.value) {
+    navigateTo('/login?redirect=' + encodeURIComponent('/purchase'))
+  } else {
+    navigateTo({ path: '/purchase', query: q ? { keyword: q } : {} })
+  }
+}
+
+function budgetText(p: any) {
+  const min = p.budget_min
+  const max = p.budget_max
+  if (min == null && max == null) return '预算面议'
+  if (min != null && max != null) return `预算 ¥${min}–${max}`
+  if (min != null) return `预算 ≥¥${min}`
+  return `预算 ≤¥${max}`
+}
+
+function relTime(ts: any) {
+  const n = Number(ts)
+  if (!n) return ''
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - n)
+  if (diff < 60) return '刚刚'
+  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
+  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`
+  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} 天前`
+  const d = new Date(n * 1000)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+useHead({
+  title: '二手市场 - 求购需求与平台清仓 | 电子元器件之家',
+  meta: [
+    { name: 'description', content: '电子元器件之家二手市场：发布真实采购求购需求，浏览平台自营清仓商品，登录后可在线报价。' }
+  ]
+})
+
+await Promise.all([loadSummary(), loadClearance()])
+if (loggedIn.value) await loadPurchase()
+</script>
+
+<style scoped>
+.mk-page {
+  padding-bottom: 48px;
+  background: var(--c-bg);
+}
+.mk-bar {
+  background: var(--c-card);
+  border-bottom: 1px solid var(--c-line);
+}
+.mk-bar__in {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.mk-bar__in a {
+  color: var(--c-label);
+  text-decoration: none;
+}
+.mk-bar__in a:hover {
+  color: var(--c-accent);
+}
+.mk-bar__cur {
+  color: var(--c-muted);
+}
+
+/* ---------- Hero ---------- */
+.mk-hero {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 26px 30px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--c-card), var(--c-bg));
+  box-shadow: var(--sh-soft);
+}
+.mk-hero__main {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.mk-hero__eyebrow {
+  margin: 0 0 6px;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.mk-hero__ttl {
+  margin: 0 0 6px;
+  color: var(--c-ink);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.mk-hero__sub {
+  margin: 0 0 18px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+.mk-hero__acts {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.mk-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(10, 111, 214, 0.24);
+  transition: var(--ease);
+}
+.mk-hero__cta svg {
+  width: 15px;
+  height: 15px;
+}
+.mk-hero__cta:hover {
+  transform: translateY(-1px);
+}
+.mk-hero__stat {
+  border: 0;
+  background: transparent;
+  color: var(--c-muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.mk-hero__stat b {
+  color: var(--c-hot);
+  font-weight: 700;
+}
+.mk-hero__side {
+  display: flex;
+  flex: 0 1 400px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 280px;
+}
+.mk-srh {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 4px 0 6px;
+  border: 1.5px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  transition: var(--ease);
+}
+.mk-srh:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
+}
+.mk-srh__scope {
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-right: 1px solid var(--c-line-2);
+  outline: none;
+  background: transparent;
+  color: var(--c-muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mk-srh__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.mk-srh__btn {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mk-srh__btn:hover {
+  background: var(--c-accent-dark);
+}
+.mk-hero__hint {
+  margin: 0;
+  color: var(--c-label);
+  font-size: 12px;
+}
+
+/* ---------- 区块 ---------- */
+.mk-sec {
+  margin-top: 22px;
+  padding: 22px 24px 26px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
+}
+.mk-sec__hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.mk-sec__title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mk-sec__title h2 {
+  margin: 0;
+  color: var(--c-ink);
+  font-size: 20px;
+  font-weight: 800;
+}
+.mk-sec__meta {
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.mk-sec__more {
+  flex: 0 0 auto;
+  color: var(--c-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mk-sec__more:hover {
+  text-decoration: underline;
+}
+.mk-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.mk-filter__chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mk-chip {
+  padding: 6px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.mk-chip:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.mk-chip.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.mk-select {
+  height: 36px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-card);
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.mk-skeleton {
+  height: 268px;
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, var(--c-line-2) 25%, var(--c-bg) 37%, var(--c-line-2) 63%);
+  background-size: 400% 100%;
+  animation: mk-shimmer 1.4s ease infinite;
+}
+.mk-skeleton--row {
+  height: 90px;
+}
+@keyframes mk-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+.mk-empty {
+  padding: 56px 20px;
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-md);
+  color: var(--c-label);
+  font-size: 13.5px;
+  text-align: center;
+}
+.mk-empty p {
+  margin: 0 0 14px;
+}
+.mk-empty__btn {
+  display: inline-block;
+  padding: 8px 22px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+}
+.mk-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--c-hot);
+  border-radius: var(--r-sm);
+  background: rgba(231, 76, 60, 0.06);
+  color: var(--c-hot);
+  font-size: 13px;
+}
+.mk-error button {
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---------- 求购 ---------- */
+.mk-gate {
+  padding: 40px 20px;
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  text-align: center;
+}
+.mk-gate__ttl {
+  margin: 0 0 6px;
+  color: var(--c-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.mk-gate__sub {
+  margin: 0 0 18px;
+  color: var(--c-label);
+  font-size: 13px;
+}
+.mk-gate__btn {
+  display: inline-block;
+  padding: 9px 26px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mk-plist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-prow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 4px;
+  border-bottom: 1px dashed var(--c-line-2);
+}
+.mk-prow:last-child {
+  border-bottom: 0;
+}
+.mk-prow__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mk-prow__ttl {
+  display: block;
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mk-prow__ttl:hover {
+  color: var(--c-accent);
+}
+.mk-prow__meta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.mk-prow__budget {
+  color: var(--c-price);
+  font-weight: 600;
+}
+.mk-prow__btn {
+  flex: 0 0 auto;
+  padding: 7px 18px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--r-pill);
+  color: var(--c-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.mk-prow__btn:hover {
+  background: var(--c-accent);
+  color: #fff;
+}
+.mk-prow__btn.is-manage {
+  border-color: var(--c-line);
+  color: var(--c-muted);
+}
+.mk-prow__btn.is-manage:hover {
+  border-color: var(--c-accent);
+  background: transparent;
+  color: var(--c-accent);
+}
+
+/* ---------- 使用说明 ---------- */
+.mk-how {
+  background: var(--c-bg);
+}
+.mk-how__ttl {
+  margin: 0 0 18px;
+  color: var(--c-ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+.mk-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-step {
+  position: relative;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+}
+.mk-step__no {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--c-accent);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  opacity: 0.5;
+}
+.mk-step h3 {
+  margin: 0 0 6px;
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.mk-step p {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1199px) {
+  .mk-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .mk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-hero__side {
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 640px) {
+  .mk-hero {
+    padding: 20px 16px;
+  }
+  .mk-hero__ttl {
+    font-size: 24px;
+  }
+  .mk-sec {
+    padding: 16px;
+  }
+  .mk-grid {
+    gap: 10px;
+  }
+  .mk-prow {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+</style>
