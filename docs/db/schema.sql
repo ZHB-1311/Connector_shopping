@@ -1240,25 +1240,6 @@ CREATE TABLE `sp_journal_cate` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sp_market_intelligence` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL COMMENT '标题',
-  `content` text NOT NULL COMMENT '内容',
-  `source` varchar(100) DEFAULT NULL COMMENT '来源',
-  `type` varchar(50) DEFAULT 'general' COMMENT '类型：price,supply,tech,policy',
-  `priority` varchar(20) DEFAULT 'medium' COMMENT '优先级：high,medium,low',
-  `publish_time` datetime DEFAULT NULL COMMENT '发布时间',
-  `expire_time` datetime DEFAULT NULL COMMENT '过期时间',
-  `status` tinyint DEFAULT '1' COMMENT '状态：1启用，0禁用',
-  `create_time` datetime DEFAULT NULL,
-  `update_time` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_type_status` (`type`,`status`),
-  KEY `idx_publish_time` (`publish_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='市场情报表';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `sp_negotiation_item` (
   `id` int NOT NULL AUTO_INCREMENT,
   `negotiation_id` int NOT NULL COMMENT '议价ID',

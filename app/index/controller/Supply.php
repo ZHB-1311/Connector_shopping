@@ -1521,51 +1521,6 @@ private function getMockSuppliers($productType)
     }
 
     /**
-     * 获取市场情报接口
-     */
-    public function marketIntelligence()
-    {
-        try {
-            $intelligence = $this->getMarketIntelligence();
-            return json([
-                'code' => 1,
-                'data' => $intelligence,
-                'msg' => '获取成功'
-            ]);
-        } catch (Exception $e) {
-            return json([
-                'code' => 0,
-                'data' => $this->getMockMarketIntelligence(),
-                'msg' => '获取失败'
-            ]);
-        }
-    }
-
-    /**
-     * 获取市场情报数据
-     */
-    public function getMarketIntelligence()
-    {
-        try {
-            $intelligence = Db::name('market_intelligence')
-                ->where('status', 1)
-                ->where('publish_time', '<=', date('Y-m-d H:i:s'))
-                ->order('priority DESC, publish_time DESC')
-                ->limit(5)
-                ->select();
-
-            if (empty($intelligence)) {
-                return $this->getMockMarketIntelligence();
-            }
-
-            return $intelligence;
-
-        } catch (Exception $e) {
-            return $this->getMockMarketIntelligence();
-        }
-    }
-
-    /**
      * 获取个性化推荐接口
      */
     public function personalizedRecommendations()
@@ -1689,32 +1644,6 @@ private function getMockSuppliers($productType)
         // 简化的实现
         return [];
     }
-
-    /**
-     * 获取市场情报详情接口
-     */
-    public function getIntelligenceDetail()
-    {
-        $id = input('get.id/d', 0);
-
-        if ($id <= 0) {
-            return json(['code' => 0, 'msg' => '参数错误']);
-        }
-
-        try {
-            $supplyService = new SupplyService();
-            $result = $supplyService->getIntelligenceDetail($id);
-
-            return json($result);
-
-        } catch (Exception $e) {
-            return json([
-                'code' => 0,
-                'msg' => '获取失败: ' . $e->getMessage()
-            ]);
-        }
-    }
-
 
     /**
      * 计算变化百分比

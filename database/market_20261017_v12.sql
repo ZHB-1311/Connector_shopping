@@ -155,7 +155,7 @@ SELECT 2, `id`, 3, `qq`, 0, NOW(), NOW() FROM `sp_supply` WHERE `qq` <> '';
 
 -- 10. 后台菜单（挂在「供应求购」pid=293 下）---------------------------------
 INSERT INTO `sp_admin_node` (`pid`,`type`,`name`,`path`,`icon`,`auth`,`component`,`is_menu`,`hidden`,`sort`,`status`,`create_time`,`update_time`)
-SELECT 293,'system','交易信息管理','/market/content','','market/content','market/content',2,2,40,1,NOW(),NOW()
+SELECT 293,'system','信息管理','/market/content','','market/content','market/content',2,2,40,1,NOW(),NOW()
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sp_admin_node` WHERE `auth`='market/content' AND `pid`=293);
 
 INSERT INTO `sp_admin_node` (`pid`,`type`,`name`,`path`,`icon`,`auth`,`component`,`is_menu`,`hidden`,`sort`,`status`,`create_time`,`update_time`)

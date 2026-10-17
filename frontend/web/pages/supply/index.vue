@@ -412,40 +412,6 @@
         </div>
       </div>
 
-      <!-- 市场情报分析 -->
-      <div class="market-intelligence sup-block">
-        <h4 class="sup-block__hd">
-          <svg class="sup-block__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a5.6 5.6 0 0 0-5.6 5.6v3.3L5 16.5h14l-1.4-4.1V9.1A5.6 5.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /><path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-          市场情报
-        </h4>
-        <div class="intelligence-items sup-intel">
-          <div class="intel-item sup-intel__item">
-            <div class="intel-icon sup-intel__ico">📈</div>
-            <div class="intel-content sup-intel__body">
-              <strong>电容器价格预测上涨</strong>
-              <p>据行业分析，MLCC电容器价格下周预计上涨3-5%，建议提前备货</p>
-              <div class="sup-intel__src">来源：行业报告 | 更新时间：2024-11-28</div>
-            </div>
-          </div>
-          <div class="intel-item sup-intel__item">
-            <div class="intel-icon sup-intel__ico">⚠️</div>
-            <div class="intel-content sup-intel__body">
-              <strong>STM32芯片供货紧张</strong>
-              <p>由于产能调整，STM32F系列芯片供货周期延长至12周，建议寻找替代方案</p>
-              <div class="sup-intel__src">来源：供应商通知 | 更新时间：2024-11-27</div>
-            </div>
-          </div>
-          <div class="intel-item sup-intel__item">
-            <div class="intel-icon sup-intel__ico">🎯</div>
-            <div class="intel-content sup-intel__body">
-              <strong>传感器技术新突破</strong>
-              <p>新型MEMS传感器精度提升30%，成本下降15%，即将大规模应用</p>
-              <div class="sup-intel__src">来源：技术动态 | 更新时间：2024-11-26</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- 采购交流社区 -->
       <div class="procurement-community sup-block">
         <h4 class="sup-block__hd">
@@ -1841,62 +1807,8 @@ await load()
   flex-wrap: wrap;
 }
 
-/* ---------- 市场情报 ---------- */
-.sup-page .sup-intel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
-  height: auto;
-  overflow: visible;
-}
-.sup-page .sup-intel__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-sm);
-  background: var(--c-bg);
-  transition: var(--ease);
-}
-.sup-page .sup-intel__item:hover {
-  border-color: var(--c-accent);
-  background: var(--c-card);
-}
-.sup-page .sup-intel__ico {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--r-sm);
-  background: var(--c-card);
-  font-size: 19px;
-}
-.sup-page .sup-intel__body {
-  min-width: 0;
-}
-.sup-page .sup-intel__body strong {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--c-ink);
-  font-size: 14px;
-}
-.sup-page .sup-intel__body p {
-  margin: 0 0 8px;
-  color: var(--c-muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
-.sup-page .sup-intel__src {
-  color: var(--c-label);
-  font-size: 11.5px;
-}
-
 /* ---------- 交流圈 ---------- */
 /* 旧主题给这两块写死了 49% 浮动 + 536px 最小高 + 内部固定滚动区，收敛为自然高度 */
-.sup-page .market-intelligence,
 .sup-page .procurement-community {
   min-height: 0;
   margin-top: 0;
