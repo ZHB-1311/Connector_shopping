@@ -14,6 +14,9 @@
 --       新增列全部可空或带默认值，向后兼容旧代码。
 -- ---------------------------------------------------------------------------
 
+-- 强制按 utf8mb4 解释脚本内容（否则 mysql 客户端默认 latin1 会把中文菜单名写坏）
+SET NAMES utf8mb4;
+
 -- 1. 用户出售：sp_supply 新增列 ---------------------------------------------
 ALTER TABLE `sp_supply`
   ADD COLUMN `quote_type` tinyint NOT NULL DEFAULT 1 COMMENT '报价方式 1单价/2整批总价/3面议' AFTER `price`,

@@ -4,6 +4,8 @@
 -- 执行前如需保留数据请自行 mysqldump。
 -- ---------------------------------------------------------------------------
 
+SET NAMES utf8mb4;
+
 DROP TABLE IF EXISTS `sp_market_log`;
 DROP TABLE IF EXISTS `sp_market_penalty`;
 DROP TABLE IF EXISTS `sp_market_block`;
