@@ -220,7 +220,9 @@
             <div v-if="clearance" class="clr-info">
               <div class="clr-info__hd">
                 <span class="clr-info__tag">平台自营清仓</span>
-                <span class="clr-info__rate">{{ clearance.discount_text }}</span>
+                <span class="clr-info__rate">
+                  <b>{{ clearanceRateNumber }}</b><i>折</i>
+                </span>
               </div>
               <div class="clr-info__price">
                 <span class="clr-info__now">¥{{ clearance.clearance_price }}</span>
@@ -918,6 +920,9 @@ const hasAfterSales = computed(() => {
   if (!a) return false
   return !!(a.return || a.exchange || a.warranty || a.extra)
 })
+const clearanceRateNumber = computed(() =>
+  String(clearance.value?.discount_text || '').replace(/折/g, '').trim()
+)
 
 const activeImg = ref(0)
 const activeTab = ref(5)
@@ -2908,9 +2913,28 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-weight: 700;
 }
 .clr-info__rate {
-  color: var(--c-hot);
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 55px;
+  background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
+  color: #fff;
+  line-height: 1;
+  pointer-events: none;
+}
+.clr-info__rate b {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
+}
+.clr-info__rate i {
+  margin: 7px 0 0 1px;
+  font-size: 10px;
+  font-style: normal;
   font-weight: 700;
+  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
 .clr-info__price {
   display: flex;

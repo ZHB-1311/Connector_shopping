@@ -309,7 +309,9 @@
             <div class="ct-card__foot">
               <div class="ct-price">
                 <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
-                <span v-if="g.clearance" class="ct-clr-badge">{{ g.clearance.discount_text }}</span>
+                <span v-if="g.clearance" class="ct-clr-badge">
+                  <b>{{ rateNum(g.clearance.discount_text) }}</b><i>折</i>
+                </span>
               </div>
               <div class="ct-stepper ct-stepper--sm">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
@@ -649,6 +651,10 @@ function buildAttrStr(map: Record<string, string[]>) {
 function priceOf(g: any): number {
   const n = Number(g?.pricex ?? g?.price ?? 0)
   return Number.isFinite(n) ? n : 0
+}
+/* 清仓角标：只取数字部分（7折 → 7） */
+function rateNum(text: any): string {
+  return String(text || '').replace(/折/g, '').trim()
 }
 /* 品牌 / 包装：列表接口字段可能缺失，做了兜底 */
 function brandOf(g: any): string {
@@ -2170,13 +2176,28 @@ watch(
   font-weight: 400;
 }
 .ct-clr-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 46px;
   margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: var(--r-pill);
-  background: var(--c-hot);
+  background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
   color: #fff;
-  font-size: 10.5px;
+  line-height: 1;
+  vertical-align: -8px;
+}
+.ct-clr-badge b {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
+}
+.ct-clr-badge i {
+  margin: 6px 0 0 1px;
+  font-size: 9px;
+  font-style: normal;
   font-weight: 700;
-  vertical-align: 2px;
+  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
 </style>

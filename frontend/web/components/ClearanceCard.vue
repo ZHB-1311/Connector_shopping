@@ -3,7 +3,10 @@
     <div class="clr-card__pic">
       <img v-if="item.image" :src="item.image" :alt="item.name" loading="lazy" />
       <span v-else class="clr-card__noimg">暂无图片</span>
-      <span class="clr-card__badge">{{ item.discount_text || '清仓' }}</span>
+      <span v-if="item.discount_text" class="clr-card__badge">
+        <b>{{ rateNumber(item.discount_text) }}</b><i>折</i>
+      </span>
+      <span v-else class="clr-card__badge is-word">清仓</span>
       <span v-if="item.is_featured" class="clr-card__feat">精选</span>
       <span v-if="item.sold_out" class="clr-card__mask">已售罄</span>
     </div>
@@ -26,6 +29,11 @@
 
 <script setup lang="ts">
 defineProps<{ item: any }>()
+
+/* 「7折」→ 7；「7.5折」→ 7.5（数字单独放大，折字小一号） */
+function rateNumber(text: any): string {
+  return String(text || '').replace(/折/g, '').trim()
+}
 </script>
 
 <style scoped>
@@ -70,13 +78,34 @@ defineProps<{ item: any }>()
 }
 .clr-card__badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
-  background: var(--c-hot);
+  top: 2px;
+  left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 76px;
+  background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
   color: #fff;
-  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+}
+.clr-card__badge b {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.45);
+}
+.clr-card__badge i {
+  margin: 12px 0 0 1px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.45);
+}
+.clr-card__badge.is-word {
+  font-size: 13px;
   font-weight: 700;
 }
 .clr-card__feat {
