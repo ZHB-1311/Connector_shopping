@@ -70,9 +70,8 @@ export const customScreens = {
 
   // ============ 供采（4） ============
   'market/index': () => import('@/views/market/index.vue'),
-  // 用户出售 / 用户求购 / 商城清仓 三个 Tab 同页
+  // 用户出售 / 用户求购（含求购状态筛选与回收站） / 商城清仓 三个 Tab 同页
   'market/content': () => import('@/views/market/content.vue'),
-  'purchase/index': () => import('@/views/purchase/index.vue'),
   // 供应求购下的三个定制模块（BOM / 报价单 / 信息单）：漏登记会回退通用壳并 500
   'bom/index': () => import('@/views/bom/index.vue'),
   'quotation/index': () => import('@/views/quotation/index.vue'),

@@ -12,10 +12,10 @@
             <el-input v-model="filters.keyword" placeholder="标题 / 型号 / 品牌" clearable style="width: 220px" @keyup.enter="reload" />
             <el-input v-model="filters.cate_id" placeholder="分类ID" clearable style="width: 110px" @keyup.enter="reload" />
             <el-input v-model="filters.uid" placeholder="发布人UID" clearable style="width: 120px" @keyup.enter="reload" />
-            <el-select v-model="filters.status" placeholder="状态" clearable style="width: 130px" @change="reload">
+            <el-select v-if="tab !== 'purchase'" v-model="filters.status" placeholder="状态" clearable style="width: 130px" @change="reload">
               <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
-            <el-checkbox v-model="filters.violation" @change="reload">仅违规</el-checkbox>
+            <el-checkbox v-if="tab !== 'purchase'" v-model="filters.violation" @change="reload">仅违规</el-checkbox>
             <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始" end-placeholder="结束" style="width: 240px" @change="reload" />
             <el-button type="primary" @click="reload">查询</el-button>
             <el-button @click="reset">重置</el-button>
@@ -33,7 +33,17 @@
         </div>
       </div>
 
-      <el-table v-if="tab !== 'clearance'" v-loading="loading" :data="list" border stripe height="calc(100vh - 250px)">
+      <el-tabs v-if="tab === 'purchase'" v-model="purchaseTab" class="ptabs" @tab-change="onPurchaseTab">
+        <el-tab-pane label="全部" name="all" />
+        <el-tab-pane label="待审" name="wait" />
+        <el-tab-pane label="开放中" name="open" />
+        <el-tab-pane label="已关闭" name="closed" />
+        <el-tab-pane label="已成交" name="done" />
+        <el-tab-pane label="违规下架" name="violation" />
+        <el-tab-pane label="回收站" name="recycle" />
+      </el-tabs>
+
+      <el-table v-if="tab !== 'clearance'" v-loading="loading" :data="list" border stripe :height="tab === 'purchase' ? 'calc(100vh - 305px)' : 'calc(100vh - 250px)'">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="biz_type_text" label="类型" width="92">
           <template #default="{ row }"><el-tag size="small" :type="row.biz_type === 'sale' ? 'primary' : 'success'">{{ row.biz_type_text }}</el-tag></template>
@@ -57,14 +67,21 @@
         </el-table-column>
         <el-table-column prop="publisher" label="发布人" width="160" show-overflow-tooltip />
         <el-table-column prop="creat_time" label="发布时间" width="165" />
-        <el-table-column label="操作" width="260" fixed="right">
+        <el-table-column label="操作" width="360" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">详情</el-button>
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="row.status !== 5 && row.status !== 3" link type="warning" @click="openOff(row)">下架</el-button>
-            <el-button v-if="row.status === 4 || row.status === 5" link type="success" @click="restore(row)">恢复</el-button>
+            <el-button v-if="row.status === 1 || row.status === 4" link type="warning" @click="openOff(row)">下架</el-button>
+            <el-button v-if="row.biz_type !== 'purchase' && (row.status === 4 || row.status === 5)" link type="success" @click="restore(row)">恢复</el-button>
+            <template v-if="row.biz_type === 'purchase'">
+              <el-button v-if="row.status === 0 || row.status === 1" link type="warning" @click="purchaseAct(row, 'close')">关闭</el-button>
+              <el-button v-if="[0, 2, 3, 4, 5].includes(Number(row.status))" link type="success" @click="purchaseAct(row, 'reopen')">开放</el-button>
+              <el-button v-if="Number(row.status) === 9" link type="success" @click="purchaseAct(row, 'restore')">恢复</el-button>
+              <el-button v-if="Number(row.status) === 9" link type="danger" @click="purchaseAct(row, 'forceDelete')">永久删除</el-button>
+              <el-button v-if="Number(row.status) !== 9" link type="info" @click="purchaseAct(row, 'recycle')">回收站</el-button>
+              <el-button v-if="row.status === 1" link @click="mark(row)">标记成交</el-button>
+            </template>
             <el-button v-if="row.biz_type === 'sale' && row.status === 1" link @click="mark(row)">标记售出</el-button>
-            <el-button v-if="row.biz_type === 'purchase' && row.status === 1" link @click="mark(row)">标记成交</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -324,6 +341,7 @@ import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
 
 const tab = ref('sale')
+const purchaseTab = ref('all')
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -358,6 +376,7 @@ function params() {
     page: page.value,
     limit: pageSize.value,
     ...filters,
+    sub_tab: tab.value === 'purchase' ? purchaseTab.value : '',
     violation: filters.violation ? 1 : '',
     date_from: dateRange.value?.[0] || '',
     date_to: dateRange.value?.[1] || '',
@@ -392,6 +411,12 @@ function onTab(v) {
     loadClearance()
     return
   }
+  page.value = 1
+  filters.status = ''
+  if (v === 'purchase') purchaseTab.value = 'all'
+  load()
+}
+function onPurchaseTab() {
   page.value = 1
   filters.status = ''
   load()
@@ -508,6 +533,25 @@ async function mark(row) {
     await ElMessageBox.confirm(row.biz_type === 'sale' ? '确认标记为已售出？' : '确认标记为已成交？', '提示', { type: 'warning' })
     await request.post('/admin/market/mark', { biz_type: row.biz_type, id: row.id })
     ElMessage.success('操作成功')
+    await load()
+  } catch (e) {}
+}
+
+async function purchaseAct(row, action) {
+  const meta = {
+    close: ['确认关闭该需求？', '操作成功'],
+    reopen: ['确认重新开放？', '操作成功'],
+    recycle: ['确认移入回收站？', '已移入回收站'],
+    restore: ['确认从回收站恢复？', '已恢复'],
+    forceDelete: ['将永久删除该需求及其联系方式，无法恢复。确认？', '已永久删除'],
+  }
+  const [tip, ok] = meta[action] || ['确认操作？', '操作成功']
+  try {
+    await ElMessageBox.confirm(tip, action === 'forceDelete' ? '永久删除' : '提示', {
+      type: action === 'forceDelete' ? 'error' : 'warning',
+    })
+    await request.post('/admin/market/purchaseAct', { id: row.id, action })
+    ElMessage.success(ok)
     await load()
   } catch (e) {}
 }
@@ -696,6 +740,7 @@ onMounted(() => {
 .mk-page { padding: 0; }
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .bar__left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ptabs { margin-bottom: 4px; }
 .title { font-size: 16px; font-weight: 600; }
 .ttl { font-weight: 600; color: #1f2d3d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub { font-size: 12px; color: #909399; font-family: monospace; }

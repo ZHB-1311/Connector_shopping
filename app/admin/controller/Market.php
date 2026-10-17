@@ -69,6 +69,12 @@ class Market extends Base
         ));
     }
 
+    /** 求购状态操作：关闭 / 开放 / 回收站 / 恢复 / 永久删除 */
+    public function purchaseAct(MarketAdminService $service)
+    {
+        return json($service->purchaseAction(input('post.')));
+    }
+
     /** 分类下拉（筛选） */
     public function cates()
     {

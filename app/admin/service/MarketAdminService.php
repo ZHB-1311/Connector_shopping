@@ -88,7 +88,31 @@ class MarketAdminService
     {
         [$page, $limit] = $this->pageArgs($param);
         $query = Db::name('purchase')->alias('p');
+        $subTab = (string) ($param['sub_tab'] ?? '');
+        if ($subTab !== '' && $subTab !== 'all') {
+            unset($param['status']);
+        }
         $this->applyCommon($query, $param, 'p', ['title', 'product_name', 'brand', 'model', 'note']);
+        switch ($subTab) {
+            case 'wait':
+                $query->whereIn('p.status', [0, 3]);
+                break;
+            case 'open':
+                $query->where('p.status', 1);
+                break;
+            case 'closed':
+                $query->where('p.status', 4);
+                break;
+            case 'done':
+                $query->where('p.status', 2);
+                break;
+            case 'violation':
+                $query->where('p.status', 5);
+                break;
+            case 'recycle':
+                $query->where('p.status', 9);
+                break;
+        }
         $total = (clone $query)->count();
         $rows = $query->field('p.*')->order('p.id desc')->page($page, $limit)->select()->toArray();
 
@@ -277,6 +301,30 @@ class MarketAdminService
             'up_time' => (string) time(),
         ]);
         return dataReturn(0, '已标记售出');
+    }
+
+    /** 求购状态操作：关闭 / 开放 / 回收站 / 恢复 / 永久删除（原「求购管理」页功能） */
+    public function purchaseAction(array $param): array
+    {
+        $id = intval($param['id'] ?? 0);
+        $action = (string) ($param['action'] ?? '');
+        if ($id <= 0) {
+            return dataReturn(1001, '缺少信息 id');
+        }
+        $svc = new PurchaseService();
+        switch ($action) {
+            case 'close':
+                return $svc->close($id, 0, true);
+            case 'reopen':
+                return $svc->reopen($id, 0, true);
+            case 'recycle':
+                return $svc->recycle($id, 0, true);
+            case 'restore':
+                return $svc->restore($id, 0, true);
+            case 'forceDelete':
+                return $svc->forceDelete($id, 0, true);
+        }
+        return dataReturn(1001, '不支持的操作');
     }
 
     /* ============================ 工具 ============================ */

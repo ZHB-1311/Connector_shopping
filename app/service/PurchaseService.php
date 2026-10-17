@@ -247,7 +247,6 @@ class PurchaseService
                     $changed[] = $k;
                 }
             }
-            $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'edit', '修改字段：' . implode(',', $changed));
             if ($syncContacts) {
                 (new MarketService())->syncContacts(MarketService::CONTACT_PURCHASE, $id, $contacts);
             }
@@ -270,7 +269,6 @@ class PurchaseService
             return dataReturn(1001, '发布失败，请稍后重试');
         }
         (new MarketService())->syncContacts(MarketService::CONTACT_PURCHASE, $newId, $contacts);
-        $this->writeLog($newId, $uid, $isAdmin ? 2 : 1, 'create', '发布需求');
         return dataReturn(0, '发布成功', ['id' => $newId]);
     }
 
@@ -605,7 +603,6 @@ class PurchaseService
             'closed_time' => null,
             'up_time' => (string) time(),
         ]);
-        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'reopen', '重新开放');
         return dataReturn(0, '已重新开放');
     }
 
@@ -631,7 +628,6 @@ class PurchaseService
             'recycle_time' => date('Y-m-d H:i:s'),
             'up_time' => (string) time(),
         ]);
-        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'recycle', '移入回收站（原状态 ' . $status . '）');
         return dataReturn(0, '已移入回收站');
     }
 
@@ -657,7 +653,6 @@ class PurchaseService
             'recycle_time' => null,
             'up_time' => (string) time(),
         ]);
-        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'restore', '从回收站恢复（状态 ' . $prev . '）');
         return dataReturn(0, '已恢复');
     }
 
@@ -674,10 +669,8 @@ class PurchaseService
             return dataReturn(1002, '仅回收站中的需求可永久删除');
         }
         Db::transaction(function () use ($id, $uid, $isAdmin) {
-            Db::name('purchase_contact')->where('request_id', $id)->delete();
             Db::name('market_contact')->where('biz_type', MarketService::CONTACT_PURCHASE)->where('biz_id', $id)->delete();
             Db::name('purchase')->where('id', $id)->delete();
-            $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'force_delete', '永久删除需求及联系方式');
         });
         return dataReturn(0, '已永久删除');
     }
@@ -699,7 +692,6 @@ class PurchaseService
             'status' => self::ST_DONE,
             'up_time' => (string) time(),
         ]);
-        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'close', '标记成交');
         return dataReturn(0, '已标记成交');
     }
 
@@ -903,7 +895,6 @@ class PurchaseService
             $update['closed_time'] = date('Y-m-d H:i:s');
         }
         Db::name('purchase')->where('id', $id)->update($update);
-        $this->writeLog($id, $uid, $isAdmin ? 2 : 1, $action, $to === self::ST_CLOSED ? '关闭需求' : '状态变更');
         return dataReturn(0, $to === self::ST_CLOSED ? '已关闭' : '操作成功');
     }
 
@@ -1161,61 +1152,6 @@ class PurchaseService
     private function contactValue(array $contacts, int $type): string
     {
         return (string) ($contacts[$type] ?? '');
-    }
-
-    private function syncContacts(int $requestId, array $contacts): void
-    {
-        Db::name('purchase_contact')->where('request_id', $requestId)->delete();
-        $now = date('Y-m-d H:i:s');
-        foreach ($contacts as $type => $value) {
-            Db::name('purchase_contact')->insert([
-                'request_id' => $requestId,
-                'type' => $type,
-                'value' => $value,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-        }
-    }
-
-    private function contactsOf(int $requestId): array
-    {
-        try {
-            $rows = Db::name('purchase_contact')
-                ->where('request_id', $requestId)
-                ->order('type asc')
-                ->select()
-                ->toArray();
-        } catch (\Throwable $e) {
-            return [];
-        }
-        return array_map(function ($r) {
-            return ['type' => intval($r['type']), 'value' => (string) $r['value']];
-        }, $rows);
-    }
-
-    private function writeLog(int $requestId, int $operatorId, int $role, string $action, string $summary): void
-    {
-        try {
-            Db::name('purchase_log')->insert([
-                'request_id' => $requestId,
-                'operator_id' => $operatorId,
-                'operator_role' => $role,
-                'action' => $action,
-                'summary' => mb_substr($this->maskText($summary), 0, 500, 'UTF-8'),
-                'ip' => (string) request()->ip(),
-                'created_at' => date('Y-m-d H:i:s'),
-            ]);
-        } catch (\Throwable $e) {
-            Log::record('[purchase_log] ' . $e->getMessage(), 'warning');
-        }
-    }
-
-    /** 日志打码：手机号 138****5678，微信/QQ 只留前 2 位 */
-    private function maskText(string $text): string
-    {
-        $text = preg_replace('/(1[3-9]\d)\d{4}(\d{4})/', '$1****$2', $text);
-        return $text;
     }
 
     /** 旧模板兼容：把数组包装成带 render() 的假分页对象 */
