@@ -11,17 +11,31 @@
       <span v-if="item.sold_out" class="clr-card__mask">已售罄</span>
     </div>
     <div class="clr-card__bd">
-      <h3 class="clr-card__ttl">{{ item.name }}</h3>
-      <p class="clr-card__sku">{{ item.sku || '—' }}</p>
+      <!-- 1. 现价（第一视觉焦点）+ 划线原价 + 料号 -->
       <div class="clr-card__price">
-        <span class="clr-card__now num">¥{{ item.clearance_price }}</span>
+        <span class="clr-card__now num"><i>¥</i>{{ item.clearance_price }}</span>
         <span v-if="Number(item.original_price) > 0" class="clr-card__old num">¥{{ item.original_price }}</span>
+        <span class="clr-card__sku">{{ item.sku || '—' }}</span>
       </div>
-      <div class="clr-card__ft">
-        <span class="clr-card__self">平台自营</span>
-        <span v-if="item.sold_out" class="clr-card__stock is-out">已售罄</span>
-        <span v-else-if="item.allow_purchase === 0" class="clr-card__stock is-pause">暂停销售</span>
-        <span v-else class="clr-card__stock">库存 {{ item.stock }}</span>
+      <!-- 2. 商品名 -->
+      <h3 class="clr-card__ttl">{{ item.name }}</h3>
+      <!-- 3. 库存预警条 + 立即抢购 -->
+      <div
+        class="clr-card__stockbar"
+        :class="{ 'is-out': item.sold_out, 'is-pause': item.allow_purchase === 0 && !item.sold_out }"
+      >
+        <span class="clr-card__left">
+          <em v-if="!item.sold_out && item.allow_purchase !== 0" class="clr-card__self">自营</em>
+          <template v-if="item.sold_out">已售罄</template>
+          <template v-else-if="item.allow_purchase === 0">暂停销售</template>
+          <template v-else>库存仅剩 <b>{{ item.stock }}</b></template>
+        </span>
+        <span class="clr-card__cta">
+          {{ item.sold_out ? '已售罄' : item.allow_purchase === 0 ? '暂停销售' : '立即抢购' }}
+          <svg v-if="!item.sold_out && item.allow_purchase !== 0" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5.5 16 12l-7 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
       </div>
     </div>
   </NuxtLink>
@@ -83,22 +97,22 @@ function rateNumber(text: any): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 90px;
-  height: 95px;
+  width: 98px;
+  height: 103px;
   background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
   color: #fff;
   line-height: 1;
   pointer-events: none;
 }
 .clr-card__badge b {
-  font-size: 42px;
+  font-size: 40px;
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.04em;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.45);
 }
 .clr-card__badge i {
-  margin: 15px 0 0 1px;
+  margin: 14px 0 0 1px;
   font-size: 13px;
   font-style: normal;
   font-weight: 700;
@@ -134,66 +148,142 @@ function rateNumber(text: any): string {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 12px 14px 14px;
+}
+/* 行情顺序：价格 + 料号 → 商品名 → 库存条 */
+.clr-card__price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: nowrap;
+  order: 1;
+}
+.clr-card__now {
+  display: inline-flex;
+  align-items: baseline;
+  flex: 0 0 auto;
+  color: var(--c-hot);
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.clr-card__now i {
+  margin-right: 2px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+.clr-card__old {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+.clr-card__sku {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .clr-card__ttl {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 42px;
+  min-height: 40px;
   margin: 0;
   color: var(--c-ink);
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
+  order: 2;
 }
-.clr-card__sku {
-  margin: 0;
-  overflow: hidden;
-  color: var(--c-label);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.clr-card__price {
+/* 库存预警条：左白底红字，右红底白字，胶囊形 */
+.clr-card__stockbar {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: stretch;
+  height: 34px;
   margin-top: auto;
+  border: 1px solid rgba(233, 51, 35, 0.28);
+  border-radius: var(--r-pill);
+  background: #fff;
+  overflow: hidden;
+  order: 3;
 }
-.clr-card__now {
-  color: var(--c-price);
-  font-size: 19px;
-  font-weight: 700;
-}
-.clr-card__old {
-  color: var(--c-text-3, var(--c-label));
-  font-size: 12px;
-  text-decoration: line-through;
-}
-.clr-card__ft {
-  display: flex;
+.clr-card__left {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--c-line-2);
-  font-size: 12px;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 12px;
+  background: #fff;
+  color: var(--c-hot);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.clr-card__left b {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 .clr-card__self {
-  color: var(--c-accent);
+  flex: none;
+  margin-right: 2px;
+  padding: 0 5px;
+  border: 1px solid rgba(233, 51, 35, 0.45);
+  border-radius: 4px;
+  color: var(--c-hot);
+  font-size: 10px;
+  font-style: normal;
   font-weight: 600;
+  line-height: 15px;
 }
-.clr-card__stock {
+.clr-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  background: linear-gradient(135deg, #ff5a3c, var(--c-hot));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.clr-card__cta svg {
+  width: 13px;
+  height: 13px;
+}
+.clr-card__stockbar.is-out {
+  border-color: var(--c-line);
+  background: var(--c-bg);
+}
+.clr-card__stockbar.is-out .clr-card__left {
   color: var(--c-label);
 }
-.clr-card__stock.is-out {
-  color: var(--c-label);
+.clr-card__stockbar.is-out .clr-card__cta,
+.clr-card__stockbar.is-pause .clr-card__cta {
+  background: var(--c-line);
+  color: var(--c-muted);
 }
-.clr-card__stock.is-pause {
+.clr-card__stockbar.is-pause {
+  border-color: rgba(233, 51, 35, 0.2);
+}
+.clr-card__stockbar.is-pause .clr-card__left {
   color: var(--c-hot);
 }
 .clr-card.is-out {

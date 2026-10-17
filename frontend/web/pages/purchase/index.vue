@@ -76,33 +76,49 @@
 
       <div v-if="error" class="pr-empty">加载失败，请稍后重试</div>
       <ul v-else-if="list.length" class="pr-list">
-        <li v-for="p in list" :key="p.id" class="pr-item">
-          <div class="pr-item__hd">
-            <span class="pr-buyer">
-              <span class="pr-buyer__tag">匿名采购</span>
-              {{ p.publisher_display_name }}
-            </span>
-            <span class="pr-item__date num">{{ fmtDate(p.creat_time) }} · {{ relTime(p.creat_time) }}</span>
+        <li v-for="p in list" :key="p.id" class="pr-row">
+          <!-- 左：图片 -->
+          <NuxtLink class="pr-row__media" :to="`/purchase/${p.id}`">
+            <img v-if="p.image" :src="p.image" :alt="p.product_name || p.title" loading="lazy" />
+            <span v-else class="pr-row__noimg">暂无图片</span>
+          </NuxtLink>
+
+          <!-- 中：标题 / 商品 / 标签 / 描述 -->
+          <div class="pr-row__main">
+            <div class="pr-row__hd">
+              <h3 class="pr-row__ttl">
+                <NuxtLink :to="`/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
+              </h3>
+              <span class="pr-row__date num">{{ fmtDate(p.creat_time) }} · {{ relTime(p.creat_time) }}</span>
+            </div>
+
+            <p v-if="p.product_name" class="pr-row__product">
+              {{ p.product_name }}<template v-if="p.model"> · {{ p.model }}</template>
+            </p>
+
+            <div class="pr-row__tags">
+              <span class="pr-tag">{{ p.cate_name || '未分类' }}</span>
+              <span class="pr-tag">{{ conditionText(p.condition_require) }}</span>
+              <span class="pr-tag">数量 {{ p.qty }}</span>
+            </div>
+
+            <p v-if="p.description" class="pr-row__desc">{{ p.description }}</p>
+
+            <div class="pr-row__ft">
+              <span class="pr-buyer">
+                <span class="pr-buyer__tag">匿名采购</span>
+                {{ p.publisher_display_name }}
+              </span>
+              <NuxtLink v-if="p.is_owner" class="pr-row__manage" to="/user/purchase">管理我的求购</NuxtLink>
+            </div>
           </div>
 
-          <h3 class="pr-item__ttl">
-            <NuxtLink :to="`/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
-          </h3>
-
-          <div class="pr-item__meta">
-            <span class="pr-meta">分类 <b>{{ p.cate_name || '未分类' }}</b></span>
-            <span class="pr-meta">成色 <b>{{ conditionText(p.condition_require) }}</b></span>
-            <span class="pr-meta">数量 <b>{{ p.qty }}</b></span>
-            <span class="pr-meta pr-meta--price">{{ budgetText(p) }}</span>
-          </div>
-
-          <p v-if="p.product_name" class="pr-item__product">{{ p.product_name }}<template v-if="p.model"> · {{ p.model }}</template></p>
-          <p v-if="p.description" class="pr-item__desc">{{ p.description }}</p>
-
-          <div class="pr-item__ft">
-            <span class="pr-count">{{ p.budget_min != null || p.budget_max != null ? '预算已填写' : '预算面议' }}</span>
-            <NuxtLink v-if="p.is_owner" class="pr-item__go is-manage" to="/user/purchase">管理</NuxtLink>
-            <NuxtLink v-else class="pr-item__go" :to="`/purchase/${p.id}`">我要报价</NuxtLink>
+          <!-- 右：预算 + 报价按钮 -->
+          <div class="pr-row__side">
+            <span class="pr-side__label">预算</span>
+            <span class="pr-side__budget">{{ budgetText(p) }}</span>
+            <NuxtLink v-if="p.is_owner" class="pr-row__btn is-manage" to="/user/purchase">管理</NuxtLink>
+            <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">我要报价</NuxtLink>
           </div>
         </li>
       </ul>
@@ -424,34 +440,136 @@ watch(() => route.query, load)
   background: transparent;
   color: var(--c-muted);
 }
+/* 横向图文列表（Card Grid → List Layout） */
 .pr-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.pr-item {
+.pr-row {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px 20px 20px;
+  align-items: stretch;
+  gap: 18px;
+  padding: 16px 20px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
   box-shadow: var(--sh-soft);
   transition: var(--ease);
 }
-.pr-item:hover {
+.pr-row:hover {
   border-color: var(--c-accent);
   box-shadow: var(--sh-soft-hover);
 }
-.pr-item__hd {
+.pr-row__media {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex: 0 0 150px;
+  height: 112px;
+  overflow: hidden;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  text-decoration: none;
+}
+.pr-row__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.pr-row:hover .pr-row__media img {
+  transform: scale(1.04);
+}
+.pr-row__noimg {
+  color: var(--c-label);
+  font-size: 12px;
+}
+.pr-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.pr-row__hd {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 14px;
+}
+.pr-row__ttl {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.pr-row__ttl a {
+  display: block;
+  overflow: hidden;
+  color: var(--c-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pr-row__ttl a:hover {
+  color: var(--c-accent);
+}
+.pr-row__date {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pr-row__product {
+  margin: 0;
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pr-row__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pr-tag {
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pr-tag--budget {
+  background: rgba(233, 51, 35, 0.08);
+  color: var(--c-hot);
+  font-weight: 600;
+}
+.pr-row__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.pr-row__ft {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--c-line-2);
 }
 .pr-buyer {
   display: inline-flex;
@@ -467,84 +585,53 @@ watch(() => route.query, load)
   color: var(--c-label);
   font-size: 11px;
 }
-.pr-item__date {
-  color: var(--c-label);
-  font-size: 12px;
-}
-.pr-item__ttl {
-  margin: 0;
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.5;
-}
-.pr-item__ttl a {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--c-ink);
+.pr-row__manage {
+  margin-left: auto;
+  color: var(--c-accent);
+  font-size: 12.5px;
   text-decoration: none;
 }
-.pr-item__ttl a:hover {
-  color: var(--c-accent);
+.pr-row__manage:hover {
+  text-decoration: underline;
 }
-.pr-item__meta {
+.pr-row__side {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  flex: 0 0 150px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding-left: 18px;
+  border-left: 1px dashed var(--c-line-2);
+  text-align: right;
+}
+.pr-side__label {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 11.5px;
 }
-.pr-item__meta b {
-  color: var(--c-ink-2);
-  font-weight: 600;
-}
-.pr-meta--price {
+.pr-side__budget {
   color: var(--c-price);
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  word-break: break-all;
 }
-.pr-item__product {
-  margin: 0;
-  color: var(--c-ink-2);
-  font-size: 13px;
-}
-.pr-item__desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0;
-  color: var(--c-muted);
-  font-size: 12.5px;
-  line-height: 1.7;
-}
-.pr-item__ft {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px dashed var(--c-line-2);
-}
-.pr-count {
-  color: var(--c-label);
-  font-size: 12.5px;
-}
-.pr-item__go {
-  margin-left: auto;
-  padding: 7px 20px;
+.pr-row__btn {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 8px 24px;
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
+  transition: var(--ease);
 }
-.pr-item__go:hover {
+.pr-row__btn:hover {
   background: var(--c-accent-dark);
 }
-.pr-item__go.is-manage {
+.pr-row__btn.is-manage {
   border: 1px solid var(--c-line);
   background: transparent;
   color: var(--c-muted);
@@ -568,8 +655,44 @@ watch(() => route.query, load)
     width: auto;
     flex: 1 1 240px;
   }
-  .pr-list {
-    grid-template-columns: minmax(0, 1fr);
+  .pr-row {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+  }
+  .pr-row__media {
+    flex-basis: 112px;
+    height: 88px;
+  }
+  .pr-row__main {
+    flex: 1 1 200px;
+  }
+  .pr-row__side {
+    flex: 1 1 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0 0;
+    border-left: 0;
+    border-top: 1px dashed var(--c-line-2);
+    text-align: left;
+  }
+  .pr-side__label {
+    display: none;
+  }
+  .pr-row__btn {
+    margin-top: 0;
+  }
+}
+@media (max-width: 640px) {
+  .pr-row__ttl a {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .pr-row__date {
+    display: none;
   }
 }
 </style>
