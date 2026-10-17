@@ -87,7 +87,13 @@ function restore() {
   } catch (e) {
     list = []
   }
-  tabs.value = list.filter((t) => t && t.path && router.resolve(t.path).matched.length > 0)
+  tabs.value = list
+    .filter((t) => t && t.path && router.resolve(t.path).matched.length > 0)
+    // 标题以当前路由 meta 为准：菜单名在服务端修好后，旧页签标题也会自动更新
+    .map((t) => {
+      const cur = router.resolve(t.path)
+      return { path: t.path, title: cur.meta?.title || t.title }
+    })
 }
 restore()
 ensureHome()

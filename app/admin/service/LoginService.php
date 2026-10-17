@@ -74,28 +74,7 @@ class LoginService
         }
 
         // 管理员拥有全部可见菜单
-        $field = 'id,pid,name,auth,path,icon,component,hidden,is_menu';
-        $adminNodeModel = new AdminNode();
-        $authMenu = $adminNodeModel->field($field)
-            ->where('status', 1)->where('is_menu', 2)->order('sort desc')->select()->toArray();
-
-        foreach ($authMenu as $key => $vo) {
-            $authMenu[$key]['meta'] = [
-                'icon' => $vo['icon'],
-                'title' => $vo['name'],
-                'type' => strpos($vo['path'], 'http') === 0 ? 'iframe' : 'menu',
-                'hidden' => $vo['hidden'] == 1
-            ];
-            // 确保名称唯一
-            $authMenu[$key]['name'] = strpos($vo['path'], 'http') === 0 ? $vo['name'] . '_' . $vo['id'] : $vo['name'] . $vo['path'];
-
-            if ($vo['pid'] == 0) {
-                unset($authMenu[$key]['component']);
-            }
-        }
-
-        // 权限菜单
-        $authMenu = makeTree($authMenu);
+        $authMenu = $this->menuTree();
 
         $userModel->updateById([
             'last_visit_time' => now()
@@ -127,5 +106,32 @@ class LoginService
             'token' => $token,
             'menu' => $authMenu
         ]);
+    }
+
+    /**
+     * 当前后台可见菜单树（登录与前台刷新菜单共用）。
+     */
+    public function menuTree(): array
+    {
+        $field = 'id,pid,name,auth,path,icon,component,hidden,is_menu';
+        $authMenu = (new AdminNode())->field($field)
+            ->where('status', 1)->where('is_menu', 2)->order('sort desc')->select()->toArray();
+
+        foreach ($authMenu as $key => $vo) {
+            $authMenu[$key]['meta'] = [
+                'icon' => $vo['icon'],
+                'title' => $vo['name'],
+                'type' => strpos($vo['path'], 'http') === 0 ? 'iframe' : 'menu',
+                'hidden' => $vo['hidden'] == 1
+            ];
+            // 确保名称唯一
+            $authMenu[$key]['name'] = strpos($vo['path'], 'http') === 0 ? $vo['name'] . '_' . $vo['id'] : $vo['name'] . $vo['path'];
+
+            if ($vo['pid'] == 0) {
+                unset($authMenu[$key]['component']);
+            }
+        }
+
+        return makeTree($authMenu);
     }
 }

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import request from '@/utils/request'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -20,6 +21,21 @@ export const useUserStore = defineStore('user', {
       localStorage.setItem('backend_name', this.name)
       this.menu = data.menu || []
       localStorage.setItem('backend_menu', JSON.stringify(this.menu))
+      localStorage.setItem('backend_menu_ver', '2')
+    },
+    /** 重新拉取菜单：服务端改了菜单名后，刷新页面即可生效（不依赖退出重登） */
+    async refreshMenu() {
+      try {
+        const data = await request.get('/admin/index/menu')
+        if (Array.isArray(data) && data.length) {
+          this.menu = data
+          localStorage.setItem('backend_menu', JSON.stringify(data))
+          return true
+        }
+      } catch (e) {
+        /* 拉取失败时退回本地缓存 */
+      }
+      return false
     },
     // 刷新页面后 token 仍在但 store 内存被清空：从 localStorage 还原菜单
     hydrate() {
@@ -38,6 +54,8 @@ export const useUserStore = defineStore('user', {
       localStorage.removeItem('backend_token')
       localStorage.removeItem('backend_name')
       localStorage.removeItem('backend_menu')
+      localStorage.removeItem('backend_menu_ver')
+      localStorage.removeItem('admin_tabs')
     }
   }
 })

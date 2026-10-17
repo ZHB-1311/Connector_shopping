@@ -12,11 +12,20 @@
 namespace app\admin\controller;
 
 use app\admin\service\HomeService;
+use app\admin\service\LoginService;
 use app\admin\service\MenuService;
 use think\facade\View;
 
 class Index extends Base
 {
+    /**
+     * 当前账号的可见菜单（前端刷新时重新拉取，避免 localStorage 里的旧菜单名长期留存）
+     */
+    public function menu(LoginService $loginService)
+    {
+        return json(dataReturn(0, 'success', $loginService->menuTree()));
+    }
+
     public function index()
     {
         if (session('admin_id') != 1) {

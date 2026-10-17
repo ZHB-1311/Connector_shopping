@@ -26,7 +26,7 @@ const router = createRouter({
 })
 
 // 全局守卫：校验登录 + 确保后端菜单已还原并注册成动态路由
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const userStore = useUserStore()
   const token = userStore.token || localStorage.getItem('backend_token')
 
@@ -36,6 +36,11 @@ router.beforeEach((to) => {
 
   // 已登录：还原内存态菜单并注册动态路由（新增的会被 addRoute 去重）
   if (token) {
+    // 菜单版本升级后首次进入：从服务端重拉一次，避免 localStorage 里的旧菜单名（曾出现乱码）长期留存
+    if (localStorage.getItem('backend_menu_ver') !== '2') {
+      const ok = await userStore.refreshMenu()
+      if (ok) localStorage.setItem('backend_menu_ver', '2')
+    }
     userStore.hydrate()
     if (userStore.menu.length) {
       const added = registerMenuRoutes(userStore.menu, router)
