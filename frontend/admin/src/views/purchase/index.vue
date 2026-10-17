@@ -172,7 +172,7 @@ function statusText(s) {
   return { 0: '待审核', 1: '开放中', 2: '已成交', 3: '审核未通过', 4: '已关闭', 9: '回收站' }[Number(s)] || '未知'
 }
 function statusType(s) {
-  return { 0: 'info', 1: 'success', 2: 'primary', 3: 'danger', 4: 'info', 9: 'warning' }[Number(s)] || 'info'
+  return { 0: 'info', 1: 'success', 2: '', 3: 'danger', 4: 'info', 9: 'warning' }[Number(s)] || 'info'
 }
 function conditionText(c) {
   return { 1: '全新', 2: '二手', 3: '不限' }[Number(c)] || '不限'
