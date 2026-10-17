@@ -731,23 +731,23 @@ watch(() => route.fullPath, load)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 46px;
+  width: 54px;
+  height: 57px;
   margin-left: 6px;
   background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
   color: #fff;
   line-height: 1;
-  vertical-align: -8px;
+  vertical-align: -11px;
 }
 .ct-clr-badge b {
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.03em;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
 .ct-clr-badge i {
-  margin: 6px 0 0 1px;
-  font-size: 9px;
+  margin: 8px 0 0 1px;
+  font-size: 10px;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);

@@ -83,23 +83,23 @@ function rateNumber(text: any): string {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 76px;
+  width: 90px;
+  height: 95px;
   background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
   color: #fff;
   line-height: 1;
   pointer-events: none;
 }
 .clr-card__badge b {
-  font-size: 34px;
+  font-size: 42px;
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.04em;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.45);
 }
 .clr-card__badge i {
-  margin: 12px 0 0 1px;
-  font-size: 11px;
+  margin: 15px 0 0 1px;
+  font-size: 13px;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.45);

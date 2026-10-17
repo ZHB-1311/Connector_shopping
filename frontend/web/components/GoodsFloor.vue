@@ -2916,22 +2916,22 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 55px;
+  width: 66px;
+  height: 70px;
   background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
   color: #fff;
   line-height: 1;
   pointer-events: none;
 }
 .clr-info__rate b {
-  font-size: 21px;
+  font-size: 27px;
   font-weight: 800;
   letter-spacing: -0.03em;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
 .clr-info__rate i {
-  margin: 7px 0 0 1px;
-  font-size: 10px;
+  margin: 10px 0 0 1px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
