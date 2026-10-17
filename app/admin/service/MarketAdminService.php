@@ -1,6 +1,6 @@
 <?php
 // +----------------------------------------------------------------------
-// | 后台：交易信息管理 / 处罚 / 日志
+// | 后台：交易信息管理
 // | 文档：docs/prd/电子元件交易模块-PRD.md 第 13 章
 // +----------------------------------------------------------------------
 namespace app\admin\service;
@@ -177,9 +177,6 @@ class MarketAdminService
                 return dataReturn(404, '信息不存在');
             }
             $res = (new PurchaseService())->save($param, intval($row['uid']), true);
-            if (($res['code'] ?? -1) === 0) {
-                (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_PURCHASE, $id, 'edit', '', '管理员编辑');
-            }
             return $res;
         }
         $row = Db::name('supply')->where('id', $id)->find();
@@ -187,9 +184,6 @@ class MarketAdminService
             return dataReturn(404, '信息不存在');
         }
         $res = (new MarketService())->saleSave($param, intval($row['uid']), true);
-        if (($res['code'] ?? -1) === 0) {
-            (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_SALE, $id, 'edit', '', '管理员编辑');
-        }
         return $res;
     }
 
@@ -217,7 +211,6 @@ class MarketAdminService
             'off_reason' => mb_substr($reason, 0, 255, 'UTF-8'),
             'up_time' => (string) time(),
         ]);
-        $ms->writeLog($operatorId, 2, MarketService::LOG_SALE, $id, 'off', $reason, '违规下架');
         $ms->notify(
             intval($row['uid']),
             '您的出售信息已被下架',
@@ -250,7 +243,6 @@ class MarketAdminService
             'off_reason' => '',
             'up_time' => (string) time(),
         ]);
-        $ms->writeLog($operatorId, 2, MarketService::LOG_SALE, $id, 'restore', $reason, '恢复为在售');
         $ms->notify(
             intval($row['uid']),
             '您的出售信息已恢复',
@@ -270,9 +262,6 @@ class MarketAdminService
                 return dataReturn(404, '信息不存在');
             }
             $res = (new PurchaseService())->markDone($id, intval($row['uid']), true);
-            if (($res['code'] ?? -1) === 0) {
-                (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_PURCHASE, $id, 'mark_done', '', '管理员标记成交');
-            }
             return $res;
         }
         $row = Db::name('supply')->where('id', $id)->find();
@@ -287,176 +276,10 @@ class MarketAdminService
             'sold_time' => date('Y-m-d H:i:s'),
             'up_time' => (string) time(),
         ]);
-        (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_SALE, $id, 'mark_sold', '', '管理员标记售出');
         return dataReturn(0, '已标记售出');
     }
 
-    /* ============================ 处罚 ============================ */
-
-    public function penaltyList(array $param): array
-    {
-        [$page, $limit] = $this->pageArgs($param);
-        $query = Db::name('market_penalty')->alias('p')->leftJoin('user u', 'u.id = p.user_id');
-        if (!empty($param['user_id'])) {
-            $query->where('p.user_id', intval($param['user_id']));
-        }
-        if (isset($param['type']) && $param['type'] !== '') {
-            $query->where('p.type', intval($param['type']));
-        }
-        if (!empty($param['keyword'])) {
-            $kw = '%' . trim((string) $param['keyword']) . '%';
-            $query->where(function ($q) use ($kw) {
-                $q->whereLike('u.nickname', $kw)->whereOr('u.phone', 'like', $kw);
-            });
-        }
-        $total = (clone $query)->count();
-        $rows = $query->field('p.*,u.nickname,u.phone as mobile')->order('p.id desc')->page($page, $limit)->select()->toArray();
-        $now = date('Y-m-d H:i:s');
-        foreach ($rows as &$r) {
-            $active = empty($r['revoked_at']) && (empty($r['end_at']) || $r['end_at'] > $now);
-            $r['active'] = $active;
-            $r['type_text'] = intval($r['type']) === 2 ? '封禁' : '限制发布';
-            $r['mobile'] = $this->maskMobile((string) ($r['mobile'] ?? ''));
-        }
-        unset($r);
-        return ['list' => $rows, 'total' => $total, 'page' => $page, 'limit' => $limit, 'last_page' => (int) ceil($total / $limit)];
-    }
-
-    public function penaltySave(array $param, int $operatorId): array
-    {
-        $userId = intval($param['user_id'] ?? 0);
-        $type = intval($param['type'] ?? 1);
-        $reason = trim((string) ($param['reason'] ?? ''));
-        $days = intval($param['days'] ?? 0);
-        $permanent = !empty($param['permanent']) && intval($param['permanent']) === 1;
-        if ($userId <= 0 || !Db::name('user')->where('id', $userId)->count()) {
-            return dataReturn(404, '用户不存在');
-        }
-        if (!in_array($type, [1, 2], true)) {
-            return dataReturn(1001, '处罚类型不合法');
-        }
-        if (mb_strlen($reason, 'UTF-8') < 5) {
-            return dataReturn(1001, '处罚原因至少 5 个字');
-        }
-        $start = date('Y-m-d H:i:s');
-        $end = ($permanent || $days <= 0) ? null : date('Y-m-d H:i:s', time() + $days * 86400);
-        $id = Db::name('market_penalty')->insertGetId([
-            'user_id' => $userId,
-            'type' => $type,
-            'reason' => mb_substr($reason, 0, 255, 'UTF-8'),
-            'start_at' => $start,
-            'end_at' => $end,
-            'operator_id' => $operatorId,
-            'created_at' => $start,
-        ]);
-        if ($type === 2) {
-            Db::name('user')->where('id', $userId)->update(['status' => 2]);
-        }
-        $ms = new MarketService();
-        $ms->writeLog($operatorId, 2, MarketService::LOG_USER, $userId, $type === 2 ? 'ban' : 'penalty', $reason, $end ? ('至 ' . $end) : '永久');
-        $ms->notify(
-            $userId,
-            $type === 2 ? '您的账号已被封禁' : '您的发布权限已被限制',
-            '原因：' . htmlspecialchars($reason, ENT_QUOTES, 'UTF-8') . '<br>处理时间：' . $start
-            . '<br>到期时间：' . ($end ?: '永久') . '<br>申诉请线下联系平台客服。',
-            MarketService::LOG_USER,
-            $userId,
-            $type === 2 ? 'ban' : 'penalty'
-        );
-        return dataReturn(0, '已处理', ['id' => $id]);
-    }
-
-    public function penaltyRevoke(array $param, int $operatorId): array
-    {
-        $id = intval($param['id'] ?? 0);
-        $reason = trim((string) ($param['reason'] ?? '提前解除'));
-        $row = $id > 0 ? Db::name('market_penalty')->where('id', $id)->find() : null;
-        if (!$row) {
-            return dataReturn(404, '处罚记录不存在');
-        }
-        if (!empty($row['revoked_at'])) {
-            return dataReturn(1002, '该处罚已解除');
-        }
-        Db::name('market_penalty')->where('id', $id)->update([
-            'revoked_at' => date('Y-m-d H:i:s'),
-            'revoke_reason' => mb_substr($reason, 0, 255, 'UTF-8'),
-        ]);
-        if (intval($row['type']) === 2) {
-            $other = Db::name('market_penalty')
-                ->where('user_id', intval($row['user_id']))
-                ->where('type', 2)
-                ->whereNull('revoked_at')
-                ->where('id', '<>', $id)
-                ->where(function ($q) {
-                    $q->whereNull('end_at')->whereOr('end_at', '>', date('Y-m-d H:i:s'));
-                })
-                ->count();
-            if (!$other) {
-                Db::name('user')->where('id', intval($row['user_id']))->update(['status' => 1]);
-            }
-        }
-        $ms = new MarketService();
-        $ms->writeLog($operatorId, 2, MarketService::LOG_USER, intval($row['user_id']), 'unban', $reason, '解除处罚');
-        $ms->notify(
-            intval($row['user_id']),
-            '您的账号处罚已解除',
-            '解除时间：' . date('Y-m-d H:i:s') . '<br>说明：' . htmlspecialchars($reason, ENT_QUOTES, 'UTF-8'),
-            MarketService::LOG_USER,
-            intval($row['user_id']),
-            'unban'
-        );
-        return dataReturn(0, '已解除');
-    }
-
-    /* ============================ 日志 ============================ */
-
-    public function logList(array $param): array
-    {
-        [$page, $limit] = $this->pageArgs($param);
-        $query = Db::name('market_log');
-        if (isset($param['biz_type']) && $param['biz_type'] !== '') {
-            $query->where('biz_type', intval($param['biz_type']));
-        }
-        if (!empty($param['action'])) {
-            $query->where('action', (string) $param['action']);
-        }
-        if (!empty($param['operator_id'])) {
-            $query->where('operator_id', intval($param['operator_id']));
-        }
-        if (!empty($param['biz_id'])) {
-            $query->where('biz_id', intval($param['biz_id']));
-        }
-        if (!empty($param['date_from'])) {
-            $query->where('created_at', '>=', (string) $param['date_from'] . ' 00:00:00');
-        }
-        if (!empty($param['date_to'])) {
-            $query->where('created_at', '<=', (string) $param['date_to'] . ' 23:59:59');
-        }
-        $total = (clone $query)->count();
-        $rows = $query->order('id desc')->page($page, $limit)->select()->toArray();
-        $bizMap = [1 => '出售', 2 => '求购', 3 => '用户', 4 => '分类', 5 => '清仓'];
-        foreach ($rows as &$r) {
-            $r['biz_type_text'] = $bizMap[intval($r['biz_type'])] ?? '';
-            $r['operator_type_text'] = intval($r['operator_type']) === 2 ? '管理员' : '用户';
-        }
-        unset($r);
-        return ['list' => $rows, 'total' => $total, 'page' => $page, 'limit' => $limit, 'last_page' => (int) ceil($total / $limit)];
-    }
-
     /* ============================ 工具 ============================ */
-
-    public function userSearch(array $param): array
-    {
-        $kw = trim((string) ($param['keyword'] ?? ''));
-        $query = Db::name('user')->field('id,nickname,phone as mobile,status,avatar');
-        if ($kw !== '') {
-            $like = '%' . $kw . '%';
-            $query->where(function ($q) use ($like) {
-                $q->whereLike('nickname', $like)->whereOr('phone', 'like', $like)->whereOr('id', intval($kw));
-            });
-        }
-        return $query->limit(20)->select()->toArray();
-    }
 
     private function userLabel($user, int $uid): string
     {

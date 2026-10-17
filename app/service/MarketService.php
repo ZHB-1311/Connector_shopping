@@ -33,9 +33,6 @@ class MarketService
     /* 日志业务类型 */
     const LOG_SALE = 1;
     const LOG_PURCHASE = 2;
-    const LOG_USER = 3;
-    const LOG_CATE = 4;
-    const LOG_CLEARANCE = 5;
 
     const UNITS = ['颗', '个', '片', '盘', '卷', '盒', '包', '管', '托', '批'];
     const CONTACT_TYPES = [1 => '手机', 2 => '微信', 3 => 'QQ', 4 => '邮箱'];
@@ -461,12 +458,6 @@ class MarketService
         if ($uid <= 0) {
             return dataReturn(401, '请先登录');
         }
-        if (!$isAdmin) {
-            $check = $this->assertCanPublish($uid);
-            if ($check !== null) {
-                return $check;
-            }
-        }
 
         $id = intval($param['id'] ?? 0);
         $len = function ($s) {
@@ -638,7 +629,6 @@ class MarketService
         if ($id > 0) {
             Db::name('supply')->where('id', $id)->update($data);
             $this->syncContacts(self::CONTACT_SALE, $id, $contacts);
-            $this->writeLog($uid, $isAdmin ? 2 : 1, self::LOG_SALE, $id, 'edit', '', '发布者编辑');
             return dataReturn(0, '保存成功', ['id' => $id]);
         }
 
@@ -676,7 +666,6 @@ class MarketService
             return dataReturn(1001, '发布失败，请稍后重试');
         }
         $this->syncContacts(self::CONTACT_SALE, $newId, $contacts);
-        $this->writeLog($uid, $isAdmin ? 2 : 1, self::LOG_SALE, $newId, 'create', '', '发布出售信息');
         return dataReturn(0, '发布成功', ['id' => $newId]);
     }
 
@@ -702,7 +691,6 @@ class MarketService
             'sold_time' => date('Y-m-d H:i:s'),
             'up_time' => (string) time(),
         ]);
-        $this->writeLog($uid, 1, self::LOG_SALE, $id, 'sold', '', '发布者标记售出');
         return dataReturn(0, '已标记售出');
     }
 
@@ -744,7 +732,6 @@ class MarketService
                 'up_time' => (string) time(),
             ]);
         }
-        $this->writeLog($uid, $operatorType, self::LOG_SALE, $id, $action, $reason, $to === self::SALE_OPEN ? '重新上架' : '下架');
         return dataReturn(0, $to === self::SALE_OPEN ? '已重新上架' : '已下架');
     }
 
@@ -1242,38 +1229,6 @@ class MarketService
     }
 
     /* =====================================================================
-     * 处罚
-     * ===================================================================*/
-
-    /** 发布前校验：封禁 / 限制发布。返回 null 表示可发布。 */
-    public function assertCanPublish(int $uid): ?array
-    {
-        try {
-            $status = intval(Db::name('user')->where('id', $uid)->value('status'));
-            if ($status === 2) {
-                return dataReturn(1008, '账号已被封禁，无法发布');
-            }
-            $now = date('Y-m-d H:i:s');
-            $penalty = Db::name('market_penalty')
-                ->where('user_id', $uid)
-                ->where('type', 1)
-                ->whereNull('revoked_at')
-                ->where(function ($q) use ($now) {
-                    $q->whereNull('end_at')->whereOr('end_at', '>', $now);
-                })
-                ->order('id desc')
-                ->find();
-            if ($penalty) {
-                $until = $penalty['end_at'] ? ('至 ' . $penalty['end_at']) : '（永久）';
-                return dataReturn(1007, '账号已被限制发布' . $until);
-            }
-        } catch (\Throwable $e) {
-            return null;
-        }
-        return null;
-    }
-
-    /* =====================================================================
      * 混合搜索 / 推荐
      * ===================================================================*/
 
@@ -1415,24 +1370,6 @@ class MarketService
     /* =====================================================================
      * 日志 / 通知
      * ===================================================================*/
-
-    public function writeLog(int $operatorId, int $operatorType, int $bizType, int $bizId, string $action, string $reason = '', string $result = ''): void
-    {
-        try {
-            Db::name('market_log')->insert([
-                'operator_id' => $operatorId,
-                'operator_type' => $operatorType,
-                'biz_type' => $bizType,
-                'biz_id' => $bizId,
-                'action' => mb_substr($action, 0, 32, 'UTF-8'),
-                'reason' => mb_substr($reason, 0, 255, 'UTF-8'),
-                'result' => mb_substr($result, 0, 255, 'UTF-8'),
-                'created_at' => date('Y-m-d H:i:s'),
-            ]);
-        } catch (\Throwable $e) {
-            Log::record('[market_log] ' . $e->getMessage(), 'warning');
-        }
-    }
 
     public function notify(int $userId, string $title, string $content, int $bizType = 0, int $bizId = 0, string $action = ''): void
     {

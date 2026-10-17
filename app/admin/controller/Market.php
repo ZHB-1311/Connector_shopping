@@ -1,6 +1,6 @@
 <?php
 // +----------------------------------------------------------------------
-// | 后台：交易信息管理 / 处罚 / 操作日志
+// | 后台：交易信息管理
 // | 文档：docs/prd/电子元件交易模块-PRD.md 第 13、17.3 章
 // +----------------------------------------------------------------------
 namespace app\admin\controller;
@@ -67,36 +67,6 @@ class Market extends Base
             intval(input('post.id')),
             $this->operatorId()
         ));
-    }
-
-    /** 处罚记录列表 */
-    public function penalty(MarketAdminService $service)
-    {
-        return json(dataReturn(0, 'success', $service->penaltyList(input('param.'))));
-    }
-
-    /** 限制发布 / 封禁 */
-    public function penaltySave(MarketAdminService $service)
-    {
-        return json($service->penaltySave(input('post.'), $this->operatorId()));
-    }
-
-    /** 解除处罚 / 解封 */
-    public function penaltyRevoke(MarketAdminService $service)
-    {
-        return json($service->penaltyRevoke(input('post.'), $this->operatorId()));
-    }
-
-    /** 操作日志 */
-    public function log(MarketAdminService $service)
-    {
-        return json(dataReturn(0, 'success', $service->logList(input('param.'))));
-    }
-
-    /** 用户搜索（处罚选择用） */
-    public function userSearch(MarketAdminService $service)
-    {
-        return json(dataReturn(0, 'success', $service->userSearch(input('param.'))));
     }
 
     /** 分类下拉（筛选） */

@@ -724,7 +724,6 @@ class PurchaseService
             'off_reason' => mb_substr($reason, 0, 255, 'UTF-8'),
             'up_time' => (string) time(),
         ]);
-        (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_PURCHASE, $id, 'off', $reason, '违规下架');
         (new MarketService())->notify(
             intval($row['uid']),
             '您的求购信息已被下架',
@@ -754,7 +753,6 @@ class PurchaseService
             'closed_time' => null,
             'up_time' => (string) time(),
         ]);
-        (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_PURCHASE, $id, 'restore', $reason, '恢复为求购中');
         (new MarketService())->notify(
             intval($row['uid']),
             '您的求购信息已恢复',
