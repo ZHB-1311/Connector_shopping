@@ -2,7 +2,7 @@
   <div v-if="!info" class="detail-empty">
     <div class="detail-empty__box">
       <p>该供货信息不存在或已删除</p>
-      <NuxtLink to="/supply">返回供应列表</NuxtLink>
+      <NuxtLink to="/supply/list">返回供应列表</NuxtLink>
     </div>
   </div>
   <div v-else class="product-page">
