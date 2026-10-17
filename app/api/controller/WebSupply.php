@@ -159,29 +159,8 @@ class WebSupply extends WebBase
 
     public function messageApi()
     {
-        $entityId = input('post.entityId');
-        $title2 = input('post.title');
-        $buyamount = input('post.buyamount');
-        $phone = input('post.phone');
-        if (empty($entityId) || empty($title2) || empty($buyamount) || empty($phone)) {
-            return json(['success' => false, 'message' => '请填写所有必填字段']);
-        }
-        $supply = SupplyModel::find($entityId);
-        if (!$supply) {
-            return json(['success' => false, 'message' => '信息不存在']);
-        }
-        $temp = new TempService();
-        $html = $temp->getHtml(6);
-        $siteName = getConfByType('base')['website_title'] ?? '网站';
-        TempService::sendMessage($supply->uid, $html['content'], [
-            'product_name' => $title2,
-            'href' => url('/supply/info?id=' . $entityId),
-            'tel' => $phone,
-            'num' => $buyamount,
-            'time' => date('Y-m-d H:i:s'),
-            'site_name' => $siteName
-        ], $html['title']);
-        return json(['success' => true, 'message' => '询价请求已提交成功']);
+        // C-03：不再提供站内留言/报价，请直接联系发布者
+        return json(dataReturn(410, '在线留言已下线，请直接联系发布者'));
     }
 
     public function getNews(SupplyService $supplyService)
@@ -192,24 +171,25 @@ class WebSupply extends WebBase
     public function myList(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json($supplyService->getList(input('param.'), $this->uid));
+        return json((new \app\service\MarketService())->mySaleList($this->uid, input('param.')));
     }
 
     public function myEdit(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json($supplyService->getInfo(input('param.'), $this->uid));
+        return json((new \app\service\MarketService())->mySaleEdit(intval($this->param('id', 0)), $this->uid));
     }
 
     public function mySave(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json($supplyService->saveData(input('post.'), $this->uid));
+        return json((new \app\service\MarketService())->saleSave(input('post.'), $this->uid));
     }
 
     public function myDel(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json($supplyService->byDel(input('param.'), $this->uid));
+        // 新口径：下架，不物理删除
+        return json((new \app\service\MarketService())->saleOff(intval($this->param('id', 0)), $this->uid, '发布者下架'));
     }
 }

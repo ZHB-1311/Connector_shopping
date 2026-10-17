@@ -117,6 +117,14 @@
           <el-option label="隐藏" :value="2" />
         </el-select>
       </el-form-item>
+      <el-form-item label="可用于交易模块">
+        <el-switch v-model="form.market_enabled" :active-value="1" :inactive-value="0" />
+        <span class="form-hint">关闭后不出现在二手市场发布选择器与分类页</span>
+      </el-form-item>
+      <el-form-item label="发布需图片">
+        <el-switch v-model="form.market_pic_required" :active-value="1" :inactive-value="0" />
+        <span class="form-hint">该分类下发布出售/求购时至少上传 1 张图</span>
+      </el-form-item>
       <el-form-item label="SEO标题" prop="seo_title"><el-input v-model="form.seo_title" /></el-form-item>
       <el-form-item label="SEO描述" prop="seo_desc"><el-input v-model="form.seo_desc" /></el-form-item>
       <el-form-item label="SEO关键词" prop="seo_keywords"><el-input v-model="form.seo_keywords" /></el-form-item>
@@ -243,6 +251,7 @@ function fillForm(row, presetPid) {
     pid: presetPid !== undefined ? presetPid : 0,
     name: '', sub_name: '', desc: '', icon: '', big_pic: '',
     sort: 0, is_recommend: 2, status: 1,
+    market_enabled: 1, market_pic_required: 0,
     seo_title: '', seo_desc: '', seo_keywords: '',
     level: presetPid ? '' : 1
   }
@@ -276,7 +285,8 @@ function payloadOf(row) {
   return {
     id: row.id, pid: row.pid, name: row.name, sub_name: row.sub_name, desc: row.desc,
     icon: row.icon, big_pic: row.big_pic, sort: row.sort, is_recommend: row.is_recommend,
-    status: row.status, seo_title: row.seo_title, seo_desc: row.seo_desc, seo_keywords: row.seo_keywords
+    status: row.status, seo_title: row.seo_title, seo_desc: row.seo_desc, seo_keywords: row.seo_keywords,
+    market_enabled: row.market_enabled ?? 1, market_pic_required: row.market_pic_required ?? 0
   }
 }
 
@@ -366,4 +376,5 @@ onMounted(load)
   display: flex; gap: 22px; font-size: 12px; color: #909399;
 }
 .form-meta b { color: #1f6feb; font-variant-numeric: tabular-nums; }
+.form-hint { margin-left: 10px; font-size: 12px; color: #909399; }
 </style>

@@ -12,20 +12,18 @@ use app\model\system\Purchase as PurchaseModel;
 class WebPurchase extends WebBase
 {
     /**
-     * 公开列表（登录可见，强制 status=1）
+     * 公开列表（游客可浏览，强制 status=1）
      */
     public function index(PurchaseService $purchaseService)
     {
-        $this->needLogin401();
         return json($purchaseService->publicList(input('param.'), $this->uid));
     }
 
     /**
-     * 公开详情（登录可见；发布者额外返回联系方式）
+     * 公开详情（游客可浏览；发布者额外返回全部联系方式）
      */
     public function info(PurchaseService $purchaseService)
     {
-        $this->needLogin401();
         return json($purchaseService->publicInfo(intval($this->param('id', 0)), $this->uid));
     }
 
@@ -125,107 +123,34 @@ class WebPurchase extends WebBase
     }
 
     /**
-     * 报价页数据（原有流程，保留）
+     * 报价入口已下线（C-03：请直接联系发布者）
      */
-    public function buyquotation(PurchaseService $purchaseService)
+    public function buyquotation()
     {
-        $this->needLogin401();
-        $param = input('param.');
-        $infoid = intval($param['id'] ?? 0);
-        $code = $param['code'] ?? '';
-
-        if (!$code) {
-            $sts = PurchaseModel::where(['id' => $infoid])->value('status');
-            if (intval($sts) === PurchaseService::ST_DONE) {
-                return json(dataReturn(1002, '该求购已成交'));
-            }
-            if (intval($sts) !== PurchaseService::ST_OPEN) {
-                return json(dataReturn(1002, '该求购当前不可报价'));
-            }
-        }
-
-        if (isset($param['code']) && $param['code'] !== '') {
-            $quotationService = new QuotationService();
-            $res = $quotationService->getQuotationDetail($this->uid, $infoid);
-            return json(dataReturn(0, 'success', [
-                'info' => $res['info'],
-                'quotationNo' => $res['info']['quotation_no'],
-                'nologin' => $this->uid,
-                'code' => $param['code'],
-                'un' => 0,
-            ]));
-        }
-
-        $res = $purchaseService->publicInfo($infoid, $this->uid);
-        if (($res['code'] ?? -1) !== 0) {
-            return json($res);
-        }
-        $un = ($res['data']['is_owner'] ?? false) ? 1 : 0;
-        $quotationService = new QuotationService();
-        return json(dataReturn(0, 'success', [
-            'info' => $res['data'],
-            'quotationNo' => $quotationService->generateQuotationNo(),
-            'nologin' => $this->uid,
-            'id' => $infoid,
-            'un' => $un,
-        ]));
+        return json(dataReturn(410, '在线报价已下线，请直接联系发布者'));
     }
 
     /**
-     * 提交报价单（JWT 登录）
+     * 提交报价单已下线（C-03）
      */
     public function quotationSave()
     {
-        $this->needLogin401();
-        $data = input('param.');
-        // 报价前校验需求状态与归属
-        $qid = intval($data['qid'] ?? 0);
-        if ($qid > 0) {
-            $status = PurchaseModel::where('id', $qid)->value('status');
-            if (intval($status) !== PurchaseService::ST_OPEN) {
-                return json(dataReturn(1002, '该求购当前不可报价'));
-            }
-            $owner = PurchaseModel::where('id', $qid)->value('uid');
-            if (intval($owner) === $this->uid) {
-                return json(dataReturn(403, '不能对自己的需求报价'));
-            }
-        }
-        $res = (new QuotationService())->createQuotation($data, $this->uid);
-        if (is_object($res) && method_exists($res, 'getContent')) {
-            $arr = json_decode($res->getContent(), true);
-        } else {
-            $arr = is_array($res) ? $res : ['code' => -1, 'msg' => '保存失败'];
-        }
-        if (isset($arr['code']) && intval($arr['code']) === 1) {
-            $arr['code'] = 0;
-        }
-        return json($arr);
+        return json(dataReturn(410, '在线报价已下线，请直接联系发布者'));
     }
 
     /**
-     * 报价单列表：type=1 我发出的（默认），type=2 我收到的（D-02）
+     * 报价单列表已下线（C-03；历史数据保留在后台只读）
      */
     public function quotationList()
     {
-        $this->needLogin401();
-        $type = intval($this->param('type', 1));
-        return json((new QuotationService())->getList($this->uid, $type === 2 ? 2 : 1));
+        return json(dataReturn(410, '在线报价已下线，请直接联系发布者'));
     }
 
     /**
-     * 需求收到的报价记录（发布者）
+     * 需求收到的报价记录已下线（C-03）
      */
     public function receivedQuotations()
     {
-        $this->needLogin401();
-        $id = intval($this->param('id', 0));
-        $purchase = PurchaseModel::where('id', $id)->find();
-        if (!$purchase) {
-            return json(dataReturn(404, '需求不存在'));
-        }
-        if (intval($purchase['uid']) !== $this->uid) {
-            return json(dataReturn(403, '无权查看'));
-        }
-        return json((new QuotationService())->getList($this->uid, 2));
+        return json(dataReturn(410, '在线报价已下线，请直接联系发布者'));
     }
 }

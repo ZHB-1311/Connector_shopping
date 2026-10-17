@@ -19,7 +19,11 @@ class PurchaseService
     const ST_DONE = 2;      // 已成交（沿用旧值）
     const ST_REJECT = 3;    // 审核拒绝（沿用旧值）
     const ST_CLOSED = 4;    // 已关闭
+    const ST_OFF = 5;       // 违规下架（管理员）
     const ST_RECYCLE = 9;   // 回收站
+
+    /** 可被发布者编辑的状态：历史待审/拒绝编辑后转在售 */
+    const EDITABLE_STATUS = [0, 1, 3, 4];
 
     /** 公开详情字段白名单 */
     const PUBLIC_FIELDS = [
@@ -61,11 +65,14 @@ class PurchaseService
         $model = trim((string) ($param['model'] ?? ($first['model'] ?? '')));
         $condition = intval($param['condition_require'] ?? $param['condition'] ?? 3);
         $qty = intval($param['qty'] ?? ($first['buynum'] ?? 0));
+        $unit = trim((string) ($param['unit'] ?? '个'));
         $budgetMin = $this->toDecimal($param['budget_min'] ?? null);
         $budgetMax = $this->toDecimal($param['budget_max'] ?? null);
         $note = (string) ($param['note'] ?? ($param['content'] ?? ''));
         $name = trim((string) ($param['name'] ?? ''));
         $imgs = $param['pics'] ?? ($param['imgs'] ?? []);
+        $market = new MarketService();
+        $techFiles = $market->normalizeTechFiles($param['tech_files'] ?? []);
 
         // ---------- 校验 ----------
         $len = function ($s) {
@@ -85,6 +92,9 @@ class PurchaseService
         }
         if ($qty < 1 || $qty > 999999999) {
             return dataReturn(1001, '需求数量需为 1–999999999 的整数');
+        }
+        if (!in_array($unit, MarketService::UNITS, true)) {
+            return dataReturn(1001, '数量单位不合法');
         }
         if ($budgetMin !== null && $budgetMin < 0) {
             return dataReturn(1001, '预算不能为负数');
@@ -118,10 +128,36 @@ class PurchaseService
         if (count($imgs) > 6) {
             return dataReturn(1001, '参考图片最多 6 张');
         }
+        if (count($techFiles) > 5) {
+            return dataReturn(1006, '技术资料最多 5 个');
+        }
+        foreach ($techFiles as $f) {
+            if (strtolower(pathinfo(parse_url($f['url'], PHP_URL_PATH) ?: '', PATHINFO_EXTENSION)) !== 'pdf') {
+                return dataReturn(1006, '技术资料仅支持 PDF');
+            }
+        }
 
-        $contacts = $this->normalizeContacts($param);
-        if (!$contacts) {
-            return dataReturn(1001, '请至少填写一种联系方式');
+        $market = $market ?? new MarketService();
+        $contacts = $market->normalizeContacts($param, $id > 0);
+        if (is_array($contacts) && isset($contacts['__error'])) {
+            return dataReturn(1001, $contacts['__error']);
+        }
+        $syncContacts = true;
+        if (!$contacts && $id > 0) {
+            // 旧客户端编辑未提交 contacts：保留原联系方式
+            $syncContacts = false;
+        } elseif (!$contacts) {
+            return dataReturn(1004, '请至少填写一种联系方式');
+        } else {
+            $hasPublic = false;
+            foreach ($contacts as $c) {
+                if (intval($c['is_public']) === 1 && trim((string) $c['value']) !== '') {
+                    $hasPublic = true;
+                }
+            }
+            if (!$hasPublic) {
+                return dataReturn(1004, '至少需要一个公开联系方式');
+            }
         }
 
         $existing = null;
@@ -135,6 +171,18 @@ class PurchaseService
             }
             if (intval($existing['status']) === self::ST_RECYCLE) {
                 return dataReturn(1002, '回收站中的需求请先恢复');
+            }
+            if (!$isAdmin && !in_array(intval($existing['status']), self::EDITABLE_STATUS, true)) {
+                return dataReturn(1002, intval($existing['status']) === self::ST_OFF
+                    ? '违规下架的信息需管理员恢复后才能编辑'
+                    : '当前状态不可编辑');
+            }
+        }
+
+        $legacyContact = [1 => '', 2 => '', 3 => ''];
+        foreach ($contacts as $c) {
+            if (isset($legacyContact[$c['type']])) {
+                $legacyContact[$c['type']] = (string) $c['value'];
             }
         }
 
@@ -161,16 +209,18 @@ class PurchaseService
             'model' => $model,
             'condition_require' => $condition,
             'qty' => $qty,
+            'unit' => $unit,
             'budget_min' => $budgetMin,
             'budget_max' => $budgetMax,
             'note' => $note,
             'content' => $note,
             'cate_id' => '|' . $cateId . '|',
             'pics' => json_encode($imgs, JSON_UNESCAPED_UNICODE),
+            'tech_files' => json_encode($techFiles, JSON_UNESCAPED_UNICODE),
             'name' => $name,
-            'tel' => $this->contactValue($contacts, 1),
-            'wechat' => $this->contactValue($contacts, 2),
-            'qq' => $this->contactValue($contacts, 3),
+            'tel' => $legacyContact[1],
+            'wechat' => $legacyContact[2],
+            'qq' => $legacyContact[3],
             'up_time' => (string) time(),
             'province' => (string) ($param['province'] ?? ''),
             'city' => (string) ($param['city'] ?? ''),
@@ -178,6 +228,10 @@ class PurchaseService
             'address' => (string) ($param['address'] ?? ''),
             'ctime' => (string) ($param['ctime'] ?? ''),
         ];
+
+        if (!$syncContacts) {
+            unset($data['tel'], $data['wechat'], $data['qq']);
+        }
 
         if ($id > 0) {
             $old = $existing->toArray();
@@ -194,7 +248,9 @@ class PurchaseService
                 }
             }
             $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'edit', '修改字段：' . implode(',', $changed));
-            $this->syncContacts($id, $contacts);
+            if ($syncContacts) {
+                (new MarketService())->syncContacts(MarketService::CONTACT_PURCHASE, $id, $contacts);
+            }
             return dataReturn(0, '保存成功', ['id' => $id]);
         }
 
@@ -213,7 +269,7 @@ class PurchaseService
         if (!$newId) {
             return dataReturn(1001, '发布失败，请稍后重试');
         }
-        $this->syncContacts($newId, $contacts);
+        (new MarketService())->syncContacts(MarketService::CONTACT_PURCHASE, $newId, $contacts);
         $this->writeLog($newId, $uid, $isAdmin ? 2 : 1, 'create', '发布需求');
         return dataReturn(0, '发布成功', ['id' => $newId]);
     }
@@ -246,6 +302,7 @@ class PurchaseService
         $limit = max(1, min(50, $limit));
 
         $query = Db::name('purchase')->where('status', self::ST_OPEN);
+        (new MarketService())->applyBlock($query, $uid);
 
         $keyword = trim((string) ($param['keyword'] ?? ''));
         if ($keyword !== '') {
@@ -342,7 +399,7 @@ class PurchaseService
     }
 
     /**
-     * 公开详情：登录用户可看；发布者额外拿到联系方式与操作权。
+     * 公开详情：游客可看；发布者额外拿到全部联系方式与操作权。
      */
     public function publicInfo(int $id, int $uid, bool $isAdmin = false): array
     {
@@ -355,22 +412,55 @@ class PurchaseService
         if ($status !== self::ST_OPEN && !$owner && !$isAdmin) {
             return dataReturn(404, '需求不存在或已关闭');
         }
+        $market = new MarketService();
+        if (!$owner && !$isAdmin && in_array(intval($row['uid']), $market->blockedUids($uid), true)) {
+            return dataReturn(404, '需求不存在');
+        }
+
+        try {
+            Db::name('purchase')->where('id', $id)->update(['views' => Db::raw('views + 1')]);
+            $row['views'] = intval($row['views'] ?? 0) + 1;
+        } catch (\Throwable $e) {
+            Log::record('[purchase_views] ' . $e->getMessage(), 'warning');
+        }
 
         $cateNames = $this->cateNameMap([$row['cate_id']]);
         $data = $this->publicRow($row, $cateNames, $uid);
         $data['description'] = (string) ($row['note'] ?? '');
+        $data['content'] = (string) ($row['content'] ?? $row['note'] ?? '');
         $data['pics'] = $this->decodePics($row['pics'] ?? '');
         $data['publisher_display_name'] = $this->displayName($row['name'] ?? '');
+        $data['tech_files'] = $this->decodeTechFiles($row['tech_files'] ?? '');
+        $data['province'] = (string) ($row['province'] ?? '');
+        $data['city'] = (string) ($row['city'] ?? '');
+        $data['county'] = (string) ($row['county'] ?? '');
+        $data['address'] = (string) ($row['address'] ?? '');
+        $data['ctime'] = (string) ($row['ctime'] ?? '');
+        $data['publisher_uid'] = intval($row['uid']);
+        $data['off_reason'] = (string) ($row['off_reason'] ?? '');
+        $data['favorited'] = $uid > 0 && $market->isFavorited($uid, MarketService::FAV_PURCHASE, $id);
+        $data['source_label'] = '用户求购';
 
+        $all = $market->contactsOf(MarketService::CONTACT_PURCHASE, $id);
         if ($owner || $isAdmin) {
-            $data['contacts'] = $this->contactsOf($id);
-            $data['can_edit'] = true;
-            $data['can_close'] = $status === self::ST_OPEN;
-            $data['can_delete'] = true;
-            $data['can_quote'] = false;
+            $data['contacts'] = $all;
+            $data['can_edit'] = $owner && in_array($status, self::EDITABLE_STATUS, true);
+            $data['can_close'] = $owner && $status === self::ST_OPEN;
+            $data['can_delete'] = $owner;
+            $data['can_reopen'] = $owner && in_array($status, [self::ST_DONE, self::ST_REJECT, self::ST_CLOSED], true);
         } else {
-            $data['can_quote'] = $status === self::ST_OPEN;
+            $data['contacts'] = array_values(array_filter($all, function ($c) {
+                return intval($c['is_public']) === 1;
+            }));
+            $data['can_edit'] = false;
+            $data['can_close'] = false;
+            $data['can_delete'] = false;
+            $data['can_reopen'] = false;
         }
+        $data['can_quote'] = false;
+        $data['has_public_contact'] = (bool) array_filter($data['contacts'], function ($c) {
+            return intval($c['is_public']) === 1;
+        });
 
         return dataReturn(0, 'success', $data);
     }
@@ -402,6 +492,9 @@ class PurchaseService
             case 'recycle':
                 $query->where('status', self::ST_RECYCLE);
                 break;
+            case 'off':
+                $query->where('status', self::ST_OFF);
+                break;
             case 'wait':
                 $query->whereIn('status', [self::ST_WAIT, self::ST_REJECT]);
                 break;
@@ -432,9 +525,10 @@ class PurchaseService
         }
 
         $list = [];
+        $market = new MarketService();
         foreach ($rows as $r) {
             $item = $this->publicRow($r, $cateNames, $uid);
-            $item['contacts'] = $this->contactsOf(intval($r['id']));
+            $item['contacts'] = $market->contactsOf(MarketService::CONTACT_PURCHASE, intval($r['id']));
             $item['quotation_count'] = intval($quoteCounts[intval($r['id'])] ?? 0);
             $item['recycle_time'] = $r['recycle_time'] ?? null;
             $item['closed_time'] = $r['closed_time'] ?? null;
@@ -471,7 +565,9 @@ class PurchaseService
         $data['description'] = (string) ($row['note'] ?? '');
         $data['content'] = (string) ($row['content'] ?? $row['note'] ?? '');
         $data['pics'] = $this->decodePics($row['pics'] ?? '');
-        $data['contacts'] = $this->contactsOf($id);
+        $data['tech_files'] = $this->decodeTechFiles($row['tech_files'] ?? '');
+        $data['contacts'] = (new MarketService())->contactsOf(MarketService::CONTACT_PURCHASE, $id);
+        $data['unit'] = (string) ($row['unit'] ?? '') ?: '个';
         $data['contact_name'] = (string) ($row['name'] ?? '');
         $data['contact_types'] = array_column($data['contacts'], 'type');
         $data['province'] = (string) ($row['province'] ?? '');
@@ -579,6 +675,7 @@ class PurchaseService
         }
         Db::transaction(function () use ($id, $uid, $isAdmin) {
             Db::name('purchase_contact')->where('request_id', $id)->delete();
+            Db::name('market_contact')->where('biz_type', MarketService::CONTACT_PURCHASE)->where('biz_id', $id)->delete();
             Db::name('purchase')->where('id', $id)->delete();
             $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'force_delete', '永久删除需求及联系方式');
         });
@@ -596,7 +693,7 @@ class PurchaseService
             return dataReturn(403, '无权操作');
         }
         if (intval($row['status']) !== self::ST_OPEN) {
-            return dataReturn(1002, '仅开放中的需求可标记成交');
+            return dataReturn(1002, '仅求购中的需求可标记成交');
         }
         Db::name('purchase')->where('id', $id)->update([
             'status' => self::ST_DONE,
@@ -604,6 +701,69 @@ class PurchaseService
         ]);
         $this->writeLog($id, $uid, $isAdmin ? 2 : 1, 'close', '标记成交');
         return dataReturn(0, '已标记成交');
+    }
+
+    /** 管理员违规下架（必填原因 ≥5 字） */
+    public function adminOff(int $id, int $operatorId, string $reason): array
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason, 'UTF-8') < 5) {
+            return dataReturn(1001, '下架原因至少 5 个字');
+        }
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!in_array(intval($row['status']), [self::ST_OPEN, self::ST_CLOSED], true)) {
+            return dataReturn(1002, '当前状态不可下架');
+        }
+        Db::name('purchase')->where('id', $id)->update([
+            'status' => self::ST_OFF,
+            'off_time' => date('Y-m-d H:i:s'),
+            'off_by' => 2,
+            'off_reason' => mb_substr($reason, 0, 255, 'UTF-8'),
+            'up_time' => (string) time(),
+        ]);
+        (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_PURCHASE, $id, 'off', $reason, '违规下架');
+        (new MarketService())->notify(
+            intval($row['uid']),
+            '您的求购信息已被下架',
+            '对象：' . (string) $row['title'] . '<br>时间：' . date('Y-m-d H:i:s') . '<br>原因：' . htmlspecialchars($reason, ENT_QUOTES, 'UTF-8') . '<br>如需恢复请联系平台管理员。',
+            MarketService::LOG_PURCHASE,
+            $id,
+            'off'
+        );
+        return dataReturn(0, '已下架');
+    }
+
+    /** 管理员恢复（回到求购中） */
+    public function adminRestore(int $id, int $operatorId, string $reason = ''): array
+    {
+        $row = Db::name('purchase')->where('id', $id)->find();
+        if (!$row) {
+            return dataReturn(404, '需求不存在');
+        }
+        if (!in_array(intval($row['status']), [self::ST_OFF, self::ST_CLOSED, self::ST_REJECT], true)) {
+            return dataReturn(1002, '当前状态不可恢复');
+        }
+        Db::name('purchase')->where('id', $id)->update([
+            'status' => self::ST_OPEN,
+            'off_time' => null,
+            'off_by' => 0,
+            'off_reason' => '',
+            'closed_time' => null,
+            'up_time' => (string) time(),
+        ]);
+        (new MarketService())->writeLog($operatorId, 2, MarketService::LOG_PURCHASE, $id, 'restore', $reason, '恢复为求购中');
+        (new MarketService())->notify(
+            intval($row['uid']),
+            '您的求购信息已恢复',
+            '对象：' . (string) $row['title'] . '<br>时间：' . date('Y-m-d H:i:s') . '<br>当前状态：求购中',
+            MarketService::LOG_PURCHASE,
+            $id,
+            'restore'
+        );
+        return dataReturn(0, '已恢复');
     }
 
     /* =====================================================================
@@ -771,8 +931,14 @@ class PurchaseService
             'model' => (string) ($r['model'] ?? ''),
             'condition_require' => intval($r['condition_require'] ?? 3),
             'qty' => intval($r['qty'] ?? 0),
+            'unit' => (string) ($r['unit'] ?? '') ?: '个',
+            'qty_text' => intval($r['qty'] ?? 0) . ((string) ($r['unit'] ?? '') ?: '个'),
             'budget_min' => $r['budget_min'] !== null ? (float) $r['budget_min'] : null,
             'budget_max' => $r['budget_max'] !== null ? (float) $r['budget_max'] : null,
+            'budget_text' => $this->budgetText($r['budget_min'] ?? null, $r['budget_max'] ?? null),
+            'region_text' => implode(' ', array_filter([(string) ($r['province'] ?? ''), (string) ($r['city'] ?? '')])),
+            'views' => intval($r['views'] ?? 0),
+            'collect_count' => intval($r['collect_count'] ?? 0),
             'creat_time' => (string) ($r['creat_time'] ?? ''),
             'up_time' => (string) ($r['up_time'] ?? ''),
             'status' => $status,
@@ -787,12 +953,18 @@ class PurchaseService
 
     private function statusText(int $status): string
     {
+        return self::statusTextStatic($status);
+    }
+
+    public static function statusTextStatic(int $status): string
+    {
         return [
             self::ST_WAIT => '待审核',
-            self::ST_OPEN => '开放中',
+            self::ST_OPEN => '求购中',
             self::ST_DONE => '已成交',
             self::ST_REJECT => '审核未通过',
             self::ST_CLOSED => '已关闭',
+            self::ST_OFF => '违规下架',
             self::ST_RECYCLE => '回收站',
         ][$status] ?? '未知';
     }
@@ -891,6 +1063,45 @@ class PurchaseService
             return $raw === '' ? [] : array_values(array_filter(explode(',', $raw)));
         }
         return is_array($raw) ? $raw : [];
+    }
+
+    private function budgetText($min, $max): string
+    {
+        $min = $min !== null && $min !== '' ? (float) $min : null;
+        $max = $max !== null && $max !== '' ? (float) $max : null;
+        if ($min === null && $max === null) {
+            return '预算面议';
+        }
+        if ($min !== null && $max !== null) {
+            return '¥' . number_format($min, 2, '.', '') . ' – ¥' . number_format($max, 2, '.', '');
+        }
+        if ($min !== null) {
+            return '¥' . number_format($min, 2, '.', '') . ' 起';
+        }
+        return '不超过 ¥' . number_format((float) $max, 2, '.', '');
+    }
+
+    private function decodeTechFiles($raw): array
+    {
+        if (is_string($raw)) {
+            $raw = json_decode($raw, true) ?: [];
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $f) {
+            if (is_string($f)) {
+                $out[] = ['url' => $f, 'name' => basename(parse_url($f, PHP_URL_PATH) ?: ''), 'type' => 'PDF'];
+            } elseif (is_array($f) && !empty($f['url'])) {
+                $out[] = [
+                    'url' => (string) $f['url'],
+                    'name' => (string) ($f['name'] ?? basename(parse_url((string) $f['url'], PHP_URL_PATH) ?: '')),
+                    'type' => 'PDF',
+                ];
+            }
+        }
+        return $out;
     }
 
     private function toDecimal($v)

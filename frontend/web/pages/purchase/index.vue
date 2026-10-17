@@ -15,7 +15,7 @@
         <div class="pr-hero__txt">
           <p class="pr-hero__eyebrow">PURCHASE REQUEST</p>
           <h1 class="pr-hero__ttl">求购需求</h1>
-          <p class="pr-hero__sub">真实采购需求 · 登录后可在线报价 · 发布者联系方式不公开</p>
+          <p class="pr-hero__sub">真实采购需求 · 游客可浏览 · 请通过公开联系方式直接联系发布者</p>
         </div>
         <div class="pr-hero__side">
           <form class="pr-srh" @submit.prevent="applyFilter">
@@ -97,9 +97,11 @@
             </p>
 
             <div class="pr-row__tags">
+              <span class="pr-tag is-source">用户求购</span>
               <span class="pr-tag">{{ p.cate_name || '未分类' }}</span>
               <span class="pr-tag">{{ conditionText(p.condition_require) }}</span>
-              <span class="pr-tag">数量 {{ p.qty }}</span>
+              <span class="pr-tag">数量 {{ p.qty }}{{ p.unit || '个' }}</span>
+              <span class="pr-tag">浏览 {{ p.views || 0 }} · 收藏 {{ p.collect_count || 0 }}</span>
             </div>
 
             <p v-if="p.description" class="pr-row__desc">{{ p.description }}</p>
@@ -109,7 +111,7 @@
                 <span class="pr-buyer__tag">匿名采购</span>
                 {{ p.publisher_display_name }}
               </span>
-              <NuxtLink v-if="p.is_owner" class="pr-row__manage" to="/user/purchase">管理我的求购</NuxtLink>
+              <NuxtLink v-if="p.is_owner" class="pr-row__manage" to="/user/market/purchase">管理我的求购</NuxtLink>
             </div>
           </div>
 
@@ -117,8 +119,8 @@
           <div class="pr-row__side">
             <span class="pr-side__label">预算</span>
             <span class="pr-side__budget">{{ budgetText(p) }}</span>
-            <NuxtLink v-if="p.is_owner" class="pr-row__btn is-manage" to="/user/purchase">管理</NuxtLink>
-            <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">我要报价</NuxtLink>
+            <NuxtLink v-if="p.is_owner" class="pr-row__btn is-manage" to="/user/market/purchase">管理</NuxtLink>
+            <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">查看联系方式</NuxtLink>
           </div>
         </li>
       </ul>
@@ -133,8 +135,6 @@
 
 <script setup lang="ts">
 import { apiGet } from '~/composables/useApi'
-
-definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
 const router = useRouter()
@@ -547,6 +547,11 @@ watch(() => route.query, load)
   color: var(--c-muted);
   font-size: 12px;
   white-space: nowrap;
+}
+.pr-tag.is-source {
+  background: var(--c-green-soft);
+  color: var(--c-green);
+  font-weight: 600;
 }
 .pr-tag--budget {
   background: rgba(233, 51, 35, 0.08);

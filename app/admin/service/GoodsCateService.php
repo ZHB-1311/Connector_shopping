@@ -120,6 +120,21 @@ class goodsCateService
             return dataReturn(-2, '该分类下有子分类，不可删除');
         }
 
+        // 交易模块引用保护：有出售/求购信息的分类只能停用，不能物理删除
+        try {
+            $childIds = Db::name('goods_cate')->where('id', $id)->whereOr('path', 'like', $id . ',%')->column('id');
+            $childIds = array_map('intval', $childIds ?: [$id]);
+            $usedSale = Db::name('supply')->whereIn('cate_id', array_map('strval', $childIds))->count();
+            $usedPurchase = 0;
+            foreach ($childIds as $cid) {
+                $usedPurchase += Db::name('purchase')->where('cate_id', 'like', '%|' . $cid . '|%')->count();
+            }
+            if ($usedSale + $usedPurchase > 0) {
+                return dataReturn(-3, '该分类下存在交易信息，只能停用，不可删除');
+            }
+        } catch (\Throwable $e) {
+        }
+
         $goodsCateModel = new goodsCate();
         return $goodsCateModel->delById($id);
     }

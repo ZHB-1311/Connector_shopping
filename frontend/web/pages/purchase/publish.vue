@@ -15,7 +15,7 @@
     <div class="container pp-wrap">
       <header class="pp-hero">
         <h1 class="pp-hero__ttl">{{ isEdit ? '编辑求购需求' : '发布求购需求' }}</h1>
-        <p class="pp-hero__sub">发布后立即公开，其他登录用户可在本站提交报价；你的联系方式不会公开。</p>
+        <p class="pp-hero__sub">发布后立即公开，游客可浏览。买卖双方通过公开联系方式直接联系，平台不提供在线报价。</p>
       </header>
 
       <form class="pp-form" @submit.prevent="submit">
@@ -47,7 +47,7 @@
               <input v-model.trim="form.model" class="pp-input" maxlength="100" placeholder="选填" />
             </label>
           </div>
-          <div class="pp-row pp-row--2">
+          <div class="pp-row pp-row--3">
             <label class="pp-field">
               <span class="pp-label"><i>*</i>成色要求</span>
               <select v-model.number="form.condition_require" class="pp-input">
@@ -59,6 +59,12 @@
             <label class="pp-field">
               <span class="pp-label"><i>*</i>需求数量</span>
               <input v-model.number="form.qty" class="pp-input" type="number" min="1" max="999999999" />
+            </label>
+            <label class="pp-field">
+              <span class="pp-label"><i>*</i>数量单位</span>
+              <select v-model="form.unit" class="pp-input">
+                <option v-for="u in units" :key="u" :value="u">{{ u }}</option>
+              </select>
             </label>
           </div>
           <div class="pp-row pp-row--2">
@@ -88,10 +94,24 @@
               </label>
             </div>
           </div>
+          <div class="pp-row">
+            <span class="pp-label">技术资料</span>
+            <div class="pp-files">
+              <div v-for="(f, i) in form.tech_files" :key="i" class="pp-file">
+                <span class="pp-file__type">PDF</span>
+                <a :href="f.url" target="_blank" rel="noopener">{{ f.name }}</a>
+                <button type="button" @click="form.tech_files.splice(i, 1)">删除</button>
+              </div>
+              <label v-if="form.tech_files.length < 5" class="pp-btn is-ghost pp-file__add">
+                <input type="file" accept="application/pdf,.pdf" hidden @change="onPickPdf" />
+                {{ uploadingPdf ? '上传中…' : '＋ 上传 PDF（≤20MB）' }}
+              </label>
+            </div>
+          </div>
         </section>
 
         <section class="pp-sec">
-          <h2 class="pp-sec__ttl">联系方式 <small>仅你自己与平台管理员可见</small></h2>
+          <h2 class="pp-sec__ttl">联系方式 <small>至少勾选一项公开；未公开项仅你与管理员可见</small></h2>
           <label class="pp-row">
             <span class="pp-label"><i>*</i>联系人</span>
             <input v-model.trim="form.name" class="pp-input" maxlength="20" placeholder="1–20 字" />
@@ -103,16 +123,25 @@
                 <input v-model="contactOn.phone" type="checkbox" />
                 <span>电话</span>
                 <input v-model.trim="contactVal.phone" class="pp-input" :disabled="!contactOn.phone" placeholder="手机号 / 带区号座机" />
+                <label class="pp-contact__pub"><input v-model="contactPublic.phone" type="checkbox" :disabled="!contactOn.phone" />公开</label>
               </label>
               <label class="pp-contact">
                 <input v-model="contactOn.wechat" type="checkbox" />
                 <span>微信</span>
                 <input v-model.trim="contactVal.wechat" class="pp-input" :disabled="!contactOn.wechat" placeholder="微信号" />
+                <label class="pp-contact__pub"><input v-model="contactPublic.wechat" type="checkbox" :disabled="!contactOn.wechat" />公开</label>
               </label>
               <label class="pp-contact">
                 <input v-model="contactOn.qq" type="checkbox" />
                 <span>QQ</span>
                 <input v-model.trim="contactVal.qq" class="pp-input" :disabled="!contactOn.qq" placeholder="QQ 号" />
+                <label class="pp-contact__pub"><input v-model="contactPublic.qq" type="checkbox" :disabled="!contactOn.qq" />公开</label>
+              </label>
+              <label class="pp-contact">
+                <input v-model="contactOn.email" type="checkbox" />
+                <span>邮箱</span>
+                <input v-model.trim="contactVal.email" class="pp-input" :disabled="!contactOn.email" placeholder="邮箱地址" />
+                <label class="pp-contact__pub"><input v-model="contactPublic.email" type="checkbox" :disabled="!contactOn.email" />公开</label>
               </label>
             </div>
           </div>
@@ -121,7 +150,7 @@
         <p v-if="errMsg" class="pp-err">{{ errMsg }}</p>
 
         <div class="pp-actions">
-          <NuxtLink class="pp-btn is-ghost" to="/user/purchase">取消</NuxtLink>
+          <NuxtLink class="pp-btn is-ghost" to="/user/market/purchase">取消</NuxtLink>
           <button class="pp-btn" type="submit" :disabled="saving">{{ saving ? '提交中…' : (isEdit ? '保存修改' : '发布需求') }}</button>
         </div>
       </form>
@@ -147,23 +176,28 @@ const form = reactive<any>({
   model: '',
   condition_require: 3,
   qty: 1,
+  unit: '个',
   budget_min: '',
   budget_max: '',
   description: '',
   pics: [] as string[],
+  tech_files: [] as any[],
   name: ''
 })
-const contactOn = reactive({ phone: true, wechat: false, qq: false })
-const contactVal = reactive({ phone: '', wechat: '', qq: '' })
+const units = ['颗', '个', '片', '盘', '卷', '盒', '包', '管', '托', '批']
+const contactOn = reactive({ phone: true, wechat: false, qq: false, email: false })
+const contactVal = reactive({ phone: '', wechat: '', qq: '', email: '' })
+const contactPublic = reactive({ phone: true, wechat: true, qq: true, email: true })
 const cateOptions = ref<any[]>([])
 const saving = ref(false)
 const uploading = ref(false)
+const uploadingPdf = ref(false)
 const errMsg = ref('')
 
 async function loadCates() {
   try {
     const list: any = await apiGet('/api/goodsCate/index')
-    const rows = Array.isArray(list) ? list : []
+    const rows = (Array.isArray(list) ? list : []).filter((c: any) => Number(c.market_enabled ?? 1) === 1 && Number(c.status) === 1)
     const children: Record<number, any[]> = {}
     for (const c of rows) {
       const pid = Number(c.pid || 0)
@@ -172,8 +206,9 @@ async function loadCates() {
     const out: any[] = []
     const walk = (pid: number, depth: number) => {
       for (const c of children[pid] || []) {
-        out.push({ id: c.id, label: '　'.repeat(depth) + c.name })
-        walk(Number(c.id), depth + 1)
+        const kids = children[Number(c.id)] || []
+        if (!kids.length) out.push({ id: c.id, label: '　'.repeat(depth) + c.name })
+        else walk(Number(c.id), depth + 1)
       }
     }
     walk(0, 0)
@@ -195,17 +230,20 @@ async function loadEdit() {
       model: d.model || '',
       condition_require: Number(d.condition_require || 3),
       qty: Number(d.qty || 1),
+      unit: d.unit || '个',
       budget_min: d.budget_min != null ? String(d.budget_min) : '',
       budget_max: d.budget_max != null ? String(d.budget_max) : '',
       description: d.description || '',
       pics: Array.isArray(d.pics) ? d.pics : [],
+      tech_files: Array.isArray(d.tech_files) ? d.tech_files : [],
       name: d.contact_name || ''
     })
     const contacts = Array.isArray(d.contacts) ? d.contacts : []
     for (const c of contacts) {
-      if (Number(c.type) === 1) { contactOn.phone = true; contactVal.phone = c.value }
-      if (Number(c.type) === 2) { contactOn.wechat = true; contactVal.wechat = c.value }
-      if (Number(c.type) === 3) { contactOn.qq = true; contactVal.qq = c.value }
+      if (Number(c.type) === 1) { contactOn.phone = true; contactVal.phone = c.value; contactPublic.phone = Number(c.is_public) === 1 }
+      if (Number(c.type) === 2) { contactOn.wechat = true; contactVal.wechat = c.value; contactPublic.wechat = Number(c.is_public) === 1 }
+      if (Number(c.type) === 3) { contactOn.qq = true; contactVal.qq = c.value; contactPublic.qq = Number(c.is_public) === 1 }
+      if (Number(c.type) === 4) { contactOn.email = true; contactVal.email = c.value; contactPublic.email = Number(c.is_public) === 1 }
     }
   } catch (e: any) {
     errMsg.value = e?.message || '加载失败'
@@ -245,6 +283,39 @@ function removePic(i: number) {
   form.pics.splice(i, 1)
 }
 
+async function onPickPdf(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+    errMsg.value = '技术资料仅支持 PDF'
+    input.value = ''
+    return
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    errMsg.value = '单个 PDF 不能超过 20MB'
+    input.value = ''
+    return
+  }
+  uploadingPdf.value = true
+  errMsg.value = ''
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res: any = await $fetch('/api/common/uploadFile', { method: 'POST', body: fd })
+    if (res?.code === 0 && res?.data?.url) {
+      form.tech_files.push({ url: res.data.url, name: file.name, type: 'PDF' })
+    } else {
+      errMsg.value = res?.msg || '上传失败'
+    }
+  } catch {
+    errMsg.value = '上传失败，请稍后重试'
+  } finally {
+    uploadingPdf.value = false
+    input.value = ''
+  }
+}
+
 function validate(): boolean {
   if (form.title.trim().length < 2) return (errMsg.value = '需求标题需 2–80 字'), false
   if (form.product_name.trim().length < 2) return (errMsg.value = '商品名称需 2–100 字'), false
@@ -256,14 +327,17 @@ function validate(): boolean {
   if (!form.name.trim()) return (errMsg.value = '请填写联系人姓名'), false
   const contacts = buildContacts()
   if (!contacts.length) return (errMsg.value = '请至少填写一种联系方式'), false
+  if (!contacts.some((c) => c.is_public === 1)) return (errMsg.value = '至少需要一个公开联系方式'), false
   return true
 }
 
 function buildContacts() {
   const out: any[] = []
-  if (contactOn.phone && contactVal.phone.trim()) out.push({ type: 1, value: contactVal.phone.trim() })
-  if (contactOn.wechat && contactVal.wechat.trim()) out.push({ type: 2, value: contactVal.wechat.trim() })
-  if (contactOn.qq && contactVal.qq.trim()) out.push({ type: 3, value: contactVal.qq.trim() })
+  const map: any = { phone: 1, wechat: 2, qq: 3, email: 4 }
+  for (const [k, t] of Object.entries(map)) {
+    const v = String((contactVal as any)[k] || '').trim()
+    if ((contactOn as any)[k] && v) out.push({ type: t, value: v, is_public: (contactPublic as any)[k] ? 1 : 0 })
+  }
   return out
 }
 
@@ -280,18 +354,20 @@ async function submit() {
       model: form.model,
       condition_require: form.condition_require,
       qty: form.qty,
+      unit: form.unit,
       budget_min: form.budget_min === '' ? null : form.budget_min,
       budget_max: form.budget_max === '' ? null : form.budget_max,
       note: form.description,
       content: form.description,
       pics: form.pics,
+      tech_files: form.tech_files,
       name: form.name,
       contacts: buildContacts()
     }
     if (isEdit.value) body.id = editId.value
-    await apiPost('/api/webPurchase/save', body)
+    const d: any = await apiPost('/api/webPurchase/save', body)
     if (import.meta.client) alert(isEdit.value ? '保存成功' : '发布成功')
-    await navigateTo('/user/purchase')
+    await navigateTo(d?.id ? `/purchase/${d.id}` : '/user/market/purchase')
   } catch (e: any) {
     errMsg.value = e?.message || '提交失败'
   } finally {
@@ -559,5 +635,52 @@ await loadEdit()
     padding-top: 0;
     text-align: left;
   }
+}
+.pp-row--3 {
+  display: flex;
+  gap: 12px;
+}
+.pp-row--3 .pp-field {
+  flex: 1;
+}
+.pp-files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pp-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.pp-file__type {
+  background: var(--c-hot-soft);
+  color: var(--c-hot);
+  border-radius: var(--r-xs);
+  padding: 1px 7px;
+  font-size: 12px;
+}
+.pp-file a {
+  color: var(--c-accent-dark);
+}
+.pp-file button {
+  border: 0;
+  background: none;
+  color: var(--c-hot);
+  cursor: pointer;
+  font-size: 12px;
+}
+.pp-file__add {
+  width: fit-content;
+  cursor: pointer;
+}
+.pp-contact__pub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-accent-dark);
+  white-space: nowrap;
+  font-size: 12px;
 }
 </style>

@@ -116,7 +116,7 @@ const menu = [
       { to: '/user/integral', label: '我的积分' },
       { to: '/user/note', label: '消息中心' },
       { to: '/user/bom', label: '历史BOM' },
-      { to: '/user/collect', label: '我的收藏' },
+      { to: '/user/market/favorites', label: '我的收藏' },
       { to: '/user/personal', label: '个人资料' },
       { to: '/user/address', label: '我的地址' },
       { to: '/user/personal', label: '密码修改' },
@@ -133,27 +133,13 @@ const menu = [
     ]
   },
   {
-    title: '报价中心',
-    icon: G_ICON.quote,
-    links: [
-      { to: '/user/purchase', label: '发出的报价单' },
-      { to: '/user/purchase', label: '收到的报价单' }
-    ]
-  },
-  {
-    title: '求购中心',
-    icon: G_ICON.buy,
-    links: [
-      { to: '/user/purchase', label: '求购信息列表' },
-      { to: '/user/purchase/edit', label: '发布求购信息' }
-    ]
-  },
-  {
-    title: '供应中心',
+    title: '内容管理',
     icon: G_ICON.supply,
     links: [
-      { to: '/user/supply', label: '供应信息列表' },
-      { to: '/user/supply/edit', label: '发布供应信息' }
+      { to: '/user/market/sale', label: '我的出售' },
+      { to: '/user/market/purchase', label: '我的求购' },
+      { to: '/user/market/favorites', label: '我的收藏' },
+      { to: '/user/market/blocks', label: '我的屏蔽' }
     ]
   }
 ]

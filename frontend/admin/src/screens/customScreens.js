@@ -70,6 +70,9 @@ export const customScreens = {
 
   // ============ 供采（4） ============
   'market/index': () => import('@/views/market/index.vue'),
+  'market/content': () => import('@/views/market/content.vue'),
+  'market/penalty': () => import('@/views/market/penalty.vue'),
+  'market/log': () => import('@/views/market/log.vue'),
   'supply/index': () => import('@/views/supply/index.vue'),
   'purchase/index': () => import('@/views/purchase/index.vue'),
   'clearance/index': () => import('@/views/clearance/index.vue'),

@@ -85,6 +85,13 @@ class UserCollectService
         if ($res['code'] != 0) {
             return $res;
         }
+        // 收藏量口径：sp_goods.collects 与收藏关系同步
+        try {
+            \think\facade\Db::name('goods')->where('id', $param['goods_id'])->update([
+                'collects' => \think\facade\Db::raw('collects + 1'),
+            ]);
+        } catch (\Throwable $e) {
+        }
 
         // 处理统计
         if (hasInstalled('census')) {
@@ -109,10 +116,18 @@ class UserCollectService
         }
 
 
+  $goodsId = (new UserCollection())->where('id', $id)->where('user_id', $userInfo['id'])->value('goods_id');
   $userCollectModel->delByWhere([
             'user_id' =>  $userInfo['id'],
             'id' => $id
         ]);
+        if ($goodsId) {
+            try {
+                $count = (new UserCollection())->where('goods_id', $goodsId)->count();
+                \think\facade\Db::name('goods')->where('id', $goodsId)->update(['collects' => $count]);
+            } catch (\Throwable $e) {
+            }
+        }
 
 
     }
@@ -125,9 +140,15 @@ class UserCollectService
     public function removeCollectByGoodsId(int $goodsId): array
     {
         $userCollectModel = new UserCollection();
-        return $userCollectModel->delByWhere([
+        $res = $userCollectModel->delByWhere([
             'user_id' => getUserInfo()['id'],
             'goods_id' => $goodsId
         ]);
+        try {
+            $count = (new UserCollection())->where('goods_id', $goodsId)->count();
+            \think\facade\Db::name('goods')->where('id', $goodsId)->update(['collects' => $count]);
+        } catch (\Throwable $e) {
+        }
+        return $res;
     }
 }

@@ -25,7 +25,7 @@
             <span class="pd-badge">{{ info.status_text }}</span>
             <span>{{ fmtDate(info.creat_time) }} 发布</span>
             <span>分类：{{ info.cate_name || '未分类' }}</span>
-            <span>浏览量：登录可见</span>
+            <span>浏览 {{ info.views || 0 }} · 收藏 {{ info.collect_count || 0 }}</span>
           </div>
         </header>
 
@@ -47,7 +47,7 @@
               </tr>
               <tr>
                 <th>需求数量</th>
-                <td>{{ info.qty }} 件</td>
+                <td>{{ info.qty }}{{ info.unit || '个' }}</td>
               </tr>
               <tr>
                 <th>预算</th>
@@ -70,17 +70,19 @@
         <section class="pd-card">
           <h2 class="pd-card__ttl">联系方式</h2>
           <template v-if="info.contacts && info.contacts.length">
-            <p class="pd-owner-tip">仅你自己可见（平台管理员除外）</p>
+            <p v-if="info.is_owner" class="pd-owner-tip">以下为全部联系方式（含未公开项，仅你与管理员可见）</p>
             <ul class="pd-contacts">
               <li v-for="c in info.contacts" :key="c.type">
                 <span>{{ contactLabel(c.type) }}</span>
                 <b>{{ c.value }}</b>
+                <em v-if="info.is_owner" class="pd-contact-pub" :class="{ 'is-on': Number(c.is_public) === 1 }">
+                  {{ Number(c.is_public) === 1 ? '公开' : '未公开' }}
+                </em>
               </li>
             </ul>
           </template>
-          <p v-else class="pd-note">
-            发布者联系方式不公开。登录用户可在本站提交报价，发布者会在「我的求购 → 报价记录」中查看。
-          </p>
+          <p v-else class="pd-note">发布者未公开联系方式。</p>
+          <p class="pd-note">请通过以上联系方式与发布者直接沟通。平台仅提供信息展示，不参与交易、不担保真实性。</p>
         </section>
 
         <p class="pd-disclaimer">
@@ -99,98 +101,34 @@
           </div>
 
           <template v-if="info.is_owner">
-            <NuxtLink class="pd-btn is-ghost" to="/user/purchase">管理我的求购</NuxtLink>
+            <NuxtLink class="pd-btn is-ghost" to="/user/market/purchase">管理我的求购</NuxtLink>
             <NuxtLink class="pd-btn" :to="`/purchase/publish?id=${info.id}`">编辑需求</NuxtLink>
           </template>
           <template v-else>
-            <button v-if="info.can_quote" class="pd-btn" type="button" @click="openQuote">在线报价</button>
-            <p v-else class="pd-side-note">该需求当前不可报价</p>
+            <button class="pd-btn" type="button" @click="toggleFav">{{ info.favorited ? '已收藏' : '收藏该求购' }}</button>
+            <button v-if="loggedIn" class="pd-btn is-ghost" type="button" @click="blockPublisher">屏蔽发布者</button>
           </template>
         </div>
 
         <div class="pd-side-card pd-side-card--tip">
-          <h3>报价说明</h3>
+          <h3>联系说明</h3>
           <ol>
-            <li>报价前需完成营业执照审核</li>
-            <li>报价单中的联系方式仅对发布者可见</li>
-            <li>成交请线下洽谈，平台不提供担保</li>
+            <li>买卖双方通过公开联系方式直接联系</li>
+            <li>平台不提供在线报价、站内私信与担保交易</li>
+            <li>请自行核实发布者身份与需求真实性</li>
           </ol>
         </div>
       </aside>
     </div>
 
-    <!-- 报价弹窗 -->
-    <Teleport to="body">
-      <div v-if="quoteOpen" class="pd-mask" @click.self="quoteOpen = false">
-        <div class="pd-modal">
-          <header class="pd-modal__hd">
-            <h2>在线报价单</h2>
-            <button type="button" @click="quoteOpen = false">×</button>
-          </header>
-          <div class="pd-modal__bd">
-            <div class="pd-form-grid">
-              <label>报价单号<input v-model="quoteForm.quotation_no" readonly /></label>
-              <label>供应商名称<input v-model="quoteForm.supplier_name" /></label>
-              <label>联系人<input v-model="quoteForm.supplier_contact" /></label>
-              <label>联系电话<input v-model="quoteForm.supplier_phone" /></label>
-              <label>邮箱<input v-model="quoteForm.supplier_email" /></label>
-              <label>付款方式<input v-model="quoteForm.payment_terms" /></label>
-              <label>
-                含税
-                <select v-model.number="quoteForm.tax"><option :value="1">含税</option><option :value="0">不含税</option></select>
-              </label>
-              <label>
-                含运费
-                <select v-model.number="quoteForm.freight"><option :value="1">含运费</option><option :value="0">不含运费</option></select>
-              </label>
-              <label>有效期至<input v-model="quoteForm.valid_until" type="date" /></label>
-              <label>交货天数<input v-model.number="quoteForm.delivery_days" type="number" min="0" /></label>
-            </div>
-
-            <table class="pd-quote-lines">
-              <thead>
-                <tr>
-                  <th>产品名称</th>
-                  <th style="width:120px">分类</th>
-                  <th style="width:64px">单位</th>
-                  <th style="width:80px">数量</th>
-                  <th style="width:96px">单价</th>
-                  <th style="width:100px">金额</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(l, i) in quoteLines" :key="i">
-                  <td><input v-model="l.product_name" /></td>
-                  <td><input v-model="l.category_name" /></td>
-                  <td><input v-model="l.unit" /></td>
-                  <td><input v-model.number="l.quantity" type="number" min="1" /></td>
-                  <td><input v-model.number="l.unit_price" type="number" min="0" step="0.01" /></td>
-                  <td class="num">{{ (Number(l.quantity || 0) * Number(l.unit_price || 0)).toFixed(2) }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <p class="pd-total">合计：<b>¥{{ quoteTotal }}</b></p>
-            <label class="pd-remark">补充说明<textarea v-model="quoteForm.remarks" rows="3"></textarea></label>
-            <p v-if="quoteMsg" class="pd-quote-msg">{{ quoteMsg }}</p>
-          </div>
-          <footer class="pd-modal__ft">
-            <button type="button" class="pd-btn is-ghost" @click="quoteOpen = false">取消</button>
-            <button type="button" class="pd-btn" :disabled="submitting" @click="submitQuote">
-              {{ submitting ? '提交中…' : '提交报价' }}
-            </button>
-          </footer>
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { apiGet, apiPost } from '~/composables/useApi'
 
-definePageMeta({ middleware: 'auth' })
-
 const route = useRoute()
+const { loggedIn } = useAuth()
 const id = computed(() => Number(route.params.id))
 const info = ref<any>(null)
 
@@ -202,75 +140,31 @@ async function load() {
   }
 }
 
-const quoteOpen = ref(false)
-const submitting = ref(false)
-const quoteMsg = ref('')
-const quoteForm = reactive<any>({
-  quotation_no: '',
-  supplier_name: '',
-  supplier_contact: '',
-  supplier_phone: '',
-  supplier_email: '',
-  tax: 1,
-  freight: 1,
-  payment_terms: '',
-  valid_until: '',
-  delivery_days: 7,
-  remarks: ''
-})
-const quoteLines = ref<any[]>([])
-const quoteTotal = computed(() =>
-  quoteLines.value.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_price || 0), 0).toFixed(2)
-)
-
-async function openQuote() {
-  quoteMsg.value = ''
-  if (!quoteLines.value.length) {
-    quoteLines.value = [{
-      product_name: info.value?.product_name || '',
-      category_name: info.value?.cate_name || '',
-      unit: '个',
-      quantity: Number(info.value?.qty) || 1,
-      unit_price: 0
-    }]
-  }
-  if (!quoteForm.quotation_no) {
-    try {
-      const d: any = await apiGet('/api/webPurchase/buyquotation', { id: id.value })
-      quoteForm.quotation_no = d?.quotationNo || ''
-    } catch (e: any) {
-      quoteMsg.value = e?.message || ''
-    }
-  }
-  quoteOpen.value = true
-}
-
-async function submitQuote() {
-  quoteMsg.value = ''
-  if (!quoteForm.supplier_name || !quoteForm.supplier_contact || !quoteForm.supplier_phone) {
-    quoteMsg.value = '请填写供应商名称、联系人和联系电话'
-    return
-  }
-  submitting.value = true
-  try {
-    await apiPost('/api/webPurchase/quotationSave', {
-      ...quoteForm,
-      qid: id.value,
-      save: '',
-      status: 1,
-      products: quoteLines.value
-    })
-    quoteOpen.value = false
-    if (import.meta.client) alert('报价单提交成功')
-  } catch (e: any) {
-    quoteMsg.value = e?.message || '提交失败'
-  } finally {
-    submitting.value = false
-  }
-}
-
 function conditionText(c: any) {
   return { 1: '全新', 2: '二手', 3: '不限' }[Number(c)] || '不限'
+}
+
+async function toggleFav() {
+  if (!loggedIn.value) return navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+  try {
+    const d: any = await apiPost('/api/webMarket/favoriteToggle', { biz_type: 3, biz_id: id.value })
+    info.value.favorited = d.favorited
+    info.value.collect_count = d.collect_count
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '操作失败')
+  }
+}
+
+async function blockPublisher() {
+  if (!info.value?.publisher_uid) return
+  if (import.meta.client && !confirm('屏蔽后，您将不再看到该用户发布的出售/求购信息。确定？')) return
+  try {
+    await apiPost('/api/webMarket/blockAdd', { blocked_user_id: info.value.publisher_uid })
+    if (import.meta.client) alert('已屏蔽')
+    await navigateTo('/purchase')
+  } catch (e: any) {
+    if (import.meta.client) alert(e?.message || '操作失败')
+  }
 }
 function contactLabel(type: any) {
   return { 1: '电话', 2: '微信', 3: 'QQ' }[Number(type)] || '联系'
@@ -459,6 +353,19 @@ await load()
 .pd-contacts b {
   color: var(--c-ink);
   font-family: var(--font-mono);
+}
+.pd-contact-pub {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--c-label);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  padding: 1px 8px;
+  margin-left: auto;
+}
+.pd-contact-pub.is-on {
+  color: var(--c-green);
+  border-color: var(--c-green);
 }
 .pd-disclaimer {
   margin: 0;

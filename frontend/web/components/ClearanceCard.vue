@@ -7,6 +7,7 @@
         <b>{{ rateNumber(item.discount_text) }}</b><i>折</i>
       </span>
       <span v-else class="clr-card__badge is-word">清仓</span>
+      <span class="clr-card__tag">商城清仓</span>
       <span v-if="item.is_featured" class="clr-card__feat">精选</span>
       <span v-if="item.sold_out" class="clr-card__mask">已售罄</span>
     </div>
@@ -121,6 +122,17 @@ function rateNumber(text: any): string {
 .clr-card__badge.is-word {
   font-size: 13px;
   font-weight: 700;
+}
+.clr-card__tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 1px 7px;
+  border-radius: var(--r-xs);
+  background: rgba(11, 31, 51, 0.72);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.5px;
 }
 .clr-card__feat {
   position: absolute;

@@ -15,12 +15,13 @@
         <div class="mk-hero__main">
           <p class="mk-hero__eyebrow">SECOND-HAND MARKET</p>
           <h1 class="mk-hero__ttl">二手市场</h1>
-          <p class="mk-hero__sub">真实采购需求 · 平台自营清仓</p>
+          <p class="mk-hero__sub">用户出售 · 用户求购 · 平台自营清仓</p>
           <div class="mk-hero__acts">
-            <button class="mk-hero__cta" type="button" @click="goPublish">
+            <button class="mk-hero__cta" type="button" @click="goPublish('sale')">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-              发布求购需求
+              发布出售
             </button>
+            <button class="mk-hero__cta is-ghost" type="button" @click="goPublish('purchase')">发布求购</button>
             <button v-if="summary.clearance_count > 0" class="mk-hero__stat" type="button" @click="scrollToClearance">
               清仓在售 <b>{{ summary.clearance_count }}</b> 件
               <template v-if="summary.lowest_discount_text"> · 低至 <b>{{ summary.lowest_discount_text }}</b></template>
@@ -30,13 +31,15 @@
         <div class="mk-hero__side">
           <form class="mk-srh" @submit.prevent="onSearch">
             <select v-model="scope" class="mk-srh__scope" aria-label="搜索范围">
+              <option value="all">全部</option>
+              <option value="sale">出售</option>
               <option value="purchase">求购</option>
               <option value="clearance">清仓</option>
             </select>
-            <input v-model.trim="keyword" class="mk-srh__input" type="text" :placeholder="scope === 'purchase' ? '搜索求购标题 / 型号' : '搜索清仓商品 / 料号'" />
+            <input v-model.trim="keyword" class="mk-srh__input" type="text" placeholder="搜索名称 / 型号 / 品牌" />
             <button class="mk-srh__btn" type="submit">搜索</button>
           </form>
-          <p class="mk-hero__hint">登录后可查看求购详情并在线报价</p>
+          <p class="mk-hero__hint">游客可浏览 · 买卖双方通过公开联系方式直接联系</p>
         </div>
       </header>
 
@@ -81,68 +84,86 @@
         </div>
       </section>
 
-      <!-- M3 最新求购 -->
+      <!-- M3 用户出售 -->
+      <section class="mk-sec mk-sec--sale">
+        <div class="mk-sec__hd">
+          <div class="mk-sec__title">
+            <h2>最新用户出售</h2>
+            <span v-if="summary.sale_open > 0" class="mk-sec__meta">在售 {{ summary.sale_open }} 条</span>
+          </div>
+          <NuxtLink class="mk-sec__more" to="/market/sale">查看全部 →</NuxtLink>
+        </div>
+
+        <div v-if="saleError" class="mk-error">
+          出售信息加载失败
+          <button type="button" @click="loadSale">重试</button>
+        </div>
+        <div v-else-if="saleLoading && !sale.list.length" class="mk-grid">
+          <div v-for="i in 4" :key="i" class="mk-skeleton"></div>
+        </div>
+        <div v-else-if="sale.list.length" class="mk-grid">
+          <MarketSaleCard v-for="item in sale.list" :key="item.id" :item="item" />
+        </div>
+        <div v-else class="mk-empty">
+          <p>还没有用户出售信息，发布第一条</p>
+          <NuxtLink class="mk-empty__btn" to="/market/sale/publish">发布出售</NuxtLink>
+        </div>
+      </section>
+
+      <!-- M4 最新求购 -->
       <section class="mk-sec mk-sec--purchase">
         <div class="mk-sec__hd">
           <div class="mk-sec__title">
             <h2>最新采购需求</h2>
-            <span v-if="loggedIn && summary.purchase_open > 0" class="mk-sec__meta">开放 {{ summary.purchase_open }} 条</span>
+            <span v-if="summary.purchase_open > 0" class="mk-sec__meta">求购中 {{ summary.purchase_open }} 条</span>
           </div>
-          <NuxtLink v-if="loggedIn" class="mk-sec__more" to="/purchase">查看全部 →</NuxtLink>
+          <NuxtLink class="mk-sec__more" to="/purchase">查看全部 →</NuxtLink>
         </div>
 
-        <div v-if="!loggedIn" class="mk-gate">
-          <p class="mk-gate__ttl">登录后查看采购需求</p>
-          <p class="mk-gate__sub">真实买家需求与报价闭环，联系方式不公开</p>
-          <NuxtLink class="mk-gate__btn" :to="`/login?redirect=${encodeURIComponent('/market')}`">登录 / 注册</NuxtLink>
+        <div v-if="purchaseError" class="mk-error">
+          采购需求加载失败
+          <button type="button" @click="loadPurchase">重试</button>
         </div>
-
-        <template v-else>
-          <div v-if="purchaseError" class="mk-error">
-            采购需求加载失败
-            <button type="button" @click="loadPurchase">重试</button>
-          </div>
-          <ul v-else-if="purchase.list.length" class="mk-plist">
-            <li v-for="p in purchase.list" :key="p.id" class="mk-prow">
-              <div class="mk-prow__main">
-                <NuxtLink class="mk-prow__ttl" :to="`/purchase/${p.id}`">{{ p.title }}</NuxtLink>
-                <div class="mk-prow__meta">
-                  <span>{{ p.cate_name || '未分类' }}</span>
-                  <span>数量 {{ p.qty }}</span>
-                  <span class="mk-prow__budget">{{ budgetText(p) }}</span>
-                  <span>{{ relTime(p.creat_time) }}</span>
-                </div>
+        <ul v-else-if="purchase.list.length" class="mk-plist">
+          <li v-for="p in purchase.list" :key="p.id" class="mk-prow">
+            <div class="mk-prow__main">
+              <NuxtLink class="mk-prow__ttl" :to="`/purchase/${p.id}`">{{ p.title }}</NuxtLink>
+              <div class="mk-prow__meta">
+                <span>{{ p.cate_name || '未分类' }}</span>
+                <span>数量 {{ p.qty }}{{ p.unit || '个' }}</span>
+                <span class="mk-prow__budget">{{ budgetText(p) }}</span>
+                <span>{{ relTime(p.creat_time) }}</span>
               </div>
-              <NuxtLink v-if="p.is_owner" class="mk-prow__btn is-manage" to="/user/purchase">管理</NuxtLink>
-              <NuxtLink v-else class="mk-prow__btn" :to="`/purchase/${p.id}`">我要报价</NuxtLink>
-            </li>
-          </ul>
-          <div v-else-if="purchaseLoading" class="mk-skeleton mk-skeleton--row"></div>
-          <div v-else class="mk-empty">
-            <p>还没有开放的求购需求，发布第一条</p>
-            <NuxtLink class="mk-empty__btn" to="/purchase/publish">发布需求</NuxtLink>
-          </div>
-        </template>
+            </div>
+            <NuxtLink v-if="p.is_owner" class="mk-prow__btn is-manage" to="/user/market/purchase">管理</NuxtLink>
+            <NuxtLink v-else class="mk-prow__btn" :to="`/purchase/${p.id}`">查看联系方式</NuxtLink>
+          </li>
+        </ul>
+        <div v-else-if="purchaseLoading" class="mk-skeleton mk-skeleton--row"></div>
+        <div v-else class="mk-empty">
+          <p>还没有开放的求购需求，发布第一条</p>
+          <NuxtLink class="mk-empty__btn" to="/purchase/publish">发布求购</NuxtLink>
+        </div>
       </section>
 
-      <!-- M4 使用说明 -->
+      <!-- M5 使用说明 -->
       <section class="mk-sec mk-how">
         <h2 class="mk-how__ttl">如何使用二手市场</h2>
         <ol class="mk-steps">
           <li class="mk-step">
             <span class="mk-step__no">01</span>
-            <h3>发布需求</h3>
-            <p>登录后填写商品、数量与预算，发布即公开。</p>
+            <h3>发布信息</h3>
+            <p>登录后发布出售或求购，填写型号、数量与价格，发布即公开。</p>
           </li>
           <li class="mk-step">
             <span class="mk-step__no">02</span>
-            <h3>浏览并报价</h3>
-            <p>其他登录用户浏览需求并在线提交报价，发布者联系方式始终不公开。</p>
+            <h3>公开联系方式</h3>
+            <p>发布者可选择公开手机 / 微信 / QQ / 邮箱，详情页仅展示公开项。</p>
           </li>
           <li class="mk-step">
             <span class="mk-step__no">03</span>
-            <h3>查看报价并成交</h3>
-            <p>在「我的求购 → 报价记录」查看报价，线下洽谈成交。</p>
+            <h3>线下直接联系</h3>
+            <p>买卖双方通过公开联系方式自行沟通、核实与成交，平台不参与交易。</p>
           </li>
         </ol>
       </section>
@@ -155,18 +176,21 @@ import { apiGet } from '~/composables/useApi'
 
 const { loggedIn } = useAuth()
 
-const summary = ref<any>({ clearance_count: 0, lowest_discount_text: '', purchase_open: 0 })
+const summary = ref<any>({ clearance_count: 0, lowest_discount_text: '', purchase_open: 0, sale_open: 0 })
 const clearance = reactive<any>({ list: [], total: 0, filters: { cates: [] } })
+const sale = reactive<any>({ list: [], total: 0 })
 const purchase = reactive<any>({ list: [], total: 0 })
 const clearanceLoading = ref(false)
+const saleLoading = ref(false)
 const purchaseLoading = ref(false)
 const clearanceError = ref(false)
+const saleError = ref(false)
 const purchaseError = ref(false)
 
 const quick = ref<'all' | 'in' | 'featured'>('all')
 const clearCate = ref('0')
 const keyword = ref('')
-const scope = ref<'purchase' | 'clearance'>('purchase')
+const scope = ref<'all' | 'purchase' | 'clearance' | 'sale'>('all')
 
 const quickFilters = [
   { key: 'all', label: '全部' },
@@ -203,8 +227,22 @@ async function loadClearance() {
   }
 }
 
+async function loadSale() {
+  saleLoading.value = true
+  saleError.value = false
+  try {
+    const d: any = await apiGet('/api/webMarket/saleIndex', { limit: 8, page: 1 })
+    sale.list = d.list || []
+    sale.total = d.total || 0
+  } catch {
+    saleError.value = true
+    sale.list = []
+  } finally {
+    saleLoading.value = false
+  }
+}
+
 async function loadPurchase() {
-  if (!loggedIn.value) return
   purchaseLoading.value = true
   purchaseError.value = false
   try {
@@ -229,18 +267,22 @@ function scrollToClearance() {
   document.getElementById('mk-clearance')?.scrollIntoView({ behavior: 'smooth' })
 }
 
-function goPublish() {
-  navigateTo(loggedIn.value ? '/purchase/publish' : '/login?redirect=' + encodeURIComponent('/purchase/publish'))
+function goPublish(kind: 'sale' | 'purchase' = 'sale') {
+  const target = kind === 'sale' ? '/market/sale/publish' : '/purchase/publish'
+  navigateTo(loggedIn.value ? target : '/login?redirect=' + encodeURIComponent(target))
 }
 
 function onSearch() {
   const q = keyword.value
+  if (!q) return
   if (scope.value === 'clearance') {
-    navigateTo({ path: '/clearance', query: q ? { keyword: q } : {} })
-  } else if (!loggedIn.value) {
-    navigateTo('/login?redirect=' + encodeURIComponent('/purchase'))
+    navigateTo({ path: '/clearance', query: { keyword: q } })
+  } else if (scope.value === 'sale') {
+    navigateTo({ path: '/market/sale', query: { keyword: q } })
+  } else if (scope.value === 'purchase') {
+    navigateTo({ path: '/purchase', query: { keyword: q } })
   } else {
-    navigateTo({ path: '/purchase', query: q ? { keyword: q } : {} })
+    navigateTo({ path: '/market/search', query: { keyword: q } })
   }
 }
 
@@ -266,14 +308,13 @@ function relTime(ts: any) {
 }
 
 useHead({
-  title: '二手市场 - 求购需求与平台清仓 | 电子元器件之家',
+  title: '二手市场 - 用户出售 / 求购 / 平台清仓 | 电子元器件之家',
   meta: [
-    { name: 'description', content: '电子元器件之家二手市场：发布真实采购求购需求，浏览平台自营清仓商品，登录后可在线报价。' }
+    { name: 'description', content: '电子元器件之家二手市场：浏览用户出售与求购信息、平台自营清仓商品，通过公开联系方式直接联系发布者。' }
   ]
 })
 
-await Promise.all([loadSummary(), loadClearance()])
-if (loggedIn.value) await loadPurchase()
+await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
 </script>
 
 <style scoped>
@@ -369,6 +410,11 @@ if (loggedIn.value) await loadPurchase()
 }
 .mk-hero__cta:hover {
   transform: translateY(-1px);
+}
+.mk-hero__cta.is-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: none;
 }
 .mk-hero__stat {
   border: 0;
