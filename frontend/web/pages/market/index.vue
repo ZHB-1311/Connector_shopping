@@ -16,7 +16,7 @@
         <ol class="mk-steps">
           <li class="mk-step">
             <span class="mk-step__no">01</span>
-            <h3>发布信息</h3>
+            <NuxtLink class="mk-step__btn" to="/user/market/sale">发布信息</NuxtLink>
             <p>登录后发布出售或求购，填写型号、数量与价格，发布即公开。</p>
           </li>
           <li class="mk-step">
@@ -52,7 +52,6 @@
             </button>
           </div>
           <select v-model="clearCate" class="mk-select" @change="loadClearance">
-            <option value="0">全部分类</option>
             <option v-for="c in clearance.filters.cates" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
           </select>
         </div>
@@ -566,11 +565,21 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   font-weight: 700;
   opacity: 0.5;
 }
-.mk-step h3 {
-  margin: 0 0 6px;
-  color: var(--c-ink);
-  font-size: 15px;
-  font-weight: 700;
+.mk-step__btn {
+  display: inline-flex;
+  align-items: center;
+  margin: 2px 0 10px;
+  padding: 7px 20px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.mk-step__btn:hover {
+  filter: brightness(1.06);
 }
 .mk-step p {
   margin: 0;
