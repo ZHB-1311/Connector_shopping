@@ -44,17 +44,36 @@
 
       <div class="sd-main">
         <section class="sd-gallery">
-          <div class="sd-gal__main" @click="preview = detail.image || ''">
-            <img v-if="activeImg" :src="activeImg" :alt="detail.title" />
+          <div class="sd-gal__main" :class="{ 'is-empty': !activeImg }">
+            <img v-if="activeImg" class="sd-gal__img" :src="activeImg" :alt="detail.title" @click="openViewer" />
             <div v-else class="sd-gal__ph">暂无图片</div>
+
+            <template v-if="pics.length > 1">
+              <button class="sd-gal__nav is-prev" type="button" aria-label="上一张" @click.stop="stepImg(-1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <button class="sd-gal__nav is-next" type="button" aria-label="下一张" @click.stop="stepImg(1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <span class="sd-gal__idx">{{ activeIndex + 1 }} / {{ pics.length }}</span>
+            </template>
+
+            <button v-if="activeImg" class="sd-gal__zoom" type="button" aria-label="放大查看" title="放大查看" @click.stop="openViewer">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M10.5 7.8v5.4M7.8 10.5h5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </button>
           </div>
-          <div v-if="detail.pics?.length > 1" class="sd-gal__thumbs">
+          <div v-if="pics.length > 1" class="sd-gal__thumbs">
             <button
-              v-for="(p, i) in detail.pics"
+              v-for="(p, i) in pics"
               :key="i"
               type="button"
-              :class="{ 'is-on': p === activeImg }"
-              @click="activeImg = p"
+              :class="{ 'is-on': i === activeIndex }"
+              :aria-label="`第 ${i + 1} 张`"
+              @click="activeIndex = i"
             >
               <img :src="p" alt="" loading="lazy" />
             </button>
@@ -116,7 +135,8 @@
 
       <section v-if="detail.content" class="sd-section">
         <h2>详细说明</h2>
-        <p class="sd-desc sd-desc--pre">{{ detail.content }}</p>
+        <div v-if="contentIsHtml" class="sd-rich" v-html="richContent"></div>
+        <p v-else class="sd-desc sd-desc--pre">{{ detail.content }}</p>
       </section>
 
       <section v-if="detail.tech_files?.length" class="sd-section">
@@ -139,12 +159,7 @@
       </section>
     </div>
 
-    <Teleport to="body">
-      <div v-if="preview" class="sd-preview" @click.self="preview = ''">
-        <img :src="preview" alt="" />
-        <button type="button" @click="preview = ''">×</button>
-      </div>
-    </Teleport>
+    <ImageLightbox v-model:open="viewerOpen" :images="pics" :start="activeIndex" :title="detail.title" @change="activeIndex = $event" />
   </div>
 </template>
 
@@ -156,11 +171,41 @@ const id = Number(route.params.id || 0)
 const { loggedIn } = useAuth()
 
 const detail = ref<any>(null)
-const activeImg = ref('')
+const activeIndex = ref(0)
+const viewerOpen = ref(false)
 const loading = ref(true)
 const error = ref('')
 const acting = ref(false)
-const preview = ref('')
+
+const pics = computed<string[]>(() => {
+  const list = Array.isArray(detail.value?.pics) ? detail.value.pics.filter(Boolean) : []
+  if (list.length) return list
+  return detail.value?.image ? [detail.value.image] : []
+})
+const activeImg = computed(() => pics.value[activeIndex.value] || '')
+
+function stepImg(delta: number) {
+  const len = pics.value.length
+  if (len < 2) return
+  activeIndex.value = (activeIndex.value + delta + len) % len
+}
+function openViewer() {
+  if (activeImg.value) viewerOpen.value = true
+}
+
+/* 详细说明历史上可能是富文本（含 <img>），按 HTML 渲染；纯文本仍保留换行 */
+const contentIsHtml = computed(() => /<[a-z][^>]*>/i.test(String(detail.value?.content || '')))
+const richContent = computed(() => sanitizeRich(String(detail.value?.content || '')))
+
+function sanitizeRich(html: string) {
+  let out = String(html || '')
+  out = out.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+  out = out.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?\s*>/gi, '')
+  out = out.replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  out = out.replace(/\s+(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript):[^"']*\2/gi, ' $1="#"')
+  out = out.replace(/\s+alt\s*=\s*(["']?)undefined\1/gi, '')
+  return out
+}
 
 const publicContacts = computed(() => (detail.value?.contacts || []).filter((c: any) => Number(c.is_public) === 1))
 
@@ -170,7 +215,7 @@ async function load() {
   try {
     const d: any = await apiGet('/api/webMarket/saleDetail', { id })
     detail.value = d
-    activeImg.value = d.image || (d.pics?.[0] || '')
+    activeIndex.value = 0
   } catch (e: any) {
     error.value = e?.message || '信息不存在或已下架'
   } finally {
@@ -261,12 +306,23 @@ useHead(() => ({
 .sd-btn--fav.is-on { background: var(--c-warn-soft); border-color: var(--c-warn); color: var(--c-warn); }
 .sd-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0; background: var(--c-card); border: 1px solid var(--c-line); border-top: 0; }
 .sd-gallery { padding: 20px 22px; border-right: 1px solid var(--c-line); }
-.sd-gal__main { aspect-ratio: 4 / 3; background: #fff; border: 1px solid var(--c-line-2); border-radius: var(--r-sm); display: grid; place-items: center; overflow: hidden; cursor: zoom-in; }
-.sd-gal__main img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sd-gal__main { position: relative; aspect-ratio: 4 / 3; background: #fff; border: 1px solid var(--c-line-2); border-radius: var(--r-sm); display: grid; place-items: center; overflow: hidden; }
+.sd-gal__main.is-empty { cursor: default; }
+.sd-gal__img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
 .sd-gal__ph { color: var(--c-label); font-size: var(--fs-sm); }
-.sd-gal__thumbs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.sd-gal__thumbs button { width: 64px; height: 64px; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: #fff; padding: 2px; cursor: pointer; }
-.sd-gal__thumbs button.is-on { border-color: var(--c-accent); }
+.sd-gal__nav { position: absolute; top: 50%; display: grid; place-items: center; width: 38px; height: 38px; margin-top: -19px; border: 0; border-radius: 50%; background: rgba(11, 31, 51, 0.42); color: #fff; cursor: pointer; opacity: 1; transition: var(--ease); }
+.sd-gal__nav svg { width: 18px; height: 18px; }
+.sd-gal__nav:hover { background: rgba(11, 31, 51, 0.68); }
+.sd-gal__nav.is-prev { left: 12px; }
+.sd-gal__nav.is-next { right: 12px; }
+.sd-gal__idx { position: absolute; left: 12px; bottom: 12px; padding: 2px 10px; border-radius: var(--r-pill); background: rgba(11, 31, 51, 0.55); color: #fff; font-family: var(--font-mono); font-size: 12px; }
+.sd-gal__zoom { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(11, 31, 51, 0.45); color: #fff; cursor: pointer; transition: var(--ease); }
+.sd-gal__zoom svg { width: 18px; height: 18px; }
+.sd-gal__zoom:hover { background: rgba(11, 31, 51, 0.7); }
+.sd-gal__thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+.sd-gal__thumbs button { flex: 0 0 auto; width: 64px; height: 64px; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: #fff; padding: 2px; cursor: pointer; transition: var(--ease); }
+.sd-gal__thumbs button:hover { border-color: var(--c-accent-light); }
+.sd-gal__thumbs button.is-on { border-color: var(--c-accent); box-shadow: 0 0 0 2px var(--c-accent-soft); }
 .sd-gal__thumbs img { width: 100%; height: 100%; object-fit: contain; }
 .sd-info { padding: 20px 22px; }
 .sd-price { font-size: var(--fs-xl); font-weight: 700; color: var(--c-price); margin-bottom: 12px; }
@@ -289,17 +345,24 @@ useHead(() => ({
 .sd-section h2 { margin: 0 0 10px; font-size: var(--fs-sm); color: var(--c-ink); }
 .sd-desc { margin: 0; font-size: var(--fs-xs); line-height: 1.9; color: var(--c-ink-2); white-space: pre-wrap; }
 .sd-desc--pre { white-space: pre-wrap; }
+.sd-rich { font-size: var(--fs-xs); line-height: 1.9; color: var(--c-ink-2); word-break: break-word; }
+.sd-rich :deep(p) { margin: 0 0 10px; }
+.sd-rich :deep(img) { display: block; max-width: 100%; max-height: 560px; width: auto; height: auto; margin: 10px auto; border-radius: var(--r-sm); }
+.sd-rich :deep(a) { color: var(--c-accent-dark); }
+.sd-rich :deep(table) { max-width: 100%; border-collapse: collapse; }
+.sd-rich :deep(td), .sd-rich :deep(th) { padding: 4px 8px; border: 1px solid var(--c-line); }
 .sd-empty { color: var(--c-label); font-size: var(--fs-xs); }
 .sd-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sd-files li { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xs); }
 .sd-files__type { background: var(--c-hot-soft); color: var(--c-hot); border-radius: var(--r-xs); padding: 2px 8px; }
 .sd-files a { color: var(--c-accent-dark); }
 .sd-files__dl { margin-left: auto; }
-.sd-preview { position: fixed; inset: 0; z-index: 999; background: rgba(5, 15, 25, .86); display: grid; place-items: center; padding: 30px; }
-.sd-preview img { max-width: 92vw; max-height: 90vh; background: #fff; }
-.sd-preview button { position: absolute; right: 24px; top: 16px; background: none; border: 0; color: #fff; font-size: 34px; cursor: pointer; }
+@media (hover: none) {
+  .sd-gal__nav { opacity: 1; }
+}
 @media (max-width: 900px) {
   .sd-main { grid-template-columns: 1fr; }
   .sd-gallery { border-right: 0; border-bottom: 1px solid var(--c-line); }
+  .sd-gal__nav { opacity: 1; }
 }
 </style>
