@@ -570,6 +570,12 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   font-weight: 700;
   opacity: 0.5;
 }
+.mk-step h3 {
+  margin: 0 0 6px;
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
 .mk-step__btn {
   display: inline-flex;
   align-items: center;
