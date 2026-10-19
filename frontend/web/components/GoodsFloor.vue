@@ -223,6 +223,7 @@
                 <span class="clr-info__rate">
                   <b>{{ clearanceRateNumber }}</b><i>折</i>
                 </span>
+                <span v-if="clearance.quantity_text" class="clr-info__qty">/{{ clearance.quantity_text }}</span>
               </div>
               <div class="clr-info__price">
                 <span class="clr-info__now">¥{{ clearance.clearance_price }}</span>
@@ -2935,6 +2936,14 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
+}
+/* 折扣对应的价格梯度档位：「7折/10000+」 */
+.clr-info__qty {
+  margin-left: -2px;
+  color: var(--c-hot);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
 }
 .clr-info__price {
   display: flex;

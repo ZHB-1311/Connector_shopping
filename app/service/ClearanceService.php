@@ -206,9 +206,27 @@ class ClearanceService
     }
 
     /**
+     * 清仓原价基数及其对应的价格梯度档位。
+     * highest_price 有值取其（等于梯度末档 10000+ 的展示价）；
+     * 否则用 price × price1（等于梯度首档 10+ 的展示价）。
+     *
+     * @return array{0: float, 1: string} [原价基数, 梯度档位文案]
+     */
+    public static function basePrice(array $goods): array
+    {
+        $highest = (float) ($goods['highest_price'] ?? 0);
+        if ($highest > 0) {
+            return [$highest, '10000+'];
+        }
+        $base = getConfByType('base');
+        $price1 = (float) ($base['price1'] ?? 1);
+        return [(float) ($goods['price'] ?? 0) * $price1, '10+'];
+    }
+
+    /**
      * 详情页清仓区块。
      *
-     * @param array $goods  商品行（需 id/price/stock 等）
+     * @param array $goods  商品行（需 id/price/highest_price/stock 等）
      * @param array|null $cfg
      * @param array $tiers  已套用清仓价的梯度
      */
@@ -217,9 +235,7 @@ class ClearanceService
         if (!self::isPresent($cfg)) {
             return ['active' => false];
         }
-        $base = getConfByType('base');
-        $price1 = (float) ($base['price1'] ?? 1);
-        $original = (float) ($goods['price'] ?? 0) * $price1;
+        [$original, $quantityText] = self::basePrice($goods);
         $rate = (float) ($cfg['discount_rate'] ?? 1);
         $clearance = $original > 0 ? self::calc($original, $rate) : 0;
 
@@ -249,6 +265,7 @@ class ClearanceService
             'original_price' => $original > 0 ? self::trimPrice($original) : '0',
             'clearance_price' => $original > 0 ? self::trimPrice($clearance) : '0',
             'saved' => $original > 0 ? self::trimPrice($original - $clearance) : '0',
+            'quantity_text' => $original > 0 ? $quantityText : '',
             'stock' => intval($goods['stock'] ?? 0),
             'sold_out' => intval($goods['stock'] ?? 0) <= 0,
             'purchasable' => self::isPurchasable($goods),
@@ -381,14 +398,15 @@ class ClearanceService
             $query->where('c.is_featured', 1);
         }
 
-        // 价格区间按清仓价过滤（清仓价 = g.price × price1 × discount_rate）
+        // 价格区间按清仓价过滤：原价基数与详情页同口径（highest_price 优先，否则 price × price1）
         $base = getConfByType('base');
         $price1 = (float) ($base['price1'] ?? 1);
+        $baseExpr = 'IF(g.highest_price > 0, g.highest_price, g.price * ' . number_format($price1, 5, '.', '') . ')';
         if ($priceMin !== null) {
-            $query->whereRaw('g.price * ? * c.discount_rate >= ?', [$price1, $priceMin]);
+            $query->whereRaw($baseExpr . ' * c.discount_rate >= ?', [$priceMin]);
         }
         if ($priceMax !== null) {
-            $query->whereRaw('g.price * ? * c.discount_rate <= ?', [$price1, $priceMax]);
+            $query->whereRaw($baseExpr . ' * c.discount_rate <= ?', [$priceMax]);
         }
 
         $total = (clone $query)->count();
@@ -397,15 +415,15 @@ class ClearanceService
         if ($sort === 'featured') {
             $order = 'c.is_featured desc, c.created_at desc, c.id desc';
         } elseif ($sort === 'price_asc') {
-            $order = 'g.price * c.discount_rate asc, c.id desc';
+            $order = $baseExpr . ' * c.discount_rate asc, c.id desc';
         } elseif ($sort === 'price_desc') {
-            $order = 'g.price * c.discount_rate desc, c.id desc';
+            $order = $baseExpr . ' * c.discount_rate desc, c.id desc';
         } elseif ($sort === 'new') {
             $order = 'c.created_at desc, c.id desc';
         }
 
         $rows = $query->field('c.id as clearance_id,c.goods_id,c.discount_rate,c.reason,c.condition_desc,c.defect_desc,c.after_sales,c.is_featured,c.is_enabled,c.is_show,c.allow_purchase,c.created_at as clearance_created_at,'
-            . 'g.id,g.name,g.sku,g.price,g.stock,g.moq,g.unit,g.bzs,g.bzdw,g.slider_image,g.logoimg,g.cate_id,g.brand_id,g.sales,g.collects,g.sub_name')
+            . 'g.id,g.name,g.sku,g.price,g.highest_price,g.stock,g.moq,g.unit,g.bzs,g.bzdw,g.slider_image,g.logoimg,g.cate_id,g.brand_id,g.sales,g.collects,g.sub_name')
             ->orderRaw($order)
             ->page($page, $limit)
             ->select()
@@ -421,7 +439,7 @@ class ClearanceService
         $out = [];
         foreach ($rows as $r) {
             $rate = (float) $r['discount_rate'];
-            $original = (float) $r['price'] * $price1;
+            [$original, $quantityText] = self::basePrice($r);
             $clear = $original > 0 ? self::calc($original, $rate) : 0;
 
             $after = $r['after_sales'];
@@ -448,6 +466,7 @@ class ClearanceService
                 'original_price' => $original > 0 ? self::trimPrice($original) : '0',
                 'clearance_price' => $original > 0 ? self::trimPrice($clear) : '0',
                 'saved' => $original > 0 ? self::trimPrice($original - $clear) : '0',
+                'quantity_text' => $original > 0 ? $quantityText : '',
                 'is_featured' => intval($r['is_featured']),
                 'reason' => (string) $r['reason'],
                 'condition_desc' => (string) $r['condition_desc'],
