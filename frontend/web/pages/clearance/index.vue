@@ -12,47 +12,86 @@
 
     <div class="container">
       <header class="cl-hero">
-        <div>
+        <div class="cl-hero__main">
           <p class="cl-hero__eyebrow">CLEARANCE SALE</p>
-          <h1 class="cl-hero__ttl">清仓甩卖</h1>
+          <h1 class="cl-hero__ttl">
+            清仓甩卖
+            <span v-if="!loading" class="cl-hero__badge">共 {{ total }} 件</span>
+          </h1>
           <p class="cl-hero__sub">平台自营库存清仓 · 价格全局生效 · 数量有限</p>
         </div>
-        <div class="cl-hero__stat" v-if="total > 0">
-          共 <b>{{ total }}</b> 件
-          <template v-if="lowestText"> · 低至 <b>{{ lowestText }}</b></template>
+        <div class="cl-hero__side">
+          <form class="cl-srh" @submit.prevent="applyFilter">
+            <svg class="cl-srh__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <input v-model.trim="form.keyword" type="text" placeholder="搜索商品名称 / 料号" />
+            <button type="submit">搜索</button>
+          </form>
+          <div class="cl-hero__acts">
+            <div v-if="lowestText" class="cl-stat">
+              <span>最低折扣</span>
+              <b>{{ lowestText }}</b>
+            </div>
+            <NuxtLink class="cl-cta cl-cta--ghost" to="/market">返回供应求购</NuxtLink>
+          </div>
         </div>
       </header>
 
-      <section class="cl-panel">
-        <form class="cl-filters" @submit.prevent="applyFilter">
-          <input v-model.trim="form.keyword" class="cl-input cl-input--kw" type="text" placeholder="搜索商品名称 / 料号" />
-          <select v-model="form.cate_id" class="cl-input">
-            <option value="">全部分类</option>
-            <option v-for="c in cates" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-          </select>
-          <select v-model="form.stock" class="cl-input">
-            <option value="">全部库存</option>
-            <option value="in">有货</option>
-            <option value="out">已售罄</option>
-          </select>
-          <select v-model="form.sort" class="cl-input">
-            <option value="">最新加入</option>
-            <option value="featured">精选优先</option>
-            <option value="price_asc">价格从低到高</option>
-            <option value="price_desc">价格从高到低</option>
-          </select>
-          <label class="cl-check">
-            <input v-model="form.featured" type="checkbox" :true-value="1" :false-value="0" />
-            仅看精选
+      <section class="cl-tools">
+        <div class="cl-tools__hd">
+          <h2 class="cl-tools__ttl">筛选商品</h2>
+        </div>
+
+        <div class="cl-filters">
+          <label class="cl-field">
+            <span class="cl-field__lb">分类</span>
+            <select v-model="form.cate_id" @change="applyFilter">
+              <option value="">全部分类</option>
+              <option v-for="c in cates" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+            </select>
           </label>
-          <div class="cl-price">
-            <input v-model="form.price_min" class="cl-input cl-input--price" type="number" min="0" placeholder="最低价" />
-            <span>—</span>
-            <input v-model="form.price_max" class="cl-input cl-input--price" type="number" min="0" placeholder="最高价" />
+          <label class="cl-field">
+            <span class="cl-field__lb">库存</span>
+            <select v-model="form.stock" @change="applyFilter">
+              <option value="">全部库存</option>
+              <option value="in">有货</option>
+              <option value="out">已售罄</option>
+            </select>
+          </label>
+          <div class="cl-field">
+            <span class="cl-field__lb">价格区间</span>
+            <span class="cl-range">
+              <input v-model="form.price_min" type="number" min="0" placeholder="最低价" @change="applyFilter" />
+              <span class="cl-range__sep">—</span>
+              <input v-model="form.price_max" type="number" min="0" placeholder="最高价" @change="applyFilter" />
+            </span>
           </div>
-          <button class="cl-btn" type="submit">筛选</button>
-          <button class="cl-btn is-ghost" type="button" @click="resetFilter">重置</button>
-        </form>
+          <label class="cl-field cl-field--check">
+            <span class="cl-field__lb">促销</span>
+            <span class="cl-check">
+              <input v-model="form.featured" type="checkbox" :true-value="1" :false-value="0" @change="applyFilter" />
+              <span class="cl-check__txt">仅看精选</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cl-toolbar">
+          <p class="cl-count"><template v-if="loading">加载中…</template><template v-else>共 <b>{{ total }}</b> 件清仓商品</template></p>
+          <div class="cl-toolbar__right">
+            <label class="cl-sort">
+              <span>排序</span>
+              <select v-model="form.sort" @change="applyFilter">
+                <option value="">最新加入</option>
+                <option value="featured">精选优先</option>
+                <option value="price_asc">价格从低到高</option>
+                <option value="price_desc">价格从高到低</option>
+              </select>
+            </label>
+            <button class="cl-reset" type="button" @click="resetFilter">清除筛选</button>
+          </div>
+        </div>
       </section>
 
       <div v-if="error" class="cl-error">
@@ -190,116 +229,341 @@ watch(() => route.query, load)
 .cl-bar__cur {
   color: var(--c-muted);
 }
+/* ---------- Hero ---------- */
 .cl-hero {
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  gap: 36px;
   margin: 16px 0;
-  padding: 24px 28px;
+  padding: 30px 34px;
+  overflow: hidden;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 180% at 100% 0%, rgba(217, 45, 32, 0.1), transparent 58%),
+    linear-gradient(135deg, var(--c-card) 30%, var(--c-warn-soft));
   box-shadow: var(--sh-soft);
 }
+.cl-hero::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(180deg, var(--c-hot), var(--c-price));
+}
+.cl-hero__main {
+  flex: 1 1 420px;
+  min-width: 0;
+}
 .cl-hero__eyebrow {
-  margin: 0 0 4px;
-  color: var(--c-label);
+  margin: 0 0 8px;
+  color: var(--c-hot);
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.16em;
+  font-weight: 600;
+  letter-spacing: 0.2em;
 }
 .cl-hero__ttl {
-  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
   color: var(--c-ink);
-  font-size: 26px;
+  font-size: var(--fs-xl);
   font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.cl-hero__badge {
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .cl-hero__sub {
   margin: 0;
+  max-width: 620px;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
+  line-height: 1.7;
 }
-.cl-hero__stat {
-  color: var(--c-muted);
-  font-size: 13.5px;
+.cl-hero__side {
+  display: flex;
+  flex: 0 1 420px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 300px;
 }
-.cl-hero__stat b {
+.cl-srh {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 4px 0 14px;
+  border: 1.5px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  transition: var(--ease);
+}
+.cl-srh:focus-within {
+  border-color: var(--c-hot);
+  box-shadow: 0 0 0 4px rgba(217, 45, 32, 0.09);
+}
+.cl-srh__icon {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  color: var(--c-label);
+}
+.cl-srh input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-ink);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+}
+.cl-srh button {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-hot);
+  color: #fff;
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cl-srh button:hover {
+  background: var(--c-price);
+}
+.cl-hero__acts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cl-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+}
+.cl-stat span {
+  color: var(--c-label);
+  font-size: 12px;
+}
+.cl-stat b {
+  color: var(--c-hot);
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+.cl-cta {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--ease);
+}
+.cl-cta--ghost {
+  border: 1px solid var(--c-line);
+  background: var(--c-card);
+  color: var(--c-ink-2);
+}
+.cl-cta--ghost:hover {
+  border-color: var(--c-hot);
   color: var(--c-hot);
 }
-.cl-panel {
+
+/* ---------- 筛选区 ---------- */
+.cl-tools {
   margin-bottom: 16px;
-  padding: 14px 16px;
+  padding: 18px 22px 16px;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background: var(--c-card);
   box-shadow: var(--sh-soft);
 }
-.cl-filters {
+.cl-tools__hd {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
 }
-.cl-input {
-  height: 36px;
+.cl-tools__ttl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--c-ink);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.cl-tools__ttl::before {
+  content: '';
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--c-hot);
+}
+.cl-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px 18px;
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--c-line);
+}
+.cl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cl-field__lb {
+  color: var(--c-label);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.cl-field select,
+.cl-field input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  outline: none;
+  background: var(--c-card);
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+}
+.cl-field select {
+  cursor: pointer;
+}
+.cl-field select:focus,
+.cl-field input:focus {
+  border-color: var(--c-hot);
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.07);
+}
+.cl-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cl-range input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.cl-range__sep {
+  flex: 0 0 auto;
+  color: var(--c-label);
+}
+.cl-field--check {
+  justify-content: flex-end;
+}
+.cl-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
   padding: 0 12px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: var(--c-card);
   color: var(--c-ink-2);
-  font-family: inherit;
-  font-size: 13px;
-  outline: none;
+  font-size: var(--fs-xs);
+  cursor: pointer;
 }
-.cl-input:focus {
-  border-color: var(--c-accent);
+.cl-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--c-hot);
+  cursor: pointer;
 }
-.cl-input--kw {
-  width: 240px;
+.cl-check__txt {
+  white-space: nowrap;
 }
-.cl-input--price {
-  width: 96px;
-}
-.cl-price {
+.cl-toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-line);
+}
+.cl-count {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+.cl-count b {
+  color: var(--c-hot);
+}
+.cl-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 56px;
+}
+.cl-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--c-label);
   font-size: 12px;
 }
-.cl-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-muted);
-  font-size: 13px;
-  cursor: pointer;
-}
-.cl-btn {
-  height: 36px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--c-accent);
-  color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cl-btn:hover {
-  background: var(--c-accent-dark);
-}
-.cl-btn.is-ghost {
+.cl-sort select {
+  height: 34px;
+  padding: 0 28px 0 10px;
   border: 1px solid var(--c-line);
-  background: transparent;
-  color: var(--c-muted);
+  border-radius: var(--r-sm);
+  outline: none;
+  background: var(--c-card);
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
 }
-.cl-btn.is-ghost:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+.cl-sort select:focus {
+  border-color: var(--c-hot);
+}
+.cl-reset {
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: var(--ease);
+}
+.cl-reset:hover {
+  border-color: var(--c-hot);
+  color: var(--c-hot);
 }
 .cl-grid {
   display: grid;
@@ -369,16 +633,38 @@ watch(() => route.query, load)
   }
 }
 @media (max-width: 900px) {
+  .cl-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    padding: 24px;
+  }
+  .cl-hero__main {
+    flex: 0 0 auto;
+  }
+  .cl-hero__side {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
   .cl-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cl-input--kw {
-    width: 100%;
   }
 }
 @media (max-width: 640px) {
   .cl-hero {
-    padding: 18px 16px;
+    padding: 20px 18px;
+  }
+  .cl-hero__ttl {
+    flex-wrap: wrap;
+    font-size: var(--fs-lg);
+  }
+  .cl-tools {
+    padding: 16px 14px 14px;
+  }
+  .cl-toolbar__right {
+    width: 100%;
+    justify-content: space-between;
+    padding-right: 0;
   }
   .cl-grid {
     gap: 10px;

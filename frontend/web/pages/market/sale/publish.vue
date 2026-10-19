@@ -163,10 +163,9 @@
 
           <section class="sp-sec">
             <h2>其他</h2>
-            <div class="sp-row">
-              <label class="sp-field"><span>省份</span><input v-model.trim="form.province" maxlength="20" /></label>
-              <label class="sp-field"><span>城市</span><input v-model.trim="form.city" maxlength="20" /></label>
-              <label class="sp-field"><span>区县</span><input v-model.trim="form.county" maxlength="20" /></label>
+            <div class="sp-field sp-field--full sp-region">
+              <span>所在地区</span>
+              <RegionCascader v-model="region" placeholder="请选择省 / 市 / 区（可选）" />
             </div>
             <label class="sp-field sp-field--full">
               <span>详细说明</span>
@@ -254,6 +253,16 @@ const form = reactive<any>({
   content: '',
   ref_goods_id: 0,
 })
+/* 省 / 市 / 区级联：组件用数组，表单仍按三个字符串提交 */
+const region = computed<string[]>({
+  get: () => [form.province || '', form.city || '', form.county || ''],
+  set: (v) => {
+    form.province = v?.[0] || ''
+    form.city = v?.[1] || ''
+    form.county = v?.[2] || ''
+  }
+})
+
 const contactOn = reactive<any>({ 1: true, 2: false, 3: false, 4: false })
 const contactVal = reactive<any>({ 1: '', 2: '', 3: '', 4: '' })
 const contactPublic = reactive<any>({ 1: true, 2: true, 3: true, 4: true })
