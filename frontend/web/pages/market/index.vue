@@ -32,39 +32,6 @@
         </ol>
       </section>
 
-      <!-- M1 Hero -->
-      <header class="mk-hero">
-        <div class="mk-hero__main">
-          <p class="mk-hero__eyebrow">SUPPLY &amp; PURCHASE</p>
-          <h1 class="mk-hero__ttl">供应求购</h1>
-          <p class="mk-hero__sub">用户出售 · 用户求购 · 平台自营清仓</p>
-          <div class="mk-hero__acts">
-            <button class="mk-hero__cta" type="button" @click="goPublish('sale')">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-              发布出售
-            </button>
-            <button class="mk-hero__cta is-ghost" type="button" @click="goPublish('purchase')">发布求购</button>
-            <button v-if="summary.clearance_count > 0" class="mk-hero__stat" type="button" @click="scrollToClearance">
-              清仓在售 <b>{{ summary.clearance_count }}</b> 件
-              <template v-if="summary.lowest_discount_text"> · 低至 <b>{{ summary.lowest_discount_text }}</b></template>
-            </button>
-          </div>
-        </div>
-        <div class="mk-hero__side">
-          <form class="mk-srh" @submit.prevent="onSearch">
-            <select v-model="scope" class="mk-srh__scope" aria-label="搜索范围">
-              <option value="all">全部</option>
-              <option value="sale">出售</option>
-              <option value="purchase">求购</option>
-              <option value="clearance">清仓</option>
-            </select>
-            <input v-model.trim="keyword" class="mk-srh__input" type="text" placeholder="搜索名称 / 型号 / 品牌" />
-            <button class="mk-srh__btn" type="submit">搜索</button>
-          </form>
-          <p class="mk-hero__hint">游客可浏览 · 买卖双方通过公开联系方式直接联系</p>
-        </div>
-      </header>
-
       <!-- M2 清仓甩卖 -->
       <section id="mk-clearance" class="mk-sec">
         <div class="mk-sec__hd">
@@ -175,8 +142,6 @@
 <script setup lang="ts">
 import { apiGet } from '~/composables/useApi'
 
-const { loggedIn } = useAuth()
-
 const summary = ref<any>({ clearance_count: 0, lowest_discount_text: '', purchase_open: 0, sale_open: 0 })
 const clearance = reactive<any>({ list: [], total: 0, filters: { cates: [] } })
 const sale = reactive<any>({ list: [], total: 0 })
@@ -190,8 +155,6 @@ const purchaseError = ref(false)
 
 const quick = ref<'all' | 'in' | 'featured'>('all')
 const clearCate = ref('0')
-const keyword = ref('')
-const scope = ref<'all' | 'purchase' | 'clearance' | 'sale'>('all')
 
 const quickFilters = [
   { key: 'all', label: '全部' },
@@ -263,30 +226,6 @@ function setQuick(key: 'all' | 'in' | 'featured') {
   loadClearance()
 }
 
-function scrollToClearance() {
-  if (!import.meta.client) return
-  document.getElementById('mk-clearance')?.scrollIntoView({ behavior: 'smooth' })
-}
-
-function goPublish(kind: 'sale' | 'purchase' = 'sale') {
-  const target = kind === 'sale' ? '/market/sale/publish' : '/purchase/publish'
-  navigateTo(loggedIn.value ? target : '/login?redirect=' + encodeURIComponent(target))
-}
-
-function onSearch() {
-  const q = keyword.value
-  if (!q) return
-  if (scope.value === 'clearance') {
-    navigateTo({ path: '/clearance', query: { keyword: q } })
-  } else if (scope.value === 'sale') {
-    navigateTo({ path: '/market/sale', query: { keyword: q } })
-  } else if (scope.value === 'purchase') {
-    navigateTo({ path: '/purchase', query: { keyword: q } })
-  } else {
-    navigateTo({ path: '/market/search', query: { keyword: q } })
-  }
-}
-
 function budgetText(p: any) {
   const min = p.budget_min
   const max = p.budget_max
@@ -344,157 +283,6 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
 }
 .mk-bar__cur {
   color: var(--c-muted);
-}
-
-/* ---------- Hero ---------- */
-.mk-hero {
-  display: flex;
-  align-items: stretch;
-  gap: 24px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-  padding: 26px 30px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: linear-gradient(135deg, var(--c-card), var(--c-bg));
-  box-shadow: var(--sh-soft);
-}
-.mk-hero__main {
-  flex: 1 1 420px;
-  min-width: 0;
-}
-.mk-hero__eyebrow {
-  margin: 0 0 6px;
-  color: var(--c-label);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-}
-.mk-hero__ttl {
-  margin: 0 0 6px;
-  color: var(--c-ink);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.mk-hero__sub {
-  margin: 0 0 18px;
-  color: var(--c-muted);
-  font-size: 14px;
-}
-.mk-hero__acts {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.mk-hero__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 44px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
-  color: #fff;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(10, 111, 214, 0.24);
-  transition: var(--ease);
-}
-.mk-hero__cta svg {
-  width: 15px;
-  height: 15px;
-}
-.mk-hero__cta:hover {
-  transform: translateY(-1px);
-}
-.mk-hero__cta.is-ghost {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: none;
-}
-.mk-hero__stat {
-  border: 0;
-  background: transparent;
-  color: var(--c-muted);
-  font-family: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
-}
-.mk-hero__stat b {
-  color: var(--c-hot);
-  font-weight: 700;
-}
-.mk-hero__side {
-  display: flex;
-  flex: 0 1 400px;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  min-width: 280px;
-}
-.mk-srh {
-  display: flex;
-  align-items: center;
-  height: 44px;
-  padding: 0 4px 0 6px;
-  border: 1.5px solid var(--c-line);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
-  transition: var(--ease);
-}
-.mk-srh:focus-within {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
-}
-.mk-srh__scope {
-  height: 30px;
-  padding: 0 6px;
-  border: 0;
-  border-right: 1px solid var(--c-line-2);
-  outline: none;
-  background: transparent;
-  color: var(--c-muted);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.mk-srh__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  padding: 0 12px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--c-ink);
-  font-family: inherit;
-  font-size: 13.5px;
-}
-.mk-srh__btn {
-  flex: 0 0 auto;
-  height: 34px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
-  color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mk-srh__btn:hover {
-  background: var(--c-accent-dark);
-}
-.mk-hero__hint {
-  margin: 0;
-  color: var(--c-label);
-  font-size: 12px;
 }
 
 /* ---------- 区块 ---------- */
@@ -803,17 +591,8 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   .mk-steps {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mk-hero__side {
-    flex: 1 1 100%;
-  }
 }
 @media (max-width: 640px) {
-  .mk-hero {
-    padding: 20px 16px;
-  }
-  .mk-hero__ttl {
-    font-size: 24px;
-  }
   .mk-sec {
     padding: 16px;
   }

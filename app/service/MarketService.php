@@ -185,7 +185,10 @@ class MarketService
         if ($region !== '') {
             $like = '%' . $region . '%';
             $query->where(function ($q) use ($like) {
-                $q->whereLike('s.province', $like)->whereOr('s.city', $like)->whereOr('s.address', $like);
+                $q->whereLike('s.province', $like)
+                    ->whereOr('s.city', 'like', $like)
+                    ->whereOr('s.county', 'like', $like)
+                    ->whereOr('s.address', 'like', $like);
             });
         }
 

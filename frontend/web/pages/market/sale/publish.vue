@@ -29,13 +29,10 @@
               </label>
             </div>
             <div class="sp-row">
-              <label class="sp-field sp-field--full">
+              <div class="sp-field sp-field--full">
                 <span>商品分类 <b>*</b></span>
-                <select v-model="form.cate_id">
-                  <option value="">请选择末级分类</option>
-                  <option v-for="o in cateOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
-                </select>
-              </label>
+                <CateCascader v-model="form.cate_id" :options="cateTree" :loading="cateLoading" placeholder="请选择末级分类" />
+              </div>
             </div>
             <div class="sp-row">
               <label class="sp-field">
@@ -266,7 +263,9 @@ const region = computed<string[]>({
 const contactOn = reactive<any>({ 1: true, 2: false, 3: false, 4: false })
 const contactVal = reactive<any>({ 1: '', 2: '', 3: '', 4: '' })
 const contactPublic = reactive<any>({ 1: true, 2: true, 3: true, 4: true })
-const cateTree = ref<any[]>([])
+/** 分类走公开接口 /api/goodsCate/index（扁平 pid 列表），前端拼成级联树 */
+const cateRows = ref<any[]>([])
+const cateLoading = ref(false)
 const picRequired = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
@@ -275,23 +274,34 @@ const errMsg = ref('')
 const refKeyword = ref('')
 const refResults = ref<any[]>([])
 
-const cateOptions = computed(() => {
-  const out: any[] = []
-  const walk = (nodes: any[], depth: number) => {
-    for (const n of nodes || []) {
-      const kids = n.children || []
-      if (!kids.length) out.push({ id: String(n.id), label: '　'.repeat(depth) + n.name })
-      else walk(kids, depth + 1)
-    }
+const cateTree = computed(() => {
+  const map = new Map<string, any>()
+  for (const r of cateRows.value) map.set(String(r.id), { id: Number(r.id), name: r.name, pid: Number(r.pid || 0), children: [] })
+  const roots: any[] = []
+  for (const r of cateRows.value) {
+    const node = map.get(String(r.id))
+    const parent = map.get(String(r.pid || 0))
+    if (parent) parent.children.push(node)
+    else roots.push(node)
   }
-  walk(cateTree.value, 0)
-  return out
+  return roots
 })
+
+async function loadCates() {
+  cateLoading.value = true
+  try {
+    const rows: any = await apiGet('/api/goodsCate/index')
+    if (Array.isArray(rows)) cateRows.value = rows
+  } catch {
+    cateRows.value = []
+  } finally {
+    cateLoading.value = false
+  }
+}
 
 async function loadForm() {
   try {
     const d: any = await apiGet('/api/webMarket/saleForm')
-    cateTree.value = d.cate_tree || []
     units.value = d.units || units.value
   } catch {}
 }
@@ -479,18 +489,16 @@ async function submit() {
   }
 }
 
-watch(() => form.cate_id, async (v) => {
-  picRequired.value = false
-  if (!v) return
-  try {
-    const rows: any = await apiGet('/api/goodsCate/index')
-    const row = (Array.isArray(rows) ? rows : []).find((c: any) => Number(c.id) === Number(v))
-    picRequired.value = Number(row?.market_pic_required || 0) === 1
-  } catch {}
-})
+function syncPicRequired() {
+  const row = cateRows.value.find((c: any) => Number(c.id) === Number(form.cate_id))
+  picRequired.value = Number(row?.market_pic_required || 0) === 1
+}
 
-await loadForm()
+watch(() => form.cate_id, syncPicRequired)
+
+await Promise.all([loadForm(), loadCates()])
 await loadEdit()
+syncPicRequired()
 useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 供应求购 | 电子元器件之家`, meta: [{ name: 'robots', content: 'noindex,follow' }] })
 </script>
 

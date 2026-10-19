@@ -16,6 +16,18 @@ use app\service\AddressService;
 class Address extends Base
 {
     /**
+     * 省市区数据对游客公开（前台供应求购的地区筛选要用），其余接口仍需登录
+     */
+    public function initialize()
+    {
+        if (strtolower((string) request()->action()) === 'area') {
+            crossDomain();
+            return;
+        }
+        parent::initialize();
+    }
+
+    /**
      * 添加地址
      */
     public function add(AddressService $addressService)

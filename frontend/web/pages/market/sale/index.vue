@@ -79,10 +79,10 @@
               <option value="3">面议</option>
             </select>
           </label>
-          <label class="sl-field">
+          <div class="sl-field">
             <span class="sl-field__lb">地区</span>
-            <input v-model.trim="filters.region" type="text" placeholder="省 / 市" @change="applyFilter" />
-          </label>
+            <RegionCascader v-model="regionValue" placeholder="省 / 市 / 区" />
+          </div>
           <div class="sl-field">
             <span class="sl-field__lb">价格区间</span>
             <span class="sl-price">
@@ -155,6 +155,14 @@ const filters = reactive<any>({
   sort: String(route.query.sort || 'new'),
 })
 const list = ref<any[]>([])
+/* 地区级联：URL 只存一个 region 字符串，取选中的最深一级（区 > 市 > 省），后端按省/市/区模糊匹配 */
+const regionValue = ref<string[]>(filters.region ? [filters.region] : [])
+watch(regionValue, (v) => {
+  const next = String([v?.[2], v?.[1], v?.[0]].find((s) => s && s.trim()) || '').trim()
+  if (next === filters.region) return
+  filters.region = next
+  applyFilter()
+})
 const cateTree = ref<any[]>([])
 const cateOpen = ref(false)
 /** 分类墙只展示业务分类，隐藏系统默认分类 */
@@ -196,6 +204,7 @@ function resetFilter() {
     keyword: '', cate_id: '', condition: '', quote_type: '', region: '',
     price_min: '', price_max: '', has_image: '', sort: 'new',
   })
+  regionValue.value = []
   applyFilter()
 }
 function setCate(id: number) {
