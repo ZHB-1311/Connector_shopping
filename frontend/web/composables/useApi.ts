@@ -1,10 +1,16 @@
 // 统一请求封装：后端 app/api 返回 { code, msg, data }，此处解包为 data。
 // 少数接口（如 search）直接返回分页对象，则原样返回。
 // apiBase 为空时走同源相对路径（生产由 Apache 把 /api 反代到 PHP）。
+// 缓存：SSR 中 await 之后 Nuxt 上下文可能已丢失，useRuntimeConfig() 会抛错，
+// 不缓存则后续请求退化成相对路径、被当成前端路由而 404。
+let cachedBase: string | undefined
+
 function base(): string {
+  if (cachedBase !== undefined) return cachedBase
   try {
     const c = useRuntimeConfig()
-    return (c.public.apiBase as string) || ''
+    cachedBase = (c.public.apiBase as string) || ''
+    return cachedBase
   } catch {
     return ''
   }
