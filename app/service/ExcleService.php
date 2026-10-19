@@ -570,19 +570,19 @@ class ExcleService
 
                     if ($k == 'A') {  //型号
                         $sku = $cell->getValue();
-                        $array[$cell->getRow()]['sku'] = trim($sku);
+                        $array[$cell->getRow()]['sku'] = trim($this->repairMojibake($sku));
                     }
                     if ($k == 'B') {  //品牌
                         $brand = $cell->getValue();
-                        $array[$cell->getRow()]['brand'] = trim($brand);
+                        $array[$cell->getRow()]['brand'] = trim($this->repairMojibake($brand));
                     }
                     if ($k == 'C') {  //参数
                         $arr = $cell->getValue();
-                        $array[$cell->getRow()]['arr'] = trim($arr);
+                        $array[$cell->getRow()]['arr'] = trim($this->repairMojibake($arr));
                     }
                     if ($k == 'D') {  //数量
                         $num = $cell->getValue();
-                        $array[$cell->getRow()]['num'] = trim($num);
+                        $array[$cell->getRow()]['num'] = trim($this->repairMojibake($num));
 
                     }
 
@@ -612,6 +612,32 @@ class ExcleService
 
     }
 
+
+    /**
+     * 修复「UTF-8 字节被当作 Latin-1 再编码」的乱码，如 2000ä¸ª → 2000个
+     * 仅当整串字符都落在 U+0080–U+00FF 且还原出的字节是合法 UTF-8 中文时才替换
+     */
+    private function repairMojibake($value)
+    {
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+        if (!preg_match('/[\x{0080}-\x{00FF}]/u', $value)) {
+            return $value;
+        }
+        $raw = '';
+        foreach (preg_split('//u', $value, -1, PREG_SPLIT_NO_EMPTY) as $ch) {
+            $cp = mb_ord($ch, 'UTF-8');
+            if ($cp === false || $cp > 255) {
+                return $value;
+            }
+            $raw .= chr($cp);
+        }
+        if ($raw !== '' && mb_check_encoding($raw, 'UTF-8') && preg_match('/[\x{4E00}-\x{9FFF}]/u', $raw)) {
+            return $raw;
+        }
+        return $value;
+    }
 
     public function exportBomExcel($array, $bom)
     {

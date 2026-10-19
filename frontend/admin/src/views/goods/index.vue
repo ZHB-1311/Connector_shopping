@@ -181,6 +181,7 @@
                     <el-dropdown-item command="detail">查看详情</el-dropdown-item>
                     <el-dropdown-item command="wholesale">设置批发价</el-dropdown-item>
                     <el-dropdown-item command="privilege">权限设置</el-dropdown-item>
+                    <el-dropdown-item command="clearance">加入清仓</el-dropdown-item>
                     <el-dropdown-item command="del" divided>删除</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -218,6 +219,39 @@
       <template #footer>
         <el-button @click="privilegeVisible = false">取消</el-button>
         <el-button type="primary" @click="submitPrivilege">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="clearanceVisible" title="加入清仓" width="540px" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="商品">
+          <div class="cl-goods">
+            <span class="cl-goods__name">{{ clearanceRow?.name }}</span>
+            <span class="cl-goods__sku">{{ clearanceRow?.sku }}</span>
+          </div>
+        </el-form-item>
+        <el-form-item label="折扣" required>
+          <el-input-number v-model="clearanceForm.zhe" :min="0.1" :max="10" :step="0.5" :precision="1" />
+          <span class="cl-hint">折（7 = 7 折）</span>
+        </el-form-item>
+        <el-form-item label="清仓原因" required>
+          <el-input v-model="clearanceForm.reason" maxlength="100" show-word-limit placeholder="5–100 字" />
+        </el-form-item>
+        <el-form-item label="成色说明" required>
+          <el-input v-model="clearanceForm.condition_desc" maxlength="100" show-word-limit placeholder="2–100 字，如：全新未拆封" />
+        </el-form-item>
+        <el-form-item label="瑕疵说明">
+          <el-input v-model="clearanceForm.defect_desc" type="textarea" :rows="2" maxlength="300" show-word-limit placeholder="选填，≤300 字" />
+        </el-form-item>
+        <el-form-item label="选项">
+          <el-checkbox v-model="clearanceForm.is_show" :true-value="1" :false-value="0">展示</el-checkbox>
+          <el-checkbox v-model="clearanceForm.allow_purchase" :true-value="1" :false-value="0">允许购买</el-checkbox>
+          <el-checkbox v-model="clearanceForm.is_featured" :true-value="1" :false-value="0">精选</el-checkbox>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="clearanceVisible = false">取消</el-button>
+        <el-button type="primary" :loading="clearanceSaving" @click="submitClearance">确定加入</el-button>
       </template>
     </el-dialog>
 
@@ -309,6 +343,19 @@ const editorRow = ref(null)
 const privilegeVisible = ref(false)
 const privilege = reactive({ type: 'is_hot', status: 1 })
 const privilegeIds = ref('')
+
+const clearanceVisible = ref(false)
+const clearanceSaving = ref(false)
+const clearanceRow = ref(null)
+const clearanceForm = reactive({
+  zhe: 7,
+  reason: '商品清仓处理',
+  condition_desc: '全新未拆封',
+  defect_desc: '',
+  is_show: 1,
+  allow_purchase: 1,
+  is_featured: 0
+})
 
 const exportVisible = ref(false)
 const exportIds = ref('')
@@ -439,7 +486,49 @@ function onRowCommand(cmd, row) {
   if (cmd === 'detail') viewDetail(row)
   else if (cmd === 'wholesale') openWholesale(row)
   else if (cmd === 'privilege') openPrivilege(row)
+  else if (cmd === 'clearance') openClearance(row)
   else if (cmd === 'del') rowAction('del', row)
+}
+
+function openClearance(row) {
+  clearanceRow.value = row
+  Object.assign(clearanceForm, {
+    zhe: 7,
+    reason: '商品清仓处理',
+    condition_desc: '全新未拆封',
+    defect_desc: '',
+    is_show: 1,
+    allow_purchase: 1,
+    is_featured: 0
+  })
+  clearanceVisible.value = true
+}
+
+async function submitClearance() {
+  const reason = (clearanceForm.reason || '').trim()
+  const condition = (clearanceForm.condition_desc || '').trim()
+  if (reason.length < 5 || reason.length > 100) return ElMessage.warning('清仓原因需 5–100 字')
+  if (condition.length < 2 || condition.length > 100) return ElMessage.warning('成色说明需 2–100 字')
+  clearanceSaving.value = true
+  try {
+    await request.post('/admin/clearance/save', {
+      goods_id: clearanceRow.value?.id,
+      discount_rate: Number((Number(clearanceForm.zhe) / 10).toFixed(4)),
+      reason,
+      condition_desc: condition,
+      defect_desc: (clearanceForm.defect_desc || '').trim(),
+      is_enabled: 1,
+      is_show: clearanceForm.is_show,
+      allow_purchase: clearanceForm.allow_purchase,
+      is_featured: clearanceForm.is_featured
+    })
+    ElMessage.success('已加入清仓')
+    clearanceVisible.value = false
+  } catch (e) {
+    /* request 已提示 */
+  } finally {
+    clearanceSaving.value = false
+  }
 }
 
 function openWholesale(row) {
@@ -645,6 +734,10 @@ onMounted(async () => {
 .stock.warn { color: #f56c6c; font-weight: 600; }
 .sort-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .export-msg { margin-top: 10px; color: #606266; }
+.cl-goods { display: flex; flex-direction: column; line-height: 1.5; }
+.cl-goods__name { color: #303133; }
+.cl-goods__sku { color: #909399; font-size: 12px; }
+.cl-hint { margin-left: 10px; color: #909399; font-size: 12px; }
 
 @media (max-width: 1400px) {
   .filter-grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); }

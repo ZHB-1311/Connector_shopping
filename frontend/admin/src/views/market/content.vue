@@ -1,35 +1,64 @@
 <template>
   <div class="mk-page">
     <el-card shadow="never">
-      <div class="bar">
-        <div class="bar__left">
-          <el-radio-group v-model="tab" @change="onTab">
-            <el-radio-button label="sale">用户出售</el-radio-button>
-            <el-radio-button label="purchase">用户求购</el-radio-button>
-            <el-radio-button label="clearance">商城清仓</el-radio-button>
-          </el-radio-group>
-          <template v-if="tab !== 'clearance'">
-            <el-input v-model="filters.keyword" placeholder="标题 / 型号 / 品牌" clearable style="width: 220px" @keyup.enter="reload" />
-            <el-input v-model="filters.cate_id" placeholder="分类ID" clearable style="width: 110px" @keyup.enter="reload" />
-            <el-input v-model="filters.uid" placeholder="发布人UID" clearable style="width: 120px" @keyup.enter="reload" />
-            <el-select v-if="tab !== 'purchase'" v-model="filters.status" placeholder="状态" clearable style="width: 130px" @change="reload">
-              <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
-            </el-select>
-            <el-checkbox v-if="tab !== 'purchase'" v-model="filters.violation" @change="reload">仅违规</el-checkbox>
-            <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始" end-placeholder="结束" style="width: 240px" @change="reload" />
-            <el-button type="primary" @click="reload">查询</el-button>
-            <el-button @click="reset">重置</el-button>
-          </template>
-          <template v-else>
-            <el-input v-model="cKeyword" placeholder="商品名称 / 料号" clearable style="width: 200px" @keyup.enter="reloadClearance" @clear="reloadClearance" />
-            <el-select v-model="cStatus" placeholder="全部状态" clearable style="width: 130px" @change="reloadClearance">
-              <el-option label="已启用" value="enabled" />
-              <el-option label="已停用" value="disabled" />
-              <el-option label="暂停购买" value="paused" />
-            </el-select>
-            <el-button type="primary" :icon="Plus" @click="openClearanceForm()">新增清仓</el-button>
-            <el-button :icon="Refresh" @click="reloadClearance">刷新</el-button>
-          </template>
+      <!-- 分类导航 -->
+      <div class="mk-nav">
+        <el-radio-group v-model="tab" @change="onTab">
+          <el-radio-button label="sale">用户出售</el-radio-button>
+          <el-radio-button label="purchase">用户求购</el-radio-button>
+          <el-radio-button label="clearance">商城清仓</el-radio-button>
+        </el-radio-group>
+        <div v-if="tab === 'clearance'" class="mk-nav__ops">
+          <el-button type="primary" :icon="Plus" @click="openClearanceForm()">新增清仓</el-button>
+          <el-button :icon="Refresh" @click="reloadClearance">刷新</el-button>
+        </div>
+      </div>
+
+      <!-- 筛选区 -->
+      <div v-if="tab !== 'clearance'" class="mk-filter">
+        <div class="mk-field mk-field--grow">
+          <span class="mk-field__label">关键词</span>
+          <el-input v-model="filters.keyword" placeholder="标题 / 型号 / 品牌" clearable @keyup.enter="reload" />
+        </div>
+        <div class="mk-field">
+          <span class="mk-field__label">分类ID</span>
+          <el-input v-model="filters.cate_id" placeholder="不限" clearable style="width: 100px" @keyup.enter="reload" />
+        </div>
+        <div class="mk-field">
+          <span class="mk-field__label">发布人UID</span>
+          <el-input v-model="filters.uid" placeholder="不限" clearable style="width: 110px" @keyup.enter="reload" />
+        </div>
+        <div v-if="tab !== 'purchase'" class="mk-field">
+          <span class="mk-field__label">状态</span>
+          <el-select v-model="filters.status" placeholder="全部" clearable style="width: 120px" @change="reload">
+            <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
+          </el-select>
+        </div>
+        <div class="mk-field">
+          <span class="mk-field__label">发布时间</span>
+          <el-date-picker v-model="dateRange" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始" end-placeholder="结束" style="width: 240px" @change="reload" />
+        </div>
+        <div class="mk-filter__ops">
+          <el-button type="primary" @click="reload">查询</el-button>
+          <el-button @click="reset">重置</el-button>
+        </div>
+      </div>
+
+      <div v-else class="mk-filter">
+        <div class="mk-field mk-field--grow">
+          <span class="mk-field__label">关键词</span>
+          <el-input v-model="cKeyword" placeholder="商品名称 / 料号" clearable @keyup.enter="reloadClearance" @clear="reloadClearance" />
+        </div>
+        <div class="mk-field">
+          <span class="mk-field__label">状态</span>
+          <el-select v-model="cStatus" placeholder="全部状态" clearable style="width: 130px" @change="reloadClearance">
+            <el-option label="已启用" value="enabled" />
+            <el-option label="已停用" value="disabled" />
+            <el-option label="暂停购买" value="paused" />
+          </el-select>
+        </div>
+        <div class="mk-filter__ops">
+          <el-button type="primary" @click="reloadClearance">查询</el-button>
         </div>
       </div>
 
@@ -43,7 +72,7 @@
         <el-tab-pane label="回收站" name="recycle" />
       </el-tabs>
 
-      <el-table v-if="tab !== 'clearance'" v-loading="loading" :data="list" border stripe :height="tab === 'purchase' ? 'calc(100vh - 305px)' : 'calc(100vh - 250px)'">
+      <el-table v-if="tab !== 'clearance'" v-loading="loading" :data="list" border stripe :height="tab === 'purchase' ? 'calc(100vh - 370px)' : 'calc(100vh - 315px)'">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="biz_type_text" label="类型" width="92">
           <template #default="{ row }"><el-tag size="small" :type="row.biz_type === 'sale' ? 'primary' : 'success'">{{ row.biz_type_text }}</el-tag></template>
@@ -87,7 +116,7 @@
       </el-table>
 
       <template v-else>
-        <el-table v-loading="cLoading" :data="cList" border stripe height="calc(100vh - 250px)">
+        <el-table v-loading="cLoading" :data="cList" border stripe height="calc(100vh - 315px)">
           <el-table-column prop="goods_id" label="商品ID" width="90" />
           <el-table-column label="商品" min-width="260">
             <template #default="{ row }">
@@ -347,7 +376,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
-const filters = reactive({ keyword: '', cate_id: '', uid: '', status: '', violation: false })
+const filters = reactive({ keyword: '', cate_id: '', uid: '', status: '' })
 const dateRange = ref([])
 const units = ['颗', '个', '片', '盘', '卷', '盒', '包', '管', '托', '批']
 
@@ -377,7 +406,6 @@ function params() {
     limit: pageSize.value,
     ...filters,
     sub_tab: tab.value === 'purchase' ? purchaseTab.value : '',
-    violation: filters.violation ? 1 : '',
     date_from: dateRange.value?.[0] || '',
     date_to: dateRange.value?.[1] || '',
   }
@@ -401,7 +429,7 @@ function reload() {
   load()
 }
 function reset() {
-  Object.assign(filters, { keyword: '', cate_id: '', uid: '', status: '', violation: false })
+  Object.assign(filters, { keyword: '', cate_id: '', uid: '', status: '' })
   dateRange.value = []
   reload()
 }
@@ -738,8 +766,32 @@ onMounted(() => {
 
 <style scoped>
 .mk-page { padding: 0; }
-.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.bar__left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mk-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ebeef5;
+  margin-bottom: 12px;
+}
+.mk-nav__ops { display: flex; align-items: center; gap: 8px; }
+.mk-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: #f7f9fc;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+}
+.mk-field { display: flex; align-items: center; gap: 8px; }
+.mk-field--grow { flex: 1 1 240px; min-width: 200px; }
+.mk-field--grow :deep(.el-input) { flex: 1; }
+.mk-field__label { flex: none; font-size: 13px; color: #606266; }
+.mk-filter__ops { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .ptabs { margin-bottom: 4px; }
 .title { font-size: 16px; font-weight: 600; }
 .ttl { font-weight: 600; color: #1f2d3d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

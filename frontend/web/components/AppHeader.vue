@@ -298,7 +298,7 @@ const navItems = [
   { label: '宣传栏', to: '/brand' },
   { label: '热销品牌', to: '/store/type' },
   { label: '替代型号', to: '/replace' },
-  { label: '二手市场', to: '/market', hot: true },
+  { label: '供应求购', to: '/market', hot: true },
   { label: 'BOM优化配单', to: '/bom' },
   { label: '积分商城', to: '/integral' },
   { label: '新闻资讯', to: '/article' }
