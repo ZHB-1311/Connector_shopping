@@ -221,11 +221,11 @@
               <div class="clr-info__hd">
                 <span class="clr-info__tag">平台自营清仓</span>
                 <span class="clr-info__rate">
-                  <b>{{ clearanceRateNumber }}</b><i>折</i><em v-if="clearance.quantity_text">/{{ clearance.quantity_text }}</em>
+                  <b>{{ clearanceRateNumber }}</b><i>折</i>
                 </span>
               </div>
               <div class="clr-info__price">
-                <span class="clr-info__now">¥{{ clearance.clearance_price }}</span>
+                <span class="clr-info__now">¥{{ clearance.clearance_price }}<em v-if="clearance.quantity_text">/{{ clearance.quantity_text }}</em></span>
                 <span v-if="Number(clearance.original_price) > 0" class="clr-info__old">¥{{ clearance.original_price }}</span>
                 <span v-if="Number(clearance.saved) > 0" class="clr-info__save">省 ¥{{ clearance.saved }}</span>
               </div>
@@ -2921,7 +2921,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-flex;
   align-items: baseline;
   margin-left: auto;
-  padding: 4px 10px 5px;
+  padding: 6px 14px 7px;
   border-radius: var(--r-pill);
   background: var(--c-hot);
   color: #fff;
@@ -2929,22 +2929,15 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   box-shadow: var(--sh-soft);
 }
 .clr-info__rate b {
-  font-size: 17px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 .clr-info__rate i {
   margin-left: 1px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-style: normal;
   font-weight: 700;
-}
-.clr-info__rate em {
-  margin-left: 2px;
-  font-size: 10.5px;
-  font-style: normal;
-  font-weight: 600;
-  opacity: 0.82;
 }
 .clr-info__price {
   display: flex;
@@ -2955,9 +2948,18 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .clr-info__now {
   color: var(--c-price);
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   line-height: 1.1;
+}
+/* 价格对应的价格梯度档位：「¥1.883/10000+」 */
+.clr-info__now em {
+  margin-left: 1px;
+  color: var(--c-label);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .clr-info__old {
   color: var(--c-label);
