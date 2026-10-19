@@ -3,7 +3,7 @@
     <div class="mc-bar">
       <div class="container mc-bar__in">
         <NuxtLink to="/">首页</NuxtLink><span>&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink><span>&gt;</span>
+        <NuxtLink to="/market">供应求购</NuxtLink><span>&gt;</span>
         <span class="mc-bar__cur">{{ cate?.name || '分类' }}</span>
       </div>
     </div>
@@ -81,7 +81,7 @@ async function load(childId = 0) {
 
 await load(Number(route.query.child || 0))
 useHead(() => ({
-  title: `${cate.value?.name || '交易分类'} - 二手市场 | 电子元器件之家`,
+  title: `${cate.value?.name || '交易分类'} - 供应求购 | 电子元器件之家`,
   meta: [{ name: 'description', content: `${cate.value?.name || ''} 相关的清仓、用户出售与求购信息。` }],
 }))
 </script>

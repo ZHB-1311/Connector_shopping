@@ -4,7 +4,7 @@
       <div class="container cl-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span class="cl-bar__sep">&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink>
+        <NuxtLink to="/market">供应求购</NuxtLink>
         <span class="cl-bar__sep">&gt;</span>
         <span class="cl-bar__cur">清仓甩卖</span>
       </div>

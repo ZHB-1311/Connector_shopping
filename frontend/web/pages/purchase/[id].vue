@@ -9,7 +9,7 @@
       <div class="container pd-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span>&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink>
+        <NuxtLink to="/market">供应求购</NuxtLink>
         <span>&gt;</span>
         <NuxtLink to="/purchase">求购需求</NuxtLink>
         <span>&gt;</span>
@@ -185,7 +185,7 @@ function fmtDate(ts: any) {
 }
 
 useHead({
-  title: `${info.value?.title || '求购详情'} - 二手市场 | 电子元器件之家`,
+  title: `${info.value?.title || '求购详情'} - 供应求购 | 电子元器件之家`,
   meta: [{ name: 'robots', content: 'noindex,follow' }]
 })
 await load()

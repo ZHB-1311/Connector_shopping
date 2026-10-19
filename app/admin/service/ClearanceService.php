@@ -157,6 +157,9 @@ class ClearanceService
             $id = (int) Db::name('clearance')->insertGetId($data);
         }
 
+        // 加入清仓即视为参与折扣
+        Db::name('goods')->where('id', $goodsId)->update(['is_discount' => 1]);
+
         // 价格/展示变化后清理前台缓存
         \app\service\ClearanceService::clearCache();
         try {
@@ -207,6 +210,8 @@ class ClearanceService
             'updated_by' => $this->operatorId(),
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
+        // 解除关联后退出清仓，取消折扣标记
+        Db::name('goods')->where('id', intval($row['goods_id'] ?? 0))->update(['is_discount' => 0]);
         \app\service\ClearanceService::clearCache();
         try {
             bumpCateCache();

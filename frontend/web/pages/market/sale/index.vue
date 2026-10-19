@@ -4,7 +4,7 @@
       <div class="container sl-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span class="sl-bar__sep">&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink>
+        <NuxtLink to="/market">供应求购</NuxtLink>
         <span class="sl-bar__sep">&gt;</span>
         <span class="sl-bar__cur">用户出售</span>
       </div>
@@ -200,7 +200,7 @@ watch(() => route.query, (q) => {
 
 await load()
 useHead({
-  title: '用户出售 - 二手市场 | 电子元器件之家',
+  title: '用户出售 - 供应求购 | 电子元器件之家',
   meta: [{ name: 'description', content: '用户自主发布的电子元件出售信息，支持按分类、成色、报价方式、地区与价格筛选。' }],
 })
 </script>

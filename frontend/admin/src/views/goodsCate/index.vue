@@ -119,7 +119,7 @@
       </el-form-item>
       <el-form-item label="可用于交易模块">
         <el-switch v-model="form.market_enabled" :active-value="1" :inactive-value="0" />
-        <span class="form-hint">关闭后不出现在二手市场发布选择器与分类页</span>
+        <span class="form-hint">关闭后不出现在供应求购发布选择器与分类页</span>
       </el-form-item>
       <el-form-item label="发布需图片">
         <el-switch v-model="form.market_pic_required" :active-value="1" :inactive-value="0" />

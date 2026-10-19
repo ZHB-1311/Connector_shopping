@@ -5,16 +5,38 @@
       <div class="container mk-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span class="mk-bar__sep">&gt;</span>
-        <span class="mk-bar__cur">二手市场</span>
+        <span class="mk-bar__cur">供应求购</span>
       </div>
     </div>
 
     <div class="container">
+      <!-- M5 使用说明 -->
+      <section class="mk-sec mk-how">
+        <h2 class="mk-how__ttl">如何使用供应求购</h2>
+        <ol class="mk-steps">
+          <li class="mk-step">
+            <span class="mk-step__no">01</span>
+            <h3>发布信息</h3>
+            <p>登录后发布出售或求购，填写型号、数量与价格，发布即公开。</p>
+          </li>
+          <li class="mk-step">
+            <span class="mk-step__no">02</span>
+            <h3>公开联系方式</h3>
+            <p>发布者可选择公开手机 / 微信 / QQ / 邮箱，详情页仅展示公开项。</p>
+          </li>
+          <li class="mk-step">
+            <span class="mk-step__no">03</span>
+            <h3>线下直接联系</h3>
+            <p>买卖双方通过公开联系方式自行沟通、核实与成交，平台不参与交易。</p>
+          </li>
+        </ol>
+      </section>
+
       <!-- M1 Hero -->
       <header class="mk-hero">
         <div class="mk-hero__main">
-          <p class="mk-hero__eyebrow">SECOND-HAND MARKET</p>
-          <h1 class="mk-hero__ttl">二手市场</h1>
+          <p class="mk-hero__eyebrow">SUPPLY &amp; PURCHASE</p>
+          <h1 class="mk-hero__ttl">供应求购</h1>
           <p class="mk-hero__sub">用户出售 · 用户求购 · 平台自营清仓</p>
           <div class="mk-hero__acts">
             <button class="mk-hero__cta" type="button" @click="goPublish('sale')">
@@ -146,27 +168,6 @@
         </div>
       </section>
 
-      <!-- M5 使用说明 -->
-      <section class="mk-sec mk-how">
-        <h2 class="mk-how__ttl">如何使用二手市场</h2>
-        <ol class="mk-steps">
-          <li class="mk-step">
-            <span class="mk-step__no">01</span>
-            <h3>发布信息</h3>
-            <p>登录后发布出售或求购，填写型号、数量与价格，发布即公开。</p>
-          </li>
-          <li class="mk-step">
-            <span class="mk-step__no">02</span>
-            <h3>公开联系方式</h3>
-            <p>发布者可选择公开手机 / 微信 / QQ / 邮箱，详情页仅展示公开项。</p>
-          </li>
-          <li class="mk-step">
-            <span class="mk-step__no">03</span>
-            <h3>线下直接联系</h3>
-            <p>买卖双方通过公开联系方式自行沟通、核实与成交，平台不参与交易。</p>
-          </li>
-        </ol>
-      </section>
     </div>
   </div>
 </template>
@@ -308,9 +309,9 @@ function relTime(ts: any) {
 }
 
 useHead({
-  title: '二手市场 - 用户出售 / 求购 / 平台清仓 | 电子元器件之家',
+  title: '供应求购 - 用户出售 / 求购 / 平台清仓 | 电子元器件之家',
   meta: [
-    { name: 'description', content: '电子元器件之家二手市场：浏览用户出售与求购信息、平台自营清仓商品，通过公开联系方式直接联系发布者。' }
+    { name: 'description', content: '电子元器件之家供应求购：浏览用户出售与求购信息、平台自营清仓商品，通过公开联系方式直接联系发布者。' }
   ]
 })
 

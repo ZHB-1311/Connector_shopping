@@ -4,7 +4,7 @@
       <div class="container pp-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span>&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink>
+        <NuxtLink to="/market">供应求购</NuxtLink>
         <span>&gt;</span>
         <NuxtLink to="/purchase">求购需求</NuxtLink>
         <span>&gt;</span>
@@ -376,7 +376,7 @@ async function submit() {
 }
 
 useHead({
-  title: `${isEdit.value ? '编辑求购' : '发布求购'} - 二手市场 | 电子元器件之家`,
+  title: `${isEdit.value ? '编辑求购' : '发布求购'} - 供应求购 | 电子元器件之家`,
   meta: [{ name: 'robots', content: 'noindex,follow' }]
 })
 

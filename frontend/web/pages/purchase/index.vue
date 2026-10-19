@@ -4,7 +4,7 @@
       <div class="container pr-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span class="pr-bar__sep">&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink>
+        <NuxtLink to="/market">供应求购</NuxtLink>
         <span class="pr-bar__sep">&gt;</span>
         <span class="pr-bar__cur">求购需求</span>
       </div>
@@ -232,7 +232,7 @@ function relTime(ts: any) {
 }
 
 useHead({
-  title: '求购需求 - 二手市场 | 电子元器件之家',
+  title: '求购需求 - 供应求购 | 电子元器件之家',
   meta: [{ name: 'robots', content: 'noindex,follow' }]
 })
 await load()

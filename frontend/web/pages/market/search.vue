@@ -3,7 +3,7 @@
     <div class="ms-bar">
       <div class="container ms-bar__in">
         <NuxtLink to="/">首页</NuxtLink><span>&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink><span>&gt;</span>
+        <NuxtLink to="/market">供应求购</NuxtLink><span>&gt;</span>
         <span class="ms-bar__cur">搜索</span>
       </div>
     </div>
@@ -120,7 +120,7 @@ function moreLink(g: any) {
 }
 
 if (keyword.value.length >= 2) await doSearch()
-useHead({ title: '交易信息搜索 - 二手市场 | 电子元器件之家', meta: [{ name: 'robots', content: 'noindex,follow' }] })
+useHead({ title: '交易信息搜索 - 供应求购 | 电子元器件之家', meta: [{ name: 'robots', content: 'noindex,follow' }] })
 </script>
 
 <style scoped>

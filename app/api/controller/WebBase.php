@@ -54,7 +54,7 @@ class WebBase extends BaseController
         }
     }
 
-    /** 二手市场接口口径：未登录返回 401（PRD 附录 A） */
+    /** 供应求购接口口径：未登录返回 401（PRD 附录 A） */
     protected function needLogin401()
     {
         if (!$this->uid) {

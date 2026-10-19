@@ -4,7 +4,7 @@
       <div class="container sp-bar__in">
         <NuxtLink to="/">首页</NuxtLink>
         <span>&gt;</span>
-        <NuxtLink to="/market">二手市场</NuxtLink>
+        <NuxtLink to="/market">供应求购</NuxtLink>
         <span>&gt;</span>
         <NuxtLink to="/market/sale">用户出售</NuxtLink>
         <span>&gt;</span>
@@ -482,7 +482,7 @@ watch(() => form.cate_id, async (v) => {
 
 await loadForm()
 await loadEdit()
-useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 二手市场 | 电子元器件之家`, meta: [{ name: 'robots', content: 'noindex,follow' }] })
+useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 供应求购 | 电子元器件之家`, meta: [{ name: 'robots', content: 'noindex,follow' }] })
 </script>
 
 <style scoped>
