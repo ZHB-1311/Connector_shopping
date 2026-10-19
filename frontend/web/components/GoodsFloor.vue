@@ -221,18 +221,19 @@
               <div class="clr-info__hd">
                 <span class="clr-info__tag">平台自营清仓</span>
                 <span class="clr-info__rate">
-                  <b>{{ clearanceRateNumber }}</b><i>折</i>
+                  <b>{{ clearanceRateNumber }}</b><i>折</i><em v-if="clearance.quantity_text">/{{ clearance.quantity_text }}</em>
                 </span>
-                <span v-if="clearance.quantity_text" class="clr-info__qty">/{{ clearance.quantity_text }}</span>
               </div>
               <div class="clr-info__price">
                 <span class="clr-info__now">¥{{ clearance.clearance_price }}</span>
                 <span v-if="Number(clearance.original_price) > 0" class="clr-info__old">¥{{ clearance.original_price }}</span>
                 <span v-if="Number(clearance.saved) > 0" class="clr-info__save">省 ¥{{ clearance.saved }}</span>
               </div>
-              <p v-if="clearance.reason" class="clr-info__row"><em>清仓原因</em>{{ clearance.reason }}</p>
-              <p v-if="clearance.condition_desc" class="clr-info__row"><em>成色说明</em>{{ clearance.condition_desc }}</p>
-              <p v-if="clearance.defect_desc" class="clr-info__row"><em>瑕疵说明</em>{{ clearance.defect_desc }}</p>
+              <div v-if="clearance.reason || clearance.condition_desc || clearance.defect_desc" class="clr-info__meta">
+                <p v-if="clearance.reason" class="clr-info__row"><em>清仓原因</em>{{ clearance.reason }}</p>
+                <p v-if="clearance.condition_desc" class="clr-info__row"><em>成色说明</em>{{ clearance.condition_desc }}</p>
+                <p v-if="clearance.defect_desc" class="clr-info__row"><em>瑕疵说明</em>{{ clearance.defect_desc }}</p>
+              </div>
               <details v-if="hasAfterSales" class="clr-info__after">
                 <summary>售后规则</summary>
                 <p v-if="clearance.after_sales.return"><em>退货</em>{{ clearance.after_sales.return }}</p>
@@ -2903,59 +2904,60 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .clr-info__tag {
-  padding: 2px 9px;
+  padding: 3px 9px;
+  border: 1px solid rgba(231, 76, 60, 0.28);
+  border-radius: var(--r-pill);
+  background: rgba(231, 76, 60, 0.08);
+  color: var(--c-hot);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+/* 折扣与对应价格梯度档位合成一个徽标：「7折/10000+」 */
+.clr-info__rate {
+  display: inline-flex;
+  align-items: baseline;
+  margin-left: auto;
+  padding: 4px 10px 5px;
   border-radius: var(--r-pill);
   background: var(--c-hot);
   color: #fff;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-.clr-info__rate {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 66px;
-  height: 70px;
-  background: url('/img/clearance-badge.png') center / 100% 100% no-repeat;
-  color: #fff;
   line-height: 1;
-  pointer-events: none;
+  box-shadow: var(--sh-soft);
 }
 .clr-info__rate b {
-  font-size: 27px;
+  font-size: 17px;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
+  letter-spacing: -0.02em;
 }
 .clr-info__rate i {
-  margin: 10px 0 0 1px;
-  font-size: 11px;
+  margin-left: 1px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 700;
-  text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
-/* 折扣对应的价格梯度档位：「7折/10000+」 */
-.clr-info__qty {
-  margin-left: -2px;
-  color: var(--c-hot);
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
+.clr-info__rate em {
+  margin-left: 2px;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.82;
 }
 .clr-info__price {
   display: flex;
   align-items: baseline;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 .clr-info__now {
   color: var(--c-price);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
+  line-height: 1.1;
 }
 .clr-info__old {
   color: var(--c-label);
@@ -2968,6 +2970,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   background: rgba(231, 76, 60, 0.12);
   color: var(--c-hot);
   font-size: 11.5px;
+  font-weight: 600;
+}
+.clr-info__meta {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(231, 76, 60, 0.22);
 }
 .clr-info__row {
   margin: 4px 0;
