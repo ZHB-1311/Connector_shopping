@@ -153,7 +153,7 @@ const saleError = ref(false)
 const purchaseError = ref(false)
 
 const quick = ref<'all' | 'in' | 'featured'>('all')
-const clearCate = ref('0')
+const clearCate = ref('')
 
 const quickFilters = [
   { key: 'all', label: '全部' },
@@ -177,11 +177,16 @@ async function loadClearance() {
     const params: any = { limit: 8, page: 1 }
     if (quick.value === 'in') params.stock = 'in'
     if (quick.value === 'featured') params.featured = 1
-    if (clearCate.value !== '0') params.cate_id = clearCate.value
-    const d: any = await apiGet('/api/webClearance/index', params)
+    if (clearCate.value) params.cate_id = clearCate.value
+    let d: any = await apiGet('/api/webClearance/index', params)
+    clearance.filters = d.filters || { cates: [] }
+    // 不再提供「全部分类」：首次加载后固定落在第一个有清仓商品的分类
+    if (!clearCate.value && clearance.filters.cates.length) {
+      clearCate.value = String(clearance.filters.cates[0].id)
+      d = await apiGet('/api/webClearance/index', { ...params, cate_id: clearCate.value })
+    }
     clearance.list = d.list || []
     clearance.total = d.total || 0
-    clearance.filters = d.filters || { cates: [] }
   } catch {
     clearanceError.value = true
     clearance.list = []
