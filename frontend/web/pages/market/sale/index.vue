@@ -21,14 +21,6 @@
           <p class="sl-hero__sub">用户自主发布的电子元件现货信息，平台仅提供信息展示，交易请自行核实。</p>
         </div>
         <div class="sl-hero__side">
-          <form class="sl-srh" @submit.prevent="applyFilter">
-            <svg class="sl-srh__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-              <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
-            <input v-model.trim="filters.keyword" type="text" placeholder="搜索名称 / 型号 / 品牌" />
-            <button type="submit">搜索</button>
-          </form>
           <div class="sl-hero__acts">
             <NuxtLink class="sl-cta" to="/market/sale/publish">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
@@ -39,27 +31,28 @@
         </div>
       </header>
 
+      <CateBrowser
+        ref="cateBrowser"
+        v-model="filters.cate_id"
+        :categories="cateChips"
+        tone="accent"
+        placeholder="搜索分类名称"
+        @change="applyFilter"
+      />
+
       <section class="sl-tools">
         <div class="sl-tools__hd">
-          <h2 class="sl-tools__ttl">分类浏览</h2>
-          <button class="sl-tools__toggle" type="button" @click="cateOpen = !cateOpen">
-            {{ cateOpen ? '收起分类' : '展开全部分类' }}
-            <svg viewBox="0 0 24 24" aria-hidden="true" :class="{ 'is-up': cateOpen }">
-              <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+          <h2 class="sl-tools__ttl">筛选商品</h2>
+          <span class="sl-tools__hint">按关键词、成色、报价方式、地区与价格缩小范围</span>
         </div>
-        <div class="sl-cates" :class="{ 'is-open': cateOpen }">
-          <button class="sl-chip" :class="{ 'is-on': !filters.cate_id }" type="button" @click="setCate(0)">全部</button>
-          <button
-            v-for="c in cateChips"
-            :key="c.id"
-            class="sl-chip"
-            :class="{ 'is-on': Number(filters.cate_id) === Number(c.id) }"
-            type="button"
-            @click="setCate(c.id)"
-          >{{ c.name }}</button>
-        </div>
+
+        <KeywordSearch
+          v-model="filters.keyword"
+          class="sl-search"
+          tone="accent"
+          placeholder="搜索商品名称 / 型号 / 品牌"
+          @search="applyFilter"
+        />
 
         <div class="sl-filters">
           <label class="sl-field">
@@ -164,7 +157,7 @@ watch(regionValue, (v) => {
   applyFilter()
 })
 const cateTree = ref<any[]>([])
-const cateOpen = ref(false)
+const cateBrowser = ref<any>(null)
 /** 分类墙只展示业务分类，隐藏系统默认分类 */
 const cateChips = computed(() => cateTree.value.filter((c: any) => !/默认分类/.test(String(c.name || ''))))
 const total = ref(0)
@@ -205,10 +198,7 @@ function resetFilter() {
     price_min: '', price_max: '', has_image: '', sort: 'new',
   })
   regionValue.value = []
-  applyFilter()
-}
-function setCate(id: number) {
-  filters.cate_id = id ? String(id) : ''
+  cateBrowser.value?.resetSearch()
   applyFilter()
 }
 function goPage(p: number) {
@@ -275,37 +265,24 @@ useHead({
 .sl-hero__ttl { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; color: var(--c-ink); font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.01em; }
 .sl-hero__badge { padding: 3px 12px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: 0; }
 .sl-hero__sub { margin: 0; max-width: 620px; color: var(--c-muted); font-size: var(--fs-xs); line-height: 1.7; }
-.sl-hero__side { display: flex; flex: 0 1 420px; flex-direction: column; gap: 12px; min-width: 300px; }
-.sl-srh { display: flex; align-items: center; height: 46px; padding: 0 4px 0 14px; border: 1.5px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-card); transition: var(--ease); }
-.sl-srh:focus-within { border-color: var(--c-accent); box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1); }
-.sl-srh__icon { flex: 0 0 auto; width: 17px; height: 17px; color: var(--c-label); }
-.sl-srh input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 10px; border: 0; outline: none; background: transparent; color: var(--c-ink); font-family: inherit; font-size: var(--fs-xs); }
-.sl-srh button { flex: 0 0 auto; height: 36px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-family: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
-.sl-srh button:hover { background: var(--c-accent-dark); }
-.sl-hero__acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sl-hero__side { display: flex; flex: 0 0 auto; align-items: center; }
+.sl-hero__acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .sl-cta { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 20px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-size: var(--fs-xs); font-weight: 600; text-decoration: none; transition: var(--ease); }
 .sl-cta svg { width: 14px; height: 14px; }
 .sl-cta:hover { background: var(--c-accent-dark); transform: translateY(-1px); }
 .sl-cta--ghost { border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-ink-2); }
 .sl-cta--ghost:hover { border-color: var(--c-accent); background: var(--c-card); color: var(--c-accent); }
 
+/* ---------- 分类浏览 ---------- */
+.sl-wrap > .cbr { margin-top: 16px; }
+
 /* ---------- 筛选区 ---------- */
 .sl-tools { margin-top: 16px; padding: 18px 22px 16px; border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-card); box-shadow: var(--sh-soft); }
-.sl-tools__hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sl-tools__hd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sl-tools__ttl { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--c-ink); font-size: var(--fs-sm); font-weight: 700; }
 .sl-tools__ttl::before { content: ''; width: 3px; height: 15px; border-radius: 2px; background: var(--c-accent); }
-.sl-tools__toggle { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-accent); font-family: inherit; font-size: var(--fs-xs); cursor: pointer; }
-.sl-tools__toggle:hover { background: var(--c-accent-soft); }
-.sl-tools__toggle svg { width: 14px; height: 14px; transition: transform 0.2s ease; }
-.sl-tools__toggle svg.is-up { transform: rotate(180deg); }
-.sl-cates { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 12px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: thin; }
-.sl-cates:not(.is-open) { padding-right: 56px; }
-.sl-cates.is-open { flex-wrap: wrap; overflow-x: visible; }
-.sl-cates::-webkit-scrollbar { height: 5px; }
-.sl-cates::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--c-line); }
-.sl-chip { flex: 0 0 auto; padding: 6px 15px; border: 1px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-bg); color: var(--c-muted); font-family: inherit; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; transition: var(--ease); }
-.sl-chip:hover { border-color: var(--c-accent); color: var(--c-accent); }
-.sl-chip.is-on { border-color: var(--c-accent); background: var(--c-accent); color: #fff; font-weight: 600; }
+.sl-tools__hint { color: var(--c-label); font-size: 12px; }
+.sl-search { margin-top: 14px; }
 .sl-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 18px; margin-top: 14px; padding-top: 16px; border-top: 1px dashed var(--c-line); }
 .sl-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sl-field__lb { color: var(--c-label); font-size: 12px; letter-spacing: 0.02em; }

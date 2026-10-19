@@ -21,14 +21,6 @@
           <p class="cl-hero__sub">平台自营库存清仓 · 价格全局生效 · 数量有限</p>
         </div>
         <div class="cl-hero__side">
-          <form class="cl-srh" @submit.prevent="applyFilter">
-            <svg class="cl-srh__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-              <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
-            <input v-model.trim="form.keyword" type="text" placeholder="搜索商品名称 / 料号" />
-            <button type="submit">搜索</button>
-          </form>
           <div class="cl-hero__acts">
             <div v-if="lowestText" class="cl-stat">
               <span>最低折扣</span>
@@ -39,19 +31,30 @@
         </div>
       </header>
 
+      <CateBrowser
+        ref="cateBrowser"
+        v-model="form.cate_id"
+        :categories="cates"
+        tone="hot"
+        placeholder="搜索分类名称"
+        @change="applyFilter"
+      />
+
       <section class="cl-tools">
         <div class="cl-tools__hd">
           <h2 class="cl-tools__ttl">筛选商品</h2>
+          <span class="cl-tools__hint">按关键词、库存、价格与促销状态缩小范围</span>
         </div>
 
+        <KeywordSearch
+          v-model="form.keyword"
+          class="cl-search"
+          tone="hot"
+          placeholder="搜索商品名称 / 料号"
+          @search="applyFilter"
+        />
+
         <div class="cl-filters">
-          <label class="cl-field">
-            <span class="cl-field__lb">分类</span>
-            <select v-model="form.cate_id" @change="applyFilter">
-              <option value="">全部分类</option>
-              <option v-for="c in cates" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-            </select>
-          </label>
           <label class="cl-field">
             <span class="cl-field__lb">库存</span>
             <select v-model="form.stock" @change="applyFilter">
@@ -129,6 +132,7 @@ const loading = ref(true)
 const error = ref(false)
 const cates = ref<any[]>([])
 const lowestText = ref('')
+const cateBrowser = ref<any>(null)
 
 const page = computed(() => Math.max(1, Number(route.query.page || 1)))
 const form = reactive({
@@ -184,6 +188,7 @@ function resetFilter() {
   form.featured = 0
   form.price_min = ''
   form.price_max = ''
+  cateBrowser.value?.resetSearch()
   router.push({ path: '/clearance' })
 }
 
@@ -295,64 +300,15 @@ watch(() => route.query, load)
 }
 .cl-hero__side {
   display: flex;
-  flex: 0 1 420px;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 300px;
-}
-.cl-srh {
-  display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  height: 46px;
-  padding: 0 4px 0 14px;
-  border: 1.5px solid var(--c-line);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
-  transition: var(--ease);
-}
-.cl-srh:focus-within {
-  border-color: var(--c-hot);
-  box-shadow: 0 0 0 4px rgba(217, 45, 32, 0.09);
-}
-.cl-srh__icon {
-  flex: 0 0 auto;
-  width: 17px;
-  height: 17px;
-  color: var(--c-label);
-}
-.cl-srh input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  padding: 0 10px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--c-ink);
-  font-family: inherit;
-  font-size: var(--fs-xs);
-}
-.cl-srh button {
-  flex: 0 0 auto;
-  height: 36px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-hot);
-  color: #fff;
-  font-family: inherit;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-.cl-srh button:hover {
-  background: var(--c-price);
 }
 .cl-hero__acts {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .cl-stat {
   display: flex;
@@ -393,6 +349,9 @@ watch(() => route.query, load)
   color: var(--c-hot);
 }
 
+/* ---------- 分类浏览 ---------- */
+.container > .cbr { margin-bottom: 16px; }
+
 /* ---------- 筛选区 ---------- */
 .cl-tools {
   margin-bottom: 16px;
@@ -405,8 +364,15 @@ watch(() => route.query, load)
 .cl-tools__hd {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
+}
+.cl-tools__hint {
+  color: var(--c-label);
+  font-size: 12px;
+}
+.cl-search {
+  margin-top: 14px;
 }
 .cl-tools__ttl {
   display: flex;
