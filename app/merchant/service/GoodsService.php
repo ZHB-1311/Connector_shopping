@@ -652,7 +652,6 @@ class GoodsService
             'name' => $param['name'],
             'sub_name' => $param['sub_name'],
             'sku' => $param['sku'] ?? '',
-            'bzfs' => $param['bzfs'] ?? '',
             'bzdw' => $param['bzdw'] ?? '',
             'caizhi' => $param['caizhi'] ?? '',
             'osku' => $param['osku'] ?? '',

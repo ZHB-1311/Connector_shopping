@@ -1347,7 +1347,7 @@ const isPdf = computed(() => {
 const packaging = computed(() => {
   const d = props.detail || {}
   if (d.bzdw) return (d.bzs ? `${d.bzs}PCS/` : '') + d.bzdw
-  return d.bzfs || '--'
+  return '--'
 })
 
 const copyTextValue = computed(() => {

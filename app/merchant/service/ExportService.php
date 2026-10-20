@@ -177,7 +177,7 @@ class ExportService
             '创建时间 格式 2024/12/16 10:07:00', '更新时间', '品牌ID', '绑定的属性id',
             '产品logo', 'PDF工程图', 'PDF产品图', '2D图', '3D图', 'SGS图', '承诺书',
             '价格区间', '替代料 名称用||间隔 如|sku0001|sku00002|', '备注',
-            '包装方式', '材质', '是否品牌', '是否线材', '多PIN'
+            '材质', '是否品牌', '是否线材', '多PIN'
         ];
         $sheet->fromArray($headers, null, 'A1');
 
@@ -228,7 +228,6 @@ class ExportService
                 $this->formatPriceRange($item['listprice']),
                 $this->formatRsku($item['rsku']),
                 $item['beizhu'],
-                $item['bzfs'],
                 $item['caizhi'],
                 $item['isbrand'],
                 $item['isxian'],

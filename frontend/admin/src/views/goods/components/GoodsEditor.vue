@@ -118,7 +118,6 @@
         <el-form-item label="体积">
           <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" style="width:200px" />
         </el-form-item>
-        <el-form-item label="包装方式"><el-input v-model="form.bzfs" style="width:300px" /></el-form-item>
         <el-form-item label="材质"><el-input v-model="form.caizhi" style="width:300px" /></el-form-item>
         <el-form-item label="销量">
           <el-input-number v-model="form.sales" :controls="false" :min="0" style="width:200px" />
@@ -374,7 +373,7 @@ const form = reactive({
   cate_path: [], unit: 'PCS', shudi: 1,
   price: 0, highest_price: 0, cost_price: '', original_price: '',
   stock: 0, sales: 0, views: 0, moq: 0, scmoq: 0, weight: 0, volume: 0, zhekou: 1,
-  bzs: 0, bzdw: '', bzfs: '', caizhi: '',
+  bzs: 0, bzdw: '', caizhi: '',
   video_src: '', is_show: 1, seller_id: 0, rsku: '',
   isbrand: 0, isxian: 0,
   slider_image: [], img3dlist: [],
@@ -649,7 +648,7 @@ function fillForm(info) {
     stock: Number(info.stock || 0), sales: Number(info.sales || 0), views: Number(info.views || 0),
     moq: Number(info.moq || 0), scmoq: Number(info.scmoq || 0),
     weight: Number(info.weight || 0), volume: Number(info.volume || 0), zhekou: Number(info.zhekou || 1),
-    bzs: Number(info.bzs || 0), bzdw: info.bzdw || '', bzfs: info.bzfs || '', caizhi: info.caizhi || '',
+    bzs: Number(info.bzs || 0), bzdw: info.bzdw || '', caizhi: info.caizhi || '',
     video_src: info.video_src || '', is_show: Number(info.is_show || 2), seller_id: Number(info.seller_id || 0),
     rsku: parseRsku(info.rsku),
     isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0),
@@ -865,7 +864,7 @@ async function submit() {
       cost_price: form.cost_price, original_price: form.original_price,
       stock: form.stock, sales: form.sales, views: form.views, moq: form.moq, scmoq: form.scmoq,
       weight: form.weight, volume: form.volume, zhekou: form.zhekou,
-      bzs: form.bzs, bzdw: form.bzdw, bzfs: form.bzfs, caizhi: form.caizhi,
+      bzs: form.bzs, bzdw: form.bzdw, caizhi: form.caizhi,
       video_src: form.video_src, is_show: form.is_show, seller_id: form.seller_id,
       rsku: form.rsku,
       isbrand: form.isbrand, isxian: form.isxian,
