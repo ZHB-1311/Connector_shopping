@@ -125,7 +125,7 @@
                       </tr>
                       <tr>
                         <th width="80">商品重量</th>
-                        <td>{{ detail.weight ? detail.weight + '克' : '---' }}</td>
+                        <td>{{ weightGramText || '---' }}</td>
                       </tr>
                       <tr v-if="loggedIn">
                         <th width="80">浏览次数</th>
@@ -1192,11 +1192,18 @@ let copyTimer: ReturnType<typeof setTimeout> | null = null
 /* ---------- 参数 Bento / 阶梯价 / 合计翻滚 ---------- */
 const fmtNum = (n: any) => Number(n || 0).toLocaleString()
 
+const weightGramText = computed(() => {
+  const n = Number((props.detail as any)?.weight || 0)
+  if (!n) return ''
+  const g = n * 1000
+  return (Number.isInteger(g) ? String(g) : g.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')) + '克'
+})
+
 const specCards = computed(() => {
   const d: any = props.detail || {}
   return [
     { k: '包装方式', v: packaging.value },
-    { k: '商品重量', v: Number(d.weight) > 0 ? `${d.weight} g` : '—' },
+    { k: '商品重量', v: weightGramText.value || '—' },
     { k: '计量单位', v: d.unit || 'PCS' },
     { k: '浏览次数', v: fmtNum(d.views) },
     { k: '近期成交', v: `${fmtNum(d.sales)} 单` },
