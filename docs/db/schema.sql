@@ -769,7 +769,6 @@ CREATE TABLE `sp_goods` (
   `rsku` text NOT NULL COMMENT '替代料',
   `rule` varchar(255) NOT NULL COMMENT '快捷参数',
   `beizhu` text NOT NULL COMMENT '备注',
-  `bzfs` varchar(100) NOT NULL COMMENT '包装方式',
   `caizhi` varchar(100) NOT NULL COMMENT '材质',
   `isbrand` int NOT NULL COMMENT '是否品牌',
   `isxian` int NOT NULL COMMENT '是否线束',
