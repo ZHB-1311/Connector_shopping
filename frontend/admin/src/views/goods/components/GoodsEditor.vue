@@ -113,7 +113,7 @@
         <el-form-item label="产量"><el-input v-model="form.cost_price" style="width:300px" /></el-form-item>
         <el-form-item label="生产周期"><el-input v-model="form.spu" style="width:300px" /></el-form-item>
         <el-form-item label="重量(kg)">
-          <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="2" style="width:200px" />
+          <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" style="width:200px" />
         </el-form-item>
         <el-form-item label="体积">
           <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" style="width:200px" />
