@@ -177,8 +177,13 @@ public function getMaxCodeByFirstChar()
     
     $result = [];
     foreach ($list as $code) {
+        // 简码可能是中文等多字节字符，必须按字符截取；按字节截会留下孤立字节，
+        // 作为数组键返回时 json_encode 直接失败（Malformed UTF-8）→ 整个列表接口 500
+        if (!mb_check_encoding($code, 'UTF-8')) {
+            continue;
+        }
         // 提取首字母（转为大写）
-        $firstChar = strtoupper(substr($code, 0, 1));
+        $firstChar = mb_strtoupper(mb_substr($code, 0, 1, 'UTF-8'), 'UTF-8');
         
         // 提取最后的数字
         preg_match('/\d+$/', $code, $matches);
