@@ -737,7 +737,7 @@ CREATE TABLE `sp_goods` (
   `spu` varchar(55) NOT NULL DEFAULT '' COMMENT '生产周期',
   `stock` int unsigned NOT NULL DEFAULT '0' COMMENT '库存数',
   `moq` int NOT NULL COMMENT '最少起订量',
-  `weight` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '重量 KG',
+  `weight` decimal(12,6) NOT NULL DEFAULT '0.000000' COMMENT '重量 KG',
   `volume` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '体积 m³',
   `user_label` varchar(155) NOT NULL DEFAULT '' COMMENT '关联的用户标签',
   `is_show` tinyint NOT NULL DEFAULT '1' COMMENT '是否上架 1:是 2:否 3:违规下架',
