@@ -894,7 +894,11 @@ const images = computed<string[]>(() => {
   // 管理员/员工与旧站一致：只看商品轮播图（无水印原图），不追加素材图
   return base
 })
-const attrs = computed<any[]>(() => props.detail?.goodsAttr || [])
+// 参数表里不展示自动生成项：品牌←所属供应商、品牌归属地←品牌属地、包装方式←包装单位
+const AUTO_PARAM_NAMES = ['品牌', '品牌归属地', '品牌属地', '产地', '包装/方式', '包装方式', '包装单位']
+const attrs = computed<any[]>(() =>
+  (props.detail?.goodsAttr || []).filter((a: any) => !AUTO_PARAM_NAMES.includes(String(a?.name ?? '').trim()))
+)
 const contentHtml = computed(() => props.detail?.goodsContent?.content || '<p class="muted">暂无详情</p>')
 const listprice = computed<any[]>(() => props.detail?.listprice || [])
 const pins = computed<any[]>(() => (Array.isArray(props.detail?.pin) ? props.detail.pin : []))

@@ -256,7 +256,7 @@
               <el-table-column prop="value" label="参数值" />
             </el-table>
             <span v-else style="color:#909399">勾选上方「规格」后，这里会自动生成参数</span>
-            <div class="ed-tip">由「规格」勾选派生，只读；其中「包装/方式」取上面的「包装单位」，改包装单位即可</div>
+            <div class="ed-tip">由「规格」勾选派生，只读；品牌、品牌归属地、包装方式由上方对应字段自动生成，无需在参数里填写</div>
           </div>
         </el-form-item>
         <el-form-item v-for="(row, i) in attrRows" :key="i" :label="i === 0 ? '附加参数' : ''">
@@ -266,7 +266,7 @@
         </el-form-item>
         <el-form-item label="">
           <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加附加参数</el-button>
-          <span style="margin-left:10px;color:#909399">参数信息由「规格」自动生成；只有规格里没有的参数才在这里补</span>
+          <span style="margin-left:10px;color:#909399">参数信息由「规格」自动生成；只有规格里没有的参数才在这里补（不要填品牌/品牌归属地/包装）</span>
         </el-form-item>
 
         <!-- 商品推荐 / 标签 / 上架 -->
@@ -396,6 +396,11 @@ const rules = {
 // 商品已选规格值（[{id: val_id, name: val_name, title: 规格项名}]）：来自编辑接口的 ids，保存时原样作为 rule_ids 提交
 const selectedRules = ref([])
 
+// 由顶部字段自动生成的参数项：品牌←所属供应商、品牌归属地←品牌属地、包装方式←包装单位。
+// 它们只读展示，不进「附加参数」，也不在「规格」矩阵里勾选。
+const AUTO_PARAM_NAMES = ['品牌', '品牌归属地', '品牌属地', '产地', '包装/方式', '包装方式', '包装单位']
+const isAutoParamName = (name) => AUTO_PARAM_NAMES.includes(String(name ?? '').trim())
+
 // 参数信息：由「规格」勾选派生（规格项名 -> 选中值，同一项多个值用「、」连接）。
 // 规格是唯一真源，参数只是它的投影——不再让运营在另一个区块手填一遍。
 const derivedRows = computed(() => {
@@ -404,32 +409,29 @@ const derivedRows = computed(() => {
     const title = String(r.title || '').trim()
     const value = String(r.name || '').trim()
     if (!title || !value) continue
+    // 品牌/品牌属地/产地/包装方式都不在参数里展示（品牌归属地例外：只读表继续显示）
+    if (isAutoParamName(title) && title !== '品牌归属地') continue
     if (!byTitle.has(title)) byTitle.set(title, [])
     if (!byTitle.get(title).includes(value)) byTitle.get(title).push(value)
   }
-  const rows = [...byTitle].map(([name, vals]) => ({ name, value: vals.join('、') }))
-  // 「包装/方式」由商品的「包装单位」(bzdw) 派生（规格模板里同名项全站没人勾过，
-  // bzdw 才是这份数据的真源），所以它只读、不进下面可编辑的「附加参数」
-  const pack = String(form.bzdw || '').trim()
-  if (pack && pack !== '--' && pack !== '-' && !rows.some((r) => r.name === '包装/方式')) {
-    rows.push({ name: '包装/方式', value: pack })
-  }
-  return rows
+  return [...byTitle].map(([name, vals]) => ({ name, value: vals.join('、') }))
 })
 
 // 「附加参数」= 原 attrs 里规格项没覆盖的那些行；被规格覆盖的行交给上面派生展示，
 // 保存时也不再写进 attrs，避免同一参数两份数据各说各话（漂移）。
 function applyAttrSplit() {
   const names = new Set(derivedRows.value.map((r) => r.name))
-  attrRows.value = rawAttrs.value.filter((r) => r.name && !names.has(r.name)).map((r) => ({ ...r }))
+  attrRows.value = rawAttrs.value
+    .filter((r) => r.name && !names.has(r.name) && !isAutoParamName(r.name))
+    .map((r) => ({ ...r }))
 }
 
 // 规格矩阵分组：ruleData=主分类模板（旧后台叫「大类」）、ruleData1=子类分类模板（「子类」）
 const specGroups = computed(() => {
   const out = []
-  // 「包装/方式」不在矩阵里勾：它的值由上面的「包装单位」(bzdw) 决定（分类页筛选也按它算），
-  // 留在这里只会让人以为勾了有用——保存时会被 bzdw 覆盖
-  const keep = (items) => (items || []).filter((it) => String(it.title || '').trim() !== '包装/方式')
+  // 品牌/品牌归属地/包装方式由顶部字段自动生成（分类页筛选也按它们算），
+  // 留在这里只会让人以为勾了有用——保存时会被覆盖
+  const keep = (items) => (items || []).filter((it) => !isAutoParamName(it.title))
   const main = keep(ruleDetail.value?.items)
   const sub = keep(ruleDetail1.value?.items)
   if (main.length) out.push({ key: 'main', name: '大类', items: main })
@@ -449,9 +451,9 @@ const specValIds = computed(() => {
   return s
 })
 const isForeignPick = (valId) => specValIds.value.size > 0 && !specValIds.value.has(Number(valId))
-// 「包装/方式」的已选值由「包装单位」决定（参数信息里只读展示），不当作规格勾选展示成标签，
-// 否则会被下面的「不属于当前规格分类」告警误伤（保存时它仍会随 rule_ids 一起提交，值也是对的）
-const visibleSelected = computed(() => selectedRules.value.filter((r) => String(r.title || '').trim() !== '包装/方式'))
+// 品牌/品牌归属地/包装方式的已选值由顶部字段自动生成，不当作规格勾选展示成标签，
+// 否则会被下面的「不属于当前规格分类」告警误伤（保存时它们仍会随 rule_ids 一起提交）
+const visibleSelected = computed(() => selectedRules.value.filter((r) => !isAutoParamName(r.title)))
 const foreignPicks = computed(() => visibleSelected.value.filter((r) => isForeignPick(r.id)))
 
 const isPicked = (valId) => selectedRules.value.some((r) => r.id === valId)
@@ -852,6 +854,11 @@ watch(() => [form.price, form.highest_price], () => {
 
 async function submit() {
   try { await formRef.value.validate() } catch (e) { return }
+  const autoName = attrRows.value.map((r) => String(r.name || '').trim()).find((n) => n && isAutoParamName(n))
+  if (autoName) {
+    ElMessage.error(`「${autoName}」由上方字段自动生成（品牌←所属供应商、品牌归属地←品牌属地、包装方式←包装单位），请从附加参数中删除后再保存`)
+    return
+  }
   saving.value = true
   try {
     const payload = {

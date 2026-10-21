@@ -414,7 +414,7 @@
 					this.goodsInfo.original_price = this.skuInfo.original_price
 				}
 				
-				this.goodsAttr = res.data.goodsAttr
+				this.goodsAttr = utils.filterGoodsAttr(res.data.goodsAttr)
 				this.desc = res.data.goodsContent.content.replace(/\<img/gi, '<img style="max-width:100%;height:auto"')
 				this.commentTotal = res.data.commentTotal
 				this.goodPercent = res.data.goodPercent

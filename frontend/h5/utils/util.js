@@ -218,5 +218,15 @@ export default {
 		}
 		arr.push(text.slice(str, text.length));
 		return [strLength, arr, rows] //  [处理文字的总字节长度，每行显示内容的数组，行数]
+	},
+	/**
+	 * 商品参数展示过滤：品牌←所属供应商、品牌归属地←品牌属地、包装方式←包装单位，
+	 * 这些由后台字段自动生成，不在详情页参数表里重复展示（仅展示层，不改接口数据）。
+	 */
+	filterGoodsAttr: function(list) {
+		const names = ['品牌', '品牌归属地', '品牌属地', '产地', '包装/方式', '包装方式', '包装单位']
+		return (list || []).filter(function(item) {
+			return !names.includes(String((item && item.name) || '').trim())
+		})
 	}
 }

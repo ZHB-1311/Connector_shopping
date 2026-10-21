@@ -268,7 +268,7 @@
 					this.goodsInfo.original_price = res.data.goodsRuleMap[0].goods_price
 				}
 				
-				this.goodsAttr = res.data.goodsAttr || []
+				this.goodsAttr = utils.filterGoodsAttr(res.data.goodsAttr || [])
 				this.desc = res.data.content.replace(/\<img/gi, '<img style="max-width:100%;height:auto"')
 				this.favorite = res.data.favorite || false
 			},
