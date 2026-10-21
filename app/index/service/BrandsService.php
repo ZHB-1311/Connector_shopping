@@ -566,9 +566,9 @@ class BrandsService
     {
         foreach ($goodslist as $k => $v) {
             if (!empty($v['logoimg'])) {
-                $goodslist[$k]['slider_image'] = \app\service\WatermarkService::mapUrl($v['logoimg']);
+                $goodslist[$k]['slider_image'] = goods_viewer_image((string) $v['logoimg']);
             } elseif (isset(json_decode($v['slider_image'], true)[0])) {
-                $goodslist[$k]['slider_image'] = \app\service\WatermarkService::mapUrl(json_decode($v['slider_image'], true)['0']);
+                $goodslist[$k]['slider_image'] = goods_viewer_image((string) json_decode($v['slider_image'], true)['0']);
             }
 
 

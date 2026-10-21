@@ -69,7 +69,7 @@ class StoreService
         $rankList = $goodsModel->field('id,name,slider_image,sales')->where('seller_id', $id)->where('status', 2)
             ->where('is_show', 1)->order('sales desc')->limit(3)->select();
         foreach ($rankList as $key => $vo) {
-            $rankList[$key]['slider_image'] = \app\service\WatermarkService::mapUrl(json_decode($vo['slider_image'], true)[0]);
+            $rankList[$key]['slider_image'] = goods_viewer_image((string) json_decode($vo['slider_image'], true)[0]);
         }
 
         // 拥有推荐的商品 top5
@@ -77,9 +77,9 @@ class StoreService
             ->where('is_show', 1)->where('is_recommend', 1)->order('sales desc')->limit(6)->select();
         foreach ($recommendList as $key => $vo) {
             $slider = json_decode($vo['slider_image'], true);
-            $recommendList[$key]['logo'] = \app\service\WatermarkService::mapUrl($slider[0]);
+            $recommendList[$key]['logo'] = goods_viewer_image((string) $slider[0]);
             unset($slider[0]);
-            $recommendList[$key]['slider_image'] = \app\service\WatermarkService::mapValue(array_values($slider));
+            $recommendList[$key]['slider_image'] = goods_viewer_images(array_values($slider));
         }
 
         return dataReturn(0, 'success', compact('sellerInfo', 'rankList', 'recommendList', 'isFollow'));
@@ -1548,7 +1548,7 @@ $ins = arrayReturnString($cateStr);
             $goodslist[$k]['shudiv'] = shudi($v['shudi']);
 
             if(isset(json_decode($v['slider_image'], true)[0])){
-                $goodslist[$k]['slider_image'] = \app\service\WatermarkService::mapUrl(json_decode($v['slider_image'], true)['0']);
+                $goodslist[$k]['slider_image'] = goods_viewer_image((string) json_decode($v['slider_image'], true)['0']);
             }
             $where =[];
             if($v['glm']){
@@ -1669,9 +1669,9 @@ $ins = arrayReturnString($cateStr);
         $goodsCateModel = new GoodsCate();
         $goodsModel->where(['id'=>$param['pid']])->inc('views',1)->update();
         $vinfo = $goodsModel->where('id',$param['pid'])->find();
-        $vinfo['slider_image'] = \app\service\WatermarkService::mapValue(json_decode($vinfo['slider_image'], true));
+        $vinfo['slider_image'] = goods_viewer_images(json_decode($vinfo['slider_image'], true));
         if (!empty($vinfo['epdf'])) {
-            $vinfo['epdf'] = \app\service\WatermarkService::mapUrl((string)$vinfo['epdf']);
+            $vinfo['epdf'] = goods_viewer_image((string)$vinfo['epdf']);
         }
 
         $extf = str_replace('/storage/Product/', '', $vinfo['ppdf']);

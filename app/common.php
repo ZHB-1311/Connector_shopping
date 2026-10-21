@@ -653,15 +653,89 @@ function download1($file_path)
 }
 
 /**
- * 普通用户侧商品展示图：优先带水印的 logoimg，为空回退轮播首图
- * 返回值统一映射到实时水印缓存地址（见 app/service/WatermarkService.php）
+ * 当前请求者是否 staff（管理员 group_id=1 / 运维 group_id=2）。
+ * JWT 里只有 id，需回查 user 表；按请求静态缓存，CLI 恒 false。
+ */
+function goods_viewer_is_staff(): bool
+{
+    static $staff = null;
+    if ($staff !== null) {
+        return $staff;
+    }
+    $staff = false;
+    try {
+        if (PHP_SAPI === 'cli') {
+            return $staff;
+        }
+        $token = getHeaderToken();
+        $u = $token ? getJWT($token) : null;
+        $uid = (int) ($u['id'] ?? 0);
+        if ($uid > 0) {
+            $g = (int) \think\facade\Db::name('user')->where('id', $uid)->value('group_id');
+            $staff = in_array($g, [1, 2], true);
+        }
+    } catch (\Throwable $e) {
+        $staff = false;
+    }
+    return $staff;
+}
+
+/** 水印缓存地址 → 源图地址（仅处理 /storage/watermark_image_cache/ 前缀） */
+function goods_unwatermark_url(string $url): string
+{
+    $url = trim($url);
+    $prefix = '/storage/watermark_image_cache/';
+    if (strpos($url, $prefix) !== 0) {
+        return $url;
+    }
+    $rel = substr($url, strlen($prefix));
+    $rel = preg_replace('/_watermark(\.[^.]+)$/i', '$1', $rel);
+    return '/storage/' . $rel;
+}
+
+/** 列表/卡片单图：staff 取源图，其余走水印缓存 */
+function goods_viewer_image(string $url): string
+{
+    return goods_viewer_is_staff()
+        ? goods_unwatermark_url($url)
+        : \app\service\WatermarkService::mapUrl($url);
+}
+
+/** 列表/卡片多图（数组 / JSON 数组字符串 / 单值）：staff 取源图，其余走水印缓存 */
+function goods_viewer_images($value)
+{
+    if (!goods_viewer_is_staff()) {
+        return \app\service\WatermarkService::mapValue($value);
+    }
+    if (is_array($value)) {
+        $out = [];
+        foreach ($value as $k => $v) {
+            $out[$k] = is_string($v) ? goods_unwatermark_url($v) : $v;
+        }
+        return $out;
+    }
+    if (is_string($value) && $value !== '' && $value[0] === '[') {
+        $arr = json_decode($value, true);
+        if (is_array($arr)) {
+            return json_encode(goods_viewer_images($arr), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+    }
+    return is_string($value) ? goods_unwatermark_url($value) : $value;
+}
+
+/**
+ * 普通用户侧商品展示图：优先 logoimg，为空回退轮播首图。
+ * 普通用户映射到实时水印缓存地址；staff（管理员/运维）取同一张图的源地址。
  */
 function goods_display_img($logoimg, $sliderImage){
     if (!empty($logoimg)) {
-        return \app\service\WatermarkService::mapUrl((string)$logoimg);
+        return goods_viewer_image((string)$logoimg);
     }
     $arr = @json_decode((string)$sliderImage, true);
-    return (is_array($arr) && !empty($arr[0])) ? \app\service\WatermarkService::mapUrl((string)$arr[0]) : '';
+    if (is_array($arr) && !empty($arr[0])) {
+        return goods_viewer_is_staff() ? (string)$arr[0] : \app\service\WatermarkService::mapUrl((string)$arr[0]);
+    }
+    return '';
 }
 
 /**
