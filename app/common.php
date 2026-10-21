@@ -2100,9 +2100,12 @@ if (!function_exists("cateMemberWhere")) {
      * 分类成员判定，返回原生 SQL 片段。
      *
      * sp_goods.cate_ids 的集合恒等于 {cate_id, cate_pid}（已对全库 13.2 万行校验：两列都必在
-     * cate_ids 内、且 cate_ids 无第三个元素；cate_pid 恒为一级分类）。因此按分类筛选可以等价改写为：
-     *   一级分类（pid=0）→ cate_pid = id
+     * cate_ids 内、且 cate_ids 无第三个元素；cate_pid 恒为一级分类，唯一例外见下）。因此按分类筛选改写为：
+     *   一级分类（pid=0）→ cate_pid = id OR cate_id = id
      *   非一级分类       → cate_id  = id
+     * 一级分类的 OR 分支是为「商品只挂了一级分类」的行（buildGoodsCateIds 对只选一级的分类写
+     * cate_id=一级id、cate_pid=0，无子分类的一级分类只能这么选）：只按 cate_pid 查会漏掉这些商品
+     * （2026-10-21 实测全库 2,882 件在售，其中连接器 409 有 2,845 件在分类页「消失」）。
      * 两者都是普通 B-Tree 索引（idx_cate_pid / idx_cate），避免 JSON_CONTAINS 无法用索引导致的全表扫描
      * （分类 409 这类一级分类覆盖 10 万+ 商品，原写法单查询约 1.5s，改写后约 0.5s）。
      *
@@ -2117,7 +2120,7 @@ if (!function_exists("cateMemberWhere")) {
         $prefix = $alias !== "" ? rtrim($alias, ".") . "." : "";
         $pid = cateLiveCatePid($cateId);
         if ($pid === 0) {
-            return $prefix . "cate_pid = " . $cateId;
+            return "(" . $prefix . "cate_pid = " . $cateId . " OR " . $prefix . "cate_id = " . $cateId . ")";
         }
         if ($pid !== null && $pid > 0) {
             return $prefix . "cate_id = " . $cateId;
