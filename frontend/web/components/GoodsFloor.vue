@@ -493,13 +493,13 @@
                       >
                     </td>
                   </tr>
-                  <tr v-if="detail.sgsimg">
+                  <tr v-if="sgsUrl">
                     <th width="70">完整SGS</th>
-                    <td><a :href="detail.sgsimg" target="_blank" download>下载</a></td>
+                    <td><a :href="sgsUrl" target="_blank" download>下载</a></td>
                   </tr>
-                  <tr v-if="detail.comimg">
+                  <tr v-if="comUrl">
                     <th width="70">完整承认书</th>
-                    <td><a :href="detail.comimg" target="_blank" download>下载</a></td>
+                    <td><a :href="comUrl" target="_blank" download>下载</a></td>
                   </tr>
                 </tbody>
               </table>
@@ -903,7 +903,20 @@ const contentHtml = computed(() => props.detail?.goodsContent?.content || '<p cl
 const listprice = computed<any[]>(() => props.detail?.listprice || [])
 const pins = computed<any[]>(() => (Array.isArray(props.detail?.pin) ? props.detail.pin : []))
 const rskus = computed<string[]>(() => (Array.isArray(props.detail?.rskus) ? props.detail.rskus : []))
-const img3dlist = computed<string[]>(() => (Array.isArray(props.detail?.img3dlist) ? props.detail.img3dlist : []))
+const img3dlist = computed<string[]>(() => {
+  const d: any = props.detail || {}
+  const list = props.isAdmin ? d.img3dlist_raw || d.img3dlist : d.img3dlist
+  return Array.isArray(list) ? list : []
+})
+/* SGS / 承认书：普通用户拿水印地址，staff 用接口另给的 *_raw 原图（避免编辑表单把水印地址存回库） */
+const sgsUrl = computed<string>(() => {
+  const d: any = props.detail || {}
+  return String((props.isAdmin ? d.sgsimg_raw || d.sgsimg : d.sgsimg) || '')
+})
+const comUrl = computed<string>(() => {
+  const d: any = props.detail || {}
+  return String((props.isAdmin ? d.comimg_raw || d.comimg : d.comimg) || '')
+})
 
 const moq = computed(() => Number(props.detail?.moq || 1))
 const stock = computed(() => Number(props.detail?.stock || 0))

@@ -1899,16 +1899,35 @@ class GoodsService
     private function archiveGoodsImages(int $goodsId, string $sku, array $values): void
     {
         $sub = $this->resolveArchiveSubDir($goodsId, $sku, $values);
+
+        // Product_Source=1（自营/人工）按 2026-10-21 的规范命名：<SKU>_img1 / <SKU>_pdf / <SKU>_2D图…
+        // 其它来源保持原有命名，避免波及 12.7 万条立创/华秋数据。
+        $useNewNames = (int) Db::name('goods')->where('id', $goodsId)->value('Product_Source') === 1;
         $updates = [];
 
-        foreach (['slider_image', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg', 'ppdf', 'epdf'] as $field) {
+        $fields = ['slider_image', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg', 'ppdf', 'imglist'];
+        if (!$useNewNames) {
+            $fields[] = 'epdf';
+        }
+
+        foreach ($fields as $field) {
             $val = $values[$field] ?? '';
             if ($val === '' || $val === null) {
                 continue;
             }
-            $new = $this->archiveImageValue($val, $sub);
+            $new = $useNewNames
+                ? goods_archive_value($field, $val, $sub, true)
+                : $this->archiveImageValue($val, $sub);
             if ($new !== $val) {
                 $updates[$field] = $new;
+            }
+        }
+
+        // epdf 一律等于 ppdf（水印版由 WatermarkService 读取时生成）
+        if ($useNewNames) {
+            $pdf = $updates['ppdf'] ?? ($values['ppdf'] ?? '');
+            if ($pdf !== '' && $pdf !== null && ($values['epdf'] ?? '') !== $pdf) {
+                $updates['epdf'] = $pdf;
             }
         }
 
@@ -1934,7 +1953,7 @@ class GoodsService
      */
     private function resolveArchiveSubDir(int $goodsId, string $sku, array $values): string
     {
-        foreach (['slider_image', 'logoimg', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg'] as $field) {
+        foreach (['slider_image', 'logoimg', 'img3dlist', 'img2d', 'img3d', 'sgsimg', 'comimg', 'ppdf', 'epdf', 'imglist'] as $field) {
             $sub = $this->productSubDirFromValue($values[$field] ?? '');
             if ($sub !== '') {
                 return $sub;
@@ -1983,9 +2002,8 @@ class GoodsService
     {
         $sku = trim($sku);
         if ($sku !== '') {
-            $safe = preg_replace('#[\\\\/:*?"<>|\x00-\x1f]#u', '_', $sku);
-            $safe = trim(str_replace('..', '_', $safe), " .\t");
-            if ($safe !== '') {
+            $safe = goods_safe_name($sku);
+            if ($safe !== 'unknown') {
                 return $safe;
             }
         }

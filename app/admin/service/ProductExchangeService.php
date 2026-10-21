@@ -49,7 +49,8 @@ class ProductExchangeService
      *   SKU_3D图.stp                                     → 3D图（单张）
      *   SKU_SGS图.pdf                                    → 完整SGS图（单张）
      *   SKU_承诺书.pdf                                   → 完整承诺书（单张）
-     *   SKU_PDF.pdf                                      → PDF产品图（单张）
+     *   SKU_PDF.pdf / SKU_pdf.pdf                        → PDF产品图（单张，关键字大小写不敏感）
+     *   SKU_备注图1.jpg / SKU_备注图2.jpg                → 备注图 imglist（多张）
      * ⚠ 顺序敏感：长关键字在前（「3D图集」必须先于「3D图」，否则 3D图集的文件会被当成 3D图）。
      */
     const RESOURCE_RULES = [
@@ -58,6 +59,8 @@ class ProductExchangeService
         ['keyword' => '3D图',     'field' => 'img3d',        'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => 'SGS图',    'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '承诺书',    'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        // 备注图（前台「多图片上传」imglist），与迁移后的 <SKU>_备注图N 对齐
+        ['keyword' => '备注图',    'field' => 'imglist',      'multi' => true,  'ext' => self::EXT_IMAGE],
         // PDF 产品图：字段名是 PDF，但实测运营会放 .jpg（如 <SKU>_PDF.jpg），一并接受
         ['keyword' => 'PDF',      'field' => 'ppdf',         'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => 'img',      'field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_IMAGE],
@@ -616,7 +619,7 @@ class ProductExchangeService
             'sku' => $sku,
             'field' => $parsed['field'],
             'name' => $name,
-            'url' => '/storage/product/' . str_replace('\\', '/', $sku) . '/' . $name,
+            'url' => '/storage/product/' . goods_safe_name($sku) . '/' . $name,
         ];
     }
 
@@ -665,7 +668,7 @@ class ProductExchangeService
             }
             $grouped[$parsed['field']][] = [
                 'index' => $parsed['index'],
-                'url' => '/storage/product/' . str_replace('\\', '/', $sku) . '/' . $fn,
+                'url' => '/storage/product/' . goods_safe_name($sku) . '/' . $fn,
             ];
         }
         if (!$grouped) {
@@ -788,8 +791,11 @@ class ProductExchangeService
     {
         $root = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public'
             . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'product';
-        $sku = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, trim($sku));
-        return $sku === '' ? rtrim($root, DIRECTORY_SEPARATOR) : $root . DIRECTORY_SEPARATOR . $sku;
+        $sku = trim(str_replace(['/', '\\'], '-', $sku));
+        if ($sku === '') {
+            return rtrim($root, DIRECTORY_SEPARATOR);
+        }
+        return $root . DIRECTORY_SEPARATOR . goods_safe_name($sku);
     }
 
     /**

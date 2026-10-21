@@ -679,6 +679,11 @@ class GoodsService
         $rule = $param['rule'] ?? [];
         $gid = $param['gid'];
 
+        // 归档用：商品来源与现有轮播图（决定 Product_Source=1 的 imglist 新命名落哪个目录）
+        $archiveRow = $goods->where('id', $id)
+            ->field('Product_Source,sku,slider_image')
+            ->find();
+
         // 开始事务
         Db::startTrans();
 
@@ -819,6 +824,25 @@ class GoodsService
             $goodsResult = $goods->updateById($goo, $id);
             if ($goodsResult === false) {
                 throw new \Exception('更新商品信息失败');
+            }
+
+            // Product_Source=1：多图上传的 imglist 按 <SKU>_备注图N 归档到 product/<SKU>/，
+            // 与后台归档规则一致（其它来源保持原样）。
+            if ($archiveRow && (int) $archiveRow['Product_Source'] === 1 && !empty($goo['imglist'])) {
+                $sub = '';
+                if (preg_match('#/storage/product/([^/]+)/#', (string) ($archiveRow['slider_image'] ?? ''), $m)) {
+                    $sub = rawurldecode($m[1]);
+                }
+                if ($sub === '') {
+                    $sub = goods_safe_name((string) ($archiveRow['sku'] ?? ($param['sku'] ?? '')));
+                }
+                if ($sub === 'unknown') {
+                    $sub = (string) $id;
+                }
+                $archived = goods_archive_value('imglist', $goo['imglist'], $sub, true);
+                if ($archived !== $goo['imglist']) {
+                    $goods->updateById(['imglist' => $archived], $id);
+                }
             }
 
             // 提交事务
@@ -1246,6 +1270,19 @@ class GoodsService
         }
         if (!empty($goodsDetail['epdf'])) {
             $goodsDetail['epdf'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['epdf']);
+        }
+
+        // SGS图 / 承诺书 / 3D图集 同样按普通用户口径映射水印地址；原图另以 *_raw 返回给 staff
+        // （前台 GoodsFloor 按 isAdmin 选择，避免管理员在「商品信息修改」里把水印地址存回库）。
+        foreach (['sgsimg', 'comimg'] as $field) {
+            if (!empty($goodsDetail[$field])) {
+                $goodsDetail[$field . '_raw'] = (string) $goodsDetail[$field];
+                $goodsDetail[$field] = \app\service\WatermarkService::mapUrl((string) $goodsDetail[$field]);
+            }
+        }
+        if (!empty($goodsDetail['img3dlist']) && is_array($goodsDetail['img3dlist'])) {
+            $goodsDetail['img3dlist_raw'] = $goodsDetail['img3dlist'];
+            $goodsDetail['img3dlist'] = \app\service\WatermarkService::mapValue($goodsDetail['img3dlist']);
         }
 
         // 自营清仓：只在商品可售且有生效配置时套用（价格梯度、单价同步折后价）

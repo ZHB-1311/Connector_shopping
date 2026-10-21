@@ -665,6 +665,131 @@ function goods_display_img($logoimg, $sliderImage){
 }
 
 /**
+ * 商品资源文件名/目录名安全化：非法字符替换为 -
+ * 与 database/etl/product_source1_normalize 迁移脚本保持同一规则。
+ */
+function goods_safe_name(string $s): string
+{
+    $s = trim($s);
+    $s = preg_replace('/[\/\\\\:*?"<>|\x00-\x1F]/u', '-', $s);
+    $s = preg_replace('/-+/u', '-', $s);
+    $s = trim($s, " .-\t\n\r");
+    return $s === '' ? 'unknown' : $s;
+}
+
+/**
+ * Product_Source=1 商品的归档文件名：<前缀>_img1.<ext> 等。
+ * @param string $field 字段名（slider_image/ppdf/img2d/img3d/img3dlist/sgsimg/comimg/imglist）
+ * @param int    $index 多值字段的序号（从 0 开始）
+ * @param string $prefix 文件名前缀（= 归档子目录名 = 安全化 SKU）
+ */
+function goods_archive_name(string $field, int $index, string $prefix, string $ext): string
+{
+    $suffix = $ext === '' ? '' : '.' . $ext;
+    switch ($field) {
+        case 'slider_image': return $prefix . '_img' . ($index + 1) . $suffix;
+        case 'ppdf':
+        case 'epdf':         return $prefix . '_pdf' . $suffix;
+        case 'img2d':        return $prefix . '_2D图' . $suffix;
+        case 'img3d':        return $prefix . '_3D图' . $suffix;
+        case 'img3dlist':    return $prefix . '_3D图集' . ($index + 1) . $suffix;
+        case 'sgsimg':       return $prefix . '_SGS图' . $suffix;
+        case 'comimg':       return $prefix . '_承诺书' . $suffix;
+        case 'imglist':      return $prefix . '_备注图' . ($index + 1) . $suffix;
+    }
+    return $prefix . '_' . $field . $suffix;
+}
+
+/** 字段值 → /storage 下的相对路径（去掉域名/查询串）；不是 /storage 路径返回 '' */
+function goods_storage_rel(string $url): string
+{
+    $p = trim($url);
+    if (preg_match('#^(?:https?:)?//#i', $p)) {
+        $p = (string) parse_url($p, PHP_URL_PATH);
+    }
+    $p = preg_replace('/[?#].*$/', '', $p);
+    if (strpos($p, '/storage/') === 0) {
+        return substr($p, strlen('/storage/'));
+    }
+    if (strpos($p, 'storage/') === 0) {
+        return substr($p, strlen('storage/'));
+    }
+    return '';
+}
+
+/**
+ * 按新命名把一条资源复制到 public/storage/product/<sub>/，返回新地址。
+ * 已是目标文件则直接返回；复制失败返回原值（不丢数据）。
+ */
+function goods_archive_one(string $field, int $index, $url, string $sub, bool $rename)
+{
+    if (!is_string($url) || trim($url) === '') {
+        return $url;
+    }
+    $rel = goods_storage_rel($url);
+    if ($rel === '' || strpos($rel, '..') !== false) {
+        return $url;
+    }
+    $base = basename($rel);
+    $ext  = pathinfo($base, PATHINFO_EXTENSION);
+    $target = $rename ? goods_archive_name($field, $index, $sub, $ext) : $base;
+    $target = preg_replace('/[\/\\\\:*?"<>|\x00-\x1F]/u', '-', $target);
+    if ($target === '') {
+        return $url;
+    }
+
+    $storageRoot = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public'
+        . DIRECTORY_SEPARATOR . 'storage';
+    $src = $storageRoot . DIRECTORY_SEPARATOR
+        . str_replace('/', DIRECTORY_SEPARATOR, rawurldecode($rel));
+    if (!is_file($src)) {
+        return $url;
+    }
+
+    $dir = $storageRoot . DIRECTORY_SEPARATOR . 'product' . DIRECTORY_SEPARATOR . $sub;
+    $dst = $dir . DIRECTORY_SEPARATOR . $target;
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        return $url;
+    }
+
+    if (!(is_file($dst) && filesize($dst) === filesize($src))) {
+        $tmp = $dst . '.tmp' . getmypid();
+        if (!@copy($src, $tmp)) {
+            @unlink($tmp);
+            return $url;
+        }
+        if (!@rename($tmp, $dst)) {
+            @unlink($tmp);
+            return $url;
+        }
+    }
+
+    return '/storage/product/' . $sub . '/' . $target;
+}
+
+/**
+ * 字段值（JSON 数组字符串 / 数组 / 单值）批量归档；$rename=false 时只搬不改名。
+ */
+function goods_archive_value(string $field, $value, string $sub, bool $rename = true)
+{
+    if (is_array($value)) {
+        $out = [];
+        foreach (array_values($value) as $i => $v) {
+            $out[] = goods_archive_one($field, $i, $v, $sub, $rename);
+        }
+        return $out;
+    }
+    if (is_string($value) && $value !== '' && $value[0] === '[') {
+        $arr = json_decode($value, true);
+        if (is_array($arr)) {
+            return json_encode(goods_archive_value($field, $arr, $sub, $rename), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+    }
+    return goods_archive_one($field, 0, $value, $sub, $rename);
+}
+
+
+/**
  * 格式化产品
  */
 function forDate($goodslist){
