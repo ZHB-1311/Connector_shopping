@@ -281,7 +281,7 @@
           <span v-if="hotBadge(l)" class="hot-card__badge" :class="`is-${hotBadge(l) === '热销' ? 'hot' : 'stock'}`">{{ hotBadge(l) }}</span>
 
           <NuxtLink class="hot-card__media" :to="`/goods/${l.id}`" :title="l.name">
-            <img v-if="l.pic" :src="l.pic" :alt="l.name" loading="lazy" @error="onHotImgError">
+            <img v-if="l.pic" :src="cardImage(l)" :alt="l.name" loading="lazy" @error="onHotImgError">
             <svg v-else class="hot-card__ph" viewBox="0 0 100 100" aria-hidden="true">
               <rect x="12" y="20" width="76" height="60" rx="8" fill="none" stroke="#cbd5e1" stroke-width="2" />
               <circle cx="36" cy="42" r="7" fill="none" stroke="#cbd5e1" stroke-width="2" />
@@ -630,6 +630,16 @@ useHead({ title: '电子元器件之家 - 连接器现货供应平台' })
 
 const { loggedIn, user, logout } = useAuth()
 const { load } = useSite()
+
+// 管理员(group_id=1)/运维(2) 看原图，普通用户看水印缓存图（与商品详情页同口径）
+const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
+function cardImage(g: any): string {
+  if (isStaff.value) {
+    const raw = firstImage(g?.slider_image)
+    if (raw) return raw
+  }
+  return String(g?.pic || '')
+}
 
 const { data } = await useAsyncData('home', async () => {
   try {
