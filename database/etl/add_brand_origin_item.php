@@ -8,7 +8,7 @@
  * 补上项之后，backfill_rule_shudi.php 才能把商品挂上去；保存商品时 syncGoodsBrandOriginRule() 自动同步。
  *
  * 口径：只给「有 shudi>0 商品、且当前没有该项」的模板补；sort_order 用 1000 排在既有项之后（同华秋追加项惯例），
- * 选项顺序与立创模板一致（中国大陆 / 国际 / 中国台湾）。
+ * 选项顺序与立创模板一致（国产品牌 / 进口品牌 / 台产品牌）。
  *
  * 幂等：已存在同模板同标题的项会跳过。
  *
@@ -33,7 +33,7 @@ $app->initialize();
 const BACKUP_DIR = '/www/wwwroot/backups/new.dzyjzj.com/database';
 const ITEM_TITLE = '品牌归属地';
 const ITEM_SORT  = 1000;
-const OPTIONS    = ['中国大陆', '国际', '中国台湾'];
+const OPTIONS    = ['国产品牌', '进口品牌', '台产品牌'];
 
 $mode = $argv[1] ?? 'dry';
 if (!in_array($mode, ['dry', 'run'], true)) {

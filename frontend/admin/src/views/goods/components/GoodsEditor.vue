@@ -15,9 +15,9 @@
         </el-form-item>
         <el-form-item label="品牌属地">
           <el-select v-model="form.shudi" style="width:300px">
-            <el-option label="国际" :value="1" />
-            <el-option label="中国大陆" :value="2" />
-            <el-option label="中国台湾" :value="3" />
+            <el-option label="进口品牌" :value="1" />
+            <el-option label="国产品牌" :value="2" />
+            <el-option label="台产品牌" :value="3" />
           </el-select>
         </el-form-item>
         <el-form-item label="盖楼码"><el-input v-model="form.glm" style="width:300px" /></el-form-item>
