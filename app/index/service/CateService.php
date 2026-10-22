@@ -1503,32 +1503,10 @@ class CateService
             }
         }
 
-        $uid = session('home_user_id');
-        if ($uid > 0) {
-            $where1[] = ['seller.name', 'like', '%' . $search . '%'];
-  $where1[] = ['seller.name1', 'like', '%' . $search . '%'];
-                $c =  $seller->where([['name', 'like', '%' . $search . '%']])->count();
-  $c1 =  $seller->where([['name1', 'like', '%' . $search . '%']])->count();
-                if($c==1  ){
-                    $fname =   $seller->where([['name', 'like', '%' . $search . '%']])->find();
-                }elseif($c1==1  ){
-                    $fname =   $seller->where([['name1', 'like', '%' . $search . '%']])->find();
-                    
-                }else{
-                    $fname=[];
-                }
-
-
-                if (!$fname) {
-                    $fname = [];
-                } else {
-                    // 如果找到商家，直接返回商家ID（这里需要根据你的业务逻辑调整）
-                    return dataReturn(0, 'success', ['seller_id' => $fname['id']]);
-                }
-
-        } else {
-            $fname = '';
-        }
+        // 商品搜索只认商品字段（名称/料号/替代料号/原厂料号/pin）。
+        // 历史上登录用户会额外 OR 上「商户名 like 关键词」，把该商户全部商品混进结果，
+        // 同一关键词登录/未登录条数不同，且那段条件绕过了 is_del/is_show/is_open。
+        $fname = '';
 
 
 
@@ -1715,10 +1693,6 @@ class CateService
 
         // 拆词处理：支持空格、逗号、短横线作为分隔符
         $keywords = $this->splitKeywords($search);
-        $ture = false;
-
-        $uid = session('home_user_id');
-        $ture = $uid > 0;
 
         // 构建搜索条件
         $where = [];
@@ -1749,25 +1723,8 @@ class CateService
             }
         };
 
-        if ($ture) {
-            $where1[] = ['seller.name', 'like', '%' . $search . '%'];
-        }
-
-
-        if ($ture) {
-
-            $fname = $seller->findOne(['name' => $search], '*')['data'];
-
-            if (!$fname) {
-                $fname = [];
-            } else {
-                return dataReturn(0, 'success', ['seller_id' => $fname['id']]);
-            }
-
-
-        } else {
-            $fname = '';
-        }
+        // 商品搜索只认商品字段，不混入商户名匹配（与 searchWithoutSplit 同口径）。
+        $fname = '';
 
         if($cid > 0){
 
