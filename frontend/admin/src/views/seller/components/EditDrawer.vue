@@ -16,6 +16,11 @@
             <el-input v-model="form.name" />
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="副标题">
+            <el-input v-model="form.fname" placeholder="展示用简称/品牌名，留空则前台显示商户名称" />
+          </el-form-item>
+        </el-col>
         <el-col :span="12">
           <el-form-item label="简码">
             <el-input v-model="form.code" />
@@ -148,6 +153,7 @@ const formRef = ref()
 const form = reactive({
   id: 0,
   name: '',
+  fname: '',
   code: '',
   type_id: '',
   apply_type: '',
@@ -169,6 +175,7 @@ function open(row) {
   Object.assign(form, {
     id: row.id ?? 0,
     name: row.name ?? '',
+    fname: row.fname ?? '',
     code: row.code ?? '',
     type_id: row.type_id ?? '',
     apply_type: row.apply_type ?? '',

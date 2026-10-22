@@ -858,10 +858,10 @@ $ins = arrayReturnString($cateStr);
 
         // 所有的商品
         //获取推荐
-        $tseller = $seller->getAllList(['isT' => 1 ,'is_xn'=>0], 'shop_logo,id,name', 'id asc', 48);
+        $tseller = $seller->getAllList(['isT' => 1 ,'is_xn'=>0], 'shop_logo,id,name,fname', 'id asc', 48);
 
         //最新加入
-        $nseller = $seller->getAllList(['status' => 1,'is_xn'=>0 ], 'shop_logo,id,name,desc', 'id desc', 4);
+        $nseller = $seller->getAllList(['status' => 1,'is_xn'=>0 ], 'shop_logo,id,name,fname,desc', 'id desc', 4);
         //推荐
         $tnseller = $seller->getAllList(['status' => 1, 'isT' => 1,'is_xn'=>0 ], 'shop_logo,id,name,desc', 'id asc', 4);
         //新闻

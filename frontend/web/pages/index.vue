@@ -236,7 +236,7 @@
         </div>
 
         <ul class="ix-grid">
-          <li v-for="q in panelQuick" :key="q.text">
+          <li v-for="q in panelQuickVisible" :key="q.text">
             <NuxtLink :to="q.to">
               <span class="ix-grid__ico" :style="{ color: q.color, background: q.bg }" v-html="q.icon"></span>
               <span class="ix-grid__txt">{{ q.text }}</span>
@@ -777,6 +777,8 @@ const banners = [
     primaryTo: '/store',
     ghostText: '行业期刊',
     ghostTo: '/journal',
+    // 品牌专区 / 行业期刊仅管理员、运维可见
+    staff: true,
     stats: [
       { num: '45', sup: '+', label: '授权品牌' },
       { num: '100', sup: '%', label: '正品保障' },
@@ -819,7 +821,7 @@ const bannerSlides = computed<any[]>(() => {
       }
     })
   }
-  return banners.map((b) => ({ kind: 'slogan', ...b }))
+  return banners.filter((b) => !b.staff || isStaff.value).map((b) => ({ kind: 'slogan', ...b }))
 })
 const hasPicSlides = computed(() => bannerSlides.value.some((b) => b.kind === 'image'))
 const adv = computed(() => data.value?.adv || [])
@@ -930,6 +932,8 @@ const panelQuick = [
   {
     to: '/store',
     text: '品牌专区',
+    // 品牌专区仅管理员、运维可见
+    staff: true,
     color: '#7c3aed',
     bg: '#f1ebfd',
     icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.2 4h13.6L20 9.5M4 9.5V20h16V9.5M4 9.5h16M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
@@ -942,6 +946,8 @@ const panelQuick = [
     icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V9l8-5.5L20 9v11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 20.5v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   }
 ]
+
+const panelQuickVisible = computed(() => panelQuick.filter((q: any) => !q.staff || isStaff.value))
 
 const noticeList = computed<any[]>(() =>
   (news.value || []).filter((n: any) => String(n?.title || '').trim())

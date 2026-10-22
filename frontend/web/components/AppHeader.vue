@@ -193,8 +193,6 @@
               <template v-else>{{ n.label }}</template>
             </NuxtLink>
           </li>
-          <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/journal' }) }" to="/journal">行业期刊</NuxtLink></li>
-          <li><NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive({ to: '/store' }) }" to="/store">品牌专区</NuxtLink></li>
         </ul>
       </div>
     </nav>
@@ -292,17 +290,23 @@ function hotLink(h: any): string {
   return `/search?keyword=${encodeURIComponent(word)}`
 }
 
-const navItems = [
+/* 导航顺序：产品目录 → … → 积分商城 → 热销品牌 → 新闻资讯 → 行业期刊 → 品牌专区
+   行业期刊/品牌专区仅 管理员(group_id=1) / 运维(2) 可见，与页面 staff 中间件同口径 */
+const allNavItems = [
   { label: '产品目录', to: '/cate/cates' },
   { label: '促销产品', to: '/seckill' },
   { label: '宣传栏', to: '/brand' },
-  { label: '热销品牌', to: '/store/type' },
   { label: '替代型号', to: '/replace' },
   { label: '供应求购', to: '/market', hot: true },
   { label: 'BOM优化配单', to: '/bom' },
   { label: '积分商城', to: '/integral' },
-  { label: '新闻资讯', to: '/article' }
+  { label: '热销品牌', to: '/store/type' },
+  { label: '新闻资讯', to: '/article' },
+  { label: '行业期刊', to: '/journal', staff: true },
+  { label: '品牌专区', to: '/store', staff: true }
 ]
+const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
+const navItems = computed(() => allNavItems.filter((n) => !n.staff || isStaff.value))
 
 function isActive(n: { to: string }) {
   const p = route.path

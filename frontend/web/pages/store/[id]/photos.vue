@@ -26,6 +26,8 @@
 </template>
 
 <script setup lang="ts">
+// 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
+definePageMeta({ middleware: 'staff' })
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
 

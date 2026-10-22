@@ -14,6 +14,8 @@
 </template>
 
 <script setup lang="ts">
+// 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
+definePageMeta({ middleware: 'staff' })
 usePageCss('journal', 'index')
 const route = useRoute()
 const router = useRouter()

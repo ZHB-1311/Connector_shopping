@@ -19,6 +19,11 @@
             <el-input v-model="form.name" placeholder="请输入商户名称" />
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="副标题">
+            <el-input v-model="form.fname" placeholder="展示用简称/品牌名，留空则前台显示商户名称" />
+          </el-form-item>
+        </el-col>
 
         <el-col :span="12">
           <el-form-item label="是否显示">
@@ -119,6 +124,7 @@ const formRef = ref()
 const form = reactive({
   code: '',
   name: '',
+  fname: '',
   open: '',
   is_con: '',
   is_xn: '',
@@ -140,7 +146,7 @@ const rules = {
 
 function reset() {
   Object.assign(form, {
-    code: '', name: '', open: '', is_con: '', is_xn: '', isT: '',
+    code: '', name: '', fname: '', open: '', is_con: '', is_xn: '', isT: '',
     web: '', desc: '', contacts: '', phone: '', address: '', account: '', password: ''
   })
   formRef.value?.clearValidate()

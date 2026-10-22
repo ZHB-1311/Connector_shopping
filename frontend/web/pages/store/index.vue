@@ -33,12 +33,12 @@
         </header>
 
         <div v-if="tseller.length" class="st-shops">
-          <NuxtLink v-for="vo in tseller" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="vo.name">
+          <NuxtLink v-for="vo in tseller" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="shopName(vo)">
             <span class="st-shop__logo">
-              <img v-if="vo.shop_logo && !imgFail[`s${vo.id}`]" :src="vo.shop_logo" :alt="vo.name" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
-              <span v-else class="st-shop__ph">{{ (vo.name || '?').slice(0, 1) }}</span>
+              <img v-if="vo.shop_logo && !imgFail[`s${vo.id}`]" :src="vo.shop_logo" :alt="shopName(vo)" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
+              <span v-else class="st-shop__ph">{{ (shopName(vo) || '?').slice(0, 1) }}</span>
             </span>
-            <span class="st-shop__name">{{ vo.name }}</span>
+            <span class="st-shop__name">{{ shopName(vo) }}</span>
           </NuxtLink>
         </div>
         <p v-else class="st-empty">暂无热门店铺</p>
@@ -54,17 +54,17 @@
           <template v-for="(s, ks) in nseller" :key="s.id">
             <NuxtLink v-if="ks === 0" class="st-feature" :to="`/store/${s.id}`">
               <span class="st-feature__pic">
-                <img v-if="s.shop_logo && !imgFail[`n${s.id}`]" :src="s.shop_logo" :alt="s.name" @error="imgFail[`n${s.id}`] = true" />
-                <span v-else class="st-feature__ph">{{ (s.name || '?').slice(0, 1) }}</span>
+                <img v-if="s.shop_logo && !imgFail[`n${s.id}`]" :src="s.shop_logo" :alt="shopName(s)" @error="imgFail[`n${s.id}`] = true" />
+                <span v-else class="st-feature__ph">{{ (shopName(s) || '?').slice(0, 1) }}</span>
               </span>
               <span class="st-feature__info">
-                <span class="st-feature__name">{{ s.name }}</span>
+                <span class="st-feature__name">{{ shopName(s) }}</span>
                 <span class="st-feature__desc">{{ s.desc }}</span>
               </span>
             </NuxtLink>
 
             <NuxtLink v-else class="st-line" :to="`/store/${s.id}`">
-              <span class="st-line__name">{{ s.name }}</span>
+              <span class="st-line__name">{{ shopName(s) }}</span>
               <span class="st-line__desc">{{ s.desc }}</span>
             </NuxtLink>
           </template>
@@ -179,7 +179,7 @@
                 </h3>
                 <div class="st-group__body">
                   <NuxtLink v-for="zs in groups[l].list" :key="zs.id" class="st-link" target="_blank" :to="`/store/${zs.id}`">
-                    {{ zs.name }}
+                    {{ shopName(zs) }}
                   </NuxtLink>
                 </div>
               </div>
@@ -188,7 +188,7 @@
 
             <div v-else class="st-combined">
               <NuxtLink v-for="zs in allStores" :key="zs.id" class="st-link" target="_blank" :to="`/store/${zs.id}`">
-                {{ zs.name }}
+                {{ shopName(zs) }}
               </NuxtLink>
               <p v-if="!allStores.length" class="st-empty">暂无店铺</p>
             </div>
@@ -200,6 +200,8 @@
 </template>
 
 <script setup lang="ts">
+// 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
+definePageMeta({ middleware: 'staff' })
 usePageCss('store')
 const banner = '/statics/home/default/image/brand-banner-4.jpg'
 
@@ -229,12 +231,17 @@ const cateList = computed<any[]>(() => data.value?.cate_list || [])
 
 const rawGroups = computed<Record<string, any>>(() => data.value?.slist || {})
 
+/* 展示名：优先 sp_seller.fname（副标题），为空回退商户名称 */
+function shopName(s: any): string {
+  return String(s?.fname || '').trim() || String(s?.name || '').trim()
+}
+
 const groups = computed<Record<string, any>>(() => {
   const kw = applied.value.trim()
   const out: Record<string, any> = {}
   for (const l of Object.keys(rawGroups.value)) {
     const g = rawGroups.value[l]
-    const list = (g.list || []).filter((s: any) => !kw || String(s.name).includes(kw))
+    const list = (g.list || []).filter((s: any) => !kw || String(s.name || '').includes(kw) || String(s.fname || '').includes(kw))
     if (list.length) out[l] = { num: list.length, list }
   }
   return out
@@ -730,9 +737,9 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   font-style: normal;
   font-weight: 500;
 }
+/* 目录分类：不再限高，让左侧边栏有足够垂直空间展示全部类目（原先 max-height:240px 只露出约 9 项） */
 .st-side__scroll {
-  max-height: 240px;
-  overflow-y: auto;
+  overflow: visible;
 }
 .st-check {
   display: flex;
@@ -939,9 +946,6 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   }
   .st-filter {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .st-side__scroll {
-    max-height: 180px;
   }
 }
 @media (max-width: 760px) {
