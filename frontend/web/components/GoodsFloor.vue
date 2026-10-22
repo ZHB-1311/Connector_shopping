@@ -861,6 +861,8 @@ const props = defineProps<{
   isAdmin: boolean
   loggedIn: boolean
   isFloorFirst: boolean
+  /** 搜索结果带过来的 PIN 名称/料号：进入详情即选中该 PIN 位（定位到对应 sku） */
+  initPin?: string
   loginRedirect: string
 }>()
 
@@ -1070,6 +1072,17 @@ function selectPin(i: number) {
   }
   selectedPinIndex.value = i
   syncPinImage()
+}
+
+/* 搜索命中 pin.no / pin.rsku 时，前台 URL 带 ?pin=<名称或料号>，进页面即选中该 PIN 位。
+   先按料号精确匹配（唯一性最好），再退回按名称匹配（同名 pin 取第一个）。 */
+const initPinValue = String(props.initPin || '').trim().toLowerCase()
+if (initPinValue) {
+  const sameNo = pins.value.findIndex((p: any) => String(p?.no ?? '').trim().toLowerCase() === initPinValue)
+  const idx = sameNo >= 0
+    ? sameNo
+    : pins.value.findIndex((p: any) => String(p?.name ?? '').trim().toLowerCase() === initPinValue)
+  if (idx >= 0) selectPin(idx)
 }
 
 const mainImg = computed(() => images.value[activeImg.value] || firstImage(props.detail?.slider_image))

@@ -1360,6 +1360,11 @@ class CateService
             return $firstSearchResult;
         }
 
+        // 唯一精确命中（sku/rsku/pin）：结构为 {goods_id, pin?}，直接交给调用方跳详情
+        if ($firstSearchResult && isset($firstSearchResult['data']['goods_id'])) {
+            return $firstSearchResult;
+        }
+
         // 如果不拆词搜索有结果，直接返回
         if ($firstSearchResult && isset($firstSearchResult['data']['goods_list']) && $firstSearchResult['data']['goods_list']['total'] > 0) {
             return $firstSearchResult;
@@ -1370,16 +1375,91 @@ class CateService
     }
 
     /**
+     * 关键词是否像料号（ASCII 编号）：决定要不要做 rsku/pin 这一类无索引匹配。
+     * 中文/常见词走 name LIKE 即可，不必每行解析 JSON。
+     */
+    private function isCodeKeyword(string $search): bool
+    {
+        return (bool) preg_match('/^[A-Z0-9][A-Z0-9._\-\/]{2,63}$/', $search);
+    }
+
+    /**
+     * 从 sp_goods.pin（JSON 数组）里找出被关键词命中的 pin，返回其名称（无命中返回空串）。
+     * 与 SQL 的 JSON_SEARCH 口径一致（不区分大小写、包含匹配）。
+     */
+    private function pinNameByKeyword($pinJson, string $search): string
+    {
+        $search = trim($search);
+        if ($search === '' || empty($pinJson)) {
+            return '';
+        }
+        $list = is_array($pinJson) ? $pinJson : json_decode((string) $pinJson, true);
+        if (!is_array($list)) {
+            return '';
+        }
+        $needle = mb_strtolower($search, 'UTF-8');
+        foreach ($list as $pin) {
+            if (!is_array($pin)) {
+                continue;
+            }
+            foreach (['no', 'rsku'] as $key) {
+                $val = isset($pin[$key]) ? (string) $pin[$key] : '';
+                if ($val !== '' && mb_strpos(mb_strtolower($val, 'UTF-8'), $needle, 0, 'UTF-8') !== false) {
+                    $name = isset($pin['name']) ? trim((string) $pin['name']) : '';
+                    return $name !== '' ? $name : $val;
+                }
+            }
+        }
+        return '';
+    }
+
+    /**
+     * 唯一命中的统一出口：接口（ty=1）返回 {goods_id, pin?}，旧 PC 入口仍用 JS 跳转。
+     */
+    private function quickHitResult(int $goodsId, string $pinName = '', int $ty = 0)
+    {
+        if ($ty == 1) {
+            $data = ['goods_id' => $goodsId];
+            if ($pinName !== '') {
+                $data['pin'] = $pinName;
+            }
+            return dataReturn(0, 'success', $data);
+        }
+
+        $url = '/index/goods/detail?id=' . $goodsId;
+        if ($pinName !== '') {
+            $url .= '&pin=' . rawurlencode($pinName);
+        }
+        echo '<script>window.location.href = "' . $url . '";</script>';
+        exit;
+    }
+
+    /**
      * 不拆词搜索
      */
     private function searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid)
     {
         $where = [];
-        $where[] = ['goods.name|goods.sku|goods.rsku|goods.osku', 'like', '%' . $search . '%'];
         $where[] = ['goods.is_del', '=', 2];
         $where[] = ['goods.is_show', '=', 1];
         $where[] = ['goods.is_open', '=', 0];
         $where1 =[];
+
+        // pin 是 text 里的 JSON 数组，JSON 函数只能全表解析；仅对「料号形态」的关键词启用，
+        // 避免中文/常见词搜索（本来就走 name LIKE）再白扫一遍 13 万行。
+        $pinSearchable = $this->isCodeKeyword($search);
+        $pinLike = '%' . addcslashes($search, '%_\\') . '%';
+        $keywordWhere = function ($q) use ($search, $pinSearchable, $pinLike) {
+            $q->where('goods.name|goods.sku|goods.rsku|goods.osku', 'like', '%' . $search . '%');
+            if ($pinSearchable) {
+                // pin.no / pin.rsku 命中与主料号同等对待；IF 兜住历史脏数据（空串/非 JSON）免得报 3141
+                $q->whereOrRaw(
+                    "(JSON_SEARCH(IF(JSON_VALID(goods.pin), goods.pin, '[]'), 'one', ?, NULL, '$[*].no') IS NOT NULL"
+                    . " OR JSON_SEARCH(IF(JSON_VALID(goods.pin), goods.pin, '[]'), 'one', ?, NULL, '$[*].rsku') IS NOT NULL)",
+                    [$pinLike, $pinLike]
+                );
+            }
+        };
 
         // 快速命中：型号（sku）精确匹配，走 idx_sku 索引，避免 %kw% 全表扫描。
         // 命中唯一时直接跳详情（贴型号找料是搜索最常见的用法）。
@@ -1393,12 +1473,34 @@ class CateService
                 ->select()
                 ->toArray();
             if (count($quick) === 1) {
-                if ($ty == 1) {
-                    return (int) $quick[0]['id'];
+                return $this->quickHitResult((int) $quick[0]['id'], '', $ty);
+            }
+
+            // 替代料号（rsku 存 |a|b|）与 pin 料号（pin.no / pin.rsku）精确匹配：
+            // 这两列没有可用索引，故放在 sku 快查之后，且只对料号形态关键词执行。
+            if ($pinSearchable) {
+                $quickAlias = $goodsModel->field('id,pin')
+                    ->where(function ($q) use ($search, $pinLike) {
+                        $q->where('rsku', 'like', '%|' . addcslashes($search, '%_\\') . '|%')
+                            ->whereOrRaw(
+                                "(JSON_SEARCH(IF(JSON_VALID(pin), pin, '[]'), 'one', ?, NULL, '$[*].no') IS NOT NULL"
+                                . " OR JSON_SEARCH(IF(JSON_VALID(pin), pin, '[]'), 'one', ?, NULL, '$[*].rsku') IS NOT NULL)",
+                                [$pinLike, $pinLike]
+                            );
+                    })
+                    ->where('is_del', '=', 2)
+                    ->where('is_show', '=', 1)
+                    ->where('is_open', '=', 0)
+                    ->limit(2)
+                    ->select()
+                    ->toArray();
+                if (count($quickAlias) === 1) {
+                    return $this->quickHitResult(
+                        (int) $quickAlias[0]['id'],
+                        $this->pinNameByKeyword($quickAlias[0]['pin'] ?? '', $search),
+                        $ty
+                    );
                 }
-                $url = '/index/goods/detail?id=' . $quick[0]['id'];
-                echo '<script>window.location.href = "' . $url . '";</script>';
-                exit;
             }
         }
 
@@ -1437,6 +1539,7 @@ class CateService
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
+                ->where($keywordWhere)
                 ->where(function ($q) use ($cid) {
                     $q->whereRaw(cateMemberWhere($cid, 'goods'));
                 });  // 将分类条件移到WHERE中
@@ -1466,7 +1569,8 @@ class CateService
             $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-                ->where($where);
+                ->where($where)
+                ->where($keywordWhere);
             if (!empty($where1)) {
                 $goodsQuery->whereOr(function($query) use ($where1) {
                     foreach ($where1 as $c) {
@@ -1518,15 +1622,9 @@ class CateService
 
 
         if ($count == 1) {   //直接跳到产品页
-            if($ty == 1){
-                return  $goodsList[0]['id'];
-                exit;
-            }else{
-                $url = '/index/goods/detail/?id=' . $goodsList[0]['id'];
-                echo '<script>window.location.href = "' . $url . '";</script>';
-                exit;
-            }
-
+            $onlyId = (int) $goodsList[0]['id'];
+            $onlyPin = $this->pinNameByKeyword($goodsModel->where('id', $onlyId)->value('pin'), $search);
+            return $this->quickHitResult($onlyId, $onlyPin, $ty);
         }
 
         $goodsCateModel = new GoodsCate();
@@ -1534,7 +1632,8 @@ class CateService
         // 其他分类树逻辑保持不变...
         $allGoodsCateQuery = $goodsModel->alias('goods')
             ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-            ->where($where);
+            ->where($where)
+            ->where($keywordWhere);
 
         if (!empty($where1)) {
             $allGoodsCateQuery->whereOr(function($query) use ($where1) {

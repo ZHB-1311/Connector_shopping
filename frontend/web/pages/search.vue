@@ -226,7 +226,12 @@ async function load() {
   }
   // 唯一命中：直接跳详情/店铺。必须放在 try 外，且用 runWithContext 恢复上下文，
   // 否则 await 之后 navigateTo 会报 “nuxt instance unavailable”，SSR 返回 500。
-  if (d?.goods_id) return nuxtApp.runWithContext(() => navigateTo(`/goods/${d.goods_id}`))
+  if (d?.goods_id) {
+    // 命中 pin.no / pin.rsku 时带 pin 名，详情页自动选中该 PIN 位（= 对应 sku 的价格/料号）
+    const pin = String(d.pin || '').trim()
+    const q = pin ? `?pin=${encodeURIComponent(pin)}` : ''
+    return nuxtApp.runWithContext(() => navigateTo(`/goods/${d.goods_id}${q}`))
+  }
   if (d?.seller_id) return nuxtApp.runWithContext(() => navigateTo(`/store/${d.seller_id}`))
   const p = d?.goods_list
   list.value = p?.data || []

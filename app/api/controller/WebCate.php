@@ -226,6 +226,10 @@ class WebCate extends WebBase
         if (is_int($res)) {
             return json(dataReturn(0, 'success', ['goods_id' => $res]));
         }
+        // 唯一命中已带 goods_id(+pin) 结构：原样返回，pin 供前台 /goods/{id}?pin= 定位
+        if (isset($res['data']['goods_id'])) {
+            return json($res);
+        }
         if (isset($res['data']['seller_id'])) {
             return json(dataReturn(0, 'success', ['seller_id' => $res['data']['seller_id']]));
         }

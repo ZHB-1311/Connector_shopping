@@ -77,12 +77,16 @@ class IndexService
         if(is_int($data)){
       
              return   $data; 
-        }else{
-              $da =[];
-                $da['data']  =  $data['data']['goods_list'];
-            return   $da;
-           
         }
+
+        // 唯一命中：小程序端沿用「返回商品 id」的旧契约（pin 定位只在 PC 前台使用）
+        if (isset($data['data']['goods_id'])) {
+            return (int) $data['data']['goods_id'];
+        }
+
+        $da =[];
+        $da['data']  =  $data['data']['goods_list'];
+        return   $da;
 
 
    }

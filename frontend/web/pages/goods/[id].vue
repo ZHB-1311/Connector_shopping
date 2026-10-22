@@ -48,6 +48,7 @@
       :is-admin="isStaff"
       :logged-in="loggedIn"
       :is-floor-first="f.floor === 1"
+      :init-pin="Number(f.id) === id ? String(route.query.pin || '') : ''"
       :login-redirect="route.fullPath"
       @refresh="refresh"
       @toast="showToast"
