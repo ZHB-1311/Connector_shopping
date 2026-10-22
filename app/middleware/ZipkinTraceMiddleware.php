@@ -60,6 +60,9 @@ class ZipkinTraceMiddleware
             return $next($request);
         }
 
+        // 先挂 SQL 监听：config/database.php 开启 trigger_sql 后，若没有监听器，框架会把每条 SQL 写进日志
+        self::registerSqlListener();
+
         $span = null;
         try {
             $tracing = self::tracing($endpoint);
@@ -89,11 +92,6 @@ class ZipkinTraceMiddleware
             $span->start();
 
             self::$current = [$span, $tracer];
-
-            // 采样中的请求自动记录 SQL 子 span（未采样时不动，避免无谓开销）
-            if (!$span->isNoop()) {
-                self::registerSqlListener();
-            }
         } catch (\Throwable $e) {
             // 追踪失败绝不影响业务
             $span = null;
@@ -195,7 +193,13 @@ class ZipkinTraceMiddleware
         }
 
         try {
-            \think\facade\Db::listen(static function ($sql, $time, $master): void {
+            // 注意：本项目未注册 think\facade\Db，容器里绑定的是 think\Db
+            $db = function_exists('app') ? app('db') : null;
+            if (!is_object($db) || !method_exists($db, 'listen')) {
+                return;
+            }
+
+            $db->listen(static function ($sql, $time, $master): void {
                 if (self::$current === null) {
                     return;
                 }

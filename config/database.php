@@ -61,8 +61,9 @@ return [
             'fields_strict'   => true,
             // 是否需要断线重连
             'break_reconnect' => false,
-            // 监听SQL
-            'trigger_sql'     => env('app_debug', true),
+            // 监听SQL：Zipkin 开启时强制打开（生产 APP_DEBUG=false 会关掉它，SQL 子 span 就收不到）。
+            // CLI（命令行脚本/控制台）不打开，避免批量任务把每条 SQL 写进日志。
+            'trigger_sql'     => (PHP_SAPI !== 'cli' && env('zipkin.endpoint')) ? true : env('app_debug', true),
             // 开启字段缓存
             'fields_cache'    => true,
              'break_reconnect' => true, // 开启断线重连
