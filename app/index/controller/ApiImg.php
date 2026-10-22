@@ -86,6 +86,27 @@ class ApiImg extends Base
     }
 
     /**
+     * 商品列表缩略图
+     *
+     * 与 watermark() 同样的口径：路径从原始 REQUEST_URI 取（relative path 含空格/非 ASCII
+     * 时不能走查询串，否则 Apache AH10411 → 403），/storage/thumb/ 之后的部分即
+     * 「<宽>/<原相对路径>.webp」。见 app/service/ThumbService.php。
+     */
+    public function thumb()
+    {
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        if (($q = strpos($uri, '?')) !== false) {
+            $uri = substr($uri, 0, $q);
+        }
+        $prefix = \app\service\ThumbService::URL_PREFIX . '/';
+        $rel = '';
+        if (stripos($uri, $prefix) === 0) {
+            $rel = rawurldecode(substr($uri, strlen($prefix)));
+        }
+        \app\service\ThumbService::serve($rel);
+    }
+
+    /**
      * 从URL中提取文件名（不带扩展名）
      */
     private function extractFileName($url)

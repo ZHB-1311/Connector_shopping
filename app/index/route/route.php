@@ -48,6 +48,9 @@ Route::get('agreement', 'index/index/agreement');
 // app\index\controller\index\ApiImg 而 404。
 Route::get('wmimg', 'apiImg/watermark');
 
+// 商品列表缩略图（/storage/thumb/<宽>/<原路径>.webp 磁盘不存在时由 .htaccess 重写到此）
+Route::get('thumbimg', 'apiImg/thumb');
+
 // 商品分类
 Route::get('cate/catesall', 'index/cate/catesall');
 Route::get('cate/cates', 'index/cate/cates');

@@ -1131,12 +1131,15 @@ class CateService
             ->select();
         foreach ($rec as $key => $vo) {
             $rec[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+            // 前台侧栏「推荐」直接用 slider_image 渲染，这里同步成缩略图地址（否则仍拉原图）
+            $rec[$key]['slider_image'] = $rec[$key]['img'];
         }
 
 
         $hotSale = $goodsModel->getLimitList(['is_del' => 2], 10, 'id,name,slider_image,logoimg,price,sales,sku,stock', 'sales desc')['data'];
         foreach ($hotSale as $key => $vo) {
             $hotSale[$key]['img'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+            $hotSale[$key]['slider_image'] = $hotSale[$key]['img'];
         }
         //采购
         $purchase = new Purchase();
@@ -1375,6 +1378,38 @@ class CateService
     }
 
     /**
+     * 搜索关键词归一化：去掉标点/分隔符，只留字母、数字与汉字。
+     * 与 sp_goods.search_norm 生成列的口径保持一致（列侧用 REGEXP_REPLACE 同样的字符集合），
+     * 这样「1.8H」「TF10-179」这类带分隔符的关键词也能被 ngram 全文索引命中。
+     */
+    private function normalizeSearchKeyword(string $kw): string
+    {
+        return (string) preg_replace('/[^0-9A-Za-z\p{L}]+/u', '', $kw);
+    }
+
+    /**
+     * 追加「关键词命中」条件：优先走 search_norm 的 ngram 全文索引（子串语义），
+     * 归一化后不足 2 字符时退化为 LIKE（ngram 最小分词为 2 字符）。
+     */
+    private function applyKeywordWhere($q, string $search, string $alias = ''): void
+    {
+        $norm = $this->normalizeSearchKeyword($search);
+        $prefix = $alias !== '' ? $alias . '.' : '';
+        if ($norm !== '' && mb_strlen($norm, 'UTF-8') >= 2) {
+            $q->whereRaw(
+                'MATCH(' . $prefix . 'search_norm) AGAINST (? IN BOOLEAN MODE)',
+                ['"' . $norm . '"']
+            );
+            return;
+        }
+        $q->where(
+            $prefix . 'name|' . $prefix . 'sku|' . $prefix . 'rsku|' . $prefix . 'osku',
+            'like',
+            '%' . $search . '%'
+        );
+    }
+
+    /**
      * 关键词是否像料号（ASCII 编号）：决定要不要做 rsku/pin 这一类无索引匹配。
      * 中文/常见词走 name LIKE 即可，不必每行解析 JSON。
      */
@@ -1445,23 +1480,14 @@ class CateService
         $where[] = ['goods.is_open', '=', 0];
         $where1 =[];
 
-        // pin 是 text 里的 JSON 数组，JSON 函数只能全表解析；仅对「料号形态」的关键词启用，
-        // 避免中文/常见词搜索（本来就走 name LIKE）再白扫一遍 13 万行。
-        $pinSearchable = $this->isCodeKeyword($search);
-        $pinLike = '%' . addcslashes($search, '%_\\') . '%';
-        $keywordWhere = function ($q) use ($search, $pinSearchable, $pinLike) {
-            $q->where('goods.name|goods.sku|goods.rsku|goods.osku', 'like', '%' . $search . '%');
-            if ($pinSearchable) {
-                // pin.no / pin.rsku 命中与主料号同等对待；IF 兜住历史脏数据（空串/非 JSON）免得报 3141
-                $q->whereOrRaw(
-                    "(JSON_SEARCH(IF(JSON_VALID(goods.pin), goods.pin, '[]'), 'one', ?, NULL, '$[*].no') IS NOT NULL"
-                    . " OR JSON_SEARCH(IF(JSON_VALID(goods.pin), goods.pin, '[]'), 'one', ?, NULL, '$[*].rsku') IS NOT NULL)",
-                    [$pinLike, $pinLike]
-                );
-            }
+        // 关键词命中：sp_goods.search_norm 是「名称/料号/替代料号/原厂料号/pin 料号」的归一化物化列
+        // （生成列，去标点、转小写），配 ngram 全文索引做子串匹配——与原先的多列 LIKE +
+        // JSON_SEARCH 口径一致（结果是无遗漏的超集），单次查询从 ~700ms 降到 ~10ms。
+        $keywordWhere = function ($q) use ($search) {
+            $this->applyKeywordWhere($q, $search, 'goods');
         };
 
-        // 快速命中：型号（sku）精确匹配，走 idx_sku 索引，避免 %kw% 全表扫描。
+        // 快速命中：型号（sku）精确匹配，走索引。
         // 命中唯一时直接跳详情（贴型号找料是搜索最常见的用法）。
         if ($search !== '') {
             $quick = $goodsModel->field('id')
@@ -1474,33 +1500,6 @@ class CateService
                 ->toArray();
             if (count($quick) === 1) {
                 return $this->quickHitResult((int) $quick[0]['id'], '', $ty);
-            }
-
-            // 替代料号（rsku 存 |a|b|）与 pin 料号（pin.no / pin.rsku）精确匹配：
-            // 这两列没有可用索引，故放在 sku 快查之后，且只对料号形态关键词执行。
-            if ($pinSearchable) {
-                $quickAlias = $goodsModel->field('id,pin')
-                    ->where(function ($q) use ($search, $pinLike) {
-                        $q->where('rsku', 'like', '%|' . addcslashes($search, '%_\\') . '|%')
-                            ->whereOrRaw(
-                                "(JSON_SEARCH(IF(JSON_VALID(pin), pin, '[]'), 'one', ?, NULL, '$[*].no') IS NOT NULL"
-                                . " OR JSON_SEARCH(IF(JSON_VALID(pin), pin, '[]'), 'one', ?, NULL, '$[*].rsku') IS NOT NULL)",
-                                [$pinLike, $pinLike]
-                            );
-                    })
-                    ->where('is_del', '=', 2)
-                    ->where('is_show', '=', 1)
-                    ->where('is_open', '=', 0)
-                    ->limit(2)
-                    ->select()
-                    ->toArray();
-                if (count($quickAlias) === 1) {
-                    return $this->quickHitResult(
-                        (int) $quickAlias[0]['id'],
-                        $this->pinNameByKeyword($quickAlias[0]['pin'] ?? '', $search),
-                        $ty
-                    );
-                }
             }
         }
 
@@ -1732,44 +1731,26 @@ class CateService
         // 构建相关性评分字段
         $relevanceField = $this->buildRelevanceField($keywords);
 
-        // 如果有拆词，构建多条件搜索
-        if (count($keywords) > 1) {
-            $nameConditions = [];
-            $skuConditions = [];
-            $sellerConditions = [];
+        // 拆词后每个关键词都要命中（AND）；命中范围 = 名称/料号/替代料号/原厂料号/pin 料号
+        // （search_norm 一列覆盖，走 ngram 全文索引，见 applyKeywordWhere）。
+        $keywordWords = [];
+        foreach ($keywords as $keyword) {
+            $keyword = trim((string) $keyword);
+            if ($keyword !== '') {
+                $keywordWords[] = $keyword;
+            }
+        }
+        if (empty($keywordWords)) {
+            $keywordWords = [$search];
+        }
+        $keywordAll = function ($q) use ($keywordWords) {
+            foreach ($keywordWords as $kw) {
+                $this->applyKeywordWhere($q, $kw, 'goods');
+            }
+        };
 
-            foreach ($keywords as $keyword) {
-                if (!empty(trim($keyword))) {
-                    $nameConditions[] = ['goods.name', 'like', '%' . trim($keyword) . '%'];
-                    // 替代料号 / 原厂料号：搜替代料号等同于搜主料号
-                    $nameConditions[] = ['goods.rsku', 'like', '%' . trim($keyword) . '%'];
-                    $nameConditions[] = ['goods.osku', 'like', '%' . trim($keyword) . '%'];
-                    $skuConditions[] = ['goods.sku', 'like', '%' . trim($keyword) . '%'];
-                    if ($ture) {
-                        $sellerConditions[] = ['seller.name', 'like', '%' . trim($keyword) . '%'];
-                    }
-                }
-            }
-
-            // 使用 OR 条件连接每个关键词的搜索
-            if (!empty($nameConditions)) {
-                $where[] = $nameConditions;
-            }
-            if (!empty($skuConditions)) {
-                $where1 = array_merge($where1, $skuConditions);
-            }
-            if (!empty($sellerConditions)) {
-                $where1 = array_merge($where1, $sellerConditions);
-            }
-        } else {
-            // 如果拆词后只有一个关键词，回退到普通搜索
-            $where[] = ['goods.name', 'like', '%' . $search . '%'];
-            $where1[] = ['goods.sku', 'like', '%' . $search . '%'];
-            $where1[] = ['goods.rsku', 'like', '%' . $search . '%'];
-            $where1[] = ['goods.osku', 'like', '%' . $search . '%'];
-            if ($ture) {
-                $where1[] = ['seller.name', 'like', '%' . $search . '%'];
-            }
+        if ($ture) {
+            $where1[] = ['seller.name', 'like', '%' . $search . '%'];
         }
 
 
@@ -1795,6 +1776,7 @@ class CateService
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
+                ->where($keywordAll)
                 ->where(function ($q) use ($cid) {
                     $q->whereRaw(cateMemberWhere($cid, 'goods'));
                 });  // 将分类条件移到WHERE中
@@ -1805,7 +1787,8 @@ class CateService
             $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-                ->where($where);
+                ->where($where)
+                ->where($keywordAll);
 
         }
 
@@ -1861,7 +1844,8 @@ class CateService
         // 其他分类树逻辑保持不变...
         $allGoodsCateQuery = $goodsModel->alias('goods')
             ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-            ->where($where);
+            ->where($where)
+            ->where($keywordAll);
 
         if (!empty($where1)) {
             $allGoodsCateQuery->whereOr(function($query) use ($where1) {

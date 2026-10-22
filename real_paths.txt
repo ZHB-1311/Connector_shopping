@@ -1,0 +1,4 @@
+mysql: [Warning] Using a password on the command line interface can be insecure.
+/storage/product/0.5*15P*250*A*4_4*8_8/img_1.jpg
+/storage/product/1.0*3P*50*B*4_4*8_8/img_1.jpg
+/storage/product/1.0*4P*120*B*3_3_5_5/img_1.jpg

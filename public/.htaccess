@@ -49,6 +49,11 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^storage/watermark_image_cache/(.*)$ index.php [L,QSA,E=PATH_INFO:wmimg]
 
+    # 商品列表缩略图：/storage/thumb/<宽>/<原路径>.webp，磁盘不存在时现生成（存在的直接静态返回）
+    RewriteCond %{REQUEST_URI} ^/storage/thumb/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^storage/thumb/(.*)$ index.php [L,QSA,E=PATH_INFO:thumbimg]
+
     RewriteCond %{REQUEST_URI} !^/(storage|statics|uploads|img_cache|tmp)/
     # fallback to ThinkPHP (backend/merchant/api/index legacy)
     RewriteCond %{REQUEST_URI} !^/h5/

@@ -330,6 +330,43 @@ class WatermarkService
     }
 
     /**
+     * 确保某张原图的水印缓存文件存在（只落盘、不输出），返回缓存文件绝对路径。
+     * 源图不存在时返回 null。供 ThumbService 生成缩略图前调用——缩略图要基于带水印的版本，
+     * 否则列表页会绕过水印链路露出无水印原图。
+     */
+    public static function ensureCacheFile(string $rel)
+    {
+        $rel = ltrim(str_replace('\\', '/', $rel), '/');
+        if ($rel === '' || strpos($rel, '..') !== false || strpos($rel, self::STORAGE_URL_PREFIX . '/') === 0) {
+            return null;
+        }
+        $rel = rawurldecode($rel);
+        $cacheAbs = self::cachePath(self::watermarkName($rel));
+        if (is_file($cacheAbs)) {
+            return $cacheAbs;
+        }
+        $sourceAbs = self::sourcePath($rel);
+        if (!is_file($sourceAbs)) {
+            return null;
+        }
+
+        @set_time_limit(180);
+        try {
+            self::ensureDir(dirname($cacheAbs));
+            self::generate($sourceAbs, $cacheAbs);
+        } catch (\Throwable $e) {
+            Log::warning('watermark generate failed (ensureCacheFile): ' . $e->getMessage(), ['rel' => $rel]);
+            try {
+                self::ensureDir(dirname($cacheAbs));
+                copy($sourceAbs, $cacheAbs);
+            } catch (\Throwable $e2) {
+                return $sourceAbs;
+            }
+        }
+        return is_file($cacheAbs) ? $cacheAbs : $sourceAbs;
+    }
+
+    /**
      * 生成水印文件到 $cacheAbs
      */
     private static function generate(string $sourceAbs, string $cacheAbs): void
