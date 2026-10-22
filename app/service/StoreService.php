@@ -811,9 +811,10 @@ $ins = arrayReturnString($cateStr);
                 ->order('id desc')
                 ->select()->toArray();
         }else{
+            // 品牌专区：展示全部正常商户（含已开通的真实商户与虚拟品牌商户），
+            // 原先 `is_xn=1 OR open=0` 会把已开通的真实商户排除，导致只显示 367/836 家
             $list = $seller->field('id,name,code,fname,web,cate_id,type_id')
-                ->where(['status' => 1,'is_xn'=>1 ])
-                ->whereOr(['open'=>0])
+                ->where(['status' => 1])
                 ->order('id desc')
                 ->select()->toArray();
         }
