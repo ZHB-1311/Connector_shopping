@@ -157,14 +157,15 @@ class WatermarkService
         }
         // 缓存名带 _watermark 后缀，剥掉后才是原图相对路径（可能被百分号编码）
         $srcRel = self::stripWatermarkName(rawurldecode($path));
-        $base = self::CACHE_URL_PREFIX . '/' . $path;
+        // 存量 logoimg 可能带裸 `+` / 裸 `%`（SKU 含 + 或 % 的商品），统一按 URL 规范编码输出；
+        // encodePath 对已是 `%xx` 的序列幂等，不会二次编码。
+        $base = self::CACHE_URL_PREFIX . '/' . self::encodePath($path);
         $ver = @filemtime(self::sourcePath($srcRel));
         return $ver ? $base . '?v=' . $ver . self::WM_VERSION : $base;
     }
 
     /**
-     * 路径百分号编码：空格/非 ASCII/其他不安全字符按字节转 %XX，
-         * 在原图相对路径的文件名后插入 _watermark：
+     * 在原图相对路径的文件名后插入 _watermark：
      * product/303254/datasheet.pdf → product/303254/datasheet_watermark.pdf
      */
     private static function watermarkName(string $rel): string
@@ -198,14 +199,18 @@ class WatermarkService
 
     /**
      * 路径百分号编码：空格/非 ASCII/其他不安全字符按字节转 %XX，
-     * 保留 `/` 与已存在的 `%`（避免把已有 %xx 二次编码成 %25xx）。
+     * 保留 `/` 与已是合法 `%xx` 的序列（避免二次编码成 %25xx）。
+     * 字面量的 `%`（如 SKU `...PA66+30%`，后面不是两位十六进制）必须编码成 %25——
+     * 裸 `%` 出现在 URL 路径里会被 Apache 直接判 400。
+     * `+` 不进白名单——路径里的 `+` 虽合法，但经 urldecode 语义的下游会被当成空格，
+     * 统一编码成 %2B 最稳（服务端 rawurldecode 会还原）。
      */
     private static function encodePath(string $path): string
     {
         return preg_replace_callback(
-            '/[^A-Za-z0-9\-_.~!$&\'()*+,;=:@\/%]/',
+            '/%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9\-_.~!$&\'()*,;=:@\/%]/',
             static function ($m) {
-                return rawurlencode($m[0]);
+                return $m[0][0] === '%' ? '%25' : rawurlencode($m[0]);
             },
             $path
         );

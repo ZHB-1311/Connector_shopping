@@ -75,7 +75,9 @@ class ApiImg extends Base
         $prefix = \app\service\WatermarkService::CACHE_URL_PREFIX . '/';
         $rel = '';
         if (stripos($uri, $prefix) === 0) {
-            $rel = urldecode(substr($uri, strlen($prefix)));
+            // 路径里的 `+` 是字面量（RFC 3986 sub-delim），只能用 rawurldecode：
+            // urldecode 会把它解成空格，SKU 含 `+` 的商品（如 HYC-14-F10+S4P）会找不到源图 → 404。
+            $rel = rawurldecode(substr($uri, strlen($prefix)));
         }
         if ($rel === '') {
             $rel = (string) input('wm_p', '');
