@@ -789,20 +789,15 @@ $ins = arrayReturnString($cateStr);
         $articleModel = new Article();
         $goods = new Goods();
 
-        // 分类统计（同时用于筛选时展开子分类）
-        $cate_list = $this->getCategoryStats();
-
+        // 展开所选一级分类的子分类（品牌专区的商品挂在末级分类上）
         $cateIds = [];
         if (!empty($cids)) {
-            foreach ($cate_list as $node) {
-                if (in_array((int)$node['id'], $cids, true)) {
-                    $cateIds[] = (int)$node['id'];
-                    foreach (($node['children'] ?? []) as $ch) {
-                        $cateIds[] = (int)$ch['id'];
-                    }
-                }
+            $childIds = [];
+            $topIds = array_values(array_filter($cids));
+            if (!empty($topIds)) {
+                $childIds = array_map('intval', (new GoodsCate())->where('pid', 'in', $topIds)->column('id'));
             }
-            $cateIds = array_values(array_unique($cateIds));
+            $cateIds = array_values(array_unique(array_merge($cids, $childIds)));
         }
 
         if($type == 1){
@@ -838,19 +833,37 @@ $ins = arrayReturnString($cateStr);
             }
         }
 
-        // 目录分类 / 店铺类型 筛选
-        if (!empty($cateIds) || !empty($types)) {
-            $list = array_values(array_filter($list, function ($v) use ($cateIds, $types) {
-                if (!empty($cateIds)) {
-                    $own = array_filter(array_map('intval', explode(',', (string)$v['cate_id'])));
-                    if (!array_intersect($own, $cateIds)) {
-                        return false;
-                    }
+        // 店铺类型筛选先执行（分类统计按类型筛选后的结果计算）
+        if (!empty($types)) {
+            $list = array_values(array_filter($list, function ($v) use ($types) {
+                return in_array((int)$v['type_id'], $types, true);
+            }));
+        }
+
+        // 品牌专区：虚拟商户的 seller.cate_id 全是 0，目录分类要按它们商品的类目统计/筛选
+        $sellerGoodsCates = [];
+        if ($type == 2) {
+            $sellerGoodsCates = $this->getSellerGoodsCateMap(array_column($list, 'id'));
+            $cate_list = $this->getCategoryStatsForSellers($list, $sellerGoodsCates);
+        } else {
+            $cate_list = $this->getCategoryStats();
+        }
+
+        // 目录分类筛选：先看商户自身经营类目，再看其商品所属类目
+        if (!empty($cateIds)) {
+            $wantOther = in_array(0, $cateIds, true);
+            $list = array_values(array_filter($list, function ($v) use ($cateIds, $sellerGoodsCates, $wantOther) {
+                $sid = (int)$v['id'];
+                $own = array_filter(array_map('intval', explode(',', (string)$v['cate_id'])));
+                if (!empty($own) && array_intersect($own, $cateIds)) {
+                    return true;
                 }
-                if (!empty($types) && !in_array((int)$v['type_id'], $types, true)) {
-                    return false;
+                $has = $sellerGoodsCates[$sid] ?? [];
+                if (!empty($has) && array_intersect($has, $cateIds)) {
+                    return true;
                 }
-                return true;
+                // 「未分类」= 既没有经营类目、也没有可归类的商品
+                return $wantOther && empty($own) && empty($has);
             }));
         }
 
@@ -903,8 +916,11 @@ $ins = arrayReturnString($cateStr);
         foreach ($list as $k => $item) {
             $code = $item['code'];
 
-            // 提取首字母并转大写
-            $prefix = strtoupper(substr($code, 0, 1));
+            // 提取首字母并转大写；空简码/数字开头等非字母统一归到「#」
+            $prefix = strtoupper(substr((string)$code, 0, 1));
+            if (!preg_match('/^[A-Z]$/', $prefix)) {
+                $prefix = '#';
+            }
 
             // 初始化分组结构（确保 num 和 list 存在）
             if (!isset($grouped[$prefix])) {
@@ -925,6 +941,128 @@ $ins = arrayReturnString($cateStr);
         ksort($grouped);
 
         return $grouped;
+    }
+
+    /**
+     * 商户 -> 其商品所属类目集合（品牌专区虚拟商户 seller.cate_id 为 0，只能按商品归类）
+     * @param array $sellerIds
+     * @return array
+     */
+    private function getSellerGoodsCateMap(array $sellerIds): array
+    {
+        $sellerIds = array_values(array_filter(array_map('intval', $sellerIds)));
+        if (empty($sellerIds)) {
+            return [];
+        }
+        // 该聚合要扫十几万行商品，按商户集合缓存 10 分钟（品牌专区每次筛选都会请求）
+        $cacheKey = 'store_seller_cates_' . md5(implode(',', $sellerIds));
+        $cached = cache($cacheKey);
+        if ($cached !== null && $cached !== false) {
+            return $cached;
+        }
+
+        $rows = (new Goods())->field('seller_id,cate_id')
+            ->where('seller_id', 'in', $sellerIds)
+            ->where('is_del', 2)
+            ->group('seller_id,cate_id')
+            ->select()->toArray();
+
+        $map = [];
+        foreach ($rows as $r) {
+            $sid = (int)$r['seller_id'];
+            $cid = (int)$r['cate_id'];
+            if ($cid > 0) {
+                $map[$sid][$cid] = $cid;
+            }
+        }
+        cache($cacheKey, $map, 600);
+        return $map;
+    }
+
+    /**
+     * 按「当前列表里的商户」统计目录分类数量：
+     * 一级分类数 = 经营类目或其任一商品类目落在该树下的商户数（同一商户只计一次）
+     * @param array $list
+     * @param array $sellerGoodsCates
+     * @return array
+     */
+    private function getCategoryStatsForSellers(array $list, array $sellerGoodsCates): array
+    {
+        $allCates = GoodsCate::field('id,pid,name')->select()->toArray();
+        $categoryTree = [];
+        $childMap = [];
+        $parentOf = [];
+        foreach ($allCates as $cate) {
+            $cid = (int)$cate['id'];
+            $pid = (int)$cate['pid'];
+            $parentOf[$cid] = $pid;
+            if ($pid == 0) {
+                $categoryTree[$cid] = [
+                    'id' => $cid,
+                    'name' => $cate['name'],
+                    'children' => [],
+                    'shop_count' => 0
+                ];
+            } else {
+                $childMap[$pid][] = ['id' => $cid, 'name' => $cate['name'], 'shop_count' => 0];
+            }
+        }
+        foreach ($childMap as $pid => $children) {
+            if (isset($categoryTree[$pid])) {
+                $categoryTree[$pid]['children'] = $children;
+            }
+        }
+
+        // 归类：一级分类 -> [商户id...]；二级分类 -> [商户id...]
+        $topSellers = [];
+        $childSellers = [];
+        $uncategorized = 0;
+        $resolveTop = function (int $cid) use ($parentOf): int {
+            $guard = 0;
+            while (isset($parentOf[$cid]) && $parentOf[$cid] > 0 && $guard++ < 10) {
+                $cid = $parentOf[$cid];
+            }
+            return $cid;
+        };
+        foreach ($list as $s) {
+            $sid = (int)$s['id'];
+            $own = array_filter(array_map('intval', explode(',', (string)$s['cate_id'])));
+            $cats = array_unique(array_merge(array_values($own), array_values($sellerGoodsCates[$sid] ?? [])));
+            if (empty($cats)) {
+                $uncategorized++;
+                continue;
+            }
+            foreach ($cats as $cid) {
+                $top = $resolveTop($cid);
+                if (!isset($categoryTree[$top])) {
+                    continue;
+                }
+                $topSellers[$top][$sid] = true;
+                if ($top !== $cid) {
+                    $childSellers[$cid][$sid] = true;
+                }
+            }
+        }
+
+        foreach ($categoryTree as $topId => &$node) {
+            $node['shop_count'] = count($topSellers[$topId] ?? []);
+            foreach ($node['children'] as &$child) {
+                $child['shop_count'] = count($childSellers[$child['id']] ?? []);
+            }
+            unset($child);
+        }
+        unset($node);
+
+        $result = array_values($categoryTree);
+        if ($uncategorized > 0) {
+            $result[] = [
+                'id' => 0,
+                'name' => '未分类',
+                'children' => [],
+                'shop_count' => $uncategorized
+            ];
+        }
+        return $result;
     }
 
     private function getCategoryStats()

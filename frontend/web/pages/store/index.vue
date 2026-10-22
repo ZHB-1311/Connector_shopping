@@ -160,10 +160,10 @@
 
             <div class="st-index">
               <a
-                v-for="l in letters"
+                v-for="l in indexLetters"
                 :key="l"
                 class="st-index__l"
-                :class="{ 'is-on': activeLetter === l }"
+                :class="{ 'is-on': activeLetter === l, 'is-off': !groups[l] }"
                 href="javascript:;"
                 @click="scrollTo(l)"
               >{{ l }}</a>
@@ -215,13 +215,16 @@ const activeLetter = ref('')
 const bannerFail = ref(false)
 const imgFail = ref<Record<string, boolean>>({})
 
+const cidsKey = computed(() => cids.value.join(','))
+const typesKey = computed(() => types.value.join(','))
+
 const { data } = await useAsyncData(
   'store-index',
   () => apiGet<any>('/api/webStore/index', {
-    cids: cids.value.join(','),
-    types: types.value.join(',')
+    cids: cidsKey.value,
+    types: typesKey.value
   }).catch(() => ({})),
-  { watch: [cids, types] }
+  { watch: [cidsKey, typesKey] }
 )
 
 const tseller = computed<any[]>(() => data.value?.tseller || [])
@@ -248,6 +251,9 @@ const groups = computed<Record<string, any>>(() => {
 })
 
 const letters = computed(() => Object.keys(groups.value))
+/* 右侧字母索引始终展示完整 A-Z（另加「#」收纳数字/空简码），无数据的分组置灰不可点 */
+const ALPHABET = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')]
+const indexLetters = computed(() => ALPHABET)
 const totalNum = computed(() => letters.value.reduce((n, l) => n + groups.value[l].num, 0))
 const selectedCates = computed(() => cateList.value.filter((c) => cids.value.includes(c.id)))
 const allStores = computed(() => {
@@ -278,6 +284,7 @@ function sortAll() {
   sorted.value = true
 }
 function scrollTo(l: string) {
+  if (!groups.value[l]) return
   activeLetter.value = l
   if (import.meta.client) {
     const el = document.getElementById(`100${l}`)
@@ -846,6 +853,16 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   border-color: var(--c-accent);
   background: #fff;
   color: var(--c-accent);
+}
+/* 无商户的字母：置灰、不可点 */
+.st-index__l.is-off {
+  color: var(--c-line);
+  cursor: default;
+}
+.st-index__l.is-off:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--c-line);
 }
 .st-index__l.is-on {
   border-color: var(--c-accent);
