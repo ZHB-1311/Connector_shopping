@@ -32,7 +32,7 @@ class Cate extends Base
 
         if (!empty($search)) {
 
-            $cateInfo = $cateService->searchGoods($search, $limit);
+            $cateInfo = $cateService->searchGoods(['search' => $search], (int) $limit);
             View::assign($cateInfo['data']);
 
         } else {
