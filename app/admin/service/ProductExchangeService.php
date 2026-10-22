@@ -30,6 +30,14 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  */
 class ProductExchangeService
 {
+    /**
+     * 商户端复用开关（后台恒为 0，行为不变）：
+     * - $forceSellerId > 0：导入的商品一律归属该商户，忽略 Excel「供应商ID」列
+     * - $scopeSellerId > 0：去重/查找/导出都只在该商户的商品范围内
+     */
+    protected $forceSellerId = 0;
+    protected $scopeSellerId = 0;
+
     const EXCEL_NAME = '商品信息.xlsx';
 
     // 导入模板文件名
@@ -120,7 +128,7 @@ class ProductExchangeService
             $sku = $get('sku');
             $name = $get('name');
             // 整行空则跳过（不计入日志）
-            if ($sku === '' && $name === '' && $get('seller_code') === '' && $get('price') === '') {
+            if ($sku === '' && $name === '' && ($this->forceSellerId > 0 || $get('seller_code') === '') && $get('price') === '') {
                 continue;
             }
 
@@ -158,7 +166,11 @@ class ProductExchangeService
         $existing = [];
         $skuList = array_column($pending, 'sku');
         foreach (array_chunk($skuList, 500) as $chunk) {
-            foreach (Db::name('goods')->whereIn('sku', $chunk)->column('sku') as $hit) {
+            $q = Db::name('goods')->whereIn('sku', $chunk);
+            if ($this->scopeSellerId > 0) {
+                $q->where('seller_id', $this->scopeSellerId);
+            }
+            foreach ($q->column('sku') as $hit) {
                 $existing[$hit] = true;
             }
         }
@@ -173,17 +185,22 @@ class ProductExchangeService
         foreach ($pending as $p) {
             // 供应商ID / 商品分类 都是必填：留空或查不到 → 整行记为「上传失败」，并写明原因
             // （新增和更新都要过这一关：更新同样会把这些列写回商品）
-            $sellerRaw = trim((string) $p['seller_raw']);
-            if ($sellerRaw === '') {
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商ID 为空（应填商户简码 sp_seller.code，如 HYC02）');
-                $summary['failed']++;
-                continue;
-            }
-            $sellerId = $this->resolveSellerId($sellerRaw, $sellerCodes);
-            if ($sellerId === 0) {
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商简码「' . $sellerRaw . '」不存在（sp_seller.code 无此值）');
-                $summary['failed']++;
-                continue;
+            // 商户端：忽略该列，一律归属当前商户
+            if ($this->forceSellerId > 0) {
+                $sellerId = $this->forceSellerId;
+            } else {
+                $sellerRaw = trim((string) $p['seller_raw']);
+                if ($sellerRaw === '') {
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商ID 为空（应填商户简码 sp_seller.code，如 HYC02）');
+                    $summary['failed']++;
+                    continue;
+                }
+                $sellerId = $this->resolveSellerId($sellerRaw, $sellerCodes);
+                if ($sellerId === 0) {
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商简码「' . $sellerRaw . '」不存在（sp_seller.code 无此值）');
+                    $summary['failed']++;
+                    continue;
+                }
             }
             $cate = $this->resolveCate($p['cate_raw'], $catePids);
             if (!empty($cate['error'])) {
@@ -193,7 +210,11 @@ class ProductExchangeService
             }
 
             // SKU 已存在 → 按导入时的选择处理：skip=跳过（数据和资源都不动）/ update=更新（数据覆盖 + 资源合并）
-            $old = Db::name('goods')->where('sku', $p['sku'])->order('id asc')->find();
+            $oldQ = Db::name('goods')->where('sku', $p['sku']);
+            if ($this->scopeSellerId > 0) {
+                $oldQ->where('seller_id', $this->scopeSellerId);
+            }
+            $old = $oldQ->order('id asc')->find();
             if ($old && $dupAction === 'skip') {
                 // 跳过 = 什么都不动：不写商品数据，也不回填/合并资源字段
                 // （商品目录里那几张刚上传的图仍留着，等哪天选「更新」时才会并进去）
@@ -814,7 +835,7 @@ class ProductExchangeService
 
         $used = [];
         $map = [];
-        foreach (self::COLUMNS as $idx => $def) {
+        foreach (static::COLUMNS as $idx => $def) {
             $found = null;
             foreach ($letters as $letter) {
                 if (isset($used[$letter])) {
@@ -898,7 +919,7 @@ class ProductExchangeService
         $row = 2;
         foreach ($goodsList as $g) {
             $col = 1;
-            foreach (self::COLUMNS as $def) {
+            foreach (static::COLUMNS as $def) {
                 $letter = Coordinate::stringFromColumnIndex($col);
                 $sheet->setCellValueExplicit($letter . $row, $this->exportCellValue($def['key'], $g), DataType::TYPE_STRING);
                 $col++;
@@ -1009,11 +1030,11 @@ class ProductExchangeService
     private function writeHeaderRow($sheet): void
     {
         $col = 1;
-        foreach (self::COLUMNS as $def) {
+        foreach (static::COLUMNS as $def) {
             $sheet->setCellValue(Coordinate::stringFromColumnIndex($col) . '1', $def['label']);
             $col++;
         }
-        $last = Coordinate::stringFromColumnIndex(count(self::COLUMNS));
+        $last = Coordinate::stringFromColumnIndex(count(static::COLUMNS));
         $sheet->getStyle('A1:' . $last . '1')->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
@@ -1025,7 +1046,7 @@ class ProductExchangeService
     private function writeColumnWidths($sheet): void
     {
         $col = 1;
-        foreach (self::COLUMNS as $def) {
+        foreach (static::COLUMNS as $def) {
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($def['width'] ?? 14);
             $col++;
         }
@@ -1078,6 +1099,7 @@ class ProductExchangeService
             ->leftJoin('seller s', 's.id = g.seller_id')
             ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,s.code as seller_code')
             ->whereIn('g.id', $idArr)
+            ->when($this->scopeSellerId > 0, fn ($q) => $q->where('g.seller_id', $this->scopeSellerId))
             ->order('g.id', 'desc')
             ->select()
             ->toArray();

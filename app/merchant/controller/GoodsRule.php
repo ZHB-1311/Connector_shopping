@@ -55,6 +55,14 @@ class GoodsRule extends Base
     }
 
     /**
+     * 平台规格模板详情（只读）：商品编辑器按商品分类装载「大类/子类」规格矩阵用
+     */
+    public function tpl(GoodsRuleService $goodsRuleService)
+    {
+        return json($goodsRuleService->getPlatformRuleDetail((int) input('param.id')));
+    }
+
+    /**
      * 获取规格信息
      */
     public function getRuleByGoodsId(GoodsRuleService $goodsRuleService)

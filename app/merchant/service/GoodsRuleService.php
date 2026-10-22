@@ -29,6 +29,35 @@ class GoodsRuleService
     }
 
     /**
+     * 平台规格模板详情（只读）——商品编辑器用，结构与后台 /admin/goodsRule/edit 一致：
+     * 模板字段 + items[]（每个规格项带 values[]），供「大类/子类」复选框矩阵渲染。
+     */
+    public function getPlatformRuleDetail(int $id): array
+    {
+        try {
+            $ruleTpl = GoodsRuleTpl::find($id);
+            if (!$ruleTpl) {
+                return dataReturn(-1, '规格模板不存在');
+            }
+
+            $items = GoodsRuleItem::with(['values' => function ($query) {
+                $query->order('sort_order asc, id asc');
+            }])
+                ->where('rule_tpl_id', $id)
+                ->order('sort_order asc, id asc')
+                ->select();
+
+            $ruleData = $ruleTpl->toArray();
+            $ruleData['items'] = $items->toArray();
+            $ruleData['cid_arr'] = json_decode($ruleData['cid'] ?? '[]', true) ?: [];
+
+            return dataReturn(0, 'success', $ruleData);
+        } catch (\Exception $e) {
+            return dataReturn(-1, '获取详情失败：' . $e->getMessage());
+        }
+    }
+
+    /**
      * 获取商品列表
      * @param array $param
      * @return array

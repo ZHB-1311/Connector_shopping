@@ -56,12 +56,15 @@ class GoodsService
 
 
 
-        $limit = $param['limit'];
-        $name = $param['name'];
-        $sku = $param['sku'];
-        $cateId = $param['cate_id'];
-        $type = $param['tab_type'];
-        $goodsType = $param['type'];
+        $limit = intval($param['limit'] ?? 20);
+        if ($limit <= 0) {
+            $limit = 20;
+        }
+        $name = (string) ($param['name'] ?? '');
+        $sku = (string) ($param['sku'] ?? '');
+        $cateId = (int) ($param['cate_id'] ?? 0);
+        $type = intval($param['tab_type'] ?? 2);
+        $goodsType = $param['type'] ?? '';
 
 
         $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
@@ -268,6 +271,15 @@ class GoodsService
             $array[$v['item_id']][] = $v['val_name'];
             $ids[$k]['id'] = $v['val_id'];
             $ids[$k]['name'] = $v['val_name'];
+        }
+        // 规格项名：编辑器用它派生「参数信息」（只读表），没有 title 时前台参数会缺行
+        $itemIds = array_values(array_unique(array_map('intval', array_column($values, 'item_id'))));
+        $itemTitles = !empty($itemIds)
+            ? Db::name('goods_rule_item')->whereIn('id', $itemIds)->column('title', 'id')
+            : [];
+        foreach ($ids as $k => $row) {
+            $itemId = (int) ($values[$k]['item_id'] ?? 0);
+            $ids[$k]['title'] = $itemTitles[$itemId] ?? '';
         }
         $goodsCateRow = $goodsModel->findOne(['id' => $id])['data'];
         $goodsCate = [];
@@ -501,13 +513,20 @@ class GoodsService
             'is_del' => 1
         ], 'id,name', 'id asc')['data'];
 
+        $baseConf = getConfByType('base');
+
         return [
             'rule' => $rule,
             'cate' => makeTree($cate),
             'brands' => $brands,
             'attr' => $attr,
             'label' => $labelList,
-            'tpl' => $list
+            'tpl' => $list,
+            // 批量价格系数（与后台编辑器同一口径，来自「设置-基础」）
+            'price1' => $baseConf['price1'] ?? 1,
+            'price100' => $baseConf['price100'] ?? 1,
+            'price1000' => $baseConf['price1000'] ?? 1,
+            'price10000' => $baseConf['price10000'] ?? 1
         ];
     }
 
@@ -593,8 +612,21 @@ class GoodsService
 
 
 
-        if ($param['freight'] == 1 && trim($param['postage']) == '') {
+        if ((int) ($param['freight'] ?? 0) == 1 && trim((string) ($param['postage'] ?? '')) == '') {
             return dataReturn(-8, "请输入有效的邮费", 4);
+        }
+
+        // SKU 在同一商户内唯一（只在新增时校验，避免历史重复数据导致老商品无法编辑）
+        $sku = trim((string) ($param['sku'] ?? ''));
+        if ($mode === 'add' && $sku !== '') {
+            $exists = Db::name('goods')
+                ->where('seller_id', $this->sellerBase['seller_id'])
+                ->where('sku', $sku)
+                ->where('is_del', 2)
+                ->value('id');
+            if ($exists) {
+                return dataReturn(-11, "料号 {$sku} 已存在，请更换", 1);
+            }
         }
 
         // 商品参数校验
@@ -648,22 +680,21 @@ class GoodsService
 
 
         $baseParam = [
-            'type' => $param['type'],
-            'name' => $param['name'],
-            'sub_name' => $param['sub_name'],
+            'type' => $param['type'] ?? 1,
+            'name' => $param['name'] ?? '',
+            'sub_name' => $param['sub_name'] ?? '',
             'sku' => $param['sku'] ?? '',
-            'bzdw' => $param['bzdw'] ?? '',
             'caizhi' => $param['caizhi'] ?? '',
             'osku' => $param['osku'] ?? '',
             'cate_id' => $cateData['cate_id'],
             'cate_pid' => $cateData['cate_pid'],
             'cate_ids' => $cateData['cate_ids'],
-            'brand_id' => $param['brand_id'],
+            'brand_id' => $param['brand_id'] ?? 0,
             'unit' => 'PCS',
-            'slider_image' => json_encode($param['slider_image']),
-            'img3dlist' => json_encode($param['img3dlist'], JSON_UNESCAPED_SLASHES),
-            'video_src' => $param['video_src'],
-            'is_show' => $param['is_show'],
+            'slider_image' => json_encode($param['slider_image'] ?? [], JSON_UNESCAPED_SLASHES),
+            'img3dlist' => json_encode($param['img3dlist'] ?? [], JSON_UNESCAPED_SLASHES),
+            'video_src' => $param['video_src'] ?? '',
+            'is_show' => $param['is_show'] ?? 1,
             'gid' => isset($param['gid']) ? $param['gid'] : 0,
             'rsku' => $rsku,
             'logoimg' => $param['logoimg'] ?? '',
@@ -676,32 +707,49 @@ class GoodsService
             'seller_id' => $this->sellerBase['seller_id'],
             'status' => 2,
             'create_time' => now(),
-            'update_time' =>now(),
-            'listprice' => json_encode($param['listprice']),
-            'pin' => json_encode($param['pin']),
-            'isxian' => $isxian ?? 0,
-            'isbrand' => $isbrand ?? 0,
+            'update_time' => now(),
+            'listprice' => json_encode($param['listprice'] ?? []),
+            'pin' => json_encode($param['pin'] ?? []),
+            'isxian' => $param['isxian'] ?? 0,
+            'isbrand' => $param['isbrand'] ?? 0,
             'bzs' => $param['bzs'] ?? '',
             'bzdw' => $param['bzdw'] ?? '',
             'glm' => $param['glm'] ?? '',
-            'is_copy'=>$param['is_copy']??0,
-            'is_edit'=>$param['is_edit']??0,
-            'is_open'=>$param['is_open']??0,
+            'is_copy' => $param['is_copy'] ?? 0,
+            'is_edit' => $param['is_edit'] ?? 0,
+            'is_open' => $param['is_open'] ?? 0,
             'shudi' => $param['shudi'] ?? 0,
             'zhekou' => $param['zhekou'] ?? 1,
-            'stock' => $param['stock'],
-            'price' =>  $param['price'],
-            'moq' =>  $param['moq']??0,
-            'original_price'=>$param['original_price'],
-            'cost_price' => $param['cost_price'],
-
-            'spu' => $param['spu']??0,
-            'weight' => $param['weight']??0,
-            'volume' => $param['volume']??0,
-            'scmoq' => $param['scmoq']??0,
-
-
+            'stock' => $param['stock'] ?? 0,
+            'price' => $param['price'] ?? 0,
+            'highest_price' => $param['highest_price'] ?? 0,
+            'moq' => $param['moq'] ?? 0,
+            'original_price' => $param['original_price'] ?? 0,
+            'cost_price' => $param['cost_price'] ?? 0,
+            'spu' => $param['spu'] ?? 0,
+            'weight' => $param['weight'] ?? 0,
+            'volume' => $param['volume'] ?? 0,
+            'scmoq' => $param['scmoq'] ?? 0,
+            'sales' => $param['sales'] ?? 0,
+            'views' => $param['views'] ?? 0,
+            // 以下为 sp_goods 中 NOT NULL 且无默认值的列：新库 sql_mode 为严格模式，不显式赋值会报 1364
+            'rule' => $param['rule'] ?? '',
+            'beizhu' => $param['beizhu'] ?? '',
+            'sort' => $param['sort'] ?? 0,
+            'is_free' => $param['is_free'] ?? 0,
+            'min_quantity' => $param['min_quantity'] ?? 0,
+            'wprice' => $param['wprice'] ?? 0,
+            'promotion_ctime' => $param['promotion_ctime'] ?? '',
+            'promotion_dtime' => $param['promotion_dtime'] ?? '',
+            'wholesale_note' => $param['wholesale_note'] ?? '',
         ];
+
+        // 资料 PDF 双字段对齐：编辑器只维护 ppdf，epdf 由它派生（空值时互相回填，避免历史值被清空）
+        if (!empty($baseParam['ppdf'])) {
+            $baseParam['epdf'] = $baseParam['ppdf'];
+        } elseif (!empty($baseParam['epdf'])) {
+            $baseParam['ppdf'] = $baseParam['epdf'];
+        }
 
 
         if ($mode == 'edit') {
@@ -759,8 +807,8 @@ class GoodsService
 
 
 
-        $ids = $param['rule_ids'];
-        $goodsId = $param['goods_id'] ?? $param['id'];
+        $ids = $param['rule_ids'] ?? [];
+        $goodsId = $param['goods_id'] ?? $param['id'] ?? 0;
 
         if (!empty($ids)) {
             // 获取所有val_id对应的rule_tpl_id
@@ -801,7 +849,7 @@ class GoodsService
                 $existingValIds = $value->where(['goods_id' => $goodsId])->column('val_id');
                 $newValIds = array_column($ids, 'id');
                 $tplid = $value->where(['goods_id'=>$goodsId])->value('tpl_id');
-                if($tplid !== $param['gid']){
+                if($tplid !== ($param['gid'] ?? 0)){
                     $value->where(['goods_id' =>$goodsId,'tpl_id'=>$tplid])->delete();
 
                 }
@@ -867,9 +915,9 @@ class GoodsService
     private function dealExpress(array $param): array
     {
         $freightMap = [
-            'freight' => $param['freight'],
-            'postage' => $param['postage'],
-            'shipping_tpl_id' => $param['shipping_tpl_id']
+            'freight' => $param['freight'] ?? 0,
+            'postage' => $param['postage'] ?? '',
+            'shipping_tpl_id' => $param['shipping_tpl_id'] ?? 0
         ];
 
         $res = $this->goodsModel->updateById($freightMap, $param['goods_id']);
@@ -889,13 +937,15 @@ class GoodsService
     private function dealOther(array $param, string $mode): array
     {
         $otherMap = [
-            'seo_title' => $param['seo_title'],
-            'seo_keywords' => $param['seo_keywords'],
-            'seo_desc' => $param['seo_desc'],
-            'is_hot' => $param['is_hot'],
-            'is_recommend' => $param['is_recommend'],
-            'is_new' => $param['is_new'],
-            'user_label' => $param['label_id']
+            'seo_title' => $param['seo_title'] ?? '',
+            'seo_keywords' => $param['seo_keywords'] ?? '',
+            'seo_desc' => $param['seo_desc'] ?? '',
+            'is_hot' => $param['is_hot'] ?? 2,
+            'is_recommend' => $param['is_recommend'] ?? 2,
+            'is_new' => $param['is_new'] ?? 2,
+            'is_free' => $param['is_free'] ?? 0,
+            'is_discount' => $param['is_discount'] ?? 0,
+            'user_label' => $param['label_id'] ?? ''
         ];
 
         $res = $this->goodsModel->updateById($otherMap, $param['goods_id']);
@@ -1157,17 +1207,32 @@ class GoodsService
      */
     public function delRealGoods($id): array
     {
-
         $goodsModel = new GoodsModel();
         $val = new GoodsRuleValue();
-        $sku = $goodsModel->where('id',$id)->value('sku');
-        $res = $goodsModel->delBywhere(['id'=>$id,'seller_id'=>$this->sellerBase['seller_id'] ]);
-        if($res){
-            $val->delByWhere(['goods_id'=>$id]);
-        }
-        Db::name('seller_log')->where('goods_id',$id)->delete();
 
-        add_seller_log($this->sellerBase['seller_id'], $id, 16,'',$sku );
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $id))));
+        if (empty($ids)) {
+            return dataReturn(-1, '请选择要删除的商品');
+        }
+
+        $rows = $goodsModel->whereIn('id', $ids)
+            ->where('seller_id', $this->sellerBase['seller_id'])
+            ->field('id,sku')
+            ->select()
+            ->toArray();
+
+        $res = ['code' => 0];
+        foreach ($rows as $row) {
+            $res = $goodsModel->delBywhere([
+                'id' => $row['id'],
+                'seller_id' => $this->sellerBase['seller_id']
+            ]);
+            if ($res) {
+                $val->delByWhere(['goods_id' => $row['id']]);
+            }
+            Db::name('seller_log')->where('goods_id', $row['id'])->delete();
+            add_seller_log($this->sellerBase['seller_id'], $row['id'], 16, '', $row['sku']);
+        }
 
         $res['msg'] = '操作成功';
         return $res;

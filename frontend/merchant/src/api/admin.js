@@ -8,4 +8,4 @@ export const captcha = () => request.get('/merchant/login/captcha')
 // 商户端无独立 logout 动作，仅前端清理登录态
 export const logout = () => Promise.resolve()
 
-export const getHomeStat = () => request.get('/merchant/index')
+export const getHomeStat = () => request.get('/merchant/index/home')

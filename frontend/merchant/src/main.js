@@ -8,6 +8,7 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
 import './config' // 确保读取 window.APP_CONFIG
+import './assets/theme.css'
 
 const app = createApp(App)
 for (const [name, comp] of Object.entries(ElementPlusIconsVue)) app.component(name, comp)

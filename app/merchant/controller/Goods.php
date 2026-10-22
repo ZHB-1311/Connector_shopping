@@ -11,8 +11,12 @@
 namespace app\merchant\controller;
 use app\merchant\service\GoodsService;
 use app\merchant\service\ImportService;
+use app\merchant\service\ExportService;
+use app\merchant\service\ProductExchangeService;
 use app\model\goods\Goods as GoodsModel;
 use app\model\goods\GoodsCate;
+use think\facade\Filesystem;
+use think\facade\Request;
 
 
 class Goods extends Base
@@ -64,14 +68,29 @@ class Goods extends Base
     }
 
     /**
-     * 上下架
+     * 上下架（只能操作本商户的商品）
      */
     public function shelf(GoodsModel $goodsModel)
     {
         $param = input('post.');
-        $res = $goodsModel->updateByIds([
-            'is_show' => $param['is_show']
-        ], $param['ids']);
+        $ids = trim((string) ($param['ids'] ?? ''));
+        $isShow = (int) ($param['is_show'] ?? 0);
+
+        if ($ids === '' || !in_array($isShow, [1, 2], true)) {
+            return jsonReturn(-1, '参数错误');
+        }
+
+        $userInfo = getUserInfo(config('shop.jwt_mer_key'));
+        $sellerId = (int) ($userInfo['seller_id'] ?? 0);
+
+        $res = $goodsModel->updateByWhere([
+            'is_show' => $isShow
+        ], [
+            ['seller_id', '=', $sellerId],
+            ['id', 'in', $ids]
+        ]);
+
+        add_seller_log($sellerId, $ids, $isShow === 1 ? 15 : 14);
 
         $res['msg'] = '操作成功';
         return json($res);
@@ -161,6 +180,116 @@ class Goods extends Base
         $id = input('param.id');
         return json($goodsService->getPoster($id));
    }
+
+    /**
+     * 下载产品导入模板（商户版：不含「供应商ID」列）
+     */
+    public function importTemplate(ProductExchangeService $service)
+    {
+        return download($service->buildTemplateContent(), ProductExchangeService::TEMPLATE_NAME, true);
+    }
+
+    /**
+     * 产品导入：上传资源文件（按所在 SKU 子目录归档到 storage/product/<SKU>/）
+     */
+    public function uploadImportResource(ProductExchangeService $service)
+    {
+        $files = Request::file('files');
+        if (!$files) {
+            $files = Request::file('file');
+        }
+        if (!$files) {
+            return json(['code' => 400, 'msg' => '没有收到文件']);
+        }
+        if (!is_array($files)) {
+            $files = [$files];
+        }
+
+        $manifest = json_decode((string) input('post.manifest', ''), true);
+        $relPaths = is_array($manifest) ? array_values($manifest) : [];
+
+        $ok = [];
+        $failed = [];
+        foreach (array_values($files) as $i => $file) {
+            $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+            try {
+                $ok[] = $service->storeImportResource($file, (string) ($relPaths[$i] ?? ''));
+            } catch (\Throwable $e) {
+                $failed[] = ['name' => $origin, 'msg' => $e->getMessage()];
+            }
+        }
+
+        return json([
+            'code' => 200,
+            'msg' => 'ok',
+            'data' => [
+                'stored' => $ok,
+                'failed' => $failed,
+                'stored_count' => count($ok),
+                'failed_count' => count($failed),
+            ],
+        ]);
+    }
+
+    /**
+     * 产品导入：解析 Excel 并写库（强制归属当前商户）
+     */
+    public function importProducts(ProductExchangeService $service)
+    {
+        try {
+            $file = Request::file('file');
+            if (!$file) {
+                return json(['code' => 400, 'msg' => '请选择要导入的 Excel 文件']);
+            }
+
+            $uploaded = json_decode((string) input('post.uploaded', ''), true);
+            if (!is_array($uploaded)) {
+                $uploaded = [];
+            }
+
+            $saveName = Filesystem::putFile('temp', $file);
+            $filePath = Filesystem::path($saveName);
+
+            $dupAction = input('post.dup_action', 'skip') === 'update' ? 'update' : 'skip';
+            $res = $service->importExcel($filePath, 0, $uploaded, $dupAction);
+
+            return json(['code' => 200, 'msg' => 'ok', 'data' => $res]);
+        } catch (\Throwable $e) {
+            return json(['code' => 500, 'msg' => '导入失败：' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 导出清单：Excel 文件名 + 每个 SKU 的资源文件
+     */
+    public function exportManifest(ProductExchangeService $service)
+    {
+        try {
+            $ids = (string) input('param.id', '');
+            if ($ids === '') {
+                return json(['code' => 400, 'msg' => '请选择要导出的商品']);
+            }
+
+            return json(['code' => 200, 'data' => $service->exportManifest($ids)]);
+        } catch (\Throwable $e) {
+            return json(['code' => 500, 'msg' => '获取导出清单失败：' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 导出 Excel（列同导入模板）
+     */
+    public function exportProductExcel(ProductExchangeService $service)
+    {
+        $ids = (string) input('param.id', '');
+        if ($ids === '') {
+            return json(['code' => 400, 'msg' => '请选择要导出的商品']);
+        }
+
+        $content = $service->buildExcelContent($ids);
+
+        return download($content, ProductExchangeService::EXCEL_NAME, true);
+    }
 
     /**
      * 删除商品

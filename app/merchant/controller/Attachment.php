@@ -45,19 +45,16 @@ class Attachment extends Base
         try {
 
             $imageConf = config('images2');
-            $extMap = explode('|', $imageConf['ext']);
-            $mineMap = explode(',', $imageConf['acceptMime']);
-
-            // 检测文件类型
-            $mine = $file->getMime();
-            if (!in_array($mine, $mineMap)) {
-                return json(['code' => -2, 'data' => [], 'msg' => '上传图片类型有误']);
+            // 图片 + 商品资料附件（PDF/CAD/3D/Office/压缩包）统一白名单
+            $extMap = array_map('strtolower', explode('|', $imageConf['ext']));
+            if (!empty($imageConf['files'])) {
+                $extMap = array_unique(array_merge($extMap, array_map('strtolower', explode('|', $imageConf['files']))));
             }
 
-            // 检测文件后缀
-            $ext = $file->getOriginalExtension();
+            // 检测文件后缀（不再按 MIME 卡：PDF/CAD 等非图片资料的 MIME 不固定）
+            $ext = strtolower($file->getOriginalExtension());
             if (!in_array($ext, $extMap)) {
-                return json(['code' => -3, 'data' => [], 'msg' => '上传图片类型有误']);
+                return json(['code' => -3, 'data' => [], 'msg' => '不支持的文件类型：' . $ext]);
             }
 
             $imageModel = new ComImages();

@@ -1,11 +1,15 @@
 import { defineStore } from 'pinia'
 
+function readUser() {
+  try { return JSON.parse(localStorage.getItem('admin_user') || 'null') } catch (e) { return null }
+}
+
 export const useUserStore = defineStore('user', {
   state: () => ({
     token: localStorage.getItem('admin_token') || '',
     name: localStorage.getItem('admin_name') || '',
     avatar: '',
-    userInfo: null,
+    userInfo: readUser(),
     menu: []
   }),
   actions: {
@@ -18,10 +22,11 @@ export const useUserStore = defineStore('user', {
       this.name = ui.userName || ui.nickname || ''
       this.avatar = ui.avatar || ''
       localStorage.setItem('admin_name', this.name)
+      localStorage.setItem('admin_user', JSON.stringify(ui))
       this.menu = data.menu || []
       localStorage.setItem('admin_menu', JSON.stringify(this.menu))
     },
-    // 刷新页面后 token 仍在但 store 内存被清空：从 localStorage 还原菜单
+    // 刷新页面后 token 仍在但 store 内存被清空：从 localStorage 还原菜单与商户信息
     hydrate() {
       if (this.token && this.menu.length === 0) {
         try {
@@ -29,6 +34,7 @@ export const useUserStore = defineStore('user', {
           if (raw) this.menu = JSON.parse(raw)
         } catch (e) { this.menu = [] }
       }
+      if (this.token && !this.userInfo) this.userInfo = readUser()
     },
     logout() {
       this.token = ''
@@ -37,6 +43,7 @@ export const useUserStore = defineStore('user', {
       this.menu = []
       localStorage.removeItem('admin_token')
       localStorage.removeItem('admin_name')
+      localStorage.removeItem('admin_user')
       localStorage.removeItem('admin_menu')
     }
   }

@@ -12,6 +12,8 @@
 return [
     // 可上传的默认图片后缀
     'ext' => 'jpg|png|bmp|jpeg|gif|JPG|PNG|BMP|JPEG|GIF',
+    // 商品资料类附件（商品编辑器的 2D/3D/SGS/承诺书/PDF 等）
+    'files' => 'webp|svg|pdf|dwg|dxf|igs|iges|stp|step|stl|obj|3mf|x_t|sldprt|sldasm|zip|rar|7z|doc|docx|xls|xlsx',
     // 图片允许类型
    'acceptMime' => 'image/jpg,image/png,image/bmp,image/jpeg,image/gif',
     // 可上传的视频类型
