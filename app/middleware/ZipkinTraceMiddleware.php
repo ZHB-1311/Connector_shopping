@@ -47,6 +47,12 @@ class ZipkinTraceMiddleware
     /** @var bool 本请求是否已注册 shutdown 回调 */
     private static $shutdownRegistered = false;
 
+    /** @var bool 本进程是否已注册 SQL 监听 */
+    private static $sqlListenerRegistered = false;
+
+    /** @var bool 是否自动为每次 SQL 生成子 span（ZIPKIN_SQL=0 关闭） */
+    private static $sqlTracing = true;
+
     public function handle(Request $request, \Closure $next)
     {
         $endpoint = self::endpoint();
@@ -83,6 +89,11 @@ class ZipkinTraceMiddleware
             $span->start();
 
             self::$current = [$span, $tracer];
+
+            // 采样中的请求自动记录 SQL 子 span（未采样时不动，避免无谓开销）
+            if (!$span->isNoop()) {
+                self::registerSqlListener();
+            }
         } catch (\Throwable $e) {
             // 追踪失败绝不影响业务
             $span = null;
@@ -151,19 +162,98 @@ class ZipkinTraceMiddleware
     }
 
     /**
+     * 出站 HTTP 调用的 CLIENT span。URL 只保留 scheme+host+path，避免把 access_token 等查询参数写进追踪数据。
+     */
+    public static function clientSpan(string $method, string $url)
+    {
+        $method = strtoupper($method);
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $tags = [
+            'http.method' => $method,
+            'http.host'   => $host,
+            'http.path'   => $path,
+        ];
+        $span = self::childSpan($method . ' ' . ($host !== '' ? $host : $url), $tags, 'CLIENT');
+        // 兼容空操作对象的 finish（子 span 由调用方 finally 结束）
+        return $span;
+    }
+
+    /**
+     * 注册 think-orm 查询监听：每条 SQL 一个子 span，start 时间按实际耗时回推。
+     * 只注册一次（php-fpm 每请求重载静态属性，Swoole 下也只注册一次）。
+     */
+    private static function registerSqlListener(): void
+    {
+        if (self::$sqlListenerRegistered) {
+            return;
+        }
+        self::$sqlListenerRegistered = true;
+
+        if (!self::$sqlTracing) {
+            return;
+        }
+
+        try {
+            \think\facade\Db::listen(static function ($sql, $time, $master): void {
+                if (self::$current === null) {
+                    return;
+                }
+                $sql = (string) $sql;
+                if ($sql === '' || strpos($sql, 'CONNECT:') === 0) {
+                    return;
+                }
+
+                try {
+                    [$parent, $tracer] = self::$current;
+                    $end = (int) round(microtime(true) * 1000000);
+                    $elapsed = (int) round(((float) $time) * 1000000);
+                    $start = $end - max(0, $elapsed);
+
+                    $span = $tracer->newChild($parent->getContext());
+                    $span->setKind('CLIENT');
+                    $span->setName('sql ' . self::sqlVerb($sql));
+                    $span->tag('db.system', 'mysql');
+                    $span->tag('db.statement', mb_substr($sql, 0, 500));
+                    $span->start($start);
+                    $span->finish($end);
+                } catch (\Throwable $e) {
+                    // 埋点失败不影响 SQL
+                }
+            });
+        } catch (\Throwable $e) {
+            // Db 尚未就绪时忽略
+        }
+    }
+
+    private static function sqlVerb(string $sql): string
+    {
+        if (preg_match('/^\s*([a-z]+)/i', $sql, $m)) {
+            $verb = strtoupper($m[1]);
+            // 取一句里的表名，便于在瀑布图上区分
+            if (preg_match('/\b(?:from|into|update|join)\s+[`"]?([a-z0-9_]+)/i', $sql, $t)) {
+                return $verb . ' ' . $t[1];
+            }
+            return $verb;
+        }
+        return 'query';
+    }
+
+    /**
      * 需要透传给下游的 B3 头（键小写）。无活跃 trace 时返回传入的 $headers。
      *
      * @param array<string,string> $headers 已有头，同名不覆盖
+     * @param \Zipkin\Span|null $span 指定用哪个 span 的上下文（出站调用传 CLIENT span，链路才连得上）
      * @return array<string,string>
      */
-    public static function injectHeaders(array $headers = []): array
+    public static function injectHeaders(array $headers = [], $span = null): array
     {
         if (self::$tracing === null || self::$current === null) {
             return $headers;
         }
         try {
             $injector = self::$tracing->getPropagation()->getInjector(new Map());
-            $injector(self::$current[0]->getContext(), $headers);
+            $injector(($span ?: self::$current[0])->getContext(), $headers);
         } catch (\Throwable $e) {
             // 透传失败不阻断调用
         }
@@ -174,11 +264,12 @@ class ZipkinTraceMiddleware
      * 生成 curl 用的 "Name: value" 头数组；同名（不区分大小写）以调用方传入的为准。
      *
      * @param string[] $lines
+     * @param \Zipkin\Span|null $span
      * @return string[]
      */
-    public static function injectHeaderLines(array $lines = []): array
+    public static function injectHeaderLines(array $lines = [], $span = null): array
     {
-        $injected = self::injectHeaders();
+        $injected = self::injectHeaders([], $span);
         if (!$injected) {
             return $lines;
         }
@@ -297,6 +388,11 @@ class ZipkinTraceMiddleware
         $ipv4 = null;
         if (isset($_SERVER['SERVER_ADDR']) && filter_var($_SERVER['SERVER_ADDR'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
             $ipv4 = (string) $_SERVER['SERVER_ADDR'];
+        }
+
+        $sqlSwitch = self::env('zipkin.sql', 'ZIPKIN_SQL');
+        if ($sqlSwitch !== '') {
+            self::$sqlTracing = !in_array(strtolower($sqlSwitch), ['0', 'false', 'off', 'no'], true);
         }
 
         self::$tracing = TracingBuilder::create()

@@ -311,6 +311,7 @@ class LoginService
             $url = "https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=$token";
 
             $curl = curl_init();
+            $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
             curl_setopt($curl, CURLOPT_URL, $url);
             curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
@@ -318,10 +319,14 @@ class LoginService
             curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode(['code' => $code]));
             curl_setopt($curl, CURLOPT_HTTPHEADER, \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([
                 'Content-Type: application/json'
-            ]));
+            ], $httpSpan));
             curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-            $res = curl_exec($curl);
-            curl_close($curl);
+            try {
+                $res = curl_exec($curl);
+            } finally {
+                $httpSpan->finish();
+                curl_close($curl);
+            }
 
             $res = json_decode($res, true);
             if (isset($res['errcode']) && $res['errcode'] == 40001) { // token过期

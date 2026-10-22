@@ -1895,13 +1895,18 @@ function curlPost($url, $data)
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0); // 对认证证书来源的检查
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0); // 从证书中检查SSL加密算法是否存在
     curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-    // 链路追踪：把当前 trace 上下文以 B3 头透传给下游
-    $traceHeaders = \app\middleware\ZipkinTraceMiddleware::injectHeaderLines();
+    // 链路追踪：出站 CLIENT span，并把该 span 的上下文以 B3 头透传给下游
+    $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
+    $traceHeaders = \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([], $httpSpan);
     if ($traceHeaders) {
         curl_setopt($ch, CURLOPT_HTTPHEADER, $traceHeaders);
     }
-    $output = curl_exec($ch);
-    curl_close($ch);
+    try {
+        $output = curl_exec($ch);
+    } finally {
+        $httpSpan->finish();
+        curl_close($ch);
+    }
 
     return json_decode($output, true);
 }
@@ -1918,13 +1923,18 @@ function curlGet($url, $data)
     curl_setopt($ch, CURLOPT_URL, $url . '?' . http_build_query($data));
     curl_setopt($ch, CURLOPT_HEADER, 0);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);;
-    // 链路追踪：把当前 trace 上下文以 B3 头透传给下游
-    $traceHeaders = \app\middleware\ZipkinTraceMiddleware::injectHeaderLines();
+    // 链路追踪：出站 CLIENT span，并把该 span 的上下文以 B3 头透传给下游
+    $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan('GET', $url);
+    $traceHeaders = \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([], $httpSpan);
     if ($traceHeaders) {
         curl_setopt($ch, CURLOPT_HTTPHEADER, $traceHeaders);
     }
-    $output = curl_exec($ch);
-    curl_close($ch);
+    try {
+        $output = curl_exec($ch);
+    } finally {
+        $httpSpan->finish();
+        curl_close($ch);
+    }
 
     return json_decode($output, true);
 }

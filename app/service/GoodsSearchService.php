@@ -96,20 +96,28 @@ class GoodsSearchService
         if (!function_exists('curl_init')) {
             return null;
         }
-        $ch = curl_init("http://{$this->host}:{$this->port}{$path}");
+        $url = "http://{$this->host}:{$this->port}{$path}";
+        $ch = curl_init($url);
+        $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan($method, $url);
+        $httpSpan->tag('db.system', 'elasticsearch');
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_CONNECTTIMEOUT => 2,
             CURLOPT_TIMEOUT        => 5,
-            CURLOPT_HTTPHEADER     => \app\middleware\ZipkinTraceMiddleware::injectHeaderLines(['Content-Type: application/json']),
+            CURLOPT_HTTPHEADER     => \app\middleware\ZipkinTraceMiddleware::injectHeaderLines(['Content-Type: application/json'], $httpSpan),
         ]);
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
         }
-        $resp = curl_exec($ch);
-        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $code = 0;
+        try {
+            $resp = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        } finally {
+            $httpSpan->finish();
+            curl_close($ch);
+        }
 
         if ($resp === false || $code >= 400) {
             return null;
