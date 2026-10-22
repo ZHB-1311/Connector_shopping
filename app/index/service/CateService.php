@@ -1388,6 +1388,107 @@ class CateService
     }
 
     /**
+     * MATCH(search_norm) 的原生 SQL（归一化后的关键词只含字母数字和汉字，可安全内联）。
+     */
+    private function normMatchSql(string $norm, string $alias = ''): string
+    {
+        $prefix = $alias !== '' ? rtrim($alias, '.') . '.' : '';
+        return 'MATCH(' . $prefix . 'search_norm) AGAINST (\'"' . $norm . '"\' IN BOOLEAN MODE)';
+    }
+
+    /**
+     * 按关键词找「商品分类名」命中的分类（分类名 / 英文名 / 去分隔符后的分类名，包含匹配）。
+     *
+     * @return array{ids:int[],top_ids:int[]} 空数组表示没有分类命中
+     */
+    private function matchCatesByKeyword(string $search): array
+    {
+        $norm = $this->normalizeSearchKeyword($search);
+        if ($norm === '' || mb_strlen($norm, 'UTF-8') < 2) {
+            // 单字符词（电/连/a）会把几乎所有分类都筛进来，不参与分类匹配
+            return [];
+        }
+
+        $like = str_replace(['%', '_', '\\'], '', $search);
+        if ($like === '') {
+            return [];
+        }
+
+        $rows = Db::name('goods_cate')
+            ->where('status', 1)
+            ->whereRaw(
+                "(name LIKE ? OR IFNULL(enname,'') LIKE ? OR "
+                . "REGEXP_REPLACE(CONCAT(name,' ',IFNULL(enname,'')), '[^0-9A-Za-z[:alpha:]]+', '') LIKE ?)",
+                ['%' . $like . '%', '%' . $like . '%', '%' . $norm . '%']
+            )
+            ->field('id,pid')
+            ->order('id', 'asc')
+            ->limit(60)
+            ->select()->toArray();
+
+        if (empty($rows)) {
+            return [];
+        }
+
+        $ids = [];
+        $topIds = [];
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            $ids[] = $id;
+            if ((int) $row['pid'] === 0) {
+                $topIds[] = $id;
+            }
+        }
+
+        return ['ids' => array_values(array_unique($ids)), 'top_ids' => array_values(array_unique($topIds))];
+    }
+
+    /**
+     * 文本命中（全文索引）的商品 id，最多取 $max 条；超过上限返回 null（表示不再做分类扩展）。
+     * 只返回 id，避免把整行商品捞出来。
+     */
+    private function searchTextIds(string $search, int $max): ?array
+    {
+        $norm = $this->normalizeSearchKeyword($search);
+        if ($norm === '' || mb_strlen($norm, 'UTF-8') < 2) {
+            return [];
+        }
+
+        $ids = (new Goods())->alias('goods')
+            ->where('goods.is_del', 2)
+            ->where('goods.is_show', 1)
+            ->where('goods.is_open', 0)
+            ->whereRaw($this->normMatchSql($norm, 'goods'))
+            ->order('goods.id', 'desc')
+            ->limit($max + 1)
+            ->column('goods.id');
+
+        if (count($ids) > $max) {
+            return null;
+        }
+
+        $ids = array_map('intval', $ids);
+        sort($ids);
+        return $ids;
+    }
+
+    /**
+     * 分类命中条件：命中分类自身的商品（cate_id）+ 命中一级分类下所有子分类的商品（cate_pid）。
+     */
+    private function cateMatchSql(array $cateMatch, string $alias = ''): string
+    {
+        $prefix = $alias !== '' ? rtrim($alias, '.') . '.' : '';
+        $parts = [];
+        if (!empty($cateMatch['ids'])) {
+            $parts[] = $prefix . 'cate_id IN (' . implode(',', $cateMatch['ids']) . ')';
+        }
+        if (!empty($cateMatch['top_ids'])) {
+            $parts[] = $prefix . 'cate_pid IN (' . implode(',', $cateMatch['top_ids']) . ')';
+        }
+        return $parts ? '(' . implode(' OR ', $parts) . ')' : '0';
+    }
+
+    /**
      * 追加「关键词命中」条件：优先走 search_norm 的 ngram 全文索引（子串语义），
      * 归一化后不足 2 字符时退化为 LIKE（ngram 最小分词为 2 字符）。
      */
@@ -1487,6 +1588,45 @@ class CateService
             $this->applyKeywordWhere($q, $search, 'goods');
         };
 
+        // 分类内容并入：关键词命中「商品分类名」时，把该分类（含其子分类）下的商品一并作为命中。
+        //
+        // 不能直接写成 MATCH(search_norm) OR 分类条件——优化器会放弃全文索引，退化成
+        // 13.2 万行全表扫描（实测 0.6~1.5s）。这里先用全文索引取出文本命中的 id（上限 2 万），
+        // 再拼 `id IN (...) OR 分类条件`，MySQL 就能走 PK + idx_cate/idx_cate_pid 的 index_merge
+        // （窄分类实测 3ms；只有「连接器」这类覆盖 10 万商品的大类才会 ~1s）。
+        // 文本命中超过 20000 条时不再扩分类：结果已经足够多，没必要再灌进整个大类
+        // （同时把 `id IN (...)` 的列表长度控制在可接受的范围内）。
+        $cateMatch = $this->matchCatesByKeyword($search);
+        $textIds = $cateMatch ? $this->searchTextIds($search, 20000) : null;
+        $kwHitField = '';
+        if ($cateMatch) {
+            $cateSql = $this->cateMatchSql($cateMatch, 'goods');
+            if ($textIds === null) {
+                // 文本命中过多，保持原有全文检索口径
+            } elseif (empty($textIds)) {
+                $keywordWhere = function ($q) use ($cateSql) {
+                    $q->whereRaw($cateSql);
+                };
+                $kwHitField = '0 AS kw_hit';
+            } else {
+                $inList = implode(',', $textIds);
+                $keywordWhere = function ($q) use ($inList, $cateSql) {
+                    $q->whereRaw('(goods.id IN (' . $inList . ') OR ' . $cateSql . ')');
+                };
+                // 文本命中排在分类命中之前（1 在前），分页时优先展示真正按词命中的商品
+                $kwHitField = 'goods.id IN (' . $inList . ') AS kw_hit';
+            }
+        }
+
+        $fieldList = [
+            'goods.id', 'goods.name', 'goods.name as title', 'goods.slider_image', 'goods.logoimg',
+            'goods.sales', 'goods.collects', 'goods.price', 'goods.sku', 'goods.sub_name', 'goods.moq',
+            'goods.seller_id', 'bzs', 'bzdw',
+        ];
+        if ($kwHitField !== '') {
+            $fieldList[] = Db::raw($kwHitField);
+        }
+
         // 快速命中：型号（sku）精确匹配，走索引。
         // 命中唯一时直接跳详情（贴型号找料是搜索最常见的用法）。
         if ($search !== '') {
@@ -1512,9 +1652,8 @@ class CateService
 
         if($cid > 0){
 
-            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
+            $goodsQuery = $goodsModel->field($fieldList)
                 ->alias('goods')
-                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
                 ->where($keywordWhere)
                 ->where(function ($q) use ($cid) {
@@ -1530,7 +1669,10 @@ class CateService
                     });
                 });
             }
-            $goodsList = $goodsQuery->group('goods.id')
+            if ($kwHitField !== '') {
+                $goodsQuery->order('kw_hit', 'desc');
+            }
+            $goodsList = $goodsQuery
                 ->paginate([
                     'list_rows' => $limit,
                     'var_page' => 'page',
@@ -1539,13 +1681,13 @@ class CateService
                     if (isset($item->slider_image)) {
                         $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
                     }
+                    unset($item->kw_hit);
                 });
 
 
         }else{
-            $goodsQuery = $goodsModel->field('goods.id,goods.name,goods.name as title,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw')
+            $goodsQuery = $goodsModel->field($fieldList)
                 ->alias('goods')
-                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
                 ->where($keywordWhere);
             if (!empty($where1)) {
@@ -1555,7 +1697,10 @@ class CateService
                     }
                 });
             }
-            $goodsList = $goodsQuery->group('goods.id')
+            if ($kwHitField !== '') {
+                $goodsQuery->order('kw_hit', 'desc');
+            }
+            $goodsList = $goodsQuery
                 ->paginate([
                     'list_rows' => $limit,
                     'var_page' => 'page',
@@ -1564,6 +1709,7 @@ class CateService
                     if (isset($item->slider_image)) {
                         $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
                     }
+                    unset($item->kw_hit);
                 });
 
         }
@@ -1606,36 +1752,42 @@ class CateService
 
         $goodsCateModel = new GoodsCate();
 
-        // 其他分类树逻辑保持不变...
-        $allGoodsCateQuery = $goodsModel->alias('goods')
-            ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
-            ->where($where)
-            ->where($keywordWhere);
+        if ($kwHitField !== '') {
+            // 分类并入生效时，结果集主体就是命中的分类本身，直接拿这些分类建「类目」筛选条。
+            // 不要再按文本命中的 id 集合去聚合一次——那是一条几万个值的 IN 查询，实测要 3~7s。
+            $allGoodsCateIds = $cateMatch['ids'];
+        } else {
+            // 其他分类树逻辑保持不变...
+            $allGoodsCateQuery = $goodsModel->alias('goods')
+                ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
+                ->where($where)
+                ->where($keywordWhere);
 
-        if (!empty($where1)) {
-            $allGoodsCateQuery->whereOr(function($query) use ($where1) {
-                foreach ($where1 as $c) {
-                    $query->whereOr($c[0], $c[1], $c[2]);
+            if (!empty($where1)) {
+                $allGoodsCateQuery->whereOr(function($query) use ($where1) {
+                    foreach ($where1 as $c) {
+                        $query->whereOr($c[0], $c[1], $c[2]);
+                    }
+                });
+            }
+
+            // 分类树只需「命中商品的分类集合」，限制行数避免为常见词再扫全表（命中多时提前结束）
+            $allGoodsCateRows = $allGoodsCateQuery->field('goods.cate_id,goods.cate_pid')
+                ->group('goods.id')
+                ->limit(2000)
+                ->select()->toArray();
+
+            $allGoodsCateIds = [];
+            foreach ($allGoodsCateRows as $__r) {
+                if (!empty($__r['cate_id'])) {
+                    $allGoodsCateIds[] = (int) $__r['cate_id'];
                 }
-            });
-        }
-
-        // 分类树只需「命中商品的分类集合」，限制行数避免为常见词再扫全表（命中多时提前结束）
-        $allGoodsCateRows = $allGoodsCateQuery->field('goods.cate_id,goods.cate_pid')
-            ->group('goods.id')
-            ->limit(2000)
-            ->select()->toArray();
-
-        $allGoodsCateIds = [];
-        foreach ($allGoodsCateRows as $__r) {
-            if (!empty($__r['cate_id'])) {
-                $allGoodsCateIds[] = (int) $__r['cate_id'];
+                if (!empty($__r['cate_pid'])) {
+                    $allGoodsCateIds[] = (int) $__r['cate_pid'];
+                }
             }
-            if (!empty($__r['cate_pid'])) {
-                $allGoodsCateIds[] = (int) $__r['cate_pid'];
-            }
+            $allGoodsCateIds = array_values(array_unique($allGoodsCateIds));
         }
-        $allGoodsCateIds = array_values(array_unique($allGoodsCateIds));
 
         // 获取完整分类树所需的所有分类（包含父级）
         $fullCateIds = [];
