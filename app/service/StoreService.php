@@ -781,8 +781,11 @@ $ins = arrayReturnString($cateStr);
         $limit = $param['limit'] ?? 12;
         $cateId = $param['cid'] ?? 0;
 
-        // 多选筛选参数（逗号分隔）
-        $cids = array_values(array_filter(array_map('intval', explode(',', (string)($param['cids'] ?? '')))));
+        // 多选筛选参数（逗号分隔）；注意保留 0（「未分类」选项），不能直接 array_filter
+        $cids = array_values(array_unique(array_map('intval', array_filter(
+            explode(',', (string)($param['cids'] ?? '')),
+            fn($v) => $v !== ''
+        ))));
         $types = array_values(array_filter(array_map('intval', explode(',', (string)($param['types'] ?? '')))));
 
         $seller = new Seller();
