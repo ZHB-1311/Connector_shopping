@@ -2835,7 +2835,7 @@ private function calculateKeywordWeight($keywordLength)
 
         foreach ($result['data'] as $key => $vo) {
 
-            $result['data'][$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+            $result['data'][$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image'], false);
         }
         return $result;
     }
@@ -2880,7 +2880,7 @@ private function calculateKeywordWeight($keywordLength)
         $products = $query->select()->toArray();
 
         foreach ($products as $key => $vo) {
-            $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+            $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image'], false);
         }
         return $products;
     }
@@ -2946,7 +2946,7 @@ private function calculateKeywordWeight($keywordLength)
             $products = $query->select()->toArray();
 
             foreach ($products as $key => $vo) {
-                $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+                $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image'], false);
                 // 分类表里查不到所属子类时回落到本大类名，避免海报分组出现空标题
                 $products[$key]['cate_name'] = !empty($vo['cate_name']) ? $vo['cate_name'] : $currentCate['name'];
                 $products[$key]['cate_id'] = !empty($vo['cate_id']) ? $vo['cate_id'] : $currentCate['id'];
@@ -2974,7 +2974,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
             foreach ($products as $key => $vo) {
-                $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+                $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image'], false);
                 $products[$key]['cate_name'] = $currentCate['name'];
                 $products[$key]['cate_id'] = $currentCate['id'];
             }
@@ -3092,7 +3092,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
         // 处理产品图片
-        $product['image'] = goods_display_img($product['logoimg'] ?? '', $product['slider_image']);
+        $product['image'] = goods_display_img($product['logoimg'] ?? '', $product['slider_image'], false);
         unset($product['slider_image']);
 
         // 2. 检查是否已存在
@@ -3134,7 +3134,7 @@ private function calculateKeywordWeight($keywordLength)
 
 
                 // 处理产品图片
-                $product['image'] = goods_display_img($product['logoimg'] ?? '', $product['slider_image']);
+                $product['image'] = goods_display_img($product['logoimg'] ?? '', $product['slider_image'], false);
                 unset($product['slider_image']);
 
                 // 2. 检查是否已存在

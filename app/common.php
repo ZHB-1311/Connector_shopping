@@ -693,13 +693,18 @@ function goods_unwatermark_url(string $url): string
     return '/storage/' . $rel;
 }
 
-/** 列表/卡片单图：staff 取源图，其余走水印缓存；统一转成 400px 缩略图（列表卡片图区仅约 190px 高） */
-function goods_viewer_image(string $url): string
+/** 列表/卡片单图（原尺寸）：staff 取源图，其余走水印缓存。海报等需要大图的链路用它 */
+function goods_viewer_image_raw(string $url): string
 {
-    $url = goods_viewer_is_staff()
+    return goods_viewer_is_staff()
         ? goods_unwatermark_url($url)
         : \app\service\WatermarkService::mapUrl($url);
-    return \app\service\ThumbService::url($url);
+}
+
+/** 列表/卡片单图：在上面的基础上转成 400px 缩略图（列表卡片图区仅约 190px 高） */
+function goods_viewer_image(string $url): string
+{
+    return \app\service\ThumbService::url(goods_viewer_image_raw($url));
 }
 
 /** 列表/卡片多图（数组 / JSON 数组字符串 / 单值）：staff 取源图，其余走水印缓存 */
@@ -727,17 +732,19 @@ function goods_viewer_images($value)
 /**
  * 普通用户侧商品展示图：优先 logoimg，为空回退轮播首图。
  * 普通用户映射到实时水印缓存地址；staff（管理员/运维）取同一张图的源地址。
- * 最终统一转成列表缩略图地址（/storage/thumb/400/*.webp）——列表卡片只需要 400px，
+ * 默认转成列表缩略图地址（/storage/thumb/400/*.webp）——列表卡片只需要 400px，
  * 原图 935×650 直接出会把整页图片体积放大 4–5 倍（见 ThumbService）。
+ * $thumb=false 时返回原尺寸地址：海报生成等需要清晰大图的链路必须传 false。
  */
-function goods_display_img($logoimg, $sliderImage){
+function goods_display_img($logoimg, $sliderImage, $thumb = true){
     if (!empty($logoimg)) {
-        return \app\service\ThumbService::url(goods_viewer_image((string)$logoimg));
+        $url = goods_viewer_image_raw((string)$logoimg);
+        return $thumb ? \app\service\ThumbService::url($url) : $url;
     }
     $arr = @json_decode((string)$sliderImage, true);
     if (is_array($arr) && !empty($arr[0])) {
-        $url = goods_viewer_is_staff() ? (string)$arr[0] : \app\service\WatermarkService::mapUrl((string)$arr[0]);
-        return \app\service\ThumbService::url($url);
+        $url = goods_viewer_image_raw((string)$arr[0]);
+        return $thumb ? \app\service\ThumbService::url($url) : $url;
     }
     return '';
 }
