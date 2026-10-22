@@ -45,10 +45,8 @@
         "phpoffice/phpspreadsheet": "1.28",
         "topthink/think-image": "^1.0",
         "setasign/fpdi-tcpdf": "^2.1",
-        "tencentcloud/sms": "*"
-    
-        
-     
+        "tencentcloud/sms": "*",
+        "openzipkin/zipkin": "^3.2"
     },
     "require-dev": {
         "symfony/var-dumper": "^4.2",

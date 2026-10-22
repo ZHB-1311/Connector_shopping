@@ -102,7 +102,7 @@ class GoodsSearchService
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_CONNECTTIMEOUT => 2,
             CURLOPT_TIMEOUT        => 5,
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_HTTPHEADER     => \app\middleware\ZipkinTraceMiddleware::injectHeaderLines(['Content-Type: application/json']),
         ]);
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));

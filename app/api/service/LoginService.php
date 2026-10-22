@@ -316,9 +316,9 @@ class LoginService
             curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
             curl_setopt($curl, CURLOPT_POST, true);
             curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode(['code' => $code]));
-            curl_setopt($curl, CURLOPT_HTTPHEADER, [
+            curl_setopt($curl, CURLOPT_HTTPHEADER, \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([
                 'Content-Type: application/json'
-            ]);
+            ]));
             curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
             $res = curl_exec($curl);
             curl_close($curl);
