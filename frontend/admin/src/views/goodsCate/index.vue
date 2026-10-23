@@ -104,7 +104,10 @@
       <el-form-item label="描述" prop="desc"><el-input v-model="form.desc" type="textarea" :rows="2" /></el-form-item>
       <el-form-item label="图标URL" prop="icon"><el-input v-model="form.icon" /></el-form-item>
       <el-form-item label="大图URL" prop="big_pic"><el-input v-model="form.big_pic" /></el-form-item>
-      <el-form-item label="排序" prop="sort"><el-input-number v-model="form.sort" :min="0" /></el-form-item>
+      <el-form-item label="排序" prop="sort">
+        <el-input-number v-model="form.sort" :min="0" />
+        <span style="margin-left:8px;color:#909399;font-size:12px">越小越靠前；新建默认 100（同级末尾）</span>
+      </el-form-item>
       <el-form-item label="推荐" prop="is_recommend">
         <el-select v-model="form.is_recommend" style="width:100%">
           <el-option label="推荐" :value="1" />
@@ -250,7 +253,7 @@ function fillForm(row, presetPid) {
   const d = {
     pid: presetPid !== undefined ? presetPid : 0,
     name: '', sub_name: '', desc: '', icon: '', big_pic: '',
-    sort: 0, is_recommend: 2, status: 1,
+    sort: 100, is_recommend: 2, status: 1,
     market_enabled: 1, market_pic_required: 0,
     seo_title: '', seo_desc: '', seo_keywords: '',
     level: presetPid ? '' : 1

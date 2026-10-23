@@ -55,8 +55,16 @@ class goodsCateService
             }
         }
 
+        // 新建分类默认沉底：sort=0 会被前台 sort ASC 排到最前面，
+        // 统一给 100（列是 tinyint，上限 127，留余量；之后可手动改小调整位置）
+        if (!isset($param['sort']) || intval($param['sort']) === 0) {
+            $param['sort'] = 100;
+        }
+
         $param['create_time'] = now();
-        return $goodsCateModel->insertOne($param);
+        $res = $goodsCateModel->insertOne($param);
+        bumpCateCache();
+        return $res;
     }
 
     /**
@@ -93,7 +101,9 @@ class goodsCateService
             'pid' => $param['id']
         ]);
 
-        return $goodsCateModel->updateById($param, $param['id']);
+        $res = $goodsCateModel->updateById($param, $param['id']);
+        bumpCateCache();
+        return $res;
     }
 
     /**
@@ -136,7 +146,9 @@ class goodsCateService
         }
 
         $goodsCateModel = new goodsCate();
-        return $goodsCateModel->delById($id);
+        $res = $goodsCateModel->delById($id);
+        bumpCateCache();
+        return $res;
     }
 
     /**
@@ -213,7 +225,9 @@ class goodsCateService
     public function sortUpdate($array){
         $goods = new GoodsCate();
 
-        return $goods->updateById(['sort'=>$array['sort']], intval($array['id']));
+        $res = $goods->updateById(['sort'=>$array['sort']], intval($array['id']));
+        bumpCateCache();
+        return $res;
     }
 
 

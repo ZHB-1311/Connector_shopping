@@ -129,6 +129,7 @@ class GoodsCate extends Base
             }
 
             Db::commit();
+            bumpCateCache();
             return json(['code' => 0, 'msg' => '排序更新成功']);
 
         } catch (\Exception $e) {

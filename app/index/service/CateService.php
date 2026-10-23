@@ -1200,7 +1200,7 @@ class CateService
 
             $alllist = $cateModel->getAllList([
                 'status' => 1,
-            ], 'id,name,pid,amount', 'sort asc')['data'];
+            ], 'id,name,pid,amount', 'sort asc, id asc')['data'];
 
             $cclist = $alllist->toArray();
             foreach ($cclist as &$row) {
@@ -1232,7 +1232,7 @@ class CateService
             $alllist = $cateModel->getAllList([
                 'status' => 1,
                 'pid' => $cateId
-            ], 'id,name,pid,amount', 'sort asc')['data'];
+            ], 'id,name,pid,amount', 'sort asc, id asc')['data'];
 
             $cclist = $alllist->toArray();
             foreach ($cclist as &$row) {
@@ -2908,7 +2908,7 @@ private function calculateKeywordWeight($keywordLength)
         $cateModel = new GoodsCate();
         $alllist = $cateModel->getAllList([
             'status' => 1,
-        ], 'id,name,pid,amount', 'sort asc')['data'];
+        ], 'id,name,pid,amount', 'sort asc, id asc')['data'];
 
         $cclist = $alllist->toArray();
         $blist = $this->buildCategoryTree($cclist, 0);
