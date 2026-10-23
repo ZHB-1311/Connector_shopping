@@ -76,6 +76,7 @@ if ($only !== null) {
 echo "模式: {$mode}\n\n";
 
 $created = [];
+$createdDirs = [];
 $errors = 0;
 foreach ($plan as $id => $item) {
     echo "== id={$id} sku={$item['sku']} ==\n";
@@ -94,7 +95,8 @@ foreach ($plan as $id => $item) {
         }
         // 目标所在目录是否可写（父目录可能不存在）
         $dir = dirname($dst);
-        if (!is_dir($dir)) {
+        $dirIsNew = !is_dir($dir);
+        if ($dirIsNew) {
             printf("  [MKDIR] %s\n", str_replace($NEW_ROOT, '', $dir));
         }
 
@@ -113,6 +115,9 @@ foreach ($plan as $id => $item) {
             printf("  [ERROR] 建目录失败: %s\n", $dir);
             $errors++;
             continue;
+        }
+        if ($dirIsNew) {
+            $createdDirs[] = str_replace($NEW_ROOT, '', $dir);
         }
         if (!@copy($src, $dst)) {
             printf("  [ERROR] 复制失败: %s\n", $dst);
@@ -148,6 +153,10 @@ if ($mode === 'run') {
         $lines = ["#!/bin/bash", "# 回滚：删除本次新增的图片副本（不涉及数据库）", "set -e", "R='{$NEW_ROOT}'"];
         foreach ($created as $rel) {
             $lines[] = 'rm -f "$R' . str_replace("'", "'\\''", $rel) . '"';
+        }
+        // 本次新建的目录（倒序）一并清理；只在空目录时删除，失败忽略
+        foreach (array_reverse($createdDirs) as $rel) {
+            $lines[] = 'rmdir "$R' . str_replace("'", "'\\''", $rel) . '" 2>/dev/null || true';
         }
         if (@file_put_contents($rollback, implode("\n", $lines) . "\n") === false) {
             fwrite(STDERR, "回滚脚本写入失败（需以 root 运行）: {$rollback}\n");
