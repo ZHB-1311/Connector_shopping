@@ -53,3 +53,14 @@ docker exec -i mysql8-new mysql -uroot -p"$P" nshop_tp8_v2 < rollback_rsku_20261
 
 （或执行服务器备份目录下的 `rsku_restore_rollback_20261022_173210.sql`；改前整表备份为
 `sp_goods_before_rsku_restore_20261022_173210.sql.gz`。）
+
+## 2026-10-23 追加：修复 rsku 被覆盖 + PS=2/3 隐藏
+
+在 10-22 补回之后，有人把 PS=2/3 的 `rsku` 整体覆盖成 `|C259786|`（并用同一值写了 `rsku_hidden`）。
+`fix_rsku_hide_ps23_20261023.sql` 做两件事：
+
+1. 重新从 10-15 备份还原被覆盖的 `rsku`（`id=86904` 原本就是该值，保留；两行非 PS2/3 不在备份内，未动）；
+2. `UPDATE sp_goods SET rsku_hidden = rsku WHERE Product_Source IN (2,3)`，实现替代料号全部隐藏。
+
+执行后核对：PS=2/3 的 `rsku_hidden <> rsku` 为 0；PC 详情 `rskus` 为空、`rsku_hidden_list` 可见；
+按编号搜索仍命中（`search_norm` 含 rsku）。回滚见 `rollback_rsku_hide_20261023.sql`（会退回覆盖态）。
