@@ -80,7 +80,7 @@ class GoodsMediaService
                 $rest = substr($path, strlen('storage/public/'));
                 $dir = explode('/', $rest)[0];
             }
-            $item = ['name' => (string) ($r['name'] ?? ''), 'url' => $this->encodeUrl($path)];
+            $item = ['name' => (string) ($r['name'] ?? ''), 'url' => $this->viewerUrl($path)];
             if ($type === 'image') {
                 $images[] = $item;
             } else {
@@ -142,7 +142,7 @@ class GoodsMediaService
                 continue;
             }
             $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
-            $url = '/storage/public/' . rawurlencode($hit) . '/' . rawurlencode($f);
+            $url = $this->viewerUrl('storage/public/' . $hit . '/' . $f);
             if (in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
                 $images[] = ['name' => $f, 'url' => $url];
             } elseif ($ext === 'pdf') {
@@ -178,6 +178,28 @@ class GoodsMediaService
         $path = '/' . ltrim(str_replace('\\', '/', $path), '/');
         $parts = array_filter(explode('/', $path), fn($p) => $p !== '');
         return '/' . implode('/', array_map('rawurlencode', $parts));
+    }
+
+    /**
+     * 素材出口地址：普通用户/游客走实时水印缓存，管理员/员工保持源文件。
+     * 素材（产品图/工程图/承认书）本身是原图，直接返回等于给匿名调用方一个绕过水印的地址。
+     * 先逐段编码再映射：路径里可能有裸 `#`（SKU 含 #），mapUrl 会把它当成锚点截断。
+     */
+    protected function viewerUrl(string $path): string
+    {
+        $encoded = $this->encodeUrl($path);
+        try {
+            if (!\goods_viewer_is_staff()) {
+                $mapped = \app\service\WatermarkService::mapUrl($encoded);
+                // mapUrl 对不可映射的地址原样返回，此时保持逐段编码的结果
+                if ($mapped !== '' && $mapped !== $encoded) {
+                    return $mapped;
+                }
+            }
+        } catch (\Throwable $e) {
+            // 映射异常时退回源地址，优先保证页面不裂
+        }
+        return $encoded;
     }
 
     /**
