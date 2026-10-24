@@ -141,7 +141,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   background: var(--c-card);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 330px;
+  contain-intrinsic-size: 315px;
 }
 .pt-card:hover {
   transform: translateY(-2px);
@@ -154,7 +154,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 .pt-media {
   position: relative;
   display: block;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   padding: 0;
   background: #fff;
 }
@@ -194,15 +194,15 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  padding: 3px 8px 6px;
+  padding: 4px 8px 7px;
 }
 .pt-name {
   display: block;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 21px;
   text-decoration: none;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -219,8 +219,8 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   margin: 0;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 16px;
+  font-size: 14px;
+  line-height: 20px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -233,7 +233,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   align-items: flex-end;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 0;
+  margin-top: 1px;
 }
 .pt-price {
   display: inline-flex;
@@ -241,15 +241,15 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   min-width: 0;
   color: var(--c-price);
   font-weight: 700;
-  line-height: 20px;
+  line-height: 24px;
   white-space: nowrap;
 }
 .pt-price i {
-  font-size: 12px;
+  font-size: 13px;
   font-style: normal;
 }
 .pt-price b {
-  font-size: 18px;
+  font-size: 21px;
   letter-spacing: -0.2px;
 }
 .pt-price .pt-clr {
@@ -267,8 +267,8 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   flex: 0 1 auto;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 11.5px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 23px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
