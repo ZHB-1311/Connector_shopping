@@ -692,7 +692,7 @@ function buildGoodsParams() {
   const params: Record<string, any> = {
     id: id.value,
     page: page.value,
-    limit: 42,
+    limit: 45,
     sortname: sortname.value,
     sorttype: sorttype.value,
     isxian: Number(route.query.isxian || 0),

@@ -189,7 +189,7 @@ async function load() {
     d = await apiGet<any>('/api/webCate/search', {
       keywords: keyword.value,
       cid: cid.value,
-      limit: 42,
+      limit: 45,
       page: page.value
     })
   } catch {
