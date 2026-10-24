@@ -276,51 +276,14 @@
         </div>
       </header>
 
-      <div v-if="hotList.length" class="hot-grid">
-        <div v-for="l in hotList" :key="l.id" class="hot-card">
-          <span v-if="hotBadge(l)" class="hot-card__badge" :class="`is-${hotBadge(l) === '热销' ? 'hot' : 'stock'}`">{{ hotBadge(l) }}</span>
-
-          <NuxtLink class="hot-card__media" :to="`/goods/${l.id}`" :title="l.name">
-            <img v-if="l.pic" :src="cardImage(l)" :alt="l.name" loading="lazy" @error="onHotImgError">
-            <svg v-else class="hot-card__ph" viewBox="0 0 100 100" aria-hidden="true">
-              <rect x="12" y="20" width="76" height="60" rx="8" fill="none" stroke="#cbd5e1" stroke-width="2" />
-              <circle cx="36" cy="42" r="7" fill="none" stroke="#cbd5e1" stroke-width="2" />
-              <path d="M18 72l20-20 14 14 12-12 20 20" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" />
-            </svg>
-          </NuxtLink>
-
-          <div class="hot-card__body">
-            <NuxtLink class="hot-card__name" :to="`/goods/${l.id}`" :title="l.name">{{ l.name }}</NuxtLink>
-            <p class="hot-card__sku sku">{{ l.sku }}</p>
-          </div>
-
-          <div class="hot-card__foot">
-            <span class="hot-card__price num">
-              <template v-if="Number(l.price) > 0"><i>￥</i>{{ l.price }}</template>
-              <template v-else>面议</template>
-            </span>
-            <NuxtLink class="hot-card__add" :to="`/goods/${l.id}`" :aria-label="`查看 ${l.name}`">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="10" cy="20" r="1.6" fill="currentColor" />
-                <circle cx="17.5" cy="20" r="1.6" fill="currentColor" />
-              </svg>
-            </NuxtLink>
-          </div>
-
-          <div class="hot-card__ghost">
-            <NuxtLink class="hot-ghost is-primary" :to="`/goods/${l.id}`">查看详情</NuxtLink>
-            <NuxtLink class="hot-ghost" :to="`/goods/${l.id}`">查看规格书</NuxtLink>
-          </div>
-        </div>
+      <div v-if="hotList.length" class="pt-grid">
+        <ProductTile v-for="l in hotList" :key="l.id" :goods="l" />
       </div>
-      <div v-else class="hot-grid">
-        <div v-for="n in 5" :key="n" class="hot-card is-skeleton">
-          <div class="skeleton hot-card__media"></div>
-          <div class="hot-card__body">
-            <div class="skeleton" style="height:16px;width:80%"></div>
-            <div class="skeleton" style="height:12px;width:50%;margin-top:8px"></div>
-          </div>
+      <div v-else class="pt-grid">
+        <div v-for="n in 5" :key="n" class="hot-skeleton">
+          <div class="skeleton hot-skeleton__pic"></div>
+          <div class="skeleton" style="height:16px;width:80%"></div>
+          <div class="skeleton" style="height:12px;width:50%;margin-top:8px"></div>
         </div>
       </div>
 
@@ -633,13 +596,6 @@ const { load } = useSite()
 
 // 管理员(group_id=1)/运维(2) 看原图，普通用户看水印缓存图（与商品详情页同口径）
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
-function cardImage(g: any): string {
-  if (isStaff.value) {
-    const raw = firstImage(g?.slider_image)
-    if (raw) return raw
-  }
-  return String(g?.pic || '')
-}
 
 const { data } = await useAsyncData('home', async () => {
   try {
@@ -1128,16 +1084,6 @@ const hotList = computed<any[]>(() => {
   return sorted.slice(0, HOT_MAX)
 })
 
-function hotBadge(l: any): string {
-  const sales = Number(l.sales || 0)
-  if (sales >= 5000) return '热销'
-  if (sales > 0) return '现货'
-  return ''
-}
-function onHotImgError(e: Event) {
-  const img = e.target as HTMLImageElement
-  img.style.display = 'none'
-}
 
 
 onMounted(() => {
@@ -2097,223 +2043,18 @@ onUnmounted(() => {
   outline-offset: 1px;
 }
 
-.hot-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 20px;
-}
-@media (max-width: 1500px) {
-  .hot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (max-width: 1100px) {
-  .hot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
-  .hot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 480px) {
-  .hot-grid { grid-template-columns: 1fr; }
-}
-
-.hot-card {
-  position: relative;
+.hot-skeleton {
   display: flex;
   flex-direction: column;
-  padding: 16px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md, 16px);
-  background: var(--c-card, #fff);
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
-  transition: var(--ease, all 0.2s ease-in-out);
-  overflow: hidden;
-}
-.hot-card:hover {
-  border-color: var(--c-accent);
-  transform: translateY(-6px);
-  box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
-}
-
-.hot-card__badge {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: #fff;
-  backdrop-filter: blur(4px);
-}
-.hot-card__badge.is-hot {
-  background: linear-gradient(135deg, rgba(245, 34, 45, 0.92), rgba(255, 122, 69, 0.8));
-}
-.hot-card__badge.is-stock {
-  background: linear-gradient(135deg, rgba(24, 144, 255, 0.92), rgba(0, 148, 232, 0.78));
-}
-
-.hot-card__media {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1 / 1;
-  margin-bottom: 14px;
-  border-radius: var(--r-sm);
-  background: #fff;
-  overflow: hidden;
-}
-.hot-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.hot-card:hover .hot-card__media img {
-  transform: scale(1.05);
-}
-.hot-card__ph {
-  width: 62%;
-  height: 62%;
-}
-
-.hot-card__body {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.hot-card__name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--c-ink);
-  text-decoration: none;
-}
-.hot-card__name:hover {
-  color: var(--c-accent);
-}
-.hot-card__sku {
-  margin: 8px 0 0;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.01em;
-  color: var(--c-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hot-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-line);
-}
-.hot-card__price {
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--c-price);
-}
-.hot-card__price i {
-  margin-right: 1px;
-  font-size: 14px;
-  font-style: normal;
-}
-.hot-card__add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--c-price-soft);
-  color: var(--c-price);
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.hot-card__add:hover {
-  background: var(--c-price);
-  color: #fff;
-}
-
-.hot-card__ghost {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
   gap: 8px;
-  padding: 12px;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.86));
-  backdrop-filter: blur(6px);
-  transform: translateY(110%);
-  opacity: 0;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.hot-card:hover .hot-card__ghost {
-  transform: translateY(0);
-  opacity: 1;
-}
-.hot-ghost {
-  flex: 1 1 0;
-  padding: 8px 10px;
-  border: 1px solid var(--c-accent);
+  padding: 10px;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--c-accent);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-  text-decoration: none;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.hot-ghost:hover {
-  background: var(--c-accent-soft);
-}
-.hot-ghost.is-primary {
-  background: var(--c-accent);
-  border-color: var(--c-accent);
-  color: #fff;
-}
-.hot-ghost.is-primary:hover {
-  background: #0082cc;
-}
-
-.hot-rec__more {
-  display: flex;
-  justify-content: center;
-  margin-top: 28px;
-}
-.hot-more-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 160px;
-  height: 44px;
-  padding: 0 28px;
-  border-radius: var(--r-pill);
   background: #fff;
-  color: var(--c-accent);
-  font-weight: 600;
-  text-decoration: none;
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
-  transition: var(--ease, all 0.2s ease-in-out);
 }
-.hot-more-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
-  color: #0082cc;
-}
-
-.hot-card.is-skeleton {
-  pointer-events: none;
+.hot-skeleton__pic {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-xs);
 }
 
 /* ================= 热门品牌 / 合作伙伴：无限流光轨道 ================= */

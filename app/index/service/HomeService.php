@@ -171,7 +171,7 @@ class HomeService
                 ['is_del', '=', 2],
                 ['is_show', '=', 1],
                 ['id', 'in', $gIds]
-            ], 20, 'id,name,slider_image,logoimg,sales,price,original_price,sku')['data'];
+            ], 20, 'id,name,slider_image,logoimg,sales,price,original_price,sku,bzs,bzdw')['data'];
             foreach ($recommendList as $key => $v) {
                 $recommendList[$key]['pic'] = goods_display_img($v['logoimg'] ?? '', $v['slider_image']);
 
@@ -233,14 +233,14 @@ class HomeService
 
             ['is_del', '=', 2],
             ['is_show', '=', 1]
-        ], 18, 'id,name,slider_image,logoimg,sales,price,original_price,sku','id desc ')['data'];
+        ], 18, 'id,name,slider_image,logoimg,sales,price,original_price,sku,bzs,bzdw','id desc ')['data'];
 
         //热卖
         $hotlist = $goodsModel->getLimitList([
 
             ['is_del', '=', 2],
             ['is_show', '=', 1]
-        ], 6, 'id,name,slider_image,logoimg,sales,price,original_price,sku','sales desc ')['data'];
+        ], 6, 'id,name,slider_image,logoimg,sales,price,original_price,sku,bzs,bzdw','sales desc ')['data'];
 
 
         foreach ( $hotlist as $key => $vo) {
@@ -255,7 +255,7 @@ class HomeService
             ['id', 'in', $goodsIds],
             ['is_del', '=', 2],
             ['is_show', '=', 1]
-        ], 8, 'id,name,slider_image,logoimg,collects,price,original_price')['data'];
+        ], 8, 'id,name,slider_image,logoimg,collects,price,original_price,bzs,bzdw')['data'];
         foreach ($pcList as $key => $vo) {
             $pcList[$key]['pic'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
         }

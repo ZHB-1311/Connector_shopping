@@ -47,77 +47,8 @@
               </div>
             </div>
           </form>
-          <div class="listCon">
-            <div class="listScroll" id="list_sclTable">
-              <table class="listTable" id="list_table" style="width: 100%;">
-                <thead id="list_thead">
-                  <tr>
-                    <th class="js-nr-td"><div class="listPro_th">图片</div></th>
-                    <th class="js-nr-td"><div class="listPro_th">商品</div></th>
-                    <th class="js-nr-td"><div class="listPro_th">描述</div></th>
-                    <th class="js-nr-td"><div class="listPro_th">单价(含税)</div></th>
-                    <th class="js-nr-td"><div class="js-nr-td">库存</div></th>
-                  </tr>
-                </thead>
-                <tbody id="list_tbody_list">
-                  <tr v-for="g in filteredList" :key="g.id">
-                    <td class="js-nr-td">
-                      <div class="listPro_td is-img">
-                        <div class="listPro_tdCon">
-                          <NuxtLink :to="`/goods/${g.id}`" target="_blank">
-                            <img width="100" height="100" :src="firstImage(g.slider_image) || noPic" :alt="g.name">
-                          </NuxtLink>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="js-nr-td">
-                      <div class="listPro_td listPro_td_flex">
-                        <div class="listPro_tdCon">
-                          <NuxtLink class="listPro_code preText" :to="`/goods/${g.id}`" target="_blank">{{ g.name }}</NuxtLink>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="js-nr-td">
-                      <div class="listPro_td">
-                        <div class="listPro_tdCon">
-                          <div class="listPro_desc">{{ g.sub_name || g.sku }}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="text-center js-nr-td">
-                      <div class="listPro_td">
-                        <div class="listPro_tdCon">
-                          <div class="listPris">
-                            <div>
-                              <template v-if="g.listprice && g.listprice.length">
-                                <table v-for="(im, i) in g.listprice" :key="i" data-index="0" list_prilist="">
-                                  <tbody>
-                                    <tr data-step="250" style="display: table-row;">
-                                      <td class="text-right"> {{ im.num }}+：</td>
-                                      <td class="text-left">¥{{ im.price }}</td>
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              </template>
-                              <font v-else style="color: #ff0000">￥{{ g.price }}</font>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="text-center js-nr-td">
-                      <div class="listPro_td" style="width: 160px;">
-                        <div class="listPro_tdCon">
-                          库存： {{ g.stock }}
-                          <br>
-                          MPQ：{{ g.moq }}
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <div class="pt-grid brand-grid">
+            <ProductTile v-for="g in filteredList" :key="g.id" :goods="g" />
           </div>
 
           <div v-if="!list.length" class="no-jres">
@@ -144,7 +75,6 @@
 
 <script setup lang="ts">
 usePageCss('brand')
-import { firstImage } from '~/composables/useApi'
 
 const route = useRoute()
 const router = useRouter()
@@ -156,7 +86,6 @@ const list = ref<any[]>([])
 const total = ref(0)
 const lastPage = ref(1)
 const keyword = ref('')
-const noPic = '/statics/home/default/image/no-pic.jpg'
 
 function applySearch() {
   if (import.meta.client) {
@@ -216,6 +145,8 @@ watch([id, page], load)
   font-weight: 700;
   border-radius: var(--r-xs);
 }
+
+.brand-grid { margin-top: 12px; }
 
 /* ---------- 响应式（窄屏适配，桌面端不变） ---------- */
 @media (max-width: 980px) {

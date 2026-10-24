@@ -98,7 +98,7 @@ class BrandsService
             $order = 'price ' . $sortPrice;
         }
 
-        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq')->where($where)->order($order)
+        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw,listprice,stock')->where($where)->order($order)
             ->paginate([
                 'list_rows' => $limit,
                 'query' => [
@@ -342,7 +342,7 @@ class BrandsService
         // 关联的商品信息
         $goodsModel = new Goods();
 
-        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq')
+        $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw,listprice,stock')
             ->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%')
                     ->whereOr('sku', 'like', '%' . $search . '%');

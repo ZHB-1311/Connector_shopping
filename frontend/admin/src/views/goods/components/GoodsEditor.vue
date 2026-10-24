@@ -1,32 +1,46 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="1120px"
-    top="4vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
-    <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules">
-      <!-- 单列平铺：字段顺序与旧后台商品编辑页一致（图片/附件区沿用新方案） -->
+  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="92vw"
+    top="3vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
+    <el-form ref="formRef" v-loading="loading" :model="form" label-width="96px" :rules="rules">
+      <!-- 多字段并排：每行 3 个短字段（长字段用 span-2/span-3），一屏尽量多显示 -->
       <div ref="bodyRef" class="ed-body">
-        <el-form-item label="商品名称" prop="name"><el-input v-model="form.name" style="width:500px" /></el-form-item>
-        <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" style="width:500px" /></el-form-item>
-        <el-form-item label="商品分类" prop="cate_path">
-          <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps"
-            style="width:700px" clearable />
-        </el-form-item>
-        <el-form-item label="所属供应商">
-          <SellerSelect v-model="form.seller_id" style="width:300px" />
-        </el-form-item>
-        <el-form-item label="品牌属地">
-          <el-select v-model="form.shudi" style="width:300px">
-            <el-option label="进口品牌" :value="1" />
-            <el-option label="国产品牌" :value="2" />
-            <el-option label="台产品牌" :value="3" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="盖楼码"><el-input v-model="form.glm" style="width:300px" /></el-form-item>
+        <div class="ed-grid">
+          <el-form-item label="商品名称" prop="name"><el-input v-model="form.name" /></el-form-item>
+          <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" /></el-form-item>
+          <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="商品分类" prop="cate_path" class="span-2">
+            <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps"
+              clearable />
+          </el-form-item>
+          <el-form-item label="所属供应商">
+            <SellerSelect v-model="form.seller_id" />
+          </el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="品牌属地">
+            <el-select v-model="form.shudi">
+              <el-option label="进口品牌" :value="1" />
+              <el-option label="国产品牌" :value="2" />
+              <el-option label="台产品牌" :value="3" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="产品原料号"><el-input v-model="form.osku" /></el-form-item>
+        </div>
         <el-form-item label="替代料号" prop="rsku">
-          <el-input v-model="form.rsku" type="textarea" :rows="6" style="width:300px"
-            placeholder="请输入替代料号" />
-          <div class="ed-tip">多个替代料号回车换行，一行一个产品</div>
+          <div class="ed-rsku">
+            <div v-for="(r, i) in form.rskuRows" :key="i" class="ed-rsku__row" :class="{ 'is-hidden': r.hidden }">
+              <el-checkbox v-model="r.hidden" size="small">{{ r.hidden ? '已隐藏' : '显示中' }}</el-checkbox>
+              <el-input v-model="r.model" size="small" placeholder="请输入替代料号" />
+              <el-button link type="danger" size="small" @click="form.rskuRows.splice(i, 1)">删除</el-button>
+            </div>
+            <el-button link type="primary" size="small" @click="form.rskuRows.push({ model: '', hidden: false })">
+              + 添加型号
+            </el-button>
+            <span class="ed-tip" style="margin-left:10px">勾上「已隐藏」= 该料号前台不显示</span>
+          </div>
         </el-form-item>
-        <el-form-item label="产品原料号"><el-input v-model="form.osku" style="width:500px" /></el-form-item>
 
         <!-- 多PIN位管理 -->
         <el-form-item label="多PIN位管理">
@@ -55,7 +69,7 @@
         <!-- 价格 -->
         <el-form-item label="批量价格">
           <div style="width:100%">
-            <el-table :data="form.listprice" style="width:100%">
+            <el-table :data="form.listprice" size="small" style="width:100%;max-width:720px">
               <el-table-column label="数量" width="180">
                 <template #default="{ row }">
                   <el-input v-model="row.num" placeholder="请输入数量" />
@@ -79,52 +93,66 @@
             </el-tooltip>
           </div>
         </el-form-item>
-        <el-form-item label="批量价格上浮">
-          <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:150px" />
-          <el-tooltip placement="top-start" title="价格上浮说明"
-            content="输入数值，如输入1.1，则商品批量价格会乘以1.1" trigger="hover">
-            <span class="ed-help">?</span>
-          </el-tooltip>
-        </el-form-item>
-        <el-form-item label="今日价格">
-          <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" style="width:300px" />
-        </el-form-item>
-        <el-form-item label="历史最高价">
-          <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" style="width:300px" />
-        </el-form-item>
-        <el-form-item label="库存">
-          <el-input-number v-model="form.stock" :controls="false" :min="0" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="生产起订量">
-          <el-input-number v-model="form.scmoq" :controls="false" :min="0" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="最少起订量">
-          <el-input-number v-model="form.moq" :controls="false" :min="0" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="最小包装数量">
-          <el-input-number v-model="form.bzs" :controls="false" :min="0" style="width:150px" />
-        </el-form-item>
-        <el-form-item label="包装单位">
-          <el-select v-model="form.bzdw" placeholder="请选择" style="width:150px" clearable>
-            <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="交期"><el-input v-model="form.original_price" style="width:300px" /></el-form-item>
-        <el-form-item label="产量"><el-input v-model="form.cost_price" style="width:300px" /></el-form-item>
-        <el-form-item label="生产周期"><el-input v-model="form.spu" style="width:300px" /></el-form-item>
-        <el-form-item label="重量(kg)">
-          <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="体积">
-          <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="材质"><el-input v-model="form.caizhi" style="width:300px" /></el-form-item>
-        <el-form-item label="销量">
-          <el-input-number v-model="form.sales" :controls="false" :min="0" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="浏览量">
-          <el-input-number v-model="form.views" :controls="false" :min="0" style="width:200px" />
-        </el-form-item>
+        <div class="ed-grid">
+          <el-form-item label="今日价格">
+            <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+          </el-form-item>
+          <el-form-item label="历史最高价">
+            <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
+          </el-form-item>
+          <el-form-item label="批量价格上浮">
+            <div class="ed-inline">
+              <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:120px" />
+              <el-tooltip placement="top-start" title="价格上浮说明"
+                content="输入数值，如输入1.1，则商品批量价格会乘以1.1" trigger="hover">
+                <span class="ed-help">?</span>
+              </el-tooltip>
+            </div>
+          </el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="库存">
+            <el-input-number v-model="form.stock" :controls="false" :min="0" />
+          </el-form-item>
+          <el-form-item label="生产起订量">
+            <el-input-number v-model="form.scmoq" :controls="false" :min="0" />
+          </el-form-item>
+          <el-form-item label="最少起订量">
+            <el-input-number v-model="form.moq" :controls="false" :min="0" />
+          </el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="最小包装数量">
+            <el-input-number v-model="form.bzs" :controls="false" :min="0" />
+          </el-form-item>
+          <el-form-item label="包装单位">
+            <el-select v-model="form.bzdw" placeholder="请选择" clearable>
+              <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="材质"><el-input v-model="form.caizhi" /></el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="交期"><el-input v-model="form.original_price" /></el-form-item>
+          <el-form-item label="产量"><el-input v-model="form.cost_price" /></el-form-item>
+          <el-form-item label="生产周期"><el-input v-model="form.spu" /></el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="重量(kg)">
+            <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" />
+          </el-form-item>
+          <el-form-item label="体积">
+            <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" />
+          </el-form-item>
+          <el-form-item label="销量">
+            <el-input-number v-model="form.sales" :controls="false" :min="0" />
+          </el-form-item>
+        </div>
+        <div class="ed-grid">
+          <el-form-item label="浏览量">
+            <el-input-number v-model="form.views" :controls="false" :min="0" />
+          </el-form-item>
+        </div>
 
         <!-- 图片/附件（沿用新方案，不按旧后台排布） -->
         <el-divider content-position="left">图片/附件</el-divider>
@@ -270,23 +298,27 @@
         </el-form-item>
 
         <!-- 商品推荐 / 标签 / 上架 -->
-        <el-form-item label="商品推荐">
-          <el-switch v-model="form.is_hot" :active-value="1" :inactive-value="2" active-text="热门" />
-          <el-switch v-model="form.is_recommend" :active-value="1" :inactive-value="2" active-text="推荐" style="margin-left:16px" />
-          <el-switch v-model="form.is_new" :active-value="1" :inactive-value="2" active-text="新品" style="margin-left:16px" />
-          <el-switch v-model="form.is_free" :active-value="1" :inactive-value="0" active-text="免运费" style="margin-left:16px" />
-          <el-switch v-model="form.is_discount" :active-value="1" :inactive-value="0" active-text="参与折扣" style="margin-left:16px" />
-        </el-form-item>
+        <div class="ed-grid">
+          <el-form-item label="商品推荐" class="span-2">
+            <div class="ed-switches">
+              <el-switch v-model="form.is_hot" :active-value="1" :inactive-value="2" active-text="热门" />
+              <el-switch v-model="form.is_recommend" :active-value="1" :inactive-value="2" active-text="推荐" />
+              <el-switch v-model="form.is_new" :active-value="1" :inactive-value="2" active-text="新品" />
+              <el-switch v-model="form.is_free" :active-value="1" :inactive-value="0" active-text="免运费" />
+              <el-switch v-model="form.is_discount" :active-value="1" :inactive-value="0" active-text="参与折扣" />
+            </div>
+          </el-form-item>
+          <el-form-item label="是否上架" prop="is_show">
+            <el-radio-group v-model="form.is_show">
+              <el-radio :value="1">上架</el-radio>
+              <el-radio :value="2">下架</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </div>
         <el-form-item label="客户标签">
-          <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:500px">
+          <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%;max-width:760px">
             <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
           </el-select>
-        </el-form-item>
-        <el-form-item label="是否上架" prop="is_show">
-          <el-radio-group v-model="form.is_show">
-            <el-radio :value="1">上架</el-radio>
-            <el-radio :value="2">下架</el-radio>
-          </el-radio-group>
         </el-form-item>
       </div>
     </el-form>
@@ -374,7 +406,7 @@ const form = reactive({
   price: 0, highest_price: 0, cost_price: '', original_price: '',
   stock: 0, sales: 0, views: 0, moq: 0, scmoq: 0, weight: 0, volume: 0, zhekou: 1,
   bzs: 0, bzdw: '', caizhi: '',
-  video_src: '', is_show: 1, seller_id: 0, rsku: '',
+  video_src: '', is_show: 1, seller_id: 0, rskuRows: [],
   isbrand: 0, isxian: 0,
   slider_image: [], img3dlist: [],
   logoimg: '', epdf: '', ppdf: '', img2d: '', img3d: '', sgsimg: '', comimg: '',
@@ -486,9 +518,15 @@ function jsonParse(v, fallback) {
   return fallback
 }
 
-function parseRsku(v) {
-  if (!v) return ''
-  return String(v).replace(/^\|/, '').replace(/\|$/, '').split('|').join('\n')
+/* 替代料号：后端存 |a|b|，编辑器按行展示（勾选=前台隐藏） */
+function rskuList(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x || '').trim()).filter(Boolean)
+  if (!v) return []
+  return String(v).replace(/^\|/, '').replace(/\|$/, '').split(/[|\r\n]+/).map((x) => x.trim()).filter(Boolean)
+}
+function parseRskuRows(rsku, hidden) {
+  const hiddenSet = new Set(rskuList(hidden))
+  return rskuList(rsku).map((model) => ({ model, hidden: hiddenSet.has(model) }))
 }
 
 // label_id 后端存逗号分隔字符串，表单用数组
@@ -652,7 +690,7 @@ function fillForm(info) {
     weight: Number(info.weight || 0), volume: Number(info.volume || 0), zhekou: Number(info.zhekou || 1),
     bzs: Number(info.bzs || 0), bzdw: info.bzdw || '', caizhi: info.caizhi || '',
     video_src: info.video_src || '', is_show: Number(info.is_show || 2), seller_id: Number(info.seller_id || 0),
-    rsku: parseRsku(info.rsku),
+    rskuRows: parseRskuRows(info.rsku, info.rsku_hidden),
     isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0),
     slider_image: jsonParse(info.slider_image, []), img3dlist: jsonParse(info.img3dlist, []),
     // logoimg（用户端展示图）与 epdf（水印资料 PDF）均由后端自动生成，此处仅原样回传以免历史值被清空；
@@ -873,7 +911,12 @@ async function submit() {
       weight: form.weight, volume: form.volume, zhekou: form.zhekou,
       bzs: form.bzs, bzdw: form.bzdw, caizhi: form.caizhi,
       video_src: form.video_src, is_show: form.is_show, seller_id: form.seller_id,
-      rsku: form.rsku,
+      rsku: form.rskuRows.map((r) => String(r.model || '').trim()).filter(Boolean).join('\n'),
+      rsku_hidden: form.rskuRows
+        .filter((r) => r.hidden)
+        .map((r) => String(r.model || '').trim())
+        .filter(Boolean)
+        .join('\n'),
       isbrand: form.isbrand, isxian: form.isxian,
       slider_image: form.slider_image, img3dlist: form.img3dlist,
       // epdf 仍随表单回传：ppdf 有值时后端会用 ppdf 重新合成 epdf（水印）覆盖它；
@@ -910,8 +953,28 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 </script>
 
 <style scoped>
-/* 单列滚动容器（字段顺序对齐旧后台） */
-.ed-body { position: relative; max-height: 72vh; overflow-y: auto; padding-right: 10px; }
+/* 多字段并排：每行 3 个短字段（长字段 span-2 / span-3 跨列） */
+.ed-body { position: relative; max-height: 78vh; overflow-y: auto; padding-right: 10px; }
+.ed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 18px;
+}
+.ed-grid .span-2 { grid-column: span 2; }
+.ed-grid .span-3 { grid-column: 1 / -1; }
+/* 网格内的控件铺满单元格（去掉原固定像素宽，避免 3 列时溢出） */
+.ed-grid :deep(.el-input),
+.ed-grid :deep(.el-select),
+.ed-grid :deep(.el-cascader),
+.ed-grid :deep(.el-input-number) { width: 100%; }
+.ed-inline { display: flex; align-items: center; gap: 6px; }
+.ed-switches { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+/* 替代料号：一行一个料号，勾选框 = 前台隐藏 */
+.ed-rsku { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 640px; }
+.ed-rsku__row { display: flex; align-items: center; gap: 8px; }
+.ed-rsku__row :deep(.el-input) { width: 320px; }
+.ed-rsku__row.is-hidden :deep(.el-input__inner) { color: #bbb; text-decoration: line-through; }
+.ed-rsku :deep(.el-checkbox) { width: 76px; flex: none; }
 .ed-tip { color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px; }
 /* 规格值复选框区：选项多时限高可滚动 */
 .spec-vals { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }

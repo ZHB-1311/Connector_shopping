@@ -245,7 +245,26 @@
               <p v-if="clearance.sold_out" class="clr-info__state is-out">已售罄，暂时无法购买</p>
               <p v-else-if="Number(clearance.allow_purchase) !== 1" class="clr-info__state is-pause">暂停销售</p>
             </div>
-            <div class="mintitle">最新价格</div>
+            <div class="mintitle mintitle--price">
+              最新价格
+              <span v-if="isAdmin" class="price-help">
+                <button
+                  type="button"
+                  class="price-help__btn"
+                  :aria-expanded="priceHelpOpen ? 'true' : 'false'"
+                  title="价格梯度说明"
+                  @click.stop="priceHelpOpen = !priceHelpOpen"
+                >i</button>
+                <div v-if="priceHelpOpen" class="price-help__pop" @click.stop>
+                  <b>价格梯度怎么来的</b>
+                  <p>历史最高价 &gt; 0 时：以历史最高价作 10000+ 档，前三档 = (最高价 ÷ 2.2) × 2.5 / 2.4 / 2.3。</p>
+                  <p>历史最高价为 0、今日价格 &gt; 0 时：四档 = 今日价格 × 2.5 / 2.4 / 2.3 / 2.2。</p>
+                  <p class="price-help__cur">
+                    当前：今日价格 ¥{{ detail.price || 0 }}，历史最高价 ¥{{ detail.highest_price || 0 }}
+                  </p>
+                </div>
+              </span>
+            </div>
             <div class="detailPri">
               <table>
                 <thead>
@@ -612,6 +631,28 @@
                   <label class="check_label">交期</label>
                   <input v-model="editForm.original_price" type="text" class="edit-input edit-input-mid" />
                 </div>
+                <div class="edit-row edit-row-auto">
+                  <label class="check_label">价格梯度</label>
+                  <div class="ladder-box">
+                    <div v-for="(t, i) in editForm.listprice" :key="i" class="ladder-row">
+                      <input v-model="t.num" type="text" class="ladder-num" placeholder="数量，如 100+" />
+                      <span class="ladder-x">×</span>
+                      <input v-model="t.price" type="text" class="ladder-price" placeholder="单价" />
+                      <button type="button" class="ladder-del" @click="editForm.listprice.splice(i, 1)">删除</button>
+                    </div>
+                    <div class="ladder-actions">
+                      <button type="button" class="ladder-add" @click="addLadderRow">+ 新增一档</button>
+                      <label class="ladder-high">
+                        历史最高价
+                        <input v-model="editForm.highest_price" type="text" class="ladder-price" />
+                      </label>
+                      <button type="button" class="ladder-recalc" @click="recalcLadder">按今日价/最高价重算</button>
+                    </div>
+                    <p class="ladder-tip">
+                      数量写「100+」这种档位即可；梯度为空或全 0 时前台会按历史最高价（无则今日价×倍率）兜底，在这里保存会把梯度写回商品。
+                    </p>
+                  </div>
+                </div>
                 <div class="edit-row">
                   <label class="check_label">最小包装数</label>
                   <input v-model="editForm.bzs" type="text" class="edit-input edit-input-mid" />
@@ -645,15 +686,9 @@
                 <div class="edit-row edit-row-auto">
                   <label class="check_label">替代品牌料号</label>
                   <div class="rsku-box">
-                    <div class="rsku-meta">
-                      <span class="rsku-count">
-                        共 {{ rskuTotal }} 条 · 前台显示 {{ rskuShownCount }} 条 · 隐藏 {{ rskuHiddenCount }} 条
-                      </span>
-                      <span class="rsku-tip">勾选框勾上 = 该料号前台不显示</span>
-                    </div>
                     <label v-if="isFloorFirst" class="rsku-all">
                       <input v-model="editForm.is_rsku" type="checkbox" />
-                      全部替换：保存时把这组替代料号同步覆盖到同盖楼码的全部型号（本页共 {{ totalFloors }} 个）
+                      料号增加：这组替代料号增加到该盖楼码的其它型号。
                     </label>
                     <div
                       v-for="(r, i) in editForm.rskuRows"
@@ -1622,16 +1657,54 @@ const editForm = reactive<any>({
   gid: 0,
   imglist: [] as string[],
   rskuRows: [] as { model: string; hidden: boolean }[],
+  /* 价格梯度（数量档 + 单价）与历史最高价：仅管理员可改，保存走 ajaxsubmit */
+  listprice: [] as { num: string; price: string }[],
+  highest_price: '',
   ruleChecked: {} as Record<string, boolean>,
   content: ''
 })
 
-/* 替代料号统计：勾选框勾上=前台隐藏，配合每行状态文字/置灰让「隐藏了哪几条」一眼可见 */
-const rskuTotal = computed(() => editForm.rskuRows.filter((r: any) => String(r.model || '').trim()).length)
-const rskuHiddenCount = computed(
-  () => editForm.rskuRows.filter((r: any) => r.hidden && String(r.model || '').trim()).length
-)
-const rskuShownCount = computed(() => rskuTotal.value - rskuHiddenCount.value)
+/* 「最新价格」旁的 ⓘ：仅管理员可见，点开说明梯度取值规则（点击空白关闭） */
+const priceHelpOpen = ref(false)
+function closePriceHelp() {
+  priceHelpOpen.value = false
+}
+onMounted(() => {
+  if (import.meta.client) document.addEventListener('click', closePriceHelp)
+})
+onBeforeUnmount(() => {
+  if (import.meta.client) document.removeEventListener('click', closePriceHelp)
+})
+
+/* 价格梯度：四档默认档位（与后台「批量价格」一致） */
+const defaultLadderNums = ['10+', '100+', '1000+', '10000+']
+function blankLadder() {
+  return defaultLadderNums.map((num) => ({ num, price: '' }))
+}
+function addLadderRow() {
+  editForm.listprice.push({ num: '', price: '' })
+}
+/* 与后端 app/common.php::dataPrice() 同算法：最高价优先，否则今日价 × 2.5/2.4/2.3/2.2 */
+function recalcLadder() {
+  const price = Number(editForm.price) || 0
+  const highest = Number(editForm.highest_price) || 0
+  const mult = [2.5, 2.4, 2.3, 2.2]
+  if (highest > 0) {
+    const bp = Math.round((highest / 2.2) * 100) / 100
+    const e = bp > 0.5 ? 2 : 3
+    editForm.listprice = defaultLadderNums.map((num, i) => ({
+      num,
+      price: i === 3 ? String(highest) : String(Number((bp * mult[i]).toFixed(e)))
+    }))
+    return
+  }
+  if (price > 0) {
+    editForm.listprice = defaultLadderNums.map((num, i) => ({
+      num,
+      price: String(Number((price * mult[i]).toFixed(3)))
+    }))
+  }
+}
 
 const ruleItems = computed<any[]>(() => {
   const d: any = props.detail || {}
@@ -1658,10 +1731,16 @@ function syncEditForm() {
     bzs: d.bzs || '', bzdw: d.bzdw || '', caizhi: d.caizhi || '', weight: d.weight || '',
     is_hot: Number(d.is_hot) === 1, is_recommend: Number(d.is_recommend) === 1,
     is_new: Number(d.is_new) === 1, is_free: Number(d.is_free) === 1, is_discount: Number(d.is_discount) === 1,
-    is_rsku: props.isFloorFirst,
+    // 「料号增加」默认不勾：勾上才把本组料号追加到同盖楼码的其它型号
+    is_rsku: false,
     gid: Number(d.gid_stored) || 0,
     imglist: Array.isArray(d.imglist) ? d.imglist.slice() : [],
     rskuRows: Array.isArray(d.rsku_list) ? d.rsku_list.map((r: any) => ({ model: r.model, hidden: !!r.hidden })) : [],
+    listprice:
+      Array.isArray(d.listprice) && d.listprice.length
+        ? d.listprice.map((p: any) => ({ num: String(p?.num ?? ''), price: String(p?.price ?? '') }))
+        : blankLadder(),
+    highest_price: d.highest_price != null ? String(d.highest_price) : '',
     content: d.goodsContent?.content || ''
   })
   const ca = d.checkarray || {}
@@ -1732,13 +1811,13 @@ const lastUpdateTime = computed(() => {
 
 async function submitEdit() {
   if (!props.isAdmin) return
-  // 「全部替换」会覆盖同盖楼码全部型号的替代料号，保存前把影响范围讲清楚
+  // 「料号增加」只追加，不覆盖其它型号原有的替代料号；保存前把影响范围讲清楚
   if (import.meta.client && editForm.is_rsku) {
     const names = editForm.rskuRows.map((r: any) => String(r.model || '').trim()).filter((x: string) => !!x)
     const list = names.length ? names.join('、') : '（当前为空）'
     if (
       !confirm(
-        `已勾选「全部替换」：\n这 ${names.length} 条替代料号（${list}）\n将同步覆盖同盖楼码的全部 ${props.totalFloors} 个型号，原有替代料号会被替换。\n\n确定继续？`
+        `已勾选【全部增加】：\n这 ${names.length} 条替代料号（${list}）\n将增加到盖楼码的全部 ${props.totalFloors} 个型号`
       )
     )
       return
@@ -1772,6 +1851,15 @@ async function submitEdit() {
       imglist: editForm.imglist.filter((x: string) => !!x),
       rsku: editForm.rskuRows.map((r: any) => r.model).filter((x: string) => !!x),
       rsku_hidden: editForm.rskuRows.filter((r: any) => r.hidden).map((r: any) => r.model).filter((x: string) => !!x),
+      /* 价格梯度：number 由 num 里的数字得出（后端保存时也会重算，这里给个一致值） */
+      listprice: editForm.listprice
+        .map((t: any) => ({
+          num: String(t.num || '').trim(),
+          number: Number(String(t.num || '').replace(/[^\d.]/g, '')) || 0,
+          price: String(t.price ?? '').trim()
+        }))
+        .filter((t: any) => t.num && t.price !== ''),
+      highest_price: editForm.highest_price,
       rule
     }
     if (editForm.is_rsku) payload.is_rsku = 1
@@ -2030,23 +2118,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   flex: 1 1 auto;
   min-width: 0;
 }
-/* 统计行：共几条 / 前台显示几条 / 隐藏几条 */
-.rsku-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 6px;
-  color: #666;
-  font-size: 12px;
-  line-height: 18px;
-}
-.rsku-count {
-  color: #d40e0e;
-}
-.rsku-tip {
-  color: #999;
-}
-/* 「全部替换」：虚线框圈出，文案写明会覆盖同盖楼码的全部型号 */
+/* 「料号增加」：虚线框圈出，文案写明只追加到同盖楼码的其它型号 */
 .rsku-all {
   display: block;
   margin-bottom: 6px;
@@ -2061,6 +2133,93 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .rsku-all input {
   margin: 0 4px 0 0;
   vertical-align: -1px;
+}
+
+/* 价格梯度编辑（管理员）：数量 × 单价逐档一行 */
+.ladder-box {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ladder-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.ladder-num {
+  box-sizing: border-box;
+  width: 150px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #dcdcdc;
+  border-radius: 3px;
+  color: #757575;
+  font-size: 13px;
+}
+.ladder-x {
+  margin: 0 6px;
+  color: #999;
+  font-size: 12px;
+}
+.ladder-price {
+  box-sizing: border-box;
+  width: 120px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #dcdcdc;
+  border-radius: 3px;
+  color: #757575;
+  font-size: 13px;
+}
+.ladder-del {
+  width: auto;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid #ff4d4f;
+  border-radius: 3px;
+  background: #fff;
+  color: #ff4d4f;
+  font-size: 12px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.ladder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.ladder-add,
+.ladder-recalc {
+  width: auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px dashed #409eff;
+  border-radius: 3px;
+  background: #fff;
+  color: #409eff;
+  font-size: 12px;
+  line-height: 24px;
+  cursor: pointer;
+}
+.ladder-recalc {
+  border-style: solid;
+  border-color: #67c23a;
+  color: #3f8f2e;
+}
+.ladder-high {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #666;
+  font-size: 12px;
+}
+.ladder-tip {
+  margin: 6px 0 0;
+  color: #999;
+  font-size: 12px;
+  line-height: 18px;
 }
 /* 替代品牌料号 */
 .edit-ta2 tr.rlc .rsku-cell {
@@ -2620,6 +2779,65 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .detailSide .mintitle.mt20 {
   margin-top: 18px;
+}
+
+/* 「最新价格」旁的 ⓘ：点击弹出梯度取值说明（仅管理员） */
+.mintitle--price {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.price-help {
+  position: relative;
+  display: inline-flex;
+}
+.price-help__btn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #b9c4d0;
+  border-radius: 50%;
+  background: #fff;
+  color: #7a8797;
+  font-size: 11px;
+  font-style: italic;
+  line-height: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+.price-help__btn:hover,
+.price-help__btn[aria-expanded='true'] {
+  border-color: #409eff;
+  color: #409eff;
+}
+.price-help__pop {
+  position: absolute;
+  top: 22px;
+  left: -8px;
+  z-index: 30;
+  width: 320px;
+  padding: 10px 12px;
+  border: 1px solid #dcdcdc;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  color: #555;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 19px;
+}
+.price-help__pop b {
+  display: block;
+  margin-bottom: 4px;
+  color: #333;
+  font-size: 12.5px;
+}
+.price-help__pop p {
+  margin: 2px 0;
+}
+.price-help__cur {
+  color: #d40e0e;
 }
 .detailSide .pintitle2 {
   margin-bottom: 10px;

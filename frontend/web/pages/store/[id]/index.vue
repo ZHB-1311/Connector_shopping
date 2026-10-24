@@ -27,24 +27,9 @@
         </NuxtLink>
       </header>
 
-      <ul v-if="goods.length" class="sh-goods">
-        <li v-for="g in goods" :key="g.id" class="sh-good">
-          <NuxtLink class="sh-good__pic" :to="`/goods/${g.id}`" target="_blank">
-            <img v-if="picOf(g) && !imgFail[g.id]" :src="picOf(g)" :alt="g.name" loading="lazy" @error="imgFail[g.id] = true" />
-            <span v-else class="sh-good__ph">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-            </span>
-          </NuxtLink>
-          <div class="sh-good__body">
-            <NuxtLink class="sh-good__name" :to="`/goods/${g.id}`" target="_blank" :title="g.name">{{ g.name }}</NuxtLink>
-            <span class="sh-good__sku sku">{{ g.sku || '—' }}</span>
-            <div class="sh-good__foot">
-              <span class="sh-good__price"><i>¥</i>{{ money(g.price) }}</span>
-              <span v-if="g.cate_name && g.cate_name !== '---'" class="sh-good__cate">{{ g.cate_name }}</span>
-            </div>
-          </div>
-        </li>
-      </ul>
+      <div v-if="goods.length" class="pt-grid">
+        <ProductTile v-for="g in goods" :key="g.id" :goods="g" />
+      </div>
       <p v-else class="sh-empty">该店铺暂无在售产品</p>
     </section>
 
@@ -95,7 +80,6 @@
 <script setup lang="ts">
 // 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
 definePageMeta({ middleware: 'staff' })
-import { firstImage, money } from '~/composables/useApi'
 
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
@@ -118,13 +102,9 @@ const honors = computed<string[]>(() => {
   return []
 })
 
-const imgFail = ref<Record<number, boolean>>({})
 const honorFail = ref<Record<number, boolean>>({})
 const lightbox = ref('')
 
-function picOf(g: any) {
-  return firstImage(g?.slider_image) || ''
-}
 </script>
 
 <style scoped>
@@ -219,113 +199,6 @@ function picOf(g: any) {
 }
 
 /* ---------- 热销产品 ---------- */
-.sh-goods {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sh-good {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  overflow: hidden;
-  transition: var(--ease);
-}
-.sh-good:hover {
-  border-color: var(--c-accent);
-  box-shadow: var(--sh-soft-hover);
-  transform: translateY(-2px);
-}
-.sh-good__pic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 150px;
-  background: var(--c-bg);
-  overflow: hidden;
-}
-.sh-good__pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.4s ease;
-}
-.sh-good:hover .sh-good__pic img {
-  transform: scale(1.05);
-}
-.sh-good__ph {
-  display: inline-flex;
-  width: 34px;
-  height: 34px;
-  color: var(--c-label);
-  opacity: 0.45;
-}
-.sh-good__ph svg {
-  width: 100%;
-  height: 100%;
-}
-.sh-good__body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1 1 auto;
-  padding: 12px 14px 14px;
-}
-.sh-good__name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--c-ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: none;
-  min-height: 40px;
-}
-.sh-good__name:hover {
-  color: var(--c-accent);
-}
-.sh-good__sku {
-  font-size: 11.5px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.sh-good__foot {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px dashed var(--c-line-2);
-}
-.sh-good__price {
-  color: var(--c-price);
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.sh-good__price i {
-  margin-right: 1px;
-  font-size: 11px;
-  font-style: normal;
-}
-.sh-good__cate {
-  overflow: hidden;
-  margin-left: auto;
-  color: var(--c-label);
-  font-size: 11.5px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* ---------- 荣誉资质 ---------- */
 .sh-honors {
   display: grid;
@@ -441,10 +314,6 @@ function picOf(g: any) {
 @media (max-width: 760px) {
   .sh-card {
     padding: 16px;
-  }
-  .sh-goods {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
   .sh-honors {
     grid-template-columns: repeat(2, minmax(0, 1fr));

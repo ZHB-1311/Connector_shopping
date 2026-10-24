@@ -476,6 +476,16 @@ class GoodsService
             $rsku = '';
         }
 
+        // 替代料号显示控制：后台编辑器按行提交隐藏项（换行串），与 rsku 求交集后存 |a|b|
+        // 未提交该键时保持数据库原值（兼容商户端/老客户端）
+        $rskuHiddenParam = null;
+        if (array_key_exists('rsku_hidden', $param)) {
+            $hiddenItems = rskuToArray($param['rsku_hidden']);
+            $rskuItems = rskuToArray($rsku);
+            $hiddenItems = array_values(array_intersect($hiddenItems, $rskuItems));
+            $rskuHiddenParam = empty($hiddenItems) ? '' : '|' . implode('|', $hiddenItems) . '|';
+        }
+
         // 分类：由提交的分类结构生成 主末级(cate_id)、主一级(cate_pid) 与全量(cate_ids JSON)
         $cate = buildGoodsCateIds($param['cate_id'] ?? []);
 
@@ -544,6 +554,9 @@ class GoodsService
             'promotion_dtime' => $param['promotion_dtime'] ?? '',
             'wholesale_note' => $param['wholesale_note'] ?? '',
         ];
+        if ($rskuHiddenParam !== null) {
+            $baseParam['rsku_hidden'] = $rskuHiddenParam;
+        }
 
         // 商品图片/附件统一归档到 /storage/product/<子目录>/（子目录 = SKU，无 SKU 用商品 ID），
         // 与存量商品 product/<型号>/ 布局一致。用户端展示图 logoimg 直接指归档后的原图相对路径，

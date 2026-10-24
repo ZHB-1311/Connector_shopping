@@ -283,46 +283,9 @@
           </article>
         </div>
 
-        <!-- 网格视图 -->
-        <div v-else class="ct-grid">
-          <article v-for="g in list" :key="g.id" class="ct-card">
-            <NuxtLink class="ct-card__media" :to="`/goods/${g.id}`">
-              <span v-if="Number(g.low) > 1" class="ct-card__low">{{ g.low }}</span>
-              <img v-if="g._img" :src="g._img" :alt="g.name" loading="lazy" decoding="async">
-              <span v-else class="ct-noimg">暂无图片</span>
-              <CardStaffActions :goods="g" />
-            </NuxtLink>
-            <div class="ct-card__body">
-              <NuxtLink class="ct-card__title" :to="`/goods/${g.id}`">{{ g.name }}</NuxtLink>
-              <p class="ct-card__sub">
-                <span class="ct-card__sku">{{ g.sku || '—' }}</span>
-                <span v-if="brandOf(g)" class="ct-row__brand">{{ brandOf(g) }}</span>
-              </p>
-              <div v-if="(g.arrs || []).length" class="ct-card__attrs">
-                <span v-for="(a, i) in (g.arrs || []).slice(0, 3)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
-              </div>
-              <div class="ct-card__meta">
-                <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
-                <span class="ct-card__sales num">{{ g.sales || 0 }} 件</span>
-              </div>
-            </div>
-            <div class="ct-card__foot">
-              <div class="ct-price">
-                <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
-                <span v-if="g.clearance" class="ct-clr-badge">
-                  <b>{{ rateNum(g.clearance.discount_text) }}</b><i>折</i>
-                </span>
-              </div>
-              <div class="ct-stepper ct-stepper--sm">
-                <button type="button" aria-label="减少" @click="decQty(g)">−</button>
-                <input v-model.number="qty[g.id]" type="text">
-                <button type="button" aria-label="增加" @click="incQty(g)">+</button>
-              </div>
-            </div>
-            <div class="ct-card__hover">
-              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
-            </div>
-          </article>
+        <!-- 网格视图：旧站式紧凑卡片（大图 + 名称/料号/价格/包装） -->
+        <div v-else class="pt-grid">
+          <ProductTile v-for="g in list" :key="g.id" :goods="g" show-staff />
         </div>
 
         <Pagination :page="page" :last-page="lastPage" @change="go" />
@@ -857,23 +820,16 @@ function searchInResult() {
   if (kw) router.push({ path: '/search', query: { keyword: kw } })
 }
 
-const { loggedIn } = useAuth()
-const { refresh } = useCart()
+const { addToCart } = useCart()
 
 async function addCart(g: any) {
-  if (!loggedIn.value) {
-    await navigateTo('/login')
+  const r = await addToCart(g, qty[g.id] ?? Number(g.moq || 1))
+  if (!r.ok) {
+    if (r.msg) toast(r.msg, 'error')
     return false
   }
-  try {
-    await apiPost('/api/cart/add', { goods_id: g.id, num: qty[g.id] ?? Number(g.moq || 1) })
-    await refresh()
-    toast('已加入购物车')
-    return true
-  } catch (e: any) {
-    toast(e?.message || '加入购物车失败', 'error')
-    return false
-  }
+  toast('已加入购物车')
+  return true
 }
 async function buyNow(g: any) {
   if (await addCart(g)) await navigateTo('/cart')
@@ -1643,7 +1599,7 @@ watch(
 .ct-main {
   min-width: 0;
 }
-.ct-main.is-busy .ct-grid,
+.ct-main.is-busy .pt-grid,
 .ct-main.is-busy .ct-list {
   opacity: 0.45;
   transition: opacity 0.15s ease;
@@ -1988,131 +1944,7 @@ watch(
   opacity: 1;
 }
 
-/* ===== 网格视图 ===== */
-.ct-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
-  gap: 16px;
-}
-.ct-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-  overflow: hidden;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: 340px;
-}
-.ct-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--c-accent);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
-}
-.ct-card__media {
-  position: relative;
-  display: block;
-  height: 190px;
-  padding: 14px;
-  background: var(--c-bg);
-}
-.ct-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: transform 0.3s ease;
-}
-.ct-card:hover .ct-card__media img {
-  transform: scale(1.05);
-}
-.ct-card__low {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 2;
-  padding: 2px 8px;
-  border-radius: var(--r-xs);
-  background: rgba(11, 31, 51, 0.72);
-  color: #fff;
-  font-size: 11px;
-}
-.ct-card__body {
-  flex: 1 1 auto;
-  padding: 12px 14px 6px;
-}
-.ct-card__title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 40px;
-  color: var(--c-ink-2);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.42;
-  text-decoration: none;
-}
-.ct-card__title:hover {
-  color: var(--c-accent);
-}
-.ct-card__sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-}
-.ct-card__sku {
-  color: var(--c-label);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.ct-card__attrs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.ct-card__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 10px;
-}
-.ct-card__sales {
-  color: var(--c-label);
-  font-size: 12px;
-}
-.ct-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px 14px;
-}
-.ct-card__hover {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 40%);
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.ct-card:hover .ct-card__hover {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-.ct-card__hover .ct-btn {
-  width: 100%;
-}
+/* 网格视图卡片样式在 components/ProductTile.vue；网格容器 .pt-grid 在 assets/css/main.css */
 
 /* 空态 */
 .ct-empty {

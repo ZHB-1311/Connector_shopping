@@ -1,0 +1,314 @@
+<template>
+  <article class="pt-card">
+    <div class="pt-media-wrap">
+      <NuxtLink class="pt-media" :to="to">
+        <span v-if="lowCount > 1" class="pt-low" :title="`同型号 ${lowCount} 个`">{{ lowCount }}</span>
+        <img v-if="img && !imgFail" :src="img" :alt="goods.name" loading="lazy" decoding="async" @error="imgFail = true">
+        <span v-else class="pt-noimg">暂无图片</span>
+        <CardStaffActions v-if="showStaff" :goods="goods" />
+      </NuxtLink>
+      <button class="pt-add" type="button" :disabled="busy" @click.prevent="onAdd">
+        {{ busy ? '加入中…' : '加入购物车' }}
+      </button>
+    </div>
+
+    <div class="pt-body">
+      <NuxtLink class="pt-name" :to="to" :title="goods.name">
+        <span v-if="highlight" v-html="highlighted(goods.name)" />
+        <template v-else>{{ goods.name || '—' }}</template>
+      </NuxtLink>
+      <p class="pt-sku" :title="goods.sku || ''">
+        <span v-if="highlight" v-html="highlighted(goods.sku || '—')" />
+        <template v-else>{{ goods.sku || '—' }}</template>
+      </p>
+      <div class="pt-foot">
+        <span class="pt-price">
+          <i>¥</i><b class="num">{{ priceText }}</b>
+          <em v-if="clearanceText" class="pt-clr">{{ clearanceText }}</em>
+        </span>
+        <span v-if="pack" class="pt-pack" :title="pack">{{ pack }}</span>
+      </div>
+    </div>
+
+    <span v-if="tip" class="pt-tip" :class="{ 'is-err': tipErr }">{{ tip }}</span>
+  </article>
+</template>
+
+<script setup lang="ts">
+import { firstImage } from '~/composables/useApi'
+
+const props = withDefaults(
+  defineProps<{
+    goods: any
+    href?: string
+    /** 员工(管理员/运维)操作浮层：分类/搜索页用 */
+    showStaff?: boolean
+    /** 搜索关键词：命中处高亮（先转义再包 <em>，不走原始 HTML） */
+    highlight?: string
+  }>(),
+  { href: '', showStaff: false, highlight: '' }
+)
+
+const { addToCart } = useCart()
+
+const imgFail = ref(false)
+const img = computed(
+  () => String(props.goods?.pic || '') || firstImage(props.goods?.slider_image) || firstImage(props.goods?.logoimg)
+)
+const lowCount = computed(() => Number(props.goods?.low) || 0)
+const to = computed(() => props.href || `/goods/${props.goods?.id}`)
+
+// 旧站口径：价格取「最高数量档单价」，没有则用基础售价
+const priceText = computed(() => {
+  const n = Number(props.goods?.pricex ?? props.goods?.price ?? 0)
+  return Number.isFinite(n) && n > 0 ? n.toFixed(2) : '面议'
+})
+// 旧站口径：最小包装数 + 包装单位，如 3000个/编带
+const pack = computed(() => {
+  const g = props.goods || {}
+  const bzs = Number(g.bzs) || 0
+  const bzdw = String(g.bzdw || '').trim()
+  if (bzs > 0 && bzdw && bzdw !== '--') return `${bzs}个/${bzdw}`
+  if (bzdw && bzdw !== '--') return bzdw
+  return bzs > 0 ? `${bzs}个` : ''
+})
+const clearanceText = computed(() => {
+  const t = String(props.goods?.clearance?.discount_text || '').trim()
+  return t ? t : ''
+})
+
+function esc(s: any) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string)
+  )
+}
+function highlighted(s: any) {
+  const text = esc(s)
+  const kw = String(props.highlight || '').trim()
+  if (!kw) return text
+  const k = esc(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  if (!k) return text
+  try {
+    return text.replace(new RegExp(k, 'gi'), (m) => `<em>${m}</em>`)
+  } catch {
+    return text
+  }
+}
+
+const busy = ref(false)
+const tip = ref('')
+const tipErr = ref(false)
+let tipTimer: ReturnType<typeof setTimeout> | null = null
+
+async function onAdd() {
+  if (busy.value) return
+  busy.value = true
+  const r = await addToCart(props.goods, Number(props.goods?.moq || 1))
+  busy.value = false
+  if (!r.ok && !r.msg) return // 已跳登录页
+  tipErr.value = !r.ok
+  tip.value = r.ok ? '已加入购物车' : (r.msg || '加入购物车失败')
+  if (tipTimer) clearTimeout(tipTimer)
+  tipTimer = setTimeout(() => { tip.value = '' }, 1800)
+}
+
+onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
+</script>
+
+<style scoped>
+/* 旧站紧凑卡片：图片占卡片绝大部分，名称/料号各一行，价格与包装同一行 */
+.pt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-card);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: 280px;
+}
+.pt-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--c-accent);
+  box-shadow: var(--sh-hover);
+}
+.pt-media-wrap {
+  position: relative;
+}
+.pt-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  padding: 8px;
+  background: #fff;
+}
+.pt-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+.pt-card:hover .pt-media img {
+  transform: scale(1.04);
+}
+.pt-low {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: rgba(11, 31, 51, 0.62);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.pt-noimg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--c-label);
+  font-size: 12px;
+}
+.pt-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 6px 8px 8px;
+}
+.pt-name {
+  display: block;
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pt-name:hover {
+  color: var(--c-accent);
+}
+.pt-name :deep(em) {
+  color: var(--c-hot);
+  font-style: normal;
+}
+.pt-sku {
+  overflow: hidden;
+  margin: 1px 0 0;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pt-sku :deep(em) {
+  color: var(--c-hot);
+  font-style: normal;
+}
+.pt-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+}
+.pt-price {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--c-price);
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.pt-price i {
+  font-size: 12px;
+  font-style: normal;
+}
+.pt-price b {
+  font-size: 18px;
+  letter-spacing: -0.2px;
+}
+.pt-price .pt-clr {
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: var(--r-xs);
+  background: var(--c-hot-soft);
+  color: var(--c-hot);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 16px;
+}
+.pt-pack {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 11.5px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pt-add {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 12.5px;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+.pt-media-wrap:hover .pt-add,
+.pt-add:focus-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.pt-add:hover {
+  background: var(--c-accent-dark);
+}
+.pt-add:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pt-tip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: var(--r-xs);
+  background: rgba(11, 31, 51, 0.86);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.pt-tip.is-err {
+  background: rgba(217, 45, 32, 0.92);
+}
+@media (hover: none) {
+  .pt-add {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+</style>

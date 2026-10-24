@@ -812,13 +812,78 @@ class GoodsService
                 $goo['rsku_hidden'] = $rskuHidden;
             }
 
-            if(isset($param['is_rsku']) && $param['is_rsku'] == 1 ){
-                $glm =  $goods->where('id',$id)->value('glm');
-                $rskuUpdate = ['rsku'=>$rsku];
-                if ($syncHidden) {
-                    $rskuUpdate['rsku_hidden'] = $rskuHidden;
+            // 价格梯度：仅当表单明确提交了 listprice 才覆盖（旧入口/商户端不传，保持原值）
+            if (array_key_exists('listprice', $param)) {
+                $rows = $param['listprice'];
+                if (is_string($rows)) {
+                    $decoded = json_decode($rows, true);
+                    $rows = is_array($decoded) ? $decoded : [];
                 }
-                $goods->updateByWhere($rskuUpdate,['glm'=>$glm]) ;
+                $clean = [];
+                if (is_array($rows)) {
+                    foreach ($rows as $row) {
+                        if (!is_array($row)) {
+                            continue;
+                        }
+                        $num = trim((string) ($row['num'] ?? ''));
+                        if ($num === '') {
+                            continue;
+                        }
+                        $price = $row['price'] ?? '';
+                        $clean[] = [
+                            'num' => $num,
+                            'number' => isset($row['number']) && is_numeric($row['number'])
+                                ? 0 + $row['number']
+                                : (float) preg_replace('/[^\d.]/', '', $num),
+                            'price' => is_numeric($price) ? (string) $price : '0',
+                        ];
+                    }
+                }
+                $goo['listprice'] = json_encode($clean, JSON_UNESCAPED_UNICODE);
+            }
+            if (array_key_exists('highest_price', $param)) {
+                $goo['highest_price'] = is_numeric($param['highest_price']) ? 0 + $param['highest_price'] : 0;
+            }
+
+            // 「料号增加」：把本次替代料号**追加**到同盖楼码的其它型号（不覆盖各自原有料号）
+            if (isset($param['is_rsku']) && $param['is_rsku'] == 1) {
+                $glm = (string) $goods->where('id', $id)->value('glm');
+                // glm 为空时绝不批量写，否则会命中全表所有空 glm 的商品
+                if ($glm !== '') {
+                    $siblings = $goods->where('glm', $glm)
+                        ->where('id', '<>', $id)
+                        ->field('id,rsku,rsku_hidden')
+                        ->select()
+                        ->toArray();
+                    $addList = rskuToArray($rsku);
+                    $addHidden = $syncHidden ? rskuToArray($rskuHidden) : [];
+                    foreach ($siblings as $row) {
+                        $merged = rskuToArray($row['rsku'] ?? '');
+                        foreach ($addList as $one) {
+                            if (!in_array($one, $merged, true)) {
+                                $merged[] = $one;
+                            }
+                        }
+                        $merged = array_values(array_filter($merged, static fn($v) => (string) $v !== ''));
+                        $rskuUpdate = [
+                            'rsku' => empty($merged) ? '' : '|' . implode('|', $merged) . '|',
+                        ];
+                        if ($syncHidden) {
+                            $mergedHidden = rskuToArray($row['rsku_hidden'] ?? '');
+                            foreach ($addHidden as $one) {
+                                if (in_array($one, $merged, true) && !in_array($one, $mergedHidden, true)) {
+                                    $mergedHidden[] = $one;
+                                }
+                            }
+                            // 只保留仍在 rsku 列表里的隐藏项
+                            $mergedHidden = array_values(array_intersect($mergedHidden, $merged));
+                            $rskuUpdate['rsku_hidden'] = empty($mergedHidden)
+                                ? ''
+                                : '|' . implode('|', $mergedHidden) . '|';
+                        }
+                        $goods->updateByWhere($rskuUpdate, ['id' => (int) $row['id']]);
+                    }
+                }
             }
 
             $goodsResult = $goods->updateById($goo, $id);
@@ -847,6 +912,11 @@ class GoodsService
 
             // 提交事务
             Db::commit();
+
+            // 价格/替代料号/包装等字段会影响分类页列表与筛选面板缓存
+            if (function_exists('bumpCateCache')) {
+                bumpCateCache();
+            }
 
             return dataReturn(0, '修改成功', []);
 

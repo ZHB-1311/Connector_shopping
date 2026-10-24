@@ -36,14 +36,6 @@
           <button class="spr-srh__btn" type="submit">搜索</button>
         </form>
 
-        <div class="spr-view">
-          <button class="spr-view__btn" :class="{ 'is-on': !listView }" type="button" title="图文视图" @click="listView = false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
-          </button>
-          <button class="spr-view__btn" :class="{ 'is-on': listView }" type="button" title="列表视图" @click="listView = true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
-          </button>
-        </div>
       </div>
 
       <p v-if="wd" class="spr-wd">
@@ -53,32 +45,9 @@
 
     <!-- 产品列表 -->
     <section class="spr-card">
-      <ul v-if="list.length" class="spr-list" :class="{ 'is-list': listView }">
-        <li v-for="g in list" :key="g.id" class="spr-item">
-          <NuxtLink class="spr-item__pic" :to="`/goods/${g.id}`" target="_blank">
-            <img v-if="picOf(g) && !imgFail[g.id]" :src="picOf(g)" :alt="g.name" loading="lazy" @error="imgFail[g.id] = true" />
-            <span v-else class="spr-item__ph">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-            </span>
-          </NuxtLink>
-
-          <div class="spr-item__body">
-            <NuxtLink class="spr-item__name" :to="`/goods/${g.id}`" target="_blank" :title="g.name">{{ g.name }}</NuxtLink>
-            <div class="spr-item__meta">
-              <span class="sku">{{ g.sku || '—' }}</span>
-              <span v-if="g.cate_name" class="spr-item__cate">{{ g.cate_name }}</span>
-              <span v-if="g.brand_name && g.brand_name !== '---'" class="spr-item__brand">{{ g.brand_name }}</span>
-            </div>
-            <div class="spr-item__foot">
-              <span class="spr-item__price"><i>¥</i>{{ money(g.price) }}</span>
-              <NuxtLink class="spr-item__go" :to="`/goods/${g.id}`" target="_blank">
-                查看详情
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </NuxtLink>
-            </div>
-          </div>
-        </li>
-      </ul>
+      <div v-if="list.length" class="pt-grid">
+        <ProductTile v-for="g in list" :key="g.id" :goods="g" />
+      </div>
 
       <p v-else class="spr-empty">没有找到符合条件的产品</p>
 
@@ -96,7 +65,6 @@
 <script setup lang="ts">
 // 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
 definePageMeta({ middleware: 'staff' })
-import { firstImage, money } from '~/composables/useApi'
 
 const route = useRoute()
 const router = useRouter()
@@ -106,13 +74,11 @@ const cid = computed(() => Number(route.query.cate_id || 0))
 const wd = computed(() => String(route.query.wd || ''))
 
 const keyword = ref(wd.value)
-const listView = ref(false)
 
 const list = ref<any[]>([])
 const clist = ref<any[]>([])
 const total = ref(0)
 const lastPage = ref(1)
-const imgFail = ref<Record<number, boolean>>({})
 
 const wdParam = computed(() => (wd.value ? `&wd=${encodeURIComponent(wd.value)}` : ''))
 const wdQuery = computed(() => (wd.value ? `?wd=${encodeURIComponent(wd.value)}` : ''))
@@ -128,9 +94,6 @@ const pageList = computed<number[]>(() => {
   return arr
 })
 
-function picOf(g: any) {
-  return firstImage(g?.slider_image) || ''
-}
 
 async function load() {
   keyword.value = wd.value
@@ -321,205 +284,6 @@ watch(() => route.query, load)
 .spr-srh__btn:hover {
   background: var(--c-accent-dark);
 }
-.spr-view {
-  display: inline-flex;
-  gap: 4px;
-  margin-left: auto;
-  padding: 3px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-sm);
-  background: var(--c-bg);
-}
-.spr-view__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 30px;
-  border: 0;
-  border-radius: var(--r-xs);
-  background: transparent;
-  color: var(--c-label);
-  cursor: pointer;
-  transition: var(--ease);
-}
-.spr-view__btn svg {
-  width: 16px;
-  height: 16px;
-}
-.spr-view__btn:hover {
-  color: var(--c-accent);
-}
-.spr-view__btn.is-on {
-  background: var(--c-card);
-  color: var(--c-accent);
-  box-shadow: var(--sh-soft);
-}
-.spr-wd {
-  margin: 12px 0 0;
-  color: var(--c-label);
-  font-size: 12.5px;
-}
-.spr-wd b {
-  color: var(--c-accent);
-}
-.spr-wd a {
-  margin-left: 8px;
-  color: var(--c-accent);
-}
-
-/* ---------- 产品 ---------- */
-.spr-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.spr-item {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  overflow: hidden;
-  transition: var(--ease);
-}
-.spr-item:hover {
-  border-color: var(--c-accent);
-  box-shadow: var(--sh-soft-hover);
-  transform: translateY(-2px);
-}
-.spr-item__pic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 160px;
-  background: var(--c-bg);
-  overflow: hidden;
-}
-.spr-item__pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.4s ease;
-}
-.spr-item:hover .spr-item__pic img {
-  transform: scale(1.05);
-}
-.spr-item__ph {
-  display: inline-flex;
-  width: 36px;
-  height: 36px;
-  color: var(--c-label);
-  opacity: 0.45;
-}
-.spr-item__ph svg {
-  width: 100%;
-  height: 100%;
-}
-.spr-item__body {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  flex: 1 1 auto;
-  padding: 12px 14px 14px;
-}
-.spr-item__name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 40px;
-  color: var(--c-ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: none;
-}
-.spr-item__name:hover {
-  color: var(--c-accent);
-}
-.spr-item__meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11.5px;
-  overflow: hidden;
-}
-.spr-item__cate,
-.spr-item__brand {
-  overflow: hidden;
-  padding: 1px 7px;
-  border-radius: var(--r-pill);
-  background: var(--c-line-2);
-  color: var(--c-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.spr-item__foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 9px;
-  border-top: 1px dashed var(--c-line-2);
-}
-.spr-item__price {
-  color: var(--c-price);
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.spr-item__price i {
-  margin-right: 1px;
-  font-size: 11px;
-  font-style: normal;
-}
-.spr-item__go {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;
-  color: var(--c-label);
-  font-size: 12px;
-  text-decoration: none;
-  transition: var(--ease);
-}
-.spr-item__go svg {
-  width: 13px;
-  height: 13px;
-}
-.spr-item__go:hover {
-  color: var(--c-accent);
-}
-
-/* ---------- 列表视图 ---------- */
-.spr-list.is-list {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-}
-.spr-list.is-list .spr-item {
-  flex-direction: row;
-  align-items: stretch;
-}
-.spr-list.is-list .spr-item:hover {
-  transform: none;
-}
-.spr-list.is-list .spr-item__pic {
-  flex: 0 0 170px;
-  height: 130px;
-}
-.spr-list.is-list .spr-item__body {
-  padding: 14px 18px;
-}
-.spr-list.is-list .spr-item__name {
-  min-height: 0;
-  -webkit-line-clamp: 1;
-}
-
 .spr-empty {
   margin: 0;
   padding: 70px 0;
@@ -531,14 +295,6 @@ watch(() => route.query, load)
 @media (max-width: 760px) {
   .spr-card {
     padding: 16px;
-  }
-  .spr-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .spr-list.is-list .spr-item__pic {
-    flex: 0 0 110px;
-    height: 100px;
   }
   .spr-srh {
     max-width: none;

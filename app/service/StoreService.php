@@ -66,14 +66,14 @@ class StoreService
 
         $goodsModel = new Goods();
         // 热销top3
-        $rankList = $goodsModel->field('id,name,slider_image,sales')->where('seller_id', $id)->where('status', 2)
+        $rankList = $goodsModel->field('id,name,slider_image,sales,price,sku,bzs,bzdw')->where('seller_id', $id)->where('status', 2)
             ->where('is_show', 1)->order('sales desc')->limit(3)->select();
         foreach ($rankList as $key => $vo) {
             $rankList[$key]['slider_image'] = goods_viewer_image((string) json_decode($vo['slider_image'], true)[0]);
         }
 
         // 拥有推荐的商品 top5
-        $recommendList = $goodsModel->field('id,name,slider_image,sales')->where('seller_id', $id)->where('status', 2)
+        $recommendList = $goodsModel->field('id,name,slider_image,sales,price,sku,bzs,bzdw')->where('seller_id', $id)->where('status', 2)
             ->where('is_show', 1)->where('is_recommend', 1)->order('sales desc')->limit(6)->select();
         foreach ($recommendList as $key => $vo) {
             $slider = json_decode($vo['slider_image'], true);
@@ -349,7 +349,7 @@ class StoreService
             }
 
 
-            $list = $goodsModel->field('id,name,slider_image,sales,price,original_price,collects,sku')->where($where)->order($orderBy)->paginate([
+            $list = $goodsModel->field('id,name,slider_image,sales,price,original_price,collects,sku,bzs,bzdw')->where($where)->order($orderBy)->paginate([
                 'list_rows' => $param['limit'],
                 'query' => [
                     'id' => $param['id']
@@ -703,7 +703,7 @@ $ins = arrayReturnString($cateStr);
         $where[] = ['seller_id', '=', $info['id']];
         //产品
         $goodsList = (new Goods())->where($where)->order('sales desc')
-            ->limit(8)->column('id,seller_id,name,slider_image,price,sku,brand_id,stock,listprice');
+            ->limit(8)->column('id,seller_id,name,slider_image,price,sku,brand_id,stock,listprice,bzs,bzdw');
 
         foreach ($goodsList as $ks => $vos) {
             //  $goodsList[$ks]['slider_image'] = json_decode($vos['slider_image'], true)['0'];
