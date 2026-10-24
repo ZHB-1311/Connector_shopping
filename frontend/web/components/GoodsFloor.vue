@@ -2773,9 +2773,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 /* 「最新价格」标题后的当前价格（仅管理员，对齐旧站的内联显示） */
 .mintitle--price {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
-  gap: 4px 14px;
+  gap: 4px 6px;
 }
 .price-toggle {
   display: inline-flex;
@@ -2801,21 +2801,22 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .price-cur {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
-  gap: 4px;
+  gap: 2px;
   color: #8b98a9;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 400;
   line-height: 20px;
+  white-space: nowrap;
 }
 .price-cur em {
   font-style: normal;
 }
 .price-cur b {
-  margin-right: 8px;
+  margin-right: 6px;
   color: #d40e0e;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 .detailSide .pintitle2 {
