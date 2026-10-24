@@ -92,8 +92,14 @@ async function addPoster() {
   flex-direction: column;
   align-items: flex-end;
 }
+/* 新版卡片图片底部有悬停「加入购物车」按钮，员工操作上移避免遮挡 */
+.pt-card .ct-staff {
+  bottom: 42px;
+}
 /* 悬停卡片才出现。最后一个选择器带 scoped 属性，能命中本组件内部元素；
-   前面的 .ct-card / .ct-row 是分类页、搜索页的卡片容器类名。 */
+   前面的 .pt-card / .ct-card / .ct-row 是分类页、搜索页、品牌页的卡片容器类名。 */
+.pt-card:hover .ct-staff,
+.pt-card:focus-within .ct-staff,
 .ct-card:hover .ct-staff,
 .ct-card:focus-within .ct-staff,
 .ct-row:hover .ct-staff,

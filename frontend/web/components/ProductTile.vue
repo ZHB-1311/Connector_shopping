@@ -3,7 +3,7 @@
     <div class="pt-media-wrap">
       <NuxtLink class="pt-media" :to="to">
         <span v-if="lowCount > 1" class="pt-low" :title="`同型号 ${lowCount} 个`">{{ lowCount }}</span>
-        <img v-if="img && !imgFail" :src="img" :alt="goods.name" loading="lazy" decoding="async" @error="imgFail = true">
+        <img v-if="img && !imgFail" :src="img" :alt="plain(goods.name)" loading="lazy" decoding="async" @error="imgFail = true">
         <span v-else class="pt-noimg">暂无图片</span>
         <CardStaffActions v-if="showStaff" :goods="goods" />
       </NuxtLink>
@@ -13,13 +13,13 @@
     </div>
 
     <div class="pt-body">
-      <NuxtLink class="pt-name" :to="to" :title="goods.name">
+      <NuxtLink class="pt-name" :to="to" :title="plain(goods.name)">
         <span v-if="highlight" v-html="highlighted(goods.name)" />
-        <template v-else>{{ goods.name || '—' }}</template>
+        <template v-else>{{ plain(goods.name) || '—' }}</template>
       </NuxtLink>
-      <p class="pt-sku" :title="goods.sku || ''">
-        <span v-if="highlight" v-html="highlighted(goods.sku || '—')" />
-        <template v-else>{{ goods.sku || '—' }}</template>
+      <p class="pt-sku" :title="plain(goods.sku)">
+        <span v-if="highlight" v-html="highlighted(goods.sku)" />
+        <template v-else>{{ plain(goods.sku) || '—' }}</template>
       </p>
       <div class="pt-foot">
         <span class="pt-price">
@@ -58,9 +58,18 @@ const img = computed(
 const lowCount = computed(() => Number(props.goods?.low) || 0)
 const to = computed(() => props.href || `/goods/${props.goods?.id}`)
 
-// 旧站口径：价格取「最高数量档单价」，没有则用基础售价
+// 旧站口径：价格优先取「最高数量档单价」（pricex），列表接口没给时按梯度最后一档，再退回基础售价
 const priceText = computed(() => {
-  const n = Number(props.goods?.pricex ?? props.goods?.price ?? 0)
+  const g = props.goods || {}
+  let n = Number(g.pricex)
+  if (!Number.isFinite(n) || n <= 0) {
+    const ladder = Array.isArray(g.listprice) ? g.listprice : []
+    for (const t of ladder) {
+      const v = Number(t?.price || 0)
+      if (v > 0) n = v
+    }
+  }
+  if (!Number.isFinite(n) || n <= 0) n = Number(g.price || 0)
   return Number.isFinite(n) && n > 0 ? n.toFixed(2) : '面议'
 })
 // 旧站口径：最小包装数 + 包装单位，如 3000个/编带
@@ -77,13 +86,18 @@ const clearanceText = computed(() => {
   return t ? t : ''
 })
 
+/* 搜索结果里的 name/sku 自带 <span> 高亮标记：取纯文本用于 title/alt */
+function plain(s: any) {
+  return String(s ?? '').replace(/<[^>]*>/g, '')
+}
 function esc(s: any) {
   return String(s ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string)
   )
 }
 function highlighted(s: any) {
-  const text = esc(s)
+  // 搜索结果里 name/sku 自带 <span class="fbg-s"> 高亮标记：先剥标签再转义，避免把 HTML 当文字显示
+  const text = esc(plain(s))
   const kw = String(props.highlight || '').trim()
   if (!kw) return text
   const k = esc(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
