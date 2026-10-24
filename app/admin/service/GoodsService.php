@@ -471,7 +471,8 @@ class GoodsService
 
 
         if (isset($param['rsku'])) {
-            $rsku = '|' . str_replace("\n", '|', $param['rsku']) . '|';
+            $rskuItems = rskuToArray($param['rsku']);
+            $rsku = empty($rskuItems) ? '' : '|' . implode('|', $rskuItems) . '|';
         } else {
             $rsku = '';
         }
