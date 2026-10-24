@@ -1,0 +1,90 @@
+<template>
+  <div class="settings-section">
+    <el-form :model="form" :label-width="section.labelWidth || '180px'" class="ss-form">
+      <el-form-item v-for="f in visibleFields" :key="f.key" :label="f.label">
+        <template v-if="f.type === 'radio'">
+          <el-radio-group v-model="form[f.key]">
+            <el-radio v-for="opt in (f.options || [])" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio>
+          </el-radio-group>
+        </template>
+        <template v-else-if="f.type === 'select'">
+          <el-select v-model="form[f.key]" :placeholder="f.placeholder || '请选择'" :style="controlStyle(f)">
+            <el-option v-for="opt in (f.options || [])" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+        </template>
+        <template v-else-if="f.type === 'number'">
+          <el-input-number v-model="form[f.key]" :min="f.min != null ? f.min : 0" :step="f.step || 1"
+            :precision="f.precision" :controls-position="'right'" :style="controlStyle(f)" />
+          <span v-if="f.suffix" class="ss-suffix">{{ f.suffix }}</span>
+        </template>
+        <template v-else-if="f.type === 'textarea'">
+          <el-input v-model="form[f.key]" type="textarea" :rows="f.rows || 4"
+            :placeholder="f.placeholder || ''" :style="controlStyle(f)" />
+        </template>
+        <template v-else-if="f.type === 'password'">
+          <el-input v-model="form[f.key]" type="password" show-password :placeholder="f.placeholder || ''"
+            :style="controlStyle(f)" />
+        </template>
+        <template v-else-if="f.type === 'image'">
+          <FileUploader v-model="form[f.key]" :endpoint="f.endpoint || '/admin/attachment/upload'"
+            accept="image/*" :tip="f.tip || '上传图片'" />
+          <div v-if="f.hint" class="ss-hint">{{ f.hint }}</div>
+        </template>
+        <template v-else-if="f.type === 'file'">
+          <FileUploader v-model="form[f.key]" :endpoint="f.endpoint || '/admin/attachment/uploadOtherFile'"
+            :accept="f.accept || '*'" :show-link="false" :tip="f.tip || '上传文件'" />
+        </template>
+        <template v-else-if="f.type === 'rich'">
+          <RichEditor v-model="form[f.key]" :height="f.height || 420" />
+        </template>
+        <el-input v-else v-model="form[f.key]" :placeholder="f.placeholder || ''" :style="controlStyle(f)" />
+        <div v-if="f.hint && f.type !== 'image'" class="ss-hint">{{ f.hint }}</div>
+      </el-form-item>
+    </el-form>
+
+    <div v-if="section.tips && section.tips.length" class="ss-tips">
+      <p v-for="(t, i) in section.tips" :key="i" v-html="t" />
+    </div>
+
+    <div v-if="!section.noSave" class="ss-actions">
+      <el-button v-if="section.extra" :type="section.extra.type || 'default'" @click="section.extra.onClick">
+        {{ section.extra.text }}
+      </el-button>
+      <el-button type="primary" :loading="saving" @click="emit('save')">{{ section.saveText || '立即保存' }}</el-button>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import FileUploader from './FileUploader.vue'
+import RichEditor from './RichEditor.vue'
+
+const props = defineProps({
+  section: { type: Object, required: true },
+  form: { type: Object, required: true },
+  saving: { type: Boolean, default: false }
+})
+const emit = defineEmits(['save'])
+
+const visibleFields = computed(() => (props.section.fields || []).filter((f) => {
+  if (!f.showIf) return true
+  if (typeof f.showIf === 'function') return f.showIf(props.form)
+  return String(props.form[f.showIf.key]) === String(f.showIf.value)
+}))
+
+function controlStyle(f) {
+  if (!f.width) return { width: '380px' }
+  return { width: typeof f.width === 'number' ? f.width + 'px' : f.width }
+}
+</script>
+
+<style scoped>
+.ss-form { max-width: 1000px; }
+.ss-hint { color: #909399; font-size: 12px; line-height: 1.6; margin-top: 4px; white-space: pre-line; }
+.ss-suffix { margin-left: 8px; color: #606266; font-size: 13px; }
+.ss-tips { margin: 8px 0 0; padding: 12px 16px; background: #f4f8ff; border: 1px solid #d9ecff;
+  border-radius: 4px; color: #606266; font-size: 13px; line-height: 1.8; max-width: 900px; }
+.ss-tips p { margin: 0; }
+.ss-actions { display: flex; gap: 10px; padding: 16px 0 4px; }
+</style>

@@ -1,13 +1,63 @@
 <template>
-  <SettingsForm endpoint="/admin/system/store" title="存储配置" :schema="{}" :groupLabel="groupLabel" />
+  <SettingsPanel endpoint="/admin/system/store" title="存储配置" :sections="sections" />
 </template>
 
 <script setup>
-import SettingsForm from './_SettingsForm.vue'
-const groupLabel = {
-  store: '本地存储',
-  aliyun: '阿里云OSS',
-  qiniu: '七牛云',
-  qcloud: '腾讯云COS'
-}
+import SettingsPanel from '@/components/SettingsPanel.vue'
+
+const sections = [
+  {
+    key: 'store',
+    label: '默认开启引擎',
+    labelWidth: '120px',
+    fields: [
+      {
+        key: 'store_way', label: '默认引擎', type: 'radio',
+        options: [
+          { label: 'local（本地）', value: 'local' },
+          { label: 'aliyun（阿里云OSS）', value: 'aliyun' },
+          { label: 'qcloud（腾讯云COS）', value: 'qcloud' },
+          { label: 'qiniu（七牛云KODO）', value: 'qiniu' }
+        ]
+      }
+    ]
+  },
+  {
+    key: 'aliyun',
+    label: '阿里云OSS',
+    labelWidth: '170px',
+    fields: [
+      { key: 'oss_domain', label: '空间域名 Domain', width: 700 },
+      { key: 'accesskey_id', label: 'AccessKey ID', width: 700 },
+      { key: 'accesskey_secret', label: 'AccessKey Secret', type: 'password', width: 700 },
+      { key: 'bucket', label: 'Bucket', width: 700 },
+      { key: 'endpoint', label: 'Endpoint', width: 700 }
+    ]
+  },
+  {
+    key: 'qcloud',
+    label: '腾讯云COS',
+    labelWidth: '170px',
+    fields: [
+      { key: 'tencent_appid', label: '腾讯云APPID', width: 700 },
+      { key: 'tencent_domain', label: '空间域名 Domain', width: 700 },
+      { key: 'secret_id', label: 'SecretId', width: 700 },
+      { key: 'secret_key', label: 'SecretKey', type: 'password', width: 700 },
+      { key: 'tencent_bucket', label: '存储桶名称', width: 700 },
+      { key: 'tencent_endpoint', label: '所属地域', width: 700 }
+    ]
+  },
+  {
+    key: 'qiniu',
+    label: '七牛云KODO',
+    labelWidth: '170px',
+    fields: [
+      { key: 'qiniu_domain', label: '空间域名 Domain', width: 700 },
+      { key: 'accesskey', label: 'accessKey', width: 700 },
+      { key: 'secretkey', label: 'secretKey', type: 'password', width: 700 },
+      { key: 'qiniu_bucket', label: '空间名称', width: 700 },
+      { key: 'qiniu_endpoint', label: '存储区域', width: 700 }
+    ]
+  }
+]
 </script>

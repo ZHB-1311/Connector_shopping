@@ -3,7 +3,8 @@
     <div v-if="modelValue" class="file-item">
       <el-image v-if="isImage" :src="modelValue" fit="cover" :preview-src-list="[modelValue]" preview-teleported
         class="thumb" />
-      <a v-else :href="modelValue" target="_blank" class="file-link">{{ fileName }}</a>
+      <a v-else-if="showLink" :href="modelValue" target="_blank" class="file-link">{{ fileName }}</a>
+      <span v-else class="file-link">{{ fileName }}</span>
       <el-icon class="del" @click="emit('update:modelValue', '')"><Close /></el-icon>
     </div>
     <el-upload v-else :show-file-list="false" :http-request="doUpload" :accept="accept">
@@ -18,12 +19,16 @@ import { ElMessage } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
-// 通用单文件上传：v-model 绑定 URL 字符串。走 /admin/attachment/upload，返回 { url }。
-// accept 含 image 时按图片预览，否则显示为文件链接。
+// 通用单文件上传：v-model 绑定 URL 字符串。默认走 /admin/attachment/upload，返回 { url }。
+// accept 含 image 时按图片预览，否则显示为文件链接（show-link=false 时只显示文件名）。
 const props = defineProps({
   modelValue: { type: String, default: '' },
   accept: { type: String, default: 'image/*' },
-  tip: { type: String, default: '上传' }
+  tip: { type: String, default: '上传' },
+  // 上传接口：系统设置里的海报图用 uploadPoster（存 /storage/poster），证书用 uploadOtherFile（存绝对路径）
+  endpoint: { type: String, default: '/admin/attachment/upload' },
+  // 非图片文件是否渲染成可点链接（绝对路径文件链接无意义时关掉）
+  showLink: { type: Boolean, default: true }
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -37,7 +42,7 @@ async function doUpload({ file }) {
   const fd = new FormData()
   fd.append('file', file)
   try {
-    const res = await request.post('/admin/attachment/upload', fd)
+    const res = await request.post(props.endpoint, fd)
     const url = res?.url
     if (url) emit('update:modelValue', url)
     ElMessage.success('上传成功')
