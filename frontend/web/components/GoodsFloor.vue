@@ -247,11 +247,21 @@
             </div>
             <div class="mintitle mintitle--price">
               最新价格
-              <!-- 对齐旧站：管理员在标题后直接看今日价格；这里再加历史最高价 -->
-              <span v-if="isAdmin" class="price-cur">
-                <em>今日价格</em><b>￥{{ money(detail.price) }}</b>
-                <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
-              </span>
+              <!-- 对齐旧站：管理员点 ⓘ 显示/隐藏当前今日价格与历史最高价（普通用户整块不渲染） -->
+              <template v-if="isAdmin">
+                <button
+                  type="button"
+                  class="price-toggle"
+                  :class="{ 'is-on': priceShow }"
+                  :aria-expanded="priceShow ? 'true' : 'false'"
+                  :title="priceShow ? '隐藏今日价格/历史最高价' : '显示今日价格/历史最高价'"
+                  @click.stop="priceShow = !priceShow"
+                >i</button>
+                <span v-if="priceShow" class="price-cur">
+                  <em>今日价格</em><b>￥{{ money(detail.price) }}</b>
+                  <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
+                </span>
+              </template>
             </div>
             <div class="detailPri">
               <table>
@@ -1652,6 +1662,9 @@ const editForm = reactive<any>({
   content: ''
 })
 
+/* 「最新价格」标题旁的 ⓘ：显示/隐藏当前今日价格与历史最高价（仅管理员可见） */
+const priceShow = ref(false)
+
 /* 价格梯度：四档默认档位（与后台「批量价格」一致） */
 const defaultLadderNums = ['10+', '100+', '1000+', '10000+']
 function blankLadder() {
@@ -2763,6 +2776,28 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 14px;
+}
+.price-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #b9c4d0;
+  border-radius: 50%;
+  background: #fff;
+  color: #7a8797;
+  font-size: 11px;
+  font-style: italic;
+  line-height: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+.price-toggle:hover,
+.price-toggle.is-on {
+  border-color: #409eff;
+  color: #409eff;
 }
 .price-cur {
   display: inline-flex;
