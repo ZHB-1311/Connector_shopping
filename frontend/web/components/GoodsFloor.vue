@@ -260,7 +260,7 @@
                   <p>历史最高价 &gt; 0 时：以历史最高价作 10000+ 档，前三档 = (最高价 ÷ 2.2) × 2.5 / 2.4 / 2.3。</p>
                   <p>历史最高价为 0、今日价格 &gt; 0 时：四档 = 今日价格 × 2.5 / 2.4 / 2.3 / 2.2。</p>
                   <p class="price-help__cur">
-                    当前：今日价格 ¥{{ detail.price || 0 }}，历史最高价 ¥{{ detail.highest_price || 0 }}
+                    当前：今日价格 ¥{{ detail.price_base ?? detail.price ?? 0 }}，历史最高价 ¥{{ detail.highest_price || 0 }}
                   </p>
                 </div>
               </span>
@@ -626,7 +626,7 @@
                   <input v-model="editForm.osku" type="text" class="edit-input edit-input-wide" />
                 </div>
                 <div class="edit-row">
-                  <label class="check_label">价格</label>
+                  <label class="check_label">今日价格</label>
                   <input v-model="editForm.price" type="text" class="edit-input edit-input-mid" />
                   <label class="check_label">交期</label>
                   <input v-model="editForm.original_price" type="text" class="edit-input edit-input-mid" />
@@ -1726,7 +1726,7 @@ function syncEditForm() {
     contacts: s.contacts || '', phone: s.phone || '', contacts1: s.contacts1 || '', phone1: s.phone1 || '',
     tel: s.tel || '', fax: s.fax || '', qq: s.qq || '', email: s.email || '',
     name: d.name || '', sku: d.sku || '', osku: d.osku || '', beizhu: d.beizhu || '',
-    price: d.price || '', original_price: d.original_price || '', cost_price: d.cost_price || '',
+    price: d.price_base ?? d.price ?? '', original_price: d.original_price || '', cost_price: d.cost_price || '',
     sales: d.sales || '', stock: d.stock || '', moq: d.moq || '', scmoq: d.scmoq || '',
     bzs: d.bzs || '', bzdw: d.bzdw || '', caizhi: d.caizhi || '', weight: d.weight || '',
     is_hot: Number(d.is_hot) === 1, is_recommend: Number(d.is_recommend) === 1,

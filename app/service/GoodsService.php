@@ -285,6 +285,11 @@ class GoodsService
 
             $goodsDetail =  $this->getDetail($goodsId);
 
+            // 今日价格（库内原值，未乘 price1）：前台「商品信息修改」表单按它回显并原样回写；
+            // 否则表单会把 ×price1 的展示价写回 sp_goods.price，每保存一次就再乘一次。
+            // 清仓生效时 getDetail 已把 price 折后化，折前原值在 price_original。
+            $goodsDetail['price_base'] = (string) ($goodsDetail['price_original'] ?? $goodsDetail['price']);
+
             $goodsDetail['price'] =  sprintf("%.2f",$goodsDetail['price']*$base['price1']);
 
 
@@ -445,6 +450,7 @@ class GoodsService
                     foreach ($floorList as $f) {
                         try {
                             $fd = $this->getDetail((int)$f['id'], true);
+                            $fd['price_base'] = (string) ($fd['price_original'] ?? $fd['price']);
                             $fd['price'] = sprintf("%.2f", $fd['price'] * $base['price1']);
                             $fd['floor'] = $f['floor'];
                             $floorDetails[] = $fd;
