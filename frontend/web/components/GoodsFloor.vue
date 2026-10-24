@@ -246,7 +246,7 @@
               <p v-else-if="Number(clearance.allow_purchase) !== 1" class="clr-info__state is-pause">暂停销售</p>
             </div>
             <div class="mintitle mintitle--price">
-              最新价格
+              <span class="price-title">最新价格</span>
               <!-- 对齐旧站：管理员点 ⓘ 显示/隐藏当前今日价格与历史最高价（普通用户整块不渲染） -->
               <template v-if="isAdmin">
                 <button
@@ -2776,6 +2776,10 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   flex-wrap: nowrap;
   align-items: baseline;
   gap: 4px 6px;
+}
+.price-title {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .price-toggle {
   display: inline-flex;
