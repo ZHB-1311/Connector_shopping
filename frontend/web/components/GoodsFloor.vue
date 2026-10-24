@@ -258,7 +258,7 @@
                   @click.stop="priceShow = !priceShow"
                 >i</button>
                 <span v-if="priceShow" class="price-cur">
-                  <em>今日价格</em><b>￥{{ money(detail.price) }}</b>
+                  <em>今日价格</em><b>￥{{ priceBase }}</b>
                   <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
                 </span>
               </template>
@@ -955,6 +955,12 @@ const comUrl = computed<string>(() => {
 
 const moq = computed(() => Number(props.detail?.moq || 1))
 const stock = computed(() => Number(props.detail?.stock || 0))
+
+/* 「今日价格」用库内原始价（未乘 price1）：多楼层接口给 price_base，清仓时折前原值在 price_original */
+const priceBase = computed(() => {
+  const d: any = props.detail || {}
+  return money(d.price_base ?? d.price_original ?? d.price)
+})
 
 /* 自营清仓（后端 ClearanceService 已把 listprice/price 换成折后价） */
 const clearance = computed<any | null>(() => {
@@ -2773,9 +2779,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 /* 「最新价格」标题后的当前价格（仅管理员，对齐旧站的内联显示） */
 .mintitle--price {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 6px;
+  gap: 2px 6px;
 }
 .price-title {
   flex: 0 0 auto;
@@ -2805,11 +2811,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .price-cur {
   display: inline-flex;
+  flex: 1 0 100%;
   flex-wrap: nowrap;
   align-items: baseline;
-  gap: 2px;
+  gap: 4px;
   color: #8b98a9;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 20px;
   white-space: nowrap;
@@ -2818,9 +2825,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-style: normal;
 }
 .price-cur b {
-  margin-right: 6px;
+  margin-right: 8px;
   color: #d40e0e;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 .detailSide .pintitle2 {
