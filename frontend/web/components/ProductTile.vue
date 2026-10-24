@@ -7,19 +7,8 @@
         <span v-else class="pt-noimg">暂无图片</span>
         <CardStaffActions v-if="showStaff" :goods="goods" />
       </NuxtLink>
-      <button
-        class="pt-add"
-        type="button"
-        :disabled="busy"
-        :title="busy ? '加入中…' : '加入购物车'"
-        aria-label="加入购物车"
-        @click.prevent="onAdd"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="10" cy="20" r="1.6" fill="currentColor" />
-          <circle cx="17.5" cy="20" r="1.6" fill="currentColor" />
-        </svg>
+      <button class="pt-add" type="button" :disabled="busy" @click.prevent="onAdd">
+        {{ busy ? '加入中…' : '加入购物车' }}
       </button>
     </div>
 
@@ -170,7 +159,6 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   background: #fff;
 }
 .pt-media img {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -284,27 +272,22 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* 购物车：不占布局、直接叠在图片右下角（悬停出现；触屏常显） */
 .pt-add {
   position: absolute;
   right: 8px;
   bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--c-line);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--c-accent);
+  left: 8px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 12.5px;
   cursor: pointer;
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(6px);
   pointer-events: none;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
-  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
 }
 .pt-media-wrap:hover .pt-add,
 .pt-add:focus-visible {
@@ -313,12 +296,10 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   pointer-events: auto;
 }
 .pt-add:hover {
-  background: var(--c-accent);
-  color: #fff;
-  border-color: var(--c-accent);
+  background: var(--c-accent-dark);
 }
 .pt-add:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: default;
 }
 .pt-tip {
