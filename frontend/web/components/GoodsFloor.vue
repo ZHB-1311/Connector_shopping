@@ -247,22 +247,10 @@
             </div>
             <div class="mintitle mintitle--price">
               最新价格
-              <span v-if="isAdmin" class="price-help">
-                <button
-                  type="button"
-                  class="price-help__btn"
-                  :aria-expanded="priceHelpOpen ? 'true' : 'false'"
-                  title="价格梯度说明"
-                  @click.stop="priceHelpOpen = !priceHelpOpen"
-                >i</button>
-                <div v-if="priceHelpOpen" class="price-help__pop" @click.stop>
-                  <b>价格梯度怎么来的</b>
-                  <p>历史最高价 &gt; 0 时：以历史最高价作 10000+ 档，前三档 = (最高价 ÷ 2.2) × 2.5 / 2.4 / 2.3。</p>
-                  <p>历史最高价为 0、今日价格 &gt; 0 时：四档 = 今日价格 × 2.5 / 2.4 / 2.3 / 2.2。</p>
-                  <p class="price-help__cur">
-                    当前：今日价格 ¥{{ detail.price_base ?? detail.price ?? 0 }}，历史最高价 ¥{{ detail.highest_price || 0 }}
-                  </p>
-                </div>
+              <!-- 对齐旧站：管理员在标题后直接看今日价格；这里再加历史最高价 -->
+              <span v-if="isAdmin" class="price-cur">
+                <em>今日价格</em><b>￥{{ money(detail.price) }}</b>
+                <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
               </span>
             </div>
             <div class="detailPri">
@@ -1664,18 +1652,6 @@ const editForm = reactive<any>({
   content: ''
 })
 
-/* 「最新价格」旁的 ⓘ：仅管理员可见，点开说明梯度取值规则（点击空白关闭） */
-const priceHelpOpen = ref(false)
-function closePriceHelp() {
-  priceHelpOpen.value = false
-}
-onMounted(() => {
-  if (import.meta.client) document.addEventListener('click', closePriceHelp)
-})
-onBeforeUnmount(() => {
-  if (import.meta.client) document.removeEventListener('click', closePriceHelp)
-})
-
 /* 价格梯度：四档默认档位（与后台「批量价格」一致） */
 const defaultLadderNums = ['10+', '100+', '1000+', '10000+']
 function blankLadder() {
@@ -2781,63 +2757,31 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   margin-top: 18px;
 }
 
-/* 「最新价格」旁的 ⓘ：点击弹出梯度取值说明（仅管理员） */
+/* 「最新价格」标题后的当前价格（仅管理员，对齐旧站的内联显示） */
 .mintitle--price {
-  position: relative;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
 }
-.price-help {
-  position: relative;
+.price-cur {
   display: inline-flex;
-}
-.price-help__btn {
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid #b9c4d0;
-  border-radius: 50%;
-  background: #fff;
-  color: #7a8797;
-  font-size: 11px;
-  font-style: italic;
-  line-height: 14px;
-  text-align: center;
-  cursor: pointer;
-}
-.price-help__btn:hover,
-.price-help__btn[aria-expanded='true'] {
-  border-color: #409eff;
-  color: #409eff;
-}
-.price-help__pop {
-  position: absolute;
-  top: 22px;
-  left: -8px;
-  z-index: 30;
-  width: 320px;
-  padding: 10px 12px;
-  border: 1px solid #dcdcdc;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-  color: #555;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 19px;
-}
-.price-help__pop b {
-  display: block;
-  margin-bottom: 4px;
-  color: #333;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  color: #8b98a9;
   font-size: 12.5px;
+  font-weight: 400;
+  line-height: 20px;
 }
-.price-help__pop p {
-  margin: 2px 0;
+.price-cur em {
+  font-style: normal;
 }
-.price-help__cur {
+.price-cur b {
+  margin-right: 8px;
   color: #d40e0e;
+  font-size: 14px;
+  font-weight: 700;
 }
 .detailSide .pintitle2 {
   margin-bottom: 10px;
