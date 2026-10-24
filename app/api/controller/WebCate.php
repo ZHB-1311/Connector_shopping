@@ -24,7 +24,8 @@ class WebCate extends WebBase
 
         // 首屏响应缓存（1h，商品增删改后版本号变化自动失效）。
         // 结果只与分类/层级有关（商品列表已改为前端单独请求），故缓存键不含 limit 等无关参数。
-        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . $cateId . '_' . $level;
+        // 键必须带员工/游客标记：员工看源图、游客看水印图，共用会把游客的水印地址发给管理员。
+        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . $cateId . '_' . $level . '_' . (goods_viewer_is_staff() ? 's' : 'n');
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
@@ -60,10 +61,11 @@ class WebCate extends WebBase
         $limit = intval($this->param('limit', 60));
         $page = intval($this->param('page', 1));
 
-        // 商品列表响应缓存（30min，商品增删改后版本号变化自动失效）；key 对参数排序，避免参数顺序影响命中
+        // 商品列表响应缓存（30min，商品增删改后版本号变化自动失效）；key 对参数排序，避免参数顺序影响命中。
+        // 末尾 s/n 区分员工/游客，避免游客缓存里的水印图地址发给管理员。
         $cacheParam = request()->param();
         ksort($cacheParam);
-        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode($cacheParam));
+        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode($cacheParam)) . '_' . (goods_viewer_is_staff() ? 's' : 'n');
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
@@ -210,10 +212,11 @@ class WebCate extends WebBase
             return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
         }
 
-        // 搜索结果缓存（5min，商品增删改后版本号变化自动失效）；key 含登录态与全部参数（含分页）
+        // 搜索结果缓存（5min，商品增删改后版本号变化自动失效）；key 含登录态与全部参数（含分页），
+        // 末尾 s/n 区分员工/游客（员工看源图、游客看水印图）。
         $cacheParam = request()->param();
         ksort($cacheParam);
-        $cacheKey = 'wcate_search_' . cateCacheVer() . '_' . (int) session('home_user_id') . '_' . md5(json_encode($cacheParam));
+        $cacheKey = 'wcate_search_' . cateCacheVer() . '_' . (int) session('home_user_id') . '_' . md5(json_encode($cacheParam)) . '_' . (goods_viewer_is_staff() ? 's' : 'n');
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
