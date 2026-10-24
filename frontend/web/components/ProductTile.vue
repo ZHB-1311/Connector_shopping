@@ -141,7 +141,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   background: var(--c-card);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 280px;
+  contain-intrinsic-size: 330px;
 }
 .pt-card:hover {
   transform: translateY(-2px);
@@ -155,7 +155,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   position: relative;
   display: block;
   aspect-ratio: 1 / 1;
-  padding: 8px;
+  padding: 0;
   background: #fff;
 }
 .pt-media img {
@@ -194,7 +194,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  padding: 6px 8px 8px;
+  padding: 3px 8px 6px;
 }
 .pt-name {
   display: block;
@@ -202,7 +202,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   color: var(--c-ink-2);
   font-size: 13px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 18px;
   text-decoration: none;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -216,11 +216,11 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 }
 .pt-sku {
   overflow: hidden;
-  margin: 1px 0 0;
+  margin: 0;
   color: var(--c-label);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  line-height: 18px;
+  line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -233,7 +233,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   align-items: flex-end;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 0;
 }
 .pt-price {
   display: inline-flex;
@@ -241,7 +241,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   min-width: 0;
   color: var(--c-price);
   font-weight: 700;
-  line-height: 22px;
+  line-height: 20px;
   white-space: nowrap;
 }
 .pt-price i {

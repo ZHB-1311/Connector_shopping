@@ -422,7 +422,7 @@ body { background: #f5f5f7; }
 .pt-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 @media (max-width: 768px) {
   .pt-grid {
