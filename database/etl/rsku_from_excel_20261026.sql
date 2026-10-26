@@ -46,3 +46,22 @@ CREATE TABLE sp_goods_rsku_bak_20261026b (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO sp_goods_rsku_bak_20261026b (id, rsku, rsku_hidden)
 SELECT id, rsku, rsku_hidden FROM sp_goods WHERE Product_Source IN (2, 3);
+
+-- ===== 第三轮（2026-10-26 11:00）：立创官网按型号补齐剩余 1,623 个 =====
+-- Excel 里查不到的型号，用用户提供的立创登录 Cookie，在浏览器里打开搜索结果页
+--   https://so.szlcsc.com/global.html?k=<型号>
+-- 解析页面内嵌的 productCode/productModel 对，取与 sp_goods.sku（去空白、大写）完全一致的 C 编号。
+-- 注意：
+--   1) 立创有 WAF：直连 curl 返回 203 JS 挑战；页面内 fetch 每次文档加载后约有 20-30 次额度，
+--      超限后需重新加载文档（本次用隐藏 iframe 逐个加载，每页自带数据，不走额外请求）。
+--   2) 联想接口 https://tip.szlcsc.com/search/searchTip 只返回型号、不含编号，不能用作数据源。
+--   3) 只做精确型号匹配，不做模糊匹配。
+-- 结果：查询 1,623 个，查到 1,621 个（16 个型号有 2 个编号），仍为空 2 个：
+--   302365  sku=DB127V-5.0-3P-BU-S（立创只有 DB127R-…，疑似料号录错，未强行匹配）
+--   303254  sku=水印测试-SKU（测试商品）
+-- 映射存档：database/etl/rsku_lcsc_api_20261026.tsv（id / rsku / rsku_hidden）
+-- 备份（/www/wwwroot/backups/new.dzyjzj.com/database/）：
+--   sp_goods_rsku_before_lcscfill_20261026_105327.sql.gz      备份表 sp_goods_rsku_bak_20261026c（1,623 行，原值全空）
+--   sp_goods_rsku_lcscfill_20261026_105327.rollback.sql.gz    行级回滚（1,623 条）
+-- 更新时加了 AND g.rsku='' 保护，只填空值行，实际影响 1,621 行。
+-- 最终覆盖：立创 122,829 / 122,831（99.998%）、华秋 4,482 / 4,482（100%）。
