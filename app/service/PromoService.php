@@ -1,6 +1,6 @@
 <?php
 // +----------------------------------------------------------------------
-// | 宣传栏（新款商品）前台数据
+// | 宣传栏（新款 / 热卖商品）前台数据
 // +----------------------------------------------------------------------
 
 namespace app\service;
@@ -10,36 +10,63 @@ use think\facade\Db;
 class PromoService
 {
     /**
-     * 新款商品列表
-     * 口径：只按 sp_goods.is_new = 1，不叠加其它上下架/删除条件。
-     * 不做响应缓存：is_new 刚勾选后要立即出现在宣传栏（这条查询本身很轻）。
-     * 排序按最近修改时间倒序，刚勾选/刚编辑的商品排在最前面。
+     * 新款商品列表：只按 sp_goods.is_new = 1，最近修改的排前面
      */
     public static function newGoods(array $param = []): array
     {
+        return self::queryList(
+            ['is_new' => 1],
+            [['update_time', 'desc'], ['id', 'desc']],
+            $param,
+            60,
+            '新款商品'
+        );
+    }
+
+    /**
+     * 热卖商品列表：只按 sp_goods.is_hot = 1，销量高的排前面
+     */
+    public static function hotGoods(array $param = []): array
+    {
+        return self::queryList(
+            ['is_hot' => 1],
+            [['sales', 'desc'], ['id', 'desc']],
+            $param,
+            24,
+            '热卖商品'
+        );
+    }
+
+    /**
+     * 通用的「按标记位取商品」查询
+     * 不做响应缓存：后台勾选/取消后刷新前台立即生效（查询本身很轻）。
+     */
+    private static function queryList(array $where, array $orders, array $param, int $defaultLimit, string $label): array
+    {
         $page = max(1, intval($param['page'] ?? 1));
-        $limit = intval($param['limit'] ?? 60);
+        $limit = intval($param['limit'] ?? $defaultLimit);
         if ($limit <= 0) {
-            $limit = 60;
+            $limit = $defaultLimit;
         }
         if ($limit > 100) {
             $limit = 100;
         }
 
         try {
-            $total = (int) Db::name('goods')->where('is_new', 1)->count();
-            $rows = Db::name('goods')
-                ->where('is_new', 1)
-                ->order('update_time', 'desc')
-                ->order('id', 'desc')
+            $total = (int) Db::name('goods')->where($where)->count();
+            $query = Db::name('goods')->where($where);
+            foreach ($orders as $order) {
+                $query->order($order[0], $order[1]);
+            }
+            $rows = $query
                 ->page($page, $limit)
-                ->field('id,name,sku,logoimg,slider_image,price,listprice,bzs,bzdw,brand_id,update_time')
+                ->field('id,name,sku,logoimg,slider_image,price,listprice,bzs,bzdw,brand_id,sales,update_time')
                 ->select()
                 ->toArray();
         } catch (\Throwable $e) {
             \think\facade\Log::record('[promo] ' . $e->getMessage(), 'error');
 
-            return dataReturn(-1, '新款商品加载失败，请稍后重试');
+            return dataReturn(-1, $label . '加载失败，请稍后重试');
         }
 
         return dataReturn(0, 'success', [
@@ -97,9 +124,9 @@ class PromoService
                 'bzs' => $bzs,
                 'bzdw' => $bzdw,
                 'pack_text' => $pack,
+                'sales' => intval($row['sales'] ?? 0),
                 'brand_id' => $brandId,
                 'brand_name' => (string) ($brandMap[$brandId] ?? ''),
-                'is_new' => 1,
                 'href' => '/goods/' . intval($row['id']),
             ];
         }

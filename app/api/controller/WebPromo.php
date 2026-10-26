@@ -23,4 +23,12 @@ class WebPromo extends WebBase
     {
         return json(PromoService::newGoods(input('param.')));
     }
+
+    /**
+     * 热卖商品列表（分页）
+     */
+    public function hotGoods()
+    {
+        return json(PromoService::hotGoods(input('param.')));
+    }
 }

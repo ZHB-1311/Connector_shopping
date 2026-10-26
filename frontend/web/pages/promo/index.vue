@@ -21,6 +21,16 @@
         <NewGoodsRail v-if="list.length" :items="list" />
         <p v-else class="pr-empty">暂无新款商品</p>
       </section>
+
+      <section class="pr-sec">
+        <header class="pr-sec__hd">
+          <h2 class="pr-sec__ttl">热卖商品</h2>
+          <span v-if="hotTotal" class="pr-sec__count">共 {{ hotTotal }} 款</span>
+        </header>
+
+        <HotGoodsGrid v-if="hotList.length" :items="hotList" />
+        <p v-else class="pr-empty">暂无热卖商品</p>
+      </section>
     </div>
   </div>
 </template>
@@ -28,21 +38,24 @@
 <script setup lang="ts">
 useHead({
   title: '宣传栏 - 电子元器件之家',
-  meta: [{ name: 'description', content: '宣传栏 · 商城公告与新款商品展示，原厂直供，现货速发。' }]
+  meta: [{ name: 'description', content: '宣传栏 · 商城公告、新款商品与热卖商品，原厂直供，现货速发。' }]
 })
 
 const { data } = await useAsyncData('promo-center', async () => {
-  const [goods, ann] = await Promise.all([
+  const [goods, ann, hot] = await Promise.all([
     apiGet<any>('/api/webPromo/index', { limit: 60 }).catch(() => null),
-    apiGet<any>('/api/webAnnouncement/index', { page: 1, pageSize: 6 }).catch(() => null)
+    apiGet<any>('/api/webAnnouncement/index', { page: 1, pageSize: 6 }).catch(() => null),
+    apiGet<any>('/api/webPromo/hotGoods', { limit: 24 }).catch(() => null)
   ])
-  return { goods, ann }
+  return { goods, ann, hot }
 })
 
 const list = computed<any[]>(() => data.value?.goods?.list || [])
 const total = computed(() => Number(data.value?.goods?.total || 0))
 const annList = computed<any[]>(() => data.value?.ann?.list || [])
 const annTotal = computed(() => Number(data.value?.ann?.total || 0))
+const hotList = computed<any[]>(() => data.value?.hot?.list || [])
+const hotTotal = computed(() => Number(data.value?.hot?.total || 0))
 </script>
 
 <style scoped>
@@ -91,6 +104,9 @@ const annTotal = computed(() => Number(data.value?.ann?.total || 0))
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
+}
+.pr-sec + .pr-sec {
+  margin-top: 16px;
 }
 .pr-sec__hd {
   display: flex;
