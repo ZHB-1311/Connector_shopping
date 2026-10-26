@@ -2649,7 +2649,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
+  width: 42px;
   height: 40px;
   padding: 0;
   border: 0;
@@ -2669,8 +2669,8 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   cursor: not-allowed;
 }
 .gd-viewer__act svg {
-  width: 21px;
-  height: 21px;
+  width: 26px;
+  height: 26px;
 }
 .gd-viewer__sku {
   position: absolute;
