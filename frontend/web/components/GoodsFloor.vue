@@ -1894,6 +1894,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
     max-width: 1200px !important;
   }
 }
+/* 参数信息：固定表格布局，参数/参数值各占一半，左右两表完全一致 */
+.detailSec2 .picsbx .picbx1 { table-layout: fixed; }
+.detailSec2 .picsbx .picbx1 th.is-1 { width: 50%; }
 /* 商品资料（右侧信息）与左侧图片顶部对齐：
    左侧 .detailImg 有 padding-top:24px，这里补齐相同上边距，标题不再高于图片 */
 .detailInfo .detailKys {
