@@ -686,7 +686,7 @@
                   <div class="rsku-box">
                     <label v-if="isFloorFirst" class="rsku-all">
                       <input v-model="editForm.is_rsku" type="checkbox" />
-                      料号增加：这组替代料号增加到该盖楼码的其它型号。
+                      批量增加料号
                     </label>
                     <div
                       v-for="(r, i) in editForm.rskuRows"
