@@ -2676,7 +2676,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: 118px;
+  bottom: 92px;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: baseline;
