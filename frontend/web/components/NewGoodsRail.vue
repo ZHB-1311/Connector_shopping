@@ -1,5 +1,5 @@
 <template>
-  <div class="ng-rail" :style="{ '--dur': duration + 's' }">
+  <div ref="railRef" class="ng-rail" :class="{ 'is-paused': !active }" :style="{ '--dur': duration + 's' }">
     <div class="ng-rail__viewport">
       <div class="ng-rail__track">
         <!-- 两段内容相同：第一段承接视口，第二段用于无缝循环 -->
@@ -42,10 +42,39 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
 const props = withDefaults(defineProps<{ items: any[] }>(), { items: () => [] })
 
 /* 自动滚动节奏：卡片越多越慢，保证线速度基本一致 */
-const duration = computed(() => Math.max(30, props.items.length * 4))
+const duration = computed(() => Math.max(40, props.items.length * 5))
+
+/*
+ * 轨道进入可视区才开始走：页面一加载就滚的话，用户滚到这一屏时，
+ * 排在最前面的商品早已滚出视野，看起来像"刚勾选的新品没加进来"。
+ */
+const railRef = ref<HTMLElement | null>(null)
+const active = ref(false)
+let observer: IntersectionObserver | null = null
+
+onMounted(() => {
+  const el = railRef.value
+  if (!el || typeof IntersectionObserver === 'undefined') {
+    active.value = true
+    return
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      active.value = entries.some((e) => e.isIntersecting)
+    },
+    { threshold: 0.15 }
+  )
+  observer.observe(el)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+})
 
 function hasPrice(item: any): boolean {
   return Number(item?.price) > 0
@@ -64,7 +93,13 @@ function hasPrice(item: any): boolean {
   display: flex;
   width: max-content;
   animation: ng-scroll var(--dur, 60s) linear infinite;
+  /* 进入视野后先停留 3 秒，让最前面（最新勾选）的商品能被看到 */
+  animation-delay: 3s;
   will-change: transform;
+}
+/* 还没滚到这一屏时暂停，避免用户看到的是滚动到一半的画面 */
+.ng-rail.is-paused .ng-rail__track {
+  animation-play-state: paused;
 }
 /* 悬浮 / 键盘聚焦时暂停，方便看细节和点开商品 */
 .ng-rail:hover .ng-rail__track,

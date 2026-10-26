@@ -9,12 +9,11 @@ use think\facade\Db;
 
 class PromoService
 {
-    /** 列表缓存秒数 */
-    public const CACHE_TTL = 300;
-
     /**
      * 新款商品列表
-     * 口径：只按 sp_goods.is_new = 1，不叠加其它上下架/删除条件
+     * 口径：只按 sp_goods.is_new = 1，不叠加其它上下架/删除条件。
+     * 不做响应缓存：is_new 刚勾选后要立即出现在宣传栏（这条查询本身很轻）。
+     * 排序按最近修改时间倒序，刚勾选/刚编辑的商品排在最前面。
      */
     public static function newGoods(array $param = []): array
     {
@@ -27,32 +26,29 @@ class PromoService
             $limit = 100;
         }
 
-        $viewer = goods_viewer_is_staff() ? 's' : 'n';
-        $cacheKey = 'promo_new_' . cateCacheVer() . '_' . $page . '_' . $limit . '_' . $viewer;
-        $cached = cache($cacheKey);
-        if (is_array($cached)) {
-            return $cached;
+        try {
+            $total = (int) Db::name('goods')->where('is_new', 1)->count();
+            $rows = Db::name('goods')
+                ->where('is_new', 1)
+                ->order('update_time', 'desc')
+                ->order('id', 'desc')
+                ->page($page, $limit)
+                ->field('id,name,sku,logoimg,slider_image,price,listprice,bzs,bzdw,brand_id,update_time')
+                ->select()
+                ->toArray();
+        } catch (\Throwable $e) {
+            \think\facade\Log::record('[promo] ' . $e->getMessage(), 'error');
+
+            return dataReturn(-1, '新款商品加载失败，请稍后重试');
         }
 
-        $total = (int) Db::name('goods')->where('is_new', 1)->count();
-        $rows = Db::name('goods')
-            ->where('is_new', 1)
-            ->order('id', 'desc')
-            ->page($page, $limit)
-            ->field('id,name,sku,logoimg,slider_image,price,listprice,bzs,bzdw,brand_id')
-            ->select()
-            ->toArray();
-
-        $out = dataReturn(0, 'success', [
+        return dataReturn(0, 'success', [
             'total' => $total,
             'page' => $page,
             'limit' => $limit,
             'has_more' => $page * $limit < $total,
             'list' => self::formatList($rows),
         ]);
-        cache($cacheKey, $out, self::CACHE_TTL);
-
-        return $out;
     }
 
     /**
