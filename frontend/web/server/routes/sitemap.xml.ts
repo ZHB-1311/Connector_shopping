@@ -5,7 +5,7 @@ export default defineEventHandler(async (event) => {
   const site = 'https://new.dzyjzj.com'
 
   // 求购 / 求购详情需要登录（noindex），不进 sitemap；/supply 已 301 到 /market
-  const urls: string[] = ['/', '/brand', '/article', '/journal', '/store', '/coupon', '/integral', '/seckill', '/market', '/clearance', '/bom', '/replace']
+  const urls: string[] = ['/', '/brand', '/promo', '/article', '/journal', '/store', '/coupon', '/integral', '/seckill', '/market', '/clearance', '/bom', '/replace']
 
   try {
     const cates: any = await $fetch(`${base}/api/goodsCate/index`)
