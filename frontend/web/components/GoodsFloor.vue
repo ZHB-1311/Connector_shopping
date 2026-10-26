@@ -2637,9 +2637,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 13px;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 11px;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -2649,11 +2649,11 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 54px;
-  height: 52px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: #f1f5f9;
   font-family: inherit;
@@ -2669,8 +2669,8 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   cursor: not-allowed;
 }
 .gd-viewer__act svg {
-  width: 27px;
-  height: 27px;
+  width: 21px;
+  height: 21px;
 }
 .gd-viewer__sku {
   position: absolute;
@@ -2688,14 +2688,14 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .gd-viewer__sku b {
   color: #e8eef6;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 400;
 }
 .gd-viewer__sku em {
   color: #fff;
-  font-size: 22px;
+  font-size: 20px;
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 /* ---------- 站内轻提示 ---------- */

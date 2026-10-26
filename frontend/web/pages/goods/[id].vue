@@ -445,9 +445,9 @@ useHead(() => ({
   z-index: 90;
   display: flex;
   align-items: center;
-  gap: 14px;
-  max-width: 760px;
-  padding: 10px 12px 10px 20px;
+  gap: 10px;
+  max-width: 620px;
+  padding: 7px 8px 7px 16px;
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 16px 44px rgba(15, 23, 42, 0.18);
@@ -456,9 +456,9 @@ useHead(() => ({
 }
 .gd-dock__name {
   overflow: hidden;
-  max-width: 260px;
+  max-width: 190px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -471,7 +471,7 @@ useHead(() => ({
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--c-price);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
 }
 .gd-dock__price i {
@@ -481,14 +481,14 @@ useHead(() => ({
 }
 .gd-dock__btn {
   flex: 0 0 auto;
-  height: 40px;
-  padding: 0 26px;
+  height: 34px;
+  padding: 0 18px;
   border: 0;
   border-radius: var(--r-pill);
   background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   box-shadow: 0 6px 16px rgba(0, 148, 232, 0.3);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
