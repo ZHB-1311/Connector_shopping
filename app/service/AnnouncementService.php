@@ -40,7 +40,7 @@ class AnnouncementService
                 ->order('create_time', 'desc')
                 ->order('id', 'desc')
                 ->page($page, $pageSize)
-                ->field('id,title,is_top,create_time')
+                ->fieldRaw('id,title,is_top,create_time,LEFT(content, 600) AS excerpt')
                 ->select()
                 ->toArray();
         } catch (\Throwable $e) {
@@ -54,6 +54,7 @@ class AnnouncementService
                 'title' => (string) $row['title'],
                 'is_top' => intval($row['is_top']),
                 'create_time' => (string) $row['create_time'],
+                'summary' => self::excerpt($row['excerpt'] ?? ''),
             ];
         }
 
@@ -303,6 +304,22 @@ class AnnouncementService
         }
 
         return HtmlSanitizer::clean($content);
+    }
+
+    /**
+     * 列表摘要：富文本 → 纯文本，最多 80 字
+     */
+    private static function excerpt($html): string
+    {
+        $text = strip_tags((string) $html);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace('/\s+/u', ' ', $text) ?? '';
+        $text = trim($text);
+        if ($text === '') {
+            return '';
+        }
+
+        return mb_strlen($text, 'UTF-8') > 80 ? mb_substr($text, 0, 80, 'UTF-8') . '…' : $text;
     }
 
     private static function fail(string $msg, \Throwable $e = null): array

@@ -13,7 +13,15 @@
     <div class="container al-wrap">
       <section class="al-sec">
         <header class="al-hd">
-          <h1 class="al-hd__ttl">商城公告</h1>
+          <div class="al-hd__main">
+            <span class="al-hd__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 9.5v5a1.5 1.5 0 0 0 1.5 1.5H8l5.2 3.6c.7.5 1.8 0 1.8-.9V5.3c0-.9-1.1-1.4-1.8-.9L8 8H5.5A1.5 1.5 0 0 0 4 9.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M18 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            </span>
+            <div>
+              <h1 class="al-hd__ttl">商城公告</h1>
+              <p class="al-hd__sub">平台动态、系统维护与活动通知</p>
+            </div>
+          </div>
           <span v-if="!pending && !failed && total" class="al-hd__count">共 {{ total }} 条</span>
         </header>
 
@@ -23,12 +31,21 @@
               class="al-link"
               :to="{ path: `/promo/announcements/${item.id}`, query: { back: String(page) } }"
             >
-              <span v-if="item.is_top" class="al-top">置顶</span>
-              <span class="al-name" :title="item.title">{{ item.title }}</span>
-              <time class="al-date">{{ dateOf(item.create_time) }}</time>
-              <svg class="al-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 5.5 7 6.5-7 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <span class="al-date">
+                <b>{{ dayOf(item.create_time) }}</b>
+                <i>{{ ymOf(item.create_time) }}</i>
+              </span>
+              <span class="al-main">
+                <span class="al-titleline">
+                  <em v-if="item.is_top" class="al-top">置顶</em>
+                  <span class="al-name" :title="item.title">{{ item.title }}</span>
+                </span>
+                <span v-if="item.summary" class="al-sum">{{ item.summary }}</span>
+              </span>
+              <span class="al-cta">
+                查看
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 7 6.5-7 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
             </NuxtLink>
           </li>
         </ul>
@@ -89,9 +106,13 @@ const total = computed(() => Number(data.value?.total || 0))
 const lastPage = computed(() => Number(data.value?.totalPages || 1))
 const failed = computed(() => !!data.value?.failed)
 
-function dateOf(v: any): string {
+function dayOf(v: any): string {
   const s = String(v || '')
-  return s ? s.slice(0, 10) : ''
+  return s.length >= 10 ? s.slice(8, 10) : '--'
+}
+function ymOf(v: any): string {
+  const s = String(v || '')
+  return s.length >= 7 ? s.slice(0, 7) : ''
 }
 
 function go(p: number) {
@@ -142,7 +163,7 @@ function retry() {
   margin-top: 20px;
 }
 
-/* ---------- 列表卡片 ---------- */
+/* ---------- 卡片与头部 ---------- */
 .al-sec {
   overflow: hidden;
   border: 1px solid var(--c-line);
@@ -151,33 +172,55 @@ function retry() {
 }
 .al-hd {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 20px 26px;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 26px;
   border-bottom: 1px solid var(--c-line-2);
+  background: linear-gradient(120deg, var(--c-accent-soft), #fff 62%);
+}
+.al-hd__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.al-hd__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-sm);
+  background: var(--c-card);
+  color: var(--c-accent);
+  box-shadow: 0 1px 3px rgba(11, 31, 51, 0.08);
+}
+.al-hd__ico svg {
+  width: 21px;
+  height: 21px;
 }
 .al-hd__ttl {
   margin: 0;
   color: var(--c-ink);
   font-size: 20px;
   font-weight: 800;
+  line-height: 1.3;
   letter-spacing: -0.01em;
 }
-.al-hd__ttl::before {
-  content: '';
-  display: inline-block;
-  width: 3px;
-  height: 16px;
-  margin-right: 9px;
-  border-radius: 2px;
-  background: var(--c-accent);
-  vertical-align: -2px;
+.al-hd__sub {
+  margin: 3px 0 0;
+  color: var(--c-label);
+  font-size: 12px;
 }
 .al-hd__count {
-  color: var(--c-label);
-  font-size: 12.5px;
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-size: 12px;
 }
 
+/* ---------- 列表：日期块 + 标题摘要 ---------- */
 .al-list {
   margin: 0;
   padding: 4px 0;
@@ -189,14 +232,56 @@ function retry() {
 .al-link {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 26px;
-  color: var(--c-muted);
+  gap: 18px;
+  padding: 15px 26px;
+  color: inherit;
   text-decoration: none;
   transition: var(--ease);
 }
 .al-link:hover {
   background: var(--c-bg);
+}
+.al-date {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  padding-right: 16px;
+  border-right: 1px solid var(--c-line-2);
+}
+.al-date b {
+  color: var(--c-ink);
+  font-family: var(--font-mono);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  transition: var(--ease);
+}
+.al-link:hover .al-date b {
+  color: var(--c-accent);
+}
+.al-date i {
+  margin-top: 2px;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-style: normal;
+}
+.al-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.al-titleline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
 }
 .al-top {
   flex: 0 0 auto;
@@ -205,47 +290,61 @@ function retry() {
   background: var(--c-accent);
   color: #fff;
   font-size: 11px;
+  font-style: normal;
   font-weight: 700;
   line-height: 1.6;
 }
 .al-name {
-  flex: 1 1 auto;
-  min-width: 0;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
   text-overflow: ellipsis;
+  transition: var(--ease);
 }
 .al-link:hover .al-name {
   color: var(--c-accent);
 }
-.al-date {
-  flex: 0 0 auto;
+.al-sum {
+  overflow: hidden;
   color: var(--c-label);
-  font-family: var(--font-mono);
   font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.al-arrow {
+.al-cta {
+  display: inline-flex;
   flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  color: var(--c-line);
+  align-items: center;
+  gap: 1px;
+  color: var(--c-label);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateX(-4px);
   transition: var(--ease);
 }
-.al-link:hover .al-arrow {
+.al-cta svg {
+  width: 14px;
+  height: 14px;
+}
+.al-link:hover .al-cta {
   color: var(--c-accent);
-  transform: translateX(2px);
+  opacity: 1;
+  transform: translateX(0);
 }
 
 /* ---------- 状态 ---------- */
 .al-skeleton {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 6px 26px;
 }
 .al-skeleton__row {
-  height: 48px;
-  margin: 1px 26px;
+  height: 62px;
   border-radius: var(--r-xs);
   background: linear-gradient(90deg, var(--c-line-2) 25%, var(--c-bg) 37%, var(--c-line-2) 63%);
   background-size: 400% 100%;
@@ -270,8 +369,7 @@ function retry() {
   margin-bottom: 10px;
   color: var(--c-line);
 }
-.al-state__btn,
-.al-state a {
+.al-state__btn {
   display: inline-block;
   height: 34px;
   padding: 0 18px;
@@ -286,8 +384,7 @@ function retry() {
   cursor: pointer;
   transition: var(--ease);
 }
-.al-state__btn:hover,
-.al-state a:hover {
+.al-state__btn:hover {
   border-color: var(--c-accent);
   color: var(--c-accent);
 }
@@ -296,14 +393,35 @@ function retry() {
   border-top: 1px solid var(--c-line-2);
 }
 
+/* ---------- 响应式 ---------- */
 @media (max-width: 760px) {
   .al-hd,
-  .al-link {
+  .al-link,
+  .al-skeleton {
     padding-left: 16px;
     padding-right: 16px;
   }
+  .al-hd__ico {
+    display: none;
+  }
+  .al-hd__ttl {
+    font-size: 18px;
+  }
+  .al-link {
+    gap: 12px;
+  }
   .al-date {
-    font-size: 11px;
+    width: 48px;
+    padding-right: 10px;
+  }
+  .al-date b {
+    font-size: 19px;
+  }
+  .al-cta {
+    display: none;
+  }
+  .al-name {
+    font-size: 13.5px;
   }
 }
 </style>
