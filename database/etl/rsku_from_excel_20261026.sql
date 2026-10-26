@@ -1,42 +1,48 @@
 -- 2026-10-26：用爬虫 Excel 的商品编号回填 sp_goods.rsku / rsku_hidden（Product_Source=2/3）
 -- 目标库：nshop_tp8_v2（docker mysql8-new，127.0.0.1:3307）
 --
--- 数据来源（本机 C:\Users\Administrator\Desktop）：
---   立创 PS=2：scrapy_excel\{连接器,端子,按键开关}子分类\*.xlsx + 轮播图误抓_*.xlsx
---              「型号」↔ sp_goods.sku（去空白、转大写），「商品编号」(C 开头) → rsku
---   华秋 PS=3：excel\scrapy_excel\华秋_*.xlsx，同上，「商品编号」(G 开头) → rsku
---   同一型号多个编号时全部保留（|C1|C2|），按编号数字部分升序
---   rsku_hidden 写成与 rsku 相同（沿用 2026-10-23 口径：编号仅用于站内搜索，前台「替换型号」不展示）
---   生成映射的脚本：database/etl/rsku_from_excel_20261026.py
+-- 数据来源（本机 C:\Users\Administrator\Desktop，详见 database/etl/rsku_from_excel_20261026.py）：
+--   立创 PS=2（只收 C 开头编号）：
+--     scrapy_excel\{连接器,端子,按键开关}子分类\*.xlsx + 轮播图误抓_*.xlsx（按子分类，每类截断约 1500 行）
+--     excel\连接器_品牌\**\*.xlsx（按品牌导出，807 个文件，覆盖面远大于按子分类抓取）
+--     excel\立创商品数据_category_*.xlsx
+--   华秋 PS=3（只收 G 开头编号）：
+--     excel\scrapy_excel\华秋_*.xlsx
+--     excel\华秋商品数据_category_*.xlsx
+--   匹配：sp_goods.sku ↔ Excel「型号」（去空白、转大写）；同型号多编号全部保留，按编号数字升序拼 |a|b|
+--   rsku_hidden 与 rsku 相同（沿用 2026-10-23 口径：编号只用于站内搜索，前台「替换型号」不展示）
 --
--- 实测结果：
---   立创 PS=2：122,831 行，命中 46,881（38.2%），写编号 47,291 个（353 个型号多编号）
---   华秋 PS=3：4,482 行，命中 4,482（100%），写编号 4,510 个（27 个型号多编号）
---   未命中（立创 75,950 行）rsku 清空：这些行的历史值全是同一串脏值 |C141880|123|456|789|
---   搜索校验：/api/webCate/search?keywords=C55247624 → goods_id 20594；G3575715 → 96945
---   详情校验：/api/goods/detail?id=20594 的 rskus=[]（已隐藏）、rsku_list=[{model:C55247624,hidden:true}]
---   search_norm 是 STORED GENERATED 列（name/sku/rsku/osku/pin），rsku 更新后自动重建索引，无需重算
+-- 两次执行：
+--   第一轮（仅 scrapy_excel 子分类文件）：立创命中 46,881/122,831（38.2%），华秋 4,482/4,482
+--   第二轮（补入 连接器_品牌 等）：立创 121,208/122,831（98.68%），华秋 4,482/4,482（100%）
+--     → 第二轮变更 74,763 行：补空 74,327、新增多编号 436、零丢失；1,623 个立创商品型号在 Excel 中不存在
+--       （多为定制线束，如 HX GH1.25-2P ST 200mm 28AWG）
+--   校验：与映射表不一致 0 行；PS=1（4,770 行）rsku 校验和两轮前后一致；search_norm 为 STORED GENERATED
+--         列（含 rsku），更新后自动重建；/api/webCate/search?keywords=C5893175 → 109104、C309253 → 20642
 --
--- 执行前的备份（/www/wwwroot/backups/new.dzyjzj.com/database/）：
---   sp_goods_rsku_before_excel_20261026_095843.sql.gz      备份表 sp_goods_rsku_bak_20261026 的 dump（127,313 行）
---   sp_goods_rsku_excel_20261026_095843.rollback.sql.gz    行级回滚（127,313 条 UPDATE ... WHERE id=...）
--- 回滚：zcat 回滚文件 | docker exec -i mysql8-new mysql -uroot -p*** nshop_tp8_v2
---       之后清 runtime/cache/* 并重写 cache('wcate_ver')；备份表 sp_goods_rsku_bak_20261026 保留在库内备查。
+-- 备份（/www/wwwroot/backups/new.dzyjzj.com/database/）：
+--   第一轮：sp_goods_rsku_before_excel_20261026_095843.sql.gz
+--           sp_goods_rsku_excel_20261026_095843.rollback.sql.gz（127,313 条行级回滚）
+--   第二轮：sp_goods_rsku_before_excel2_20261026_101544.sql.gz
+--           sp_goods_rsku_excel2_20261026_101544.rollback.sql.gz（127,313 条行级回滚，回到第一轮结果）
+--   库内备份表：sp_goods_rsku_bak_20261026（第一轮前）、sp_goods_rsku_bak_20261026b（第二轮前）
+-- 回滚：zcat 对应 rollback 文件 | docker exec -i mysql8-new mysql -uroot -p*** nshop_tp8_v2
+--       之后清 runtime/cache/* 并重写 cache('wcate_ver')。
 --
--- 执行方式（分 2 万 id 一段、单段事务，共 127,313 行）：
+-- 执行方式（分 2 万 id 一段、单段事务）：
 --   START TRANSACTION;
---   UPDATE sp_goods g JOIN sp_rsku_map_20261026 m ON m.id = g.id
+--   UPDATE sp_goods g JOIN sp_rsku_map_20261026b m ON m.id = g.id
 --     SET g.rsku = m.new_rsku, g.rsku_hidden = m.new_hidden
 --     WHERE g.Product_Source IN (2, 3) AND g.id >= :a AND g.id < :b;
 --   COMMIT;
--- 映射临时表 sp_rsku_map_20261026 用完已删。
+-- 映射临时表（sp_rsku_map_20261026 / sp_rsku_map_20261026b）用完已删。
 
--- 备份受影响行的原值（执行前已跑）
-DROP TABLE IF EXISTS sp_goods_rsku_bak_20261026;
-CREATE TABLE sp_goods_rsku_bak_20261026 (
+-- 备份受影响行的原值（执行前已跑，表名后缀区分两轮）
+DROP TABLE IF EXISTS sp_goods_rsku_bak_20261026b;
+CREATE TABLE sp_goods_rsku_bak_20261026b (
   id INT NOT NULL PRIMARY KEY,
   rsku TEXT NOT NULL,
   rsku_hidden TEXT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO sp_goods_rsku_bak_20261026 (id, rsku, rsku_hidden)
+INSERT INTO sp_goods_rsku_bak_20261026b (id, rsku, rsku_hidden)
 SELECT id, rsku, rsku_hidden FROM sp_goods WHERE Product_Source IN (2, 3);
