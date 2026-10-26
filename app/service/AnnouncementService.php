@@ -92,7 +92,8 @@ class AnnouncementService
         return dataReturn(0, 'success', [
             'id' => intval($row['id']),
             'title' => (string) $row['title'],
-            'content' => (string) $row['content'],
+            // 读取时再清洗一次：防止历史/直写库内容绕过保存时的过滤（公告正文不展示图片）
+            'content' => HtmlSanitizer::clean((string) $row['content']),
             'is_top' => intval($row['is_top']),
             'create_time' => (string) $row['create_time'],
         ]);
@@ -157,16 +158,24 @@ class AnnouncementService
      */
     public static function adminDetail(int $id): array
     {
-        $res = self::publicDetail($id);
-        if (($res['code'] ?? -1) !== 0) {
-            return $res;
+        if ($id <= 0) {
+            return dataReturn(-1, '公告不存在或已删除');
         }
-        $row = Db::name('announcement')->where('id', $id)->field('id,title,content,is_top,create_time,update_time')->find();
+
+        try {
+            $row = Db::name('announcement')
+                ->where('id', $id)
+                ->field('id,title,content,is_top,create_time,update_time')
+                ->find();
+        } catch (\Throwable $e) {
+            return self::fail('公告加载失败，请稍后重试', $e);
+        }
         if (!$row) {
             return dataReturn(-1, '公告不存在或已删除');
         }
         $row['id'] = intval($row['id']);
         $row['is_top'] = intval($row['is_top']);
+        $row['content'] = HtmlSanitizer::clean((string) $row['content']);
 
         return dataReturn(0, 'success', $row);
     }

@@ -229,9 +229,9 @@ function goBack() {
   color: var(--c-ink);
   font-weight: 700;
 }
+/* 公告正文不展示图片：服务端已剔除 img，这里再做一层兜底 */
 .ad-body :deep(img) {
-  max-width: 100%;
-  height: auto;
+  display: none !important;
 }
 .ad-empty-body {
   margin: 0;
