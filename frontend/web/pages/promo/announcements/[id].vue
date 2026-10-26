@@ -229,9 +229,13 @@ function goBack() {
   color: var(--c-ink);
   font-weight: 700;
 }
-/* 公告正文不展示图片：服务端已剔除 img，这里再做一层兜底 */
+/* 正文图片：宽高自适应内容区，服务端已做地址白名单与事件属性清洗 */
 .ad-body :deep(img) {
-  display: none !important;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 12px 0;
+  border-radius: var(--r-xs);
 }
 .ad-empty-body {
   margin: 0;

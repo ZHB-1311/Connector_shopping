@@ -13,8 +13,8 @@
           <el-input v-model="form.title" placeholder="请输入公告标题" clearable />
         </el-form-item>
         <el-form-item label="正文" prop="content">
-          <RichEditor v-model="form.content" :height="420" :image="false" />
-          <p class="hint">支持标题、加粗、对齐、列表与链接；不支持图片/视频。</p>
+          <RichEditor v-model="form.content" :height="420" />
+          <p class="hint">支持标题、加粗、对齐、列表、链接与图片；不支持视频。</p>
         </el-form-item>
       </el-form>
     </div>

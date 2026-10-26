@@ -14,7 +14,7 @@ class HtmlSanitizer
         'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
         'strong', 'b', 'em', 'i', 'u', 's', 'strike',
         'ul', 'ol', 'li', 'blockquote',
-        'a', 'span', 'div',
+        'a', 'span', 'div', 'img',
     ];
 
     /** 整段删除（含内容）的危险标签 */
@@ -105,6 +105,8 @@ class HtmlSanitizer
         $keep = [];
         if ($tag === 'a') {
             $keep = ['href', 'title', 'target', 'rel'];
+        } elseif ($tag === 'img') {
+            $keep = ['src', 'alt', 'title', 'width', 'height'];
         } elseif (in_array($tag, ['p', 'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true)) {
             $keep = ['style'];
         }
@@ -118,6 +120,25 @@ class HtmlSanitizer
         }
         foreach ($remove as $name) {
             $el->removeAttribute($name);
+        }
+
+        if ($tag === 'img') {
+            $src = trim($el->getAttribute('src'));
+            if ($src === '' || !self::isSafeUrl($src)) {
+                if ($el->parentNode) {
+                    $el->parentNode->removeChild($el);
+                }
+                return;
+            }
+            foreach (['width', 'height'] as $dim) {
+                if ($el->hasAttribute($dim) && !preg_match('/^\d{1,4}$/', trim($el->getAttribute($dim)))) {
+                    $el->removeAttribute($dim);
+                }
+            }
+            // 长页面里的图片延迟加载
+            $el->setAttribute('loading', 'lazy');
+            $el->setAttribute('decoding', 'async');
+            return;
         }
 
         if ($tag === 'a') {
