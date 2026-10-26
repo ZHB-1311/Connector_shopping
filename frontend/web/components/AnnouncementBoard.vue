@@ -13,12 +13,8 @@
     </header>
 
     <div v-if="featured" class="ab__body">
-      <!-- 首条：重点公告（整行） -->
+      <!-- 首条：重点公告（整行，标题为主） -->
       <NuxtLink class="ab__feat" :to="`/promo/announcements/${featured.id}`">
-        <span class="ab__feat-date">
-          <b>{{ dayOf(featured.create_time) }}</b>
-          <i>{{ ymOf(featured.create_time) }}</i>
-        </span>
         <span class="ab__feat-main">
           <span class="ab__tags">
             <em v-if="featured.is_top" class="is-top">置顶</em>
@@ -27,24 +23,26 @@
           <strong class="ab__feat-ttl">{{ featured.title }}</strong>
           <span v-if="featured.summary" class="ab__feat-sum">{{ featured.summary }}</span>
         </span>
-        <span class="ab__feat-go">
-          查看详情
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span class="ab__feat-side">
+          <time>{{ dateOf(featured.create_time) }}</time>
+          <span class="ab__feat-go">
+            查看详情
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
         </span>
       </NuxtLink>
 
       <!-- 其余公告：一条一行 -->
       <ul v-if="rest.length" class="ab__list">
-        <li v-for="(item, i) in rest" :key="item.id" class="ab__item">
+        <li v-for="item in rest" :key="item.id" class="ab__item">
           <NuxtLink class="ab__row" :to="`/promo/announcements/${item.id}`" :title="item.title">
-            <span class="ab__no">{{ String(i + 2).padStart(2, '0') }}</span>
             <span class="ab__row-main">
               <span class="ab__row-ttl">
                 <em v-if="item.is_top" class="ab__mini">置顶</em>{{ item.title }}
               </span>
               <span v-if="item.summary" class="ab__row-sum">{{ item.summary }}</span>
             </span>
-            <time class="ab__row-date">{{ mdOf(item.create_time) }}</time>
+            <time class="ab__row-date">{{ dateOf(item.create_time) }}</time>
             <svg class="ab__arrow" viewBox="0 0 24 24" aria-hidden="true">
               <path d="m9 5.5 7 6.5-7 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -68,17 +66,9 @@ const props = withDefaults(defineProps<{ items: any[]; total?: number }>(), { it
 const featured = computed<any | null>(() => props.items[0] || null)
 const rest = computed<any[]>(() => props.items.slice(1))
 
-function dayOf(v: any): string {
+function dateOf(v: any): string {
   const s = String(v || '')
-  return s.length >= 10 ? s.slice(8, 10) : '--'
-}
-function ymOf(v: any): string {
-  const s = String(v || '')
-  return s.length >= 7 ? s.slice(0, 7) : ''
-}
-function mdOf(v: any): string {
-  const s = String(v || '')
-  return s.length >= 10 ? s.slice(5, 10) : ''
+  return s.length >= 10 ? s.slice(0, 10) : ''
 }
 </script>
 
@@ -139,68 +129,38 @@ function mdOf(v: any): string {
   color: var(--c-accent);
 }
 
-/* ---------- 首条重点公告：整行 ---------- */
+/* ---------- 首条重点公告 ---------- */
 .ab__feat {
   position: relative;
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 20px 24px;
-  overflow: hidden;
+  padding: 18px 24px 18px 27px;
   border-bottom: 1px solid var(--c-line-2);
-  background: linear-gradient(120deg, var(--c-accent-soft), #fff 66%);
+  background: linear-gradient(110deg, var(--c-accent-soft), #fff 72%);
   color: inherit;
   text-decoration: none;
   transition: var(--ease);
 }
-.ab__feat::after {
+/* 左侧细色条强调，而不是放大日期 */
+.ab__feat::before {
   content: '';
   position: absolute;
-  right: -40px;
-  bottom: -70px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: radial-gradient(circle at center, rgba(10, 111, 214, 0.12), rgba(10, 111, 214, 0) 68%);
-  pointer-events: none;
-}
-.ab__feat > * {
-  position: relative;
-  z-index: 1;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--c-accent);
 }
 .ab__feat:hover {
-  background: linear-gradient(120deg, #dce9fb, #fff 66%);
-}
-.ab__feat-date {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 86px;
-  padding-right: 18px;
-  border-right: 1px dashed var(--c-line);
-}
-.ab__feat-date b {
-  color: var(--c-accent);
-  font-family: var(--font-mono);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-.ab__feat-date i {
-  margin-top: 3px;
-  color: var(--c-label);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-style: normal;
+  background: linear-gradient(110deg, #dce9fb, #fff 72%);
 }
 .ab__feat-main {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 .ab__tags {
@@ -227,7 +187,7 @@ function mdOf(v: any): string {
   display: -webkit-box;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.45;
   letter-spacing: -0.01em;
@@ -239,20 +199,29 @@ function mdOf(v: any): string {
   color: var(--c-accent);
 }
 .ab__feat-sum {
-  display: -webkit-box;
   overflow: hidden;
   color: var(--c-muted);
   font-size: 12.5px;
   line-height: 1.7;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ab__feat-side {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.ab__feat-side time {
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 .ab__feat-go {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  align-self: flex-end;
   color: var(--c-accent);
   font-size: 12.5px;
   font-weight: 600;
@@ -279,7 +248,7 @@ function mdOf(v: any): string {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 13px 24px;
+  padding: 12px 24px;
   color: inherit;
   text-decoration: none;
   transition: var(--ease);
@@ -287,16 +256,6 @@ function mdOf(v: any): string {
 .ab__row:hover {
   background: var(--c-bg);
   box-shadow: inset 2px 0 0 var(--c-accent);
-}
-.ab__no {
-  flex: 0 0 auto;
-  width: 20px;
-  color: var(--c-accent);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.6;
 }
 .ab__row-main {
   display: flex;
@@ -308,7 +267,7 @@ function mdOf(v: any): string {
 .ab__row-ttl {
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -394,19 +353,7 @@ function mdOf(v: any): string {
     padding-right: 16px;
   }
   .ab__feat {
-    gap: 14px;
-    padding-top: 16px;
-    padding-bottom: 16px;
-  }
-  .ab__feat-date {
-    width: 62px;
-    padding-right: 12px;
-  }
-  .ab__feat-date b {
-    font-size: 26px;
-  }
-  .ab__feat-ttl {
-    font-size: 15.5px;
+    padding-left: 19px;
   }
   .ab__feat-go {
     display: none;
@@ -416,6 +363,14 @@ function mdOf(v: any): string {
   }
   .ab__row {
     gap: 10px;
+  }
+  .ab__row-date {
+    font-size: 11px;
+  }
+}
+@media (max-width: 480px) {
+  .ab__row-date {
+    display: none;
   }
 }
 </style>

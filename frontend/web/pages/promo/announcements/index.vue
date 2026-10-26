@@ -31,10 +31,6 @@
               class="al-link"
               :to="{ path: `/promo/announcements/${item.id}`, query: { back: String(page) } }"
             >
-              <span class="al-date">
-                <b>{{ dayOf(item.create_time) }}</b>
-                <i>{{ ymOf(item.create_time) }}</i>
-              </span>
               <span class="al-main">
                 <span class="al-titleline">
                   <em v-if="item.is_top" class="al-top">置顶</em>
@@ -42,6 +38,7 @@
                 </span>
                 <span v-if="item.summary" class="al-sum">{{ item.summary }}</span>
               </span>
+              <time class="al-date">{{ dateOf(item.create_time) }}</time>
               <span class="al-cta">
                 查看
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 7 6.5-7 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -106,13 +103,9 @@ const total = computed(() => Number(data.value?.total || 0))
 const lastPage = computed(() => Number(data.value?.totalPages || 1))
 const failed = computed(() => !!data.value?.failed)
 
-function dayOf(v: any): string {
+function dateOf(v: any): string {
   const s = String(v || '')
-  return s.length >= 10 ? s.slice(8, 10) : '--'
-}
-function ymOf(v: any): string {
-  const s = String(v || '')
-  return s.length >= 7 ? s.slice(0, 7) : ''
+  return s.length >= 10 ? s.slice(0, 10) : ''
 }
 
 function go(p: number) {
@@ -220,7 +213,7 @@ function retry() {
   font-size: 12px;
 }
 
-/* ---------- 列表：日期块 + 标题摘要 ---------- */
+/* ---------- 列表：标题优先，日期弱化 ---------- */
 .al-list {
   margin: 0;
   padding: 4px 0;
@@ -232,43 +225,15 @@ function retry() {
 .al-link {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 15px 26px;
+  gap: 16px;
+  padding: 14px 26px;
   color: inherit;
   text-decoration: none;
   transition: var(--ease);
 }
 .al-link:hover {
   background: var(--c-bg);
-}
-.al-date {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 58px;
-  padding-right: 16px;
-  border-right: 1px solid var(--c-line-2);
-}
-.al-date b {
-  color: var(--c-ink);
-  font-family: var(--font-mono);
-  font-size: 23px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  transition: var(--ease);
-}
-.al-link:hover .al-date b {
-  color: var(--c-accent);
-}
-.al-date i {
-  margin-top: 2px;
-  color: var(--c-label);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-style: normal;
+  box-shadow: inset 2px 0 0 var(--c-accent);
 }
 .al-main {
   display: flex;
@@ -315,6 +280,12 @@ function retry() {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.al-date {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
 .al-cta {
   display: inline-flex;
   flex: 0 0 auto;
@@ -344,7 +315,7 @@ function retry() {
   padding: 6px 26px;
 }
 .al-skeleton__row {
-  height: 62px;
+  height: 52px;
   border-radius: var(--r-xs);
   background: linear-gradient(90deg, var(--c-line-2) 25%, var(--c-bg) 37%, var(--c-line-2) 63%);
   background-size: 400% 100%;
@@ -408,20 +379,21 @@ function retry() {
     font-size: 18px;
   }
   .al-link {
-    gap: 12px;
-  }
-  .al-date {
-    width: 48px;
-    padding-right: 10px;
-  }
-  .al-date b {
-    font-size: 19px;
+    gap: 10px;
   }
   .al-cta {
     display: none;
   }
   .al-name {
     font-size: 13.5px;
+  }
+  .al-sum {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .al-date {
+    display: none;
   }
 }
 </style>
