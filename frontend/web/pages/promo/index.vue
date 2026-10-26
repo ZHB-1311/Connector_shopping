@@ -9,6 +9,9 @@
     </div>
 
     <div class="container pr-wrap">
+      <!-- 商城公告：时效信息放在最上方 -->
+      <AnnouncementBoard class="pr-notice" :items="annList" :total="annTotal" />
+
       <section class="pr-sec">
         <header class="pr-sec__hd">
           <h1 class="pr-sec__ttl">新款商品</h1>
@@ -25,19 +28,21 @@
 <script setup lang="ts">
 useHead({
   title: '宣传栏 - 电子元器件之家',
-  meta: [{ name: 'description', content: '宣传栏 · 新款商品展示，原厂直供，现货速发。' }]
+  meta: [{ name: 'description', content: '宣传栏 · 商城公告与新款商品展示，原厂直供，现货速发。' }]
 })
 
-const { data } = await useAsyncData('promo-new-goods', async () => {
-  try {
-    return await apiGet<any>('/api/webPromo/index', { limit: 60 })
-  } catch {
-    return {}
-  }
+const { data } = await useAsyncData('promo-center', async () => {
+  const [goods, ann] = await Promise.all([
+    apiGet<any>('/api/webPromo/index', { limit: 60 }).catch(() => null),
+    apiGet<any>('/api/webAnnouncement/index', { page: 1, pageSize: 6 }).catch(() => null)
+  ])
+  return { goods, ann }
 })
 
-const list = computed<any[]>(() => data.value?.list || [])
-const total = computed(() => Number(data.value?.total || 0))
+const list = computed<any[]>(() => data.value?.goods?.list || [])
+const total = computed(() => Number(data.value?.goods?.total || 0))
+const annList = computed<any[]>(() => data.value?.ann?.list || [])
+const annTotal = computed(() => Number(data.value?.ann?.total || 0))
 </script>
 
 <style scoped>
@@ -75,6 +80,9 @@ const total = computed(() => Number(data.value?.total || 0))
 
 .pr-wrap {
   margin-top: 20px;
+}
+.pr-notice {
+  margin-bottom: 16px;
 }
 
 /* ---------- 模块 ---------- */

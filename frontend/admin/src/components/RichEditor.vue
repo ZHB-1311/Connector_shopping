@@ -13,8 +13,12 @@
       <button type="button" title="无序列表" @click="cmd('insertUnorderedList')">• 列表</button>
       <button type="button" title="有序列表" @click="cmd('insertOrderedList')">1. 列表</button>
       <span class="sep" />
+      <button type="button" title="左对齐" @click="cmd('justifyLeft')">左</button>
+      <button type="button" title="居中" @click="cmd('justifyCenter')">中</button>
+      <button type="button" title="右对齐" @click="cmd('justifyRight')">右</button>
+      <span class="sep" />
       <button type="button" title="插入链接" @click="insertLink">链接</button>
-      <button type="button" title="插入图片" @click="pickImage">图片</button>
+      <button v-if="image" type="button" title="插入图片" @click="pickImage">图片</button>
       <span class="sep" />
       <button type="button" title="清除格式" @click="cmd('removeFormat')">清除格式</button>
       <button type="button" :class="{ active: sourceMode }" title="HTML 源码" @click="toggleSource">&lt;/&gt;</button>
@@ -23,7 +27,7 @@
       @input="onSourceInput" />
     <div v-else ref="bodyRef" class="re-body" contenteditable="true" :style="{ height: height + 'px' }"
       @input="onInput" @blur="onInput" />
-    <input ref="fileRef" type="file" accept="image/*" class="hidden-file" @change="onFileChange">
+    <input v-if="image" ref="fileRef" type="file" accept="image/*" class="hidden-file" @change="onFileChange">
   </div>
 </template>
 
@@ -36,7 +40,9 @@ import request from '@/utils/request'
 // v-model 绑定 HTML 字符串（前台协议页用 v-html 渲染）。
 const props = defineProps({
   modelValue: { type: String, default: '' },
-  height: { type: Number, default: 420 }
+  height: { type: Number, default: 420 },
+  // 关闭图片按钮（公告本期不支持图片上传）
+  image: { type: Boolean, default: true }
 })
 const emit = defineEmits(['update:modelValue'])
 

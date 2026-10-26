@@ -26,12 +26,13 @@ export const customScreens = {
   'system/miniapp': () => import('@/views/system/settingsMiniapp.vue'),
   'system/temp': () => import('@/views/system/settingsTemp.vue'),
 
-  // ============ 网站（12） ============
+  // ============ 网站（13） ============
   'admin/index': () => import('@/views/admin/index.vue'),
   'role/index': () => import('@/views/role/index.vue'),
   'menu/index': () => import('@/views/menu/index.vue'),
   'articleCate/index': () => import('@/views/articleCate/index.vue'),
   'article/index': () => import('@/views/article/index.vue'),
+  'announcement/index': () => import('@/views/announcement/index.vue'),
   'map/index': () => import('@/views/sitemap/index.vue'),
   'partner/index': () => import('@/views/partner/index.vue'),
   'adv/index': () => import('@/views/adv/index.vue'),
