@@ -1812,7 +1812,7 @@ async function submitEdit() {
     const list = names.length ? names.join('、') : '（当前为空）'
     if (
       !confirm(
-        `已勾选【全部增加】：\n这 ${names.length} 条替代料号（${list}）\n将增加到盖楼码的全部 ${props.totalFloors} 个型号`
+        `已勾选[批量增加料号]：\n这 ${names.length} 条替代料号（${list}）\n将增加到盖楼码的全部 ${props.totalFloors} 个型号`
       )
     )
       return
