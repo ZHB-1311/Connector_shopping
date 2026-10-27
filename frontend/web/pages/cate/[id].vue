@@ -241,7 +241,6 @@
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
               <p class="ct-row__name" :title="g.name">{{ g.name || '—' }}</p>
               <p class="ct-row__meta">
-                <span v-if="sellerOf(g)" class="ct-row__seller" :title="sellerOf(g)">{{ sellerOf(g) }}</span>
                 <span v-if="g.seller_code" class="ct-row__code" :title="g.seller_code">简码 {{ g.seller_code }}</span>
                 <span v-if="packOf(g)" class="ct-row__pack">{{ packOf(g) }}</span>
               </p>

@@ -986,7 +986,6 @@ class CateService
 
         // 商品参数小标签：规格勾选为准，attrs 补额外参数（一次批量查，勿按商品逐条）
         $attrsMap = $ids ? goodsAttrRows($ids) : [];
-        $sellerNameMap = $sellerIds ? Db::name('seller')->whereIn('id', $sellerIds)->column('name', 'id') : [];
         $sellerCodeMap = $sellerIds ? Db::name('seller')->whereIn('id', $sellerIds)->column('code', 'id') : [];
         $cateNameMap = $cateIds ? Db::name('goods_cate')->whereIn('id', $cateIds)->column('name', 'id') : [];
         $glmMap = $glms
@@ -1000,7 +999,6 @@ class CateService
             $goodslist[$k]['arrs'] = $attrsMap[$gid] ?? [];
 
                         $sellerId = intval($v['seller_id'] ?? 0);
-            $goodslist[$k]['sellername'] = $sellerNameMap[$sellerId] ?? '--';
             // 供应商简码（列表「简码 xxx」；部分商户的 code 是 uniqid 串，前端已做省略）
             $goodslist[$k]['seller_code'] = (string) ($sellerCodeMap[$sellerId] ?? '');
             // 类目：cate_id = 商品自身分类（二级），cate_pid = 一级分类（0 表示商品就挂在一级下）
