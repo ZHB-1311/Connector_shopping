@@ -145,7 +145,7 @@
         </el-table-column>
         <el-table-column prop="name" label="商户名称" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
-            <a class="seller-link" :href="`/store/desc/?id=${row.id}`" target="_blank" rel="noopener">
+            <a class="seller-link" :href="`/store/${row.id}`" target="_blank" rel="noopener">
               <el-icon><Shop /></el-icon>
               {{ row.name }}
             </a>
