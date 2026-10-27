@@ -49,11 +49,13 @@ public function getSellerList(array $param): array
         $where[] = ['code', 'like', $param['code_letter'] . '%'];
     }
     
+    $onlyReal = false;
     if (!empty($param['status'])) {
         if($param['status'] == 3){
             $where[] = ['is_xn', '=', 1];
         } elseif($param['status'] == 1){
-            $where[] = ['is_xn', '=', 0];
+            // 批量导入的商户 is_xn 存的是 NULL，按真实商户算（is_xn=0 匹配不到 NULL）
+            $onlyReal = true;
         }else{
             $where[] = ['status', '=', $param['status']];
         }
@@ -102,54 +104,44 @@ public function getSellerList(array $param): array
     
     $desc = $param['sort_order']??'desc';
 
+    // 三个列表分支共用的基础查询；「仅真实商户」需要 IS NULL 兜底，where 数组表达不了，
+    // 所以额外走 whereRaw。
+    $baseQuery = function () use ($where, $onlyReal) {
+        $query = $this->sellerModel->with(['cate', 'type', 'account'])->where($where);
+        return $onlyReal ? $query->whereRaw('IFNULL(is_xn, 0) = 0') : $query;
+    };
+
     if($type == 1){
-        $list = $this->sellerModel
-            ->with(['cate', 'type', 'account'])
-            ->where($where)
+        $list = $baseQuery()
             ->orderRaw('SUBSTRING(code, 1, 1) ' . $desc)
             // 同首字母内按末尾数字的数值排（MFD1 → MH2 → … → MH9 → MH10），否则会退回 id 序
             ->orderRaw('CAST(REGEXP_SUBSTR(code, \'[0-9]+$\') AS UNSIGNED) ' . $desc)
             ->order('id ' . $desc)
             ->paginate($param['limit']);
     } else if($type == 2){
-        $list = $this->sellerModel
-            ->with(['cate', 'type', 'account'])
-            ->where($where)
+        $list = $baseQuery()
             ->order('update_time '.$desc)
             ->paginate($param['limit']);
     } else {
         // 如果是字母筛选（type=3），按 code 排序
         if($type == 3 || !empty($param['code_letter'])){
-            $list = $this->sellerModel
-                ->with(['cate', 'type', 'account'])
-                ->where($where)
+            $list = $baseQuery()
                 ->order('code desc')
                 ->paginate($param['limit']);
         } else {
-            $list = $this->sellerModel
-                ->with(['cate', 'type', 'account'])
-                ->where($where)
+            $list = $baseQuery()
                 ->order('id desc')
                 ->paginate($param['limit']);
         }
     }
 
-    // 统计数量时也需要考虑字母筛选
-    $totalQuery = $this->sellerModel;
-    $comQuery = $this->sellerModel->where('is_xn', 0);
-    $comQuery1 = $this->sellerModel->where('is_xn', 1);
-    
-    // 如果有字母筛选条件，应用到统计查询
-    if (!empty($param['code_letter'])) {
-        $totalQuery = $totalQuery->where('code', 'like', $param['code_letter'] . '%');
-        $comQuery = $comQuery->where('code', 'like', $param['code_letter'] . '%');
-        $comQuery1 = $comQuery1->where('code', 'like', $param['code_letter'] . '%');
-    }
-    
-    $total = $totalQuery->count('id');
-    $comNum = $comQuery->count('id');
-    $comNum1 = $comQuery1->count('id');
-    
+    // 四个状态按钮是全局分类计数，不受首字母筛选影响（否则点某个字母后「全部」跟着变小）。
+    // is_xn 为 NULL 的是批量导入的商户，按真实商户计，四个数才能加起来等于「全部」。
+    $total = (new Seller())->count('id');
+    $comNum = (new Seller())->whereRaw('IFNULL(is_xn, 0) = 0')->count('id');
+    $comNum1 = (new Seller())->where('is_xn', 1)->count('id');
+    $closeNum = (new Seller())->where('status', 2)->count('id');
+
     $codelist = $this->getMaxCodeByFirstChar();
 
     return dataReturn(0, 'success', [
@@ -161,7 +153,7 @@ public function getSellerList(array $param): array
             'total' => $total,
             'com' => $comNum,
             'com1' => $comNum1,
-            'close' => $total - $comNum
+            'close' => $closeNum
         ]
     ]);
 }
