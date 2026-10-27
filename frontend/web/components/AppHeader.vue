@@ -82,7 +82,7 @@
               id="search-input"
               type="text"
               autocomplete="off"
-              placeholder="请输入名称 / 型号 / SKU / 替代型号"
+              placeholder="请输入名称 / 型号 / SKU / 替代型号 / 供应商"
               @focus="searchFocus = true"
               @blur="searchFocus = false"
             />

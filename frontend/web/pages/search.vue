@@ -5,6 +5,21 @@
       > 搜索关键字> <b class="red">{{ keyword }}</b>
     </div>
 
+        <!-- 相关商户（同一个搜索框，按商户名/副标题/简码匹配） -->
+    <div v-if="sellers.length" class="sr-sellers">
+      <div class="sr-sellers__hd">
+        <h2 class="sr-sellers__ttl">相关商户</h2>
+        <span class="sr-sellers__cnt">共 <b class="num">{{ sellerTotal }}</b> 家</span>
+      </div>
+      <div class="sr-seller-list">
+        <NuxtLink v-for="s in sellers" :key="s.id" class="sr-seller" :to="`/store/${s.id}`">
+          <span class="sr-seller__name">{{ s.name }}</span>
+          <span v-if="s.code" class="sr-seller__code sku">{{ s.code }}</span>
+          <span class="sr-seller__go">进入店铺 ›</span>
+        </NuxtLink>
+      </div>
+    </div>
+
     <template v-if="total > 0">
       <div class="goods_cate_detail" style="margin-top: 10px">
         <div v-if="fname?.name" class="shopbox">
@@ -110,7 +125,7 @@
       <div class="pc-more-goods"></div>
     </template>
 
-    <div v-else class="no-jres">
+     <div v-else-if="!sellers.length" class="no-jres">
       <div class="no-box">
         <span>该结果为空，请重新搜索</span>
       </div>
@@ -177,13 +192,54 @@ const pageList = computed(() => {
   return arr
 })
 
+const sellers = ref<any[]>([])
+const sellerTotal = ref(0)
+
+/* 商户搜索：接口一次返回全部正常商户（约 836 家），本地按 名称/副标题/简码 过滤。
+   只展示前 10 家，避免把商品结果挤到屏幕外。 */
+async function loadSellers() {
+  try{
+    const d:any = await apiGet<any>('/api/webStore/index', {limit: 3})
+    const groups = d?.slist || {}
+    const kw = keyword.value.toUpperCase()
+    const out: any[] = []
+     for (const letter of Object.keys(groups)) {
+      for (const s of groups[letter]?.list || []) {
+        const hit =
+          String(s.name || '').toUpperCase().includes(kw) ||
+          String(s.fname || '').toUpperCase().includes(kw) ||
+          String(s.code || '').toUpperCase().includes(kw)
+        if (hit) {
+          out.push({
+            id: Number(s.id),
+            name: String(s.fname || '').trim() || String(s.name || '').trim(),
+            code: s.code || ''
+          })
+        }
+      }
+    }
+    sellerTotal.value = out.length
+    sellers.value = out.slice(0, 10)
+  }catch {
+    sellers.value = []
+    sellerTotal.value = 0
+  }
+}
+
+
+
+
+
 async function load() {
   if (!keyword.value) {
     list.value = []
     total.value = 0
     lastPage.value = 1
+    sellers.value = []
+    sellerTotal.value = 0
     return
   }
+  await loadSellers()
   let d: any
   try {
     d = await apiGet<any>('/api/webCate/search', {
@@ -607,5 +663,63 @@ watch(() => route.fullPath, load)
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
+}
+
+
+.sr-sellers {
+  margin-top: 12px;
+}
+.sr-sellers__hd {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.sr-sellers__ttl {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-ink-2);
+}
+.sr-sellers__cnt {
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.sr-seller-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-line);
+}
+.sr-seller {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #fff;
+  color: var(--c-ink-2);
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+.sr-seller:hover {
+  background: var(--c-accent-soft);
+}
+.sr-seller__name {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sr-seller__code {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.sr-seller__go {
+  flex: 0 0 auto;
+  color: var(--c-accent);
+  font-size: 13px;
 }
 </style>
