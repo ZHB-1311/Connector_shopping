@@ -956,9 +956,11 @@ class CateService
         $seller = new Seller();
 
         // 批量预取，避免逐条查询导致的 N+1（商品属性 / 商家名 / 同 glm 数量）
+          // 批量预取，避免逐条查询导致的 N+1（商品属性 / 商家名+简码 / 类目名 / 同 glm 数量）
         $ids = [];
         $glms = [];
         $sellerIds = [];
+        $cateIds = [];
         foreach ($goodslist as $v) {
             $gid = !empty($v['goods_id']) ? $v['goods_id'] : ($v['id'] ?? 0);
             if ($gid) {
@@ -970,14 +972,23 @@ class CateService
             if (!empty($v['seller_id'])) {
                 $sellerIds[] = $v['seller_id'];
             }
+            foreach (['cate_id', 'cate_pid'] as $cf) {
+                $cid = intval($v[$cf] ?? 0);
+                if ($cid > 0) {
+                    $cateIds[] = $cid;
+                }
+            }
         }
         $ids = array_values(array_unique($ids));
         $glms = array_values(array_unique($glms));
         $sellerIds = array_values(array_unique($sellerIds));
+        $cateIds = array_values(array_unique($cateIds));
 
         // 商品参数小标签：规格勾选为准，attrs 补额外参数（一次批量查，勿按商品逐条）
         $attrsMap = $ids ? goodsAttrRows($ids) : [];
-        $sellerMap = $sellerIds ? $seller->whereIn('id', $sellerIds)->column('name', 'id') : [];
+        $sellerNameMap = $sellerIds ? Db::name('seller')->whereIn('id', $sellerIds)->column('name', 'id') : [];
+        $sellerCodeMap = $sellerIds ? Db::name('seller')->whereIn('id', $sellerIds)->column('code', 'id') : [];
+        $cateNameMap = $cateIds ? Db::name('goods_cate')->whereIn('id', $cateIds)->column('name', 'id') : [];
         $glmMap = $glms
             ? Db::name('goods')->whereIn('glm', $glms)->where('glm', '<>', '')->group('glm')->column('COUNT(*) as c', 'glm')
             : [];
@@ -988,7 +999,19 @@ class CateService
             // 商品属性（attrs 已并入 sp_goods）
             $goodslist[$k]['arrs'] = $attrsMap[$gid] ?? [];
 
-            $goodslist[$k]['sellername'] = $sellerMap[$v['seller_id']] ?? '--';
+                        $sellerId = intval($v['seller_id'] ?? 0);
+            $goodslist[$k]['sellername'] = $sellerNameMap[$sellerId] ?? '--';
+            // 供应商简码（列表「简码 xxx」；部分商户的 code 是 uniqid 串，前端已做省略）
+            $goodslist[$k]['seller_code'] = (string) ($sellerCodeMap[$sellerId] ?? '');
+            // 类目：cate_id = 商品自身分类（二级），cate_pid = 一级分类（0 表示商品就挂在一级下）
+            $l2Id = intval($v['cate_id'] ?? 0);
+            $l1Id = intval($v['cate_pid'] ?? 0);
+            $goodslist[$k]['cate_name'] = (string) ($cateNameMap[$l2Id] ?? '');
+            $goodslist[$k]['cate_pname'] = $l1Id > 0 ? (string) ($cateNameMap[$l1Id] ?? '') : '';
+            // 数据手册：普通用户给水印缓存地址，员工保持原文件（与详情页 epdf 同口径）
+            if (!empty($v['epdf']) && !goods_viewer_is_staff()) {
+                $goodslist[$k]['epdf'] = \app\service\WatermarkService::mapUrl((string) $v['epdf']);
+            }
 
 
             $goodslist[$k]['shudiv'] = shudi($v['shudi']);

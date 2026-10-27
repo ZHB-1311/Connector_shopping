@@ -219,55 +219,75 @@
           <p>没有找到符合条件的商品</p>
         </div>
 
-        <!-- 列表视图（对齐立创：表头 + 图片 / 信息 / 价格 / 库存 / 数量 / 操作） -->
+        <!-- 列表视图（对齐立创：图片 / 信息+收藏+数据手册 / 参数 / 价格梯度 / 库存 / 数量 / 操作） -->
         <div v-else-if="viewMode === 'table'" class="ct-list">
           <div class="ct-list__head">
             <span class="ct-list__hc ct-list__hc--info">商品信息</span>
-            <span class="ct-list__hc">价格</span>
+            <span class="ct-list__hc">参数</span>
+            <span class="ct-list__hc">价格梯度</span>
             <span class="ct-list__hc">库存</span>
             <span class="ct-list__hc">购买数量</span>
             <span class="ct-list__hc ct-list__hc--acts">操作</span>
           </div>
           <article v-for="g in list" :key="g.id" class="ct-row">
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
-              <img v-if="g._img" :src="g._img" :alt="g.name" loading="lazy" decoding="async">
+              <img v-if="g._img" :src="g._img" :alt="g.sku" loading="lazy" decoding="async">
               <span v-else class="ct-noimg">暂无图片</span>
               <CardStaffActions :goods="g" column />
             </NuxtLink>
 
+            <!-- ① 商品信息：料号（标题）→ 商品名（定长省略）→ 供应商/简码/包装 → 类目 → 收藏/数据手册 -->
             <div class="ct-row__info">
-              <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`">{{ g.name }}</NuxtLink>
+              <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
+              <p class="ct-row__name" :title="g.name">{{ g.name || '—' }}</p>
               <p class="ct-row__meta">
-                <span class="ct-row__sku">料号 <b class="num">{{ g.sku || '—' }}</b></span>
-                <span v-if="brandOf(g)" class="ct-row__brand">{{ brandOf(g) }}</span>
+                <span v-if="sellerOf(g)" class="ct-row__seller" :title="sellerOf(g)">{{ sellerOf(g) }}</span>
+                <span v-if="g.seller_code" class="ct-row__code" :title="g.seller_code">简码 {{ g.seller_code }}</span>
                 <span v-if="packOf(g)" class="ct-row__pack">{{ packOf(g) }}</span>
               </p>
-              <div v-if="(g.arrs || []).length" class="ct-row__attrs">
-                <span v-for="(a, i) in (g.arrs || []).slice(0, 4)" :key="i" class="ct-attr">{{ a.value || a.name }}</span>
+              <p v-if="catePathOf(g)" class="ct-row__cate" :title="catePathOf(g)">类目 {{ catePathOf(g) }}</p>
+              <div class="ct-row__tools">
+                <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  {{ collected[g.id] ? '已收藏' : '收藏' }}
+                </button>
+                <a v-if="g.epdf" class="ct-tool" :href="g.epdf" target="_blank" rel="noopener" title="数据手册（PDF）">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
+                  数据手册
+                </a>
+                <button v-else type="button" class="ct-tool is-disabled" disabled>数据手册</button>
               </div>
             </div>
 
-            <div class="ct-row__price">
-              <div class="ct-price" @mouseenter="priceTip = g.id" @mouseleave="priceTip = 0">
-                <span class="ct-price__cur">¥</span><b class="num">{{ priceOf(g).toFixed(2) }}</b><span class="ct-price__from">起</span>
-                <div v-if="(g.listprice || []).length && priceTip === g.id" class="ct-tip">
-                  <div class="ct-tip__row" v-for="(t, i) in (g.listprice || [])" :key="i">
-                    <span class="num">{{ t.num }}+</span><b class="num">¥{{ t.price }}</b>
-                  </div>
-                </div>
+            <!-- ② 参数：arrs 是「规格派生」的参数投影，最多显示 5 行 -->
+            <ul class="ct-params">
+              <li v-for="(a, i) in (g.arrs || []).slice(0, 5)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
+                <em>{{ a.name }}</em>{{ a.value }}
+              </li>
+              <li v-if="!(g.arrs || []).length" class="ct-params__na">—</li>
+            </ul>
+
+            <!-- ③ 价格梯度（直接平铺，不再用悬浮提示） -->
+            <div class="ct-row__ladder">
+              <div v-for="(t, i) in (g.listprice || []).slice(0, 6)" :key="i" class="ct-lad" :class="{ 'is-first': i === 0 }">
+                <span class="ct-lad__q">{{ t.num }}</span>
+                <b class="ct-lad__p num">¥{{ t.price }}</b>
               </div>
-              <p class="ct-row__moq">起订 {{ g.moq || 1 }}</p>
+              <p v-if="!(g.listprice || []).length" class="ct-params__na">面议</p>
               <p v-if="g.clearance" class="ct-row__clr">
                 清仓 {{ g.clearance.discount_text }}
                 <s v-if="g.pricex_original">¥{{ g.pricex_original }}</s>
               </p>
             </div>
 
+            <!-- ④ 库存 + 包装规格 -->
             <div class="ct-row__stock">
               <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
-              <span class="ct-row__stocknum num">{{ g.stock ?? '--' }}</span>
+              <span class="ct-row__stocknum num">现货 {{ g.stock ?? '--' }}</span>
+              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
             </div>
 
+            <!-- ⑤ 购买数量 -->
             <div class="ct-row__qty">
               <div class="ct-stepper">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
@@ -276,6 +296,7 @@
               </div>
             </div>
 
+            <!-- ⑥ 操作 -->
             <div class="ct-row__acts">
               <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
               <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
@@ -627,6 +648,45 @@ function packOf(g: any): string {
   const bzs = g?.bzs ? `${g.bzs}PCS/` : ''
   const bzdw = String(g?.bzdw || '').trim()
   return bzdw ? bzdw : ''
+}
+/* ===== 列表视图：供应商 / 类目 / 收藏 ===== */
+function sellerOf(g: any): string {
+  return String(g?.sellername || '').trim()
+}
+/* 类目：一级 > 二级（cate_pname / cate_name 由后端 forDate 补出） */
+function catePathOf(g: any): string {
+  const l1 = String(g?.cate_pname || '').trim()
+  const l2 = String(g?.cate_name || '').trim()
+  if (l1 && l2 && l1 !== l2) return `${l1} > ${l2}`
+  return l2 || l1
+}
+/* 收藏状态：列表接口不带收藏态，初始一律「收藏」，点过之后本地即时切换 */
+const collected = reactive<Record<number, boolean>>({})
+const { loggedIn } = useAuth()
+
+async function collect(g: any) {
+  if (!loggedIn.value) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+  try {
+    if (collected[g.id]) {
+      await apiPost('/api/userCollect/removeByGoodsId', { goods_id: g.id })
+      collected[g.id] = false
+      toast('已取消收藏')
+    } else {
+      await apiPost('/api/userCollect/add', {
+        goods_id: g.id,
+        goods_name: g.name || g.sku || '',
+        goods_pic: g._img || '/statics/home/default/image/no-pic.jpg',
+        price: Number(g.price || priceOf(g) || 0)
+      })
+      collected[g.id] = true
+      toast('收藏成功')
+    }
+  } catch (e: any) {
+    toast(e?.message || '操作失败，请稍后重试', 'error')
+  }
 }
 function stockLevel(g: any): string {
   const s = Number(g?.stock)
@@ -1808,11 +1868,14 @@ watch(
   flex-direction: column;
   gap: 8px;
 }
-.ct-list__head {
+.ct-list__head,
+.ct-row {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 132px 104px 132px 158px;
+  grid-template-columns: 100px minmax(0, 1.35fr) minmax(0, 1fr) 118px 104px 112px 132px;
+  gap: 12px;
+}
+.ct-list__head {
   align-items: center;
-  gap: 16px;
   padding: 0 16px 8px;
   color: var(--c-label);
   font-size: 13px;
@@ -1825,10 +1888,7 @@ watch(
   text-align: center;
 }
 .ct-row {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 132px 104px 132px 158px;
-  align-items: center;
-  gap: 16px;
+  align-items: start;
   padding: 14px 16px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
@@ -1836,7 +1896,7 @@ watch(
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 128px;
+  contain-intrinsic-size: 150px;
 }
 .ct-row:hover {
   background: var(--c-bg);
@@ -1861,76 +1921,187 @@ watch(
 .ct-row:hover .ct-row__media img {
   transform: scale(1.05);
 }
+
+/* ① 商品信息 */
+.ct-row__info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
 .ct-row__title {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   color: var(--c-ink-2);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
   text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ct-row__title:hover {
   color: var(--c-accent);
+}
+/* 商品名：固定一行 + 省略号 */
+.ct-row__name {
+  margin: 2px 0 0;
+  color: var(--c-ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ct-row__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-  margin: 7px 0 0;
+  gap: 4px 10px;
+  margin: 6px 0 0;
 }
-.ct-row__sku {
-  color: var(--c-label);
-  font-size: 12.5px;
-}
-.ct-row__sku b {
-  color: var(--c-ink-2);
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-.ct-row__brand {
+.ct-row__seller {
+  max-width: 170px;
   padding: 1px 8px;
   border-radius: var(--r-xs);
   background: var(--c-accent-soft);
   color: var(--c-accent);
   font-size: 12px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ct-row__code {
+  max-width: 140px;
+  color: var(--c-label);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ct-row__pack {
   color: var(--c-label);
-  font-size: 12.5px;
-}
-.ct-row__attrs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.ct-attr {
-  padding: 2px 8px;
-  border-radius: var(--r-xs);
-  background: var(--c-line-2);
-  color: var(--c-label);
-  font-size: 11.5px;
-  line-height: 16px;
-}
-.ct-row__moq {
-  margin: 6px 0 0;
-  color: var(--c-label);
   font-size: 12px;
 }
+.ct-row__cate {
+  margin: 6px 0 0;
+  color: var(--c-label);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 收藏 / 数据手册 */
+.ct-row__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ct-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
+  background: #fff;
+  color: var(--c-label);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.ct-tool:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.ct-tool.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ct-tool.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ct-tool svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+
+/* ② 参数 */
+.ct-params {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ct-params__row {
+  color: var(--c-label);
+  font-size: 12.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ct-params__row em {
+  margin-right: 4px;
+  color: var(--c-ink-2);
+  font-style: normal;
+  font-weight: 500;
+}
+.ct-params__na {
+  margin: 0;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+
+/* ③ 价格梯度 */
+.ct-row__ladder {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.ct-lad {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--c-label);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.ct-lad__p {
+  color: var(--c-ink-2);
+  font-weight: 600;
+}
+.ct-lad.is-first .ct-lad__p {
+  color: var(--c-hot);
+  font-weight: 700;
+}
+
+/* ④ 库存 */
 .ct-row__stock {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .ct-row__stocknum {
-  color: var(--c-label);
+  color: var(--c-ink-2);
   font-size: 12.5px;
 }
+.ct-row__packunit {
+  color: var(--c-label);
+  font-size: 12px;
+}
+
+/* ⑥ 操作 */
 .ct-row__acts {
   display: flex;
   flex-direction: column;
@@ -1939,6 +2110,9 @@ watch(
 .ct-row__acts .ct-btn {
   width: 100%;
   opacity: 0.92;
+}
+.ct-row:hover .ct-row__acts .ct-btn {
+  opacity: 1;
 }
 .ct-row:hover .ct-row__acts .ct-btn {
   opacity: 1;
@@ -1979,7 +2153,13 @@ watch(
     height: 88px;
   }
   .ct-row__info {
-    flex: 1 1 240px;
+    flex: 1 1 260px;
+  }
+  .ct-params {
+    flex: 1 1 200px;
+  }
+  .ct-row__ladder {
+    flex: 0 0 120px;
   }
   .ct-row__qty {
     display: none;
