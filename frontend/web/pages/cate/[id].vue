@@ -233,8 +233,8 @@
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img v-if="g._img" :src="g._img" :alt="g.sku" loading="lazy" decoding="async">
               <span v-else class="ct-noimg">暂无图片</span>
-              <CardStaffActions :goods="g" column />
             </NuxtLink>
+            <CardStaffActions :goods="g" />
 
             <!-- ① 商品信息：料号（标题）→ 商品名（定长省略）→ 供应商/简码/包装 → 类目 → 收藏/数据手册 -->
             <div class="ct-row__info">
@@ -308,7 +308,15 @@
           <ProductTile v-for="g in list" :key="g.id" :goods="g" show-staff />
         </div>
 
-        <Pagination :page="page" :last-page="lastPage" @change="go" />
+        <Pagination
+          v-if="list.length"
+          :page="page"
+          :last-page="lastPage"
+          :size="pageSize"
+          :sizes="PAGE_SIZES"
+          @change="go"
+          @size-change="changeSize"
+        />
       </main>
     </div>
 
@@ -547,6 +555,12 @@ function removeBrand(v: any) {
 const selectedBrands = computed(() => (brandItem.value?.values || []).filter((v: any) => isSellerOn(v)))
 
 const page = computed(() => Number(route.query.page || 1))
+/* 每页条数：URL 的 limit 只接受 65/85/105，缺省 65 */
+const PAGE_SIZES = [65, 85, 105]
+const pageSize = computed(() => {
+  const n = Number(route.query.limit || 0)
+  return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]
+})
 const sortname = computed(() => String(route.query.sortname || 'comprehensive'))
 const sorttype = computed(() => String(route.query.sorttype || 'desc'))
 const filters = computed(() => ({
@@ -751,7 +765,7 @@ function buildGoodsParams() {
   const params: Record<string, any> = {
     id: id.value,
     page: page.value,
-    limit: 45,
+    limit: pageSize.value,
     sortname: sortname.value,
     sorttype: sorttype.value,
     isxian: Number(route.query.isxian || 0),
@@ -866,6 +880,10 @@ function resetFilters() {
   pushQuery({ brand_id: 0, seller_id: 0, attr: 0, minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 
+/* 切每页条数：回到第 1 页；65 是默认值，不写进 URL（pushQuery 会把 0 删掉） */
+function changeSize(n: number) {
+  pushQuery({ limit: n === PAGE_SIZES[0] ? 0 : n, page: 1 })
+}
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   pushQuery({ page: p })
@@ -1872,6 +1890,7 @@ watch(
   display: grid;
   grid-template-columns: 100px minmax(0, 1.35fr) minmax(0, 1fr) 118px 104px 112px 132px;
   gap: 12px;
+  position: relative;
 }
 .ct-list__head {
   align-items: center;
@@ -1901,6 +1920,12 @@ watch(
   background: var(--c-bg);
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+/* 横排：浮层挂在整行右下，避开商品图和右侧操作列 */
+.ct-row > .ct-staff {
+  top: auto;
+  right: 168px;
+  bottom: 10px;
 }
 .ct-row__media {
   position: relative;

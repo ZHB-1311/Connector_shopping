@@ -72,8 +72,8 @@
           <article v-for="g in list" :key="g.id" class="ct-row">
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
-              <CardStaffActions :goods="g" column />
             </NuxtLink>
+            <CardStaffActions :goods="g" />
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" v-html="g.name || ''" />
               <p class="ct-row__sku">料号：<span v-html="g.sku || '—'"></span></p>
@@ -547,6 +547,12 @@ watch(() => route.fullPath, load)
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   transition: var(--ease, all 0.2s ease-in-out);
+  position: relative;
+}
+.ct-row > .ct-staff {
+  top: auto;
+  right: 200px;
+  bottom: 10px;
 }
 .ct-row:hover {
   background: var(--c-bg);

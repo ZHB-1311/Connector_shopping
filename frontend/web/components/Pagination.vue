@@ -1,5 +1,5 @@
 <template>
-  <nav v-if="lastPage > 1" class="list_pagination" aria-label="分页">
+  <nav v-if="lastPage > 1 || sizes.length" class="list_pagination" aria-label="分页">
     <div class="pg">
       <ul class="pagination">
         <li :class="{ disabled: page <= 1 }">
@@ -13,7 +13,14 @@
           <a href="javascript:;" @click.prevent="go(page + 1)">下一页</a>
         </li>
       </ul>
-
+      <!-- 每页条数：只有传了 sizes 才显示（其它页面不传，保持原样） -->
+      <label v-if="sizes.length" class="page-size">
+        <span>每页</span>
+        <select :value="size" @change="changeSize">
+          <option v-for="n in sizes" :key="n" :value="n">{{ n }}</option>
+        </select>
+        <span>条</span>
+      </label>
       <!-- 跳页：与分页同一行展示，输入页码回车或点跳转 -->
       <div class="page-jump">
         <span>共 {{ lastPage }} 页</span>
@@ -25,8 +32,11 @@
 </template>
 
 <script setup lang="ts">
-const props = withDefaults(defineProps<{ page: number; lastPage: number }>(), { page: 1, lastPage: 1 })
-const emit = defineEmits<{ (e: 'change', p: number): void }>()
+const props = withDefaults(
+  defineProps<{ page: number; lastPage: number; size?: number; sizes?: number[] }>(),
+  { page: 1, lastPage: 1, size: 0, sizes: () => [] }
+)
+const emit = defineEmits<{ (e: 'change', p: number): void; (e: 'size-change', n: number): void }>()
 
 const pages = computed<(number | '...')[]>(() => {
   const last = Math.max(1, props.lastPage || 1)
@@ -44,6 +54,12 @@ const pages = computed<(number | '...')[]>(() => {
 
 function go(p: number) {
   if (p >= 1 && p <= (props.lastPage || 1) && p !== props.page) emit('change', p)
+}
+
+/* 切换每页条数：值没变就不触发，避免无谓请求 */
+function changeSize(e: Event) {
+  const n = Number((e.target as HTMLSelectElement).value)
+  if (Number.isFinite(n) && n > 0 && n !== props.size) emit('size-change', n)
 }
 
 /* 跳页输入：非法值忽略，超范围收敛到 [1, lastPage] */
@@ -161,5 +177,30 @@ function doJump() {
     height: 26px;
     padding: 0 10px;
   }
+}
+.page-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--c-label);
+  font-size: 13px;
+}
+.page-size select {
+  height: 30px;
+  padding: 0 22px 0 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  outline: 0;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+.page-size select:focus {
+  border-color: var(--c-accent);
 }
 </style>
