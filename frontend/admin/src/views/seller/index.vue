@@ -206,7 +206,7 @@
         :total="total"
         :page-size="searchForm.limit"
         :current-page="searchForm.page"
-        :page-sizes="[15, 30, 50, 100]"
+        :page-sizes="[100, 50, 30,15]"
         @size-change="onSizeChange"
         @current-change="onPageChange"
       />
