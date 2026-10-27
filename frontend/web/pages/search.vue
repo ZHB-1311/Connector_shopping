@@ -197,7 +197,7 @@ const sellerTotal = ref(0)
 
 /* 商户搜索：接口一次返回全部正常商户（约 836 家），本地按 名称/副标题/简码 过滤。
    只展示前 10 家，避免把商品结果挤到屏幕外。 */
-async function loadSellers() {
+async function loadSellers(): Promise<number | null> {
   try{
     const d:any = await apiGet<any>('/api/webStore/index', {limit: 3})
     const groups = d?.slist || {}
@@ -220,9 +220,11 @@ async function loadSellers() {
     }
     sellerTotal.value = out.length
     sellers.value = out.slice(0, 10)
+    return out.length === 1 ? out[0].id : null
   }catch {
     sellers.value = []
     sellerTotal.value = 0
+    return null
   }
 }
 
@@ -239,7 +241,7 @@ async function load() {
     sellerTotal.value = 0
     return
   }
-  await loadSellers()
+  const onlySellerId = await loadSellers()
   let d: any
   try {
     d = await apiGet<any>('/api/webCate/search', {
@@ -271,6 +273,10 @@ async function load() {
   fname.value = d?.fname || ''
   for (const g of list.value) {
     if (qty[g.id] == null) qty[g.id] = Number(g.moq || 1)
+  }
+  // 商户只命中一家、且商品没搜到任何结果 → 直接进该店铺页
+  if (onlySellerId && total.value === 0) {
+    return nuxtApp.runWithContext(() => navigateTo(`/store/${onlySellerId}`))
   }
 }
 
