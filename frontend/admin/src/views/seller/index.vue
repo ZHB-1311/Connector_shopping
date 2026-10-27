@@ -253,7 +253,7 @@ function defaultSearch() {
     cate_id: '',
     type_id: '',
     status: 1,
-    limit: 15,
+    limit: 100,
     page: 1,
     isT: '',
     open: '',
