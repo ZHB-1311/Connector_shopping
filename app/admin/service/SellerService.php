@@ -107,6 +107,8 @@ public function getSellerList(array $param): array
             ->with(['cate', 'type', 'account'])
             ->where($where)
             ->orderRaw('SUBSTRING(code, 1, 1) ' . $desc)
+            // 同首字母内按末尾数字的数值排（MFD1 → MH2 → … → MH9 → MH10），否则会退回 id 序
+            ->orderRaw('CAST(REGEXP_SUBSTR(code, \'[0-9]+$\') AS UNSIGNED) ' . $desc)
             ->order('id ' . $desc)
             ->paginate($param['limit']);
     } else if($type == 2){
