@@ -103,12 +103,12 @@ function onDragEnd() {
 .file-item.is-dragging { opacity: .5; }
 .file-item.is-over { outline: 1px dashed #409eff; outline-offset: 2px; border-radius: 4px; }
 .thumb { width: 80px; height: 80px; border-radius: 4px; }
-.file-link { color: #409eff; font-size: 13px; word-break: break-all; max-width: 220px; }
+.file-link { color: #409eff; font-size: 13.5px; word-break: break-all; max-width: 220px; }
 .del { position: absolute; top: -6px; right: -6px; background: #f56c6c; color: #fff;
-  border-radius: 50%; padding: 2px; cursor: pointer; font-size: 12px; }
+  border-radius: 50%; padding: 2px; cursor: pointer; font-size: 12.5px; }
 .add { width: 80px; height: 80px; padding: 0 8px; border: 1px dashed #dcdfe6; border-radius: 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   color: #909399; cursor: pointer; text-align: center; }
 .add:hover { border-color: #409eff; color: #409eff; }
-.tip { font-size: 12px; line-height: 1.2; }
+.tip { font-size: 12.5px; line-height: 1.2; }
 </style>

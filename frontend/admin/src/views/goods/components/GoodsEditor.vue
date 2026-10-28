@@ -975,32 +975,32 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 .ed-rsku__row :deep(.el-input) { width: 320px; }
 .ed-rsku__row.is-hidden :deep(.el-input__inner) { color: #bbb; text-decoration: line-through; }
 .ed-rsku :deep(.el-checkbox) { width: 76px; flex: none; }
-.ed-tip { color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px; }
+.ed-tip { color: #909399; font-size: 12.5px; line-height: 1.5; margin-top: 4px; }
 /* 规格值复选框区：选项多时限高可滚动 */
 .spec-vals { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .spec-vals.is-tall { max-height: 132px; overflow-y: auto; }
 /* 「规格名」列高亮：一眼看出这一行是哪个规格项（大类蓝、子类橙，与表头呼应） */
 .spec-title { display: inline-block; max-width: 100%; padding: 3px 8px; border-radius: 4px;
-  font-size: 13px; font-weight: 600; line-height: 1.4; word-break: break-all;
+  font-size: 13.5px; font-weight: 600; line-height: 1.4; word-break: break-all;
   color: var(--el-color-primary); background: var(--el-color-primary-light-9);
   border-left: 3px solid var(--el-color-primary); }
 .spec-title.is-sub { color: #b88230; background: #fdf6ec; border-left-color: #e6a23c; }
 :deep(.spec-grp-label) { font-weight: 700; }
 .ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 8px; border-radius: 50%;
-  border: 1px solid #c0c4cc; color: #909399; font-size: 12px; line-height: 14px; text-align: center; cursor: help; }
+  border: 1px solid #c0c4cc; color: #909399; font-size: 12.5px; line-height: 14px; text-align: center; cursor: help; }
 
 /* 轮播图 ↔ PIN 绑定：一行一张图，右侧选它对应的 PIN 位 */
 .pin-img-bind { width: 100%; max-width: 620px; }
 .pin-img-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
 .pin-img-thumb { flex: none; width: 40px; height: 40px; object-fit: contain; border: 1px solid #ebeef5;
   border-radius: 4px; background: #fafafa; }
-.pin-img-name { flex: 1; min-width: 0; font-size: 12px; color: #606266;
+.pin-img-name { flex: 1; min-width: 0; font-size: 12.5px; color: #606266;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pin-img-bind__tip { margin-top: 4px; color: #909399; font-size: 12px; line-height: 1.6; }
+.pin-img-bind__tip { margin-top: 4px; color: #909399; font-size: 12.5px; line-height: 1.6; }
 
 /* 多PIN位管理：卡片并列自动换行，每档「数量/价格」并排两列 */
 .pin-list { margin-top: 10px; }
-.pin-copy { color: var(--el-color-primary); font-size: 12px; cursor: pointer; margin-bottom: 6px; }
+.pin-copy { color: var(--el-color-primary); font-size: 12.5px; cursor: pointer; margin-bottom: 6px; }
 .pin-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .pin-item { box-sizing: border-box; width: 300px; border: 1px solid #ebeef5; border-radius: 4px;
   padding: 10px 10px 6px; }
@@ -1010,8 +1010,8 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 .pin-head .pin-del { flex: none; }
 .pin-tier { display: flex; gap: 6px; }
 .pin-tier :deep(.el-input) { flex: 1; min-width: 0; }
-.pin-del { color: #f56c6c; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.pin-del { color: #f56c6c; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 
 .pin-gen { display: flex; flex-direction: column; gap: 6px; }
-.pin-gen__tip { color: #909399; font-size: 12px; margin-bottom: 6px; }
+.pin-gen__tip { color: #909399; font-size: 12.5px; margin-bottom: 6px; }
 </style>

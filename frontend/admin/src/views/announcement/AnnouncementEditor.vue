@@ -121,7 +121,7 @@ function reset() {
 .hint {
   margin: 6px 0 0;
   color: #909399;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 </style>

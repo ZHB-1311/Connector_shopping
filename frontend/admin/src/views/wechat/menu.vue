@@ -27,7 +27,7 @@
         </el-form-item>
 
         <el-divider content-position="left">
-          <span style="font-size:13px;color:#909399">二级菜单（2-5个）</span>
+          <span style="font-size:13.5px;color:#909399">二级菜单（2-5个）</span>
         </el-divider>
         <el-collapse v-if="menu.sub.length" v-model="collapseActives[i]">
           <el-collapse-item v-for="(sub, j) in menu.sub" :key="j" :name="j" :title="'子菜单' + (j + 1)">
@@ -51,7 +51,7 @@
             </el-form-item>
           </el-collapse-item>
         </el-collapse>
-        <div v-else style="color:#909399;font-size:13px;padding:8px 0">暂无二级菜单</div>
+        <div v-else style="color:#909399;font-size:13.5px;padding:8px 0">暂无二级菜单</div>
         <el-button size="small" :icon="Plus" @click="addSub(menu)">添加二级菜单</el-button>
       </el-card>
     </el-form>
@@ -106,7 +106,7 @@ onMounted(load)
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 .menu-card { margin-bottom: 16px; }

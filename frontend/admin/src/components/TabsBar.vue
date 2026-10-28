@@ -64,16 +64,16 @@ function onCommand(cmd) {
 .scroll::-webkit-scrollbar-thumb { background: #d0d3d9; border-radius: 3px; }
 .scroll::-webkit-scrollbar-thumb:hover { background: #b4b8c0; }
 .tab { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; max-width: 180px;
-  height: 28px; padding: 0 10px; font-size: 13px; color: #606266; background: #f4f4f5;
+  height: 28px; padding: 0 10px; font-size: 13.5px; color: #606266; background: #f4f4f5;
   border: 1px solid #e4e7ed; border-radius: 4px; cursor: pointer; user-select: none; }
 .tab .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab:hover { color: #409eff; }
 .tab.active { color: #fff; background: #409eff; border-color: #409eff; }
-.tab .close { flex: 0 0 auto; font-size: 12px; border-radius: 50%; }
+.tab .close { flex: 0 0 auto; font-size: 12.5px; border-radius: 50%; }
 .tab .close:hover { background: rgba(0, 0, 0, 0.15); }
 .tab.active .close:hover { background: rgba(255, 255, 255, 0.3); }
 .actions { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding-left: 10px;
   margin-left: 6px; border-left: 1px solid #eef0f3; }
-.act { font-size: 15px; color: #606266; cursor: pointer; outline: none; }
+.act { font-size: 15.5px; color: #606266; cursor: pointer; outline: none; }
 .act:hover { color: #409eff; }
 </style>

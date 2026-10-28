@@ -157,6 +157,6 @@ onMounted(load)
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 </style>

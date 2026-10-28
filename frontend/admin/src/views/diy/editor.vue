@@ -172,7 +172,7 @@ onMounted(load)
 <style scoped>
 .bar-card { margin-bottom: 12px; }
 .bar { display: flex; align-items: center; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .comp-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
 .comp-row.active { border-color: #409eff; background: #ecf5ff; }

@@ -128,13 +128,13 @@ onMounted(loadStats)
 .stat-row { display: flex; align-items: center; gap: 16px; }
 .stat-icon { width: 56px; height: 56px; border-radius: 8px; color: #fff; display: flex; align-items: center; justify-content: center; }
 .stat-info { flex: 1; }
-.stat-label { color: #909399; font-size: 13px; }
-.stat-value { font-size: 22px; font-weight: 600; color: #303133; margin-top: 4px; }
+.stat-label { color: #909399; font-size: 13.5px; }
+.stat-value { font-size: 22.5px; font-weight: 600; color: #303133; margin-top: 4px; }
 .panel { margin-top: 12px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .quick-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; border: 1px solid #ebeef5; border-radius: 6px; text-decoration: none; color: #606266; transition: all .2s; }
 .quick-item:hover { border-color: #409EFF; color: #409EFF; background: #ecf5ff; }
-.quick-item span { font-size: 13px; }
+.quick-item span { font-size: 13.5px; }
 </style>

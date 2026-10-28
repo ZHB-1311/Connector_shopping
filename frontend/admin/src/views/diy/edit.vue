@@ -51,7 +51,7 @@
                 <el-tag size="small">{{ comp.type || '组件' }}</el-tag>
                 <span style="font-weight:600">{{ comp.name || comp.title || ('组件' + (idx + 1)) }}</span>
               </div>
-              <div v-if="comp.desc" style="color:#909399;margin-top:6px;font-size:13px">{{ comp.desc }}</div>
+              <div v-if="comp.desc" style="color:#909399;margin-top:6px;font-size:13.5px">{{ comp.desc }}</div>
             </el-card>
           </div>
         </el-card>
@@ -126,7 +126,7 @@ onMounted(load)
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 </style>

@@ -188,8 +188,8 @@ async function removeRow(row) {
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.title { font-size: 16px; font-weight: 600; }
-.ep { color: #909399; font-size: 12px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title { font-size: 16.5px; font-weight: 600; }
+.ep { color: #909399; font-size: 12.5px; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .warn { margin-bottom: 10px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }

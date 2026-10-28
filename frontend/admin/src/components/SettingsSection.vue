@@ -81,10 +81,10 @@ function controlStyle(f) {
 
 <style scoped>
 .ss-form { max-width: 1000px; }
-.ss-hint { color: #909399; font-size: 12px; line-height: 1.6; margin-top: 4px; white-space: pre-line; }
-.ss-suffix { margin-left: 8px; color: #606266; font-size: 13px; }
+.ss-hint { color: #909399; font-size: 12.5px; line-height: 1.6; margin-top: 4px; white-space: pre-line; }
+.ss-suffix { margin-left: 8px; color: #606266; font-size: 13.5px; }
 .ss-tips { margin: 8px 0 0; padding: 12px 16px; background: #f4f8ff; border: 1px solid #d9ecff;
-  border-radius: 4px; color: #606266; font-size: 13px; line-height: 1.8; max-width: 900px; }
+  border-radius: 4px; color: #606266; font-size: 13.5px; line-height: 1.8; max-width: 900px; }
 .ss-tips p { margin: 0; }
 .ss-actions { display: flex; gap: 10px; padding: 16px 0 4px; }
 </style>

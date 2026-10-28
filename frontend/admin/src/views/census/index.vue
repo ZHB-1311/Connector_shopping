@@ -78,13 +78,13 @@ onMounted(load)
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .cards { margin-bottom: 8px; }
 .stat { text-align: center; }
-.stat-num { font-size: 28px; font-weight: 700; color: #303133; }
+.stat-num { font-size: 28.5px; font-weight: 700; color: #303133; }
 .stat-num.success { color: #67c23a; }
 .stat-num.info { color: #909399; }
 .stat-num.warning { color: #e6a23c; }
-.stat-label { font-size: 13px; color: #909399; margin-top: 4px; }
+.stat-label { font-size: 13.5px; color: #909399; margin-top: 4px; }
 </style>

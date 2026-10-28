@@ -178,7 +178,7 @@ defineExpose({ open })
   padding-left: 10px;
   border-left: 3px solid var(--el-color-primary);
   color: var(--el-text-color-primary);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .section-title:not(:first-child) {
@@ -197,13 +197,13 @@ defineExpose({ open })
 }
 .m-title {
   color: var(--el-text-color-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .money {
   margin-top: 6px;
   color: var(--el-color-primary);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
 }
 .pager {

@@ -368,13 +368,13 @@ onMounted(load)
 </script>
 
 <style scoped>
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .group-tabs { width: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
-.g-tab { padding: 5px 14px; font-size: 13px; color: #606266; background: #f4f4f5;
+.g-tab { padding: 5px 14px; font-size: 13.5px; color: #606266; background: #f4f4f5;
   border: 1px solid #e4e7ed; border-radius: 999px; cursor: pointer; transition: all .15s; }
 .g-tab:hover { color: #409eff; border-color: #409eff; }
 .g-tab.active { color: #fff; background: #409eff; border-color: #409eff; }
-.g-hint { margin-left: 6px; font-size: 12px; color: #909399; }
+.g-hint { margin-left: 6px; font-size: 12.5px; color: #909399; }
 .filters { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>

@@ -49,7 +49,7 @@ function remove(i) {
 .thumb { position: relative; width: 80px; height: 80px; }
 .thumb :deep(.el-image) { width: 80px; height: 80px; border-radius: 4px; }
 .del { position: absolute; top: -6px; right: -6px; background: #f56c6c; color: #fff;
-  border-radius: 50%; padding: 2px; cursor: pointer; font-size: 12px; }
+  border-radius: 50%; padding: 2px; cursor: pointer; font-size: 12.5px; }
 .add { width: 80px; height: 80px; border: 1px dashed #dcdfe6; border-radius: 4px;
   display: flex; align-items: center; justify-content: center; color: #909399; cursor: pointer; }
 .add:hover { border-color: #409eff; color: #409eff; }

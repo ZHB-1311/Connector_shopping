@@ -450,44 +450,44 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.tip { font-size: 12px; color: #303133; }
+.tip { font-size: 12.5px; color: #303133; }
 .tip p { margin: 0 0 3px; line-height: 1.65; }
 .tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; color: #c0392b; }
 .rules { margin: 6px 0 2px; }
-.rule-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.rule-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .rule-table th, .rule-table td { border: 1px solid #e4e7ed; padding: 2px 6px; text-align: left; }
 .rule-table th { background: #f5f7fa; font-weight: 600; color: #606266; }
 .rule-table td:last-child { white-space: nowrap; }
-.rules-note { margin: 4px 0 0; color: #909399; font-size: 12px; }
+.rules-note { margin: 4px 0 0; color: #909399; font-size: 12.5px; }
 .tip-note { color: #909399; }
 .pick-row { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; }
-.pick-file { font-size: 13px; color: #606266; }
+.pick-file { font-size: 13.5px; color: #606266; }
 .pick-file b { color: #1f6feb; }
 .pick-file--empty { color: #a8abb2; }
-.pick-file .size { color: #909399; margin-left: 6px; font-size: 12px; }
+.pick-file .size { color: #909399; margin-left: 6px; font-size: 12.5px; }
 
 .dup-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; }
-.dup-hint { font-size: 12px; color: #909399; }
+.dup-hint { font-size: 12.5px; color: #909399; }
 .res-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.res-label { font-size: 13px; color: #606266; }
-.res-hint { font-size: 12px; color: #909399; }
+.res-label { font-size: 13.5px; color: #606266; }
+.res-hint { font-size: 12.5px; color: #909399; }
 
 .imp-progress { margin: 4px 0 0; }
-.progress-msg { margin: 6px 0 0; font-size: 12px; color: #606266; }
+.progress-msg { margin: 6px 0 0; font-size: 12.5px; color: #606266; }
 
 .source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.source-label { font-size: 13px; color: #606266; }
+.source-label { font-size: 13.5px; color: #606266; }
 .source-input { width: 220px; }
 
 .summary { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-.summary-total { font-size: 12px; color: #909399; }
+.summary-total { font-size: 12.5px; color: #909399; }
 
 .log-wrap { margin-top: 12px; border: 1px solid #ebeef5; border-radius: 6px; overflow: hidden; }
 .log-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 6px 10px; background: #f5f7fa; font-size: 13px; color: #606266;
+  padding: 6px 10px; background: #f5f7fa; font-size: 13.5px; color: #606266;
 }
-.log-box { max-height: 260px; overflow: auto; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.log-box { max-height: 260px; overflow: auto; font-family: Consolas, Monaco, monospace; font-size: 12.5px; }
 .log-line { display: flex; gap: 8px; padding: 4px 10px; border-top: 1px solid #f2f6fc; }
 .log-row { width: 58px; color: #909399; flex-shrink: 0; }
 .log-sku { width: 150px; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }

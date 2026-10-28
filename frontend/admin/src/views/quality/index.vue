@@ -217,13 +217,13 @@ onMounted(load)
 </script>
 
 <style scoped>
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .pics { display: flex; gap: 6px; }
 .pic { width: 72px; height: 48px; border-radius: 4px; border: 1px solid #ebeef5; cursor: pointer; }
-.muted { color: #c0c4cc; font-size: 12px; }
+.muted { color: #c0c4cc; font-size: 12.5px; }
 .detail-pics { display: flex; gap: 16px; margin-top: 16px; }
 .detail-pic { flex: 1; }
-.detail-pic .cap { font-size: 13px; color: #606266; margin-bottom: 6px; }
+.detail-pic .cap { font-size: 13.5px; color: #606266; margin-bottom: 6px; }
 .detail-pic :deep(.el-image) { width: 100%; height: 200px; border: 1px solid #ebeef5; border-radius: 4px; }
 </style>

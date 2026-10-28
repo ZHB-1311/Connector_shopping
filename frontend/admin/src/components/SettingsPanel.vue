@@ -137,6 +137,6 @@ onMounted(load)
 
 <style scoped>
 .sp-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.sp-title { font-size: 16px; font-weight: 600; color: #303133; }
+.sp-title { font-size: 16.5px; font-weight: 600; color: #303133; }
 .sp-ops { margin-left: auto; display: flex; gap: 8px; }
 </style>

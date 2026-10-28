@@ -133,13 +133,13 @@ onMounted(loadCaptcha)
 }
 .login_adv__title h2 {
   margin: 0;
-  font-size: 40px;
+  font-size: 40.5px;
   font-weight: 600;
   letter-spacing: 2px;
 }
 .login_adv__title h4 {
   margin: 12px 0 0;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 400;
   letter-spacing: 1px;
   opacity: 0.85;
@@ -149,7 +149,7 @@ onMounted(loadCaptcha)
   left: 50px;
   bottom: 30px;
   z-index: 2;
-  font-size: 13px;
+  font-size: 13.5px;
   opacity: 0.75;
 }
 .login_main {
@@ -177,7 +177,7 @@ onMounted(loadCaptcha)
   object-fit: contain;
 }
 .login-header .logo label {
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 600;
   color: #181c1e;
 }
@@ -202,7 +202,7 @@ onMounted(loadCaptcha)
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #909399;
   background: #f5f7fa;
   border: 1px solid #dcdfe6;
@@ -210,7 +210,7 @@ onMounted(loadCaptcha)
 .login-btn {
   width: 100%;
   height: 44px;
-  font-size: 16px;
+  font-size: 16.5px;
   letter-spacing: 4px;
   color: #fff;
   background: #536dfe;

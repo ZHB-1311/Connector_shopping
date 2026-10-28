@@ -73,7 +73,7 @@ onMounted(async () => {
   min-width: 44px;
   text-align: right;
   color: #909399;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .seller-select-popper .el-select-dropdown__item.is-selected .ss-code,
 .seller-select-popper .el-select-dropdown__item.hover .ss-code {

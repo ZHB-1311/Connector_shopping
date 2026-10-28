@@ -275,22 +275,22 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.tip { line-height: 1.7; font-size: 12px; }
+.tip { line-height: 1.7; font-size: 12.5px; }
 .tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; }
 .pick-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; }
-.pick-file { font-size: 13px; color: #606266; }
+.pick-file { font-size: 13.5px; color: #606266; }
 .pick-file b { color: #1f6feb; }
 .pick-file--empty { color: #a8abb2; }
 
 .progress-wrap { margin-top: 10px; }
-.progress-msg { margin: 8px 0 0; font-size: 13px; color: #606266; }
+.progress-msg { margin: 8px 0 0; font-size: 13.5px; color: #606266; }
 
 .log-wrap { margin-top: 12px; border: 1px solid #ebeef5; border-radius: 6px; overflow: hidden; }
 .log-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 6px 10px; background: #f5f7fa; font-size: 13px; color: #606266;
+  padding: 6px 10px; background: #f5f7fa; font-size: 13.5px; color: #606266;
 }
-.log-box { max-height: 240px; overflow: auto; font-family: Consolas, Monaco, monospace; font-size: 12px; }
+.log-box { max-height: 240px; overflow: auto; font-family: Consolas, Monaco, monospace; font-size: 12.5px; }
 .log-line { padding: 4px 10px; border-top: 1px solid #f2f6fc; }
 .is-ok .log-msg { color: #67c23a; }
 .is-warn .log-msg { color: #e6a23c; }

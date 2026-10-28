@@ -149,9 +149,9 @@ onMounted(load)
 .filter { display: flex; flex-wrap: wrap; }
 .census-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .census-item { border: 1px solid #ebeef5; border-radius: 6px; padding: 12px; }
-.item-title { display: flex; align-items: center; gap: 6px; color: #606266; font-size: 14px; }
-.item-body { font-size: 24px; font-weight: 600; color: #303133; margin: 10px 0; }
-.item-footer { font-size: 12px; color: #909399; }
+.item-title { display: flex; align-items: center; gap: 6px; color: #606266; font-size: 14.5px; }
+.item-body { font-size: 24.5px; font-weight: 600; color: #303133; margin: 10px 0; }
+.item-footer { font-size: 12.5px; color: #909399; }
 .up { color: #F56C6C; }
 .down { color: #67C23A; }
 .chart-wrap { margin-top: 16px; }

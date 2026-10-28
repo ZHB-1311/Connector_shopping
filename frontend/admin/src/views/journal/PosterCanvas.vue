@@ -72,7 +72,7 @@
       <div class="footer-content" style="max-width: 90%; margin: 0 auto">
         <div
           class="footer-logo"
-          style="font-size: 40px; font-weight: bold; margin-bottom: 15px; text-align: center"
+          style="font-size: 40.5px; font-weight: bold; margin-bottom: 15px; text-align: center"
         >
           {{ form.name || '华宇创精密电子' }}
         </div>
@@ -129,11 +129,11 @@ defineProps({
   opacity: 0.3;
 }
 .top .name {
-  font-size: 24px;
+  font-size: 24.5px;
   margin-bottom: 10px;
 }
 .top .title {
-  font-size: 16px;
+  font-size: 16.5px;
   opacity: 0.8;
 }
 .content {
@@ -179,7 +179,7 @@ defineProps({
   left: 5px;
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   width: 40px;
   border-radius: 30px;
   height: 15px;
@@ -191,7 +191,7 @@ defineProps({
   right: 5px;
   background: url('/statics/home/default/image/price.png') no-repeat;
   color: #ff0000;
-  font-size: 14px;
+  font-size: 14.5px;
   width: 80px;
   border-radius: 30px;
   height: 85px;
@@ -208,12 +208,12 @@ defineProps({
   line-height: 15px;
 }
 .psku {
-  font-size: 14px;
+  font-size: 14.5px;
   display: block;
   margin-top: -5px;
 }
 .pname {
-  font-size: 14px;
+  font-size: 14.5px;
   display: block;
   margin-top: auto;
   height: 22px;
@@ -245,7 +245,7 @@ defineProps({
 }
 .cate-header {
   text-align: left;
-  font-size: 32px;
+  font-size: 32.5px;
   font-weight: bold;
   height: 50px;
   line-height: 50px;

@@ -233,34 +233,34 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.tip { line-height: 1.7; font-size: 12px; }
+.tip { line-height: 1.7; font-size: 12.5px; }
 .tip p { margin: 2px 0; }
 .tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; }
 
 .uploader { margin-top: 14px; }
-.upload-ico { font-size: 44px; color: var(--el-color-primary); }
-.upload-text { color: var(--el-text-color-regular); font-size: 14px; }
+.upload-ico { font-size: 44.5px; color: var(--el-color-primary); }
+.upload-text { color: var(--el-text-color-regular); font-size: 14.5px; }
 .upload-text em { color: var(--el-color-primary); font-style: normal; }
 .uploader :deep(.el-upload-dragger) { padding: 24px 0; }
 
 .opt-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-.opt-label { font-size: 13px; color: var(--el-text-color-regular); min-width: 128px; }
+.opt-label { font-size: 13.5px; color: var(--el-text-color-regular); min-width: 128px; }
 .source-input { width: 220px; }
-.opt-hint { font-size: 12px; color: var(--el-text-color-secondary); }
-.pick-file { font-size: 13px; color: var(--el-text-color-regular); }
+.opt-hint { font-size: 12.5px; color: var(--el-text-color-secondary); }
+.pick-file { font-size: 13.5px; color: var(--el-text-color-regular); }
 .pick-file b { color: var(--el-color-primary); }
 .pick-file--empty { color: var(--el-text-color-placeholder); }
 
 .summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-.summary-total { font-size: 12px; color: var(--el-text-color-secondary); }
+.summary-total { font-size: 12.5px; color: var(--el-text-color-secondary); }
 
 .log-wrap { margin-top: 12px; border: 1px solid var(--el-border-color-lighter); border-radius: 6px; overflow: hidden; }
 .log-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 10px; background: var(--el-fill-color-light);
-  font-size: 13px; color: var(--el-text-color-regular);
+  font-size: 13.5px; color: var(--el-text-color-regular);
 }
-.log-box { max-height: 240px; overflow: auto; font-size: 12px; font-family: Consolas, Monaco, monospace; }
+.log-box { max-height: 240px; overflow: auto; font-size: 12.5px; font-family: Consolas, Monaco, monospace; }
 .log-line { display: flex; gap: 10px; padding: 4px 10px; border-top: 1px solid var(--el-border-color-lighter); }
 .log-row { flex: 0 0 66px; color: var(--el-text-color-secondary); }
 .log-name { flex: 0 0 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

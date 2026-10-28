@@ -50,7 +50,7 @@
       <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
         <el-form-item label="用户ID" prop="user_id">
           <el-input-number v-model="form.user_id" :min="0" placeholder="0=广播给所有用户" style="width:100%" />
-          <div style="color:#909399;font-size:12px">填 0 表示广播消息（is_broadcast 自动置 1）</div>
+          <div style="color:#909399;font-size:12.5px">填 0 表示广播消息（is_broadcast 自动置 1）</div>
         </el-form-item>
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
         <el-form-item label="内容" prop="content">
@@ -116,7 +116,7 @@ const typeLabel = (t) => typeMap[t] || t || '-'
 
 <style scoped>
 .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { font-size: 16px; font-weight: 600; }
+.title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 </style>

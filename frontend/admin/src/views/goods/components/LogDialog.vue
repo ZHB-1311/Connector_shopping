@@ -168,7 +168,7 @@ watch(() => props.modelValue, (v) => { if (v) { resetFilters() } })
 </script>
 
 <style scoped>
-.unread { font-size: 14px; font-weight: 600; }
+.unread { font-size: 14.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 
 .log-filter {
@@ -181,7 +181,7 @@ watch(() => props.modelValue, (v) => { if (v) { resetFilters() } })
   border-bottom: 1px solid #ebeef5;
 }
 .log-filter .field { display: flex; flex-direction: column; gap: 6px; }
-.log-filter .field label { font-size: 12px; color: #909399; }
+.log-filter .field label { font-size: 12.5px; color: #909399; }
 .log-filter .field--ops { display: flex; flex-direction: row; gap: 8px; }
 
 @media (max-width: 1100px) {

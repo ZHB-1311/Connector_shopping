@@ -154,7 +154,7 @@ onMounted(load)
 }
 .title {
   color: #303133;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 600;
 }
 .ops {

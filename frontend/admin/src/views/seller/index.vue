@@ -512,7 +512,7 @@ onMounted(load)
 }
 .code-sub {
   color: var(--el-text-color-secondary);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .code-refresh {
   margin-left: auto;
@@ -544,20 +544,20 @@ onMounted(load)
 }
 .code-letter {
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .code-value {
   color: var(--el-text-color-placeholder);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .code-value.has-data {
   color: var(--el-text-color-primary);
 }
 .code-number {
   color: var(--el-color-primary);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 .code-item.is-active .code-letter,
 .code-item.is-active .code-value,
@@ -580,7 +580,7 @@ onMounted(load)
 }
 .stats-total {
   color: var(--el-text-color-secondary);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .stats-total b {
   color: var(--el-color-primary);
@@ -629,7 +629,7 @@ onMounted(load)
   justify-content: flex-end;
 }
 .sel-tip {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--el-text-color-regular);
 }
 </style>

@@ -216,7 +216,7 @@ defineExpose({ open })
   padding-left: 10px;
   border-left: 3px solid var(--el-color-primary);
   color: var(--el-text-color-primary);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .section-title:not(:first-child) {

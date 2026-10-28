@@ -333,8 +333,8 @@ onMounted(() => {
 .journal-page a:hover { text-decoration: underline; }
 .journal-page a.pool { color: #f56c6c; }
 .poster-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.poster-tip { color: #909399; font-size: 12px; }
+.poster-tip { color: #909399; font-size: 12.5px; }
 .poster-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #ebeef5; border-radius: 4px; margin-bottom: 8px; }
-.poster-idx { width: 22px; text-align: center; color: #909399; font-size: 12px; }
+.poster-idx { width: 22px; text-align: center; color: #909399; font-size: 12.5px; }
 .poster-ops { white-space: nowrap; }
 </style>

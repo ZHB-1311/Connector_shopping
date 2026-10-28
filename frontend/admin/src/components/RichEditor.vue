@@ -127,13 +127,13 @@ async function toggleSource() {
 .re-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px;
   border-bottom: 1px solid #ebeef5; background: #fafafa; }
 .re-toolbar button { min-width: 28px; height: 26px; padding: 0 7px; border: 1px solid transparent;
-  border-radius: 3px; background: transparent; color: #606266; font-size: 12px; cursor: pointer; }
+  border-radius: 3px; background: transparent; color: #606266; font-size: 12.5px; cursor: pointer; }
 .re-toolbar button:hover { background: #ecf5ff; border-color: #b3d8ff; color: #409eff; }
 .re-toolbar button.active { background: #409eff; border-color: #409eff; color: #fff; }
 .sep { width: 1px; height: 16px; margin: 0 5px; background: #dcdfe6; }
-.re-body { padding: 10px 12px; overflow-y: auto; outline: none; font-size: 14px; line-height: 1.7; color: #303133; }
+.re-body { padding: 10px 12px; overflow-y: auto; outline: none; font-size: 14.5px; line-height: 1.7; color: #303133; }
 .re-body :deep(img) { max-width: 100%; }
 .re-source { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0;
-  outline: none; resize: vertical; font-family: Consolas, Monaco, monospace; font-size: 12px; line-height: 1.6; }
+  outline: none; resize: vertical; font-family: Consolas, Monaco, monospace; font-size: 12.5px; line-height: 1.6; }
 .hidden-file { display: none; }
 </style>

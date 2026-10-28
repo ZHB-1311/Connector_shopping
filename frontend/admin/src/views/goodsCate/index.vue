@@ -106,7 +106,7 @@
       <el-form-item label="大图URL" prop="big_pic"><el-input v-model="form.big_pic" /></el-form-item>
       <el-form-item label="排序" prop="sort">
         <el-input-number v-model="form.sort" :min="0" />
-        <span style="margin-left:8px;color:#909399;font-size:12px">越小越靠前；新建默认 100（同级末尾）</span>
+        <span style="margin-left:8px;color:#909399;font-size:12.5px">越小越靠前；新建默认 100（同级末尾）</span>
       </el-form-item>
       <el-form-item label="推荐" prop="is_recommend">
         <el-select v-model="form.is_recommend" style="width:100%">
@@ -346,8 +346,8 @@ onMounted(load)
 </script>
 
 <style scoped>
-.title { font-size: 16px; font-weight: 600; }
-.summary { font-size: 13px; color: #909399; }
+.title { font-size: 16.5px; font-weight: 600; }
+.summary { font-size: 13.5px; color: #909399; }
 .summary b { color: #1f6feb; }
 .summary em { font-style: normal; margin-left: 8px; color: #c0c4cc; }
 .ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -357,17 +357,17 @@ onMounted(load)
 .cate-cell { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .add-child { padding: 0 2px; height: auto; }
 .cid {
-  min-width: 40px; text-align: right; color: #909399; font-size: 12px;
+  min-width: 40px; text-align: right; color: #909399; font-size: 12.5px;
   font-variant-numeric: tabular-nums; flex: none;
 }
 .badge-main { flex: none; }
 .cname { color: #1f2d3d; font-weight: 600; }
-.sub-name { color: #c0c4cc; font-size: 12px; }
+.sub-name { color: #c0c4cc; font-size: 12.5px; }
 .badge-kids { flex: none; }
 
 .lv { display: inline-flex; align-items: baseline; gap: 6px; }
 .lv b { font-variant-numeric: tabular-nums; color: #1f6feb; }
-.lv em { font-style: normal; font-size: 12px; color: #909399; }
+.lv em { font-style: normal; font-size: 12.5px; color: #909399; }
 
 .num { font-variant-numeric: tabular-nums; color: #1f6feb; font-weight: 600; }
 
@@ -376,8 +376,8 @@ onMounted(load)
 
 .form-meta {
   margin-top: -4px; padding: 10px 12px; background: #f5f7fa; border-radius: 6px;
-  display: flex; gap: 22px; font-size: 12px; color: #909399;
+  display: flex; gap: 22px; font-size: 12.5px; color: #909399;
 }
 .form-meta b { color: #1f6feb; font-variant-numeric: tabular-nums; }
-.form-hint { margin-left: 10px; font-size: 12px; color: #909399; }
+.form-hint { margin-left: 10px; font-size: 12.5px; color: #909399; }
 </style>
