@@ -91,9 +91,11 @@
       <el-divider class="thin" />
 
       <!-- ===== 操作栏 ===== -->
-      <div class="action-bar">
-        <el-button type="primary" :icon="Plus" @click="openAdd">添加商户</el-button>
-        <el-button type="warning" :icon="Upload" @click="openImport">批量导入</el-button>
+        <div class="action-bar">
+          <el-button type="primary" :icon="Plus" @click="openAdd">添加商户</el-button>
+          <el-button type="warning" :icon="Upload" @click="openImport">批量导入</el-button>
+          <el-button :icon="Download" :disabled="!selection.length" :loading="exporting" @click="exportSellers">批量导出</el-button>
+          <span v-if="selection.length" class="sel-tip">已选 {{ selection.length }} 家</span>
         <el-button :type="searchForm.type === 1 ? 'success' : 'default'" :icon="Sort" @click="sortByCode">
           按简码排序
           <el-icon v-if="searchForm.type === 1" class="sort-ico">
@@ -126,16 +128,19 @@
       />
 
       <!-- ===== 表格 ===== -->
-      <el-table
+     <el-table
         v-loading="loading"
         :data="list"
         border
         stripe
         highlight-current-row
+        row-key="id"
         :row-class-name="rowClassName"
         height="calc(100vh - 430px)"
         class="seller-table"
+        @selection-change="onSelect"
       >
+        <el-table-column type="selection" width="46" align="center" />
         <el-table-column type="index" label="序号" width="60" align="center" />
         <el-table-column prop="id" label="ID" width="70" align="center" />
         <el-table-column prop="code" label="简码" width="120" align="center">
@@ -223,7 +228,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  DocumentCopy, Refresh, Search, Plus, Upload, Sort, ArrowUp, ArrowDown,
+  DocumentCopy, Refresh, Search, Plus, Upload,Download,Sort, ArrowUp, ArrowDown,
   Shop, User, Edit, View, Delete
 } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -233,6 +238,9 @@ import ViewDrawer from './components/ViewDrawer.vue'
 import ImportDialog from './components/ImportDialog.vue'
 import AddDialog from './components/AddDialog.vue'
 
+
+const selection = ref([])
+const exporting = ref(false)
 const list = ref([])
 const loading = ref(false)
 const total = ref(0)
@@ -397,7 +405,61 @@ function openImport() {
 function onSaved() {
   load()
 }
+function onSelect(rows) {
+  selection.value = rows || []
+}
 
+// 先内联，阶段 6 抽到 utils/download.js
+function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function timeStamp() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+}
+
+async function exportSellers() {
+  const ids = selection.value.map((r) => r.id).join(',')
+  if (!ids) {
+    ElMessage.warning('请先勾选要导出的商户')
+    return
+  }
+  exporting.value = true
+  try {
+    const blob = await request.post(
+      '/admin/seller/export',
+      { ids },
+      { responseType: 'blob', timeout: 120000 }
+    )
+    if (!blob || !blob.size) {
+      ElMessage.error('导出失败：文件为空')
+      return
+    }
+    // 后端校验失败时返回 JSON（HTTP 200 + blob），需要自己解析文案
+    if (blob.type && blob.type.indexOf('application/json') !== -1) {
+      const text = await blob.text()
+      let msg = '导出失败'
+      try { msg = JSON.parse(text).msg || msg } catch (e) { /* 非 JSON，保持默认文案 */ }
+      ElMessage.error(msg)
+      return
+    }
+    saveBlob(blob, `商户信息_${timeStamp()}.xlsx`)
+    ElMessage.success(`已导出 ${selection.value.length} 家商户`)
+  } catch (e) {
+    /* 拦截器已提示 */
+  } finally {
+    exporting.value = false
+  }
+}
 async function loginSeller(row) {
   try {
     const res = await request.post('/admin/seller/login', { seller_id: row.id })
@@ -565,5 +627,9 @@ onMounted(load)
   margin-top: 14px;
   display: flex;
   justify-content: flex-end;
+}
+.sel-tip {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
 }
 </style>

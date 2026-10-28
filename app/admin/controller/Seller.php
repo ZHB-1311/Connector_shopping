@@ -8,17 +8,21 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+namespace app\admin\controller;//商户管理
 
-use app\admin\service\SellerJoinApplyService;
-use app\admin\service\SellerService;
+use app\admin\service\SellerJoinApplyService;//入驻申请
+use app\admin\service\SellerExchangeService;//商户兑换服务
+use app\admin\service\SellerService;//商户服务
+use think\facade\Filesystem;//文件系统
+use think\facade\Request;//请求
+
 
 class Seller extends Base
 {
     /**
      * 商户列表
      */
-    public function index(SellerService $sellerService)
+    public function index(SellerService $sellerService)//
     {
         return json($sellerService->getSellerList(input('param.')));
     }
@@ -117,19 +121,57 @@ class Seller extends Base
     }
 
     /**
-     * 批量导入商户 - 预览（解析校验，不写库）
+     * 下载商户导入模板（首行表头 + 「填写说明」工作表）
      */
-    public function importPreview(SellerService $sellerService)
+    public function importTemplate(SellerExchangeService $service)
     {
-        return json($sellerService->importSellerPreview());
+        return download($service->buildTemplateContent(), SellerExchangeService::TEMPLATE_NAME, true);
     }
 
     /**
-     * 批量导入商户 - 确认（写库）
+     * 批量导入商户
+     * Excel 列：商户名称 / 展示简称 / 网址 / 联系人1 / 联系人2 / 手机1 / 手机2 /
+     *          联系地址 / 电话 / 传真 / 简码 / QQ / 邮箱
      */
-    public function importConfirm(SellerService $sellerService)
+    public function importSellers(SellerExchangeService $service)
     {
-        return json($sellerService->importSellerConfirm(input('post.')));
+        $file = Request::file('file');
+        if (!$file) {
+            return json(dataReturn(-1, '请选择要导入的 Excel 文件'));
+        }
+
+        $saveName = Filesystem::putFile('temp', $file);
+        $filePath = Filesystem::path($saveName);
+
+        try {
+            $result = $service->importExcel($filePath, [
+                'dup_action' => (string) input('post.dup_action', 'skip'),
+                'open'       => input('post.open', 1),
+            ]);
+            return json(dataReturn(0, '导入完成', $result));
+        } catch (\Throwable $e) {
+            return json(dataReturn(-1, '导入失败：' . $e->getMessage()));
+        } finally {
+            @unlink($filePath);
+        }
+    }
+
+    /**
+     * 导出商户（勾选的 id，逗号分隔）
+     */
+    public function export(SellerExchangeService $service)
+    {
+        $ids = trim((string) input('param.ids', ''));
+        if ($ids === '') {
+            return json(dataReturn(-1, '请选择要导出的商户'));
+        }
+
+        $content = $service->buildExcelContent($ids);
+        if ($content === '') {
+            return json(dataReturn(-1, '没有可导出的商户'));
+        }
+
+        return download($content, '商户信息_' . date('Ymd_His') . '.xlsx', true);
     }
 
 }
