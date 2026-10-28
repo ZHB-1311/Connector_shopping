@@ -583,13 +583,17 @@ onMounted(async () => {
 .hd-search.is-focus .hd-search__ico {
   color: var(--hd-accent);
 }
-/* 聚焦态只高亮整个胶囊（描边 + 柔和光环）；输入框自身不画方形 outline，否则会切在胶囊里、与搜索按钮的边框视觉重叠 */
+/* 聚焦态只高亮整个胶囊（描边 + 柔和光环）。输入框自身必须清掉 outline 和 box-shadow：
+   全局 token-bridge.css:355 的 `.site input:focus{box-shadow:0 0 0 3px var(--c-accent-soft)}`
+   会贴着 input 的矩形边界画一圈 3px 浅蓝光环，正好顶到右侧搜索按钮，看起来像两个控件硬拼在一起。 */
 .hd-search.is-focus {
   border-color: var(--hd-accent);
   box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.12);
 }
+.hd-search .hd-search__input:focus,
 .hd-search .hd-search__input:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 .hd-search__ico svg {
   width: 100%;

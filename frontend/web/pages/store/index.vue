@@ -713,8 +713,10 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   font-family: inherit;
   font-size: 13.5px;
 }
-/* 去掉输入框自身的全局焦点环（main.css 的 .site input:focus-visible 优先级更高，需显式覆盖）；聚焦高亮只保留外层 .st-srh:focus-within */
-.st-srh .st-srh__input:focus-visible { outline: none; }
+/* 聚焦高亮只保留外层 .st-srh:focus-within。输入框自身要清掉全局的 outline(main.css:111)
+   和 token-bridge.css:355 的 3px 浅蓝 box-shadow 光环，否则会在输入区画出一圈贴边方框、与右侧按钮拼在一起 */
+.st-srh .st-srh__input:focus,
+.st-srh .st-srh__input:focus-visible { outline: none; box-shadow: none; }
 .st-srh__btn {
   flex: 0 0 auto;
   height: 30px;

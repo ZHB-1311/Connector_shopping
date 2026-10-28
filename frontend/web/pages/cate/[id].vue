@@ -1178,9 +1178,12 @@ watch(
 .ct-search input::placeholder {
   color: #a7b4c4;
 }
-/* 焦点态只由 .ct-search:focus-within 的外圈承担；去掉输入框自身的全局方形 outline（会切在胶囊里显得割裂） */
+/* 焦点态只由 .ct-search:focus-within 的外圈承担。输入框自身要清掉全局的方形 outline
+   和 token-bridge.css:355 的 3px 浅蓝 box-shadow 光环（否则会在胶囊内部画出一圈贴边的方框，显得割裂） */
+.ct-search input:focus,
 .ct-search input:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 .ct-search__clear {
   display: inline-flex;
