@@ -949,10 +949,11 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：直接展示的框（名称与数量紧排，长名才省略） */
+/* 子分类：按列对齐的网格（名称在列内左对齐、数量贴列右缘 → 同一列的数量竖向对齐；列宽收窄避免名称与数量被拉太开） */
 .ct-subpanel {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 2px 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 10px;
   max-height: 300px; overflow-y: auto;
   padding: 10px 12px;
   background: var(--c-card);
@@ -961,13 +962,13 @@ watch(
   box-shadow: var(--sh-card);
 }
 .ct-subpanel__item {
-  display: inline-flex; align-items: center; gap: 5px; /* 名称与数量紧挨，不再两端拉开 */
-  flex: 0 0 auto;
-  padding: 4px 8px; border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-width: 0; /* 允许长名在列内收缩，否则会把数量挤出列 */
+  padding: 4px 6px; border-radius: var(--r-sm);
   color: var(--c-ink-2); font-size: var(--fs-xs); text-decoration: none;
   transition: var(--ease);
 }
-.ct-subpanel__item .nm { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-subpanel__item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-subpanel__item:hover { background: var(--c-accent-soft); color: var(--c-accent); }
 .ct-subpanel__item.is-empty { color: var(--c-label); }
 .ct-subpanel__item.is-on { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 600; }
@@ -979,7 +980,7 @@ watch(
 }
 .ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
 @media (max-width: 720px) {
-  .ct-subpanel { max-height: 260px; }
+  .ct-subpanel { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 2px 8px; max-height: 260px; }
 }
 
 /* ===== 粘性工具栏 ===== */
