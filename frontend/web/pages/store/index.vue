@@ -713,6 +713,8 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   font-family: inherit;
   font-size: 13px;
 }
+/* 去掉输入框自身的全局焦点环（main.css 的 .site input:focus-visible 优先级更高，需显式覆盖）；聚焦高亮只保留外层 .st-srh:focus-within */
+.st-srh .st-srh__input:focus-visible { outline: none; }
 .st-srh__btn {
   flex: 0 0 auto;
   height: 30px;
