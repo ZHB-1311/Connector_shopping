@@ -549,8 +549,10 @@ watch(() => route.fullPath, load)
   transition: var(--ease, all 0.2s ease-in-out);
   position: relative;
 }
+/* 横排：浮层横跨整行 —— 加入信息单在整行最左（缩略图左下），加入海报仍在右侧操作列之前 */
 .ct-row > .ct-staff {
   top: auto;
+  left: 6px;
   right: 200px;
   bottom: 10px;
 }

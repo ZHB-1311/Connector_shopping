@@ -1883,9 +1883,10 @@ watch(
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
-/* 横排：浮层挂在整行右下，避开商品图和右侧操作列 */
+/* 横排：浮层横跨整行 —— 加入信息单在整行最左（缩略图左下），加入海报仍在右侧操作列之前 */
 .ct-row > .ct-staff {
   top: auto;
+  left: 6px;
   right: 168px;
   bottom: 10px;
 }

@@ -153,7 +153,7 @@
             <div v-if="selectedCates.length" class="st-chips">
               <span class="st-chips__k">已选条件</span>
               <button v-for="c in selectedCates" :key="c.id" class="st-chip" type="button" @click="removeCate(c.id)">
-                {{ c.name }}
+                {{ c.name }}  {{ c.code }}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
               </button>
             </div>
@@ -179,7 +179,8 @@
                 </h3>
                 <div class="st-group__body">
                   <NuxtLink v-for="zs in groups[l].list" :key="zs.id" class="st-link" target="_blank" :to="`/store/${zs.id}`">
-                    {{ shopName(zs) }}
+                    <span class="st-link__n">{{ shopName(zs) }}</span>
+                    <span v-if="shopCode(zs)" class="st-link__code">{{ shopCode(zs) }}</span>
                   </NuxtLink>
                 </div>
               </div>
@@ -188,7 +189,8 @@
 
             <div v-else class="st-combined">
               <NuxtLink v-for="zs in allStores" :key="zs.id" class="st-link" target="_blank" :to="`/store/${zs.id}`">
-                {{ shopName(zs) }}
+                <span class="st-link__n">{{ shopName(zs) }}</span>
+                <span v-if="shopCode(zs)" class="st-link__code">{{ shopCode(zs) }}</span>
               </NuxtLink>
               <p v-if="!allStores.length" class="st-empty">暂无店铺</p>
             </div>
@@ -237,6 +239,12 @@ const rawGroups = computed<Record<string, any>>(() => data.value?.slist || {})
 /* 展示名：优先 sp_seller.fname（副标题），为空回退商户名称 */
 function shopName(s: any): string {
   return String(s?.fname || '').trim() || String(s?.name || '').trim()
+}
+
+/* shopCode：取商户简码 sp_seller.code，接口已随 slist 返回；为空/占位值返回空串，模板据此不渲染简码 */
+function shopCode(s: any): string {
+  const c = String(s?.code ?? '').trim()
+  return c === '--' || c === '-' ? '' : c
 }
 
 const groups = computed<Record<string, any>>(() => {
@@ -929,6 +937,9 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   gap: 2px 12px;
 }
 .st-link {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   overflow: hidden;
   padding: 6px 8px;
   border-radius: var(--r-xs);
@@ -936,11 +947,30 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   font-size: 13px;
   white-space: nowrap;
   text-decoration: none;
-  text-overflow: ellipsis;
   transition: var(--ease);
+}
+/* st-link__n：商户名占满剩余宽度，过长才出省略号；简码因此不会被截掉 */
+.st-link__n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* st-link__code：商户简码，跟在名字后面，字号小一点、颜色弱一档，悬停整行变蓝时同步转蓝 */
+.st-link__code {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  border-radius: var(--r-xs);
+  background: var(--c-bg);
+  color: var(--c-label);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
 }
 .st-link:hover {
   background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.st-link:hover .st-link__code {
+  background: #fff;
   color: var(--c-accent);
 }
 

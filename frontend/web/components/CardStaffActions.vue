@@ -26,8 +26,8 @@
    只对 管理员(group_id=1) / 运维(group_id=2) 渲染，与商品详情页的同类按钮走同一套接口：
      · 加入信息单 POST /api/cart/add   { type: 2 }
      · 加入海报   POST /api/goods/addPoster（写 saved_products，/poster 打开时自动载入）
-   放在卡片缩略图容器内（分类页/搜索页为 .ct-card__media / .ct-row__media，
-   列表视图用 column 竖排，因为缩略图只有 100px 宽）。 */
+   浮层横跨卡片左右两侧：加入信息单固定在左侧，加入海报固定在右侧（原来是两个都挤在右下）；
+   列表视图同理，容器从整行最左延伸到右侧操作列之前。 */
 const props = defineProps<{ goods: any; column?: boolean }>()
 
 const { user, token, fetchUser } = useAuth()
@@ -79,18 +79,26 @@ async function addPoster() {
 <style scoped>
 .ct-staff {
   position: absolute;
+  left: 6px;    /* 左右都贴边，再由 justify-content: space-between 把两个按钮推到两端 */
   right: 6px;
   bottom: 6px;
   z-index: 3;
   display: flex;
+  justify-content: space-between;  /* 加入信息单在最左、加入海报在最右 */
   gap: 6px;
+  visibility: hidden;   /* 隐藏时连同子元素一起不接收点击，避免透明的按钮抢走卡片跳转 */
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
+  pointer-events: none; /* 容器本身永不接收点击，否则横跨卡片的那条透明带会挡住下面的链接 */
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;  /* 淡出结束再隐藏，避免一移开就瞬间消失 */
 }
 .ct-staff--col {
   flex-direction: column;
   align-items: flex-end;
+}
+/* 只把「加入信息单」挪到左侧：「加入海报」用 auto 外边距吸回右端并让出间隙，
+   使其停在原来两个按钮总宽度所对应的位置，而不是贴到卡片最右边缘 */
+.ct-staff__btn--poster {
+  margin-left: auto;
 }
 /* 新版卡片图片底部有悬停「加入购物车」按钮，员工操作上移避免遮挡 */
 .pt-card .ct-staff {
@@ -104,20 +112,22 @@ async function addPoster() {
 .ct-card:focus-within .ct-staff,
 .ct-row:hover .ct-staff,
 .ct-row:focus-within .ct-staff {
+  visibility: visible;
   opacity: 1;
-  pointer-events: auto;
+  transition: opacity 0.15s ease, visibility 0s;  /* 出现时不延迟 */
 }
 /* 触屏没有 hover：常显 */
 @media (hover: none) {
   .ct-staff {
+    visibility: visible;
     opacity: 1;
-    pointer-events: auto;
   }
 }
 .ct-staff__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  pointer-events: auto;  /* 容器不接收点击，按钮单独接收（否则两个按钮都点不动） */
   height: 26px;
   padding: 0 10px;
   border: 1px solid transparent;
