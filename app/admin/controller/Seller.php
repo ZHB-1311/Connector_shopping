@@ -146,7 +146,7 @@ class Seller extends Base
         try {
             $result = $service->importExcel($filePath, [
                 'dup_action' => (string) input('post.dup_action', 'skip'),
-                'open'       => input('post.open', 1),
+                 'product_source' => input('post.product_source', 1),
             ]);
             return json(dataReturn(0, '导入完成', $result));
         } catch (\Throwable $e) {

@@ -50,12 +50,18 @@
     </div>
 
     <div class="opt-row">
-      <span class="opt-label">导入后是否显示：</span>
-      <el-radio-group v-model="opts.open" :disabled="importing">
-        <el-radio :value="0">显示</el-radio>
-        <el-radio :value="1">不显示</el-radio>
+      <span class="opt-label">是否为人工操作？</span>
+      <el-radio-group v-model="isManual" :disabled="importing">
+        <el-radio :value="true">是（Product_Source = 1）</el-radio>
+        <el-radio :value="false">否</el-radio>
       </el-radio-group>
-      <span class="opt-hint">默认不显示，核对无误后在列表里改</span>
+      <el-input
+        v-if="isManual === false"
+        v-model="customSource"
+        class="source-input"
+        placeholder="填写 Product_Source 的值"
+        :disabled="importing"
+      />
     </div>
 
     <div v-if="summary" class="summary">
@@ -105,7 +111,9 @@ const file = ref(null)
 const uploadRef = ref()
 const log = ref([])
 const summary = ref(null)
-const opts = reactive({ dup_action: 'skip', open: 1 })
+const opts = reactive({ dup_action: 'skip' })
+const isManual = ref(true)
+const customSource = ref('')
 
 function open() {
   visible.value = true
@@ -115,7 +123,8 @@ function reset() {
   log.value = []
   summary.value = null
   opts.dup_action = 'skip'
-  opts.open = 1
+  isManual.value = true
+  customSource.value = ''
   uploadRef.value?.clearFiles()
 }
 function onChange(uploadFile) {
@@ -174,6 +183,14 @@ async function confirmImport() {
     ElMessage.warning('请先选择 Excel 文件')
     return
   }
+    let source = 1
+  if (isManual.value === false) {
+    source = Number(customSource.value)
+    if (!customSource.value || !Number.isInteger(source)) {
+      ElMessage.warning('请填写有效的 Product_Source 值')
+      return
+    }
+  }
   importing.value = true
   log.value = []
   summary.value = null
@@ -181,7 +198,7 @@ async function confirmImport() {
     const fd = new FormData()
     fd.append('file', file.value)
     fd.append('dup_action', opts.dup_action)
-    fd.append('open', opts.open)
+    fd.append('product_source', source)
 
     // 上千行时可能超过 request.js 默认的 30s
     const res = await request.post('/admin/seller/importSellers', fd, { timeout: 300000 })
@@ -228,6 +245,7 @@ defineExpose({ open })
 
 .opt-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .opt-label { font-size: 13px; color: var(--el-text-color-regular); min-width: 128px; }
+.source-input { width: 220px; }
 .opt-hint { font-size: 12px; color: var(--el-text-color-secondary); }
 .pick-file { font-size: 13px; color: var(--el-text-color-regular); }
 .pick-file b { color: var(--el-color-primary); }

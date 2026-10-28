@@ -60,7 +60,7 @@ class SellerExchangeService
      *
      * @param string $filePath 已落盘的 Excel 绝对路径
      * @param array  $opts     dup_action: skip|update（库内已有同一简码时怎么办）
-     *                         open: 0 显示 / 1 不显示（新建商户的 sp_seller.open）
+     *                          product_source: 新建商户写入 sp_seller.product_source（1=人工操作）
      * @return array{log:array,summary:array}
      */
     public function importExcel(string $filePath, array $opts = []): array
@@ -68,7 +68,7 @@ class SellerExchangeService
         @set_time_limit(300); // 上千行时默认 30s 不够
 
         $dupAction = ($opts['dup_action'] ?? 'skip') === 'update' ? 'update' : 'skip';
-        $open      = (isset($opts['open']) && (int) $opts['open'] === 0) ? 0 : 1;
+        $productSource = (int) ($opts['product_source'] ?? 1);
 
         $spreadsheet = IOFactory::load($filePath);
         $sheet       = $spreadsheet->getActiveSheet();
@@ -204,7 +204,7 @@ class SellerExchangeService
                     $sellerId = $dupId;
                     $isUpdate = true;
                 } else {
-                    $sellerId = (int) Db::name('seller')->insertGetId($this->buildInsertRow($row, $open));
+                                      $sellerId = (int) Db::name('seller')->insertGetId($this->buildInsertRow($row, $productSource));
                     if ($sellerId <= 0) {
                         throw new \RuntimeException('商户写入失败');
                     }
@@ -341,7 +341,7 @@ class SellerExchangeService
             '① 第 1 行是表头，第 2 行起是数据；列顺序随意，但表头必须有「商户名称」和「简码」。',
             '② 简码 = 登录账号，全站唯一（也包含未被商户占用的其它账号）。导入后初始密码统一 123456。',
             '③ 弹窗里选「跳过」：库内已有同一简码的行不改动；选「更新」：用 Excel 覆盖，留空的单元格不会清空库里已有的值。',
-            '④ 新建商户默认「不显示」，核对无误后在商户列表里改为显示。',
+            '④ 导入后默认「显示」；「是否人工操作」选「是」时写入 product_source = 1。',
             '⑤ 手机号、QQ、纯数字简码请保持文本格式（模板已设为文本），避免变成 1.38E+10 或丢掉前导零。',
         ];
         foreach ($points as $p) {
@@ -445,7 +445,7 @@ class SellerExchangeService
      * 注意：sp_seller 有 11 个 NOT NULL 且无默认值的列，这里全部显式给值。
      * 连接级 sql_mode 虽已在 config/database.php 放宽，但显式给值可以保证以后收紧也不炸（历史上这里踩过 1364）。
      */
-    private function buildInsertRow(array $row, int $open): array
+    private function buildInsertRow(array $row, int $productSource): array
     {
         return [
             'name'      => $row['name'],
@@ -472,7 +472,8 @@ class SellerExchangeService
             'status'      => 1,
             'type_id'     => 1,
             'apply_type'  => 2,
-            'open'        => $open,
+            'open'        => 0,// 导入后默认显示（注意：0=显示，1=不显示）
+            'product_source' => $productSource, // 1=人工操作，与商品导入口径一致
             'is_con'      => 0,
             'is_xn'       => 0,
             'isT'         => 0,
