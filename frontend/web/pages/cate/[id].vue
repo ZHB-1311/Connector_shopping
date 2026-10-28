@@ -17,7 +17,7 @@
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
       </div>
-      <div v-if="subPanelOpen" class="ct-subpanel">
+      <div v-if="subCates.length" class="ct-subpanel">
         <NuxtLink
           v-for="vo in subCates"
           :key="'p' + vo.id"
@@ -376,41 +376,6 @@ const isAll = computed(() => !id.value)
 const cateInfo = ref<any>(null)
 const firstCates = ref<any[]>([])
 const subCates = ref<any[]>([])
-const subRowEl = ref<HTMLElement | null>(null)
-const subPanelOpen = ref(false)
-const subOverflow = ref(false)
-const showSubAll = computed(() => subPanelOpen.value || subOverflow.value)
-let subRO: ResizeObserver | null = null
-
-// measureSubRow：测量横滚区是否真的溢出（scrollWidth 比 clientWidth 宽即溢出），控制右缘渐隐和「全部分类」按钮的显隐
-function measureSubRow() {
-  const el = subRowEl.value
-  subOverflow.value = !!el && el.scrollWidth - el.clientWidth > 2
-}
-// toggleSubPanel：点「全部分类」时翻转面板开关；面板由模板 v-if="subPanelOpen" 渲染，再点一次即收起
-function toggleSubPanel() {
-  subPanelOpen.value = !subPanelOpen.value
-}
-// scrollActiveSubIntoView：把当前分类（.ct-sub.is-on）滚到横滚区可视范围左侧 24px 处；无命中项时不做任何事
-function scrollActiveSubIntoView() {
-  const el = subRowEl.value
-  const cur = el?.querySelector('.ct-sub.is-on') as HTMLElement | null
-  if (el && cur) el.scrollLeft = Math.max(0, cur.offsetLeft - 24)
-}
-// watch(subRowEl)：横滚区随 v-if 出现/消失，元素挂载后重挂 ResizeObserver 并首次测量溢出；el 为 null（无子分类）时只断开
-watch(subRowEl, (el) => {
-  subRO?.disconnect()
-  if (el) {
-    if ('ResizeObserver' in window) {
-      subRO ||= new ResizeObserver(() => measureSubRow())
-      subRO.observe(el)
-    }
-    nextTick(() => { measureSubRow(); scrollActiveSubIntoView() })
-  }
-})
-// 兜底：窗口宽度变化时重测（ResizeObserver 只盯元素自身尺寸，栏宽变了的场景靠这条）
-onMounted(() => window.addEventListener('resize', measureSubRow))
-onBeforeUnmount(() => { subRO?.disconnect(); window.removeEventListener('resize', measureSubRow) })
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const attrs = ref<any[]>([])
