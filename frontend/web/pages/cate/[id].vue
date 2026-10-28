@@ -17,33 +17,6 @@
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
       </div>
-      <div v-if="subCates.length" class="ct-subs">
-        <span class="ct-subs__label">子分类</span>
-        <nav ref="subRowEl" class="ct-subs__row" :class="{ 'is-fade': subOverflow }" aria-label="子分类">
-          <NuxtLink
-            v-for="vo in subCates"
-            :key="vo.id"
-            class="ct-sub"
-            :class="{ 'is-on': Number(vo.id) === cateId, 'is-empty': !Number(vo.num) }"
-            :title="`${vo.name}（${vo.num} 个型号）`"
-            :to="`/cate/${vo.id}`"
-          >
-            <span class="nm">{{ vo.name }}</span><span class="num">{{ vo.num }}</span>
-          </NuxtLink>
-        </nav>
-        <button
-          v-if="showSubAll"
-          type="button"
-          class="ct-subs__all"
-          :class="{ 'is-open': subPanelOpen }"
-          :aria-expanded="subPanelOpen"
-          aria-label="显示全部子分类"
-          @click="toggleSubPanel"
-        >
-          全部分类<span class="num">{{ subCates.length }}</span>
-          <svg class="chev" viewBox="0 0 1024 1024" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M512 640 224 352l60-60 228 228 228-228 60 60z"/></svg>
-        </button>
-      </div>
       <div v-if="subPanelOpen" class="ct-subpanel">
         <NuxtLink
           v-for="vo in subCates"
@@ -773,8 +746,6 @@ function applyMeta(d: any) {
   cateInfo.value = d.cateInfo || null
   firstCates.value = d.first_cate_list || []
   subCates.value = d.second_level_cate_list || []
-  subPanelOpen.value = false
-  nextTick(() => { measureSubRow(); scrollActiveSubIntoView() })
   // 品牌/供应商不再截断（对齐立创：候选值全部可筛）；列表本身可滚动，仅保留一个安全上限防极端卡顿
   // 品牌按字母 A-Z 展示（拉丁字母在前、中文等在后；大小写不敏感，含数字按数值比）
   brands.value = sortByName(d.gblist || []).slice(0, 500)
@@ -1013,78 +984,6 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：带底色的分类条（左标签 + 单行横滚 + 「全部分类」展开面板） */
-.ct-subs {
-  display: flex; align-items: center; gap: 14px; min-width: 0;
-  padding: 9px 14px;
-  background: var(--c-card);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-}
-/* ct-subs__label：「子分类」固定标签，主色竖条 + 加粗字，让人一眼认出这是分类导航 */
-.ct-subs__label {
-  flex: 0 0 auto;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding-right: 14px;
-  border-right: 1px solid var(--c-line);
-  color: var(--c-accent); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em;
-}
-.ct-subs__label::before {
-  content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--c-accent);
-}
-.ct-subs__row {
-  display: flex; flex-wrap: nowrap; align-items: center; gap: 18px;
-  flex: 1 1 auto; min-width: 0;
-  overflow-x: auto; overflow-y: hidden;
-  padding: 2px 0;
-  scrollbar-width: none;
-}
-.ct-subs__row::-webkit-scrollbar { display: none; }
-.ct-subs__row.is-fade {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
-}
-.ct-sub {
-  display: inline-flex; align-items: center; gap: 6px;
-  flex: 0 0 auto;
-  padding: 3px 4px;
-  border-radius: var(--r-sm);
-  color: var(--c-ink); font-size: var(--fs-sm); font-weight: 500; line-height: 1.5;
-  text-decoration: none; white-space: nowrap;
-  transition: var(--ease);
-}
-/* ct-sub .num：数量做成浅灰小徽标，数字与名称一眼分得开 */
-.ct-sub .num {
-  padding: 0 6px;
-  border-radius: var(--r-pill);
-  background: var(--c-line-2);
-  color: var(--c-muted);
-  font-size: calc(var(--fs-xs) - 1px); font-weight: 400;
-}
-.ct-sub:hover { color: var(--c-accent); background: var(--c-accent-soft); }
-.ct-sub:hover .num { background: #fff; color: var(--c-accent); }
-.ct-sub.is-empty { color: var(--c-label); }
-.ct-sub.is-empty .num { background: var(--c-line-2); color: #b9c3cf; }
-.ct-sub.is-on { color: var(--c-accent); font-weight: 700; background: var(--c-accent-soft); }
-.ct-sub.is-on .num { background: var(--c-accent); color: #fff; }
-
-/* ct-subs__all：「全部分类」用主色软底，比灰底描边更醒目 */
-.ct-subs__all {
-  flex: 0 0 auto;
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 6px 12px;
-  border: 1px solid transparent; border-radius: var(--r-pill);
-  background: var(--c-accent-soft); color: var(--c-accent);
-  font-size: var(--fs-xs); font-weight: 600; cursor: pointer; white-space: nowrap;
-  transition: var(--ease);
-}
-.ct-subs__all:hover { background: var(--c-accent); color: #fff; }
-.ct-subs__all.is-open { background: var(--c-accent); color: #fff; }
-.ct-subs__all .num { color: var(--c-accent); font-size: calc(var(--fs-xs) - 2px); font-weight: 400; }
-.ct-subs__all:hover .num, .ct-subs__all.is-open .num { color: rgba(255, 255, 255, 0.85); }
-.ct-subs__all .chev { transition: transform 0.2s ease; }
-.ct-subs__all.is-open .chev { transform: rotate(180deg); }
-
 .ct-subpanel {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -1115,10 +1014,6 @@ watch(
 }
 .ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
 @media (max-width: 720px) {
-  .ct-subs { gap: 10px; padding: 8px 10px; }
-  .ct-subs__label { display: none; }
-  .ct-subs__row { gap: 14px; }
-  .ct-sub { font-size: var(--fs-xs); }
   .ct-subpanel { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px 12px; padding: 12px; max-height: 260px; }
 }
 
