@@ -31,16 +31,16 @@ class SellerExchangeService
      */
     const COLUMNS = [
         ['key' => 'name',      'label' => '商户名称', 'match' => ['商户名称', '公司名称', '名称'], 'width' => 36],
-        ['key' => 'fname',     'label' => '展示简称', 'match' => ['展示简称', '简称', '副标题'],   'width' => 22],
+        ['key' => 'fname',     'label' => '完整公司名称', 'match' => ['完整公司名称','展示简称', '简称', '副标题'],   'width' => 22],
+        ['key' => 'code',      'label' => '简码',     'match' => ['简码'],                         'width' => 14],
         ['key' => 'web',       'label' => '网址',     'match' => ['网址', '网站'],                 'width' => 30],
         ['key' => 'contacts',  'label' => '联系人1',  'match' => ['联系人1'],                      'width' => 14],
-        ['key' => 'contacts1', 'label' => '联系人2',  'match' => ['联系人2'],                      'width' => 14],
         ['key' => 'phone',     'label' => '手机1',    'match' => ['手机1'],                        'width' => 18],
+        ['key' => 'contacts1', 'label' => '联系人2',  'match' => ['联系人2'],                      'width' => 14],
         ['key' => 'phone1',    'label' => '手机2',    'match' => ['手机2'],                        'width' => 18],
         ['key' => 'address',   'label' => '联系地址', 'match' => ['联系地址', '地址'],             'width' => 40],
         ['key' => 'tel',       'label' => '电话',     'match' => ['电话'],                         'width' => 20],
         ['key' => 'fax',       'label' => '传真',     'match' => ['传真'],                         'width' => 20],
-        ['key' => 'code',      'label' => '简码',     'match' => ['简码'],                         'width' => 14],
         ['key' => 'qq',        'label' => 'QQ',       'match' => ['qq', '扣扣'],                   'width' => 16],
         ['key' => 'email',     'label' => '邮箱',     'match' => ['邮箱', 'email', '邮件'],         'width' => 26],
     ];
@@ -315,21 +315,19 @@ class SellerExchangeService
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
         ]);
-        $helpRows = [
-            ['A', '商户名称', '必填', '每家唯一。库内已有同名商户 → 这一行失败；同一文件内重复 → 只导第一条。'],
-            ['B', '展示简称', '选填', 'sp_seller.fname，店铺展示用；留空则前台显示商户名称。'],
-            ['C', '网址', '选填', '如 https://www.example.com。'],
-            ['D', '联系人1', '选填', 'sp_seller.contacts。'],
-            ['E', '联系人2', '选填', 'sp_seller.contacts1。'],
-            ['F', '手机1', '选填', 'sp_seller.phone。'],
-            ['G', '手机2', '选填', 'sp_seller.phone1。'],
-            ['H', '联系地址', '选填', 'sp_seller.address。'],
-            ['I', '电话', '选填', 'sp_seller.tel。'],
-            ['J', '传真', '选填', 'sp_seller.fax。'],
-            ['K', '简码', '必填', 'sp_seller.code，最长 20 字符，全站唯一；同时作为登录账号，初始密码 123456。'],
-            ['L', 'QQ', '选填', 'sp_seller.qq。'],
-            ['M', '邮箱', '选填', 'sp_seller.email。'],
-        ];
+        // 从 COLUMNS 派生，列的字母 / 表头名 / 必填标记永远与 Sheet1 一致，
+        // 以后改 COLUMNS 的 label 或顺序，这里不用再手改（原来写死 A/B/C…，简码列一挪就错位）。
+        $helpRows = [];
+        $col      = 1;
+        foreach (static::COLUMNS as $def) {
+            $helpRows[] = [
+                Coordinate::stringFromColumnIndex($col),
+                $def['label'],
+                in_array($def['key'], ['name', 'code'], true) ? '必填' : '选填',
+                $this->helpTextFor($def['key']),
+            ];
+            $col++;
+        }
         $help->fromArray($helpRows, null, 'A2');
 
         $row = 2 + count($helpRows) + 1;
@@ -377,38 +375,58 @@ class SellerExchangeService
         $letters  = [];
         $headers  = [];
         for ($i = 1; $i <= $colCount; $i++) {
-            $letter            = Coordinate::stringFromColumnIndex($i);
-            $letters[$i - 1]   = $letter;
-            $headers[$letter]  = mb_strtolower(trim((string) $sheet->getCell($letter . '1')->getValue()));
+            $letter           = Coordinate::stringFromColumnIndex($i);
+            $letters[$i - 1]  = $letter;
+            $headers[$letter] = mb_strtolower(trim((string) $sheet->getCell($letter . '1')->getValue()));
         }
 
         $used    = [];
+        $done    = [];
         $map     = [];
         $matched = [];
-        foreach (static::COLUMNS as $idx => $def) {
-            $found = null;
-            foreach ($letters as $letter) {
-                if (isset($used[$letter])) {
+
+        // 两轮：先「表头 == 关键字」精确匹配，再「表头包含关键字」子串匹配。
+        // 否则「完整公司名称」会先被 name 的子串关键字「公司名称」抢走，导致名字与全称互换。
+        foreach ([true, false] as $exactOnly) {
+            foreach (static::COLUMNS as $def) {
+                if (isset($done[$def['key']])) {
                     continue;
                 }
-                $h = $headers[$letter] ?? '';
-                foreach ($def['match'] as $kw) {
-                    if ($kw !== '' && mb_strpos($h, mb_strtolower($kw)) !== false) {
-                        $found = $letter;
-                        break 2;
+                $found = null;
+                foreach ($letters as $letter) {
+                    if (isset($used[$letter])) {
+                        continue;
+                    }
+                    $h = $headers[$letter] ?? '';
+                    foreach ($def['match'] as $kw) {
+                        $kw = mb_strtolower((string) $kw);
+                        if ($kw === '') {
+                            continue;
+                        }
+                        if ($exactOnly ? $h === $kw : mb_strpos($h, $kw) !== false) {
+                            $found = $letter;
+                            break 2;
+                        }
                     }
                 }
+                if ($found) {
+                    $used[$found]         = true;
+                    $map[$def['key']]     = $found;
+                    $matched[]            = $def['key'];
+                    $done[$def['key']]    = true;
+                }
             }
-            $map[$def['key']] = $found ?: ($letters[$idx] ?? null);
-            if ($found) {
-                $used[$found] = true;
-                $matched[]    = $def['key'];
+        }
+
+        // 没识别到的列：按列序回退（与原来一致）
+        foreach (static::COLUMNS as $idx => $def) {
+            if (!isset($map[$def['key']])) {
+                $map[$def['key']] = $letters[$idx] ?? null;
             }
         }
 
         return ['map' => $map, 'matched' => $matched];
     }
-
     /**
      * 取单元格文本：数字单元格直接转字符串会得到科学计数法，这里按整数格式化
      */
@@ -480,6 +498,25 @@ class SellerExchangeService
             }
         }
         return $key;
+    }
+        private function helpTextFor(string $key): string
+    {
+        $map = [
+            'name'      => '每家唯一。库内已有同名商户 → 这一行失败；同一文件内重复 → 只导第一条。',
+            'fname'     => 'sp_seller.fname，最长 100 字符。',
+            'code'      => 'sp_seller.code，最长 20 字符，全站唯一；同时作为登录账号，初始密码 123456。',
+            'web'       => '如 https://www.example.com。',
+            'contacts'  => 'sp_seller.contacts。',
+            'contacts1' => 'sp_seller.contacts1。',
+            'phone'     => 'sp_seller.phone。',
+            'phone1'    => 'sp_seller.phone1。',
+            'address'   => 'sp_seller.address。',
+            'tel'       => 'sp_seller.tel。',
+            'fax'       => 'sp_seller.fax。',
+            'qq'        => 'sp_seller.qq。',
+            'email'     => 'sp_seller.email。',
+        ];
+        return $map[$key] ?? '';
     }
 
     private function line(int $row, string $name, string $code, string $status, string $msg): array
