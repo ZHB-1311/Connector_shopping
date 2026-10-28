@@ -30,15 +30,15 @@
           <p style="margin-top: 10px">
             {{ vo.is_threshold == 1 ? `满${vo.threshold_amount}元可用` : '无门槛' }}
           </p>
-          <div v-if="vo.validity_type == 2" class="date" style="width: 140px; font-size: 12px; margin-top: -14px; color: #fff">
+          <div v-if="vo.validity_type == 2" class="date" style="width: 140px; font-size: 12.5px; margin-top: -14px; color: #fff">
             <br />有效期:领取后{{ vo.receive_useful_day }}日内有效<br />
           </div>
-          <div v-else class="date" style="width: 200px; font-size: 12px; margin-top: 5px; color: #fff">
+          <div v-else class="date" style="width: 200px; font-size: 12.5px; margin-top: 5px; color: #fff">
             有效期:{{ vo.start_time }}至{{ vo.end_time }}
           </div>
         </div>
         <div class="copy">
-          <div style="font-size: 24px" class="line1">
+          <div style="font-size: 24.5px" class="line1">
             {{ vo.name }}
           </div>
           <div v-if="vo.received == 0" class="btn" @click="receive(vo.id)">立即领取</div>
@@ -122,12 +122,12 @@ watch(couponType, () => {
   color: var(--c-label);
 }
 .coupon-empty i {
-  font-size: 54px;
+  font-size: 54.5px;
   color: var(--c-line);
 }
 .coupon-empty p {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: 15.5px;
 }
 
 /* 平板：券列表允许换行，避免横向溢出 */
@@ -151,7 +151,7 @@ watch(couponType, () => {
     padding-right: 12px;
   }
   .stamp .copy .line1 {
-    font-size: 18px;
+    font-size: 18.5px;
   }
   .coupon-empty {
     padding: 48px 0 60px;
@@ -168,7 +168,7 @@ watch(couponType, () => {
     margin-right: auto;
   }
   .coupon-empty i {
-    font-size: 42px;
+    font-size: 42.5px;
   }
   /* 有效期文字带内联固定宽度，窄屏用 !important 覆盖以防溢出 */
   .stamp .date {

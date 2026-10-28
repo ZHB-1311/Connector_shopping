@@ -138,7 +138,7 @@ watch(page, load)
   overflow: hidden;
   min-height: 38px;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
   text-decoration: none;
@@ -156,7 +156,7 @@ watch(page, load)
   flex: 1 1 auto;
   height: 32px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .cl__del:hover {
   border-color: var(--c-hot);

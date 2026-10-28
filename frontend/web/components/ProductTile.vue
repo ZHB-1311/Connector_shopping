@@ -177,7 +177,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   border-radius: var(--r-pill);
   background: rgba(11, 31, 51, 0.62);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 16px;
   text-align: center;
 }
@@ -188,7 +188,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   width: 100%;
   height: 100%;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pt-body {
   display: flex;
@@ -200,7 +200,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   display: block;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   line-height: 21px;
   text-decoration: none;
@@ -219,7 +219,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   margin: 0;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 20px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -245,11 +245,11 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   white-space: nowrap;
 }
 .pt-price i {
-  font-size: 13px;
+  font-size: 13.5px;
   font-style: normal;
 }
 .pt-price b {
-  font-size: 21px;
+  font-size: 21.5px;
   letter-spacing: -0.2px;
 }
 .pt-price .pt-clr {
@@ -258,7 +258,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   border-radius: var(--r-xs);
   background: var(--c-hot-soft);
   color: var(--c-hot);
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   font-weight: 600;
   line-height: 16px;
@@ -267,7 +267,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   flex: 0 1 auto;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 23px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -282,7 +282,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   border-radius: var(--r-xs);
   background: var(--c-accent);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   opacity: 0;
   transform: translateY(6px);
@@ -311,7 +311,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   border-radius: var(--r-xs);
   background: rgba(11, 31, 51, 0.86);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }

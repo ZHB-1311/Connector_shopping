@@ -183,9 +183,9 @@ watch(() => route.query, load)
 .uc-link { color: var(--c-ink-2); font-weight: 500; text-decoration: none; }
 .uc-link:hover { color: var(--c-accent); }
 .uc-link.is-static { color: var(--c-muted); }
-.pq-sub { margin: 4px 0 0; color: var(--c-label); font-size: 12px; font-weight: 400; }
+.pq-sub { margin: 4px 0 0; color: var(--c-label); font-size: 12.5px; font-weight: 400; }
 .pq-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--c-line-2); }
-.pq-tab { padding: 6px 16px; border: 1px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-card); color: var(--c-muted); font-family: inherit; font-size: 13px; cursor: pointer; }
+.pq-tab { padding: 6px 16px; border: 1px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-card); color: var(--c-muted); font-family: inherit; font-size: 13.5px; cursor: pointer; }
 .pq-tab.is-on { border-color: var(--c-accent); background: var(--c-accent); color: #fff; font-weight: 600; }
 .pq-danger { border-color: var(--c-hot); color: var(--c-hot); }
 @media (max-width: 760px) { .uc-card__bd--flush { overflow-x: auto; } .uc-table { min-width: 860px; } }

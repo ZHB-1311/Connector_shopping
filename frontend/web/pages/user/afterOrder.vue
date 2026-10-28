@@ -182,7 +182,7 @@ watch(() => route.query, load)
   gap: 9px;
   min-width: 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ao__meta b {
   color: var(--c-ink-2);
@@ -207,10 +207,10 @@ watch(() => route.query, load)
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ao__totalnum {
-  font-size: 19px;
+  font-size: 19.5px;
 }
 .ao__acts {
   display: flex;

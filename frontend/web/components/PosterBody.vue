@@ -20,7 +20,7 @@
         class="header-divider"
         :style="{ height: '2px', width: '100px', background: headerDividerColor, margin: '0 auto 20px' }"
       ></div>
-      <div class="contact-info" style="display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; font-size: 16px">
+      <div class="contact-info" style="display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; font-size: 16.5px">
         <div :style="{ fontSize: form.lianxisize + 'px' }">
           <i class="layui-icon layui-icon-cellphone" :style="{ fontSize: form.lianxisize + 'px' }"></i> 电话: {{ form.phone || '' }}
         </div>
@@ -86,7 +86,7 @@
     <div class="footer-content" style="max-width: 90%; margin: 0 auto">
       <div
         class="footer-logo"
-        style="font-size: 40px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px"
+        style="font-size: 40.5px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px"
       >
         <i class="layui-icon layui-icon-home"></i>
         <span>{{ form.name || '华宇创精密电子' }}</span>

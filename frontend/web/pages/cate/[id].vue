@@ -937,17 +937,17 @@ watch(
 .ct-head__title {
   margin: 0;
   color: var(--c-ink);
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 .ct-head__count {
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ct-head__count b {
   color: var(--c-accent);
-  font-size: 15px;
+  font-size: 15.5px;
 }
 /* 子分类：对齐参考「品牌筛选卡」——等宽多列网格，名称后紧跟数量（间距 5px），数量是浅灰小字、不带胶囊底 */
 .ct-subpanel {
@@ -1015,7 +1015,7 @@ watch(
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -1052,7 +1052,7 @@ watch(
   border-radius: var(--r-pill);
   background: var(--c-warn-soft);
   color: #d46b08;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -1101,7 +1101,7 @@ watch(
 }
 .ct-switch__label {
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ct-seg {
   display: inline-flex;
@@ -1173,7 +1173,7 @@ watch(
   background: transparent;
   color: var(--c-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ct-search input::placeholder {
   color: #a7b4c4;
@@ -1227,7 +1227,7 @@ watch(
   width: 100%;
   margin-bottom: 10px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 .ct-filters__head > span { margin-right: auto; }
@@ -1251,7 +1251,7 @@ watch(
   border: 0;
   background: transparent;
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 .ct-filters__empty {
@@ -1259,7 +1259,7 @@ watch(
   width: 100%;
   margin: 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-group {
   display: flex;
@@ -1281,7 +1281,7 @@ watch(
   border: 0;
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1300,7 +1300,7 @@ watch(
 .ct-group__title {
   margin: 0 0 8px;
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
 }
 .ct-group__search {
@@ -1315,7 +1315,7 @@ watch(
   border-radius: var(--r-sm);
   background: #fff;
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
   outline: 0;
 }
 .ct-group__search input:focus {
@@ -1368,7 +1368,7 @@ watch(
   padding: 7px 10px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
@@ -1429,7 +1429,7 @@ watch(
 .ct-opt-row__num {
   flex: 0 0 auto;
   color: var(--c-label, #9aa0aa);
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 .ct-opt-row.is-on .ct-opt-row__num {
@@ -1456,7 +1456,7 @@ watch(
   border: 0;
   background: transparent;
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
 }
@@ -1473,7 +1473,7 @@ watch(
 .ct-group__empty {
   margin: 6px 0 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: center;
 }
 .ct-pills {
@@ -1487,7 +1487,7 @@ watch(
   border-radius: var(--r-pill);
   background: #fff;
   color: #646a73;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 20px;
   text-decoration: none;
   transition: var(--ease, all 0.2s ease-in-out);
@@ -1516,7 +1516,7 @@ watch(
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
   outline: 0;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -1554,7 +1554,7 @@ watch(
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 .ct-picker__trigger .is-ph {
@@ -1598,7 +1598,7 @@ watch(
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ct-picker__list {
   max-height: 220px;
@@ -1614,7 +1614,7 @@ watch(
   padding: 7px 8px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 .ct-picker__item:hover {
@@ -1634,7 +1634,7 @@ watch(
 .ct-picker__empty {
   padding: 14px 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -1655,7 +1655,7 @@ watch(
   width: 100%;
   height: 100%;
   color: var(--c-label, #9aa0aa);
-  font-size: 12px;
+  font-size: 12.5px;
   background: var(--c-bg, #f7f8fa);
 }
 .ct-chips {
@@ -1673,7 +1673,7 @@ watch(
   border-radius: var(--r-pill);
   background: var(--c-accent-soft);
   color: #055888;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
 }
 .ct-chip em {
@@ -1696,7 +1696,7 @@ watch(
   border-radius: var(--r-sm);
   background: #fff;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -1728,7 +1728,7 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-stock i {
   width: 7px;
@@ -1767,7 +1767,7 @@ watch(
   border: 0;
   background: transparent;
   color: var(--c-muted);
-  font-size: 15px;
+  font-size: 15.5px;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -1783,7 +1783,7 @@ watch(
   background: transparent;
   color: var(--c-ink-2);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 .ct-stepper--sm {
@@ -1804,17 +1804,17 @@ watch(
   color: var(--c-price);
 }
 .ct-price__cur {
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ct-price b {
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
   line-height: 1;
 }
 .ct-price__from {
   margin-left: 2px;
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 .ct-tip {
   position: absolute;
@@ -1826,7 +1826,7 @@ watch(
   border-radius: var(--r-sm);
   background: rgba(17, 24, 39, 0.94);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .ct-tip::after {
@@ -1862,7 +1862,7 @@ watch(
   align-items: center;
   padding: 0 16px 8px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .ct-list__hc--info {
@@ -1921,7 +1921,7 @@ watch(
 }
 .ct-row__title {
   color: var(--c-ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   line-height: 1.4;
   text-decoration: none;
@@ -1936,7 +1936,7 @@ watch(
 .ct-row__name {
   margin: 2px 0 0;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   white-space: nowrap;
   overflow: hidden;
@@ -1955,7 +1955,7 @@ watch(
   border-radius: var(--r-xs);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1963,19 +1963,19 @@ watch(
 .ct-row__code {
   max-width: 140px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ct-row__pack {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ct-row__cate {
   margin: 6px 0 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: nowrap;
   overflow: hidden;
@@ -1998,7 +1998,7 @@ watch(
   border-radius: var(--r-xs);
   background: #fff;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 18px;
   cursor: pointer;
   text-decoration: none;
@@ -2034,7 +2034,7 @@ watch(
 }
 .ct-params__row {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
@@ -2049,7 +2049,7 @@ watch(
 .ct-params__na {
   margin: 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ③ 价格梯度 */
@@ -2065,7 +2065,7 @@ watch(
   justify-content: space-between;
   gap: 6px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
 }
 .ct-lad__p {
@@ -2085,11 +2085,11 @@ watch(
 }
 .ct-row__stocknum {
   color: var(--c-ink-2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-row__packunit {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ⑥ 操作 */
@@ -2125,7 +2125,7 @@ watch(
 }
 .ct-empty p {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 @media (max-width: 1280px) {
@@ -2170,7 +2170,7 @@ watch(
 .ct-row__clr {
   margin: 3px 0 0;
   color: var(--c-hot);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .ct-row__clr s {
@@ -2191,14 +2191,14 @@ watch(
   vertical-align: -11px;
 }
 .ct-clr-badge b {
-  font-size: 21px;
+  font-size: 21.5px;
   font-weight: 800;
   letter-spacing: -0.03em;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
 .ct-clr-badge i {
   margin: 8px 0 0 1px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);

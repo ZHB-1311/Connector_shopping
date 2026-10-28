@@ -106,7 +106,7 @@ function doJump() {
   flex: 0 0 auto;
   white-space: nowrap;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .page-jump input {
   width: 50px;
@@ -117,7 +117,7 @@ function doJump() {
   background: #fff;
   color: var(--c-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: center;
   outline: 0;
   transition: border-color 0.2s ease;
@@ -133,7 +133,7 @@ function doJump() {
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -163,11 +163,11 @@ function doJump() {
   .site .list_pagination ul.pagination > li > a {
     min-width: 26px;
     height: 26px;
-    font-size: 12px;
+    font-size: 12.5px;
     padding: 0 6px;
   }
   .page-jump {
-    font-size: 12px;
+    font-size: 12.5px;
   }
   .page-jump input {
     width: 42px;
@@ -185,7 +185,7 @@ function doJump() {
   flex: 0 0 auto;
   white-space: nowrap;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .page-size select {
   height: 30px;
@@ -195,7 +195,7 @@ function doJump() {
   background: #fff;
   color: var(--c-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   outline: 0;
   cursor: pointer;
   transition: border-color 0.2s ease;

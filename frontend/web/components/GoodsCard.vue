@@ -24,7 +24,7 @@ const img = computed(() => firstImage(props.goods?.slider_image))
 /* 响应式：窄屏下商品名称/价格/底部信息不溢出 */
 @media (max-width: 760px) {
   .goods-card .name {
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.4;
     word-break: break-word;
   }

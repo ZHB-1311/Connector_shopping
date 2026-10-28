@@ -307,7 +307,7 @@ async function pay() {
 }
 .od-step__label {
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .od-step.is-done .od-step__label {
@@ -315,7 +315,7 @@ async function pay() {
 }
 .od-step__time {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .od-express {
@@ -326,7 +326,7 @@ async function pay() {
   margin: 22px 0 0;
   padding-top: 16px;
   border-top: 1px dashed var(--c-line);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .od-express b {
   margin-right: 10px;
@@ -355,14 +355,14 @@ async function pay() {
   flex: 0 0 auto;
   width: 66px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .od-info dd {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   word-break: break-all;
 }
 
@@ -383,7 +383,7 @@ async function pay() {
   justify-content: space-between;
   gap: 16px;
   padding: 5px 0;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .od-total__pay {
   display: flex;
@@ -392,10 +392,10 @@ async function pay() {
   flex: 0 0 auto;
   padding-left: 24px;
   border-left: 1px dashed var(--c-line);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .od-total__num {
-  font-size: 26px;
+  font-size: 26.5px;
 }
 
 @media (max-width: 1100px) {

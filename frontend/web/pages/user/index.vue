@@ -284,7 +284,7 @@ function relTime(v: any): string {
 .ud-hero__name {
   margin: 0 0 8px;
   color: #fff;
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -298,7 +298,7 @@ function relTime(v: any): string {
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.86);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ud-tag--vip {
   background: linear-gradient(135deg, #f0b429, var(--c-price));
@@ -316,7 +316,7 @@ function relTime(v: any): string {
   border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: var(--r-pill);
   color: rgba(255, 255, 255, 0.9);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 32px;
   text-decoration: none;
   transition: var(--ease, all 0.2s ease-in-out);
@@ -342,7 +342,7 @@ function relTime(v: any): string {
 .ud-info dt {
   margin-bottom: 5px;
   color: rgba(255, 255, 255, 0.5);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ud-info dd {
   display: flex;
@@ -351,7 +351,7 @@ function relTime(v: any): string {
   margin: 0;
   overflow: hidden;
   color: #fff;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -422,12 +422,12 @@ function relTime(v: any): string {
 }
 .ud-order__cnt {
   color: var(--c-ink-2);
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
 }
 .ud-order__label {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ud-order__dot {
   position: absolute;
@@ -497,14 +497,14 @@ function relTime(v: any): string {
 .ud-card__title {
   margin: 0 0 3px;
   color: var(--c-ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
 }
 .ud-card__desc {
   margin: 0;
   overflow: hidden;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -542,7 +542,7 @@ function relTime(v: any): string {
 .ud-activity__head h2 {
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .ud-activity__cnt {
@@ -550,7 +550,7 @@ function relTime(v: any): string {
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ud-timeline {
   margin: 0;
@@ -639,18 +639,18 @@ function relTime(v: any): string {
 .ud-tl-item__name {
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ud-tl-item__sku {
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ud-tl-item__time {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 .ud-tl-item__go {
@@ -659,7 +659,7 @@ function relTime(v: any): string {
   border-radius: var(--r-pill);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 12px;
+  font-size: 12.5px;
   opacity: 0;
   transform: translateX(-6px);
   transition: var(--ease, all 0.2s ease-in-out);
@@ -672,7 +672,7 @@ function relTime(v: any): string {
   padding: 26px 0;
   margin: 0;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: center;
 }
 

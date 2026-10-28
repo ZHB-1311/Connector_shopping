@@ -399,7 +399,7 @@ await loadEdit()
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pp-bar__in a {
   color: var(--c-label);
@@ -425,13 +425,13 @@ await loadEdit()
 .pp-hero__ttl {
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 800;
 }
 .pp-hero__sub {
   margin: 0;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .pp-form {
   display: flex;
@@ -450,13 +450,13 @@ await loadEdit()
   padding-bottom: 12px;
   border-bottom: 1px solid var(--c-line-2);
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .pp-sec__ttl small {
   margin-left: 8px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 400;
 }
 .pp-row {
@@ -479,7 +479,7 @@ await loadEdit()
   flex: 0 0 88px;
   padding-top: 9px;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: right;
 }
 .pp-label i {
@@ -497,7 +497,7 @@ await loadEdit()
   background: var(--c-card);
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   outline: none;
 }
 .pp-input:focus {
@@ -540,7 +540,7 @@ await loadEdit()
   border: 0;
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 18px;
   width: 18px;
   height: 18px;
@@ -556,7 +556,7 @@ await loadEdit()
   border: 1px dashed var(--c-line);
   border-radius: var(--r-sm);
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 .pp-upload__add:hover {
@@ -577,7 +577,7 @@ await loadEdit()
 .pp-contact > span {
   flex: 0 0 42px;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .pp-err {
   margin: 0;
@@ -586,7 +586,7 @@ await loadEdit()
   border-radius: var(--r-sm);
   background: rgba(231, 76, 60, 0.06);
   color: var(--c-hot);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .pp-actions {
   display: flex;
@@ -602,7 +602,7 @@ await loadEdit()
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 42px;
   text-align: center;
@@ -652,14 +652,14 @@ await loadEdit()
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .pp-file__type {
   background: var(--c-hot-soft);
   color: var(--c-hot);
   border-radius: var(--r-xs);
   padding: 1px 7px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pp-file a {
   color: var(--c-accent-dark);
@@ -669,7 +669,7 @@ await loadEdit()
   background: none;
   color: var(--c-hot);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pp-file__add {
   width: fit-content;
@@ -681,6 +681,6 @@ await loadEdit()
   gap: 4px;
   color: var(--c-accent-dark);
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 </style>

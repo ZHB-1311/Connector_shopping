@@ -219,12 +219,12 @@ useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件�
   color: var(--c-label);
 }
 .seckill-ended i {
-  font-size: 56px;
+  font-size: 56.5px;
   color: var(--c-line);
 }
 .seckill-ended p {
   margin: 14px 0 22px;
-  font-size: 16px;
+  font-size: 16.5px;
 }
 .seckill-ended-btn {
   display: inline-block;
@@ -267,8 +267,8 @@ useHead(() => ({ title: `${activity.value?.name || '秒杀'} - 电子元器件�
   .pdf-viewer-container { height: 60vh; }
 }
 @media (max-width: 480px) {
-  .product-title { font-size: 16px; }
-  .price-amount { font-size: 24px; }
+  .product-title { font-size: 16.5px; }
+  .price-amount { font-size: 24.5px; }
   /* 按钮占满整行（内联 margin-left 需 !important 覆盖） */
   .primary-action-btn,
   .secondary-action-btn { width: 100%; margin-left: 0 !important; }

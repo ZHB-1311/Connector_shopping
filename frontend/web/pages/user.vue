@@ -205,12 +205,12 @@ await fetchUser()
 }
 .us-side__brand-txt b {
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .us-side__brand-txt em {
   color: var(--c-label);
-  font-size: 10.5px;
+  font-size: 11px;
   font-style: normal;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -255,7 +255,7 @@ await fetchUser()
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -266,7 +266,7 @@ await fetchUser()
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-dark-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.7;
 }
 .us-group__caret {
@@ -303,7 +303,7 @@ await fetchUser()
   padding: 0 8px 0 30px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease, all 0.2s ease-in-out);
 }

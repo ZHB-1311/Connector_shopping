@@ -206,7 +206,7 @@ await load()
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-bar__in a {
   color: var(--c-label);
@@ -239,7 +239,7 @@ await load()
 .pd-head__ttl {
   margin: 0 0 10px;
   color: var(--c-ink);
-  font-size: 21px;
+  font-size: 21.5px;
   font-weight: 800;
   line-height: 1.45;
 }
@@ -249,7 +249,7 @@ await load()
   gap: 14px;
   flex-wrap: wrap;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-badge {
   padding: 2px 10px;
@@ -271,13 +271,13 @@ await load()
   padding-bottom: 10px;
   border-bottom: 1px solid var(--c-line-2);
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .pd-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .pd-table th,
 .pd-table td {
@@ -326,13 +326,13 @@ await load()
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.8;
 }
 .pd-owner-tip {
   margin: 0 0 10px;
   color: var(--c-hot);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pd-contacts {
   margin: 0;
@@ -344,7 +344,7 @@ await load()
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px dashed var(--c-line-2);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .pd-contacts span {
   width: 60px;
@@ -356,7 +356,7 @@ await load()
 }
 .pd-contact-pub {
   font-style: normal;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--c-label);
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
@@ -374,7 +374,7 @@ await load()
   border-radius: var(--r-md);
   background: var(--c-card);
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.8;
 }
 .pd-aside {
@@ -407,19 +407,19 @@ await load()
   border-radius: 50%;
   background: var(--c-accent);
   color: #fff;
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
 }
 .pd-buyer__name {
   margin: 0 0 2px;
   color: var(--c-ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
 }
 .pd-buyer__sub {
   margin: 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pd-btn {
   display: block;
@@ -432,7 +432,7 @@ await load()
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 40px;
   text-align: center;
@@ -454,19 +454,19 @@ await load()
 .pd-side-note {
   margin: 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: center;
 }
 .pd-side-card--tip h3 {
   margin: 0 0 10px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .pd-side-card--tip ol {
   margin: 0;
   padding-left: 18px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.9;
 }
 .pd-empty {
@@ -516,13 +516,13 @@ await load()
 .pd-modal__hd h2 {
   margin: 0;
   color: var(--c-ink);
-  font-size: 17px;
+  font-size: 17.5px;
 }
 .pd-modal__hd button {
   border: 0;
   background: transparent;
   color: var(--c-label);
-  font-size: 24px;
+  font-size: 24.5px;
   line-height: 1;
   cursor: pointer;
 }
@@ -540,7 +540,7 @@ await load()
   align-items: center;
   gap: 8px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-form-grid label input,
 .pd-form-grid label select {
@@ -551,13 +551,13 @@ await load()
   border: 1px solid var(--c-line);
   border-radius: var(--r-xs);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   outline: none;
 }
 .pd-quote-lines {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-quote-lines th,
 .pd-quote-lines td {
@@ -575,24 +575,24 @@ await load()
   border: 0;
   outline: none;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-total {
   margin: 12px 0;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: right;
 }
 .pd-total b {
   color: var(--c-price);
-  font-size: 17px;
+  font-size: 17.5px;
 }
 .pd-remark {
   display: flex;
   gap: 10px;
   margin-top: 8px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-remark textarea {
   flex: 1 1 auto;
@@ -600,13 +600,13 @@ await load()
   border: 1px solid var(--c-line);
   border-radius: var(--r-xs);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   resize: vertical;
 }
 .pd-quote-msg {
   margin: 10px 0 0;
   color: var(--c-hot);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pd-modal__ft {
   display: flex;

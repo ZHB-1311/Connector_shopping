@@ -266,7 +266,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .mk-bar__in a {
   color: var(--c-label);
@@ -304,17 +304,17 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
 .mk-sec__title h2 {
   margin: 0;
   color: var(--c-ink);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
 }
 .mk-sec__meta {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .mk-sec__more {
   flex: 0 0 auto;
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -341,7 +341,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -380,7 +380,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   border: 1px dashed var(--c-line);
   border-radius: var(--r-md);
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 .mk-empty p {
@@ -392,7 +392,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
 }
 .mk-error {
@@ -405,7 +405,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   border-radius: var(--r-sm);
   background: rgba(231, 76, 60, 0.06);
   color: var(--c-hot);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .mk-error button {
   padding: 4px 12px;
@@ -428,13 +428,13 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
 .mk-gate__ttl {
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .mk-gate__sub {
   margin: 0 0 18px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .mk-gate__btn {
   display: inline-block;
@@ -442,7 +442,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -469,7 +469,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   display: block;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -484,7 +484,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   flex-wrap: wrap;
   margin-top: 6px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .mk-prow__budget {
   color: var(--c-price);
@@ -496,7 +496,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   border: 1px solid var(--c-accent);
   border-radius: var(--r-pill);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -522,7 +522,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
 .mk-how__ttl {
   margin: 0 0 18px;
   color: var(--c-ink);
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 800;
 }
 .mk-steps {
@@ -545,14 +545,14 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   margin-bottom: 10px;
   color: var(--c-accent);
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 700;
   opacity: 0.5;
 }
 .mk-step h3 {
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .mk-step__btn {
@@ -563,7 +563,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -574,7 +574,7 @@ await Promise.all([loadSummary(), loadClearance(), loadSale(), loadPurchase()])
 .mk-step p {
   margin: 0;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.7;
 }
 

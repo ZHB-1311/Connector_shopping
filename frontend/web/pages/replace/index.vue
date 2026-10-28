@@ -56,7 +56,7 @@ useHead({ title: '替代型号 - 电子元器件之家' })
 /* 平板：横幅标题与表单内边距收小 */
 @media (max-width: 980px) {
   .rep-ban .txt1 {
-    font-size: 22px;
+    font-size: 22.5px;
   }
   .rep-form {
     padding-left: 16px;
@@ -67,7 +67,7 @@ useHead({ title: '替代型号 - 电子元器件之家' })
 @media (max-width: 760px) {
   .rep-ban .txt1 {
     display: block;
-    font-size: 18px;
+    font-size: 18.5px;
     line-height: 1.5;
   }
   .rep-form {
@@ -78,7 +78,7 @@ useHead({ title: '替代型号 - 电子元器件之家' })
     height: auto;
   }
   .rep-name {
-    font-size: 18px;
+    font-size: 18.5px;
   }
   .rep-form .layui-form {
     display: flex;
@@ -92,7 +92,7 @@ useHead({ title: '替代型号 - 电子元器件之家' })
 /* 手机：搜索框与结果列表占满宽度 */
 @media (max-width: 480px) {
   .rep-ban .txt1 {
-    font-size: 16px;
+    font-size: 16.5px;
   }
   .rep-form .layui-form .inp {
     width: 100%;

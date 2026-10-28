@@ -65,7 +65,7 @@
           </div>
         </div>
         <div class="no-results" v-show="!filteredAddress.length">
-          <i class="layui-icon layui-icon-face-cry" style="font-size: 48px; margin-bottom: 10px;"></i>
+          <i class="layui-icon layui-icon-face-cry" style="font-size: 48.5px; margin-bottom: 10px;"></i>
           <p>未找到相关公司</p>
         </div>
 
@@ -338,7 +338,7 @@ watch(() => props.info, () => {
 }
 /* 选中项 */
 .redc {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: bold;
 }
 
@@ -387,7 +387,7 @@ watch(() => props.info, () => {
   overflow: hidden;
   background: rgba(0, 0, 0, 0.7);
   color: #ccc;
-  font-size: 20px;
+  font-size: 20.5px;
   line-height: 50px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -469,7 +469,7 @@ watch(() => props.info, () => {
   position: absolute;
   inset: 0;
   color: #fff;
-  font-size: 26px;
+  font-size: 26.5px;
   line-height: 40px;
   text-align: center;
 }

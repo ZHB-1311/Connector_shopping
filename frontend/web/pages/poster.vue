@@ -544,7 +544,7 @@ function toast(msg: string) {
   const el = document.createElement('div')
   el.textContent = msg
   el.style.cssText =
-    'position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(17,24,39,.86);color:#fff;padding:11px 20px;border-radius:8px;z-index:99999;font-size:14px;max-width:80%;box-shadow:0 10px 30px rgba(0,0,0,.25)'
+    'position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(17,24,39,.86);color:#fff;padding:11px 20px;border-radius:8px;z-index:99999;font-size:14.5px;max-width:80%;box-shadow:0 10px 30px rgba(0,0,0,.25)'
   document.body.appendChild(el)
   setTimeout(() => el.remove(), 2000)
 }
@@ -1514,7 +1514,7 @@ onUnmounted(() => {
   border-left: 4px solid #409eff;
 }
 .ps-header span {
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
   color: #303133;
 }
@@ -1532,7 +1532,7 @@ onUnmounted(() => {
 }
 .ps-page .preview-title {
   margin: 0 0 16px;
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 700;
 }
 
@@ -1567,7 +1567,7 @@ onUnmounted(() => {
 .ps-search-box > i {
   flex: none;
   margin-right: 6px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: #a8abb2;
 }
 .ps-search-in {
@@ -1576,7 +1576,7 @@ onUnmounted(() => {
   border: none;
   outline: none;
   background: none;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #303133;
 }
 .ps-search-x {
@@ -1584,7 +1584,7 @@ onUnmounted(() => {
   padding: 0 2px;
   border: none;
   background: none;
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1;
   color: #c0c4cc;
   cursor: pointer;
@@ -1593,7 +1593,7 @@ onUnmounted(() => {
   color: #909399;
 }
 .ps-search-num {
-  font-size: 12px;
+  font-size: 12.5px;
   color: #909399;
 }
 .ps-search-list {
@@ -1612,7 +1612,7 @@ onUnmounted(() => {
 }
 .ps-search-empty {
   padding: 12px;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.6;
   color: #909399;
 }
@@ -1626,7 +1626,7 @@ onUnmounted(() => {
   background: none;
   border-radius: 4px;
   text-align: left;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #5b6570;
   cursor: pointer;
 }
@@ -1650,7 +1650,7 @@ onUnmounted(() => {
   flex-direction: column;
 }
 .ps-search-txt b {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #1f2329;
   white-space: nowrap;
@@ -1659,7 +1659,7 @@ onUnmounted(() => {
 }
 .ps-search-txt i {
   font-style: normal;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #909399;
   white-space: nowrap;
   overflow: hidden;
@@ -1671,7 +1671,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #909399;
 }
 .ps-search-meta em {
@@ -1684,7 +1684,7 @@ onUnmounted(() => {
 }
 .ps-search-more {
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #909399;
 }
 
@@ -1700,7 +1700,7 @@ onUnmounted(() => {
   padding: 0 4px 10px;
   border: none;
   background: none;
-  font-size: 15px;
+  font-size: 15.5px;
   color: #303133;
   cursor: pointer;
 }
@@ -1735,7 +1735,7 @@ onUnmounted(() => {
   padding-right: 12px;
   box-sizing: border-box;
   text-align: right;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #606266;
 }
@@ -1774,7 +1774,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #1f2329;
   line-height: 18px;
@@ -1786,7 +1786,7 @@ onUnmounted(() => {
   border-radius: 50%;
   background: #409eff;
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
   font-weight: 700;
   text-align: center;
@@ -1794,7 +1794,7 @@ onUnmounted(() => {
 }
 .pd-sec-sub {
   font-weight: 400;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #8f959e;
 }
 /* 卡片标题右侧的文字按钮（如「清空筛选」） */
@@ -1805,7 +1805,7 @@ onUnmounted(() => {
   border: 0;
   background: none;
   color: #409eff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 400;
   cursor: pointer;
 }
@@ -1818,16 +1818,16 @@ onUnmounted(() => {
 }
 .pd-em {
   color: #409eff;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .pd-unit {
   flex: none;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #909399;
 }
 .pd-tip {
   flex: none;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #909399;
 }
 
@@ -1843,7 +1843,7 @@ onUnmounted(() => {
   background: #f4f9ff;
   border: 1px solid #dcebfb;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #5b6570;
 }
 .pd-result-cond {
@@ -1880,7 +1880,7 @@ onUnmounted(() => {
 }
 .pd-result-num b {
   color: #409eff;
-  font-size: 17px;
+  font-size: 17.5px;
   line-height: 1;
 }
 .pd-result-empty {
@@ -1920,7 +1920,7 @@ onUnmounted(() => {
   background: #fafbfc;
   border: 1px solid #eef2f6;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #5b6570;
   cursor: pointer;
 }
@@ -1951,7 +1951,7 @@ onUnmounted(() => {
   border: 1px solid #dcdfe6;
   border-radius: 4px;
   padding: 0 11px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: #606266;
   background: #fff;
   outline: none;
@@ -1979,7 +1979,7 @@ onUnmounted(() => {
   border: 1px solid #dcdfe6;
   border-radius: 4px;
   padding: 0 8px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: #606266;
   outline: none;
   box-sizing: border-box;
@@ -1998,7 +1998,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: #606266;
   cursor: pointer;
 }
@@ -2021,7 +2021,7 @@ onUnmounted(() => {
   border-radius: 4px;
   background: #fff;
   color: #606266;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1;
   cursor: pointer;
   transition: all 0.15s;
@@ -2079,13 +2079,13 @@ onUnmounted(() => {
   background: #f5f7fa;
 }
 .config-panel .product-name {
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .config-panel .product-sku {
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .config-panel .product-price {
-  font-size: 12px;
+  font-size: 12.5px;
   color: #606266;
   margin-top: 4px;
 }
@@ -2100,14 +2100,14 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 .pt-pageinfo {
-  font-size: 13px;
+  font-size: 13.5px;
   color: #606266;
 }
 .pt-pagesize {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #606266;
 }
 .pt-select-sm {
@@ -2115,7 +2115,7 @@ onUnmounted(() => {
   border: 1px solid #dcdfe6;
   border-radius: 4px;
   padding: 0 6px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #606266;
   background: #fff;
   outline: none;
@@ -2171,7 +2171,7 @@ onUnmounted(() => {
 .poster-acts .pt-btn {
   height: 24px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   border-radius: 3px;
 }
 /* 悬停商品详情：贴在海报左侧，pointer-events:none 保证不抢鼠标、不会造成悬停抖动 */
@@ -2188,7 +2188,7 @@ onUnmounted(() => {
   border-radius: 6px;
   box-shadow: 0 10px 28px rgba(15, 40, 70, 0.18);
   line-height: 1.4;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #5b6570;
 }
 .phc-img {
@@ -2208,7 +2208,7 @@ onUnmounted(() => {
   padding: 10px 12px 12px;
 }
 .phc-name {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #1f2329;
   line-height: 1.35;
@@ -2237,12 +2237,12 @@ onUnmounted(() => {
 }
 .phc-price {
   color: #e4393c !important;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .phc-note {
   flex: none;
   font-style: normal;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #c0c4cc;
 }
 
@@ -2254,7 +2254,7 @@ onUnmounted(() => {
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 14px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #606266;
 }
 
@@ -2277,7 +2277,7 @@ onUnmounted(() => {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 .ps-dialog-title {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   color: #303133;
   margin-bottom: 16px;
@@ -2287,7 +2287,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #606266;
 }
 .ps-drow label {
@@ -2303,7 +2303,7 @@ onUnmounted(() => {
   border: 1px solid #dcdfe6;
   border-radius: 4px;
   padding: 0 10px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: #606266;
   outline: none;
   box-sizing: border-box;
@@ -2327,7 +2327,7 @@ onUnmounted(() => {
   padding: 0 14px;
   border: 1px dashed #b9c4cf;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #606266;
   cursor: pointer;
   background: #fff;
@@ -2386,7 +2386,7 @@ onUnmounted(() => {
   height: 18px;
   padding: 0 8px;
   line-height: 1;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 /* 包装信息改成图右下角一条胶囊，不再被卡片右边裁掉 */
@@ -2397,7 +2397,7 @@ onUnmounted(() => {
   height: 18px;
   padding: 0 6px;
   line-height: 18px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: #fff;
   background: rgba(0, 0, 0, 0.45);
   border-radius: 9px;
@@ -2433,12 +2433,12 @@ onUnmounted(() => {
   width: 66px;
   height: 70px;
   line-height: 50px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ps-page :deep(.tag-price3) {
   line-height: 1;
   padding: 2px 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #fff;
   background: rgba(0, 0, 0, 0.55);

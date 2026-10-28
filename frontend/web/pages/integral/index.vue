@@ -368,7 +368,7 @@ watch(() => route.query, load)
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .in-bar__in a {
   color: var(--c-label);
@@ -424,13 +424,13 @@ watch(() => route.query, load)
   margin: 0 0 4px;
   color: var(--c-dark-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.16em;
 }
 .in-hero__ttl {
   margin: 0;
   color: #fff;
-  font-size: 26px;
+  font-size: 26.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -443,7 +443,7 @@ watch(() => route.query, load)
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.06);
   color: var(--c-dark-ink);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .in-hero__vip svg {
   width: 15px;
@@ -470,23 +470,23 @@ watch(() => route.query, load)
 }
 .in-tile__k {
   color: var(--c-dark-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .in-tile__v {
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 30px;
+  font-size: 30.5px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 .in-tile__v--sm {
-  font-size: 18px;
+  font-size: 18.5px;
 }
 .in-tile__link {
   margin-top: auto;
   color: var(--c-accent-light);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .in-tile__link:hover {
@@ -500,7 +500,7 @@ watch(() => route.query, load)
   background: linear-gradient(90deg, #f59e0b, #f97316);
   color: #fff;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);
@@ -544,7 +544,7 @@ watch(() => route.query, load)
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .in-avatar--img {
@@ -555,7 +555,7 @@ watch(() => route.query, load)
   min-width: 0;
   overflow: hidden;
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -563,7 +563,7 @@ watch(() => route.query, load)
 .in-out {
   margin-top: auto;
   color: var(--c-dark-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .in-out:hover {
@@ -583,7 +583,7 @@ watch(() => route.query, load)
   justify-content: center;
   height: 34px;
   border-radius: var(--r-xs);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -626,7 +626,7 @@ watch(() => route.query, load)
   width: 70px;
   margin: 7px 0 0;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
 }
 .in-filter__tags {
@@ -640,7 +640,7 @@ watch(() => route.query, load)
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -662,7 +662,7 @@ watch(() => route.query, load)
   background: var(--c-card);
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 .in-sort__sel:focus {
@@ -686,7 +686,7 @@ watch(() => route.query, load)
 }
 .in-sec__hint {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .in-grid {
   display: grid;
@@ -717,7 +717,7 @@ watch(() => route.query, load)
   border-radius: var(--r-xs);
   background: linear-gradient(90deg, #f59e0b, #f97316);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 .in-card__pic {
@@ -761,7 +761,7 @@ watch(() => route.query, load)
   margin: 0 0 6px;
   min-height: 44px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.55;
 }
@@ -772,7 +772,7 @@ watch(() => route.query, load)
   overflow: hidden;
   margin: 0 0 12px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .in-card__meta {
   display: flex;
@@ -785,14 +785,14 @@ watch(() => route.query, load)
 }
 .in-card__stock {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .in-card__pt {
   color: var(--c-price);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .in-card__pt b {
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
 }
 .in-card__btn {
@@ -804,7 +804,7 @@ watch(() => route.query, load)
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);
@@ -822,7 +822,7 @@ watch(() => route.query, load)
   padding: 80px 0;
   margin: 0;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 .in-pagebar {
@@ -863,7 +863,7 @@ watch(() => route.query, load)
 .in-modal__ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 700;
 }
 .in-modal__close {
@@ -928,7 +928,7 @@ watch(() => route.query, load)
 .in-prod__name {
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .in-prod__desc {
@@ -938,7 +938,7 @@ watch(() => route.query, load)
   overflow: hidden;
   margin: 0 0 10px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .in-prod__meta {
@@ -948,15 +948,15 @@ watch(() => route.query, load)
 }
 .in-prod__pt {
   color: var(--c-price);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .in-prod__pt b {
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
 }
 .in-prod__stock {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .in-steps {
@@ -975,7 +975,7 @@ watch(() => route.query, load)
   align-items: center;
   gap: 6px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .in-step:not(:last-child)::after {
   content: '';
@@ -999,7 +999,7 @@ watch(() => route.query, load)
   border-radius: 50%;
   background: var(--c-card);
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .in-step.is-done b {
@@ -1023,7 +1023,7 @@ watch(() => route.query, load)
   gap: 8px;
   margin: 0 0 12px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .in-addrsec__ttl svg {
@@ -1086,16 +1086,16 @@ watch(() => route.query, load)
 }
 .in-addr__top b {
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .in-addr__top em {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-style: normal;
 }
 .in-addr__txt {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   word-break: break-all;
 }
@@ -1109,7 +1109,7 @@ watch(() => route.query, load)
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -1119,7 +1119,7 @@ watch(() => route.query, load)
   color: var(--c-accent);
 }
 .in-addr__addico {
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1;
 }
 
@@ -1135,14 +1135,14 @@ watch(() => route.query, load)
   gap: 12px;
   padding: 5px 0;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .in-confirm__v {
   color: var(--c-price);
   font-weight: 700;
 }
 .in-confirm__v b {
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
 }
 .in-confirm__acts {
@@ -1158,7 +1158,7 @@ watch(() => route.query, load)
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);

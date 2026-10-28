@@ -132,7 +132,7 @@ const lightbox = ref('')
   border-bottom: 1px solid var(--c-line-2);
 }
 .sh-card__hd .u-section-title {
-  font-size: 18px;
+  font-size: 18.5px;
   padding-left: 12px;
 }
 .sh-card__hd .u-section-title::before {
@@ -145,7 +145,7 @@ const lightbox = ref('')
   gap: 4px;
   margin-left: auto;
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .sh-more svg {
@@ -162,20 +162,20 @@ const lightbox = ref('')
 .sh-hint {
   margin-left: auto;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sh-empty {
   margin: 0;
   padding: 34px 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 
 /* ---------- 公司介绍 ---------- */
 .sh-desc {
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 2;
   word-break: break-word;
 }
@@ -194,7 +194,7 @@ const lightbox = ref('')
   border-radius: var(--r-sm);
   background: var(--c-accent-soft);
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.9;
 }
 
@@ -276,7 +276,7 @@ const lightbox = ref('')
   min-width: 0;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-decoration: none;
@@ -288,7 +288,7 @@ const lightbox = ref('')
 .sh-news__date {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ---------- 图片查看 ---------- */

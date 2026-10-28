@@ -92,14 +92,14 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   display: block;
 }
 .auth-title {
-  font-size: 34px;
+  font-size: 34.5px;
   font-weight: 800;
   letter-spacing: 1px;
   margin: 26px 0 10px;
   color: #fff;
 }
 .auth-slogan {
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.82);
   margin: 0 0 30px;
@@ -113,12 +113,12 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 15px;
+  font-size: 15.5px;
   color: rgba(255, 255, 255, 0.92);
   margin-bottom: 14px;
 }
 .auth-feats li i {
-  font-size: 20px;
+  font-size: 20.5px;
   color: #8fe0ff;
 }
 .auth-brand-foot {
@@ -126,7 +126,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   left: 56px;
   bottom: 26px;
   z-index: 1;
-  font-size: 12px;
+  font-size: 12.5px;
   color: rgba(255, 255, 255, 0.6);
 }
 
@@ -155,7 +155,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
 .auth-tab {
   position: relative;
   padding: 6px 2px 14px;
-  font-size: 21px;
+  font-size: 21.5px;
   font-weight: 700;
   color: var(--c-label);
   text-decoration: none;
@@ -175,7 +175,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
 }
 .auth-foot {
   margin-top: 22px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--c-label);
 }
 /* ---- è¡¨å•ï¼ˆä½œç”¨äºŽæ’æ§½å†…å®¹ï¼‰ ---- */
@@ -198,7 +198,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
 .auth-body :deep(.af-icon) {
   flex: none;
   padding-left: 14px;
-  font-size: 18px;
+  font-size: 18.5px;
   color: var(--c-label);
 }
 .auth-body :deep(.af-input) {
@@ -209,7 +209,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   outline: none;
   background: transparent;
   padding: 0 14px;
-  font-size: 15px;
+  font-size: 15.5px;
   color: #1f2329;
 }
 .auth-body :deep(.af-input::placeholder) {
@@ -222,7 +222,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   border-left: 1px solid #e3e8ee;
   background: transparent;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--c-accent);
   cursor: pointer;
 }
@@ -232,7 +232,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
 }
 .auth-body :deep(.af-error) {
   color: #e93323;
-  font-size: 13px;
+  font-size: 13.5px;
   margin: 0 0 12px;
 }
 .auth-body :deep(.af-submit) {
@@ -242,7 +242,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   border-radius: var(--r-sm);
   background: linear-gradient(90deg, var(--c-accent), #35baf6);
   color: #fff;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 600;
   letter-spacing: 2px;
   cursor: pointer;
@@ -264,7 +264,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   display: flex;
   justify-content: space-between;
   margin-top: 16px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .auth-body :deep(.af-links a) {
   color: var(--c-accent);
@@ -278,7 +278,7 @@ const brandTitle = computed(() => conf.value?.title || conf.value?.name || 'ç”µå
   align-items: center;
   gap: 8px;
   margin: 4px 0 16px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: #646a73;
   line-height: 1.5;
 }

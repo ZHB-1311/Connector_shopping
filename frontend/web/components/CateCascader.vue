@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--c-line);
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .cc__list {
   flex: 1 1 auto;

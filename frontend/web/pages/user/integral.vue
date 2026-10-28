@@ -132,12 +132,12 @@ watch(page, load)
 }
 .in-panel__label {
   color: var(--c-dark-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   letter-spacing: 0.02em;
 }
 .in-panel__num {
   color: #fff;
-  font-size: 42px;
+  font-size: 42.5px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -148,7 +148,7 @@ watch(page, load)
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.1);
   color: var(--c-dark-ink);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .in-amt {
   font-weight: 700;
@@ -184,7 +184,7 @@ watch(page, load)
     padding: 20px 18px;
   }
   .in-panel__num {
-    font-size: 32px;
+    font-size: 32.5px;
   }
   .in-panel__glow {
     width: 180px;

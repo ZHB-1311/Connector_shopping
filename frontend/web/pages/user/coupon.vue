@@ -121,7 +121,7 @@ watch(status, load)
 }
 .cp__kind {
   color: var(--c-price);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -130,7 +130,7 @@ watch(status, load)
   border-radius: var(--r-pill);
   background: var(--c-price-soft);
   color: var(--c-price);
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 .cp__body {
@@ -141,7 +141,7 @@ watch(status, load)
   margin: 0 0 6px;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -149,7 +149,7 @@ watch(status, load)
 .cp__date {
   margin: 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 .cp__state {
@@ -158,7 +158,7 @@ watch(status, load)
   right: 0;
   padding: 4px 12px;
   border-radius: 0 var(--r-md) 0 var(--r-md);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .cp.is-off .cp__kind,
 .cp.is-off .cp__scope {

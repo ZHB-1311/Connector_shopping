@@ -109,7 +109,7 @@ function goBack() {
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ad-bar__in a {
   color: var(--c-label);
@@ -148,13 +148,13 @@ function goBack() {
   border-radius: var(--r-xs);
   background: var(--c-accent);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .ad-ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
   line-height: 1.45;
   letter-spacing: -0.01em;
@@ -164,14 +164,14 @@ function goBack() {
   margin: 10px 0 0;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 正文 ---------- */
 .ad-body {
   padding: 24px 32px 8px;
   color: var(--c-muted);
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 1.9;
   word-break: break-word;
 }
@@ -186,12 +186,12 @@ function goBack() {
   font-weight: 700;
   line-height: 1.45;
 }
-.ad-body :deep(h1) { font-size: 22px; }
-.ad-body :deep(h2) { font-size: 19px; }
-.ad-body :deep(h3) { font-size: 17px; }
+.ad-body :deep(h1) { font-size: 22.5px; }
+.ad-body :deep(h2) { font-size: 19.5px; }
+.ad-body :deep(h3) { font-size: 17.5px; }
 .ad-body :deep(h4),
 .ad-body :deep(h5),
-.ad-body :deep(h6) { font-size: 15px; }
+.ad-body :deep(h6) { font-size: 15.5px; }
 .ad-body :deep(p) {
   margin: 0 0 14px;
 }
@@ -241,7 +241,7 @@ function goBack() {
   margin: 0;
   padding: 40px 32px;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 /* ---------- 返回 ---------- */
@@ -259,7 +259,7 @@ function goBack() {
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -276,7 +276,7 @@ function goBack() {
 .ad-state {
   padding: 72px 24px;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 .ad-state p {
@@ -291,7 +291,7 @@ function goBack() {
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 34px;
   text-decoration: none;
   cursor: pointer;
@@ -324,7 +324,7 @@ function goBack() {
     padding-right: 18px;
   }
   .ad-ttl {
-    font-size: 20px;
+    font-size: 20.5px;
   }
 }
 </style>

@@ -311,7 +311,7 @@ useHead(() => ({
   border-radius: 50%;
   background: #959595;
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 20px;
   text-align: center;
   text-decoration: none;
@@ -329,7 +329,7 @@ useHead(() => ({
   border-radius: 50%;
   background: var(--c-accent);
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 30px;
   text-align: center;
   text-decoration: none;
@@ -388,13 +388,13 @@ useHead(() => ({
 .gd-empty__title {
   margin: 0 0 8px;
   color: var(--c-ink);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
 }
 .gd-empty__desc {
   margin: 0 0 24px;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .gd-empty__acts {
   display: flex;
@@ -412,7 +412,7 @@ useHead(() => ({
   border-radius: var(--r-pill);
   background: #fff;
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
   text-decoration: none;
   transition: all 0.2s ease;
 }
@@ -458,25 +458,25 @@ useHead(() => ({
   overflow: hidden;
   max-width: 190px;
   color: var(--c-ink);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .gd-dock__meta {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .gd-dock__price {
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--c-price);
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
 }
 .gd-dock__price i {
   margin-right: 1px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 .gd-dock__btn {
@@ -488,7 +488,7 @@ useHead(() => ({
   background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   box-shadow: 0 6px 16px rgba(0, 148, 232, 0.3);
   color: #fff;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
@@ -525,7 +525,7 @@ useHead(() => ({
   background: var(--c-card);
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   transform: translateX(-50%);
 }
@@ -539,7 +539,7 @@ useHead(() => ({
   padding-left: 10px;
   border-left: 1px solid var(--c-line);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -597,14 +597,14 @@ useHead(() => ({
 .gd-gate__ttl {
   margin: 0 0 10px;
   color: var(--c-ink);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
   line-height: 1.45;
 }
 .gd-gate__sub {
   margin: 0 0 24px;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.8;
 }
 .gd-gate__btn {
@@ -614,7 +614,7 @@ useHead(() => ({
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
   box-shadow: 0 8px 20px rgba(10, 111, 214, 0.24);
@@ -625,7 +625,7 @@ useHead(() => ({
 .gd-gate__link {
   margin-top: 16px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .gd-gate__link:hover {

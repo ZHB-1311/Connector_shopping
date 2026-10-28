@@ -100,7 +100,7 @@ function dateOf(v: any): string {
 .ab__ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -109,7 +109,7 @@ function dateOf(v: any): string {
   border-radius: var(--r-pill);
   background: rgba(10, 111, 214, 0.1);
   color: var(--c-accent);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ab__more {
   display: inline-flex;
@@ -117,7 +117,7 @@ function dateOf(v: any): string {
   gap: 2px;
   margin-left: auto;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -170,7 +170,7 @@ function dateOf(v: any): string {
 .ab__tags em {
   padding: 1px 7px;
   border-radius: var(--r-xs);
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   font-weight: 700;
   line-height: 1.6;
@@ -187,7 +187,7 @@ function dateOf(v: any): string {
   display: -webkit-box;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 800;
   line-height: 1.45;
   letter-spacing: -0.01em;
@@ -201,7 +201,7 @@ function dateOf(v: any): string {
 .ab__feat-sum {
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -216,14 +216,14 @@ function dateOf(v: any): string {
 .ab__feat-side time {
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ab__feat-go {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .ab__feat-go svg {
@@ -267,7 +267,7 @@ function dateOf(v: any): string {
 .ab__row-ttl {
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -284,7 +284,7 @@ function dateOf(v: any): string {
   border-radius: var(--r-xs);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 10.5px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 700;
   vertical-align: 1px;
@@ -292,7 +292,7 @@ function dateOf(v: any): string {
 .ab__row-sum {
   overflow: hidden;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -301,7 +301,7 @@ function dateOf(v: any): string {
   flex: 0 0 auto;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ab__arrow {
   flex: 0 0 auto;
@@ -320,7 +320,7 @@ function dateOf(v: any): string {
   margin: 0;
   padding: 44px 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 .ab__foot {
@@ -332,7 +332,7 @@ function dateOf(v: any): string {
   border-top: 1px solid var(--c-line-2);
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ab__foot a {
   color: var(--c-accent);
@@ -365,7 +365,7 @@ function dateOf(v: any): string {
     gap: 10px;
   }
   .ab__row-date {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 }
 @media (max-width: 480px) {

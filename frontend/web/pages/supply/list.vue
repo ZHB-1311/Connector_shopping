@@ -124,7 +124,7 @@ watch(() => route.query, load)
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sl-bar__in a {
   color: var(--c-label);
@@ -152,13 +152,13 @@ watch(() => route.query, load)
 .sl-hero__ttl {
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
 }
 .sl-hero__sub {
   margin: 0;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .sl-srh {
   display: flex;
@@ -180,7 +180,7 @@ watch(() => route.query, load)
   background: transparent;
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .sl-srh button {
   height: 32px;
@@ -190,7 +190,7 @@ watch(() => route.query, load)
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 .sl-layout {
@@ -209,7 +209,7 @@ watch(() => route.query, load)
 .sl-side__ttl {
   margin: 0 0 10px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 .sl-cates {
@@ -226,7 +226,7 @@ watch(() => route.query, load)
   background: transparent;
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
 }
@@ -267,7 +267,7 @@ watch(() => route.query, load)
   min-width: 0;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -282,7 +282,7 @@ watch(() => route.query, load)
   flex: 0 0 auto;
   margin: 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sl-price {
   color: var(--c-price);
@@ -294,7 +294,7 @@ watch(() => route.query, load)
   border: 1px solid var(--c-accent);
   border-radius: var(--r-pill);
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .sl-item__go:hover {
@@ -308,7 +308,7 @@ watch(() => route.query, load)
   border-radius: var(--r-md);
   background: var(--c-card);
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 .sl-pager {

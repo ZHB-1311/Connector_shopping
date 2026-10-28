@@ -471,7 +471,7 @@ onMounted(() => {
   gap: 10px;
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
 }
 .ct-count {
@@ -479,7 +479,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
 }
 .ct-main__acts {
@@ -492,7 +492,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 .ct-batch {
@@ -500,7 +500,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   color: var(--c-hot);
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 .ct-batch:hover {
@@ -508,7 +508,7 @@ onMounted(() => {
 }
 .ct-continue {
   color: var(--c-accent);
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: none;
 }
 .ct-continue:hover {
@@ -576,7 +576,7 @@ onMounted(() => {
   overflow: hidden;
   margin-bottom: 8px;
   color: var(--c-ink-2);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
   text-decoration: none;
@@ -593,7 +593,7 @@ onMounted(() => {
   gap: 8px;
 }
 .ct-sku {
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-copy {
   position: relative;
@@ -625,7 +625,7 @@ onMounted(() => {
   border-radius: var(--r-xs);
   background: rgba(15, 23, 42, 0.88);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
   opacity: 0;
   transform: translate(-50%, 4px);
@@ -641,7 +641,7 @@ onMounted(() => {
   border-radius: var(--r-xs);
   background: var(--c-line-2);
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .ct-card__price {
   display: flex;
@@ -651,19 +651,19 @@ onMounted(() => {
 }
 .ct-price {
   color: var(--c-price);
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .ct-price i {
   margin-right: 1px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   font-weight: 600;
 }
 .ct-price__label {
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 .ct-card__qty {
   display: flex;
@@ -683,7 +683,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   color: var(--c-muted);
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 1;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
@@ -699,7 +699,7 @@ onMounted(() => {
   outline: 0;
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -713,14 +713,14 @@ onMounted(() => {
 }
 .ct-qty-ro {
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .ct-card__total {
   text-align: right;
 }
 .ct-total {
   color: var(--c-ink-2);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .ct-card__del {
@@ -756,7 +756,7 @@ onMounted(() => {
   border-radius: var(--r-xs);
   background: rgba(15, 23, 42, 0.88);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
   opacity: 0;
   transform: translate(-50%, 4px);
@@ -790,7 +790,7 @@ onMounted(() => {
 .ct-empty p {
   margin: 0 0 16px;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .ct-empty__btn {
   display: inline-block;
@@ -799,7 +799,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 38px;
   text-decoration: none;
@@ -820,7 +820,7 @@ onMounted(() => {
   padding-bottom: 14px;
   border-bottom: 1px solid var(--c-line);
   color: var(--c-ink-2);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .ct-side__row {
@@ -831,21 +831,21 @@ onMounted(() => {
 }
 .ct-side__label {
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .ct-side__val {
   color: var(--c-ink-2);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .ct-side__amount {
   color: var(--c-price);
-  font-size: 26px;
+  font-size: 26.5px;
   font-weight: 700;
 }
 .ct-side__amount i {
   margin-right: 2px;
-  font-size: 14px;
+  font-size: 14.5px;
   font-style: normal;
 }
 .ct-side__btn {
@@ -860,7 +860,7 @@ onMounted(() => {
   border-radius: var(--r-lg);
   background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   color: #fff;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(0, 148, 232, 0.3);
@@ -882,7 +882,7 @@ onMounted(() => {
 .ct-side__note {
   margin: 12px 0 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   text-align: center;
 }
 
@@ -932,7 +932,7 @@ onMounted(() => {
   padding: 7px 16px;
   border-radius: var(--r-pill);
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease;
 }
@@ -952,7 +952,7 @@ onMounted(() => {
   border-radius: var(--r-pill);
   background: #fff;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: border-color 0.18s ease, color 0.18s ease;
 }
@@ -981,7 +981,7 @@ onMounted(() => {
 }
 .ct-field > span {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-field input,
 .ct-field select,
@@ -993,7 +993,7 @@ onMounted(() => {
   background: #fff;
   color: var(--c-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   outline: 0;
   transition: border-color 0.18s ease;
 }
@@ -1022,7 +1022,7 @@ onMounted(() => {
   display: block;
   padding: 8px 10px;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
 }
 .ct-field__hits a:hover {
@@ -1034,7 +1034,7 @@ onMounted(() => {
   align-items: center;
   gap: 14px;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ct-tpl label {
   display: inline-flex;

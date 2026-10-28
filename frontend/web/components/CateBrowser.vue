@@ -143,7 +143,7 @@ defineExpose({ resetSearch })
 }
 .cbr__meta {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .cbr__tools {
   display: flex;
@@ -198,7 +198,7 @@ defineExpose({ resetSearch })
   border-radius: 50%;
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1;
   cursor: pointer;
 }
@@ -267,7 +267,7 @@ defineExpose({ resetSearch })
   background: var(--c-line-2);
   color: var(--c-label);
   font-style: normal;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 16px;
   text-align: center;
 }

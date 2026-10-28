@@ -321,7 +321,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .st-bar__in a {
   color: var(--c-label);
@@ -379,20 +379,20 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   margin: 0 0 4px;
   color: var(--c-dark-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.16em;
 }
 .st-hero__ttl {
   margin: 0 0 8px;
   color: #fff;
-  font-size: 28px;
+  font-size: 28.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 .st-hero__sub {
   margin: 0;
   color: var(--c-dark-ink);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .st-hero__stats {
   position: relative;
@@ -417,13 +417,13 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-hero__stats b {
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 700;
   line-height: 1.1;
 }
 .st-hero__stats span {
   color: var(--c-dark-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ---------- 区块 ---------- */
@@ -443,13 +443,13 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 }
 .st-sec__hint {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .st-empty {
   padding: 40px 0;
   margin: 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -500,14 +500,14 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   border-radius: 50%;
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .st-shop__name {
   max-width: 100%;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -572,7 +572,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   border-radius: 50%;
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
 }
 .st-news__ph {
@@ -596,7 +596,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .st-feature:hover .st-feature__name,
@@ -610,7 +610,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.65;
 }
 
@@ -631,7 +631,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-line__name {
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -643,14 +643,14 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   max-width: 42%;
   overflow: hidden;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .st-line__date {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ---------- 筛选区 ---------- */
@@ -671,7 +671,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   padding-left: 10px;
   border-left: 3px solid var(--c-accent);
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .st-srh {
@@ -711,7 +711,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   background: transparent;
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 /* 去掉输入框自身的全局焦点环（main.css 的 .site input:focus-visible 优先级更高，需显式覆盖）；聚焦高亮只保留外层 .st-srh:focus-within */
 .st-srh .st-srh__input:focus-visible { outline: none; }
@@ -724,7 +724,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -742,7 +742,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   gap: 6px;
   margin: 0 0 10px;
   color: var(--c-ink);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .st-side__k em {
@@ -750,7 +750,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   font-weight: 500;
 }
@@ -764,7 +764,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   gap: 8px;
   padding: 5px 0;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 .st-check:hover {
@@ -787,7 +787,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-check__n {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-style: normal;
 }
 
@@ -807,7 +807,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 }
 .st-chips__k {
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .st-chip {
   display: inline-flex;
@@ -820,7 +820,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   background: #fff;
   color: var(--c-accent);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -855,7 +855,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   border-radius: var(--r-xs);
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -888,7 +888,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   background: #fff;
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -921,12 +921,12 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   background: var(--c-accent);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 .st-group__n {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .st-group__body {
   display: grid;
@@ -946,7 +946,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   padding: 6px 8px;
   border-radius: var(--r-xs);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
   text-decoration: none;
   transition: var(--ease);
@@ -964,7 +964,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   border-radius: var(--r-xs);
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .st-link:hover {

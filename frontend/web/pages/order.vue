@@ -353,7 +353,7 @@ await runTrial()
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .od-bar__in a {
   color: var(--c-label);
@@ -389,13 +389,13 @@ await runTrial()
   margin: 0 0 4px;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.16em;
 }
 .od-hero__ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -414,7 +414,7 @@ await runTrial()
   gap: 8px;
   padding-right: 40px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .od-step:last-child {
   padding-right: 0;
@@ -437,7 +437,7 @@ await runTrial()
   border: 1px solid var(--c-line);
   border-radius: 50%;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .od-step.is-on {
@@ -494,17 +494,17 @@ await runTrial()
 .od-sec__ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .od-sec__hint {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .od-sec__more {
   margin-left: auto;
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
 }
 .od-sec__more:hover {
@@ -567,12 +567,12 @@ await runTrial()
 }
 .od-addr__top b {
   color: var(--c-ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
 }
 .od-addr__top em {
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   font-style: normal;
 }
 .od-addr__tag {
@@ -580,13 +580,13 @@ await runTrial()
   border-radius: var(--r-xs);
   background: var(--c-accent);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   line-height: 1.6;
 }
 .od-addr__txt {
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.6;
   word-break: break-all;
 }
@@ -600,7 +600,7 @@ await runTrial()
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -610,7 +610,7 @@ await runTrial()
   color: var(--c-accent);
 }
 .od-addr__addico {
-  font-size: 18px;
+  font-size: 18.5px;
   line-height: 1;
 }
 
@@ -671,7 +671,7 @@ await runTrial()
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.5;
   text-decoration: none;
   transition: color 0.18s ease;
@@ -686,14 +686,14 @@ await runTrial()
   flex-wrap: wrap;
 }
 .od-goods__sku {
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .od-goods__tag {
   padding: 1px 7px;
   border-radius: var(--r-xs);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .od-goods__col {
   display: flex;
@@ -703,21 +703,21 @@ await runTrial()
 }
 .od-goods__colk {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .od-goods__colv {
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .od-goods__colv i {
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   margin-right: 1px;
 }
 .od-goods__col.is-sum .od-goods__colv {
   color: var(--c-price);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 
@@ -786,12 +786,12 @@ await runTrial()
 }
 .od-pay__txt b {
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .od-pay__txt em {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 .od-pay__radio {
@@ -811,7 +811,7 @@ await runTrial()
   grid-column: 1 / -1;
   margin: 0;
   color: var(--c-warn);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 /* ---------- 右侧费用明细 ---------- */
@@ -828,7 +828,7 @@ await runTrial()
 .od-sum__ttl {
   margin: 0 0 16px;
   color: var(--c-ink);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .od-sum__list {
@@ -845,15 +845,15 @@ await runTrial()
 }
 .od-sum__row dt {
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .od-sum__row dd {
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .od-sum__row dd i {
-  font-size: 11.5px;
+  font-size: 12px;
   font-style: normal;
   margin-right: 1px;
 }
@@ -864,16 +864,16 @@ await runTrial()
 }
 .od-sum__row.is-total dt {
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .od-sum__row.is-total dd {
   color: var(--c-price);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .od-sum__row.is-total dd b {
-  font-size: 26px;
+  font-size: 26.5px;
   font-weight: 800;
   line-height: 1;
 }
@@ -889,7 +889,7 @@ await runTrial()
   margin-bottom: 6px;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -901,24 +901,24 @@ await runTrial()
 }
 .od-sum__addrtop b {
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .od-sum__addrtop em {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-style: normal;
 }
 .od-sum__addrtxt {
   margin: 0;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   word-break: break-all;
 }
 .od-sum__addrno {
   margin: 0;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .od-submit {
@@ -929,7 +929,7 @@ await runTrial()
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -950,7 +950,7 @@ await runTrial()
 .od-sum__note {
   margin: 12px 0 0;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   text-align: center;
 }
@@ -989,7 +989,7 @@ await runTrial()
   }
   .od-step {
     padding-right: 26px;
-    font-size: 12px;
+    font-size: 12.5px;
   }
   .od-sec {
     padding: 16px;

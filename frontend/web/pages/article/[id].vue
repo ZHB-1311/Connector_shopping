@@ -175,7 +175,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   height: 40px;
   overflow: hidden;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .ad-bar__in a {
@@ -226,7 +226,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 .ad-art__ttl {
   margin: 0 0 16px;
   color: var(--c-ink);
-  font-size: 27px;
+  font-size: 27.5px;
   font-weight: 800;
   line-height: 1.42;
   letter-spacing: -0.015em;
@@ -242,7 +242,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   align-items: center;
   gap: 5px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ad-art__m svg {
   width: 14px;
@@ -253,7 +253,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   border-radius: var(--r-pill);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 12px;
+  font-size: 12.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -272,7 +272,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -288,14 +288,14 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.85;
 }
 
 .ad-art__body {
   margin-top: 22px;
   color: var(--c-ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 2.05;
   word-break: break-word;
 }
@@ -317,10 +317,10 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   line-height: 1.5;
 }
 .ad-art__body :deep(h2) {
-  font-size: 20px;
+  font-size: 20.5px;
 }
 .ad-art__body :deep(h3) {
-  font-size: 17px;
+  font-size: 17.5px;
 }
 .ad-art__body :deep(a) {
   color: var(--c-accent);
@@ -354,7 +354,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 .ad-art__body :deep(td) {
   padding: 8px 12px;
   border: 1px solid var(--c-line);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .ad-art__body :deep(th) {
   background: var(--c-bg);
@@ -367,7 +367,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   background: var(--c-dark, #0b1f33);
   color: #dbe6f0;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 13.5px;
   overflow-x: auto;
 }
 .ad-art__body :deep(code) {
@@ -390,7 +390,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   align-items: center;
   gap: 4px;
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
 }
 .ad-art__back svg {
@@ -436,7 +436,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   align-items: center;
   gap: 4px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ad-pn__item.is-next .ad-pn__label {
   justify-content: flex-end;
@@ -451,7 +451,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
 }
 .ad-pn__item.is-off .ad-pn__ttl {
@@ -481,7 +481,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   padding-bottom: 12px;
   border-bottom: 1px solid var(--c-line-2);
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .ad-sidecard__ttl svg {
@@ -492,7 +492,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 .ad-sidecard__empty {
   margin: 0;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: center;
 }
 .ad-rank {
@@ -518,7 +518,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   background: var(--c-line-2);
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 .ad-rank__no.is-top {
@@ -531,7 +531,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   text-decoration: none;
   transition: color 0.18s ease;
@@ -564,7 +564,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
   text-decoration: none;
   transition: color 0.18s ease;
@@ -582,7 +582,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   border-radius: var(--r-md);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -619,7 +619,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 .ad-empty__t {
   margin: 0 0 20px;
   color: var(--c-ink-2);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .ad-empty__btn {
@@ -630,7 +630,7 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -650,10 +650,10 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
     padding: 18px 16px;
   }
   .ad-art__ttl {
-    font-size: 20px;
+    font-size: 20.5px;
   }
   .ad-art__body {
-    font-size: 14.5px;
+    font-size: 15px;
   }
   .ad-pn {
     grid-template-columns: minmax(0, 1fr);

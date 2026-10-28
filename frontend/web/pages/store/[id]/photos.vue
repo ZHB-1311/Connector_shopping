@@ -74,7 +74,7 @@ const lightbox = ref('')
   border-bottom: 1px solid var(--c-line-2);
 }
 .sph-card__hd .u-section-title {
-  font-size: 18px;
+  font-size: 18.5px;
   padding-left: 12px;
 }
 .sph-card__hd .u-section-title::before {
@@ -84,7 +84,7 @@ const lightbox = ref('')
 .sph-card__hint {
   margin-left: auto;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .sph-list {
@@ -139,7 +139,7 @@ const lightbox = ref('')
   margin: 0;
   padding: 70px 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 

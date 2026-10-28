@@ -157,7 +157,7 @@ function hasPrice(item: any): boolean {
 }
 .ng-card__ph {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ng-card__new {
   position: absolute;
@@ -168,7 +168,7 @@ function hasPrice(item: any): boolean {
   background: var(--c-accent);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -183,7 +183,7 @@ function hasPrice(item: any): boolean {
   display: -webkit-box;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.45;
   -webkit-line-clamp: 2;
@@ -197,7 +197,7 @@ function hasPrice(item: any): boolean {
   overflow: hidden;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -212,27 +212,27 @@ function hasPrice(item: any): boolean {
   flex: 0 0 auto;
   color: var(--c-price);
   font-family: var(--font-mono);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
 .ng-card__price i {
   margin-right: 1px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   font-weight: 600;
 }
 .ng-card__price.is-talk {
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .ng-card__pack {
   overflow: hidden;
   margin-left: auto;
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 11.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -247,7 +247,7 @@ function hasPrice(item: any): boolean {
     width: 172px;
   }
   .ng-card__name {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 

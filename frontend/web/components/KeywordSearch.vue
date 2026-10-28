@@ -102,7 +102,7 @@ function clear() {
   border-radius: 50%;
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1;
   cursor: pointer;
 }

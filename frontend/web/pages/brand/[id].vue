@@ -141,7 +141,7 @@ watch([id, page], load)
   min-height: 96px;
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 40px;
+  font-size: 40.5px;
   font-weight: 700;
   border-radius: var(--r-xs);
 }
@@ -174,7 +174,7 @@ watch([id, page], load)
   .brand_intro { padding: 10px 14px 16px; }
 }
 @media (max-width: 480px) {
-  .brand_logoTit { font-size: 14px; }
+  .brand_logoTit { font-size: 14.5px; }
   .brand_logoImg { height: 52px; line-height: 52px; }
   .listTable { min-width: 640px; }
 }

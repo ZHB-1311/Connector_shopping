@@ -154,7 +154,7 @@ watch(() => route.query, load)
   border-bottom: 1px solid var(--c-line-2);
 }
 .spr-card__hd .u-section-title {
-  font-size: 18px;
+  font-size: 18.5px;
   padding-left: 12px;
 }
 .spr-card__hd .u-section-title::before {
@@ -164,11 +164,11 @@ watch(() => route.query, load)
 .spr-card__hint {
   margin-left: auto;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .spr-card__hint b {
   color: var(--c-price);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 /* ---------- 分类筛选 ---------- */
@@ -189,13 +189,13 @@ watch(() => route.query, load)
   border-radius: var(--r-pill);
   background: var(--c-card);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease);
 }
 .spr-chip em {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-style: normal;
 }
 .spr-chip:hover {
@@ -214,7 +214,7 @@ watch(() => route.query, load)
 .spr-chip--sub {
   padding: 4px 12px;
   border-style: dashed;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 工具条 ---------- */
@@ -265,7 +265,7 @@ watch(() => route.query, load)
   background: transparent;
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .spr-srh__btn {
   flex: 0 0 auto;
@@ -276,7 +276,7 @@ watch(() => route.query, load)
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);
@@ -288,7 +288,7 @@ watch(() => route.query, load)
   margin: 0;
   padding: 70px 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 

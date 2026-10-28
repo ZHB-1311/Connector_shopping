@@ -268,7 +268,7 @@ watch(() => route.query, load)
   background: transparent;
   color: var(--c-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .uo-search input::placeholder {
   color: #a7b4c4;
@@ -326,7 +326,7 @@ watch(() => route.query, load)
   gap: 9px;
   min-width: 0;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .uo__no b {
   color: var(--c-ink-2);
@@ -347,7 +347,7 @@ watch(() => route.query, load)
 .uo__gact .u-btn {
   height: 30px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .uo__ft {
   display: flex;
@@ -362,10 +362,10 @@ watch(() => route.query, load)
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .uo__totalnum {
-  font-size: 19px;
+  font-size: 19.5px;
 }
 .uo__acts {
   display: flex;

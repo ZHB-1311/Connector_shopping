@@ -196,18 +196,18 @@ await load()
 }
 .ad__name {
   color: var(--c-ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
 }
 .ad__tel {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ad__con {
   flex: 1 1 auto;
   margin: 0;
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.7;
   word-break: break-word;
 }
@@ -236,7 +236,7 @@ await load()
   background: transparent;
   color: var(--c-accent);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: color 0.2s ease;
 }

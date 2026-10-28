@@ -45,13 +45,13 @@ useHead(() => ({ title: `${title.value} - 电子元器件之家` }))
   margin: 0 0 24px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--c-line);
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 800;
   color: var(--c-ink);
 }
 .agreement-body {
   color: #333;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.9;
   word-break: break-word;
 }
@@ -87,10 +87,10 @@ useHead(() => ({ title: `${title.value} - 电子元器件之家` }))
   .agreement-title {
     margin-bottom: 18px;
     padding-bottom: 12px;
-    font-size: 19px;
+    font-size: 19.5px;
   }
   .agreement-body {
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.8;
   }
 }
@@ -100,10 +100,10 @@ useHead(() => ({ title: `${title.value} - 电子元器件之家` }))
     padding: 16px 12px 24px;
   }
   .agreement-title {
-    font-size: 17px;
+    font-size: 17.5px;
   }
   .agreement-body {
-    font-size: 13px;
+    font-size: 13.5px;
   }
   .agreement-body :deep(table) {
     display: block;

@@ -89,7 +89,7 @@ function rateNumber(text: any): string {
 }
 .clr-card__noimg {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .clr-card__badge {
   position: absolute;
@@ -106,7 +106,7 @@ function rateNumber(text: any): string {
   pointer-events: none;
 }
 .clr-card__badge b {
-  font-size: 40px;
+  font-size: 40.5px;
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.04em;
@@ -114,13 +114,13 @@ function rateNumber(text: any): string {
 }
 .clr-card__badge i {
   margin: 14px 0 0 1px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.45);
 }
 .clr-card__badge.is-word {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 .clr-card__tag {
@@ -131,7 +131,7 @@ function rateNumber(text: any): string {
   border-radius: var(--r-xs);
   background: rgba(11, 31, 51, 0.72);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.5px;
 }
 .clr-card__feat {
@@ -142,7 +142,7 @@ function rateNumber(text: any): string {
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 .clr-card__mask {
   position: absolute;
@@ -152,7 +152,7 @@ function rateNumber(text: any): string {
   justify-content: center;
   background: rgba(11, 31, 51, 0.46);
   color: #fff;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -176,7 +176,7 @@ function rateNumber(text: any): string {
   align-items: baseline;
   flex: 0 0 auto;
   color: var(--c-hot);
-  font-size: 28px;
+  font-size: 28.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -184,14 +184,14 @@ function rateNumber(text: any): string {
 }
 .clr-card__now i {
   margin-right: 2px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-style: normal;
   font-weight: 700;
 }
 .clr-card__old {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   text-decoration: line-through;
   opacity: 0.8;
@@ -203,7 +203,7 @@ function rateNumber(text: any): string {
   overflow: hidden;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   text-align: right;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -216,7 +216,7 @@ function rateNumber(text: any): string {
   min-height: 40px;
   margin: 0;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.45;
   order: 2;
@@ -242,12 +242,12 @@ function rateNumber(text: any): string {
   padding: 0 12px;
   background: #fff;
   color: var(--c-hot);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
 .clr-card__left b {
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -259,7 +259,7 @@ function rateNumber(text: any): string {
   border: 1px solid rgba(233, 51, 35, 0.45);
   border-radius: 4px;
   color: var(--c-hot);
-  font-size: 10px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 600;
   line-height: 15px;
@@ -272,7 +272,7 @@ function rateNumber(text: any): string {
   padding: 0 14px;
   background: linear-gradient(135deg, #ff5a3c, var(--c-hot));
   color: #fff;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }

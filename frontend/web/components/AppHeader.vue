@@ -377,7 +377,7 @@ onMounted(async () => {
   height: 34px;
   background: var(--c-bg);
   border-bottom: 1px solid var(--hd-line);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--hd-muted);
 }
 .hd-top__inner {
@@ -514,7 +514,7 @@ onMounted(async () => {
 }
 .hd-top__droptxt em {
   color: var(--hd-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-style: normal;
   font-weight: 600;
 }
@@ -523,7 +523,7 @@ onMounted(async () => {
 }
 .hd-top__droptxt i {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-style: normal;
   white-space: nowrap;
 }
@@ -604,7 +604,7 @@ onMounted(async () => {
   background: transparent;
   color: var(--hd-ink);
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 15px;
   outline: none;
 }
 .hd-search__input::placeholder {
@@ -623,7 +623,7 @@ onMounted(async () => {
   background: var(--hd-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease;
@@ -652,7 +652,7 @@ onMounted(async () => {
   gap: 4px;
   flex: 0 0 auto;
   color: var(--c-dark-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .hd-hot__label svg {
   width: 13px;
@@ -664,7 +664,7 @@ onMounted(async () => {
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease;
 }
@@ -691,7 +691,7 @@ onMounted(async () => {
   background: transparent;
   color: var(--hd-text);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -723,7 +723,7 @@ onMounted(async () => {
   border-radius: var(--r-pill);
   background: var(--c-hot);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 17px;
   text-align: center;
@@ -773,7 +773,7 @@ onMounted(async () => {
   border-radius: var(--r-sm);
   background: linear-gradient(135deg, var(--c-accent), var(--c-accent-dark));
   color: #fff;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -797,7 +797,7 @@ onMounted(async () => {
   gap: 4px;
   height: 42px;
   color: var(--hd-text);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -889,7 +889,7 @@ onMounted(async () => {
   }
   .hd-cats {
     padding: 0 14px;
-    font-size: 14px;
+    font-size: 14.5px;
   }
 }
 
@@ -948,7 +948,7 @@ onMounted(async () => {
   padding: 0;
   border: 0;
   color: var(--c-ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .cp-head__cnt {
@@ -956,12 +956,12 @@ onMounted(async () => {
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
 }
 .cp-head__more {
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .cp-head__more:hover {
@@ -1028,7 +1028,7 @@ onMounted(async () => {
 .cp-item__name {
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -1038,7 +1038,7 @@ onMounted(async () => {
   color: var(--c-accent);
 }
 .cp-item__sku {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .cp-item__right {
   display: flex;
@@ -1049,18 +1049,18 @@ onMounted(async () => {
 }
 .cp-item__price {
   color: var(--c-price);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .cp-item__price i {
   margin-right: 1px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
 }
 .cp-item__num {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .cp-item__del {
   display: inline-flex;
@@ -1096,17 +1096,17 @@ onMounted(async () => {
 }
 .cp-foot__label {
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .cp-foot__amount {
   flex: 1 1 auto;
   color: var(--c-price);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
 }
 .cp-foot__amount i {
   margin-right: 2px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 .cp-foot__btn {
@@ -1116,7 +1116,7 @@ onMounted(async () => {
   border-radius: var(--r-pill);
   background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 38px;
   text-decoration: none;
@@ -1145,7 +1145,7 @@ onMounted(async () => {
 .cp-empty p {
   margin: 0 0 14px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .cp-empty__btn {
   display: inline-block;
@@ -1154,7 +1154,7 @@ onMounted(async () => {
   border: 1px solid var(--c-accent);
   border-radius: var(--r-pill);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 32px;
   text-decoration: none;
   transition: var(--ease, all 0.2s ease-in-out);

@@ -93,6 +93,6 @@ watch(() => route.query, load)
 <style scoped>
 .blk-user { display: flex; align-items: center; gap: 10px; }
 .blk-user img, .blk-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
-.blk-avatar { display: grid; place-items: center; background: var(--c-accent-soft); color: var(--c-accent-dark); font-size: 13px; }
+.blk-avatar { display: grid; place-items: center; background: var(--c-accent-soft); color: var(--c-accent-dark); font-size: 13.5px; }
 @media (max-width: 760px) { .uc-card__bd--flush { overflow-x: auto; } .uc-table { min-width: 700px; } }
 </style>

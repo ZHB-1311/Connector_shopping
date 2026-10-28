@@ -132,7 +132,7 @@ async function addPoster() {
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1;
   color: #fff;
   white-space: nowrap;

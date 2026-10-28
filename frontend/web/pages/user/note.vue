@@ -205,7 +205,7 @@ watch(type, load)
   background: transparent;
   color: var(--c-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .nt-search input::placeholder {
   color: #a7b4c4;
@@ -285,7 +285,7 @@ watch(type, load)
 .nt-item__from {
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -296,13 +296,13 @@ watch(type, load)
 .nt-item__time {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .nt-item__ttl {
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -313,7 +313,7 @@ watch(type, load)
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 .nt-detail {
@@ -325,7 +325,7 @@ watch(type, load)
 .nt-detail__ttl {
   margin: 0 0 8px;
   color: var(--c-ink);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 700;
 }
 .nt-detail__meta {
@@ -335,13 +335,13 @@ watch(type, load)
   padding-bottom: 14px;
   border-bottom: 1px solid var(--c-line);
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .nt-detail__content {
   flex: 1 1 auto;
   padding: 16px 0;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.85;
   word-break: break-word;
 }
@@ -376,7 +376,7 @@ watch(type, load)
 .nt-detail__empty p {
   margin: 0;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 @media (max-width: 1100px) {

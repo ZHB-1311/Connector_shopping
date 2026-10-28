@@ -1961,14 +1961,14 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 1px solid #dcdcdc !important;
   color: #666 !important;
   border-radius: var(--r-xs);
-  font-size: 14px;
+  font-size: 14.5px;
   text-decoration: none;
   box-sizing: border-box;
 }
 .left-bnt :deep(.btn.bjdbnt i),
 .viewbnt :deep(.btn.bjdbnt i) {
   color: inherit !important;
-  font-size: 13px;
+  font-size: 13.5px;
   margin-right: 5px;
 }
 .left-bnt :deep(.btn.bjdbnt:hover),
@@ -2006,7 +2006,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   background: #fff;
   border: 1px solid #dcdfe6;
   border-radius: var(--r-xs);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.75;
   min-height: 240px;
   outline: none;
@@ -2053,7 +2053,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   flex: 0 0 100px;
   margin-right: 10px;
   color: #d40e0e;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.4;
   text-align: right;
 }
@@ -2064,7 +2064,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding: 0 10px;
   border: 1px solid #dedede;
   color: #757575;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .edit-col-l .edit-input-wide {
   width: 370px;
@@ -2092,12 +2092,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 4px;
   background: #fff;
   color: #757575;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .edit-static {
   overflow: hidden;
   color: #757575;
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -2108,7 +2108,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding: 5px;
   border: 1px solid #dcdcdc;
   color: #757575;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
   resize: vertical;
 }
@@ -2124,7 +2124,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 1px dashed #d40e0e;
   border-radius: 3px;
   color: #d40e0e;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 18px;
   cursor: pointer;
 }
@@ -2151,12 +2151,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 1px solid #dcdcdc;
   border-radius: 3px;
   color: #757575;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ladder-x {
   margin: 0 6px;
   color: #999;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ladder-price {
   box-sizing: border-box;
@@ -2166,7 +2166,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 1px solid #dcdcdc;
   border-radius: 3px;
   color: #757575;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ladder-del {
   width: auto;
@@ -2177,7 +2177,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 3px;
   background: #fff;
   color: #ff4d4f;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 22px;
   cursor: pointer;
 }
@@ -2197,7 +2197,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 3px;
   background: #fff;
   color: #409eff;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 24px;
   cursor: pointer;
 }
@@ -2211,12 +2211,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   align-items: center;
   gap: 6px;
   color: #666;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ladder-tip {
   margin: 6px 0 0;
   color: #999;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 18px;
 }
 /* 替代品牌料号 */
@@ -2236,7 +2236,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   width: 72px;
   margin-right: 6px;
   color: #409eff;
-  font-size: 12px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 .rsku-show input {
@@ -2258,7 +2258,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding: 0 8px;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .rsku-del {
   width: auto;
@@ -2269,7 +2269,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 3px;
   background: #fff;
   color: #ff4d4f;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 22px;
   cursor: pointer;
 }
@@ -2282,7 +2282,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 3px;
   background: #fff;
   color: #409eff;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 24px;
   cursor: pointer;
 }
@@ -2291,7 +2291,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   display: inline-block;
   margin-right: 14px;
   color: #333;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
 }
 .edit-recommend input[type='checkbox'] {
@@ -2330,7 +2330,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 3px;
   background: #ff4d4f;
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 18px;
   cursor: pointer;
 }
@@ -2346,16 +2346,16 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .edit-spec-big {
   color: #ff0000;
-  font-size: 16px;
+  font-size: 16.5px;
 }
 .edit-spec-sub {
   color: #0e01bf;
-  font-size: 15px;
+  font-size: 15.5px;
 }
 .edit-rule-table .chkspan {
   margin-right: 15px;
   color: #000;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .edit-rule-table .chkspan input {
   width: 16px;
@@ -2368,7 +2368,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 3px;
   background: #f2f2f2;
   color: #666;
-  font-size: 12px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 .xkst:hover {
@@ -2388,7 +2388,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 0;
   background: #06c;
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
   cursor: pointer;
 }
@@ -2418,7 +2418,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   height: 54px;
 }
 .gd-gallery__ph em {
-  font-size: 12.5px;
+  font-size: 13px;
   font-style: normal;
 }
 /* ---------- 盖楼导航：固定在左侧，仅多层时出现 ---------- */
@@ -2450,7 +2450,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-floors__cap {
   padding: 2px 0 5px;
   color: var(--c-label);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.25;
   text-align: center;
 }
@@ -2462,7 +2462,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   height: 30px;
   border-radius: var(--r-pill);
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   font-variant-numeric: tabular-nums;
@@ -2487,7 +2487,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding: 40px 0;
   margin: 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 /* ---------- 悬浮操作舱 / 图片查看器 / 站内轻提示 ---------- */
@@ -2512,25 +2512,25 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   overflow: hidden;
   max-width: 260px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .gd-dock__meta {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .gd-dock__price {
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--c-price);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
 }
 .gd-dock__price i {
   margin-right: 1px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 .gd-dock__btn {
@@ -2541,7 +2541,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-pill);
   background: linear-gradient(135deg, #1d6fe8, var(--c-accent));
   color: #fff;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(0, 148, 232, 0.3);
@@ -2627,7 +2627,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .gd-viewer__ph {
   color: rgba(148, 163, 184, 0.9);
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .gd-viewer__bar {
   position: absolute;
@@ -2688,12 +2688,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .gd-viewer__sku b {
   color: #e8eef6;
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 400;
 }
 .gd-viewer__sku em {
   color: #fff;
-  font-size: 20px;
+  font-size: 20.5px;
   font-style: normal;
   font-weight: 400;
 }
@@ -2714,7 +2714,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   background: var(--c-card);
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
 }
 .gd-toast > svg {
@@ -2727,7 +2727,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding-left: 10px;
   border-left: 1px solid var(--c-line);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -2763,7 +2763,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   /* 楼层角标与 test 旧站一致：当前楼层用红色标识 */
   background: var(--c-hot);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .detailSide .mintitle {
@@ -2771,7 +2771,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding-left: 10px;
   border-left: 3px solid var(--c-accent);
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -2801,7 +2801,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: 50%;
   background: #fff;
   color: #7a8797;
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: italic;
   line-height: 14px;
   text-align: center;
@@ -2819,7 +2819,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   align-items: baseline;
   gap: 4px;
   color: #8b98a9;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 400;
   line-height: 20px;
   white-space: nowrap;
@@ -2830,7 +2830,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .price-cur b {
   margin-right: 8px;
   color: #d40e0e;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 .detailSide .pintitle2 {
@@ -2838,7 +2838,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding-left: 10px;
   border-left: 3px solid var(--c-accent);
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 /* 价格 / 库存表 */
@@ -2852,7 +2852,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 0;
   background: var(--c-bg);
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
 }
@@ -2866,7 +2866,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   padding: 9px 10px;
   border-bottom: 1px dashed var(--c-line-2);
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .detailSide .detailPri tbody tr:last-child td {
   border-bottom: 0;
@@ -2913,7 +2913,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 0;
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
   outline: 0;
 }
@@ -2926,7 +2926,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border: 0;
   background: #fff;
   color: var(--c-muted);
-  font-size: 16px;
+  font-size: 16.5px;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease;
 }
@@ -2937,7 +2937,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .detailSide .detailAdd_ky p {
   margin: 0 0 5px;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .detailSide .detailAdd_ky p:last-child {
   margin-bottom: 0;
@@ -2954,7 +2954,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-pill);
   background: #fff;
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .detailSide .detailAdd_op {
   display: flex;
@@ -2972,7 +2972,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   line-height: 1.2;
   border: 0;
   border-radius: var(--r-pill);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
@@ -2999,7 +2999,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .detailSide .right-note span {
   color: var(--c-hot);
@@ -3022,7 +3022,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-pill);
   background: #fff;
   color: var(--c-muted) !important;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease;
 }
@@ -3072,13 +3072,13 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-empty__title {
   margin: 0 0 8px;
   color: var(--c-ink);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 700;
 }
 .gd-empty__desc {
   margin: 0 0 24px;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .gd-empty__acts {
   display: flex;
@@ -3096,7 +3096,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-pill);
   background: #fff;
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
   text-decoration: none;
   transition: all 0.2s ease;
 }
@@ -3161,7 +3161,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-pill);
   background: rgba(231, 76, 60, 0.08);
   color: var(--c-hot);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -3178,13 +3178,13 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   box-shadow: var(--sh-soft);
 }
 .clr-info__rate b {
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 .clr-info__rate i {
   margin-left: 1px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-style: normal;
   font-weight: 700;
 }
@@ -3197,7 +3197,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .clr-info__now {
   color: var(--c-price);
-  font-size: 26px;
+  font-size: 26.5px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -3205,14 +3205,14 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .clr-info__now em {
   margin-left: 1px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
   font-style: normal;
   font-weight: 600;
   letter-spacing: 0;
 }
 .clr-info__old {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: line-through;
 }
 .clr-info__save {
@@ -3220,7 +3220,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-xs);
   background: rgba(231, 76, 60, 0.12);
   color: var(--c-hot);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .clr-info__meta {
@@ -3231,7 +3231,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .clr-info__row {
   margin: 4px 0;
   color: var(--c-ink-2);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .clr-info__row em,
@@ -3247,24 +3247,24 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .clr-info__after summary {
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 .clr-info__after p {
   margin: 5px 0 0;
   color: var(--c-ink-2);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .clr-info__note {
   color: var(--c-label) !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
 }
 .clr-info__state {
   margin: 8px 0 0;
   padding: 6px 10px;
   border-radius: var(--r-xs);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-align: center;
 }

@@ -160,7 +160,7 @@ watch(
 .news-empty {
   padding: 60px 0;
   color: #999;
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 .news-category .pagination li.disabled a {

@@ -361,11 +361,11 @@ watch(() => route.fullPath, load)
 }
 .sr-bar__count {
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .sr-bar__count b {
   color: var(--c-accent);
-  font-size: 15px;
+  font-size: 15.5px;
 }
 .ct-seg {
   display: inline-flex;
@@ -410,7 +410,7 @@ watch(() => route.fullPath, load)
   border-radius: var(--r-sm);
   background: #fff;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -442,7 +442,7 @@ watch(() => route.fullPath, load)
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-stock i {
   width: 7px;
@@ -481,7 +481,7 @@ watch(() => route.fullPath, load)
   border: 0;
   background: transparent;
   color: var(--c-muted);
-  font-size: 15px;
+  font-size: 15.5px;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -497,7 +497,7 @@ watch(() => route.fullPath, load)
   background: transparent;
   color: var(--c-ink-2);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 .ct-stepper--sm {
@@ -517,17 +517,17 @@ watch(() => route.fullPath, load)
   color: var(--c-price);
 }
 .ct-price__cur {
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ct-price b {
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
   line-height: 1;
 }
 .ct-price__from {
   margin-left: 2px;
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 /* ===== 列表视图 ===== */
@@ -585,7 +585,7 @@ watch(() => route.fullPath, load)
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
@@ -597,7 +597,7 @@ watch(() => route.fullPath, load)
   margin: 5px 0 0;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 0.01em;
 }
 .ct-row__attrs {
@@ -611,13 +611,13 @@ watch(() => route.fullPath, load)
   border-radius: var(--r-xs);
   background: var(--c-line-2);
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
 }
 .ct-row__moq {
   margin: 6px 0 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ct-row__stock {
   display: flex;
@@ -626,7 +626,7 @@ watch(() => route.fullPath, load)
 }
 .ct-row__stocknum {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ct-row__acts {
   display: flex;
@@ -666,14 +666,14 @@ watch(() => route.fullPath, load)
   vertical-align: -11px;
 }
 .ct-clr-badge b {
-  font-size: 21px;
+  font-size: 21.5px;
   font-weight: 800;
   letter-spacing: -0.03em;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
 }
 .ct-clr-badge i {
   margin: 8px 0 0 1px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-style: normal;
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(150, 28, 8, 0.4);
@@ -691,13 +691,13 @@ watch(() => route.fullPath, load)
 }
 .sr-sellers__ttl {
   margin: 0;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--c-ink-2);
 }
 .sr-sellers__cnt {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sr-seller-list {
   display: flex;
@@ -723,17 +723,17 @@ watch(() => route.fullPath, load)
 }
 .sr-seller__name {
   flex: 1 1 auto;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .sr-seller__code {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sr-seller__go {
   flex: 0 0 auto;
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 </style>

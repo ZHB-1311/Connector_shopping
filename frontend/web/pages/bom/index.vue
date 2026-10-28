@@ -106,7 +106,7 @@
                   <li style="cursor: text; display: none">起订量限制(<em>0</em>)</li>
                 </ul>
               </td>
-              <td style="text-align: right; float:right; margin-top: 10px; font-size: 14px;">
+              <td style="text-align: right; float:right; margin-top: 10px; font-size: 14.5px;">
                 <a class="operation-btn editNum" href="javascript:" style="display: none;"><i class="layui-icon">&#xe6b2;</i>修改采购数量<span></span></a>
                 <a class="operation-btn" href="javascript:"><i class="layui-icon">&#xe654;</i>新增物料</a>
               </td>
@@ -421,7 +421,7 @@ watch(bom, (v) => {
     flex-direction: column;
   }
   .bomHdCap {
-    font-size: 18px;
+    font-size: 18.5px;
   }
   .bomHdCon {
     padding-left: 12px;
@@ -442,7 +442,7 @@ watch(bom, (v) => {
     min-width: 780px;
   }
   .bomHdCap {
-    font-size: 16px;
+    font-size: 16.5px;
   }
   .rep-code .inp {
     width: 100%;

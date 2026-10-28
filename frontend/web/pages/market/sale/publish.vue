@@ -513,7 +513,7 @@ useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 供应求�
 .sp-form { display: flex; flex-direction: column; gap: 14px; }
 .sp-sec { background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: 18px 20px; }
 .sp-sec h2 { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--c-ink); }
-.sp-sec h2 small { font-size: 12px; color: var(--c-label); font-weight: 400; margin-left: 8px; }
+.sp-sec h2 small { font-size: 12.5px; color: var(--c-label); font-weight: 400; margin-left: 8px; }
 .sp-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .sp-field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 160px; font-size: var(--fs-xs); color: var(--c-muted); }
 .sp-field--full { width: 100%; margin-bottom: 12px; }
@@ -524,13 +524,13 @@ useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 供应求�
 .sp-radio { display: flex; gap: 8px; margin-bottom: 14px; }
 .sp-radio__btn { border: 1px solid var(--c-line); background: #fff; border-radius: var(--r-sm); padding: 8px 20px; cursor: pointer; font-size: var(--fs-xs); color: var(--c-muted); }
 .sp-radio__btn.is-on { border-color: var(--c-accent); background: var(--c-accent-soft); color: var(--c-accent-dark); font-weight: 600; }
-.sp-hint { font-size: 12px; color: var(--c-label); margin: 6px 0 0; }
+.sp-hint { font-size: 12.5px; color: var(--c-label); margin: 6px 0 0; }
 .sp-pics { display: flex; flex-wrap: wrap; gap: 10px; }
 .sp-pic { position: relative; width: 104px; height: 104px; border: 1px solid var(--c-line); border-radius: var(--r-sm); overflow: hidden; background: #fff; }
 .sp-pic img { width: 100%; height: 100%; object-fit: contain; }
-.sp-pic__main { position: absolute; left: 0; top: 0; background: var(--c-accent); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 0 0 var(--r-xs) 0; }
+.sp-pic__main { position: absolute; left: 0; top: 0; background: var(--c-accent); color: #fff; font-size: 11.5px; padding: 1px 6px; border-radius: 0 0 var(--r-xs) 0; }
 .sp-pic__ops { position: absolute; inset: auto 0 0 0; display: flex; background: rgba(11,31,51,.72); }
-.sp-pic__ops button { flex: 1; border: 0; background: none; color: #fff; cursor: pointer; font-size: 12px; padding: 3px 0; }
+.sp-pic__ops button { flex: 1; border: 0; background: none; color: #fff; cursor: pointer; font-size: 12.5px; padding: 3px 0; }
 .sp-pic__ops button:disabled { opacity: .3; cursor: default; }
 .sp-pic__ops .is-del { color: #ffb4ab; }
 .sp-upload { width: 104px; height: 104px; border: 1px dashed var(--c-line); border-radius: var(--r-sm); display: grid; place-items: center; color: var(--c-muted); font-size: var(--fs-xs); cursor: pointer; background: #fafcfe; }
@@ -553,7 +553,7 @@ useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 供应求�
 .sp-ref__list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .sp-ref__list button { display: flex; gap: 10px; align-items: center; border: 1px solid var(--c-line); background: #fff; border-radius: var(--r-sm); padding: 6px 10px; cursor: pointer; text-align: left; }
 .sp-ref__list img { width: 32px; height: 32px; object-fit: contain; }
-.sp-ref__list em { display: block; font-style: normal; color: var(--c-label); font-family: var(--font-mono); font-size: 12px; }
+.sp-ref__list em { display: block; font-style: normal; color: var(--c-label); font-family: var(--font-mono); font-size: 12.5px; }
 .sp-link { border: 0; background: none; color: var(--c-accent-dark); cursor: pointer; }
 .sp-err { background: var(--c-hot-soft); color: var(--c-hot); border-radius: var(--r-sm); padding: 10px 14px; font-size: var(--fs-xs); }
 .sp-actions { display: flex; justify-content: flex-end; gap: 12px; }

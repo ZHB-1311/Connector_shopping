@@ -152,14 +152,14 @@ watch(keyword, (v) => {
 .bt-head__title {
   margin: 0;
   color: var(--c-ink);
-  font-size: 26px;
+  font-size: 26.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 .bt-head__sub {
   margin: 8px 0 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .bt-head__search {
   position: relative;
@@ -191,7 +191,7 @@ watch(keyword, (v) => {
   outline: 0;
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .bt-head__search button {
   display: inline-flex;
@@ -221,7 +221,7 @@ watch(keyword, (v) => {
 .bt-hot__ttl {
   margin: 0 0 14px;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .bt-hot__list {
@@ -256,7 +256,7 @@ watch(keyword, (v) => {
   border-radius: var(--r-sm);
   background: var(--c-bg);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 13.5px;
   font-style: normal;
   font-weight: 700;
 }
@@ -270,7 +270,7 @@ watch(keyword, (v) => {
 }
 .bt-hot__name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -299,7 +299,7 @@ watch(keyword, (v) => {
   height: 30px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease;
@@ -343,12 +343,12 @@ watch(keyword, (v) => {
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--lc, var(--c-accent)) 14%, #fff);
   color: var(--lc, var(--c-accent));
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 800;
 }
 .bt-sec__count {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .bt-sec__grid {
   display: grid;
@@ -362,7 +362,7 @@ watch(keyword, (v) => {
   padding: 7px 10px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease;
 }
@@ -384,7 +384,7 @@ watch(keyword, (v) => {
 .bt-brand__en {
   overflow: hidden;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -397,13 +397,13 @@ watch(keyword, (v) => {
   border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--lc, var(--c-accent)) 12%, #fff);
   color: var(--lc, var(--c-accent));
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.7;
 }
 .bt-empty {
   padding: 60px 0;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 
@@ -412,7 +412,7 @@ watch(keyword, (v) => {
     width: 100%;
   }
   .bt-head__title {
-    font-size: 22px;
+    font-size: 22.5px;
   }
   .bt-sec__grid {
     grid-template-columns: minmax(0, 1fr);
@@ -420,7 +420,7 @@ watch(keyword, (v) => {
   .bt-letters__item {
     width: 26px;
     height: 26px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 }
 </style>

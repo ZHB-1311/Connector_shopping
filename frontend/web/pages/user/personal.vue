@@ -198,14 +198,14 @@ await load()
   flex: 0 0 auto;
   width: 84px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pf__row dd {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   word-break: break-all;
 }
 .pf-in {

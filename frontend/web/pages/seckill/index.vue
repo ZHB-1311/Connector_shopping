@@ -199,7 +199,7 @@ watch(page, loadList)
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sk-bar__in a {
   color: var(--c-label);
@@ -253,20 +253,20 @@ watch(page, loadList)
   margin: 0 0 4px;
   color: rgba(255, 255, 255, 0.55);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.16em;
 }
 .sk-hero__ttl {
   margin: 0 0 8px;
   color: #fff;
-  font-size: 28px;
+  font-size: 28.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 .sk-hero__sub {
   margin: 0;
   color: rgba(255, 255, 255, 0.72);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .sk-hero__now {
   position: relative;
@@ -281,16 +281,16 @@ watch(page, loadList)
 }
 .sk-hero__nowk {
   color: rgba(255, 255, 255, 0.55);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .sk-hero__nowv {
   color: #fff;
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 700;
   line-height: 1.2;
 }
 .sk-hero__nows {
-  font-size: 12px;
+  font-size: 12.5px;
   color: rgba(255, 255, 255, 0.7);
 }
 .sk-hero__nows.is-s2 {
@@ -331,12 +331,12 @@ watch(page, loadList)
 }
 .sk-tab__t {
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .sk-tab__s {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sk-tab.is-going .sk-tab__s {
   color: var(--c-hot);
@@ -356,7 +356,7 @@ watch(page, loadList)
 .sk-tabs__none {
   margin: 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 /* ---------- 商品 ---------- */
@@ -375,7 +375,7 @@ watch(page, loadList)
 }
 .sk-sec__hint {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sk-grid {
   display: grid;
@@ -406,7 +406,7 @@ watch(page, loadList)
   border-radius: var(--r-xs);
   background: var(--c-hot);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 .sk-card__pic {
@@ -450,7 +450,7 @@ watch(page, loadList)
   overflow: hidden;
   min-height: 44px;
   color: var(--c-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.55;
   text-decoration: none;
@@ -471,17 +471,17 @@ watch(page, loadList)
   color: var(--c-hot);
 }
 .sk-card__cur i {
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 .sk-card__cur b {
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
   line-height: 1;
 }
 .sk-card__old {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sk-card__meta {
   display: flex;
@@ -489,7 +489,7 @@ watch(page, loadList)
   justify-content: space-between;
   gap: 8px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .sk-card__pct {
   color: var(--c-hot);
@@ -517,7 +517,7 @@ watch(page, loadList)
   border-radius: var(--r-xs);
   background: linear-gradient(90deg, var(--c-hot), #f97316);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -529,7 +529,7 @@ watch(page, loadList)
   padding: 80px 0;
   margin: 0;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 .sk-pager {

@@ -75,7 +75,7 @@ const hotTotal = computed(() => Number(data.value?.hot?.total || 0))
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pr-bar__in a {
   color: var(--c-label);
@@ -117,7 +117,7 @@ const hotTotal = computed(() => Number(data.value?.hot?.total || 0))
 .pr-sec__ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -133,12 +133,12 @@ const hotTotal = computed(() => Number(data.value?.hot?.total || 0))
 }
 .pr-sec__count {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pr-empty {
   padding: 56px 0;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 

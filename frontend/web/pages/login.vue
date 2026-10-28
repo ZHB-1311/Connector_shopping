@@ -108,11 +108,11 @@ async function submit() {
 /* 窄屏：登录表单字号、按钮高度略收，底部链接允许换行 */
 @media (max-width: 480px) {
   .af-form .af-input {
-    font-size: 14px;
+    font-size: 14.5px;
   }
   .af-form .af-submit {
     height: 44px;
-    font-size: 15px;
+    font-size: 15.5px;
     letter-spacing: 1px;
   }
   .af-form .af-links {

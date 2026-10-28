@@ -261,7 +261,7 @@ async function submitExpress() {
   display: block;
   margin-top: 10px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .rf-step.is-done .rf-step__label {
   color: var(--c-accent);
@@ -277,7 +277,7 @@ async function submitExpress() {
   border-radius: var(--r-sm);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .rf-alert svg {
   flex: 0 0 auto;
@@ -304,14 +304,14 @@ async function submitExpress() {
   flex: 0 0 auto;
   width: 108px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .rf-info dd {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   word-break: break-all;
 }
 .rf-reject {
@@ -351,7 +351,7 @@ async function submitExpress() {
     justify-content: flex-start;
   }
   .rf-step__label {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 }
 @media (max-width: 760px) {

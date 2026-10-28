@@ -110,7 +110,7 @@ watch(() => route.query, load)
   border-bottom: 1px solid var(--c-line-2);
 }
 .sj-card__hd .u-section-title {
-  font-size: 18px;
+  font-size: 18.5px;
   padding-left: 12px;
 }
 .sj-card__hd .u-section-title::before {
@@ -120,7 +120,7 @@ watch(() => route.query, load)
 .sj-card__hint {
   margin-left: auto;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .sj-list {
@@ -190,7 +190,7 @@ watch(() => route.query, load)
   overflow: hidden;
   min-height: 40px;
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -204,7 +204,7 @@ watch(() => route.query, load)
 }
 .sj-item__cnt {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sj-item__cnt b {
   color: var(--c-accent);
@@ -215,7 +215,7 @@ watch(() => route.query, load)
   gap: 3px;
   margin-left: auto;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   transition: var(--ease);
 }
 .sj-item__go svg {
@@ -230,7 +230,7 @@ watch(() => route.query, load)
   margin: 0;
   padding: 70px 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 

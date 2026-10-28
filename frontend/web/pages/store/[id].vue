@@ -215,7 +215,7 @@ watch(id, async () => {
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sp-bar__in a {
   color: var(--c-label);
@@ -276,7 +276,7 @@ watch(id, async () => {
   height: 100%;
   background: linear-gradient(135deg, var(--c-accent-soft), var(--c-blue-soft));
   color: var(--c-accent);
-  font-size: 34px;
+  font-size: 34.5px;
   font-weight: 700;
 }
 .sp-hero__main {
@@ -286,7 +286,7 @@ watch(id, async () => {
 .sp-hero__name {
   margin: 0 0 10px;
   color: var(--c-ink);
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 800;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -305,7 +305,7 @@ watch(id, async () => {
   max-width: 100%;
   padding: 2px 10px;
   border-radius: var(--r-pill);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 18px;
 }
 .sp-tag--type {
@@ -342,12 +342,12 @@ watch(id, async () => {
 }
 .sp-stat b {
   color: var(--c-price);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 700;
 }
 .sp-stat em {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 
@@ -398,7 +398,7 @@ watch(id, async () => {
   background: transparent;
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .sp-srh__btn {
   flex: 0 0 auto;
@@ -409,7 +409,7 @@ watch(id, async () => {
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);
@@ -428,7 +428,7 @@ watch(id, async () => {
   background: var(--c-card);
   color: var(--c-accent);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);
@@ -467,7 +467,7 @@ watch(id, async () => {
   padding: 8px 20px;
   border-radius: var(--r-pill);
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -493,7 +493,7 @@ watch(id, async () => {
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -521,7 +521,7 @@ watch(id, async () => {
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sp-contactpop__row span {
   color: var(--c-label);
@@ -565,13 +565,13 @@ watch(id, async () => {
 .sp-empty__t {
   margin: 0 0 6px;
   color: var(--c-ink-2);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 .sp-empty__d {
   margin: 0 0 20px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .sp-empty__btn {
   display: inline-flex;
@@ -581,7 +581,7 @@ watch(id, async () => {
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -621,7 +621,7 @@ watch(id, async () => {
     height: 64px;
   }
   .sp-hero__name {
-    font-size: 18px;
+    font-size: 18.5px;
   }
   .sp-hero__side {
     flex-direction: column;

@@ -178,7 +178,7 @@ useHead({ title: '商品评价 - 电子元器件之家' })
 .ap-score {
   margin-left: 8px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 响应式（窄屏适配，桌面端不变） ---------- */

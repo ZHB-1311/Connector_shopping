@@ -112,16 +112,16 @@ async function submit() {
 /* 窄屏：注册表单字号、按钮高度略收，协议行改为顶部对齐避免错位 */
 @media (max-width: 480px) {
   .af-form .af-input {
-    font-size: 14px;
+    font-size: 14.5px;
   }
   .af-form .af-submit {
     height: 44px;
-    font-size: 15px;
+    font-size: 15.5px;
     letter-spacing: 1px;
   }
   .af-form .af-agree {
     align-items: flex-start;
-    font-size: 12px;
+    font-size: 12.5px;
   }
 }
 </style>

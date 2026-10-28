@@ -357,7 +357,7 @@ onMounted(() => load())
   background: transparent;
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   text-decoration: none;
   cursor: pointer;
   transition: var(--ease);
@@ -404,7 +404,7 @@ onMounted(() => load())
   border-radius: var(--r-pill);
   background: var(--c-hot);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 17px;
   text-align: center;
@@ -453,7 +453,7 @@ onMounted(() => load())
   padding: 0;
   border: 0;
   color: #fff;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .ft-side__close {
@@ -488,7 +488,7 @@ onMounted(() => load())
   border-radius: 0;
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* ---------- 服务条目 ---------- */
@@ -553,7 +553,7 @@ onMounted(() => load())
 .ft-svc__ttl {
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -562,7 +562,7 @@ onMounted(() => load())
   overflow: hidden;
   margin: 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -634,7 +634,7 @@ onMounted(() => load())
 .ft-qr__ttl {
   margin: 0 0 16px;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .ft-qr__box {
@@ -658,12 +658,12 @@ onMounted(() => load())
 .ft-qr__tip {
   margin: 14px 0 0;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ft-qr__sub {
   margin: 5px 0 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ==================== Dark Prestige Footer ==================== */
@@ -680,7 +680,7 @@ onMounted(() => load())
   margin-top: 40px;
   background: var(--dk-bg);
   color: var(--dk-ink);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.7;
   isolation: isolate;
 }
@@ -740,7 +740,7 @@ onMounted(() => load())
 }
 .dk-band__text {
   font-style: normal;
-  font-size: 13px;
+  font-size: 13.5px;
   letter-spacing: 1px;
 }
 
@@ -770,7 +770,7 @@ onMounted(() => load())
 .dk-brand__slogan {
   margin: 12px 0 0;
   color: var(--dk-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   letter-spacing: 0.04em;
 }
 .dk-brand__tel {
@@ -778,7 +778,7 @@ onMounted(() => load())
   margin-top: 18px;
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 29px;
+  font-size: 29.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -791,7 +791,7 @@ onMounted(() => load())
 .dk-brand__telcap {
   margin: 6px 0 0;
   color: var(--dk-dim);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 0.12em;
 }
 .dk-brand__meta {
@@ -805,7 +805,7 @@ onMounted(() => load())
   gap: 8px;
   margin-bottom: 9px;
   color: var(--dk-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .dk-brand__meta li:last-child {
@@ -835,7 +835,7 @@ onMounted(() => load())
   margin: 0 0 16px;
   padding-bottom: 10px;
   color: #fff;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -866,7 +866,7 @@ onMounted(() => load())
   text-overflow: ellipsis;
   vertical-align: bottom;
   color: var(--dk-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   transition: color 0.25s ease;
 }
 .dk-links__list a::after {
@@ -920,7 +920,7 @@ onMounted(() => load())
 }
 .dk-qr__ph {
   color: var(--dk-dim);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .dk-qr__wechat {
   position: absolute;
@@ -945,13 +945,13 @@ onMounted(() => load())
 .dk-qr__tip {
   margin: 14px 0 0;
   color: var(--dk-ink);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .dk-qr__sub {
   margin: 4px 0 0;
   color: var(--dk-dim);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* ---------- 版权与资质 ---------- */
@@ -970,11 +970,11 @@ onMounted(() => load())
 .dk-friend__label {
   flex: 0 0 auto;
   color: var(--dk-dim);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .dk-friend a {
   color: var(--dk-dim);
-  font-size: 11.5px;
+  font-size: 12px;
   transition: color 0.25s ease;
 }
 .dk-friend a:hover {
@@ -996,7 +996,7 @@ onMounted(() => load())
   flex-wrap: wrap;
   margin: 0;
   color: var(--dk-dim);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .dk-legal__copy a {
   color: var(--dk-dim);
@@ -1055,7 +1055,7 @@ onMounted(() => load())
     grid-template-columns: 1fr;
   }
   .dk-brand__tel {
-    font-size: 25px;
+    font-size: 25.5px;
   }
   .ft-item {
     width: 52px;

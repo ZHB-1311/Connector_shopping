@@ -199,7 +199,7 @@ function gotoLetter(l: string) {
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .br-bar__in a {
   color: var(--c-label);
@@ -236,20 +236,20 @@ function gotoLetter(l: string) {
   margin: 0 0 4px;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.16em;
 }
 .br-hero__ttl {
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 .br-hero__sub {
   margin: 0;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .br-hero__srh {
   position: relative;
@@ -290,7 +290,7 @@ function gotoLetter(l: string) {
   background: transparent;
   color: var(--c-ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 .br-hero__clear {
   display: inline-flex;
@@ -323,7 +323,7 @@ function gotoLetter(l: string) {
   background: var(--c-accent);
   color: #fff;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
   transition: var(--ease);
@@ -349,7 +349,7 @@ function gotoLetter(l: string) {
 }
 .br-sec__hint {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- 推荐品牌网格 ---------- */
@@ -401,7 +401,7 @@ function gotoLetter(l: string) {
   background: var(--c-accent-soft);
   color: var(--c-accent);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -409,7 +409,7 @@ function gotoLetter(l: string) {
   max-width: 100%;
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -422,7 +422,7 @@ function gotoLetter(l: string) {
   overflow: hidden;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -441,7 +441,7 @@ function gotoLetter(l: string) {
 .br-index__k {
   margin-right: 6px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .br-index__l {
   display: inline-flex;
@@ -454,7 +454,7 @@ function gotoLetter(l: string) {
   border-radius: var(--r-xs);
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -492,7 +492,7 @@ function gotoLetter(l: string) {
   background: var(--c-accent);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 .br-group__n {
@@ -500,7 +500,7 @@ function gotoLetter(l: string) {
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .br-group__body {
   display: grid;
@@ -515,7 +515,7 @@ function gotoLetter(l: string) {
   padding: 7px 8px;
   border-radius: var(--r-xs);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -533,7 +533,7 @@ function gotoLetter(l: string) {
   overflow: hidden;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -541,14 +541,14 @@ function gotoLetter(l: string) {
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* ---------- 空态 ---------- */
 .br-empty {
   padding: 60px 0;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 .br-empty p {
@@ -562,7 +562,7 @@ function gotoLetter(l: string) {
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   transition: var(--ease);
 }

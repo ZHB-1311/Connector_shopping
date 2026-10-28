@@ -76,7 +76,7 @@ function fmtCount(n: number) {
   border-radius: var(--r-xs);
   background: var(--c-accent);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ms-card__cond {
   position: absolute;
@@ -86,7 +86,7 @@ function fmtCount(n: number) {
   border-radius: var(--r-xs);
   background: rgba(11, 31, 51, 0.72);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .ms-card__cond.is-new {
   background: var(--c-green);
@@ -130,7 +130,7 @@ function fmtCount(n: number) {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--c-label);
 }
 .ms-card__foot {

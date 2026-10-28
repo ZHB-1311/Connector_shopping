@@ -196,11 +196,11 @@ watch(() => route.query, load)
 }
 .bl-stat__label {
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .bl-stat__num {
   color: var(--c-ink);
-  font-size: 26px;
+  font-size: 26.5px;
   font-weight: 700;
   line-height: 1;
 }

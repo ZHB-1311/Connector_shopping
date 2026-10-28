@@ -143,7 +143,7 @@ useHead({ title: '交易信息搜索 - 供应求购 | 电子元器件之家', me
 .ms-group { background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--r-md); padding: 16px 18px; margin-bottom: 14px; }
 .ms-group__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .ms-group__head h2 { margin: 0; font-size: var(--fs-sm); display: flex; align-items: center; gap: 8px; }
-.ms-src { font-size: 12px; color: #fff; border-radius: var(--r-xs); padding: 2px 8px; background: var(--c-accent); }
+.ms-src { font-size: 12.5px; color: #fff; border-radius: var(--r-xs); padding: 2px 8px; background: var(--c-accent); }
 .ms-src.is-clearance { background: var(--c-hot); }
 .ms-src.is-purchase { background: var(--c-green); }
 .ms-more { font-size: var(--fs-xs); color: var(--c-accent-dark); }
@@ -151,14 +151,14 @@ useHead({ title: '交易信息搜索 - 供应求购 | 电子元器件之家', me
 .ms-list { display: flex; flex-direction: column; }
 .ms-row { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--c-line-2); color: inherit; }
 .ms-row:first-child { border-top: 0; }
-.ms-row img, .ms-row__ph { width: 76px; height: 76px; border: 1px solid var(--c-line-2); border-radius: var(--r-sm); background: #fff; object-fit: contain; display: grid; place-items: center; font-size: 12px; color: var(--c-label); flex: none; }
+.ms-row img, .ms-row__ph { width: 76px; height: 76px; border: 1px solid var(--c-line-2); border-radius: var(--r-sm); background: #fff; object-fit: contain; display: grid; place-items: center; font-size: 12.5px; color: var(--c-label); flex: none; }
 .ms-row__main { flex: 1; min-width: 0; }
 .ms-row__main h3 { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--c-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-row__main p { margin: 0; color: var(--c-muted); font-size: var(--fs-xs); }
 .mono { font-family: var(--font-mono); }
-.ms-row__meta { display: flex; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--c-label); }
+.ms-row__meta { display: flex; gap: 12px; margin-top: 6px; font-size: 12.5px; color: var(--c-label); }
 .ms-row__right { text-align: right; flex: none; }
 .ms-row__price { color: var(--c-price); font-weight: 700; font-size: var(--fs-sm); }
-.ms-row__old { font-size: 12px; color: var(--c-label); text-decoration: line-through; }
+.ms-row__old { font-size: 12.5px; color: var(--c-label); text-decoration: line-through; }
 .ms-row:hover h3 { color: var(--c-accent-dark); }
 </style>

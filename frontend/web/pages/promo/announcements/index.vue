@@ -136,7 +136,7 @@ function retry() {
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .al-bar__in a {
   color: var(--c-label);
@@ -194,7 +194,7 @@ function retry() {
 .al-hd__ttl {
   margin: 0;
   color: var(--c-ink);
-  font-size: 20px;
+  font-size: 20.5px;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -0.01em;
@@ -202,7 +202,7 @@ function retry() {
 .al-hd__sub {
   margin: 3px 0 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .al-hd__count {
   margin-left: auto;
@@ -210,7 +210,7 @@ function retry() {
   border-radius: var(--r-pill);
   background: var(--c-card);
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ---------- 列表：标题优先，日期弱化 ---------- */
@@ -254,7 +254,7 @@ function retry() {
   border-radius: var(--r-xs);
   background: var(--c-accent);
   color: #fff;
-  font-size: 11px;
+  font-size: 11.5px;
   font-style: normal;
   font-weight: 700;
   line-height: 1.6;
@@ -262,7 +262,7 @@ function retry() {
 .al-name {
   overflow: hidden;
   color: var(--c-ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -275,7 +275,7 @@ function retry() {
 .al-sum {
   overflow: hidden;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.6;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -284,7 +284,7 @@ function retry() {
   flex: 0 0 auto;
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .al-cta {
   display: inline-flex;
@@ -292,7 +292,7 @@ function retry() {
   align-items: center;
   gap: 1px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   opacity: 0;
   transform: translateX(-4px);
   transition: var(--ease);
@@ -328,7 +328,7 @@ function retry() {
 .al-state {
   padding: 64px 20px;
   color: var(--c-label);
-  font-size: 14px;
+  font-size: 14.5px;
   text-align: center;
 }
 .al-state p {
@@ -349,7 +349,7 @@ function retry() {
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 32px;
   text-decoration: none;
   cursor: pointer;
@@ -376,7 +376,7 @@ function retry() {
     display: none;
   }
   .al-hd__ttl {
-    font-size: 18px;
+    font-size: 18.5px;
   }
   .al-link {
     gap: 10px;
@@ -385,7 +385,7 @@ function retry() {
     display: none;
   }
   .al-name {
-    font-size: 13.5px;
+    font-size: 14px;
   }
   .al-sum {
     display: none;

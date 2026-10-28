@@ -291,7 +291,7 @@ watch(() => route.query, load)
   gap: 8px;
   height: 40px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pr-bar__in a {
   color: var(--c-label);
@@ -340,7 +340,7 @@ watch(() => route.query, load)
   margin: 0 0 8px;
   color: var(--c-accent);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.2em;
 }
@@ -359,7 +359,7 @@ watch(() => route.query, load)
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -584,7 +584,7 @@ watch(() => route.query, load)
 }
 .pr-field__lb {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   letter-spacing: 0.02em;
 }
 .pr-field select,
@@ -650,7 +650,7 @@ watch(() => route.query, load)
   align-items: center;
   gap: 8px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pr-sort select {
   height: 34px;
@@ -730,7 +730,7 @@ watch(() => route.query, load)
 }
 .pr-row__noimg {
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .pr-row__main {
   display: flex;
@@ -748,7 +748,7 @@ watch(() => route.query, load)
 .pr-row__ttl {
   margin: 0;
   min-width: 0;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   line-height: 1.45;
 }
@@ -766,14 +766,14 @@ watch(() => route.query, load)
 .pr-row__date {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .pr-row__product {
   margin: 0;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -788,7 +788,7 @@ watch(() => route.query, load)
   border-radius: var(--r-pill);
   background: var(--c-bg);
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .pr-tag.is-source {
@@ -808,7 +808,7 @@ watch(() => route.query, load)
   overflow: hidden;
   margin: 0;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .pr-row__ft {
@@ -824,19 +824,19 @@ watch(() => route.query, load)
   align-items: center;
   gap: 8px;
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pr-buyer__tag {
   padding: 1px 8px;
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 .pr-row__manage {
   margin-left: auto;
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   text-decoration: none;
 }
 .pr-row__manage:hover {
@@ -855,11 +855,11 @@ watch(() => route.query, load)
 }
 .pr-side__label {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .pr-side__budget {
   color: var(--c-price);
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 800;
   line-height: 1.2;
   word-break: break-all;
@@ -871,7 +871,7 @@ watch(() => route.query, load)
   border-radius: var(--r-pill);
   background: var(--c-accent);
   color: #fff;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
@@ -890,7 +890,7 @@ watch(() => route.query, load)
   border-radius: var(--r-md);
   background: var(--c-card);
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: center;
 }
 .pr-pager {

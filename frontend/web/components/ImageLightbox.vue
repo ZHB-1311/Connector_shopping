@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
+  font-size: 13.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   color: rgba(255, 255, 255, 0.66);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 .ilb__close {
   pointer-events: auto;
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
   transition: transform 0.08s linear;
   will-change: transform;
 }
-.ilb__ph { color: rgba(255, 255, 255, 0.5); font-size: 14px; }
+.ilb__ph { color: rgba(255, 255, 255, 0.5); font-size: 14.5px; }
 .ilb__nav {
   position: absolute;
   top: 50%;
@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: rgba(255, 255, 255, 0.88);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   transition: var(--ease);
 }
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
   min-width: 46px;
   color: rgba(255, 255, 255, 0.7);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   text-align: center;
 }
 .ilb__div { width: 1px; height: 18px; margin: 0 4px; background: rgba(255, 255, 255, 0.18); }

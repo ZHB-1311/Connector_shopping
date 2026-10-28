@@ -263,14 +263,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .qf { width: min(1000px, 96vw); height: min(660px, 88vh); background: var(--c-card); border-radius: var(--r-lg); box-shadow: var(--sh-hover); display: flex; flex-direction: column; overflow: hidden; }
 .qf__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--c-line); }
 .qf__title { font-size: var(--fs-md); font-weight: 700; color: var(--c-ink); margin: 0; }
-.qf__close { border: 0; background: none; font-size: 26px; line-height: 1; color: var(--c-label); cursor: pointer; padding: 0 4px; }
+.qf__close { border: 0; background: none; font-size: 26.5px; line-height: 1; color: var(--c-label); cursor: pointer; padding: 0 4px; }
 .qf__close:hover { color: var(--c-ink); }
 .qf__body { flex: 1; display: flex; min-height: 0; }
 .qf__tabs { width: 168px; flex: 0 0 168px; border-right: 1px solid var(--c-line); overflow-y: auto; padding: 8px 0; background: var(--c-bg); }
 .qf__tab { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; border: 0; background: none; text-align: left; padding: 10px 16px; font-size: var(--fs-sm); color: var(--c-ink-2); cursor: pointer; }
 .qf__tab:hover { color: var(--c-accent); }
 .qf__tab.is-on { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 600; box-shadow: inset 3px 0 0 var(--c-accent); }
-.qf__tab em { font-style: normal; font-size: 12px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; padding: 0 5px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; }
+.qf__tab em { font-style: normal; font-size: 12.5px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; padding: 0 5px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; }
 .qf__pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .qf__pane-head { display: flex; align-items: center; gap: 16px; padding: 14px 20px 8px; }
 .qf__pane-title { font-size: var(--fs-sm); color: var(--c-ink); }
@@ -289,7 +289,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .qf__opt input { flex: 0 0 auto; width: 15px; height: 15px; accent-color: var(--c-accent); }
 /* 名称不再撑满整格：计数紧贴名称（做成带底色的角标），避免被误读成右侧邻项的数量 */
 .qf__opt-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qf__opt-count { flex: 0 0 auto; font-style: normal; font-size: 11px; line-height: 17px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-accent-soft); color: var(--c-accent); font-weight: 700; }
+.qf__opt-count { flex: 0 0 auto; font-style: normal; font-size: 11.5px; line-height: 17px; padding: 0 6px; border-radius: var(--r-pill); background: var(--c-accent-soft); color: var(--c-accent); font-weight: 700; }
 .qf__opt-count.is-zero { background: #f1f3f6; color: #b6bfca; font-weight: 400; }
 .qf__opt.is-on .qf__opt-name { color: var(--c-accent); font-weight: 600; }
 .qf__opt.is-on .qf__opt-count { background: var(--c-accent); color: #fff; }

@@ -55,13 +55,14 @@
   --ease: all 0.2s ease-in-out;
 
   /* 字号阶梯（全站排版层级，禁止再写死 font-size）
-     2026-09-29 用户要求「整体字号大一号」：各档统一 +1px */
-  --fs-xs: 13px;
-  --fs-sm: 15px;
-  --fs-md: 17px;
-  --fs-lg: 21px;
-  --fs-xl: 29px;
-  --fs-2xl: 42px;
+     2026-09-29 用户要求「整体字号大一号」：各档统一 +1px；
+     2026-10-28 再要求「全部字体大一丢丢」，各档与组件内 px 字号统一 +0.5px */
+  --fs-xs: 13.5px;
+  --fs-sm: 15.5px;
+  --fs-md: 17.5px;
+  --fs-lg: 21.5px;
+  --fs-xl: 29.5px;
+  --fs-2xl: 42.5px;
 
   /* 字体 */
   --font-sans: Inter, Roboto, 'HarmonyOS Sans SC', 'HarmonyOS Sans', -apple-system, BlinkMacSystemFont,
@@ -144,7 +145,7 @@
   margin: 0;
   padding-left: 14px;
   color: var(--c-ink);
-  font-size: 24px;
+  font-size: 24.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -168,7 +169,7 @@
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 20px;
   text-decoration: none;
   transition: var(--ease);
@@ -194,7 +195,7 @@
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   text-decoration: none;
   transition: var(--ease);
@@ -220,12 +221,12 @@
   color: var(--c-price);
 }
 .site .u-price b {
-  font-size: 18px;
+  font-size: 18.5px;
   font-weight: 700;
   line-height: 1;
 }
 .site .u-price i {
-  font-size: 12px;
+  font-size: 12.5px;
   font-style: normal;
 }
 /* 库存状态点 */
@@ -233,7 +234,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--c-label);
 }
 .site .u-stock::before {
@@ -279,8 +280,8 @@
 /* 页面整体撑满视口，内容不足时页脚仍贴底（避免页脚跑到页面中间） */
 html, body { min-height: 100%; }
 /* 全站字号基线整体上调一档（rem / 继承文本随之变大） */
-html { font-size: 17px; }
-body { font-size: 15px; }
+html { font-size: 17.5px; }
+body { font-size: 15.5px; }
 /* 页面底色与旧主题 style.css 的 body 背景一致（dev 下旧 CSS 代理不到，避免露出透明画布） */
 body { background: #f5f5f7; }
 .site { min-height: 100vh; display: flex; flex-direction: column; }
@@ -297,11 +298,11 @@ body { background: #f5f5f7; }
 @media (max-width: 992px) { .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
 .muted { color: var(--c-label); }
 .price { color: var(--c-accent); font-weight: 700; }
-.price .unit { font-size: 12px; }
+.price .unit { font-size: 12.5px; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 9px 20px; border-radius: var(--r-sm); border: 1px solid var(--c-line);
-  background: var(--c-card); color: var(--c-ink); cursor: pointer; font-size: 14px;
+  background: var(--c-card); color: var(--c-ink); cursor: pointer; font-size: 14.5px;
 }
 .btn:hover { border-color: var(--c-accent); color: var(--c-accent); }
 .btn-primary { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
@@ -341,7 +342,7 @@ body { background: #f5f5f7; }
 .site .header-area .middle-header::after { content: ''; display: table; clear: both; }
 
 /* ===== 爆款推荐：标题内“更多”链接（避免命中 .more 胶囊按钮样式，被表格遮挡）===== */
-.products-list .container .title .hot-more { float: right; margin: 2px 0 0 20px; color: var(--c-accent); font-size: 14px; line-height: 22px; }
+.products-list .container .title .hot-more { float: right; margin: 2px 0 0 20px; color: var(--c-accent); font-size: 14.5px; line-height: 22px; }
 .products-list .container .title .hot-more:hover { color: var(--c-accent-dark); }
 
 /* ===== 分页（统一成产品目录数字分页样式，全局生效）===== */
@@ -356,7 +357,7 @@ body { background: #f5f5f7; }
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 36px; padding: 0 10px;
   border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-card);
-  color: var(--c-muted); font-size: 14px; text-decoration: none; cursor: pointer;
+  color: var(--c-muted); font-size: 14.5px; text-decoration: none; cursor: pointer;
   transition: var(--ease);
 }
 .site .list_pagination ul.pagination > li > a:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-card); }
@@ -381,7 +382,7 @@ body { background: #f5f5f7; }
   background: var(--c-card);
   color: var(--c-ink);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 15.5px;
   padding: 10px 12px;
   border-left: 3px solid var(--c-accent);
   border-radius: var(--r-xs);

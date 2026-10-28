@@ -293,12 +293,12 @@ useHead(() => ({
 .sd-state { padding: 70px 0; text-align: center; color: var(--c-muted); }
 .sd-wrap { padding-top: 18px; }
 .sd-head { background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--r-md) var(--r-md) 0 0; padding: 18px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.sd-tag { background: var(--c-accent); color: #fff; border-radius: var(--r-xs); padding: 2px 8px; font-size: 12px; }
+.sd-tag { background: var(--c-accent); color: #fff; border-radius: var(--r-xs); padding: 2px 8px; font-size: 12.5px; }
 .sd-ttl { margin: 0; font-size: var(--fs-lg); color: var(--c-ink); }
-.sd-status { font-size: 12px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-green-soft); color: var(--c-green); }
+.sd-status { font-size: 12.5px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-green-soft); color: var(--c-green); }
 .sd-status.is-3 { background: var(--c-line-2); color: var(--c-muted); }
 .sd-status.is-4, .sd-status.is-5 { background: var(--c-hot-soft); color: var(--c-hot); }
-.sd-sub { width: 100%; display: flex; gap: 16px; font-size: 12px; color: var(--c-label); }
+.sd-sub { width: 100%; display: flex; gap: 16px; font-size: 12.5px; color: var(--c-label); }
 .sd-head__ops { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .sd-btn { border: 1px solid var(--c-line); background: #fff; color: var(--c-ink-2); border-radius: var(--r-sm); padding: 7px 14px; font-size: var(--fs-xs); cursor: pointer; text-decoration: none; }
 .sd-btn:hover { border-color: var(--c-accent); color: var(--c-accent-dark); }
@@ -315,7 +315,7 @@ useHead(() => ({
 .sd-gal__nav:hover { background: rgba(11, 31, 51, 0.68); }
 .sd-gal__nav.is-prev { left: 12px; }
 .sd-gal__nav.is-next { right: 12px; }
-.sd-gal__idx { position: absolute; left: 12px; bottom: 12px; padding: 2px 10px; border-radius: var(--r-pill); background: rgba(11, 31, 51, 0.55); color: #fff; font-family: var(--font-mono); font-size: 12px; }
+.sd-gal__idx { position: absolute; left: 12px; bottom: 12px; padding: 2px 10px; border-radius: var(--r-pill); background: rgba(11, 31, 51, 0.55); color: #fff; font-family: var(--font-mono); font-size: 12.5px; }
 .sd-gal__zoom { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(11, 31, 51, 0.45); color: #fff; cursor: pointer; transition: var(--ease); }
 .sd-gal__zoom svg { width: 18px; height: 18px; }
 .sd-gal__zoom:hover { background: rgba(11, 31, 51, 0.7); }
@@ -334,12 +334,12 @@ useHead(() => ({
 .sd-contact h3 { margin: 0 0 10px; font-size: var(--fs-sm); }
 .sd-contact__list { display: flex; flex-direction: column; gap: 8px; }
 .sd-contact__item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--c-accent-soft); border-radius: var(--r-sm); text-decoration: none; color: var(--c-ink); }
-.sd-contact__type { font-size: 12px; color: var(--c-accent-dark); background: #fff; border-radius: var(--r-xs); padding: 2px 8px; }
+.sd-contact__type { font-size: 12.5px; color: var(--c-accent-dark); background: #fff; border-radius: var(--r-xs); padding: 2px 8px; }
 .sd-contact__val { font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; }
 .sd-contact__none { color: var(--c-label); font-size: var(--fs-xs); }
 .sd-ref { margin-top: 14px; font-size: var(--fs-xs); color: var(--c-muted); }
 .sd-ref a { color: var(--c-accent-dark); }
-.sd-note { margin: 16px 0 0; font-size: 12px; line-height: 1.7; color: var(--c-label); background: var(--c-warn-soft); border-radius: var(--r-sm); padding: 10px 12px; }
+.sd-note { margin: 16px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--c-label); background: var(--c-warn-soft); border-radius: var(--r-sm); padding: 10px 12px; }
 .sd-section { background: var(--c-card); border: 1px solid var(--c-line); border-top: 0; padding: 18px 22px; }
 .sd-section:last-child { border-radius: 0 0 var(--r-md) var(--r-md); }
 .sd-section h2 { margin: 0 0 10px; font-size: var(--fs-sm); color: var(--c-ink); }

@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--c-line-2);
   background: var(--c-bg);
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 .rc__list {
@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
 .rc__state {
   padding: 18px 12px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
   text-align: center;
 }
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
   background: none;
   color: var(--c-accent);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 .rc__ft {
@@ -494,7 +494,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
   background: var(--c-card);
   color: var(--c-muted);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 .rc__btn:hover {

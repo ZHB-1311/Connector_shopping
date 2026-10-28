@@ -449,7 +449,7 @@ useHead(() => ({ title: `${info.value?.title || '供货详情'} - 电子元器�
   text-align: center;
   color: #666;
 }
-.detail-empty__box p { margin: 0 0 16px; font-size: 16px; }
+.detail-empty__box p { margin: 0 0 16px; font-size: 16.5px; }
 .detail-empty__box a {
   display: inline-block;
   padding: 8px 22px;

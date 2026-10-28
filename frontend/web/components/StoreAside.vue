@@ -212,7 +212,7 @@ const features = [
   padding-bottom: 12px;
   border-bottom: 1px solid var(--c-line-2);
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .sa-card__hd::after {
@@ -258,7 +258,7 @@ const features = [
   height: 100%;
   background: linear-gradient(135deg, var(--c-accent-soft), var(--c-blue-soft));
   color: var(--c-accent);
-  font-size: 22px;
+  font-size: 22.5px;
   font-weight: 700;
 }
 .sa-shop__txt {
@@ -271,7 +271,7 @@ const features = [
   overflow: hidden;
   margin: 0 0 6px;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -281,7 +281,7 @@ const features = [
   border-radius: var(--r-pill);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* ---------- 评分 ---------- */
@@ -301,13 +301,13 @@ const features = [
   display: block;
   color: var(--c-price);
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   line-height: 1.2;
 }
 .sa-score__item span {
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* ---------- 档案明细 ---------- */
@@ -319,7 +319,7 @@ const features = [
   align-items: flex-start;
   gap: 10px;
   padding: 5px 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .sa-meta__row dt {
@@ -363,7 +363,7 @@ const features = [
   padding: 7px 10px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 13px;
+  font-size: 13.5px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -380,7 +380,7 @@ const features = [
 .sa-cate__num {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sa-cate__link:hover .sa-cate__num,
 .sa-cate__sub a:hover .sa-cate__num {
@@ -394,7 +394,7 @@ const features = [
 }
 .sa-cate__sub a {
   padding: 5px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sa-cate__all {
   display: block;
@@ -402,7 +402,7 @@ const features = [
   padding-top: 12px;
   border-top: 1px solid var(--c-line-2);
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: center;
   text-decoration: none;
 }
@@ -442,13 +442,13 @@ const features = [
 .sa-feat__txt h3 {
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 .sa-feat__txt p {
   margin: 3px 0 0;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
@@ -463,7 +463,7 @@ const features = [
   align-items: flex-start;
   gap: 8px;
   padding: 6px 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .sa-contact__ico {
