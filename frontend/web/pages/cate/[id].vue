@@ -18,6 +18,7 @@
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
       </div>
       <div v-if="subCates.length" class="ct-subs">
+        <span class="ct-subs__label">子分类</span>
         <nav ref="subRowEl" class="ct-subs__row" :class="{ 'is-fade': subOverflow }" aria-label="子分类">
           <NuxtLink
             v-for="vo in subCates"
@@ -1012,49 +1013,75 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：单行横滚 + 「全部分类」展开面板（对齐立创文字链语言） */
-.ct-subs { display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* 子分类：带底色的分类条（左标签 + 单行横滚 + 「全部分类」展开面板） */
+.ct-subs {
+  display: flex; align-items: center; gap: 14px; min-width: 0;
+  padding: 9px 14px;
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+}
+/* ct-subs__label：「子分类」固定标签，主色竖条 + 加粗字，让人一眼认出这是分类导航 */
+.ct-subs__label {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding-right: 14px;
+  border-right: 1px solid var(--c-line);
+  color: var(--c-accent); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.04em;
+}
+.ct-subs__label::before {
+  content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--c-accent);
+}
 .ct-subs__row {
-  display: flex; flex-wrap: nowrap; align-items: center; gap: 22px;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 18px;
   flex: 1 1 auto; min-width: 0;
   overflow-x: auto; overflow-y: hidden;
-  padding: 3px 0 5px;
+  padding: 2px 0;
   scrollbar-width: none;
 }
 .ct-subs__row::-webkit-scrollbar { display: none; }
 .ct-subs__row.is-fade {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
 }
 .ct-sub {
-  display: inline-flex; align-items: baseline; gap: 5px;
+  display: inline-flex; align-items: center; gap: 6px;
   flex: 0 0 auto;
-  padding-bottom: 2px;
-  border-bottom: 2px solid transparent;
-  color: var(--c-ink-2); font-size: var(--fs-xs); line-height: 1.5;
+  padding: 3px 4px;
+  border-radius: var(--r-sm);
+  color: var(--c-ink); font-size: var(--fs-sm); font-weight: 500; line-height: 1.5;
   text-decoration: none; white-space: nowrap;
   transition: var(--ease);
 }
-.ct-sub .num { color: var(--c-label); font-size: calc(var(--fs-xs) - 1px); }
-.ct-sub:hover { color: var(--c-accent); border-bottom-color: var(--c-accent-soft); }
+/* ct-sub .num：数量做成浅灰小徽标，数字与名称一眼分得开 */
+.ct-sub .num {
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-muted);
+  font-size: calc(var(--fs-xs) - 1px); font-weight: 400;
+}
+.ct-sub:hover { color: var(--c-accent); background: var(--c-accent-soft); }
+.ct-sub:hover .num { background: #fff; color: var(--c-accent); }
 .ct-sub.is-empty { color: var(--c-label); }
-.ct-sub.is-empty .num { color: #b9c3cf; }
-.ct-sub.is-on { color: var(--c-accent); font-weight: 600; border-bottom-color: var(--c-accent); }
-.ct-sub.is-on .num { color: var(--c-accent-light); }
+.ct-sub.is-empty .num { background: var(--c-line-2); color: #b9c3cf; }
+.ct-sub.is-on { color: var(--c-accent); font-weight: 700; background: var(--c-accent-soft); }
+.ct-sub.is-on .num { background: var(--c-accent); color: #fff; }
 
+/* ct-subs__all：「全部分类」用主色软底，比灰底描边更醒目 */
 .ct-subs__all {
   flex: 0 0 auto;
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 5px 12px;
-  border: 1px solid var(--c-line); border-radius: var(--r-pill);
-  background: var(--c-card); color: var(--c-ink-2);
-  font-size: var(--fs-xs); cursor: pointer; white-space: nowrap;
+  padding: 6px 12px;
+  border: 1px solid transparent; border-radius: var(--r-pill);
+  background: var(--c-accent-soft); color: var(--c-accent);
+  font-size: var(--fs-xs); font-weight: 600; cursor: pointer; white-space: nowrap;
   transition: var(--ease);
 }
-.ct-subs__all:hover { border-color: var(--c-accent); color: var(--c-accent); }
-.ct-subs__all.is-open { border-color: var(--c-accent); background: var(--c-accent-soft); color: var(--c-accent); }
-.ct-subs__all .num { color: var(--c-label); font-size: calc(var(--fs-xs) - 2px); }
-.ct-subs__all.is-open .num { color: var(--c-accent); }
+.ct-subs__all:hover { background: var(--c-accent); color: #fff; }
+.ct-subs__all.is-open { background: var(--c-accent); color: #fff; }
+.ct-subs__all .num { color: var(--c-accent); font-size: calc(var(--fs-xs) - 2px); font-weight: 400; }
+.ct-subs__all:hover .num, .ct-subs__all.is-open .num { color: rgba(255, 255, 255, 0.85); }
 .ct-subs__all .chev { transition: transform 0.2s ease; }
 .ct-subs__all.is-open .chev { transform: rotate(180deg); }
 
@@ -1080,10 +1107,18 @@ watch(
 .ct-subpanel__item:hover { background: var(--c-accent-soft); color: var(--c-accent); }
 .ct-subpanel__item.is-empty { color: var(--c-label); }
 .ct-subpanel__item.is-on { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 600; }
-.ct-subpanel__item .num { flex: 0 0 auto; color: var(--c-label); font-size: calc(var(--fs-xs) - 1px); }
+.ct-subpanel__item .num {
+  flex: 0 0 auto;
+  padding: 0 6px; border-radius: var(--r-pill);
+  background: var(--c-line-2); color: var(--c-muted);
+  font-size: calc(var(--fs-xs) - 2px);
+}
+.ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
 @media (max-width: 720px) {
-  .ct-subs { gap: 8px; }
-  .ct-subs__row { gap: 16px; }
+  .ct-subs { gap: 10px; padding: 8px 10px; }
+  .ct-subs__label { display: none; }
+  .ct-subs__row { gap: 14px; }
+  .ct-sub { font-size: var(--fs-xs); }
   .ct-subpanel { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px 12px; padding: 12px; max-height: 260px; }
 }
 
