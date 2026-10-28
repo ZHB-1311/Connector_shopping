@@ -17,27 +17,44 @@
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
       </div>
-      <nav v-if="subCates.length" class="ct-head__subs" aria-label="子分类">
+      <div v-if="subCates.length" class="ct-subs">
+        <nav ref="subRowEl" class="ct-subs__row" :class="{ 'is-fade': subOverflow }" aria-label="子分类">
+          <NuxtLink
+            v-for="vo in subCates"
+            :key="vo.id"
+            class="ct-sub"
+            :class="{ 'is-on': Number(vo.id) === cateId, 'is-empty': !Number(vo.num) }"
+            :title="`${vo.name}（${vo.num} 个型号）`"
+            :to="`/cate/${vo.id}`"
+          >
+            <span class="nm">{{ vo.name }}</span><span class="num">{{ vo.num }}</span>
+          </NuxtLink>
+        </nav>
+        <button
+          v-if="showSubAll"
+          type="button"
+          class="ct-subs__all"
+          :class="{ 'is-open': subPanelOpen }"
+          :aria-expanded="subPanelOpen"
+          aria-label="显示全部子分类"
+          @click="toggleSubPanel"
+        >
+          全部分类<span class="num">{{ subCates.length }}</span>
+          <svg class="chev" viewBox="0 0 1024 1024" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M512 640 224 352l60-60 228 228 228-228 60 60z"/></svg>
+        </button>
+      </div>
+      <div v-if="subPanelOpen" class="ct-subpanel">
         <NuxtLink
-          v-for="vo in subVisible"
-          :key="vo.id"
-          class="ct-sub"
-          :class="{ 'is-on': Number(vo.id) === cateId }"
-          :title="`${vo.name} (${vo.num})`"
+          v-for="vo in subCates"
+          :key="'p' + vo.id"
+          class="ct-subpanel__item"
+          :class="{ 'is-on': Number(vo.id) === cateId, 'is-empty': !Number(vo.num) }"
+          :title="`${vo.name}（${vo.num} 个型号）`"
           :to="`/cate/${vo.id}`"
         >
-          {{ vo.name }}<span class="num">{{ vo.num }}</span>
+          <span class="nm">{{ vo.name }}</span><span class="num">{{ vo.num }}</span>
         </NuxtLink>
-        <button
-          v-if="subMoreCount > 0"
-          type="button"
-          class="ct-sub-more"
-          @click="subExpanded = !subExpanded"
-        >
-          {{ subExpanded ? '收起' : `展开全部 +${subMoreCount}` }}
-          <svg :class="{ 'is-up': subExpanded }" viewBox="0 0 1024 1024" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M512 640 224 352l60-60 228 228 228-228 60 60z"/></svg>
-        </button>
-      </nav>
+      </div>
     </header>
 
     <!-- ===== 粘性工具栏 ===== -->
@@ -385,10 +402,41 @@ const isAll = computed(() => !id.value)
 const cateInfo = ref<any>(null)
 const firstCates = ref<any[]>([])
 const subCates = ref<any[]>([])
-const SUB_PREVIEW = 12
-const subExpanded = ref(false)
-const subVisible = computed(() => (subExpanded.value ? subCates.value : subCates.value.slice(0, SUB_PREVIEW)))
-const subMoreCount = computed(() => Math.max(0, subCates.value.length - SUB_PREVIEW))
+const subRowEl = ref<HTMLElement | null>(null)
+const subPanelOpen = ref(false)
+const subOverflow = ref(false)
+const showSubAll = computed(() => subPanelOpen.value || subOverflow.value)
+let subRO: ResizeObserver | null = null
+
+// measureSubRow：测量横滚区是否真的溢出（scrollWidth 比 clientWidth 宽即溢出），控制右缘渐隐和「全部分类」按钮的显隐
+function measureSubRow() {
+  const el = subRowEl.value
+  subOverflow.value = !!el && el.scrollWidth - el.clientWidth > 2
+}
+// toggleSubPanel：点「全部分类」时翻转面板开关；面板由模板 v-if="subPanelOpen" 渲染，再点一次即收起
+function toggleSubPanel() {
+  subPanelOpen.value = !subPanelOpen.value
+}
+// scrollActiveSubIntoView：把当前分类（.ct-sub.is-on）滚到横滚区可视范围左侧 24px 处；无命中项时不做任何事
+function scrollActiveSubIntoView() {
+  const el = subRowEl.value
+  const cur = el?.querySelector('.ct-sub.is-on') as HTMLElement | null
+  if (el && cur) el.scrollLeft = Math.max(0, cur.offsetLeft - 24)
+}
+// watch(subRowEl)：横滚区随 v-if 出现/消失，元素挂载后重挂 ResizeObserver 并首次测量溢出；el 为 null（无子分类）时只断开
+watch(subRowEl, (el) => {
+  subRO?.disconnect()
+  if (el) {
+    if ('ResizeObserver' in window) {
+      subRO ||= new ResizeObserver(() => measureSubRow())
+      subRO.observe(el)
+    }
+    nextTick(() => { measureSubRow(); scrollActiveSubIntoView() })
+  }
+})
+// 兜底：窗口宽度变化时重测（ResizeObserver 只盯元素自身尺寸，栏宽变了的场景靠这条）
+onMounted(() => window.addEventListener('resize', measureSubRow))
+onBeforeUnmount(() => { subRO?.disconnect(); window.removeEventListener('resize', measureSubRow) })
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const attrs = ref<any[]>([])
@@ -724,7 +772,8 @@ function applyMeta(d: any) {
   cateInfo.value = d.cateInfo || null
   firstCates.value = d.first_cate_list || []
   subCates.value = d.second_level_cate_list || []
-  subExpanded.value = false
+  subPanelOpen.value = false
+  nextTick(() => { measureSubRow(); scrollActiveSubIntoView() })
   // 品牌/供应商不再截断（对齐立创：候选值全部可筛）；列表本身可滚动，仅保留一个安全上限防极端卡顿
   // 品牌按字母 A-Z 展示（拉丁字母在前、中文等在后；大小写不敏感，含数字按数值比）
   brands.value = sortByName(d.gblist || []).slice(0, 500)
@@ -963,61 +1012,79 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：默认只显示前 N 个，多行换行，其余按需展开 */
-.ct-head__subs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+/* 子分类：单行横滚 + 「全部分类」展开面板（对齐立创文字链语言） */
+.ct-subs { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ct-subs__row {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 22px;
+  flex: 1 1 auto; min-width: 0;
+  overflow-x: auto; overflow-y: hidden;
+  padding: 3px 0 5px;
+  scrollbar-width: none;
+}
+.ct-subs__row::-webkit-scrollbar { display: none; }
+.ct-subs__row.is-fade {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
 }
 .ct-sub {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
-  border-radius: var(--r-pill);
-  background: var(--c-line-2);
-  color: var(--c-muted);
-  font-size: 13px;
-  text-decoration: none;
-  transition: var(--ease, all 0.2s ease-in-out);
+  display: inline-flex; align-items: baseline; gap: 5px;
+  flex: 0 0 auto;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+  color: var(--c-ink-2); font-size: var(--fs-xs); line-height: 1.5;
+  text-decoration: none; white-space: nowrap;
+  transition: var(--ease);
 }
-.ct-sub .num {
-  color: var(--c-label);
-  font-size: 11px;
+.ct-sub .num { color: var(--c-label); font-size: calc(var(--fs-xs) - 1px); }
+.ct-sub:hover { color: var(--c-accent); border-bottom-color: var(--c-accent-soft); }
+.ct-sub.is-empty { color: var(--c-label); }
+.ct-sub.is-empty .num { color: #b9c3cf; }
+.ct-sub.is-on { color: var(--c-accent); font-weight: 600; border-bottom-color: var(--c-accent); }
+.ct-sub.is-on .num { color: var(--c-accent-light); }
+
+.ct-subs__all {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 12px;
+  border: 1px solid var(--c-line); border-radius: var(--r-pill);
+  background: var(--c-card); color: var(--c-ink-2);
+  font-size: var(--fs-xs); cursor: pointer; white-space: nowrap;
+  transition: var(--ease);
 }
-.ct-sub:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+.ct-subs__all:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.ct-subs__all.is-open { border-color: var(--c-accent); background: var(--c-accent-soft); color: var(--c-accent); }
+.ct-subs__all .num { color: var(--c-label); font-size: calc(var(--fs-xs) - 2px); }
+.ct-subs__all.is-open .num { color: var(--c-accent); }
+.ct-subs__all .chev { transition: transform 0.2s ease; }
+.ct-subs__all.is-open .chev { transform: rotate(180deg); }
+
+.ct-subpanel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 18px;
+  max-height: 300px; overflow-y: auto;
+  padding: 14px 16px;
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-card);
 }
-.ct-sub.is-on {
-  background: var(--c-accent);
-  color: #fff;
+.ct-subpanel__item {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  min-width: 0; /* 允许长名在格子内收缩，否则会把数量挤出列 */
+  padding: 4px 8px; border-radius: var(--r-xs);
+  color: var(--c-ink-2); font-size: var(--fs-xs); text-decoration: none;
+  transition: var(--ease);
 }
-.ct-sub.is-on .num {
-  color: rgba(255, 255, 255, 0.82);
-}
-.ct-sub-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 4px 12px;
-  border: 1px dashed var(--c-accent);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--c-accent);
-  font-size: 13px;
-  cursor: pointer;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.ct-sub-more:hover {
-  background: var(--c-accent-soft);
-}
-.ct-sub-more svg {
-  transition: transform 0.2s ease;
-}
-.ct-sub-more svg.is-up {
-  transform: rotate(180deg);
+.ct-subpanel__item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-subpanel__item:hover { background: var(--c-accent-soft); color: var(--c-accent); }
+.ct-subpanel__item.is-empty { color: var(--c-label); }
+.ct-subpanel__item.is-on { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 600; }
+.ct-subpanel__item .num { flex: 0 0 auto; color: var(--c-label); font-size: calc(var(--fs-xs) - 1px); }
+@media (max-width: 720px) {
+  .ct-subs { gap: 8px; }
+  .ct-subs__row { gap: 16px; }
+  .ct-subpanel { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px 12px; padding: 12px; max-height: 260px; }
 }
 
 /* ===== 粘性工具栏 ===== */
