@@ -297,7 +297,7 @@ const allNavItems = [
   { label: '促销产品', to: '/seckill' },
   { label: '宣传栏', to: '/promo' },
   { label: '替代型号', to: '/replace' },
-  { label: '供应求购', to: '/market', hot: true },
+  { label: '供应求购', to: '/market' },
   { label: 'BOM优化配单', to: '/bom' },
   { label: '积分商城', to: '/integral' },
   { label: '新闻资讯', to: '/article' },
