@@ -583,6 +583,14 @@ onMounted(async () => {
 .hd-search.is-focus .hd-search__ico {
   color: var(--hd-accent);
 }
+/* 聚焦态只高亮整个胶囊（描边 + 柔和光环）；输入框自身不画方形 outline，否则会切在胶囊里、与搜索按钮的边框视觉重叠 */
+.hd-search.is-focus {
+  border-color: var(--hd-accent);
+  box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.12);
+}
+.hd-search .hd-search__input:focus-visible {
+  outline: none;
+}
 .hd-search__ico svg {
   width: 100%;
   height: 100%;

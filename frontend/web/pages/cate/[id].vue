@@ -1178,6 +1178,10 @@ watch(
 .ct-search input::placeholder {
   color: #a7b4c4;
 }
+/* 焦点态只由 .ct-search:focus-within 的外圈承担；去掉输入框自身的全局方形 outline（会切在胶囊里显得割裂） */
+.ct-search input:focus-visible {
+  outline: none;
+}
 .ct-search__clear {
   display: inline-flex;
   align-items: center;
