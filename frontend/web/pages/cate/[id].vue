@@ -949,38 +949,37 @@ watch(
   color: var(--c-accent);
   font-size: 15px;
 }
-/* 子分类：直接展示的框（名称后紧跟数量，间距最小）。注意：不追求跨列对齐——名称长短不一时「间距小」与「数量竖向对齐」不可兼得，
-   用户在 2026-10-28 明确选择「间距小」优先，别再改回 grid + space-between。 */
+/* 子分类：对齐参考「品牌筛选卡」——等宽多列网格，名称后紧跟数量（间距 5px），数量是浅灰小字、不带胶囊底 */
 .ct-subpanel {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 2px 4px;
-  max-height: 300px; overflow-y: auto;
-  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 2px 6px;
+  align-content: start;
+  max-height: 320px; overflow-y: auto;
+  padding: 8px 10px;
   background: var(--c-card);
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   box-shadow: var(--sh-card);
 }
 .ct-subpanel__item {
-  display: inline-flex; align-items: center; gap: 5px; /* 名称与数量紧挨；整条按内容宽度排布 */
-  flex: 0 0 auto;
-  padding: 4px 8px; border-radius: var(--r-sm);
-  color: var(--c-ink-2); font-size: var(--fs-xs); text-decoration: none;
+  display: flex; align-items: center; gap: 5px; /* 名称后紧跟数量；整格左对齐 */
+  min-width: 0; /* 长名在格内收缩，数量不会被挤出格 */
+  padding: 5px 8px; border-radius: var(--r-sm);
+  color: var(--c-muted); font-size: var(--fs-xs); text-decoration: none;
   transition: var(--ease);
 }
-.ct-subpanel__item .nm { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-subpanel__item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-subpanel__item:hover { background: var(--c-accent-soft); color: var(--c-accent); }
 .ct-subpanel__item.is-empty { color: var(--c-label); }
 .ct-subpanel__item.is-on { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 600; }
 .ct-subpanel__item .num {
   flex: 0 0 auto;
-  padding: 0 6px; border-radius: var(--r-pill);
-  background: var(--c-line-2); color: var(--c-muted);
-  font-size: calc(var(--fs-xs) - 2px);
+  color: var(--c-label); font-size: calc(var(--fs-xs) - 1px);
 }
-.ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
+.ct-subpanel__item:hover .num, .ct-subpanel__item.is-on .num { color: var(--c-accent-light); }
 @media (max-width: 720px) {
-  .ct-subpanel { max-height: 260px; }
+  .ct-subpanel { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 280px; }
 }
 
 /* ===== 粘性工具栏 ===== */
