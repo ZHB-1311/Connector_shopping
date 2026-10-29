@@ -1,6 +1,5 @@
 <template>
-  <div class="sj">
-    <StoreHeader active="shop" />
+  <div class="container sj">
     <section class="sj-card">
       <header class="sj-card__hd">
         <h2 class="u-section-title">店铺期刊</h2>
@@ -45,7 +44,7 @@
 
 <script setup lang="ts">
 // 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
-definePageMeta({ middleware: 'staff' })
+definePageMeta({ middleware: 'staff', storeSite: true })
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id))
@@ -93,6 +92,7 @@ watch(() => route.query, load)
 <style scoped>
 .sj {
   min-width: 0;
+  padding: 16px 0 30px;
 }
 .sj-card {
   padding: 22px 24px 24px;

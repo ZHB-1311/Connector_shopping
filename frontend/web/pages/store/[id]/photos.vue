@@ -1,6 +1,5 @@
 <template>
-  <div class="sph">
-    <StoreHeader active="shop" />
+  <div class="container sph">
     <section class="sph-card">
       <header class="sph-card__hd">
         <h2 class="u-section-title">公司相册</h2>
@@ -28,7 +27,7 @@
 
 <script setup lang="ts">
 // 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
-definePageMeta({ middleware: 'staff' })
+definePageMeta({ middleware: 'staff', storeSite: true })
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
 
@@ -57,6 +56,7 @@ const lightbox = ref('')
 <style scoped>
 .sph {
   min-width: 0;
+  padding: 16px 0 30px;
 }
 .sph-card {
   padding: 22px 24px 24px;

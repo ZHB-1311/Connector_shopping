@@ -287,21 +287,26 @@ const features = [
 /* ---------- 评分 ---------- */
 .sa-score {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  /* 侧栏只有 240px，四列会把「综合评分」挤成竖排，改成两列两行 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 6px;
   margin: 16px 0 4px;
   padding: 12px 0;
   border-top: 1px dashed var(--c-line);
   border-bottom: 1px dashed var(--c-line);
 }
 .sa-score__item {
-  text-align: center;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 .sa-score__item b {
-  display: block;
+  display: inline;
   color: var(--c-price);
   font-family: var(--font-mono);
-  font-size: 16.5px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
 }

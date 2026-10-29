@@ -1,80 +1,74 @@
 <template>
   <div class="sa-page">
-    <StoreHeader active="shop" />
+    <StoreBanner :images="spics" :height="420" />
 
-    <div class="sa-grid">
-      <StoreAside :id="id" :info="info" :clist="cate" />
+    <div class="container sa-body">
+      <div class="sa-grid">
+        <StoreAside :id="id" :info="info" :clist="cate" />
 
-      <div class="sh">
-        <!-- 公司介绍 -->
-        <section class="sh-card">
-          <header class="sh-card__hd">
-            <h2 class="u-section-title">公司介绍</h2>
-          </header>
-          <div v-if="info?.desc" class="sh-desc" v-html="info.desc" />
-          <p v-else class="sh-empty">该店铺还没有填写公司介绍</p>
-        </section>
+        <div class="sh">
+          <!-- 热销产品（对齐旧站 detail.html：首屏右栏第一块） -->
+          <section class="sh-card">
+            <header class="sh-card__hd">
+              <h2 class="u-section-title">热销产品</h2>
+              <NuxtLink class="sh-more" :to="`/store/${id}`">
+                全部产品
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </NuxtLink>
+            </header>
 
-        <!-- 主营 / 优势 -->
-        <section v-if="info?.ys" class="sh-card">
-          <header class="sh-card__hd">
-            <h2 class="u-section-title">主营范围</h2>
-          </header>
-          <p class="sh-ys">{{ info.ys }}</p>
-        </section>
+            <div v-if="goods.length" class="pt-grid">
+              <ProductTile v-for="g in goods" :key="g.id" :goods="g" />
+            </div>
+            <p v-else class="sh-empty">该店铺暂无在售产品</p>
+          </section>
 
-        <!-- 热销产品 -->
-        <section class="sh-card">
-          <header class="sh-card__hd">
-            <h2 class="u-section-title">热销产品</h2>
-            <NuxtLink class="sh-more" :to="`/store/${id}`">
-              全部产品
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </NuxtLink>
-          </header>
+          <!-- 公司介绍（品牌导航「公司介绍」锚点落到这里） -->
+          <section id="company" class="sh-card">
+            <header class="sh-card__hd">
+              <h2 class="u-section-title">公司介绍</h2>
+            </header>
+            <div v-if="info?.desc" class="sh-desc" v-html="info.desc" />
+            <p v-else class="sh-empty">该店铺还没有填写公司介绍</p>
+          </section>
 
-          <div v-if="goods.length" class="pt-grid">
-            <ProductTile v-for="g in goods" :key="g.id" :goods="g" />
-          </div>
-          <p v-else class="sh-empty">该店铺暂无在售产品</p>
-        </section>
+          <!-- 荣誉资质 -->
+          <section class="sh-card">
+            <header class="sh-card__hd">
+              <h2 class="u-section-title">荣誉资质</h2>
+              <span class="sh-hint">{{ honors.length ? `共 ${honors.length} 项` : '' }}</span>
+            </header>
 
-        <!-- 荣誉资质 -->
-        <section class="sh-card">
-          <header class="sh-card__hd">
-            <h2 class="u-section-title">荣誉资质</h2>
-            <span class="sh-hint">{{ honors.length ? `共 ${honors.length} 项` : '' }}</span>
-          </header>
+            <ul v-if="honors.length" class="sh-honors">
+              <li v-for="(h, i) in honors" :key="i" class="sh-honor">
+                <button class="sh-honor__btn" type="button" @click="lightbox = h">
+                  <img v-if="!honorFail[i]" :src="h" alt="荣誉资质" loading="lazy" @error="honorFail[i] = true" />
+                  <span v-else class="sh-honor__ph">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-3 8-7 9.5-4-1.5-7-5.2-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </span>
+                </button>
+              </li>
+            </ul>
+            <p v-else class="sh-empty">该店铺暂未上传荣誉资质</p>
+          </section>
 
-          <ul v-if="honors.length" class="sh-honors">
-            <li v-for="(h, i) in honors" :key="i" class="sh-honor">
-              <button class="sh-honor__btn" type="button" @click="lightbox = h">
-                <img v-if="!honorFail[i]" :src="h" alt="荣誉资质" loading="lazy" @error="honorFail[i] = true" />
-                <span v-else class="sh-honor__ph">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.3-3 8-7 9.5-4-1.5-7-5.2-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </span>
-              </button>
-            </li>
-          </ul>
-          <p v-else class="sh-empty">该店铺暂未上传荣誉资质</p>
-        </section>
-
-        <!-- 店铺资讯 -->
-        <section v-if="news.length" class="sh-card">
-          <header class="sh-card__hd">
-            <h2 class="u-section-title">店铺资讯</h2>
-            <NuxtLink class="sh-more" :to="`/store/${id}/news`">
-              更多资讯
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </NuxtLink>
-          </header>
-          <ul class="sh-news">
-            <li v-for="n in news" :key="n.id" class="sh-news__item">
-              <NuxtLink :to="`/store/${id}/news?news-id=${n.id}`" :title="n.title">{{ n.title }}</NuxtLink>
-              <span class="sh-news__date num">{{ String(n.create_time || '').slice(0, 10) }}</span>
-            </li>
-          </ul>
-        </section>
+          <!-- 店铺资讯 -->
+          <section v-if="news.length" class="sh-card">
+            <header class="sh-card__hd">
+              <h2 class="u-section-title">店铺资讯</h2>
+              <NuxtLink class="sh-more" :to="`/store/${id}/news`">
+                更多资讯
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </NuxtLink>
+            </header>
+            <ul class="sh-news">
+              <li v-for="n in news" :key="n.id" class="sh-news__item">
+                <NuxtLink :to="`/store/${id}/news?news-id=${n.id}`" :title="n.title">{{ n.title }}</NuxtLink>
+                <span class="sh-news__date num">{{ String(n.create_time || '').slice(0, 10) }}</span>
+              </li>
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -86,11 +80,17 @@
 </template>
 
 <script setup lang="ts">
-// 店铺「商家店铺」页：原店铺首页内容（公司介绍 / 热销产品 / 荣誉资质 / 资讯）+ 左侧诚信档案。
-// 与「商家目录」页共用 StoreHeader 的双入口切换。
-definePageMeta({ middleware: 'staff' })
+// 店铺「商家店铺」页（迷你站首页）：banner 轮播 + 左栏诚信档案 + 右栏热销/公司介绍/荣誉/资讯。
+// 品牌头与导航由页面外壳 [id].vue 的 StoreSiteHeader 提供（本页声明 storeSite: true）。
+definePageMeta({ middleware: 'staff', storeSite: true })
 
 const { id, info, cate } = await useStoreDetail()
+
+// spics：店铺 banner 图数组（sp_seller.spics），没传图时 StoreBanner 自己不渲染
+const spics = computed<string[]>(() => {
+  const v = info.value?.spics
+  return Array.isArray(v) ? v.filter(Boolean) : []
+})
 
 const { data } = await useAsyncData(
   () => `store-about-${id.value}`,
@@ -125,6 +125,10 @@ useHead({ title: `${info.value?.name || '店铺'} - 商家店铺 - 电子元器�
   flex-direction: column;
   gap: 12px;
   padding-bottom: 30px;
+}
+/* banner 通栏铺满，正文回到 1200 容器内 */
+.sa-body {
+  padding-top: 6px;
 }
 .sa-grid {
   display: grid;

@@ -1,6 +1,5 @@
 <template>
-  <div class="sn">
-    <StoreHeader active="shop" />
+  <div class="container sn">
     <!-- 详情 -->
     <template v-if="nid > 0">
       <article class="sn-card">
@@ -98,7 +97,7 @@
 
 <script setup lang="ts">
 // 品牌专区/行业期刊仅 管理员(group_id=1)/运维(2) 可见
-definePageMeta({ middleware: 'staff' })
+definePageMeta({ middleware: 'staff', storeSite: true })
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => Number(route.params.id))
@@ -149,6 +148,7 @@ function go(p: number) {
 <style scoped>
 .sn {
   min-width: 0;
+  padding: 16px 0 30px;
 }
 .sn-card {
   padding: 22px 24px 24px;
