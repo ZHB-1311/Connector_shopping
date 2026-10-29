@@ -21,7 +21,7 @@
       <div v-if="subCates.length" class="ct-subpanel">
         <div class="ct-subpanel__hd">
           <span class="ct-subpanel__label">子类目</span>
-          <span class="ct-subpanel__hint">共 {{ subCates.length }} 个，点击快速切换</span>
+          <span class="ct-subpanel__hint">共 {{ subCates.length }} 个</span>
         </div>
         <div class="ct-subpanel__grid">
           <NuxtLink
@@ -952,11 +952,11 @@ watch(
   position: relative;
   margin: 0;
   padding-left: 14px;
-  color: var(--c-ink);
-  font-size: 25px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: 0.01em;
+  color: var(--c-ink-2);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
 }
 .ct-head__title::before {
   content: '';
@@ -970,7 +970,6 @@ watch(
   background: var(--c-accent);
 }
 .ct-head__count {
-  margin-left: auto;
   padding: 4px 14px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
@@ -1044,7 +1043,6 @@ watch(
 .ct-subpanel__item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-subpanel__item .num {
   flex: 0 0 auto;
-  margin-left: auto;
   padding: 1px 8px;
   border-radius: var(--r-pill);
   background: var(--c-line-2);
