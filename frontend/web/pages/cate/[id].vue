@@ -117,7 +117,7 @@
         <div class="ct-search">
           <svg class="ct-search__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           <input v-model="resKeyword" type="text" placeholder="搜索" autocomplete="off" @keyup.enter="searchInResult">
-          <button v-if="resKeyword" type="button" class="ct-search__clear" aria-label="清空" @click="resKeyword = ''">
+          <button v-if="resKeyword" type="button" class="ct-search__clear" aria-label="清空" @click="clearSearch">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           </button>
         </div>
@@ -762,6 +762,7 @@ function buildGoodsParams() {
     sortname: sortname.value,
     sorttype: sorttype.value,
     isxian: Number(route.query.isxian || 0),
+    search: String(route.query.search || ''),
     ...filters.value
   }
   const utObj: Record<string, any> = {}
@@ -887,7 +888,13 @@ function go(p: number) {
 }
 function searchInResult() {
   const kw = resKeyword.value.trim()
-  if (kw) router.push({ path: '/search', query: { keyword: kw } })
+  if (kw) {
+    pushQuery({ search: kw, page: 1 })
+  }
+}
+function clearSearch() {
+  resKeyword.value = ''
+  pushQuery({ search: 0, page: 1 })
 }
 
 const { addToCart } = useCart()
@@ -905,6 +912,9 @@ async function buyNow(g: any) {
   if (await addCart(g)) await navigateTo('/cart')
 }
 
+// 同步 URL 上的 search 参数到输入框（刷新/分享链接带关键词时自动回填）
+resKeyword.value = String(route.query.search || '')
+
 // 面板与商品列表相互独立，可并发请求（带筛选时 ut 依赖面板的 attrs，需先取面板）
 if (Object.keys(selectedAttrMap.value).length) {
   await loadMeta()
@@ -919,6 +929,8 @@ let __lastCateId = id.value
 watch(
   () => route.fullPath,
   async () => {
+    // URL 变化时同步搜索输入框（浏览器前进/后退、其他页面跳转带 search 参数进来）
+    resKeyword.value = String(route.query.search || '')
     if (id.value !== __lastCateId) {
       __lastCateId = id.value
       await loadMeta()

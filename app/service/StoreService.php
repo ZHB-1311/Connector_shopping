@@ -853,20 +853,23 @@ $ins = arrayReturnString($cateStr);
             $cate_list = $this->getCategoryStats();
         }
 
-        // 目录分类筛选：先看商户自身经营类目，再看其商品所属类目
+        // 目录分类筛选：多选取交集（每个选中分类算一组，组内命中任一层即可）
         if (!empty($cateIds)) {
             $wantOther = in_array(0, $cateIds, true);
-            $list = array_values(array_filter($list, function ($v) use ($cateIds, $sellerGoodsCates, $wantOther) {
+            $cateGroups = $this->buildCateMatchGroups($cids);
+            $list = array_values(array_filter($list, function ($v) use ($cateGroups, $sellerGoodsCates, $wantOther) {
                 $sid = (int)$v['id'];
                 $own = array_filter(array_map('intval', explode(',', (string)$v['cate_id'])));
-                if (!empty($own) && array_intersect($own, $cateIds)) {
-                    return true;
-                }
                 $has = $sellerGoodsCates[$sid] ?? [];
-                if (!empty($has) && array_intersect($has, $cateIds)) {
+                if (!empty($cateGroups)) {
+                    foreach ($cateGroups as $g) {
+                        if (!array_intersect($g, $own) && !array_intersect($g, $has)) {
+                            return false;
+                        }
+                    }
                     return true;
                 }
-                // 「未分类」= 既没有经营类目、也没有可归类的商品
+                // 「未分类」= 既没有经营类目、也没有可归类商品（只在仅勾选未分类时生效）
                 return $wantOther && empty($own) && empty($has);
             }));
         }
@@ -945,6 +948,31 @@ $ins = arrayReturnString($cateStr);
         ksort($grouped);
 
         return $grouped;
+    }
+
+    /**
+     * buildCateMatchGroups：把前端勾选的目录分类展开成「判定组」，每个勾选的一级分类一组
+     * （该分类自身 + 其全部子分类 id）。多选时要求每组都命中（交集），
+     * 组内命中任一层即算命中——商品挂在末级分类上，而商户经营类目只挂一级分类。
+     * @param array $cids 前端勾选的一级分类 id（含 0=未分类，会被过滤掉）
+     * @return array 形如 [[409,487,488], [390,1529]]
+     */
+    private function buildCateMatchGroups(array $cids): array
+    {
+        $selIds = array_values(array_unique(array_filter(array_map('intval', $cids))));
+        if (empty($selIds)) {
+            return [];
+        }
+        $rows = (new GoodsCate())->where('pid', 'in', $selIds)->field('id,pid')->select()->toArray();
+        $childMap = [];
+        foreach ($rows as $r) {
+            $childMap[(int)$r['pid']][] = (int)$r['id'];
+        }
+        $groups = [];
+        foreach ($selIds as $cid) {
+            $groups[] = array_values(array_unique(array_merge([$cid], $childMap[$cid] ?? [])));
+        }
+        return $groups;
     }
 
     /**
