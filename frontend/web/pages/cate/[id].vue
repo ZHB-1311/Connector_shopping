@@ -1055,9 +1055,9 @@ watch(
   gap: 8px;
   min-width: 0;
   padding: 9px 12px;
-  border: 1px solid var(--c-line);
+  border: 0;
   border-radius: var(--r-sm);
-  background: var(--c-card);
+  background: transparent;
   color: var(--c-muted);
   font-size: 15px;
   font-weight: 400;
@@ -1075,15 +1075,13 @@ watch(
   font-size: 12.5px;
 }
 .ct-subpanel__item:hover {
-  border-color: var(--c-accent-light);
-  background: rgba(10, 111, 214, 0.05);
+  background: rgba(10, 111, 214, 0.06);
   color: var(--c-accent);
 }
 .ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
 .ct-subpanel__item.is-empty { color: var(--c-label); }
 .ct-subpanel__item.is-empty .num { color: var(--c-line); }
 .ct-subpanel__item.is-on {
-  border-color: var(--c-accent);
   background: var(--c-accent);
   color: #fff;
   font-weight: 600;
