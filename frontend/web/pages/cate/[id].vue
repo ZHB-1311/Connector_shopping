@@ -1007,7 +1007,7 @@ watch(
   font-weight: 700;
 }
 
-/* 二级分类：白卡分组 + 每项带浅底，字号加大、数量做胶囊，整体更醒目 */
+/* 二级分类：白卡分组 + 每项白底细描边（不用灰底），文字取中灰蓝，整体偏淡不抢眼 */
 .ct-subpanel {
   padding: 12px 14px 14px;
   border: 1px solid var(--c-line);
@@ -1024,9 +1024,9 @@ watch(
   border-bottom: 1px dashed var(--c-line-2);
 }
 .ct-subpanel__label {
-  color: var(--c-ink-2);
+  color: var(--c-muted);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .ct-subpanel__label::before {
   content: '';
@@ -1035,7 +1035,7 @@ watch(
   height: 13px;
   margin-right: 8px;
   border-radius: 2px;
-  background: var(--c-accent);
+  background: var(--c-accent-light);
   vertical-align: -1px;
 }
 .ct-subpanel__hint {
@@ -1055,12 +1055,12 @@ watch(
   gap: 8px;
   min-width: 0;
   padding: 9px 12px;
-  border: 1px solid transparent;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
-  background: var(--c-bg);
-  color: var(--c-ink-2);
+  background: var(--c-card);
+  color: var(--c-muted);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -1069,14 +1069,14 @@ watch(
   flex: 0 0 auto;
   padding: 1px 8px;
   border-radius: var(--r-pill);
-  background: var(--c-line-2);
-  color: var(--c-muted);
+  background: rgba(10, 111, 214, 0.06);
+  color: var(--c-label);
   font-family: var(--font-mono);
   font-size: 12.5px;
 }
 .ct-subpanel__item:hover {
-  border-color: var(--c-accent);
-  background: var(--c-accent-soft);
+  border-color: var(--c-accent-light);
+  background: rgba(10, 111, 214, 0.05);
   color: var(--c-accent);
 }
 .ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
