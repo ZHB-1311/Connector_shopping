@@ -9,6 +9,7 @@ use app\model\goods\GoodsCate;
 use app\model\goods\GoodsBrands;
 use app\model\seller\Seller;
 use think\facade\Db;
+use think\db\Raw;
 
 class WebCate extends WebBase
 {
@@ -129,7 +130,7 @@ class WebCate extends WebBase
             }
         }
         if ($se !== '' && $se !== null) {
-            $whe[] = ['goods.name|goods.sku', 'like', '%' . $se . '%'];
+            $whe = array_merge($whe, $this->buildKeywordWheres($se));
         }
         if ($brandId > 0) {
             $whe['goods.brand_id'] = $brandId;
@@ -295,5 +296,36 @@ class WebCate extends WebBase
         }
         Db::name('website_hot')->where('id', $id)->where('status', 1)->inc('click_count', 1)->update();
         return json(dataReturn(0, 'success'));
+    }
+
+    // buildKeywordWheres：把关键词转成与全站搜索同口径的查询条件（search_norm 的 ngram 全文索引；
+    // 归一化后不足 2 字符时 ngram 切不出词，退化为多列 LIKE）；含空格/逗号时按词拆开逐词 AND。
+    // 返回数组的每一项都可直接塞进 $whe（TP8 的 where 数组里认 Raw 对象和闭包）；无有效关键词时返回空数组。
+    private function buildKeywordWheres($se): array
+    {
+        if (!is_string($se)) {
+            return [];
+        }
+        $se = trim($se);
+        if ($se === '') {
+            return [];
+        }
+        // 只按空格/逗号拆词，不拆短横线：料号（如 FFC03009-25SBD113W5M）要整串去比
+        $words = array_values(array_filter(array_map('trim', preg_split('/[\s,，]+/u', $se) ?: [])));
+        if (empty($words)) {
+            $words = [$se];
+        }
+        $out = [];
+        foreach ($words as $w) {
+            // 与 sp_goods.search_norm 生成列同口径：只留字母/数字/汉字，去掉 . - / 空格等标点
+            $norm = (string) preg_replace('/[^0-9A-Za-z\p{L}]+/u', '', $w);
+            if ($norm !== '' && mb_strlen($norm, 'UTF-8') >= 2) {
+                $out[] = new Raw('MATCH(goods.search_norm) AGAINST (? IN BOOLEAN MODE)', ['"' . $norm . '"']);
+            } else {
+                // 单字符（如搜「5」）走不了 ngram，退回 名称/料号/替代料号/原厂料号 的 LIKE
+                $out[] = ['goods.name|goods.sku|goods.rsku|goods.osku', 'like', '%' . $w . '%'];
+            }
+        }
+        return $out;
     }
 }

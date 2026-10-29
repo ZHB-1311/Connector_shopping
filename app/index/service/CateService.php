@@ -772,6 +772,14 @@ class CateService
                 $bind[] = $c;
                 continue;
             }
+            if ($c instanceof \think\db\Raw) {
+                // 关键词条件（MATCH ... AGAINST）在面板计数里也要生效，否则勾规格后计数与列表不一致
+                $out .= ' AND (' . str_replace('goods.', 'g.', $c->getValue()) . ')';
+                foreach ((array) $c->getBind() as $b) {
+                    $bind[] = $b;
+                }
+                continue;
+            }
             if (!is_array($c) || count($c) !== 3) {
                 continue;
             }

@@ -886,11 +886,22 @@ function go(p: number) {
     window.scrollTo({ top, behavior: 'smooth' })
   }
 }
-function searchInResult() {
+// searchInResult：结果内小搜索。先按全站搜索口径问一次，命中唯一商品（料号全等/pin 唯一）时直接进详情，
+// 否则把关键词写进 URL，由列表接口在「当前分类」范围内用同一套全文条件筛选
+async function searchInResult() {
   const kw = resKeyword.value.trim()
-  if (kw) {
-    pushQuery({ search: kw, page: 1 })
+  if (!kw) return
+  try {
+    const d = await apiGet<any>('/api/webCate/search', { keywords: kw, cid: id.value, limit: 1 })
+    if (d?.goods_id) {
+      const pin = String(d.pin || '').trim()
+      await navigateTo(`/goods/${d.goods_id}${pin ? `?pin=${encodeURIComponent(pin)}` : ''}`)
+      return
+    }
+  } catch {
+    /* 唯一命中判定失败不影响正常筛选，继续走列表 */
   }
+  pushQuery({ search: kw, page: 1 })
 }
 function clearSearch() {
   resKeyword.value = ''
