@@ -1,5 +1,6 @@
 <template>
   <div class="sn">
+    <StoreHeader active="shop" />
     <!-- 详情 -->
     <template v-if="nid > 0">
       <article class="sn-card">

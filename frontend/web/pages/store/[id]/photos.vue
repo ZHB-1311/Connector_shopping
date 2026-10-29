@@ -1,5 +1,6 @@
 <template>
   <div class="sph">
+    <StoreHeader active="shop" />
     <section class="sph-card">
       <header class="sph-card__hd">
         <h2 class="u-section-title">公司相册</h2>

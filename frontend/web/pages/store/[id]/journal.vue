@@ -1,5 +1,6 @@
 <template>
   <div class="sj">
+    <StoreHeader active="shop" />
     <section class="sj-card">
       <header class="sj-card__hd">
         <h2 class="u-section-title">店铺期刊</h2>
