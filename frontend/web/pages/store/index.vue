@@ -850,14 +850,14 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 5px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
   border: 1px solid transparent;
   border-radius: var(--r-xs);
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: 17px;
   text-decoration: none;
   transition: var(--ease);
 }
@@ -916,14 +916,14 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 7px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
   border-radius: var(--r-xs);
   background: var(--c-accent);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 .st-group__n {
