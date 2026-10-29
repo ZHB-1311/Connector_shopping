@@ -1,6 +1,6 @@
 <template>
   <section class="sb">
-    <!-- 品牌信息条：Logo + 店铺名 + 进入品牌官网 + 简介 -->
+    <!-- 品牌信息条：左侧 Logo + 店名；右侧同一行放 关注店铺 · 商家店铺 · 进入品牌官网 -->
     <div class="sb-info">
       <div class="sb-info__logo">
         <img v-if="logo && !logoFail" :src="logo" :alt="name" @error="logoFail = true">
@@ -10,7 +10,14 @@
       <div class="sb-info__main">
         <div class="sb-info__top">
           <h1 class="sb-info__name" :title="name">{{ name || '店铺' }}</h1>
-          <a v-if="webUrl" class="sb-info__web" href="javascript:;" @click.prevent="openWeb">进入品牌官网 &gt;</a>
+
+          <div class="sb-acts">
+            <button class="sb-link" :class="{ 'is-on': isFollow }" type="button" @click="onFollow">
+              {{ isFollow ? '已关注' : '关注店铺' }}
+            </button>
+            <NuxtLink class="sb-link" :to="otherTo">{{ otherLabel }}</NuxtLink>
+            <a v-if="webUrl" class="sb-link" href="javascript:;" @click.prevent="openWeb">进入品牌官网 &gt;</a>
+          </div>
         </div>
 
         <p v-if="desc" class="sb-info__desc" :class="{ 'is-open': descOpen }">{{ desc }}</p>
@@ -22,32 +29,21 @@
         </button>
       </div>
     </div>
-
-    <!-- 目录 / 店铺 双入口（对齐 www 站 desc 页的「商家目录 / 商家店铺」） -->
-    <nav class="sb-tabs">
-      <NuxtLink class="sb-tab" :class="{ 'is-on': active === 'desc' }" :to="`/store/${id}`">商家目录</NuxtLink>
-      <NuxtLink class="sb-tab" :class="{ 'is-on': active === 'shop' }" :to="`/store/${id}/about`">商家店铺</NuxtLink>
-
-      <button class="sb-follow" :class="{ 'is-on': isFollow }" type="button" @click="onFollow">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path v-if="!isFollow" d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <path v-else d="m5.5 12.5 4.4 4.4L18.5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        {{ isFollow ? '已关注' : '关注店铺' }}
-      </button>
-    </nav>
   </section>
 </template>
 
 <script setup lang="ts">
 // 店铺页公共头部：品牌信息条 + 「商家目录 / 商家店铺」切换 + 关注按钮。
 // 数据来自 useStoreDetail（与页面壳共用同一 asyncData key，不会重复请求）。
-defineProps<{ active: 'desc' | 'shop' }>()
+const props = defineProps<{ active: 'desc' | 'shop' }>()
 
 const route = useRoute()
 const { id, info, isFollow, refreshStoreDetail } = await useStoreDetail()
 const { loggedIn } = useAuth()
 
+// otherTo / otherLabel：商家目录页给「商家店铺」入口，商家店铺页给「商家目录」入口，保证两个页面能互相切换
+const otherLabel = computed(() => (props.active === 'desc' ? '商家店铺' : '商家目录'))
+const otherTo = computed(() => (props.active === 'desc' ? `/store/${id.value}/about` : `/store/${id.value}`))
 const logoFail = ref(false)
 const descOpen = ref(false)
 
@@ -152,17 +148,6 @@ async function onFollow() {
   font-weight: 600;
   line-height: 1.4;
 }
-.sb-info__web {
-  flex: 0 0 auto;
-  color: var(--c-accent);
-  font-size: 13.5px;
-  text-decoration: none;
-  transition: var(--ease);
-}
-.sb-info__web:hover {
-  color: var(--c-accent-dark);
-  text-decoration: underline;
-}
 .sb-info__desc {
   display: -webkit-box;
   overflow: hidden;
@@ -203,74 +188,34 @@ async function onFollow() {
   transform: rotate(180deg);
 }
 
-/* ---------- 商家目录 / 商家店铺 ---------- */
-.sb-tabs {
+/* ---------- 标题行右侧：关注店铺 · 商家店铺/商家目录 · 进入品牌官网 ---------- */
+.sb-acts {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  box-shadow: var(--sh-soft);
-}
-.sb-tab {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 22px;
-  border: 1px solid var(--c-accent);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
-  color: var(--c-accent);
-  font-size: 14.5px;
-  text-decoration: none;
-  transition: var(--ease);
-}
-.sb-tab:hover {
-  background: var(--c-accent-soft);
-}
-.sb-tab.is-on {
-  background: var(--c-accent);
-  color: #fff;
-  font-weight: 600;
-}
-.sb-tab.is-on:hover {
-  background: var(--c-accent-dark);
-}
-.sb-follow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
+  gap: 18px;
   margin-left: auto;
-  padding: 0 16px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
-  color: var(--c-muted);
+  flex: 0 0 auto;
+}
+/* sb-link：右侧三个入口统一用纯文字链接，与店名同一行、靠卡片右边 */
+.sb-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-accent);
   font-family: inherit;
   font-size: 13.5px;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
   transition: var(--ease);
 }
-.sb-follow svg {
-  width: 14px;
-  height: 14px;
+.sb-link:hover {
+  color: var(--c-accent-dark);
+  text-decoration: underline;
 }
-.sb-follow:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
-}
-.sb-follow.is-on {
-  border-color: var(--c-line);
-  background: var(--c-line-2);
+/* 已关注：灰掉，避免和主色入口抢视觉 */
+.sb-link.is-on {
   color: var(--c-muted);
-}
-.sb-follow.is-on:hover {
-  border-color: var(--c-hot);
-  background: var(--c-hot-soft);
-  color: var(--c-hot);
 }
 
 @media (max-width: 760px) {
@@ -292,12 +237,12 @@ async function onFollow() {
   .sb-info__name {
     font-size: 18.5px;
   }
-  .sb-tabs {
-    padding: 10px 12px;
-  }
-  .sb-tab {
-    padding: 0 14px;
-    font-size: 14px;
+  /* 窄屏：右侧三个入口整组落到店名下面一行，靠左排 */
+  .sb-acts {
+    width: 100%;
+    margin-left: 0;
+    padding-top: 6px;
+    gap: 14px;
   }
 }
 </style>
