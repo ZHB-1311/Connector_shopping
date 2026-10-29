@@ -11,23 +11,30 @@
       :brand-id="filters.brand_id"
       @apply="onQuickApply"
     />
-    <!-- ===== 页面标题 ===== -->
+    <!-- ===== 分类头部：一级分类标题卡 + 二级分类快捷入口 ===== -->
     <header class="ct-head">
       <div class="ct-head__main">
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
       </div>
+
       <div v-if="subCates.length" class="ct-subpanel">
-        <NuxtLink
-          v-for="vo in subCates"
-          :key="'p' + vo.id"
-          class="ct-subpanel__item"
-          :class="{ 'is-on': Number(vo.id) === cateId, 'is-empty': !Number(vo.num) }"
-          :title="`${vo.name}（${vo.num} 个型号）`"
-          :to="`/cate/${vo.id}`"
-        >
-          <span class="nm">{{ vo.name }}</span><span class="num">{{ vo.num }}</span>
-        </NuxtLink>
+        <div class="ct-subpanel__hd">
+          <span class="ct-subpanel__label">子类目</span>
+          <span class="ct-subpanel__hint">共 {{ subCates.length }} 个，点击快速切换</span>
+        </div>
+        <div class="ct-subpanel__grid">
+          <NuxtLink
+            v-for="vo in subCates"
+            :key="'p' + vo.id"
+            class="ct-subpanel__item"
+            :class="{ 'is-on': Number(vo.id) === cateId, 'is-empty': !Number(vo.num) }"
+            :title="`${vo.name}（${vo.num} 个型号）`"
+            :to="`/cate/${vo.id}`"
+          >
+            <span class="nm">{{ vo.name }}</span><span class="num">{{ vo.num }}</span>
+          </NuxtLink>
+        </div>
       </div>
     </header>
 
@@ -922,64 +929,151 @@ watch(
 </script>
 
 <style scoped>
-/* ===== 页面标题 ===== */
+/* ===== 分类头部（一级分类）===== */
 .ct-head {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 6px 2px 14px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
+/* 一级分类标题卡：左侧主色竖条 + 右侧型号数胶囊，浅蓝渐变底衬托层级 */
 .ct-head__main {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--c-card) 0%, var(--c-accent-soft) 100%);
+  box-shadow: var(--sh-soft);
 }
 .ct-head__title {
+  position: relative;
   margin: 0;
+  padding-left: 14px;
   color: var(--c-ink);
-  font-size: 22.5px;
-  font-weight: 700;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.3;
   letter-spacing: 0.01em;
 }
+.ct-head__title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--c-accent);
+}
 .ct-head__count {
-  color: var(--c-label);
+  margin-left: auto;
+  padding: 4px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
   font-size: 13.5px;
 }
 .ct-head__count b {
   color: var(--c-accent);
-  font-size: 15.5px;
+  font-size: 16px;
+  font-weight: 700;
 }
-/* 子分类：对齐参考「品牌筛选卡」——等宽多列网格，名称后紧跟数量（间距 5px），数量是浅灰小字、不带胶囊底 */
+
+/* 二级分类：白卡分组 + 每项带浅底，字号加大、数量做胶囊，整体更醒目 */
 .ct-subpanel {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 2px 6px;
-  align-content: start;
-  max-height: 320px; overflow-y: auto;
-  padding: 8px 10px;
-  background: var(--c-card);
+  padding: 12px 14px 14px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
-  box-shadow: var(--sh-card);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
+}
+.ct-subpanel__hd {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--c-line-2);
+}
+.ct-subpanel__label {
+  color: var(--c-ink-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ct-subpanel__label::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 13px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  vertical-align: -1px;
+}
+.ct-subpanel__hint {
+  color: var(--c-label);
+  font-size: 13px;
+}
+.ct-subpanel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  max-height: 330px;
+  overflow-y: auto;
 }
 .ct-subpanel__item {
-  display: flex; align-items: center; gap: 5px; /* 名称后紧跟数量；整格左对齐 */
-  min-width: 0; /* 长名在格内收缩，数量不会被挤出格 */
-  padding: 5px 8px; border-radius: var(--r-sm);
-  color: var(--c-muted); font-size: var(--fs-xs); text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  color: var(--c-ink-2);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
   transition: var(--ease);
 }
 .ct-subpanel__item .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ct-subpanel__item:hover { background: var(--c-accent-soft); color: var(--c-accent); }
-.ct-subpanel__item.is-empty { color: var(--c-label); }
-.ct-subpanel__item.is-on { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 600; }
 .ct-subpanel__item .num {
   flex: 0 0 auto;
-  color: var(--c-label); font-size: calc(var(--fs-xs) - 1px);
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
 }
-.ct-subpanel__item:hover .num, .ct-subpanel__item.is-on .num { color: var(--c-accent-light); }
+.ct-subpanel__item:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ct-subpanel__item:hover .num { background: #fff; color: var(--c-accent); }
+.ct-subpanel__item.is-empty { color: var(--c-label); }
+.ct-subpanel__item.is-empty .num { color: var(--c-line); }
+.ct-subpanel__item.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.ct-subpanel__item.is-on .num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
 @media (max-width: 720px) {
-  .ct-subpanel { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 280px; }
+  .ct-head__main { padding: 14px 16px; }
+  .ct-head__title { font-size: 21px; }
+  .ct-subpanel__grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 300px; }
 }
 
 /* ===== 粘性工具栏 ===== */
