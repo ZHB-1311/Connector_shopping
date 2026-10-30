@@ -121,15 +121,12 @@
               <button class="st-srh__btn" type="button" @click="applyKeyword">搜索</button>
             </div>
 
-            <div class="st-side__grp">
+            <div v-if="typeList.length" class="st-side__grp">
               <h4 class="st-side__k">店铺类型</h4>
-              <label class="st-check">
-                <input v-model="types" type="checkbox" value="2" />
-                <span>国际品牌</span>
-              </label>
-              <label class="st-check">
-                <input v-model="types" type="checkbox" value="1" />
-                <span>国产品牌</span>
+              <label v-for="t in typeList" :key="t.id" class="st-check">
+                <input v-model="types" type="checkbox" :value="String(t.id)" />
+                <span>{{ t.name }}</span>
+                <em class="st-check__n num">{{ t.count }}</em>
               </label>
             </div>
 
@@ -233,6 +230,10 @@ const tseller = computed<any[]>(() => data.value?.tseller || [])
 const nseller = computed<any[]>(() => data.value?.nseller || [])
 const alist = computed<any[]>(() => data.value?.alist || [])
 const cateList = computed<any[]>(() => data.value?.cate_list || [])
+
+/* typeList：店铺类型选项与数量，由 /api/webStore/index 的 type_list 下发（后端按 sp_seller_type.name 取名、
+   按 sp_seller.type_id 计数；计数在类型筛选之前统计，勾选某个类型后其它类型的数量不会跟着清零） */
+const typeList = computed<any[]>(() => data.value?.type_list || [])
 
 const rawGroups = computed<Record<string, any>>(() => data.value?.slist || {})
 
@@ -766,7 +767,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   gap: 8px;
   padding: 5px 0;
   color: var(--c-muted);
-  font-size: 13.5px;
+  font-size: 13.8px;
   cursor: pointer;
 }
 .st-check:hover {
@@ -789,7 +790,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-check__n {
   flex: 0 0 auto;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 12.3px;
   font-style: normal;
 }
 
@@ -841,7 +842,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-  padding: 10px 12px;
+  padding: 10px 0;
   margin-bottom: 16px;
   border-radius: var(--r-sm);
   background: var(--c-bg);

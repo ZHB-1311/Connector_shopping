@@ -836,7 +836,9 @@ $ins = arrayReturnString($cateStr);
                 }
             }
         }
-
+        // buildTypeList：类型选项按 sp_seller_type 的 name 动态生成，数量在这里（类型筛选之前）统计，
+        // 否则勾了「国际」之后其它类型会跟着变成 0，看起来像坏掉了
+        $typeList = $this->buildTypeList($list);
         // 店铺类型筛选先执行（分类统计按类型筛选后的结果计算）
         if (!empty($types)) {
             $list = array_values(array_filter($list, function ($v) use ($types) {
@@ -908,10 +910,38 @@ $ins = arrayReturnString($cateStr);
             'nseller' => $nseller['data'],
             'tnseller' => $tnseller['data'],
             'slist' => $slist,
-            'cate_list' => $cate_list
+            'cate_list' => $cate_list,
+            'type_list' => $typeList
         ]);
 
 
+    }
+
+    /**
+     * buildTypeList：把商户列表按 sp_seller.type_id 计数，再与 sp_seller_type.name 拼成前端「店铺类型」选项；
+     * 只返回至少有 1 家商户的类型（避免出现勾了必然空结果的选项），按类型 id 升序
+     * @param array $list 已按 status 等条件取出的商户行（每行需含 type_id）
+     * @return array [{id, name, count}]
+     */
+    private function buildTypeList(array $list): array
+    {
+        $counts = [];
+        foreach ($list as $v) {
+            $tid = (int)($v['type_id'] ?? 0);
+            if ($tid <= 0) continue;
+            $counts[$tid] = ($counts[$tid] ?? 0) + 1;
+        }
+        if (empty($counts)) return [];
+
+        $names = (new SellerType())->where('id', 'in', array_keys($counts))->column('name', 'id');
+        $out = [];
+        foreach ($names as $tid => $name) {
+            $name = trim((string)$name);
+            if ($name === '') continue;
+            $out[] = ['id' => (int)$tid, 'name' => $name, 'count' => $counts[(int)$tid]];
+        }
+        usort($out, fn($a, $b) => $a['id'] <=> $b['id']);
+        return $out;
     }
 
     /**

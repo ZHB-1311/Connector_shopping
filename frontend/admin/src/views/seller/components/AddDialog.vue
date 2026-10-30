@@ -42,6 +42,13 @@
             </el-select>
           </el-form-item>
         </el-col>
+        <el-col :span="12">
+          <el-form-item label="商户类型">
+            <el-select v-model="form.type_id" placeholder="请选择" style="width: 100%">
+              <el-option v-for="t in typeList" :key="t.id" :label="t.name" :value="t.id" />
+            </el-select>
+          </el-form-item>
+        </el-col>
 
         <el-col :span="12">
           <el-form-item label="是否真实">
@@ -114,6 +121,12 @@ import request from '@/utils/request'
 
 const emit = defineEmits(['success', 'closed'])
 
+// typeList：商户类型下拉的候选值，由父级「商户管理」页传入（来源 /admin/seller/index 的 res.type，
+// 即 sp_seller_type 的 id/name）；父级没传时为空数组，下拉自动没有选项
+const props = defineProps({
+  typeList: { type: Array, default: () => [] }
+})
+
 const visible = ref(false)
 const loading = ref(false)
 const formRef = ref()
@@ -125,6 +138,7 @@ const form = reactive({
   code: '',
   name: '',
   fname: '',
+  type_id: '',      // 商户类型，落 sp_seller.type_id
   open: '',
   is_con: '',
   is_xn: '',
@@ -146,7 +160,7 @@ const rules = {
 
 function reset() {
   Object.assign(form, {
-    code: '', name: '', fname: '', open: '', is_con: '', is_xn: '', isT: '',
+    code: '', name: '', fname: '',type_id: '', open: '', is_con: '', is_xn: '', isT: '',
     web: '', desc: '', contacts: '', phone: '', address: '', account: '', password: ''
   })
   formRef.value?.clearValidate()
@@ -163,7 +177,7 @@ async function submit() {
   try {
     const payload = { ...form }
     // 四个下拉未选时不下发，交给后端用默认值（显示 / 半控制 / 真实 / 不推荐）
-    for (const k of ['open', 'is_con', 'is_xn', 'isT']) {
+    for (const k of ['open', 'is_con', 'is_xn', 'isT','type_id']) {
       if (payload[k] === '' || payload[k] === null) delete payload[k]
     }
     await request.post('/admin/seller/add', payload)

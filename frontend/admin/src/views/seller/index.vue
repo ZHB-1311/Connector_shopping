@@ -220,7 +220,7 @@
     <EditDrawer ref="editRef" :type-list="typeList" :cate-list="cateList" @success="onSaved" />
     <ViewDrawer ref="viewRef" />
     <ImportDialog ref="importRef" @success="onSaved" />
-    <AddDialog ref="addRef" @success="onSaved" />
+    <AddDialog ref="addRef" :type-list="typeList" @success="onSaved" />
   </div>
 </template>
 
