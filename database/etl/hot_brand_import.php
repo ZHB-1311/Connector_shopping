@@ -61,7 +61,19 @@ function nameKey(string $s): string
     return mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)), 'UTF-8');
 }
 
-// readSheet：读一个 xlsx 的首个工作表，按列位置取「公司名 / 简介 / 链接」，跳过表头与空名行
+// linkTier：链接质量分级——1=品牌官网，0=分销商品牌页（e络盟/贸泽/立创/华秋/DigiKey）；同名时保留档次高的
+function linkTier(string $link): int
+{
+    foreach (['element14', 'mouser', 'szlcsc', 'hqchip', 'digikey.com'] as $d) {
+        if (stripos($link, $d) !== false) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// readSheet：读一个 xlsx 的首个工作表，按列位置取「公司名 / 简介 / 分销页 / 官网」，跳过表头与空名行
+// 第 4 列（官网链接）只有部分文件有；有就用官网，没有退回分销商品牌页
 function readSheet(string $file, int $sourceId): array
 {
     $reader = IOFactory::createReaderForFile($file);
@@ -76,34 +88,37 @@ function readSheet(string $file, int $sourceId): array
         if ($name === '') {
             continue;
         }
+        $dist     = trim((string) ($row[2] ?? '')); // 分销商品牌页
+        $official = trim((string) ($row[3] ?? '')); // 品牌官网（可能为空）
+        $link     = $official !== '' ? $official : $dist;
+        if ($link === '') {
+            continue;
+        }
         $out[] = [
             'name'    => $name,
             'summary' => trim((string) ($row[1] ?? '')),
-            'link'    => trim((string) ($row[2] ?? '')),
+            'link'    => $link,
+            'tier'    => linkTier($link),
             'source'  => $sourceId,
         ];
     }
     return $out;
 }
 
-// mergeRows：同名去重——官网链接优先于华秋公司页，其次用非空简介补齐空简介
+// mergeRows：同名去重——官网优先于分销商页，同档保留先出现的，其次用非空简介补齐空简介
 function mergeRows(array $rows): array
 {
     $best = [];
     foreach ($rows as $r) {
-        if ($r['link'] === '') {
-            continue; // 没链接的品牌点了没地方去
-        }
-        $key      = nameKey($r['name']);
-        $official = stripos($r['link'], 'hqchip.com') === false;
+        $key = nameKey($r['name']);
         if (!isset($best[$key])) {
-            $best[$key] = $r + ['official' => $official];
+            $best[$key] = $r;
             continue;
         }
         $cur = $best[$key];
-        if ($official && !$cur['official']) {
-            $best[$key] = $r + ['official' => true];
-        } elseif ($official === $cur['official'] && $cur['summary'] === '' && $r['summary'] !== '') {
+        if ($r['tier'] > $cur['tier']) {
+            $best[$key] = $r;
+        } elseif ($r['tier'] === $cur['tier'] && $cur['summary'] === '' && $r['summary'] !== '') {
             $cur['summary'] = $r['summary'];
             $best[$key]     = $cur;
         }
@@ -173,16 +188,16 @@ foreach ($files as $idx => $f) {
         fwrite(STDERR, "文件不存在：{$f}\n");
         exit(1);
     }
-    // 第一个文件视为 DigiKey(1)，其余视为华秋(2)
-    $rows = readSheet($f, $idx === 0 ? 1 : 2);
+    // source 按命令行顺序编号：1=DigiKey 2=华秋 3=e络盟 4=贸泽 5=立创 …
+    $rows = readSheet($f, $idx + 1);
     $all  = array_merge($all, $rows);
     echo basename($f) . "：读到 " . count($rows) . " 行\n";
 }
 
 $brands = mergeRows($all);
 
-// 只想保留官网链接、不把流量导给华秋：去掉下面一行的注释
-// $brands = array_values(array_filter($brands, fn ($b) => stripos($b['link'], 'hqchip.com') === false));
+// 只保留品牌官网、不要分销商品牌页：去掉下面一行的注释
+// $brands = array_values(array_filter($brands, fn ($b) => $b['tier'] === 1));
 
 $logoMap  = $logoDir !== '' ? scanLogoDir($logoDir) : existingLogoMap();
 $logoHit  = 0;
@@ -194,18 +209,18 @@ foreach ($brands as &$b) {
 }
 unset($b);
 
-$dist = [];
-$hq   = 0;
+$dist  = [];
+$distr = 0;
 foreach ($brands as $b) {
     $dist[$b['code']] = ($dist[$b['code']] ?? 0) + 1;
-    if (stripos($b['link'], 'hqchip.com') !== false) {
-        $hq++;
+    if ($b['tier'] === 0) {
+        $distr++;
     }
 }
 ksort($dist);
 
 echo "\n读取 " . count($all) . " 行 → 去重后 " . count($brands) . " 条（官网 "
-    . (count($brands) - $hq) . " / 华秋公司页 " . $hq . "）\n";
+    . (count($brands) - $distr) . " / 分销商品牌页 " . $distr . "）\n";
 echo "logo：" . ($logoDir !== '' ? '目录 ' . basename($logoDir) . ' 内 ' . count($logoMap) . ' 个' : '沿用库里已有')
     . "，匹配到品牌 " . $logoHit . " 条\n";
 if ($logoDir !== '' && count($logoMap) > $logoHit) {

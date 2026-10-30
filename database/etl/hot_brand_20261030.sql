@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS `sp_hot_brand` (
   `summary` text COMMENT '公司简介',
   `link` varchar(512) NOT NULL DEFAULT '' COMMENT '公司链接（外链，点击直达）',
   `logo` varchar(512) NOT NULL DEFAULT '' COMMENT '品牌 logo（/storage/hot_brands_logo/xxx，URL 编码）',
-  `source` tinyint NOT NULL DEFAULT 1 COMMENT '来源 1=DigiKey 2=华秋',
+  `source` tinyint NOT NULL DEFAULT 1 COMMENT '来源 1=DigiKey 2=华秋 3=e络盟 4=贸泽 5=立创',
   `sort` int NOT NULL DEFAULT 0 COMMENT '排序，值越大越靠前（热门推荐取前 12）',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '1 显示 2 隐藏',
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
