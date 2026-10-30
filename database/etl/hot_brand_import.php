@@ -39,15 +39,21 @@ $mode  = $argv[1] ?? '';
 $args  = array_slice($argv, 2);
 $files = [];
 $logoDir = '';
+$keepDist = false;
 foreach ($args as $a) {
     if (strpos($a, '--logo=') === 0) {
         $logoDir = substr($a, 7);
+    } elseif ($a === '--keep-dist') {
+        $keepDist = true; // 保留分销商品牌页链接（默认剔除，只收品牌官网）
+    } elseif (strpos($a, '--') === 0) {
+        fwrite(STDERR, "未知参数：{$a}\n");
+        exit(1);
     } else {
         $files[] = $a;
     }
 }
 if (!in_array($mode, ['dry', 'run'], true) || !$files) {
-    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>]\n");
+    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>] [--keep-dist]\n");
     exit(1);
 }
 if ($logoDir !== '' && !is_dir($logoDir)) {
@@ -196,8 +202,13 @@ foreach ($files as $idx => $f) {
 
 $brands = mergeRows($all);
 
-// 只保留品牌官网、不要分销商品牌页：去掉下面一行的注释
-// $brands = array_values(array_filter($brands, fn ($b) => $b['tier'] === 1));
+// 默认只保留品牌官网；分销商品牌页（element14/mouser/立创/华秋/DigiKey）点过去不是官网，整条剔除。
+// 需要把这类品牌也收进来时加 --keep-dist。
+$beforeFilter = count($brands);
+if (!$keepDist) {
+    $brands = array_values(array_filter($brands, fn ($b) => $b['tier'] === 1));
+    echo "已剔除分销商品牌页链接 " . ($beforeFilter - count($brands)) . " 条（要保留请加 --keep-dist）\n";
+}
 
 $logoMap  = $logoDir !== '' ? scanLogoDir($logoDir) : existingLogoMap();
 $logoHit  = 0;
