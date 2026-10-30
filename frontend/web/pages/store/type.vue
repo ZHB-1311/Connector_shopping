@@ -57,7 +57,8 @@
           rel="noopener noreferrer nofollow"
           :title="b.name"
         >
-          <span class="bt-brand__dot" />
+          <span v-if="b.logo" class="bt-brand__logo"><img :src="b.logo" :alt="b.name" loading="lazy" /></span>
+          <span v-else class="bt-brand__dot" />
           <span class="bt-brand__name">{{ b.name }}</span>
         </a>
       </div>
@@ -392,6 +393,20 @@ watch(keyword, (v) => {
   font-size: 14px;
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease;
+}
+/* 有 logo 的品牌用 20×20 图片占位，等高对齐 dot；object-fit contain 保证不裁切、不变形 */
+.bt-brand__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+.bt-brand__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .bt-brand__dot {
   flex: 0 0 auto;

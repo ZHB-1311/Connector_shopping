@@ -1,16 +1,19 @@
 <?php
 /**
- * 一次性：热销品牌 Excel（公司名 / 简介 / 公司链接）→ sp_hot_brand
+ * 一次性：热销品牌 Excel（公司名 / 简介 / 公司链接）+ logo 目录 → sp_hot_brand
  *
  * 口径：
  *  - 同名（忽略大小写与多余空格）只留一条；优先官网链接（非 hqchip.com），其次保留有简介的那条；
  *  - code = 公司名首字符，A-Z 之外（数字/中文）记为 #；
  *  - 空链接的行直接丢弃（点了没地方去）；
- *  - 幂等：run 先 DELETE 整表再分批插入（同一事务），重复跑结果一致；表不存在会自动建。
+ *  - logo：`--logo=<目录>` 里的文件名（去扩展名）与公司名同名即视为该品牌的 logo，
+ *    落到 /storage/hot_brands_logo/<文件名>（文件名做 URL 编码，中文/空格都能正常访问）；
+ *    不传 --logo 时保留库里已有的 logo，不会被清空；
+ *  - 幂等：run 先 DELETE 整表再分批插入（同一事务），重复跑结果一致；表/列不存在会自动补齐。
  *
  * 用法（服务器项目根目录，以 www 身份跑，避免 runtime/ 出现 root 属主文件）：
- *   su -s /bin/bash www -c '/www/server/php/82/bin/php -d memory_limit=512M database/etl/hot_brand_import.php dry /tmp/hot_brand/digikey.xlsx /tmp/hot_brand/huaqiu.xlsx'
- *   su -s /bin/bash www -c '/www/server/php/82/bin/php -d memory_limit=512M database/etl/hot_brand_import.php run /tmp/hot_brand/digikey.xlsx /tmp/hot_brand/huaqiu.xlsx'
+ *   su -s /bin/bash www -c '/www/server/php/82/bin/php -d memory_limit=512M database/etl/hot_brand_import.php dry /tmp/hot_brand/digikey.xlsx /tmp/hot_brand/huaqiu.xlsx --logo=/www/wwwroot/new.dzyjzj.com/public/storage/hot_brands_logo'
+ *   su -s /bin/bash www -c '/www/server/php/82/bin/php -d memory_limit=512M database/etl/hot_brand_import.php run /tmp/hot_brand/digikey.xlsx /tmp/hot_brand/huaqiu.xlsx --logo=/www/wwwroot/new.dzyjzj.com/public/storage/hot_brands_logo'
  *
  * 回滚：run 前若表里已有数据，会先整表 dump 到 BACKUP_DIR/hot_brand_before_<ts>.sql.gz；
  *      回滚：zcat 该文件 | docker exec -i mysql8-new mysql -uroot -p"$P" nshop_tp8_v2
@@ -27,15 +30,35 @@ require __DIR__ . '/../../vendor/autoload.php';
 $app = new \think\App();
 $app->initialize();
 
-const BACKUP_DIR = '/www/wwwroot/backups/new.dzyjzj.com/database';
-const BATCH      = 300;
-const DDL_FILE   = __DIR__ . '/hot_brand_20261030.sql';
+const BACKUP_DIR  = '/www/wwwroot/backups/new.dzyjzj.com/database';
+const LOGO_URLDIR = '/storage/hot_brands_logo/';
+const BATCH       = 300;
+const DDL_FILE    = __DIR__ . '/hot_brand_20261030.sql';
 
 $mode  = $argv[1] ?? '';
-$files = array_slice($argv, 2);
+$args  = array_slice($argv, 2);
+$files = [];
+$logoDir = '';
+foreach ($args as $a) {
+    if (strpos($a, '--logo=') === 0) {
+        $logoDir = substr($a, 7);
+    } else {
+        $files[] = $a;
+    }
+}
 if (!in_array($mode, ['dry', 'run'], true) || !$files) {
-    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...]\n");
+    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>]\n");
     exit(1);
+}
+if ($logoDir !== '' && !is_dir($logoDir)) {
+    fwrite(STDERR, "logo 目录不存在：{$logoDir}\n");
+    exit(1);
+}
+
+// nameKey：公司名归一化键（折叠空白、转小写），Excel 名与 logo 文件名都用它对齐
+function nameKey(string $s): string
+{
+    return mb_strtolower(preg_replace('/\s+/u', ' ', trim($s)), 'UTF-8');
 }
 
 // readSheet：读一个 xlsx 的首个工作表，按列位置取「公司名 / 简介 / 链接」，跳过表头与空名行
@@ -71,7 +94,7 @@ function mergeRows(array $rows): array
         if ($r['link'] === '') {
             continue; // 没链接的品牌点了没地方去
         }
-        $key      = mb_strtolower($r['name'], 'UTF-8');
+        $key      = nameKey($r['name']);
         $official = stripos($r['link'], 'hqchip.com') === false;
         if (!isset($best[$key])) {
             $best[$key] = $r + ['official' => $official];
@@ -102,6 +125,42 @@ function letterOf(string $name): string
     return ($c >= 'A' && $c <= 'Z') ? $c : '#';
 }
 
+// scanLogoDir：扫描 logo 目录，返回「归一化公司名 → /storage/hot_brands_logo/已编码文件名」
+function scanLogoDir(string $dir): array
+{
+    $map = [];
+    foreach ((array) scandir($dir) as $f) {
+        if ($f === '.' || $f === '..' || is_dir($dir . '/' . $f)) {
+            continue;
+        }
+        $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'], true)) {
+            continue;
+        }
+        $map[nameKey(pathinfo($f, PATHINFO_FILENAME))] = LOGO_URLDIR . rawurlencode($f);
+    }
+    return $map;
+}
+
+// existingLogoMap：从库里读现有 logo（name → url），用于不带 --logo 重跑时不被清空
+function existingLogoMap(): array
+{
+    $map = [];
+    try {
+        if (!Db::query("SHOW COLUMNS FROM `sp_hot_brand` LIKE 'logo'")) {
+            return $map;
+        }
+        foreach (Db::name('hot_brand')->field('name,logo')->select()->toArray() as $r) {
+            if (!empty($r['logo'])) {
+                $map[nameKey($r['name'])] = $r['logo'];
+            }
+        }
+    } catch (\Throwable $e) {
+        return [];
+    }
+    return $map;
+}
+
 // quoteSql：备份 dump 用的字符串转义（反斜杠 + 单引号）
 function quoteSql($v): string
 {
@@ -125,6 +184,16 @@ $brands = mergeRows($all);
 // 只想保留官网链接、不把流量导给华秋：去掉下面一行的注释
 // $brands = array_values(array_filter($brands, fn ($b) => stripos($b['link'], 'hqchip.com') === false));
 
+$logoMap  = $logoDir !== '' ? scanLogoDir($logoDir) : existingLogoMap();
+$logoHit  = 0;
+foreach ($brands as &$b) {
+    $b['logo'] = $logoMap[nameKey($b['name'])] ?? '';
+    if ($b['logo'] !== '') {
+        $logoHit++;
+    }
+}
+unset($b);
+
 $dist = [];
 $hq   = 0;
 foreach ($brands as $b) {
@@ -137,10 +206,16 @@ ksort($dist);
 
 echo "\n读取 " . count($all) . " 行 → 去重后 " . count($brands) . " 条（官网 "
     . (count($brands) - $hq) . " / 华秋公司页 " . $hq . "）\n";
+echo "logo：" . ($logoDir !== '' ? '目录 ' . basename($logoDir) . ' 内 ' . count($logoMap) . ' 个' : '沿用库里已有')
+    . "，匹配到品牌 " . $logoHit . " 条\n";
+if ($logoDir !== '' && count($logoMap) > $logoHit) {
+    echo "（有 " . (count($logoMap) - $logoHit) . " 个 logo 文件名对不上任何品牌——多半是该品牌没有公司链接、已在导入时被丢弃）\n";
+}
 echo "字母分布：" . json_encode($dist, JSON_UNESCAPED_UNICODE) . "\n";
 echo "样例：\n";
 foreach (array_slice($brands, 0, 3) as $b) {
-    echo "  [{$b['code']}] {$b['name']} → {$b['link']}（简介 " . mb_strlen($b['summary'], 'UTF-8') . " 字）\n";
+    echo "  [{$b['code']}] {$b['name']} → {$b['link']}"
+        . ($b['logo'] !== '' ? "（logo " . basename(rawurldecode($b['logo'])) . "）" : '') . "\n";
 }
 
 if ($mode === 'dry') {
@@ -152,6 +227,11 @@ if ($mode === 'dry') {
 $ddl = preg_replace('/^\s*--.*$/m', '', (string) file_get_contents(DDL_FILE));
 foreach (array_filter(array_map('trim', explode(';', $ddl))) as $stmt) {
     Db::execute($stmt);
+}
+// 老表补 logo 列（只加列，不动数据）
+if (!Db::query("SHOW COLUMNS FROM `sp_hot_brand` LIKE 'logo'")) {
+    Db::execute("ALTER TABLE `sp_hot_brand` ADD COLUMN `logo` varchar(512) NOT NULL DEFAULT '' COMMENT '品牌 logo（/storage/hot_brands_logo/xxx，URL 编码）' AFTER `link`");
+    echo "已补 logo 列\n";
 }
 echo "\n表已就绪\n";
 
@@ -169,12 +249,12 @@ if ($before > 0) {
         foreach ($rows as $r) {
             $vals[] = '(' . implode(',', [
                 (int) $r['id'], quoteSql($r['name']), quoteSql($r['code']), quoteSql($r['summary']),
-                quoteSql($r['link']), (int) $r['source'], (int) $r['sort'], (int) $r['status'],
+                quoteSql($r['link']), quoteSql($r['logo'] ?? ''), (int) $r['source'], (int) $r['sort'], (int) $r['status'],
                 $r['create_time'] ? quoteSql($r['create_time']) : 'NULL',
                 $r['update_time'] ? quoteSql($r['update_time']) : 'NULL',
             ]) . ')';
         }
-        gzwrite($fh, "INSERT INTO `sp_hot_brand` (`id`,`name`,`code`,`summary`,`link`,`source`,`sort`,`status`,`create_time`,`update_time`) VALUES\n"
+        gzwrite($fh, "INSERT INTO `sp_hot_brand` (`id`,`name`,`code`,`summary`,`link`,`logo`,`source`,`sort`,`status`,`create_time`,`update_time`) VALUES\n"
             . implode(",\n", $vals) . ";\n");
     });
     gzclose($fh);
@@ -187,22 +267,19 @@ $now = date('Y-m-d H:i:s');
 Db::startTrans();
 try {
     Db::execute('DELETE FROM `sp_hot_brand`');
+    // 用原生 INSERT 而不是 insertAll：TP 会按表结构缓存校验字段，表结构刚加列时缓存里没有 logo 列，
+    // insertAll 会抛 "fields not exists:[logo]"；原生 SQL 不受该缓存影响。
     foreach (array_chunk($brands, BATCH) as $chunk) {
-        $data = [];
+        $vals = [];
         foreach ($chunk as $b) {
-            $data[] = [
-                'name'        => $b['name'],
-                'code'        => $b['code'],
-                'summary'     => $b['summary'],
-                'link'        => $b['link'],
-                'source'      => (int) $b['source'],
-                'sort'        => 0,
-                'status'      => 1,
-                'create_time' => $now,
-                'update_time' => $now,
-            ];
+            $vals[] = '(' . implode(',', [
+                quoteSql($b['name']), quoteSql($b['code']), quoteSql($b['summary']),
+                quoteSql($b['link']), quoteSql($b['logo']), (int) $b['source'], 0, 1,
+                quoteSql($now), quoteSql($now),
+            ]) . ')';
         }
-        Db::name('hot_brand')->insertAll($data);
+        Db::execute("INSERT INTO `sp_hot_brand` (`name`,`code`,`summary`,`link`,`logo`,`source`,`sort`,`status`,`create_time`,`update_time`) VALUES "
+            . implode(',', $vals));
     }
     Db::commit();
 } catch (\Throwable $e) {
@@ -211,4 +288,5 @@ try {
     exit(1);
 }
 
-echo "\n完成：sp_hot_brand 现有 " . Db::name('hot_brand')->count() . " 行\n";
+echo "\n完成：sp_hot_brand 现有 " . Db::name('hot_brand')->count() . " 行，"
+    . Db::query("SELECT COUNT(*) AS n FROM `sp_hot_brand` WHERE `logo` <> ''")[0]['n'] . " 行带 logo\n";

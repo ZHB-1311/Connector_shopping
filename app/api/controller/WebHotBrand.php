@@ -15,7 +15,7 @@ class WebHotBrand extends WebBase
     public function index()
     {
         $rows = Db::name('hot_brand')
-            ->field('id,name,code,link')
+            ->field('id,name,code,link,logo')
             ->where('status', 1)
             ->order('code asc, name asc')
             ->select()
@@ -28,6 +28,7 @@ class WebHotBrand extends WebBase
                 'id'   => intval($r['id']),
                 'name' => $r['name'],
                 'link' => $r['link'],
+                'logo' => $r['logo'],
             ];
         }
 
@@ -64,7 +65,7 @@ class WebHotBrand extends WebBase
     {
         $id  = intval($this->param('id', 0));
         $row = Db::name('hot_brand')
-            ->field('id,name,code,summary,link')
+            ->field('id,name,code,summary,link,logo')
             ->where('id', $id)
             ->where('status', 1)
             ->find();
