@@ -29,8 +29,8 @@
       </div>
     </section>
 
-    <!-- 字母导航 -->
-    <nav class="bt-letters" aria-label="品牌首字母">
+    <!-- 字母导航（只列有数据的字母；表里还没数据时整条隐藏，避免留一条空导航） -->
+    <nav v-if="letters.length" class="bt-letters" aria-label="品牌首字母">
       <a
         v-for="l in letters"
         :key="l"
@@ -48,23 +48,23 @@
         <span class="bt-sec__count num">{{ filtered(l).length }}</span>
       </h2>
       <div class="bt-sec__grid">
-        <NuxtLink
+        <a
           v-for="b in filtered(l)"
           :key="b.id"
           class="bt-brand"
-          :to="`/brand/${b.id}`"
-          :title="b.enname ? `${b.name} / ${b.enname}` : b.name"
+          :href="b.link"
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          :title="b.name"
         >
           <span class="bt-brand__dot" />
           <span class="bt-brand__name">{{ b.name }}</span>
-          <span v-if="b.enname" class="bt-brand__en">{{ b.enname }}</span>
-          <span v-if="Number(b.num) > 0" class="bt-brand__num num">{{ b.num }}</span>
-        </NuxtLink>
+        </a>
       </div>
     </section>
 
     <div v-if="!loading && !hitCount" class="bt-empty">
-      <p>没有匹配的品牌，换个关键词试试</p>
+      <p>{{ keyword.trim() ? '没有匹配的品牌，换个关键词试试' : '品牌数据准备中，请稍后再来看看' }}</p>
     </div>
   </div>
 </template>
@@ -73,7 +73,17 @@
 usePageCss('brand')
 useHead({ title: '热销品牌 - 电子元器件之家' })
 
+// 品牌分区数据：sp_hot_brand（/api/webHotBrand/index），每个品牌自带公司链接，点击直达
 const { data, pending } = await useAsyncData('store-type', async () => {
+  try {
+    return await apiGet<any>('/api/webHotBrand/index')
+  } catch {
+    return {}
+  }
+})
+
+// 热门推荐卡片暂不动：继续用旧的商品品牌接口，保持原有 logo 卡片与 /brand/{id} 跳转
+const { data: hotSrc } = await useAsyncData('store-type-hot', async () => {
   try {
     return await apiGet<any>('/api/webBrand/index')
   } catch {
@@ -82,9 +92,9 @@ const { data, pending } = await useAsyncData('store-type', async () => {
 })
 
 const loading = computed(() => pending.value)
-const letters = computed<string[]>(() => data.value?.letter || [])
+const letters = computed<string[]>(() => data.value?.letters || [])
 const alist = computed<Record<string, any[]>>(() => data.value?.alist || {})
-const hotBrands = computed<any[]>(() => (data.value?.tlist || []).flat().slice(0, 12))
+const hotBrands = computed<any[]>(() => (hotSrc.value?.tlist || []).flat().slice(0, 12))
 
 const keyword = ref('')
 const activeLetter = ref('A')
@@ -395,8 +405,14 @@ watch(keyword, (v) => {
   background: color-mix(in srgb, var(--lc, var(--c-accent)) 10%, #fff);
   color: var(--lc, var(--c-accent));
 }
+/* 公司名最长 59 字符（含中文括号），单行省略，避免把 minmax(240px) 的网格撑变形 */
 .bt-brand__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .bt-brand__en {
   overflow: hidden;
