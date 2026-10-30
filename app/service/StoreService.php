@@ -878,16 +878,18 @@ $ins = arrayReturnString($cateStr);
 
         $slist = $this->groupByCodePrefix($list);
 
-        // 热门店铺：首页「热门店铺」轮播固定取 54 家（前端一页 18 张 × 3 页）。
-        // 推荐位 isT=1 排最前（原来就是这 24 家、顺序不变），不足 54 家时用「正常且在后台传了 logo」的商户补齐：
-        // 先补真实商户（is_xn=0），再补虚拟品牌商户（is_xn=1，logo 即品牌 logo）；
-        // 必须要求 shop_logo 非空，否则轮播里会出现文字占位块
-        $tseller = $seller->getAllList(
-            ['status' => 1, 'shop_logo' => ['<>', '']],
-            'shop_logo,id,name,fname',
-            'isT desc, is_xn asc, id asc',
-            54
-        );
+        // 热门店铺：品牌专区「热门店铺」轮播固定取 54 家（前端一页 18 张 × 3 页）。
+        // 只取「正常且有 logo」的商户——轮播卡片只展示 logo 图、不显示公司名，没有图的位置就是空白。
+        // 排序：推荐位 isT=1 最前（原来那 24 家、相对顺序不变）→ 真实商户(is_xn=0) → 虚拟品牌商户(is_xn=1)。
+        // 注意必须用链式 where('shop_logo','<>','')：写成 ['shop_logo' => ['<>', '']] 会被 ThinkPHP 编译成
+        // shop_logo IN ('<>','')，等于把没有 logo 的商户全捞出来（本项目已踩过）。
+        $tseller = $seller->field('shop_logo,id,name,fname')
+            ->where('status', 1)
+            ->where('shop_logo', '<>', '')
+            ->order('isT desc, is_xn asc, id asc')
+            ->limit(54)
+            ->select()
+            ->toArray();
 
         //最新加入
         $nseller = $seller->getAllList(['status' => 1,'is_xn'=>0 ], 'shop_logo,id,name,fname,desc', 'id desc', 4);
@@ -913,7 +915,7 @@ $ins = arrayReturnString($cateStr);
             'clist' => $alllist,
             'alist'=>$alist['data'],
             'cate_id' => $cateId,
-            'tseller' => $tseller['data'],
+            'tseller' => $tseller,
             'nseller' => $nseller['data'],
             'tnseller' => $tnseller['data'],
             'slist' => $slist,

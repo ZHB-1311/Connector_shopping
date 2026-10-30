@@ -46,12 +46,11 @@
           <div class="st-carousel__viewport">
             <div class="st-carousel__track" :style="{ transform: `translate3d(-${hotIdx * 100}%, 0, 0)` }">
               <div v-for="(page, pi) in hotPages" :key="pi" class="st-shops">
-                <NuxtLink v-for="vo in page" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="shopName(vo)">
+                <!-- 热门店铺卡片只展示 logo 图（不显示公司名）；图挂了就整块隐藏，不留文字占位 -->
+                <NuxtLink v-for="vo in page" v-show="!imgFail[`s${vo.id}`]" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="shopName(vo)">
                   <span class="st-shop__logo">
-                    <img v-if="vo.shop_logo && !imgFail[`s${vo.id}`]" :src="vo.shop_logo" :alt="shopName(vo)" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
-                    <span v-else class="st-shop__ph">{{ (shopName(vo) || '?').slice(0, 1) }}</span>
+                    <img :src="vo.shop_logo" :alt="shopName(vo)" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
                   </span>
-                  <span class="st-shop__name">{{ shopName(vo) }}</span>
                 </NuxtLink>
               </div>
             </div>
@@ -599,8 +598,7 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 16px 10px;
+  padding: 6px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   text-decoration: none;
@@ -611,45 +609,22 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   box-shadow: var(--sh-soft-hover);
   transform: translateY(-2px);
 }
+/* 只放 logo 的图框：给图留足高度，避免商标被裁成一条 */
 .st-shop__logo {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 62px;
+  height: 76px;
   border-radius: var(--r-xs);
   background: var(--c-bg);
   overflow: hidden;
 }
 .st-shop__logo img {
-  max-width: 84%;
-  max-height: 76%;
+  max-width: 88%;
+  max-height: 82%;
   object-fit: contain;
   display: block;
-}
-.st-shop__ph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-size: 16.5px;
-  font-weight: 700;
-}
-.st-shop__name {
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--c-ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.st-shop:hover .st-shop__name {
-  color: var(--c-accent);
 }
 
 /* ---------- 两栏 ---------- */
