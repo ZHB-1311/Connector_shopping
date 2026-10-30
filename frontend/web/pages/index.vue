@@ -528,7 +528,7 @@
             @click="brandFocus = 2"
           >合作伙伴</button>
         </div>
-        <NuxtLink class="brand-flow__more" to="/brand">
+        <NuxtLink class="brand-flow__more" to="/partner">
           MORE
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
             <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -645,6 +645,15 @@ function cardImage(g: any): string {
 const { data } = await useAsyncData('home', async () => {
   try {
     return await apiGet<any>('/api/home/index')
+  } catch {
+    return {}
+  }
+})
+
+// 热门品牌 / 合作伙伴：走独立接口 /api/webPartner/index（sp_partner，type=1/2）
+const { data: partnerData } = await useAsyncData('home-partner', async () => {
+  try {
+    return await apiGet<any>('/api/webPartner/index')
   } catch {
     return {}
   }
@@ -874,8 +883,9 @@ const dealLoop = computed<any[]>(() =>
   dealList.value.length > 1 ? [...dealList.value, ...dealList.value] : dealList.value
 )
 const dealDuration = computed(() => `${Math.max(16, dealList.value.length * 1.6)}s`)
-const hotbrand = computed(() => (data.value?.hotbrand || []).filter((b: any) => String(b?.name || '').trim()))
-const huoban = computed(() => (data.value?.huoban || []).filter((b: any) => String(b?.name || '').trim()))
+// 首页轨道：数据来自 sp_partner（hot=type1 热门品牌 / partner=type2 合作伙伴）
+const hotbrand = computed(() => (partnerData.value?.hot || []).filter((b: any) => String(b?.name || '').trim()))
+const huoban = computed(() => (partnerData.value?.partner || []).filter((b: any) => String(b?.name || '').trim()))
 const companyNews = computed(() => data.value?.companyNews || [])
 
 /* ---------- 首屏中列：活动推广位 x3（固定活动卡，后台广告位尺寸不匹配，不读取） ---------- */
