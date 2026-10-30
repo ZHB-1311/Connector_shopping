@@ -315,6 +315,17 @@ function fmt(n: any) {
   background: var(--c-bg);
   transition: var(--ease, all 0.2s ease-in-out);
 }
+/* 同 store/type 页：hover 淡蓝、聚焦转主色 + 4px 外环 */
+.ct-search:hover {
+  border-color: #bcd6f0;
+}
+.ct-search:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
+}
+.ct-search:focus-within .ct-search__ico {
+  color: var(--c-accent);
+}
 .ct-search__ico {
   flex: 0 0 auto;
   width: 16px;
@@ -331,6 +342,12 @@ function fmt(n: any) {
   background: transparent;
   color: var(--c-ink-2);
   font-size: 14px;
+}
+/* 焦点环只留容器，输入框自身清掉全局 outline 与 3px 淡蓝 box-shadow */
+.ct-search input:focus,
+.ct-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .ct-search__clear,
 .ct-search__filter {
@@ -390,6 +407,7 @@ function fmt(n: any) {
   margin-bottom: 10px;
   border-radius: var(--r-pill);
   background: var(--c-bg);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 .ct-side__search svg {
   flex: 0 0 auto;
@@ -404,6 +422,19 @@ function fmt(n: any) {
   outline: 0;
   background: transparent;
   font-size: 13.5px;
+}
+/* 侧栏搜索是「无边框灰底」样式，聚焦用内描边 + 外环表达，避免加 border 引起 1px 抖动 */
+.ct-side__search:focus-within {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--c-accent), 0 0 0 4px rgba(10, 111, 214, 0.1);
+}
+.ct-side__search:focus-within svg {
+  color: var(--c-accent);
+}
+.ct-side__search input:focus,
+.ct-side__search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .ct-nav {
   margin: 0;

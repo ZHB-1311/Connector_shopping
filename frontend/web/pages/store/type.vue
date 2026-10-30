@@ -171,10 +171,18 @@ watch(keyword, (v) => {
   border: 1.5px solid var(--c-line);
   border-radius: var(--r-pill);
   background: #fff;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .bt-head__search:hover {
   border-color: #bcd6f0;
+}
+/* 聚焦态交给胶囊容器：边框转主色 + 4px 外环（与 AppHeader 的 .hd-search、分类页 .ct-search 同一套写法） */
+.bt-head__search:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
+}
+.bt-head__search:focus-within svg {
+  color: var(--c-accent);
 }
 .bt-head__search svg {
   flex: 0 0 auto;
@@ -192,6 +200,15 @@ watch(keyword, (v) => {
   background: transparent;
   color: var(--c-ink-2);
   font-size: 14px;
+}
+/* 输入框自身要清掉全局焦点环：main.css 的 .site input:focus-visible{outline:2px} 与
+   token-bridge.css 的 .site input:focus{box-shadow:0 0 0 3px 淡蓝}，
+   否则会在胶囊内部画出一圈贴边方框，正好顶到右侧清空按钮。
+   本文件是 <style scoped>，选择器自带 [data-v-*]，特异性 (0,3,1) 压得过全局的 (0,2,1) */
+.bt-head__search input:focus,
+.bt-head__search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .bt-head__search button {
   display: inline-flex;
