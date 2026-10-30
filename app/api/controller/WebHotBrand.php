@@ -42,11 +42,13 @@ class WebHotBrand extends WebBase
             $letters[] = '#'; // 数字/中文开头的公司放最后
         }
 
+        // 热门推荐：卡片只展示 logo 图不显示名字，所以只取有图的品牌；90 条 = 3 页 × 30
         $hot = Db::name('hot_brand')
-            ->field('id,name,link')
+            ->field('id,name,link,logo')
             ->where('status', 1)
+            ->where('logo', '<>', '')
             ->order('sort desc, id asc')
-            ->limit(12)
+            ->limit(90)
             ->select()
             ->toArray();
 

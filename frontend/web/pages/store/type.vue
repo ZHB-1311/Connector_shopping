@@ -15,17 +15,35 @@
       </div>
     </header>
 
-    <!-- 热门品牌 -->
-    <section v-if="!keyword && hotBrands.length" class="bt-hot">
+    <!-- 热门品牌：自动轮播，每页 30 个纯 logo；底部圆点只指示当前页（点一下也能跳页） -->
+    <section v-if="!keyword && hotBrands.length" class="bt-hot" @mouseenter="hotPause" @mouseleave="hotPlay">
       <h2 class="bt-hot__ttl">热门推荐</h2>
-      <div class="bt-hot__list">
-        <NuxtLink v-for="b in hotBrands" :key="b.id" class="bt-hot__card" :to="`/brand/${b.id}`">
-          <span class="bt-hot__logo">
-            <img v-if="b.icon" :src="b.icon" :alt="b.name" loading="lazy" @error="markFail(b.id)" />
-            <em v-else>{{ initials(b.name) }}</em>
-          </span>
-          <span class="bt-hot__name">{{ b.name }}</span>
-        </NuxtLink>
+      <div class="bt-hot__viewport">
+        <div class="bt-hot__track" :style="{ transform: `translateX(-${hotPage * 100}%)` }">
+          <div v-for="(pg, pi) in hotPagesList" :key="pi" class="bt-hot__page">
+            <a
+              v-for="b in pg"
+              :key="b.id"
+              class="bt-hot__card"
+              :href="b.link"
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              :title="b.name"
+            >
+              <img v-if="b.logo" :src="b.logo" :alt="b.name" loading="lazy" />
+              <em v-else>{{ initials(b.name) }}</em>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div v-if="hotPages > 1" class="bt-hot__dots">
+        <span
+          v-for="p in hotPages"
+          :key="p"
+          class="bt-hot__dot"
+          :class="{ 'is-on': hotPage === p - 1 }"
+          @click="hotPage = p - 1"
+        />
       </div>
     </section>
 
@@ -83,30 +101,50 @@ const { data, pending } = await useAsyncData('store-type', async () => {
   }
 })
 
-// 热门推荐卡片暂不动：继续用旧的商品品牌接口，保持原有 logo 卡片与 /brand/{id} 跳转
-const { data: hotSrc } = await useAsyncData('store-type-hot', async () => {
-  try {
-    return await apiGet<any>('/api/webBrand/index')
-  } catch {
-    return {}
-  }
-})
-
 const loading = computed(() => pending.value)
 const letters = computed<string[]>(() => data.value?.letters || [])
 const alist = computed<Record<string, any[]>>(() => data.value?.alist || {})
-const hotBrands = computed<any[]>(() => (hotSrc.value?.tlist || []).flat().slice(0, 12))
+// 热门推荐：直接取接口的 hot（后端只给有 logo 的品牌，已 limit 90 = 3 页）
+const hotBrands = computed<any[]>(() => data.value?.hot || [])
+
+// —— 热门轮播：每页 30 个 ——
+const HOT_PER_PAGE = 30
+const hotPage = ref(0)
+const hotPages = computed(() => Math.max(1, Math.ceil(hotBrands.value.length / HOT_PER_PAGE)))
+// hotPagesList：把热门品牌按每页 30 个切成数组，轨道一次渲染一屏
+const hotPagesList = computed<any[][]>(() => {
+  const out: any[][] = []
+  for (let i = 0; i < hotBrands.value.length; i += HOT_PER_PAGE) out.push(hotBrands.value.slice(i, i + HOT_PER_PAGE))
+  return out
+})
+// hotGo：翻到下一页（step=1）或上一页（step=-1），到末尾绕回第一页
+function hotGo(step: number) {
+  const n = hotPages.value
+  hotPage.value = (hotPage.value + step + n) % n
+}
+// hotPlay：启动自动轮播（每 4 秒翻一页）；已启动或只有一页时直接返回
+function hotPlay() {
+  if (hotTimer || hotPages.value < 2) return
+  hotTimer = setInterval(() => hotGo(1), 4000)
+}
+// hotPause：清掉自动轮播定时器（鼠标移入暂停、组件卸载时调用）
+function hotPause() {
+  if (hotTimer) {
+    clearInterval(hotTimer)
+    hotTimer = null
+  }
+}
+let hotTimer: ReturnType<typeof setInterval> | null = null
+onMounted(hotPlay)
+onBeforeUnmount(hotPause)
 
 const keyword = ref('')
 const activeLetter = ref('A')
-const logoFail = ref<Record<number, boolean>>({})
 
+// initials：取公司名前两个字符做角标，万一某条没有图时兜底
 function initials(name: string): string {
   const s = String(name || '').trim()
   return s ? s.slice(0, 2).toUpperCase() : '?'
-}
-function markFail(id: number) {
-  logoFail.value[id] = true
 }
 /* 按首字母给分区/品牌上色，区分不同字母（对齐 test 站的颜色区分） */
 const LETTER_COLORS = [
@@ -252,56 +290,71 @@ watch(keyword, (v) => {
   font-size: 15.5px;
   font-weight: 700;
 }
-.bt-hot__list {
+/* 热门轮播：每页 30 个 logo，桌面 10 列 × 3 行，窄屏 5 列 × 6 行 */
+/* 上下左右各留 4px，避免卡片 hover 上浮时被裁掉 */
+.bt-hot__viewport {
+  overflow: hidden;
+  padding: 4px;
+  margin: -4px;
+}
+.bt-hot__track {
+  display: flex;
+  transition: transform 0.45s var(--ease, ease);
+}
+.bt-hot__page {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 12px;
+  flex: 0 0 100%;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: 74px;
+  gap: 10px;
 }
 .bt-hot__card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  justify-content: center;
+  padding: 8px;
   border-radius: var(--r-sm);
   background: #fff;
-  color: var(--c-ink-2);
   text-decoration: none;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.bt-hot__card img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.bt-hot__card em {
+  color: var(--c-accent);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
 }
 .bt-hot__card:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(10, 111, 214, 0.16);
 }
-.bt-hot__logo {
-  display: inline-flex;
-  align-items: center;
+.bt-hot__dots {
+  display: flex;
   justify-content: center;
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  overflow: hidden;
-  border-radius: var(--r-sm);
-  background: var(--c-bg);
-  color: var(--c-accent);
-  font-size: 13.5px;
-  font-style: normal;
-  font-weight: 700;
+  gap: 6px;
+  margin-top: 14px;
 }
-.bt-hot__logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+/* 圆点是 span，必须 inline-block 才吃宽高（button 默认就不是 inline） */
+.bt-hot__dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--c-line);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
 }
-.bt-hot__logo em {
-  font-style: normal;
-}
-.bt-hot__name {
-  overflow: hidden;
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.bt-hot__dot.is-on {
+  width: 18px;
+  background: var(--c-accent);
 }
 
 /* 字母导航 */
@@ -469,6 +522,11 @@ watch(keyword, (v) => {
     width: 26px;
     height: 26px;
     font-size: 13px;
+  }
+  .bt-hot__page {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: 62px;
+    gap: 8px;
   }
 }
 </style>
