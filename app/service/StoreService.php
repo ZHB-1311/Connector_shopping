@@ -878,9 +878,16 @@ $ins = arrayReturnString($cateStr);
 
         $slist = $this->groupByCodePrefix($list);
 
-        // 所有的商品
-        //获取推荐
-        $tseller = $seller->getAllList(['isT' => 1 ,'is_xn'=>0], 'shop_logo,id,name,fname', 'id asc', 48);
+        // 热门店铺：首页「热门店铺」轮播固定取 54 家（前端一页 18 张 × 3 页）。
+        // 推荐位 isT=1 排最前（原来就是这 24 家、顺序不变），不足 54 家时用「正常且在后台传了 logo」的商户补齐：
+        // 先补真实商户（is_xn=0），再补虚拟品牌商户（is_xn=1，logo 即品牌 logo）；
+        // 必须要求 shop_logo 非空，否则轮播里会出现文字占位块
+        $tseller = $seller->getAllList(
+            ['status' => 1, 'shop_logo' => ['<>', '']],
+            'shop_logo,id,name,fname',
+            'isT desc, is_xn asc, id asc',
+            54
+        );
 
         //最新加入
         $nseller = $seller->getAllList(['status' => 1,'is_xn'=>0 ], 'shop_logo,id,name,fname,desc', 'id desc', 4);

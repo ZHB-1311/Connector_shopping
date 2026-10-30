@@ -16,7 +16,7 @@
         <div class="st-hero__txt">
           <p class="st-hero__eyebrow">STORES</p>
           <h1 class="st-hero__ttl">品牌专区</h1>
-          <p class="st-hero__sub">2000+ 国内外知名品牌入驻 · 原厂授权 · 一站直采</p>
+          <p class="st-hero__sub">2000+ 国内外知名品牌入驻 · 原厂授权 · 优选现货 · 一站直采</p>
         </div>
         <ul class="st-hero__stats">
           <li><b class="num">{{ tseller.length }}</b><span>热门店铺</span></li>
@@ -30,16 +30,43 @@
         <header class="st-sec__hd">
           <h2 class="u-section-title">热门店铺</h2>
           <span class="st-sec__hint">按热度推荐</span>
+          <div v-if="hotPages.length > 1" class="st-nav">
+            <button type="button" class="st-nav__btn" aria-label="上一页" @click="goHot(hotIdx - 1)">‹</button>
+            <span class="st-nav__num">{{ hotIdx + 1 }} / {{ hotPages.length }}</span>
+            <button type="button" class="st-nav__btn" aria-label="下一页" @click="goHot(hotIdx + 1)">›</button>
+          </div>
         </header>
 
-        <div v-if="tseller.length" class="st-shops">
-          <NuxtLink v-for="vo in tseller" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="shopName(vo)">
-            <span class="st-shop__logo">
-              <img v-if="vo.shop_logo && !imgFail[`s${vo.id}`]" :src="vo.shop_logo" :alt="shopName(vo)" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
-              <span v-else class="st-shop__ph">{{ (shopName(vo) || '?').slice(0, 1) }}</span>
-            </span>
-            <span class="st-shop__name">{{ shopName(vo) }}</span>
-          </NuxtLink>
+        <div
+          v-if="tseller.length"
+          class="st-carousel"
+          @mouseenter="hotPaused = true"
+          @mouseleave="hotPaused = false"
+        >
+          <div class="st-carousel__viewport">
+            <div class="st-carousel__track" :style="{ transform: `translate3d(-${hotIdx * 100}%, 0, 0)` }">
+              <div v-for="(page, pi) in hotPages" :key="pi" class="st-shops">
+                <NuxtLink v-for="vo in page" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="shopName(vo)">
+                  <span class="st-shop__logo">
+                    <img v-if="vo.shop_logo && !imgFail[`s${vo.id}`]" :src="vo.shop_logo" :alt="shopName(vo)" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
+                    <span v-else class="st-shop__ph">{{ (shopName(vo) || '?').slice(0, 1) }}</span>
+                  </span>
+                  <span class="st-shop__name">{{ shopName(vo) }}</span>
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+          <div v-if="hotPages.length > 1" class="st-carousel__dots">
+            <button
+              v-for="(p, i) in hotPages"
+              :key="i"
+              type="button"
+              class="st-carousel__dot"
+              :class="{ 'is-active': i === hotIdx }"
+              :aria-label="`第 ${i + 1} 页`"
+              @click="goHot(i)"
+            />
+          </div>
         </div>
         <p v-else class="st-empty">暂无热门店铺</p>
       </section>
@@ -227,6 +254,46 @@ const { data } = await useAsyncData(
 )
 
 const tseller = computed<any[]>(() => data.value?.tseller || [])
+
+/* HOT_PAGE_SIZE：热门店铺轮播每页展示数量（桌面 6 列 × 3 行 = 18）；后端固定下发 54 家 → 正好 3 页 */
+const HOT_PAGE_SIZE = 18
+const hotIdx = ref(0)
+const hotPaused = ref(false)
+let hotTimer: ReturnType<typeof setInterval> | null = null
+
+/* hotPages：把接口下发的扁平列表按 18 个一组切片成轮播页；不足 18 个时也返回 1 页 */
+const hotPages = computed<any[][]>(() => {
+  const list = tseller.value
+  if (!list.length) return []
+  const pages: any[][] = []
+  for (let i = 0; i < list.length; i += HOT_PAGE_SIZE) pages.push(list.slice(i, i + HOT_PAGE_SIZE))
+  return pages
+})
+
+/* restartHotTimer：重建自动轮播计时器，每 5 秒切下一页；只有 1 页时不启动，SSR 阶段跳过 */
+function restartHotTimer() {
+  if (hotTimer) clearInterval(hotTimer)
+  if (!import.meta.client || hotPages.value.length <= 1) return
+  hotTimer = setInterval(() => {
+    if (hotPaused.value) return
+    hotIdx.value = (hotIdx.value + 1) % hotPages.value.length
+  }, 5000)
+}
+
+/* goHot：点左右箭头/圆点跳页（越界首尾循环），并重置计时器，避免手动翻页后立刻又被自动切走 */
+function goHot(i: number) {
+  const len = hotPages.value.length || 1
+  hotIdx.value = ((i % len) + len) % len
+  restartHotTimer()
+}
+
+/* 挂载后启动自动轮播；离开页面必须清计时器，否则路由切换后定时器继续跑 */
+onMounted(() => {
+  restartHotTimer()
+})
+onUnmounted(() => {
+  if (hotTimer) clearInterval(hotTimer)
+})
 const nseller = computed<any[]>(() => data.value?.nseller || [])
 const alist = computed<any[]>(() => data.value?.alist || [])
 const cateList = computed<any[]>(() => data.value?.cate_list || [])
@@ -459,6 +526,74 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
+}
+/* ---------- 热门店铺轮播 ---------- */
+.st-carousel {
+  position: relative;
+}
+.st-carousel__viewport {
+  overflow: hidden;
+}
+.st-carousel__track {
+  display: flex;
+  transition: transform 0.55s var(--ease);
+  will-change: transform;
+}
+/* 每一页占满轨道宽度，内部沿用 .st-shops 的 6 列 grid */
+.st-carousel .st-shops {
+  flex: 0 0 100%;
+  min-width: 100%;
+}
+.st-carousel__dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.st-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-line);
+  cursor: pointer;
+  transition: var(--ease);
+}
+.st-carousel__dot.is-active {
+  width: 22px;
+  border-radius: var(--r-sm);
+  background: var(--c-accent);
+}
+/* 页头右侧翻页控件 */
+.st-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.st-nav__btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.st-nav__btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.st-nav__num {
+  min-width: 40px;
+  color: var(--c-label);
+  font-size: 12.5px;
+  text-align: center;
 }
 .st-shop {
   display: flex;
