@@ -308,9 +308,18 @@ const allNavItems = [
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 const navItems = computed(() => allNavItems.filter((n) => !n.staff || isStaff.value))
 
-function isActive(n: { to: string }) {
+// activeTo：在所有命中的导航项里取路径最长（最具体）的一条，避免「热销品牌 /store/type」同时点亮「品牌专区 /store」
+const activeTo = computed(() => {
   const p = route.path
-  return p === n.to || p.startsWith(`${n.to}/`)
+  let hit = ''
+  for (const n of navItems.value) {
+    if ((p === n.to || p.startsWith(`${n.to}/`)) && n.to.length > hit.length) hit = n.to
+  }
+  return hit
+})
+// isActive：只给 activeTo 对应的那一项加高亮，其余同级菜单不再连带点亮
+function isActive(n: { to: string }) {
+  return n.to === activeTo.value
 }
 
 /* 登录/注册后回跳到「登录前所在的页面」 */
