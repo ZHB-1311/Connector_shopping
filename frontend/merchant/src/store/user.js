@@ -17,6 +17,9 @@ export const useUserStore = defineStore('user', {
     setLogin(data) {
       this.token = data.token
       localStorage.setItem('merchant_token', data.token)
+      // merchant_bound：记录登录那一刻的 PC 站登录态（cookie token，未登录 PC 记 anon）。
+      // 路由守卫据此检测 PC 账号是否切换/登出，变了就作废商户会话
+      localStorage.setItem('merchant_bound', document.cookie.match(/(?:^|;\s*)token=([^;]+)/)?.[1] || 'anon')
       const ui = data.userInfo || {}
       this.userInfo = ui
       this.name = ui.userName || ui.nickname || ''
@@ -45,6 +48,7 @@ export const useUserStore = defineStore('user', {
       localStorage.removeItem('merchant_name')
       localStorage.removeItem('merchant_user')
       localStorage.removeItem('merchant_menu')
+      localStorage.removeItem('merchant_bound')
     }
   }
 })

@@ -15,6 +15,19 @@ export function useAuth() {
 
   const loggedIn = computed(() => !!token.value)
 
+  // clearMerchantSession：清掉商户中心（/merchant）在本浏览器的登录态。
+  // 商户会话存在同源 localStorage 里、与 PC 登录态相互独立，PC 账号登录/切换/登出时
+  // 必须同步作废，否则下一个 PC 用户会直接沿用上一个账号留下的商户后台会话
+  function clearMerchantSession() {
+    if (!import.meta.client) return
+    for (const k of ['merchant_token', 'merchant_menu', 'merchant_user', 'merchant_name', 'merchant_tabs', 'merchant_bound']) {
+      try {
+        localStorage.removeItem(k)
+        sessionStorage.removeItem(k)
+      } catch { /* 隐私模式等场景忽略 */ }
+    }
+  }
+
   async function fetchUser(force = false) {
     if (!token.value) {
       user.value = null
@@ -39,6 +52,7 @@ export function useAuth() {
 
   async function loginByAccount(phone: string, password: string) {
     const d = await apiPost<any>('/api/login/loginByAccount', { phone, password })
+    clearMerchantSession()
     token.value = d.token
     user.value = d.userInfo || null
     await fetchUser(true)
@@ -47,6 +61,7 @@ export function useAuth() {
 
   async function loginBySms(phone: string, code: string, type = 'login_sms_code') {
     const d = await apiPost<any>('/api/login/loginBySms', { phone, code, type })
+    clearMerchantSession()
     token.value = d.token
     user.value = d.userInfo || null
     await fetchUser(true)
@@ -54,10 +69,12 @@ export function useAuth() {
   }
 
   async function register(phone: string, password: string, code: string, type = 'reg_sms_code') {
+    clearMerchantSession()
     return apiPost('/api/login/reg', { phone, password, code, type })
   }
 
   async function logout(redirect = '/') {
+    clearMerchantSession()
     token.value = null
     user.value = null
     await navigateTo(redirect)

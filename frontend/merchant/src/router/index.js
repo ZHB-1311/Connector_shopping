@@ -53,6 +53,19 @@ router.beforeEach((to) => {
   // localStorage，历史版本用同名键导致「登录过管理后台的浏览器点供应商登录直接进商户中心」
   const token = userStore.token || localStorage.getItem('merchant_token')
 
+  // PC 身份校验：商户会话绑定的 PC 账号（merchant_bound，登录那一刻的 PC cookie token）
+  // 与当前 PC cookie 不一致——说明 PC 已切换账号/登出/cookie 过期重登——立即作废商户会话，
+  // 防止商户后台被下一个 PC 用户直接使用
+  if (token) {
+    const pcToken = document.cookie.match(/(?:^|;\s*)token=([^;]+)/)?.[1] || 'anon'
+    if (localStorage.getItem('merchant_bound') !== pcToken) {
+      userStore.logout()
+      localStorage.removeItem('merchant_tabs')
+      localStorage.removeItem('merchant_bound')
+      return to.path !== '/login' ? '/login' : true
+    }
+  }
+
   if (to.path !== '/login' && !token) return '/login'
   if (to.path === '/login' && token) return '/'
 
