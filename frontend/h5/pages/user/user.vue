@@ -56,7 +56,7 @@
 					<text class="stat-num">{{ orderNum }}</text>
 					<text class="stat-label">订单数</text>
 				</view>
-				<view class="stat-card" v-if="sysConfig.integral == 1">
+				<view class="stat-card" v-if="sysConfig.integral == 1" @click="navTo('/pages/integral/index')">
 					<text class="stat-num">{{ userInfo.integral }}</text>
 					<text class="stat-label">积分</text>
 				</view>
@@ -137,7 +137,19 @@
 						</view>
 						<text>我的地址</text>
 					</view>
-					<view class="user-item" @click="navTo('/pages/order/order?status=2')" v-if="sysConfig.integral == 1">
+					<view class="user-item" @click="navTo('/pages/integral/index')" v-if="sysConfig.integral == 1">
+						<view class="menu-icon-wrapper integral-bg">
+							<uni-icons custom-prefix="iconfont" type="icon-jifen" size="26" color="#FFA07A"></uni-icons>
+						</view>
+						<text>积分商城</text>
+					</view>
+					<view class="user-item" @click="navTo('/pages/integral/order')" v-if="sysConfig.integral == 1">
+						<view class="menu-icon-wrapper integral-bg">
+							<uni-icons custom-prefix="iconfont" type="icon-daifahuo" size="26" color="#4ECDC4"></uni-icons>
+						</view>
+						<text>积分订单</text>
+					</view>
+					<view class="user-item" @click="navTo('/pages/integral/log')" v-if="sysConfig.integral == 1">
 						<view class="menu-icon-wrapper integral-bg">
 							<uni-icons custom-prefix="iconfont" type="icon-jifen" size="26" color="#FFA07A"></uni-icons>
 						</view>

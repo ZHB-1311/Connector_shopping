@@ -183,6 +183,39 @@
 			}
 		},
 		{
+		    "path" : "pages/integral/index",
+		    "style" : {
+				"enablePullDownRefresh": true,
+				"navigationBarTitleText": "积分商城"
+			}
+		},
+		{
+		    "path" : "pages/integral/detail",
+		    "style" : {
+				"navigationBarTitleText": "积分商品详情"
+			}
+		},
+		{
+		    "path" : "pages/integral/log",
+		    "style" : {
+				"enablePullDownRefresh": true,
+				"navigationBarTitleText": "积分明细"
+			}
+		},
+		{
+		    "path" : "pages/integral/order",
+		    "style" : {
+				"enablePullDownRefresh": true,
+				"navigationBarTitleText": "积分订单"
+			}
+		},
+		{
+		    "path" : "pages/integral/orderDetail",
+		    "style" : {
+				"navigationBarTitleText": "订单详情"
+			}
+		},
+		{
 		    "path" : "pages/coupon/index",
 		    "style" : {
 				"navigationBarTitleText": "我的优惠券"
