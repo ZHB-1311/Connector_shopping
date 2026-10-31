@@ -311,7 +311,7 @@ class IntegralGoodsService
             Db::commit();
         } catch (\Exception $e) {
             Db::rollback();
-            return dataReturn(0, '删除失败', $e->getMessage());
+            return dataReturn(-10, '删除失败', $e->getMessage());
         }
 
         return dataReturn(0, '删除成功');

@@ -143,19 +143,27 @@ class AdminOrderService
     }
 
     /**
-     * 完成订单
+     * 完成订单（后台手动完成，仅待收货 status=4 的订单可完成）
      * @param int $orderId
      * @return array
      */
     public function completeOrder(int $orderId) : array
     {
-        return $this->orderModel->updateByWhere([
+        $orderInfo = $this->orderModel->where('id', $orderId)->find();
+        if (empty($orderInfo)) {
+            return dataReturn(-1, '订单不存在');
+        }
+
+        if ($orderInfo['status'] != 4) {
+            return dataReturn(-2, '订单不在待收货状态');
+        }
+
+        $this->orderModel->where('id', $orderId)->update([
             'status' => 6,
             'received_time' => now(),
             'update_time' => now()
-        ], [
-            'id' => $orderId,
-            'seller_id' => $this->sellerBase['seller_id']
         ]);
+
+        return dataReturn(0, '订单已完成');
     }
 }

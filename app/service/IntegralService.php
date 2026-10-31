@@ -284,6 +284,17 @@ class IntegralService
         return dataReturn(0, 'success', $list);
     }
 
+    // getGoodsDetail：积分商品详情（仅 is_show=1 可见），供兑换页读取介绍/限购/库存
+    public function getGoodsDetail(int $id): array
+    {
+        $info = (new IntegralActivity())->where(['id' => $id, 'is_show' => 1])->find();
+        if (empty($info)) {
+            return dataReturn(-1, '商品不存在或已下架');
+        }
+
+        return dataReturn(0, 'success', $info);
+    }
+
     /**
      * 积分兑换
      */
@@ -292,6 +303,19 @@ class IntegralService
         $param['num'] =1;
         if($param['user_id']<1){
             return dataReturn(-10, '请先登录！');
+        }
+
+        // 兑换开关：后台「积分设置」exchange_open=2 时拒绝兑换
+        $integralConf = getConfByType('integral');
+        if (($integralConf['exchange_open'] ?? 2) == 2) {
+            return dataReturn(-10, '积分兑换暂未开启');
+        }
+
+        // 收货地址必须是本人的（防拿他人地址 id 兑换），且必须有效
+        $addressInfo = (new UserAddress())->where('id', $param['aid'] ?? 0)
+            ->where('user_id', $param['user_id'])->find();
+        if (empty($addressInfo)) {
+            return dataReturn(-10, '请选择收货地址');
         }
 
         Db::startTrans();
@@ -330,10 +354,6 @@ class IntegralService
 
             $payOrderNo = makeOrderNo('P');
             $orderNo = makeOrderNo('I');
-
-
-
-            $addressInfo = (new UserAddress())->where('id', $param['aid'])->find();
 
             $order = [
                 'seller_id' =>0,

@@ -13,7 +13,7 @@ use think\Model;
 class IntegralOrderService
 {
     /**
-     * 获取用户的订单列表
+     * 获取用户的积分订单列表
      * @param array $param
      * @param int $userId
      * @return array
@@ -21,40 +21,42 @@ class IntegralOrderService
      */
     public function getUserOrderList(array $param, int $userId): array
     {
+        $limit = intval($param['limit'] ?? 10);
+        $status = intval($param['status'] ?? 0);
+        $keywords = $param['keywords'] ?? '';
 
-
-        $limit = $param['limit'];
-        $status = $param['status'];
-        $keywords = $param['keywords'];
-
-        $where[] = ['order.id', '>=', 0];
-        // 小程序端 status = 0 表示待评价
-        if ($status == 0) {
-            $where[] = ['order.status', '=', 6];
-            $where[] = ['order.user_comments', '=', 1];
-        } else if ($status > 0) {
-            $where[] = ['order.status', 'in', $status];
+        $where = [];
+        // status > 0 时按状态过滤（3待发货 4待收货 6已完成），不传或 0 = 全部
+        if ($status > 0) {
+            $where[] = ['order.status', '=', $status];
         }
 
         if (!empty($keywords)) {
             $where[] = ['order.order_no', '=', $keywords];
         }
 
-
-        $goodsIdList = [];
         $orderModel = new IntegralOrder();
         $iamodel = new IntegralActivity();
+        // left join 积分商品：商品被删除后订单仍要显示，名称/图片由 each() 兜底
         $orderList = $orderModel->field('order.*,ia.name,ia.image')->alias('order')
-            ->join([$iamodel->getTable()=>'ia'],'order.activity_id = ia.id')
+            ->leftJoin([$iamodel->getTable()=>'ia'],'order.activity_id = ia.id')
             ->where('order.user_id', $userId)
             ->where($where)
-            ->order('order.id desc')->paginate(20) ;
+            ->order('order.id desc')->paginate($limit)->each(function ($item) {
+                $orderStatus = config('order.order_status');
+                $item->status_txt = $orderStatus[$item->status] ?? '未知';
+                if (empty($item->name)) {
+                    $item->name = '商品已下架';
+                }
+                return $item;
+            });
+
        return dataReturn(0, 'success', $orderList);
     }
 
 
     /**
-     * 查询订单详情
+     * 查询订单详情（地址用下单时的 address_info 快照，不再关联地址表，避免地址被删后详情报错）
      * @param int $id
      * @param int $userId
      * @return array
@@ -65,31 +67,27 @@ class IntegralOrderService
     public function getOrderDetail(int $id, int $userId): array
     {
         $orderStatus = config('order.order_status');
-        $payWay = config('order.pay_way');
         $orderModel = new IntegralOrder();
         $iamodel = new IntegralActivity();
-        $add = new UserAddress();
 
-        // 订单信息
-        $orderInfo = $orderModel->alias('order')
-                ->join([$iamodel->getTable()=>'ia'],'order.activity_id = ia.id')
-                ->join([$add->getTable()=>'add'],'order.address_id = add.id')
-                ->where('order.id', $id)
-                ->where('order.user_id', $userId)
-                ->find();
-
-
-
+        $orderInfo = $orderModel->field('order.*,ia.name,ia.image')->alias('order')
+            ->leftJoin([$iamodel->getTable()=>'ia'],'order.activity_id = ia.id')
+            ->where('order.id', $id)
+            ->where('order.user_id', $userId)
+            ->find();
 
         if (empty($orderInfo)) {
             return dataReturn(-11, '订单信息错误');
         }
 
-
+        $orderInfo['status_txt'] = $orderStatus[$orderInfo['status']] ?? '未知';
+        if (empty($orderInfo['name'])) {
+            $orderInfo['name'] = '商品已下架';
+        }
+        $orderInfo['address_info'] = json_decode($orderInfo['address_info'], true);
 
         return dataReturn(0, 'success', [
             'order' => $orderInfo,
-
         ]);
     }
 
@@ -128,7 +126,7 @@ class IntegralOrderService
         if ($res['code'] != 0) {
             return $res;
         }
-        return dataReturn(0, '已发货成功');
+        return dataReturn(0, '确认收货成功');
 
 
 
