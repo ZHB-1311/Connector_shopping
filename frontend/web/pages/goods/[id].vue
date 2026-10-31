@@ -74,8 +74,10 @@
   <!-- 悬浮操作舱：主操作区滚出视口后出现 -->
   <Transition name="gd-dock">
     <div v-if="detail && showDock" class="gd-dock">
-      <span class="gd-dock__name" :title="activeDetail?.name">{{ activeDetail?.name }}</span>
-      <span class="gd-dock__meta sku">{{ activeDetail?.sku || '—' }}</span>
+      <div class="gd-dock__goods">
+        <span class="gd-dock__name" :title="activeDetail?.name">{{ activeDetail?.name }}</span>
+        <span class="gd-dock__meta sku">{{ activeDetail?.sku || '—' }}</span>
+      </div>
       <span class="gd-dock__price num">
         <i>¥</i>{{ dockPrice > 0 ? money(dockPrice) : '面议' }}
       </span>
@@ -454,18 +456,31 @@ useHead(() => ({
   backdrop-filter: saturate(1.6) blur(12px);
   transform: translateX(-50%);
 }
+/* gd-dock__goods：胶囊左侧文字区，商品名在上、料号在下，整块可被压缩省略 */
+.gd-dock__goods {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  max-width: 190px;
+}
 .gd-dock__name {
   overflow: hidden;
-  max-width: 190px;
   color: var(--c-ink);
   font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* gd-dock__meta：料号行，弱化色，超长省略 */
 .gd-dock__meta {
-  flex: 0 0 auto;
-  font-size: 12.5px;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .gd-dock__price {
   flex: 0 0 auto;

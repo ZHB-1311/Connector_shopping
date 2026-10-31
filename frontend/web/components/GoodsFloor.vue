@@ -3005,9 +3005,10 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   color: var(--c-hot);
   font-weight: 700;
 }
-/* 加入信息单 / 加入海报 */
+/* 加入信息单 / 加入海报（nowrap+margin-right:0+padding 收窄：窄栏下「加入信息单」不再折行，间距统一交给 gap） */
 .detailSide .viewbnt {
   display: flex;
+  align-items: center;
   gap: 10px;
   margin-top: 12px;
 }
@@ -3018,6 +3019,9 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   gap: 6px;
   flex: 1 1 0;
   height: 38px;
+  margin-right: 0;
+  padding: 0 12px;
+  white-space: nowrap;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
   background: #fff;
