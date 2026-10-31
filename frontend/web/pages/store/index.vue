@@ -77,23 +77,26 @@
             <h2 class="u-section-title">最新入驻</h2>
           </header>
 
-          <template v-for="(s, ks) in nseller" :key="s.id">
-            <NuxtLink v-if="ks === 0" class="st-feature" :to="`/store/${s.id}`">
-              <span class="st-feature__pic">
-                <img v-if="s.shop_logo && !imgFail[`n${s.id}`]" :src="s.shop_logo" :alt="shopName(s)" @error="imgFail[`n${s.id}`] = true" />
-                <span v-else class="st-feature__ph">{{ (shopName(s) || '?').slice(0, 1) }}</span>
-              </span>
-              <span class="st-feature__info">
-                <span class="st-feature__name">{{ shopName(s) }}</span>
-                <span class="st-feature__desc">{{ s.desc }}</span>
-              </span>
-            </NuxtLink>
+          <!-- st-feature：最新入驻头条——大 logo 在左、短名+多行简介在右（对齐参考图） -->
+          <NuxtLink v-if="nseller.length" class="st-feature" :to="`/store/${nseller[0].id}`">
+            <span class="st-feature__pic">
+              <img v-if="nseller[0].shop_logo && !imgFail[`n${nseller[0].id}`]" :src="nseller[0].shop_logo" :alt="stName(nseller[0])" @error="imgFail[`n${nseller[0].id}`] = true" />
+              <span v-else class="st-feature__ph">{{ (stName(nseller[0]) || '?').slice(0, 1) }}</span>
+            </span>
+            <span class="st-feature__info">
+              <span class="st-feature__name">{{ stName(nseller[0]) }}</span>
+              <span class="st-feature__desc">{{ nseller[0].desc }}</span>
+            </span>
+          </NuxtLink>
 
-            <NuxtLink v-else class="st-line" :to="`/store/${s.id}`">
-              <span class="st-line__name">{{ shopName(s) }}</span>
-              <span class="st-line__desc">{{ s.desc }}</span>
+          <!-- st-sgrid：其余入驻商户灰底卡片，一排 3 个（窄屏降 1 列），右下角箭头 -->
+          <div v-if="nseller.length > 1" class="st-sgrid">
+            <NuxtLink v-for="s in nseller.slice(1)" :key="s.id" class="st-scard" :to="`/store/${s.id}`">
+              <span class="st-scard__name">{{ stName(s) }}</span>
+              <span class="st-scard__desc">{{ s.desc }}</span>
+              <span class="st-scard__arrow" aria-hidden="true">→</span>
             </NuxtLink>
-          </template>
+          </div>
 
           <p v-if="!nseller.length" class="st-empty">暂无入驻店铺</p>
         </section>
@@ -307,6 +310,11 @@ const rawGroups = computed<Record<string, any>>(() => data.value?.slist || {})
 /* 展示名：优先 sp_seller.fname（副标题），为空回退商户名称 */
 function shopName(s: any): string {
   return String(s?.fname || '').trim() || String(s?.name || '').trim()
+}
+
+/* stName：最新入驻展示名——优先 sp_seller.name（库内多为「简码(简称)」短格式，对齐参考图），为空回退 fname */
+function stName(s: any): string {
+  return String(s?.name || '').trim() || String(s?.fname || '').trim()
 }
 
 /* shopCode：取商户简码 sp_seller.code，接口已随 slist 返回；为空/占位值返回空串，模板据此不渲染简码 */
@@ -638,20 +646,18 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   margin-bottom: 0;
 }
 
-/* 最新入驻头条（st-feature 有边框盒） / 品牌资讯头条（st-news 无边框融入白卡） */
+/* 最新入驻头条（st-feature 大 logo 无边框） / 品牌资讯头条（st-news 无边框），均融入白卡 */
 .st-feature {
   display: flex;
-  gap: 16px;
-  padding: 14px;
+  align-items: center;
+  gap: 18px;
+  padding: 4px 6px 14px;
   margin-bottom: 12px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-sm);
-  background: var(--c-bg);
+  border-radius: var(--r-xs);
   text-decoration: none;
   transition: var(--ease);
 }
 .st-feature:hover {
-  border-color: var(--c-accent-light);
   background: var(--c-accent-soft);
 }
 /* st-news：品牌资讯头条——无边框融入白卡，悬停给浅底 */
@@ -667,13 +673,14 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-news:hover {
   background: var(--c-accent-soft);
 }
+/* st-feature__pic：头条 logo 放大到 170×96（logo 多为横长图，contain 居中） */
 .st-feature__pic {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 108px;
-  height: 84px;
+  width: 170px;
+  height: 96px;
   border-radius: var(--r-xs);
   background: #fff;
   overflow: hidden;
@@ -725,7 +732,14 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   gap: 7px;
   min-width: 0;
 }
-.st-feature__name,
+.st-feature__name {
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .st-news__ttl {
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -741,12 +755,12 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 }
 .st-feature__desc {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-muted);
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 /* st-news__desc：头条摘要放 3 行，对齐参考图 */
 .st-news__desc {
@@ -759,43 +773,55 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   line-height: 1.65;
 }
 
-/* 列表行 */
-.st-line {
+/* st-sgrid / st-scard：其余入驻商户的灰底卡片，一排 3 个；名称在上、简介 3 行截断，右下角箭头 */
+.st-sgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.st-scard {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 9px 8px;
-  border-radius: var(--r-xs);
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 32px;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
   text-decoration: none;
   transition: var(--ease);
 }
-.st-line:hover {
+.st-scard:hover {
   background: var(--c-accent-soft);
 }
-.st-line__name {
+.st-scard__name {
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-scard__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-muted);
-  font-size: 14px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 12.5px;
+  line-height: 1.7;
 }
-.st-line:hover .st-line__name {
+.st-scard__arrow {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  color: var(--c-muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: var(--ease);
+}
+.st-scard:hover .st-scard__arrow {
   color: var(--c-accent);
-}
-.st-line__desc {
-  flex: 0 0 auto;
-  max-width: 42%;
-  overflow: hidden;
-  color: var(--c-label);
-  font-size: 12.5px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.st-line__date {
-  flex: 0 0 auto;
-  color: var(--c-label);
-  font-size: 12.5px;
+  transform: translateX(2px);
 }
 
 /* st-news-line：品牌资讯排行行——前 3 条序号主题色高亮，其余灰；标题深色，右对齐日期 */
@@ -1206,6 +1232,9 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 @media (max-width: 480px) {
   .st-shops {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-sgrid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .st-group__body,
   .st-combined {
