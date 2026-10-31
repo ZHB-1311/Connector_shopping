@@ -3018,7 +3018,8 @@ private function calculateKeywordWeight($keywordLength)
         $products = $query->select()->toArray();
 
         foreach ($products as $key => $vo) {
-            $products[$key]['image'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image'], false);
+            // goods_unwatermark_url：把水印缓存地址还原成原图；海报是发给客户的营销物料，必须用无水印原图（幂等，非水印地址原样返回）
+            $products[$key]['image'] = goods_unwatermark_url(goods_display_img($vo['logoimg'] ?? '', $vo['slider_image'], false));
         }
         return $products;
     }
@@ -3146,7 +3147,8 @@ private function calculateKeywordWeight($keywordLength)
                 $item['id'] = $item['product_data']['id'];
                 $item['name'] = $item['product_data']['name'];
                 $item['sku'] = $item['product_data']['sku'];
-                $item['image'] = $item['product_data']['image'];
+                // goods_unwatermark_url：历史保存的产品 JSON 里存的是水印地址，读出时还原成原图
+                $item['image'] = goods_unwatermark_url((string)($item['product_data']['image'] ?? ''));
                 $item['price'] = $item['product_data']['price']??0;
 
 
