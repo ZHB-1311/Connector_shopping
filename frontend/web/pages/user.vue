@@ -128,8 +128,8 @@ const menu = [
     icon: G_ICON.shop,
     links: [
       { to: '/user/personal', label: '账户密码' },
-      { to: '/user/apply', label: '入驻申请' },
-      { to: '/user/apply', label: '认证信息' }
+      { to: '/apply', label: '入驻申请' },
+      { to: '/apply', label: '认证信息' }
     ]
   },
   {

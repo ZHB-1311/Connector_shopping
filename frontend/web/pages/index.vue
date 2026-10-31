@@ -453,7 +453,7 @@
         <article class="tw-card">
           <header class="tw-card__head">
             <h2 class="tw-card__ttl"><b>品牌商</b></h2>
-            <NuxtLink class="tw-card__more" to="/user/apply">成为商家</NuxtLink>
+            <NuxtLink class="tw-card__more" to="/apply">成为商家</NuxtLink>
           </header>
           <ul v-if="storelist.length" class="tw-list">
             <li v-for="b in storelist.slice(0, 7)" :key="b.id" class="tw-row">
@@ -905,7 +905,7 @@ const promoCards = [
   {
     title: '供应商入驻',
     desc: '直达全国采购商',
-    to: '/user/apply',
+    to: '/apply',
     icon: '<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5V9l8-5.5L20 9v11.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 20.5v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M2.5 20.5h19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
   }
 ]
@@ -950,7 +950,7 @@ const panelQuick = [
     icon: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.2 4h13.6L20 9.5M4 9.5V20h16V9.5M4 9.5h16M9.5 20v-6h5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   },
   {
-    to: '/user/apply',
+    to: '/apply',
     text: '供应商入驻',
     color: '#0891b2',
     bg: '#e0f4f9',
@@ -975,7 +975,7 @@ const panelTab = ref<PanelTabKey>('notice')
 const actItems = [
   { id: 'a1', title: '新人注册即领优惠券大礼包', to: '/register' },
   { id: 'a2', title: '超值折扣专场 · 现货限时直降', to: '/seckill' },
-  { id: 'a3', title: '供应商入驻免费开通商铺', to: '/user/apply' },
+  { id: 'a3', title: '供应商入驻免费开通商铺', to: '/apply' },
   { id: 'a4', title: 'BOM 智能配单整单秒级报价', to: '/bom' }
 ]
 const panelNews = computed<any[]>(() => {

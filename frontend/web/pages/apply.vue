@@ -252,8 +252,16 @@ function openPic(url: string) {
   if (url) window.open(url, '_blank')
 }
 
-// load：拉取经营类目/供应商类型下拉数据 + 当前用户申请记录；无记录归一为 null，保证表单能显示
+// load：先拉当前用户申请记录（决定渲染状态卡还是表单），再拉类目/供应商类型下拉数据。
+// 注意顺序：SSR 中第一个请求才带得上登录态（首个 await 之后 Nuxt 上下文丢失、useCookie 失效，
+// 后续请求会 403），所以申请记录必须是 load 里的第一个请求；下拉数据 SSR 拉不到时客户端水合会补齐
 async function load() {
+  try {
+    const d = await apiGet<any>('/api/user/applyLog')
+    applyLog.value = d && d.id ? d : null
+  } catch {
+    applyLog.value = null
+  }
   try {
     const d = await apiGet<any>('/api/user/sellerData')
     cates.value = d.cate || []
@@ -264,12 +272,6 @@ async function load() {
     }
   } catch {
     /* ignore */
-  }
-  try {
-    const d = await apiGet<any>('/api/user/applyLog')
-    applyLog.value = d && d.id ? d : null
-  } catch {
-    applyLog.value = null
   }
 }
 
@@ -295,7 +297,8 @@ async function pickFile(e: Event, key: 'business_pic' | 'id_card_front' | 'id_ca
   }
 }
 
-// submit：校验必填（个人需身份证正反面、企业需营业执照）→ POST /api/user/apply → 成功后刷新为状态视图
+// submit：校验必填（个人需身份证正反面、企业需营业执照）→ POST /api/user/apply → 成功后刷新为状态视图；
+// 本页是公开落地页（对齐老站 /index/index/seller），未登录提交返回 403 时跳登录页、登录后回到本页
 async function submit() {
   if (!form.seller_name.trim()) return showToast('请输入公司名称')
   if (!form.contacts.trim()) return showToast('请输入联系人名')
@@ -310,6 +313,11 @@ async function submit() {
     showToast('提交成功，请等待审核')
     await load()
   } catch (e: any) {
+    if (Number(e?.code) === 403) {
+      showToast('请先登录后再提交申请')
+      setTimeout(() => navigateTo('/login?redirect=/apply'), 800)
+      return
+    }
     showToast(e?.message || '提交失败，请稍后重试')
   } finally {
     submitting.value = false

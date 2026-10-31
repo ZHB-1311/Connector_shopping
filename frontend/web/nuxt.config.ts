@@ -21,9 +21,11 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   css: ['~/assets/css/main.css', '~/assets/css/user-center.css'],
   // D-01：旧入口 /supply 301 到供应求购；供应列表迁至 /supply/list
+  // D-02：入驻申请页迁出用户中心，/user/apply 301 到独立落地页 /apply（全宽横幅、公开可访问）
   routeRules: {
     '/supply': { redirect: { to: '/market', statusCode: 301 } },
-    '/supply/': { redirect: { to: '/market', statusCode: 301 } }
+    '/supply/': { redirect: { to: '/market', statusCode: 301 } },
+    '/user/apply': { redirect: { to: '/apply', statusCode: 301 } }
   },
   runtimeConfig: {
     public: {

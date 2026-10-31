@@ -38,7 +38,7 @@
           <!-- 弹层顶部留出 10px 透明「桥」，鼠标移向弹层时不会掉进空隙导致收起 -->
           <div class="hd-top__drop" :class="{ 'is-open': lnxOpen }">
             <div class="hd-top__dropcard">
-              <NuxtLink class="hd-top__dropitem" to="/user/apply" target="_blank">
+              <NuxtLink class="hd-top__dropitem" to="/apply" target="_blank">
                 <b class="hd-top__dropico">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.6 4.5h12.8L20 9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 9.5h16v9.2a1.3 1.3 0 0 1-1.3 1.3H5.3A1.3 1.3 0 0 1 4 18.7z" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M9.5 20v-5.6h5V20" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
                 </b>
