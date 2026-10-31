@@ -139,9 +139,12 @@
             <div class="jp-item">
               <label class="jp-label"><em class="jp-req">*</em> 供应商类型</label>
               <div class="jp-ctrl jp-radios">
-                <label v-for="t in types" :key="t.value" class="jp-radio">
-                  <input v-model.number="form.supplier_type" type="radio" :value="t.value" /><i></i>{{ t.text }}
-                </label>
+                <template v-if="types.length">
+                  <label v-for="t in types" :key="t.value" class="jp-radio">
+                    <input v-model.number="form.supplier_type" type="radio" :value="t.value" /><i></i>{{ t.text }}
+                  </label>
+                </template>
+                <span v-else class="jp-hint">供应商类型加载失败，请刷新页面重试</span>
               </div>
             </div>
             <!-- 企业：营业执照上传；个人：身份证正反面上传（对齐老站 type-2/type-1 切换） -->
@@ -205,6 +208,9 @@
 </template>
 
 <script setup lang="ts">
+// 入驻申请需登录后操作（申请记录/类目下拉都要登录态），未登录访问直接跳登录页，登录后回跳本页
+definePageMeta({ middleware: 'auth' })
+
 useHead({ title: '商家入驻 - 电子元器件之家' })
 
 const cates = ref<any[]>([])
@@ -252,26 +258,28 @@ function openPic(url: string) {
   if (url) window.open(url, '_blank')
 }
 
-// load：先拉当前用户申请记录（决定渲染状态卡还是表单），再拉类目/供应商类型下拉数据。
-// 注意顺序：SSR 中第一个请求才带得上登录态（首个 await 之后 Nuxt 上下文丢失、useCookie 失效，
-// 后续请求会 403），所以申请记录必须是 load 里的第一个请求；下拉数据 SSR 拉不到时客户端水合会补齐
+// load：并行拉取当前用户申请记录与类目/供应商类型下拉数据。
+// 两个请求必须在同一同步帧内发出——SSR 中首个 await 之后 Nuxt 上下文会丢失、useCookie 失效，
+// 串行时第二个请求带不上登录态会 403（下拉框在服务端渲染为空）；并行则两个都带得上
 async function load() {
-  try {
-    const d = await apiGet<any>('/api/user/applyLog')
+  const [logRes, dataRes] = await Promise.allSettled([
+    apiGet<any>('/api/user/applyLog'),
+    apiGet<any>('/api/user/sellerData')
+  ])
+  if (logRes.status === 'fulfilled') {
+    const d = logRes.value
     applyLog.value = d && d.id ? d : null
-  } catch {
+  } else {
     applyLog.value = null
   }
-  try {
-    const d = await apiGet<any>('/api/user/sellerData')
+  if (dataRes.status === 'fulfilled') {
+    const d = dataRes.value
     cates.value = d.cate || []
     types.value = d.type || []
     // 供应商类型默认选中最后一项（与老站 layui 渲染行为一致，图 1 中默认选中「国产」同理）
     if (!form.supplier_type && types.value.length) {
       form.supplier_type = types.value[types.value.length - 1].value
     }
-  } catch {
-    /* ignore */
   }
 }
 
@@ -423,6 +431,10 @@ await load()
   font-size: 14px;
   line-height: 22px;
   word-break: break-all;
+}
+.jp-hint {
+  color: #999;
+  font-size: 13px;
 }
 
 /* 输入框 / 下拉（layui 同款 38px 高、浅灰边） */
