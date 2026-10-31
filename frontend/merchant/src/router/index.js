@@ -49,7 +49,9 @@ const router = createRouter({
 // 注册完若本次确有新增且当前路由未匹配，重定向一次让 router 重新解析。
 router.beforeEach((to) => {
   const userStore = useUserStore()
-  const token = userStore.token || localStorage.getItem('admin_token')
+  // 只认商户端自己的登录态（merchant_token）；不能读 admin_token——与 /backend 管理后台同源共享
+  // localStorage，历史版本用同名键导致「登录过管理后台的浏览器点供应商登录直接进商户中心」
+  const token = userStore.token || localStorage.getItem('merchant_token')
 
   if (to.path !== '/login' && !token) return '/login'
   if (to.path === '/login' && token) return '/'
