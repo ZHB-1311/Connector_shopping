@@ -68,7 +68,10 @@ async function submit() {
     })
     userStore.setLogin(data)
     ElMessage.success('登录成功')
-    router.replace('/')
+    // loginFresh：登录成功后整页刷新进首页。SPA 内跳转会保留上一个账号的
+    // 内存状态（页面缓存/动态路由/页签），切换账号必须整页重新引导
+    location.hash = '#/'
+    location.reload()
   } catch (e) {
     errMsg.value = e?.msg || '登录失败'
     loadCaptcha()

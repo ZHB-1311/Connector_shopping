@@ -35,7 +35,13 @@ service.interceptors.response.use(
       if (d.code === 1 || d.code === 200 || d.code === 0) return d.data
       if (d.code === -1 || d.code === 401) {
         localStorage.removeItem('merchant_token')
-        if (!location.hash.includes('/login')) location.hash = '#/login'
+        if (!location.hash.includes('/login')) {
+          // sessionExpired：会话过期整页刷新到登录页，并清掉页签列表。
+          // 之前只改 hash 不刷新：上一个账号打开过的页签会原样留给下一个登录的账号
+          localStorage.removeItem('merchant_tabs')
+          location.hash = '#/login'
+          location.reload()
+        }
       }
       ElMessage.error(d.msg || '请求失败')
       return Promise.reject(d)

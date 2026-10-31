@@ -105,7 +105,10 @@ async function onCommand(cmd) {
     await ElMessageBox.confirm('确定退出登录？', '提示', { type: 'warning' })
     userStore.logout()
     localStorage.removeItem('merchant_tabs')
-    router.replace('/login')
+    // logoutFresh：退出整页刷新到登录页，清掉内存里的页面缓存/动态路由/页签，
+    // 避免下一个账号登录后残留上一个账号打开过的页面
+    location.hash = '#/login'
+    location.reload()
   }
 }
 
