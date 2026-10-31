@@ -163,10 +163,26 @@ await fetchUser()
 </script>
 
 <style scoped>
+/* 两栏改 flex：主题原布局是 侧栏240 + 间距20 + 内容970 = 1230 恰好塞满 1230 容器的浮动，
+   零富余时浏览器缩放/亚像素取整会让内容列整块掉到侧栏下方；flex 项只收缩不换行，彻底杜绝 */
+.user_content {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.user_content > :deep(.content_detail),
+.user_content > :deep(.main-content) {
+  float: none;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-left: 0;
+}
+
 /* 侧栏：覆盖主题的两列平铺 / 分隔线样式 */
 .us-side {
+  flex: 0 0 auto;
   width: 240px;
-  float: left;
   overflow: hidden;
   border-radius: var(--r-md);
   background: #fff;
