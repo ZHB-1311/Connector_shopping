@@ -13,6 +13,7 @@ namespace app\api\controller;
 use app\service\FootprintService;
 use app\service\StoreService;
 use app\service\UserService;
+use think\facade\Log;
 
 class User extends Base
 {
@@ -75,7 +76,22 @@ class User extends Base
      */
     public function apply(StoreService $service)
     {
-        return json($service->doApply(input('post.')));
+        $param = input('post.');
+        $res = $service->doApply($param);
+        // applyQualityHook：入驻申请成功后同步写资质表 sp_user_company_license（status=0 待审核），
+        // 对齐老站 /index/user/qualityupload 的行为——报价接口（QuotationService）要求该表 status=1 才放行；
+        // 写资质失败不回滚申请本身，只记日志（资质可由后台审核执照侧补录）
+        if ($res['code'] == 0) {
+            try {
+                if (($param['apply_type'] ?? 2) == 2 && empty($param['corpname'])) {
+                    $param['corpname'] = $param['seller_name'] ?? '';
+                }
+                (new UserService())->setQuality($param, $this->user['id']);
+            } catch (\Throwable $e) {
+                Log::error('入驻申请写资质表失败: ' . $e->getMessage());
+            }
+        }
+        return json($res);
     }
 
     /**
