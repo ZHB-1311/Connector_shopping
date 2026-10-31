@@ -110,6 +110,15 @@ class AdminOrderService
             $param['delivery_no'] = '';
         }
 
+        // 发货只允许对待发货(status=3)订单操作，防止重复发货把已完成订单打回待收货
+        $orderInfo = $this->orderModel->where('id', $param['order_id'])->find();
+        if (empty($orderInfo)) {
+            return dataReturn(-1, '订单不存在');
+        }
+        if ($orderInfo['status'] != 3) {
+            return dataReturn(-2, '订单不在待发货状态');
+        }
+
         Db::startTrans();
         try {
 
