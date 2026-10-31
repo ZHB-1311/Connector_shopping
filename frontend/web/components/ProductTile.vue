@@ -161,7 +161,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 .pt-media img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   transition: transform 0.3s ease;
 }
 .pt-card:hover .pt-media img {
