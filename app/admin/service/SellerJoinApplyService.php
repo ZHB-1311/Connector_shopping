@@ -13,6 +13,7 @@ namespace app\admin\service;
 use app\model\seller\SellerCate;
 use app\model\seller\SellerJoinApply;
 use app\model\seller\SellerType;
+use app\model\seller\Seller;
 use app\model\system\ComImagesCate;
 use app\model\system\SellerRole;
 use app\model\system\SellerUser;
@@ -90,17 +91,30 @@ class SellerJoinApplyService
                 throw new \Exception('申请信息状态有误');
             }
 
-            if ($info['is_ensure'] == 1 && empty($param['payment_pic']) && $param['status'] == 2) {
+            // 统一取参：历史版本直接读 $param['status']/$param['makeSeller']，前端只传 id 时两者皆为 null，
+            // 导致建商户分支不执行、申请状态不更新，点「通过」实际什么都没做却返回成功
+            $status = intval($param['status'] ?? 0);
+            $makeSeller = intval($param['makeSeller'] ?? 0);
+
+            if ($info['is_ensure'] == 1 && empty($param['payment_pic']) && $status == 2) {
                 throw new \Exception('请上传打款凭据');
             }
 
-            if ($param['status'] == 3 && empty($param['remark'])) {
+            if ($status == 3 && empty($param['remark'])) {
                 throw new \Exception('审核备注中请填写拒绝理由');
             }
 
             // 生成商户
-            if ($param['makeSeller'] == 1 && $param['status'] == 2) {
+            if ($makeSeller == 1 && $status == 2) {
 
+                // 简码对应 sp_seller.code（varchar20 非空），建档必需且全库唯一，店铺编码/供应商检索都依赖它
+                if (empty($param['code'])) {
+                    throw new \Exception('简码不能为空');
+                }
+                $hasCode = (new Seller())->where('code', $param['code'])->find();
+                if (!empty($hasCode)) {
+                    throw new \Exception('简码已存在，请更换');
+                }
 
                 if (empty($param['account']) || empty($param['password'])) {
                     throw new \Exception('账号密码不能为空');
@@ -125,6 +139,9 @@ class SellerJoinApplyService
                     'cate_id' => $info['cate_id'],
                     'type_id' => $info['type_id'],
                     'name' => $info['seller_name'],
+                    'code' => $param['code'], // 简码（审核弹窗必填、全库唯一）
+                    'open' => 1, // 显示：与在营商户一致，店铺列表/供应商检索按 open=1 过滤
+                    'is_xn' => 0, // 真实商户：商品编辑器的供应商下拉只列 is_xn=0
                     'shop_logo' => request()->domain() . '/statics/images/store.png',
                     'contacts' => $info['contacts'],
                     'phone' => $info['phone'],
@@ -174,9 +191,9 @@ class SellerJoinApplyService
                 $this->sellerJoinApplyModel->where('id', $info['id'])->update([
                     'init_account' => $param['account'],
                     'init_pwd' => $pwd,
-                    'payment_pic' => $param['payment_pic'],
-                    'status' => $param['status'],
-                    'remark' => $param['remark'],
+                    'payment_pic' => $param['payment_pic'] ?? '',
+                    'status' => $status,
+                    'remark' => $param['remark'] ?? '',
                     'update_time' => now()
                 ]);
 
@@ -212,24 +229,24 @@ class SellerJoinApplyService
             }
 
             // 待打款维护状态
-            if ($param['status'] == 4) {
+            if ($status == 4) {
                 $this->sellerJoinApplyModel->where('id', $info['id'])->update([
-                    'status' => $param['status'],
+                    'status' => $status,
                     'update_time' => now()
                 ]);
             }
 
             // 审核拒绝维护状态
-            if ($param['status'] == 3) {
+            if ($status == 3) {
                 $this->sellerJoinApplyModel->where('id', $info['id'])->update([
-                    'status' => $param['status'],
+                    'status' => $status,
                     'remark' => $param['remark'],
                     'update_time' => now()
                 ]);
             }
 
             // 发送审核短信
-            if ($param['status'] == 2 || $param['status'] == 3) {
+            if ($status == 2 || $status == 3) {
                 $base = getConfByType('base');
                 // 开启了短信通知，则通知
                 if ($base['join_sms'] == 1) {
@@ -253,30 +270,30 @@ class SellerJoinApplyService
             
           
 
-            // 发送站内信
-            $temp = new TempService();
-            $html = $temp->getHtml(2);
-            $content = $html['content'];
-            $title = $html['title'];
+            // 发送站内信（只在通过/拒绝时发；status=4 待打款不发，避免 $txt 未定义发出空消息）
+            if ($status == 2 || $status == 3) {
+                $temp = new TempService();
+                $html = $temp->getHtml(2);
+                $content = $html['content'];
+                $title = $html['title'];
 
-            if ($param['status'] == 2) {
-                $txt = '通过';
-                $notetxt = '审核通过';
-            } elseif ($param['status'] == 3) {
-                $txt = '不通过';
-                $notetxt = $param['remark'] ?? '';
+                if ($status == 2) {
+                    $txt = '通过';
+                    $notetxt = '审核通过';
+                } else {
+                    $txt = '不通过';
+                    $notetxt = $param['remark'] ?? '';
+                }
+
+                $uid = $info['user_id'];
+                $temp::sendMessage($uid, $content, [
+                    'audit_type' => '供应商审核',
+                    'audit_result' => $txt,
+                    'audit_remark' => $notetxt,
+                    'audit_time' => date('Y-m-d H:i:s'),
+                    'site_name' => getConfByType('base')['website_title'],
+                ], $title);
             }
-
-            // Send messages to all users
-
-            $uid = $info['user_id'];
-            $temp::sendMessage($uid, $content, [
-                'audit_type' => '供应商审核',
-                'audit_result' => $txt,
-                'audit_remark' => $notetxt,
-                'audit_time' => date('Y-m-d H:i:s'),
-                'site_name' => getConfByType('base')['website_title'],
-            ], $title);
 
 
             Db::commit();

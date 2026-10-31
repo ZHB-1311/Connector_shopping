@@ -32,7 +32,8 @@
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="viewDetail(row)">详情</el-button>
-          <el-button v-if="row.status === 1" link type="success" @click="pass(row)">通过</el-button>
+          <el-button v-if="row.status === 1" link type="success" @click="openPass(row)">通过</el-button>
+          <el-button v-if="row.status === 1" link type="warning" @click="reject(row)">拒绝</el-button>
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -69,11 +70,42 @@
         <el-descriptions-item label="备注" :span="2">{{ current.remark }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
+
+    <!-- 审核通过弹窗：建档必需信息（简码全库唯一、初始账号密码），后端缺一拒绝 -->
+    <el-dialog v-model="passVisible" title="审核通过 · 建立商户" width="520px" destroy-on-close>
+      <el-form label-width="110px">
+        <el-form-item label="商户名">
+          <span>{{ passForm.seller_name }}</span>
+        </el-form-item>
+        <el-form-item label="简码" required>
+          <el-input v-model="passForm.code" maxlength="20" placeholder="如 PC6，全库唯一，必填" />
+        </el-form-item>
+        <el-form-item label="初始账号" required>
+          <el-input v-model="passForm.account" placeholder="商户后台登录账号，必填（未填时跟随简码）" />
+        </el-form-item>
+        <el-form-item label="初始密码" required>
+          <div class="pwd-row">
+            <el-input v-model="passForm.password" placeholder="必填" />
+            <el-button @click="passForm.password = genPwd()">随机生成</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item v-if="passForm.is_ensure === 1" label="打款凭据" required>
+          <el-input v-model="passForm.payment_pic" placeholder="该申请需保证金，请填打款凭据图片地址" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="passForm.remark" type="textarea" :rows="2" placeholder="选填，会写入申请记录的审核意见" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="passVisible = false">取消</el-button>
+        <el-button type="primary" :loading="passing" @click="submitPass">确认通过并建档</el-button>
+      </template>
+    </el-dialog>
   </el-card>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -107,11 +139,75 @@ function viewDetail(row) {
   detailVisible.value = true
 }
 
-async function pass(row) {
-  try { await ElMessageBox.confirm('确定通过该入驻申请？', '提示', { type: 'warning' }) } catch (e) { return }
+const passVisible = ref(false)
+const passing = ref(false)
+const passForm = reactive({ id: 0, seller_name: '', code: '', account: '', password: '', remark: '', payment_pic: '', is_ensure: 2 })
+
+// genPwd：生成 8 位随机密码（去掉易混淆字符的大小写字母+数字）
+function genPwd() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  let s = ''
+  for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)]
+  return s
+}
+
+// openPass：打开审核弹窗，初始密码随机生成、初始账号跟随简码自动填充
+function openPass(row) {
+  passForm.id = row.id
+  passForm.seller_name = row.seller_name
+  passForm.code = ''
+  passForm.account = ''
+  passForm.password = genPwd()
+  passForm.remark = ''
+  passForm.payment_pic = ''
+  passForm.is_ensure = row.is_ensure
+  passVisible.value = true
+}
+
+// 简码输入时，初始账号为空则自动跟随（已手动填过则不打扰）
+watch(() => passForm.code, (v) => {
+  if (v && passVisible.value && !passForm.account) passForm.account = v
+})
+
+// submitPass：校验必填后提交通过（status=2 + makeSeller=1 触发后端建档）
+async function submitPass() {
+  if (!passForm.code.trim()) return ElMessage.warning('请填写简码')
+  if (!passForm.account.trim()) return ElMessage.warning('请填写初始账号')
+  if (!passForm.password) return ElMessage.warning('请填写初始密码')
+  if (passForm.is_ensure === 1 && !passForm.payment_pic.trim()) return ElMessage.warning('该申请需要保证金，请填写打款凭据')
+  passing.value = true
   try {
-    await request.post('/admin/seller/pass', { id: row.id })
-    ElMessage.success('已通过')
+    await request.post('/admin/seller/pass', {
+      id: passForm.id,
+      status: 2,
+      makeSeller: 1,
+      code: passForm.code.trim(),
+      account: passForm.account.trim(),
+      password: passForm.password,
+      remark: passForm.remark,
+      payment_pic: passForm.payment_pic.trim()
+    })
+    ElMessage.success('已通过并建档')
+    passVisible.value = false
+    load()
+  } catch (e) {} finally { passing.value = false }
+}
+
+// reject：拒绝必须填理由（后端同样必填校验）
+async function reject(row) {
+  let remark = ''
+  try {
+    const res = await ElMessageBox.prompt('请填写拒绝理由', '拒绝申请', {
+      confirmButtonText: '确定拒绝',
+      cancelButtonText: '取消',
+      inputPlaceholder: '拒绝理由（必填）',
+      inputValidator: (v) => (v && v.trim() ? true : '拒绝理由不能为空')
+    })
+    remark = res.value.trim()
+  } catch (e) { return }
+  try {
+    await request.post('/admin/seller/pass', { id: row.id, status: 3, remark })
+    ElMessage.success('已拒绝')
     load()
   } catch (e) {}
 }
@@ -140,4 +236,5 @@ onMounted(load)
 .title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
+.pwd-row { display: flex; gap: 8px; width: 100%; }
 </style>
