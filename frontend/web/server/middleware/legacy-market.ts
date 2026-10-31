@@ -11,7 +11,7 @@ export default defineEventHandler((event) => {
     [/^\/user\/supply\/?$/, () => '/user/market/sale'],
     [/^\/user\/supply\/edit\/?$/, () => `/market/sale/publish${q}`],
     [/^\/user\/purchase\/?$/, () => `/user/market/purchase${q}`],
-    [/^\/user\/collect\/?$/, () => `/user/market/favorites${q}`],
+    // /user/collect 不再 301：pages/user/collect.vue 商品收藏页已启用（会员中心侧栏「我的收藏」指向它）
   ]
 
   for (const [re, to] of redirects) {
