@@ -61,8 +61,7 @@ class StoreService
         $sellerInfo['follow_num'] = formatPopulation($sellerInfo['follow_num']);
 
         // 是否关注
-
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow(['id' => $id], $type);
 
         $goodsModel = new Goods();
         // 热销top3
@@ -85,14 +84,17 @@ class StoreService
         return dataReturn(0, 'success', compact('sellerInfo', 'rankList', 'recommendList', 'isFollow'));
     }
 
-    function getFollow($param)
+    // getFollow：查询当前登录用户是否已关注店铺（seller_id 取 $param['id']）；
+    // $type 与调用方保持一致：1=接口 JWT 用户(getUserInfo)、2=PC 前台用户(getFrontUserInfo)
+    function getFollow($param, int $type = 1)
     {
+        $userInfo = $type == 1 ? getUserInfo() : getFrontUserInfo();
         // 是否关注
         $isFollow = (new SellerFollowUser())->findOne([
             'seller_id' => $param['id'],
             'user_id' => $userInfo['id'] ?? 0
         ], 'id')['data'];
-        return $isFollow = !empty($isFollow);
+        return !empty($isFollow);
     }
 
     /**
@@ -101,6 +103,8 @@ class StoreService
      * @param int $type
      * @return array
      */
+    // follow：关注/取消关注店铺（$param['type']=1 关注、2 取消）；重复关注不重复插行，
+    // 取消时按实际删掉的行数扣 follow_num，避免关注数被反复加减造成偏差
     public function follow(array $param, int $type = 1): array
     {
         if ($type == 1) {
@@ -117,6 +121,15 @@ class StoreService
         $sellerModel = new Seller();
         // 关注
         if ($param['type'] == 1) {
+            // 幂等：同一用户对同一店铺只允许一条关注记录，已存在直接按成功返回
+            $exists = $sellerFollowUser->findOne([
+                'seller_id' => $param['seller_id'],
+                'user_id' => $userInfo['id']
+            ], 'id')['data'];
+            if (!empty($exists)) {
+                return dataReturn(0, '关注成功');
+            }
+
             $sellerFollowUser->insertOne([
                 'seller_id' => $param['seller_id'],
                 'user_id' => $userInfo['id'],
@@ -127,12 +140,18 @@ class StoreService
 
             return dataReturn(0, '关注成功');
         } else { // 取消
-            $sellerFollowUser->delByWhere([
+            // 先数行再删；没删到行就不动 follow_num，防止重复取消把关注数扣成虚低
+            $delNum = intval($sellerFollowUser->where([
                 'seller_id' => $param['seller_id'],
-                'user_id' => $userInfo['id'],
-            ]);
-
-            $sellerModel->where('id', $param['seller_id'])->dec('follow_num', 1)->update();
+                'user_id' => $userInfo['id']
+            ])->count());
+            if ($delNum > 0) {
+                $sellerFollowUser->delByWhere([
+                    'seller_id' => $param['seller_id'],
+                    'user_id' => $userInfo['id'],
+                ]);
+                $sellerModel->where('id', $param['seller_id'])->dec('follow_num', $delNum)->update();
+            }
 
             return dataReturn(0, '取消成功');
         }
@@ -398,7 +417,7 @@ class StoreService
 
 
         // 是否关注
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow($param, $type);
 
 
         return dataReturn(0, 'success', [
@@ -488,7 +507,7 @@ $ins = arrayReturnString($cateStr);
 
 
         // 是否关注
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow($param, $type);
 
 
         return dataReturn(0, 'success', [
@@ -510,7 +529,7 @@ $ins = arrayReturnString($cateStr);
             $userInfo = getFrontUserInfo();
         }
         $info = $this->getStoreInfo($param);
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow($param, $type);
 
         $where[] = ['status', '=', 1];
         $where[] = ['sid', '=', $param['id']];
@@ -647,7 +666,7 @@ $ins = arrayReturnString($cateStr);
 
         }
 
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow($param, $type);
 
         $goodsCateModel = new GoodsCate();
 
@@ -757,7 +776,7 @@ $ins = arrayReturnString($cateStr);
 
 
         // 是否关注
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow($param, $type);
 
         //新闻
         $articleModel = new Article();
@@ -1926,7 +1945,7 @@ $ins = arrayReturnString($cateStr);
 
 
 
-        $isFollow = $this->getFollow($param);
+        $isFollow = $this->getFollow($param, $type);
 
 
 
