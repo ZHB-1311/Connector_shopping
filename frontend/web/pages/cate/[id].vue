@@ -549,8 +549,8 @@ function removeBrand(v: any) {
 const selectedBrands = computed(() => (brandItem.value?.values || []).filter((v: any) => isSellerOn(v)))
 
 const page = computed(() => Number(route.query.page || 1))
-/* 每页条数：URL 的 limit 只接受 65/85/105，缺省 65 */
-const PAGE_SIZES = [65, 85, 105]
+/* 每页条数：URL 的 limit 只接受 72/90/108/120，缺省 72 */
+const PAGE_SIZES = [72, 90, 108, 120]
 const pageSize = computed(() => {
   const n = Number(route.query.limit || 0)
   return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]
@@ -874,7 +874,7 @@ function resetFilters() {
   pushQuery({ brand_id: 0, seller_id: 0, attr: 0, minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 
-/* 切每页条数：回到第 1 页；65 是默认值，不写进 URL（pushQuery 会把 0 删掉） */
+/* 切每页条数：回到第 1 页；72 是默认值，不写进 URL（pushQuery 会把 0 删掉） */
 function changeSize(n: number) {
   pushQuery({ limit: n === PAGE_SIZES[0] ? 0 : n, page: 1 })
 }
