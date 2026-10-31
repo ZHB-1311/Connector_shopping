@@ -410,7 +410,8 @@ await load()
 }
 .jp-label {
   flex: 0 0 150px;
-  padding: 9px 0;
+  /* 右侧留 15px 空隙，字段名不贴输入框（对齐 layui/图1 的 label 内边距） */
+  padding: 9px 15px 9px 0;
   color: #282828;
   font-size: 14px;
   line-height: 20px;
