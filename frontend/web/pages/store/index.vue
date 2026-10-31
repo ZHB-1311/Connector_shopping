@@ -117,9 +117,10 @@
               </span>
             </NuxtLink>
 
-            <NuxtLink v-else class="st-line" target="_blank" :to="`/store/${s.seller_id}/news?news-id=${s.id}`">
-              <span class="st-line__name">{{ s.title }}</span>
-              <span class="st-line__date num">{{ fmtMD(s.create_time) }}</span>
+            <NuxtLink v-else class="st-news-line" target="_blank" :to="`/store/${s.seller_id}/news?news-id=${s.id}`">
+              <span class="st-news-line__num" :class="{ 'is-hot': ks < 3 }">{{ ks + 1 }}</span>
+              <span class="st-news-line__name">{{ s.title }}</span>
+              <span class="st-news-line__date num">{{ fmtMD(s.create_time) }}</span>
             </NuxtLink>
           </template>
 
@@ -637,9 +638,8 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   margin-bottom: 0;
 }
 
-/* 最新入驻 / 品牌资讯 头条 */
-.st-feature,
-.st-news {
+/* 最新入驻头条（st-feature 有边框盒） / 品牌资讯头条（st-news 无边框融入白卡） */
+.st-feature {
   display: flex;
   gap: 16px;
   padding: 14px;
@@ -650,13 +650,24 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   text-decoration: none;
   transition: var(--ease);
 }
-.st-feature:hover,
-.st-news:hover {
+.st-feature:hover {
   border-color: var(--c-accent-light);
   background: var(--c-accent-soft);
 }
-.st-feature__pic,
-.st-news__pic {
+/* st-news：品牌资讯头条——无边框融入白卡，悬停给浅底 */
+.st-news {
+  display: flex;
+  gap: 16px;
+  padding: 2px 0 4px;
+  margin-bottom: 10px;
+  border-radius: var(--r-xs);
+  text-decoration: none;
+  transition: var(--ease);
+}
+.st-news:hover {
+  background: var(--c-accent-soft);
+}
+.st-feature__pic {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -667,11 +678,25 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   background: #fff;
   overflow: hidden;
 }
-.st-feature__pic img,
-.st-news__pic img {
+/* st-news__pic：头条封面按 16:9 填满裁切（资讯是宣传图，contain 会留白边） */
+.st-news__pic {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 84px;
+  border-radius: var(--r-xs);
+  background: #fff;
+  overflow: hidden;
+}
+.st-feature__pic img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  display: block;
+}
+.st-news__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
 }
 .st-feature__ph {
@@ -714,10 +739,19 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-news:hover .st-news__ttl {
   color: var(--c-accent);
 }
-.st-feature__desc,
-.st-news__desc {
+.st-feature__desc {
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+/* st-news__desc：头条摘要放 3 行，对齐参考图 */
+.st-news__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-muted);
@@ -759,6 +793,47 @@ useHead({ title: '商家专区 - 电子元器件之家' })
   text-overflow: ellipsis;
 }
 .st-line__date {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+
+/* st-news-line：品牌资讯排行行——前 3 条序号主题色高亮，其余灰；标题深色，右对齐日期 */
+.st-news-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: var(--r-xs);
+  text-decoration: none;
+  transition: var(--ease);
+}
+.st-news-line:hover {
+  background: var(--c-accent-soft);
+}
+.st-news-line__num {
+  flex: 0 0 auto;
+  width: 18px;
+  color: var(--c-muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.st-news-line__num.is-hot {
+  color: var(--c-accent);
+}
+.st-news-line__name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-news-line:hover .st-news-line__name {
+  color: var(--c-accent);
+}
+.st-news-line__date {
   flex: 0 0 auto;
   color: var(--c-label);
   font-size: 12.5px;
