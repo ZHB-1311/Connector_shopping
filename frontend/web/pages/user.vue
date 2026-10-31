@@ -97,13 +97,14 @@ function linkIcon(label: string): string {
   return L_ICON.list
 }
 
+// menu：会员中心侧栏分组；各项链接互不重复（isActive 按路由匹配，重复链接会多项同时高亮）。
+// 认证信息 = /user/quality（营业执照/身份实名，sp_user_company_license），入驻申请 = /apply（商户入驻），两者分开
 const menu = [
   {
     title: '我的订单',
     icon: G_ICON.order,
     links: [
       { to: '/user/order', label: '我的订单' },
-      { to: '/user/integral', label: '积分订单' },
       { to: '/user/afterOrder', label: '订单售后' },
       { to: '/user/balance', label: '我的余额' }
     ]
@@ -116,10 +117,9 @@ const menu = [
       { to: '/user/integral', label: '我的积分' },
       { to: '/user/note', label: '消息中心' },
       { to: '/user/bom', label: '历史BOM' },
-      { to: '/user/market/favorites', label: '我的收藏' },
+      { to: '/user/collect', label: '我的收藏' },
       { to: '/user/personal', label: '个人资料' },
       { to: '/user/address', label: '我的地址' },
-      { to: '/user/personal', label: '密码修改' },
       { to: '/user/invoice', label: '开票资料' }
     ]
   },
@@ -127,9 +127,8 @@ const menu = [
     title: '商户中心',
     icon: G_ICON.shop,
     links: [
-      { to: '/user/personal', label: '账户密码' },
       { to: '/apply', label: '入驻申请' },
-      { to: '/apply', label: '认证信息' }
+      { to: '/user/quality', label: '认证信息' }
     ]
   },
   {
