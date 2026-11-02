@@ -120,7 +120,14 @@
         </div>
       </div>
 
-      <Pagination :page="page" :last-page="lastPage" @change="go" />
+      <Pagination
+        :page="page"
+        :last-page="lastPage"
+        :size="pageSize"
+        :sizes="PAGE_SIZES"
+        @change="go"
+        @size-change="changeSize"
+      />
 
       <div class="pc-more-goods"></div>
     </template>
@@ -142,6 +149,12 @@ const nuxtApp = useNuxtApp()
 const keyword = computed(() => String(route.query.keyword || route.query.keywords || '').trim())
 const cid = computed(() => Number(route.query.cid || 0))
 const page = computed(() => Number(route.query.page || 1))
+/* 每页条数：URL 的 limit 只接受 72/108/120，缺省 72（与分类页口径一致） */
+const PAGE_SIZES = [72, 108, 120]
+const pageSize = computed(() => {
+  const n = Number(route.query.limit || 0)
+  return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]
+})
 
 const list = ref<any[]>([])
 const total = ref(0)
@@ -247,7 +260,7 @@ async function load() {
     d = await apiGet<any>('/api/webCate/search', {
       keywords: keyword.value,
       cid: cid.value,
-      limit: 45,
+      limit: pageSize.value,
       page: page.value
     })
   } catch {
@@ -283,6 +296,11 @@ async function load() {
 function go(p: number) {
   if (p < 1 || p > (lastPage.value || 1)) return
   router.push({ query: { ...route.query, page: p } })
+}
+
+/* changeSize：切每页条数时回到第 1 页；72 是默认值，不写进 URL（undefined 会被 vue-router 丢掉） */
+function changeSize(n: number) {
+  router.push({ query: { ...route.query, limit: n === PAGE_SIZES[0] ? undefined : n, page: 1 } })
 }
 
 const { addToCart } = useCart()

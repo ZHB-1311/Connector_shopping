@@ -2829,6 +2829,15 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   background: #fff;
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
 }
+/* detailSide：旧主题 goods.css:132 给它刷了整块白底 + 15px 圆角 + 10px 上内边距，
+   与本页给 .detailSec 加的白卡叠成了「白底包白卡」，上下各多露出一条白色边；
+   这里只保留布局，白底/圆角/最小高度全交给内部 .detailSec */
+.detailSide {
+  background: transparent;
+  border-radius: 0;
+  padding-top: 0;
+  min-height: 0;
+}
 .detailSide .loug {
   display: inline-flex;
   align-items: center;
