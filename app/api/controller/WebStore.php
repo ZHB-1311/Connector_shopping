@@ -99,7 +99,30 @@ class WebStore extends WebBase
         if ($stock == 1) {
             $wg[] = ['goods.stock', '>', 0];
         }
-        return json($service->matchAttr($cateId, $wg, $order, $limit, $sellerId));
+
+        // 规格筛选：attrs 为规格值 id 平铺逗号串，服务端按规格项标题分组（同组 OR、跨组 AND）
+        $attrs = [];
+        foreach (explode(',', (string) $this->param('attrs', '')) as $one) {
+            $one = intval($one);
+            if ($one > 0) {
+                $attrs[] = $one;
+            }
+        }
+        $attrGroups = $attrs ? $service->groupAttrIdsByTitle($attrs) : [];
+
+        // 「在结果中搜索」：料号/商品名模糊匹配
+        $keyword = trim((string) $this->param('keyword', ''));
+
+        return json($service->matchAttr($cateId, $wg, $order, $limit, $sellerId, $attrGroups, $keyword));
+    }
+
+    public function specPanel(StoreService $service)
+    {
+        $param = input('param.');
+        if (empty($param['id'])) {
+            return json(dataReturn(-1, '店铺不存在'));
+        }
+        return json($service->specPanel($param));
     }
 
     public function follow(StoreService $service)
