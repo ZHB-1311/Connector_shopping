@@ -313,17 +313,17 @@
 
             <div class="mintitle">库存数量</div>
             <div class="detailPri">
-              <table>
+              <table class="stock-table">
                 <thead>
                   <tr>
                     <th class="td-num2">信息</th>
-                    <th class="td-num3" style="color: #69788a">数值（个）</th>
+                    <th class="td-num3">数值（PCS）</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td class="text-right td-num2">广东仓</td>
-                    <td class="td-num3">{{ stock || 0 }}</td>
+                    <td class="td-num2">广东仓</td>
+                    <td class="td-num3">{{ stock || 0 }}PCS</td>
                   </tr>
                 </tbody>
               </table>
@@ -2955,6 +2955,21 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .detailSide .detailPri tbody tr:last-child td {
   border-bottom: 0;
+}
+/* 库存数量表：左列（信息/广东仓）左对齐、右列（数值/PCS 数）右对齐，
+   表头与数据用同一套内边距，保证上下两行严格对齐。
+   旧主题给 .td-num2 / .td-num3 设了「右对齐+30px 左内边距」/「左对齐+60px 左内边距」，
+   而本页 thead th 是 10px 左对齐，两行会错位，这里一并压掉 */
+.detailSide .detailPri .stock-table th,
+.detailSide .detailPri .stock-table td {
+  width: 50%;
+  padding: 8px 10px;
+}
+.detailSide .detailPri .stock-table .td-num2 {
+  text-align: left;
+}
+.detailSide .detailPri .stock-table .td-num3 {
+  text-align: right;
 }
 .detailSide .detailPri tbody tr.text-warning td {
   background: var(--c-accent-soft);
