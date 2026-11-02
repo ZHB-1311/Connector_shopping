@@ -16,7 +16,7 @@
         <div class="st-hero__txt">
           <p class="st-hero__eyebrow">STORES</p>
           <h1 class="st-hero__ttl">品牌专区</h1>
-          <p class="st-hero__sub">2000+ 国内外知名品牌入驻 · 原厂授权 · 优选现货 · 一站直采</p>
+          <p class="st-hero__sub">20000+ 国内外知名品牌入驻 · 原厂授权 · 优选现货 · 一站直采</p>
         </div>
         <ul class="st-hero__stats">
           <li><b class="num">{{ tseller.length }}</b><span>热门店铺</span></li>

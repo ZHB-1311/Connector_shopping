@@ -154,43 +154,49 @@
           </el-form-item>
         </div>
 
-        <!-- 图片/附件（沿用新方案，不按旧后台排布） -->
+        <!-- 图片/附件：用与上面字段相同的 3 列网格并排，不再一列到底 -->
         <el-divider content-position="left">图片/附件</el-divider>
-        <el-form-item label="轮播图"><ImageUploader v-model="form.slider_image" /></el-form-item>
-        <el-form-item label="轮播图 ↔ PIN">
-          <div class="pin-img-bind">
-            <template v-if="form.slider_image.length">
-              <div v-for="(img, ii) in form.slider_image" :key="ii" class="pin-img-row">
-                <img class="pin-img-thumb" :src="img" :alt="`轮播图${ii + 1}`" />
-                <span class="pin-img-name" :title="img">{{ imgName(img) }}</span>
-                <el-select
-                  :model-value="pinIdxOfImg(img)"
-                  size="small"
-                  style="width:200px"
-                  @change="(v) => bindImg(img, v)"
-                >
-                  <el-option label="不绑定" :value="-1" />
-                  <el-option v-for="(p, pi) in form.pin" :key="pi" :label="pinLabel(p, pi)" :value="pi" />
-                </el-select>
-              </div>
-              <div class="pin-img-bind__tip">
-                绑定后买/员工在前台点该 PIN 位，图廊切到这张图；未绑定时前台按「图片文件名 == PIN 料号」兜底。
-                <el-link type="primary" :underline="false" @click="autoBindByNo">按料号自动匹配</el-link>
-                （把文件名以该 PIN 料号开头的图绑上，如料号 ABC → ABC_img2.jpg）
-              </div>
-            </template>
-            <div v-else class="pin-img-bind__tip">先在上面上传轮播图，再给 PIN 位指定对应图片。</div>
-          </div>
-        </el-form-item>
-        <el-form-item label="3D图集">
-          <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图（可拖拽排序）" sortable />
-        </el-form-item>
-        <el-form-item label="2D图"><FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-        <el-form-item label="3D图"><FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-        <el-form-item label="完整SGS图"><FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-        <el-form-item label="完整承诺书"><FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-        <el-form-item label="PDF产品图"><FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" /></el-form-item>
-        <el-form-item label="商品视频"><el-input v-model="form.video_src" style="width:500px" /></el-form-item>
+        <div class="ed-grid">
+          <el-form-item label="轮播图" class="span-2"><ImageUploader v-model="form.slider_image" /></el-form-item>
+          <el-form-item label="2D图"><FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
+
+          <el-form-item label="轮播图 ↔ PIN" class="span-3">
+            <div class="pin-img-bind">
+              <template v-if="form.slider_image.length">
+                <div v-for="(img, ii) in form.slider_image" :key="ii" class="pin-img-row">
+                  <img class="pin-img-thumb" :src="img" :alt="`轮播图${ii + 1}`" />
+                  <span class="pin-img-name" :title="img">{{ imgName(img) }}</span>
+                  <el-select
+                    :model-value="pinIdxOfImg(img)"
+                    size="small"
+                    style="width:200px"
+                    @change="(v) => bindImg(img, v)"
+                  >
+                    <el-option label="不绑定" :value="-1" />
+                    <el-option v-for="(p, pi) in form.pin" :key="pi" :label="pinLabel(p, pi)" :value="pi" />
+                  </el-select>
+                </div>
+                <div class="pin-img-bind__tip">
+                  绑定后买/员工在前台点该 PIN 位，图廊切到这张图；未绑定时前台按「图片文件名 == PIN 料号」兜底。
+                  <el-link type="primary" :underline="false" @click="autoBindByNo">按料号自动匹配</el-link>
+                  （把文件名以该 PIN 料号开头的图绑上，如料号 ABC → ABC_img2.jpg）
+                </div>
+              </template>
+              <div v-else class="pin-img-bind__tip">先在上面上传轮播图，再给 PIN 位指定对应图片。</div>
+            </div>
+          </el-form-item>
+
+          <el-form-item label="3D图集" class="span-2">
+            <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图（可拖拽排序）" sortable />
+          </el-form-item>
+          <el-form-item label="3D图"><FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
+
+          <el-form-item label="完整SGS图"><FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
+          <el-form-item label="完整承诺书"><FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
+          <el-form-item label="PDF产品图"><FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" /></el-form-item>
+
+          <el-form-item label="商品视频" class="span-3"><el-input v-model="form.video_src" /></el-form-item>
+        </div>
 
         <!-- 规格 -->
         <el-divider content-position="left">规格</el-divider>

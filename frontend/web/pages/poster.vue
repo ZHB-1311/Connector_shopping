@@ -184,12 +184,16 @@
               </h4>
               <div class="fm-item">
                 <label>商品分类</label>
-                <div class="fm-ctl">
-                  <select v-model.number="selectedCategory" class="pt-input" @change="onFilterChange">
+                <div class="fm-ctl fm-ctl-cate">
+                  <!-- 一级分类：选完才出二级下拉；只选一级时按整棵子树筛 -->
+                  <select v-model.number="cateId1" class="pt-input" @change="onCate1Change">
                     <option :value="0">全部商品分类</option>
-                    <optgroup v-for="c in cateOptions" :key="c.id" :label="c.name">
-                      <option v-for="o in c.options" :key="o.id" :value="o.id">{{ o.name }}</option>
-                    </optgroup>
+                    <option v-for="c in cateLevel1" :key="c.id" :value="c.id">{{ c.name }}</option>
+                  </select>
+                  <!-- 二级分类：仅当前一级分类有子分类时出现；选「（全部）」= 仍按一级整体筛 -->
+                  <select v-if="cateLevel2.length" v-model.number="cateId2" class="pt-input" @change="onCate2Change">
+                    <option :value="0">{{ cate1Name }}（全部）</option>
+                    <option v-for="c in cateLevel2" :key="c.id" :value="c.id">{{ c.name }}</option>
                   </select>
                 </div>
               </div>
@@ -474,6 +478,9 @@ const posterEl = ref<HTMLElement | null>(null)
 
 const categories = ref<any[]>([])
 const selectedCategory = ref<number>(0)
+// 级联两个下拉各自的选中值：cateId1=一级分类 id，cateId2=二级分类 id（0 表示「该级全部」）
+const cateId1 = ref<number>(0)
+const cateId2 = ref<number>(0)
 const seller = ref<any[]>([])
 const sellerId = ref<number>(0)
 // 商品分类与按供应商取交集；只选一个时按该条件单独筛
@@ -554,28 +561,37 @@ async function api(url: string, params?: Record<string, any>) {
 }
 
 // ---------- 分类 / 供应商 ----------
-// 旧站是 el-cascader（单控件、checkStrictly 可选中父节点）；这里用原生 select + optgroup 复刻：
-// 一级分类作分组名，组内第一项是该一级分类自身（「全部」，对应整棵子树），其余为全部后代分类
-type CateOpt = { id: number; name: string; options: { id: number; name: string }[] }
-const cateOptions = computed<CateOpt[]>(() => {
-  const flatten = (nodes: any[]): { id: number; name: string }[] =>
-    (nodes || []).flatMap((n) => [{ id: n.id, name: n.name }, ...flatten(n.children)])
-  return (categories.value || []).map((c) => {
-    const self = { id: c.id, name: c.name }
-    const children = flatten(c.children)
-    return { id: c.id, name: c.name, options: children.length ? [{ ...self, name: c.name + '（全部）' }, ...children] : [self] }
-  })
+// 商品分类改级联：第一个下拉只列一级分类，选中后第二个下拉列它的子分类；
+// 一级分类没有子分类时第二个下拉不出现，只选一级即按整棵子树筛。
+// cateLevel1：一级分类列表
+const cateLevel1 = computed(() => (categories.value || []).map((c: any) => ({ id: Number(c.id), name: c.name })))
+// cateLevel2：当前一级分类下的子分类列表（没选一级 / 该一级无子分类时为空）
+const cateLevel2 = computed(() => {
+  const hit = (categories.value || []).find((c: any) => Number(c.id) === Number(cateId1.value))
+  return ((hit && hit.children) || []).map((ch: any) => ({ id: Number(ch.id), name: ch.name }))
 })
+// cate1Name：一级分类名，用于二级下拉的「xxx（全部）」选项文案
+const cate1Name = computed(() => cateLevel1.value.find((c) => c.id === Number(cateId1.value))?.name || '')
+// cate2Name：二级分类名，结果条回显优先用它
+const cate2Name = computed(() => cateLevel2.value.find((c) => c.id === Number(cateId2.value))?.name || '')
+// onCate1Change：换一级分类时清空二级选择，并把「实际筛选 id」定为一级 id（整棵子树）
+function onCate1Change() {
+  cateId2.value = 0
+  selectedCategory.value = Number(cateId1.value) || 0
+  onFilterChange()
+}
+// onCate2Change：选二级分类就用它的 id，选「（全部）」则退回一级 id
+function onCate2Change() {
+  selectedCategory.value = Number(cateId2.value) || Number(cateId1.value) || 0
+  onFilterChange()
+}
 
 // 结果条上回显当前筛选条件（分类名 / 供应商名），免得还要往回看两个下拉
 const categoryLabel = computed(() => {
-  const id = selectedCategory.value
-  if (!id) return ''
-  for (const g of cateOptions.value) {
-    const hit = g.options.find((o) => o.id === id)
-    if (hit) return hit.name
-  }
-  return ''
+  if (!selectedCategory.value) return ''
+  if (cate2Name.value) return cate2Name.value
+  const l1 = cateLevel1.value.find((c) => c.id === Number(selectedCategory.value))
+  return l1 ? `${l1.name}（全部）` : ''
 })
 const sellerLabel = computed(() => {
   const hit = seller.value.find((s) => Number(s.id) === Number(sellerId.value))
@@ -619,6 +635,9 @@ async function onFilterChange() {
 
 function clearFilter() {
   selectedCategory.value = 0
+  // 级联两个下拉也要回到「全部」，否则界面上还显示着旧分类
+  cateId1.value = 0
+  cateId2.value = 0
   sellerId.value = 0
   currentPage.value = 1
   categoryProducts.value = []
@@ -1756,6 +1775,11 @@ onUnmounted(() => {
 .fm-ctl > .pt-btn {
   flex: none;
   white-space: nowrap;
+}
+/* 分类级联：两个下拉并排，各占一半（.pt-input 默认 width:100%，这里改成可伸缩） */
+.fm-ctl-cate > .pt-input {
+  flex: 1 1 0;
+  width: auto;
 }
 
 /* ---- 分区卡片：一区一件事（筛选 / 挑商品 / 已保存）---- */

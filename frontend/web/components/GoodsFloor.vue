@@ -97,7 +97,8 @@
                         </td>
                       </tr>
 
-                      <tr v-if="loggedIn">
+                      <!-- 供应商代码：仅管理员/员工可见，普通用户看不到 -->
+                      <tr v-if="isAdmin">
                         <th width="80">供应商代码</th>
                         <td>
                           <NuxtLink :to="storeUrl" target="_blank">{{ detail.code || '--' }}</NuxtLink>
@@ -2344,13 +2345,14 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .edit-rule-table {
   margin-top: 10px;
 }
+/* 与表单其它标签/输入框一致（13.5px），颜色沿用原来的红/蓝区分 */
 .edit-spec-big {
   color: #ff0000;
-  font-size: 16.5px;
+  font-size: 13.5px;
 }
 .edit-spec-sub {
   color: #0e01bf;
-  font-size: 15.5px;
+  font-size: 13.5px;
 }
 .edit-rule-table .chkspan {
   margin-right: 15px;

@@ -1206,11 +1206,12 @@ onUnmounted(() => {
 .ix-cats__head svg [stroke] {
   stroke-width: 1.7;
 }
+/* 与顶部导航项（.hd-nav__link，15.5px/500）同规格：--fs-sm 就是 15.5px */
 .ix-cats__head h2 {
   margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .ix-cats__list {
   flex: 1 1 auto;
