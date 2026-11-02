@@ -11,7 +11,25 @@
           <!-- 大图预览直接展示「下载出来的那张图」：内容是 html2canvas 截图结果，
                不再克隆 DOM，所以预览效果就是实际下载效果 -->
           <div v-if="previewLoading" class="preview-modal-loading">正在生成预览…</div>
-          <img v-else-if="modalImg" class="preview-modal-poster" :src="modalImg" alt="海报预览" />
+          <template v-else-if="modalImg">
+            <!-- 缩放工具条：100% = 适应窗口；点图片本身在「适应」与 200% 之间切换 -->
+            <div class="preview-zoom-bar">
+              <button type="button" class="pt-btn" :disabled="previewZoom <= 0.5" @click="zoomPreview(-0.5)">缩小</button>
+              <span class="preview-zoom-val">{{ Math.round(previewZoom * 100) }}%</span>
+              <button type="button" class="pt-btn" :disabled="previewZoom >= 4" @click="zoomPreview(0.5)">放大</button>
+              <button type="button" class="pt-btn" :disabled="previewZoom === 1" @click="resetPreviewZoom">适应窗口</button>
+            </div>
+            <img
+              ref="previewImg"
+              class="preview-modal-poster"
+              :class="{ 'is-zoomed': previewZoom > 1 }"
+              :style="previewImgStyle"
+              :src="modalImg"
+              alt="海报预览"
+              @load="onPreviewImgLoad"
+              @click="togglePreviewZoom"
+            />
+          </template>
         </div>
       </div>
     </div>
@@ -222,18 +240,9 @@
                           <i v-if="childrenOf(c.id).length" class="layui-icon layui-icon-right cc-next"></i>
                         </button>
                       </div>
-                      <!-- 右列：当前一级分类的二级分类；「（全部）」= 只按一级筛 -->
+                      <!-- 右列：当前一级分类的二级分类（只列真实子分类；只按一级筛直接点左列那一项） -->
                       <div class="cc-col cc-col-l2">
                         <template v-if="cateHoverId">
-                          <button
-                            type="button"
-                            class="cc-item"
-                            :class="{ 'is-hover': cateId1 === cateHoverId && !cateId2 }"
-                            @click="pickCate(cateHoverId, 0)"
-                          >
-                            <span class="cc-dot" :class="{ 'is-on': cateId1 === cateHoverId && !cateId2 }"></span>
-                            <span class="cc-name">{{ cateNameOf(cateHoverId) }}（全部）</span>
-                          </button>
                           <button
                             v-for="c in childrenOf(cateHoverId)"
                             :key="c.id"
@@ -245,6 +254,8 @@
                             <span class="cc-dot" :class="{ 'is-on': cateId2 === c.id }"></span>
                             <span class="cc-name">{{ c.name }}</span>
                           </button>
+                          <!-- 该一级分类没有子分类时右列会空着，给一句提示 -->
+                          <div v-if="!childrenOf(cateHoverId).length" class="cc-tip">该分类下没有二级分类，点左侧分类即可筛选</div>
                         </template>
                         <div v-else class="cc-tip">请在左侧选择一级分类</div>
                       </div>
@@ -568,6 +579,38 @@ const modalActive = ref(false)
 // modalImg：大图预览弹窗里显示的图片（= 下载导出的那张截图的 dataURL）
 const modalImg = ref('')
 const previewLoading = ref(false)
+// 预览缩放：1 = 适应窗口；previewBase 是「适应窗口」时的显示尺寸，放大以它为基准
+const previewImg = ref<HTMLImageElement | null>(null)
+const previewZoom = ref(1)
+const previewBase = ref({ w: 0, h: 0 })
+// previewImgStyle：放大后给图片显式宽高（并解除 max-width/max-height 限制），由外层容器滚动查看
+const previewImgStyle = computed(() => {
+  if (previewZoom.value === 1 || !previewBase.value.w) return {}
+  return {
+    width: Math.round(previewBase.value.w * previewZoom.value) + 'px',
+    maxWidth: 'none',
+    maxHeight: 'none'
+  }
+})
+// onPreviewImgLoad：图片加载完量一次「适应窗口」的显示宽高，作为缩放基准
+function onPreviewImgLoad() {
+  const el = previewImg.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  previewBase.value = { w: rect.width, h: rect.height }
+}
+// zoomPreview：按 0.5 步长缩放（0.5×–4×），1× 即适应窗口
+function zoomPreview(delta: number) {
+  previewZoom.value = Math.min(4, Math.max(0.5, Math.round((previewZoom.value + delta) * 10) / 10))
+}
+// togglePreviewZoom：点图片本体，在「适应窗口」与 200% 之间切换
+function togglePreviewZoom() {
+  previewZoom.value = previewZoom.value > 1 ? 1 : 2
+}
+// resetPreviewZoom：回到适应窗口
+function resetPreviewZoom() {
+  previewZoom.value = 1
+}
 
 const form = reactive({
   style: 'style9',
@@ -621,7 +664,7 @@ async function api(url: string, params?: Record<string, any>) {
 
 // ---------- 分类 / 供应商 ----------
 // 商品分类用「级联选择器」：点输入框展开两列面板，左列一级、右列二级；
-// 点一级 = 按整棵子树筛（面板里另有「xxx（全部）」同义项），点二级 = 精确到子分类。
+// 点一级 = 按整棵子树筛，点二级 = 精确到子分类。
 // cateLevel1：一级分类列表
 const cateLevel1 = computed(() => (categories.value || []).map((c: any) => ({ id: Number(c.id), name: c.name })))
 // childrenOf：按一级分类 id 取它的子分类（接口是「一级 + children」两层结构）
@@ -629,7 +672,7 @@ function childrenOf(id: number) {
   const hit = (categories.value || []).find((c: any) => Number(c.id) === Number(id))
   return ((hit && hit.children) || []).map((ch: any) => ({ id: Number(ch.id), name: ch.name }))
 }
-// cateNameOf：按一级分类 id 取名称（面板「xxx（全部）」与触发器回显用）
+// cateNameOf：按一级分类 id 取名称（触发器回显用）
 function cateNameOf(id: number) {
   return cateLevel1.value.find((c) => c.id === Number(id))?.name || ''
 }
@@ -1387,6 +1430,9 @@ async function view() {
   previewLoading.value = true
   modalImg.value = ''
   modalActive.value = true
+  // 每次打开都回到「适应窗口」，并清掉上一次量到的基准尺寸
+  previewZoom.value = 1
+  previewBase.value = { w: 0, h: 0 }
   try {
     const canvas = await renderPosterCanvas()
     modalImg.value = canvas.toDataURL('image/jpeg', 0.95)
@@ -1399,6 +1445,7 @@ async function view() {
 }
 function closePreview() {
   modalActive.value = false
+  previewZoom.value = 1
 }
 
 // ---------- 导出 ----------
@@ -2593,14 +2640,44 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 
-/* 大图预览：弹窗里放的是「导出用的那张截图」，按视口等比缩放显示 */
+/* 大图预览：弹窗里放的是「导出用的那张截图」，默认按视口等比缩放，可放大查看 */
+.preview-modal-body {
+  display: block;
+  overflow: auto;
+  max-height: calc(100vh - 120px);
+  padding: 12px 16px 16px;
+  text-align: center;
+}
+/* 缩放工具条：吸在内容顶部，放大滚动后也能随时点回「适应窗口」 */
+.preview-zoom-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 0 10px;
+  background: #fff;
+}
+.preview-zoom-val {
+  min-width: 56px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
 .preview-modal-poster {
   display: block;
   width: auto;
   max-width: 100%;
   max-height: calc(100vh - 180px);
+  margin: 0 auto;
   object-fit: contain;
+  cursor: zoom-in;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.preview-modal-poster.is-zoomed {
+  cursor: zoom-out;
 }
 .preview-modal-loading {
   padding: 60px 80px;
