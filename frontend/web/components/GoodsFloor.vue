@@ -77,8 +77,15 @@
                 <!-- 商品资料 -->
                 <div class="detailKys">
                   <h1 class="detailHd" style="padding: 0">
-                    <span class="detailHd_cap" @click="copyText(detail.name, 'name')">{{ detail.name }}<font v-if="selectedPin">{{ pinSuffix }}</font></span>
-                    <span class="copytxt">点击复制</span>
+                    <!-- 名称可点复制 + 右侧复制图标：与「商品料号」同一套交互（复制成功图标变绿 1.6s + 顶部 toast） -->
+                    <span class="detailHd_cap copy-txt" @click="copyText(detail.name, 'name')">{{ detail.name }}<font v-if="selectedPin">{{ pinSuffix }}</font></span>
+                    <i
+                      title="复制商品名称"
+                      class="layui-icon copy-sku detailHd__copy"
+                      :class="{ 'is-copied': copiedKey === 'name' }"
+                      @click.stop="copyText(detail.name, 'name')"
+                      >&#xe630;</i
+                    >
                   </h1>
 
                   <table id="detail_kyTab">
@@ -262,6 +269,11 @@
                 >i</button>
                 <span v-if="priceShow" class="price-cur">
                   <em>今日价格</em><b>￥{{ priceBase }}</b>
+                  <!-- ed-help：价格梯度口径说明；hover 或键盘聚焦弹出气泡（web 无 ElementPlus，用纯 CSS 实现） -->
+                  <span class="ed-help" tabindex="0">
+                    ?
+                    <span class="ed-help__tip">梯度按最高价算<br />最高价=0，按今日价格算</span>
+                  </span>
                   <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
                 </span>
               </template>
@@ -1990,6 +2002,69 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .copy-sku.is-copied {
   color: var(--c-green) !important;
+}
+/* detailHd__copy：标题后的复制图标，垂直居中；默认灰、hover 蓝、复制成功走上面的绿色态 */
+.detailHd__copy {
+  margin-left: 8px;
+  font-size: 16px;
+  vertical-align: middle;
+  color: var(--c-label);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+.detailHd__copy:hover {
+  color: var(--c-accent);
+}
+
+/* ed-help：圆形「?」提示按钮；气泡绝对定位在按钮下方，hover / 键盘聚焦才淡入 */
+.ed-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin: 0 2px;
+  border: 1px solid #b9c4d0;
+  border-radius: 50%;
+  color: #7a8797;
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: help;
+  vertical-align: middle;
+}
+/* ed-help__tip：气泡本体，两行文案由模板里的 <br> 换行；小三角用 ::after 画 */
+.ed-help__tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(38, 50, 65, 0.95);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.16s ease;
+  z-index: 40;
+}
+.ed-help__tip::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom-color: rgba(38, 50, 65, 0.95);
+}
+.ed-help:hover .ed-help__tip,
+.ed-help:focus-visible .ed-help__tip {
+  opacity: 1;
+  visibility: visible;
 }
 
 /* 管理员「产品详情」内容编辑器 */
