@@ -65,8 +65,9 @@
         </div>
         <span class="psku" :style="{ fontSize: form.skuFontSize + 'px' }">{{ product.sku || 'SKU未设置' }}</span>
         <span class="pname" :style="{ fontSize: form.nameFontSize + 'px' }">{{ product.name || 'SKU未设置' }}</span>
-        <!-- pbzd：包装数/包装方式，放在卡片文字区右下角（不再压在商品图上） -->
-        <div v-if="product.bzs" class="pbzd">{{ product.bzs }}个/{{ product.bzdw }}</div>
+        <!-- pbzd：包装数/包装方式，放在卡片文字区右下角；无包装数时渲染空串占位，
+             保证每张卡底部行数一致 → 图片区高度恒定（否则有/无这行会让图忽高忽低） -->
+        <div class="pbzd">{{ product.bzs ? product.bzs + '个/' + (product.bzdw || '') : '' }}</div>
       </div>
     </template>
   </div>

@@ -167,8 +167,8 @@
                 <label>产品高度</label>
                 <div class="fm-ctl"><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="pt-range" /><input v-model.number="form.productHeight" type="number" class="pt-num-in" /></div>
               </div>
-              <!-- 「图片高度」已移除：商品图改成铺满图片区（background-size:cover），
-                   图片区高度由「产品高度」减去料号/商品名所占高度决定，单独调图片高度已经没有作用 -->
+              <!-- 「图片高度」已移除：商品图铺满图片区（background-size:cover），图片区高度 =
+                   产品高度 − 文字区（料号/商品名/包装三行固定高度），所有卡片一致，无需单独调 -->
             </section>
           </div>
 
@@ -514,7 +514,6 @@ const form = reactive({
   columns: 6,
   gap: 18,
   productHeight: 324,
-  imageHeight: 300,
   posterWidth: 2480,
   posterHeight: 3588,
   topHeight: 426,
@@ -2429,6 +2428,8 @@ onUnmounted(() => {
   align-self: flex-end;
   max-width: 100%;
   margin-top: 2px;
+  /* 固定单行高度：没有包装数的卡也占位，避免图片区被撑高 */
+  height: 1.3em;
   padding: 0 8px;
   line-height: 1.3;
   font-size: 12.5px;
@@ -2441,9 +2442,12 @@ onUnmounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 料号是选型主键：加粗、不参与收缩；商品名给两行，超出才省略（原来是单行硬裁） */
+/* 料号是选型主键：加粗、不参与收缩；商品名给两行，超出才省略（原来是单行硬裁）。
+   这三行（料号/商品名/包装）都用固定行高：文字区高度锁死，图片区（.pimg flex:1）才会
+   每张卡都一样高，否则名称一行/两行、有没有包装数都会让商品图忽大忽小 */
 .ps-page :deep(.psku) {
   flex: none;
+  height: 1.3em;
   margin-top: 2px;
   /* .plist 左右内边距已归零（让图片贴边），文字靠这里补回留白 */
   padding: 0 8px;
@@ -2456,7 +2460,8 @@ onUnmounted(() => {
 }
 .ps-page :deep(.pname) {
   flex: none;
-  height: auto;
+  /* 固定 2 行高（2 × line-height 1.25）：只有一行名称的卡也占同样高度 */
+  height: 2.5em;
   padding: 0 8px;
   line-height: 1.25;
   margin-top: 2px;
