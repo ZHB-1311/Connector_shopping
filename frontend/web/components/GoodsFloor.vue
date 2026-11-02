@@ -269,11 +269,6 @@
                 >i</button>
                 <span v-if="priceShow" class="price-cur">
                   <em>今日价格</em><b>￥{{ priceBase }}</b>
-                  <!-- ed-help：价格梯度口径说明；hover 或键盘聚焦弹出气泡（web 无 ElementPlus，用纯 CSS 实现） -->
-                  <span class="ed-help" tabindex="0">
-                    ?
-                    <span class="ed-help__tip">梯度按最高价算<br />最高价=0，按今日价格算</span>
-                  </span>
                   <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
                 </span>
               </template>
@@ -641,6 +636,11 @@
                 <div class="edit-row">
                   <label class="check_label">今日价格</label>
                   <input v-model="editForm.price" type="text" class="edit-input edit-input-mid" />
+                  <!-- ed-help：价格梯度口径说明；hover 或键盘聚焦弹出气泡（web 无 ElementPlus，用纯 CSS 实现） -->
+                  <span class="ed-help" tabindex="0">
+                    ?
+                    <span class="ed-help__tip">梯度按最高价算<br />最高价=0，按今日价格算</span>
+                  </span>
                   <label class="check_label">历史最高价</label>
                   <input v-model="editForm.highest_price" type="text" class="edit-input edit-input-mid" />
                 </div>
