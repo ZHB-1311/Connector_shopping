@@ -104,7 +104,8 @@
                           <NuxtLink :to="storeUrl" target="_blank">{{ detail.code || '--' }}</NuxtLink>
                         </td>
                       </tr>
-                      <tr v-if="loggedIn">
+                      <!-- 盖楼码：不再按登录态隐藏，未登录与登录看到一致（接口对匿名也返回 glm） -->
+                      <tr>
                         <th width="80">盖楼码</th>
                         <td>{{ detail.glm || '--' }}</td>
                       </tr>
@@ -128,7 +129,8 @@
                         <th width="80">商品重量</th>
                         <td>{{ weightGramText || '---' }}</td>
                       </tr>
-                      <tr v-if="loggedIn">
+                      <!-- 浏览次数：同样放开登录限制，保证未登录/登录看到的商品资料行一致 -->
+                      <tr>
                         <th width="80">浏览次数</th>
                         <td>{{ detail.views || '---' }}</td>
                       </tr>
@@ -577,15 +579,15 @@
                   <input v-model="editForm.code" type="text" class="edit-input edit-input-wide" />
                 </div>
                 <div class="edit-row">
-                  <label class="check_label">1)联系人</label>
+                  <label class="check_label">联系人1</label>
                   <input v-model="editForm.contacts" type="text" class="edit-input edit-input-mid" />
-                  <label class="check_label">1)手机</label>
+                  <label class="check_label">手机号1</label>
                   <input v-model="editForm.phone" type="text" class="edit-input edit-input-mid" />
                 </div>
                 <div class="edit-row">
-                  <label class="check_label">2)联系人</label>
+                  <label class="check_label">联系人2</label>
                   <input v-model="editForm.contacts1" type="text" class="edit-input edit-input-mid" />
-                  <label class="check_label">2)手机</label>
+                  <label class="check_label">手机号2</label>
                   <input v-model="editForm.phone1" type="text" class="edit-input edit-input-mid" />
                 </div>
                 <div class="edit-row">
@@ -627,8 +629,8 @@
                 <div class="edit-row">
                   <label class="check_label">今日价格</label>
                   <input v-model="editForm.price" type="text" class="edit-input edit-input-mid" />
-                  <label class="check_label">交期</label>
-                  <input v-model="editForm.original_price" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">历史最高价</label>
+                  <input v-model="editForm.highest_price" type="text" class="edit-input edit-input-mid" />
                 </div>
                 <div class="edit-row edit-row-auto">
                   <label class="check_label">价格梯度</label>
@@ -640,16 +642,11 @@
                       <button type="button" class="ladder-del" @click="editForm.listprice.splice(i, 1)">删除</button>
                     </div>
                     <div class="ladder-actions">
-                      <button type="button" class="ladder-add" @click="addLadderRow">+ 新增一档</button>
-                      <label class="ladder-high">
-                        历史最高价
-                        <input v-model="editForm.highest_price" type="text" class="ladder-price" />
-                      </label>
+                      <button type="button" class="ladder-add" @click="addLadderRow">+ 新增一梯</button>
+
+
                       <button type="button" class="ladder-recalc" @click="recalcLadder">按今日价/最高价重算</button>
                     </div>
-                    <p class="ladder-tip">
-                      数量写「100+」这种档位即可；梯度为空或全 0 时前台会按历史最高价（无则今日价×倍率）兜底，在这里保存会把梯度写回商品。
-                    </p>
                   </div>
                 </div>
                 <div class="edit-row">
@@ -681,6 +678,8 @@
                 <div class="edit-row">
                   <label class="check_label">已出货数量</label>
                   <input v-model="editForm.sales" type="text" class="edit-input edit-input-mid" />
+                  <label class="check_label">交期</label>
+                  <input v-model="editForm.original_price" type="text" class="edit-input edit-input-mid" />
                 </div>
                 <div class="edit-row edit-row-auto">
                   <label class="check_label">替代品牌料号</label>
