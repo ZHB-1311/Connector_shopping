@@ -1690,7 +1690,9 @@ $ins = arrayReturnString($cateStr);
      * @return array
      * @throws DbException
      */
-    public function matchAttr($cateId, $string, $orderBy,$limit,$sid)
+    // matchAttr：店铺商品列表查询（商家目录页）。$attrGroups 为按规格项标题分组的 val_id 二维数组
+    // （同组=同规格项内 OR，跨组=不同规格项间 AND），$keyword 在料号/商品名里做模糊匹配；两者均可选
+    public function matchAttr($cateId, $string, $orderBy, $limit, $sid, array $attrGroups = [], string $keyword = '')
     {
 
 
@@ -1702,6 +1704,11 @@ $ins = arrayReturnString($cateStr);
         //  $string[] = ['goods.is_copy', '<>', 1];
         $string[] = ['goods.is_open', '<>', 1];
 
+        // 「在结果中搜索」：按料号/商品名模糊过滤
+        if ($keyword !== '') {
+            $string[] = ['goods.sku|goods.name', 'like', '%' . $keyword . '%'];
+        }
+
         $goodsQuery = $goodsModel->alias('goods')
             ->join([$goodsRuleModel->getTable() => 'seller'], 'goods.seller_id=seller.id  ')
             ->field('goods.*, goods.id as goods_id, ANY_VALUE(seller.name) as sellername')
@@ -1709,6 +1716,37 @@ $ins = arrayReturnString($cateStr);
             ->where('goods.is_del', 2)
             ->where('goods.is_show', 1)
             ->where($string);
+
+        // 规格筛选：goods.id IN (选中值命中的商品集)，HAVING 保证「每个规格项至少命中一个所选值」
+        $attrGroups = array_values(array_filter(array_map(function ($g) {
+            return array_values(array_unique(array_filter(array_map('intval', (array) $g), function ($x) {
+                return $x > 0;
+            })));
+        }, $attrGroups)));
+        if ($attrGroups) {
+            $all = [];
+            $cases = [];
+            $gi = 0;
+            foreach ($attrGroups as $g) {
+                if (!$g) {
+                    continue;
+                }
+                $gi++;
+                $cases[] = 'WHEN val_id IN (' . implode(',', $g) . ') THEN ' . $gi;
+                $all = array_merge($all, $g);
+            }
+            if ($gi > 0) {
+                $all = array_values(array_unique($all));
+                $selTable = Db::name('goods_rule_selected')->getTable();
+                $having = 'COUNT(DISTINCT CASE ' . implode(' ', $cases) . ' END) = ' . $gi;
+                $goodsQuery->where('goods.id', 'IN', function ($q) use ($selTable, $all, $having) {
+                    $q->table($selTable)->field('goods_id')
+                        ->where('val_id', 'IN', $all)
+                        ->group('goods_id')
+                        ->having($having);
+                });
+            }
+        }
 
         if ($cateId > 0) {
             $goodsQuery->whereRaw(cateMemberWhere($cateId, 'goods'));
@@ -1739,6 +1777,115 @@ $ins = arrayReturnString($cateStr);
 
         ]);
 
+    }
+
+    // specPanel：店铺规格筛选面板——统计该店铺（可再限定商品分类 cid）在售商品出现过的
+    // 规格项与规格值。同标题规格项（父子模板各一份）合并为一行，同文本规格值合并为一个选项
+    // 并把等价 val_id 归在一起（vids），前端选中时把 vids 一起提交，筛选才不漏父子模板两份勾选
+    public function specPanel(array $param): array
+    {
+        $sellerId = intval($param['id'] ?? 0);
+        if ($sellerId <= 0) {
+            return dataReturn(-1, '店铺不存在');
+        }
+        $cid = intval($param['cid'] ?? 0);
+
+        $goodsTable = Db::name('goods')->getTable();
+        $selTable = Db::name('goods_rule_selected')->getTable();
+        $where = 'g.seller_id = ' . $sellerId . ' AND g.is_del = 2 AND g.is_show = 1 AND g.is_open = 0';
+        if ($cid > 0) {
+            $where .= ' AND ' . cateMemberWhere($cid, 'g');
+        }
+        $rows = Db::query(
+            "SELECT s.item_id, s.val_id, COUNT(DISTINCT s.goods_id) AS c
+             FROM {$selTable} s
+             JOIN {$goodsTable} g ON g.id = s.goods_id
+             WHERE {$where}
+             GROUP BY s.item_id, s.val_id"
+        );
+        if (empty($rows)) {
+            return dataReturn(0, 'success', ['list' => []]);
+        }
+
+        $itemIds = array_values(array_unique(array_map(function ($r) {
+            return intval($r['item_id']);
+        }, $rows)));
+        $valIds = array_values(array_unique(array_map(function ($r) {
+            return intval($r['val_id']);
+        }, $rows)));
+
+        $itemTitle = [];
+        $itemSort = [];
+        $items = Db::name('goods_rule_item')->whereIn('id', $itemIds)->field('id,title,sort_order')->select()->toArray();
+        foreach ($items as $it) {
+            $itemTitle[intval($it['id'])] = trim((string) $it['title']);
+            $itemSort[intval($it['id'])] = intval($it['sort_order']);
+        }
+        $valText = [];
+        $vals = Db::name('goods_rule_option')->whereIn('id', $valIds)->field('id,value')->select()->toArray();
+        foreach ($vals as $v) {
+            $valText[intval($v['id'])] = trim((string) $v['value']);
+        }
+
+        // title => ['sort' => 排序, 'values' => 文本 => ['value','count','vids']]
+        $map = [];
+        foreach ($rows as $r) {
+            $iid = intval($r['item_id']);
+            $vid = intval($r['val_id']);
+            $title = $itemTitle[$iid] ?? '';
+            $text = $valText[$vid] ?? '';
+            if ($title === '' || $text === '') {
+                continue;
+            }
+            if (!isset($map[$title])) {
+                $map[$title] = ['sort' => $itemSort[$iid] ?? 9999, 'values' => []];
+            }
+            $map[$title]['sort'] = min($map[$title]['sort'], $itemSort[$iid] ?? 9999);
+            if (!isset($map[$title]['values'][$text])) {
+                $map[$title]['values'][$text] = ['value' => $text, 'count' => 0, 'vids' => []];
+            }
+            $map[$title]['values'][$text]['count'] += intval($r['c']);
+            $map[$title]['values'][$text]['vids'][] = $vid;
+        }
+
+        $list = [];
+        foreach ($map as $title => $row) {
+            $values = array_values($row['values']);
+            usort($values, function ($a, $b) {
+                return $b['count'] <=> $a['count'] ?: strcmp($a['value'], $b['value']);
+            });
+            $list[] = ['title' => $title, 'sort' => $row['sort'], 'values' => $values];
+        }
+        usort($list, function ($a, $b) {
+            return $a['sort'] <=> $b['sort'] ?: strcmp($a['title'], $b['title']);
+        });
+        return dataReturn(0, 'success', ['list' => $list]);
+    }
+
+    // groupAttrIdsByTitle：把前端提交的扁平规格值 id（attrs）按规格项标题分组返回二维数组，
+    // 供 matchAttr 做「同组 OR、跨组 AND」；查不到所属规格项的 id 直接丢弃，避免拼出无效条件
+    public function groupAttrIdsByTitle(array $vids): array
+    {
+        $vids = array_values(array_unique(array_filter(array_map('intval', $vids), function ($x) {
+            return $x > 0;
+        })));
+        if (!$vids) {
+            return [];
+        }
+        $rows = Db::name('goods_rule_option')->alias('o')
+            ->join([Db::name('goods_rule_item')->getTable() => 'i'], 'o.rule_item_id = i.id')
+            ->whereIn('o.id', $vids)
+            ->field('o.id AS vid, i.title')
+            ->select()->toArray();
+        $groups = [];
+        foreach ($rows as $r) {
+            $title = trim((string) $r['title']);
+            if ($title === '') {
+                continue;
+            }
+            $groups[$title][] = intval($r['vid']);
+        }
+        return array_values($groups);
     }
 
     function forDate($goodslist){
