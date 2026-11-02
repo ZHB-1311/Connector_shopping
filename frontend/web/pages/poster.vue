@@ -2391,8 +2391,10 @@ onUnmounted(() => {
 }
 .ps-page :deep(.pimg) {
   background: #fff;
-  border-radius: 4px;
-  padding: 4px;
+  border-radius: 8px;
+  /* 白边加宽到 8px（原 4px）：商品图四周留出明显的白色圆角边，
+     编号徽章压在白边外侧才显示成灰底，而不是照片本身的颜色 */
+  padding: 8px;
   /* 关键：允许图片区收缩。主题里 .pimg 是 flex:1，默认 min-height:auto 时会被
      行内 height=imageHeight 的 <img> 撑开，剩下的空间不够文字行 → 料号/商品名被
      .plist 的 overflow:hidden 直接裁掉（图片高度调大一点就整行消失） */
@@ -2400,18 +2402,25 @@ onUnmounted(() => {
 }
 .ps-page :deep(.pimg img) {
   object-fit: contain;
+  border-radius: 6px;
 }
 .ps-page :deep(.tag) {
+  top: 4px;
+  left: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: auto;
-  min-width: 28px;
+  min-width: 24px;
   height: 18px;
-  padding: 0 8px;
+  padding: 0 6px;
   line-height: 1;
   font-size: 12.5px;
   font-weight: 600;
+  /* 主题给的是 rgba(0,0,0,.5) + border-radius:30px（黑胶囊）；这里改成灰底圆角方块，
+     任何模板底色下都稳定可读，也不会随照片颜色变化 */
+  background: rgba(122, 130, 142, 0.9);
+  border-radius: 6px;
 }
 /* 包装信息改成图右下角一条胶囊，不再被卡片右边裁掉 */
 .ps-page :deep(.pbzd) {

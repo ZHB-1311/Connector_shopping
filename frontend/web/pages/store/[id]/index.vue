@@ -108,7 +108,15 @@
       </div>
 
       <div class="sd-bar__right">
-        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条</span>
+        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts && mergedCount" class="sd-merged">· 已合并 {{ mergedCount }} 个替代品</em></span>
+        <!-- 替代品「展开/合并」：合并时同一盖楼码只显示第一件，展开时全部显示 -->
+        <button
+          type="button"
+          class="sd-pill"
+          :class="{ 'is-on': mergeAlts }"
+          :title="mergeAlts ? '当前按盖楼码合并显示，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
+          @click="toggleMergeAlts"
+        >{{ mergeAlts ? '替代品：合并' : '替代品：展开' }}</button>
         <!-- 在结果中搜索：回车提交，清空后回车即清除关键词 -->
         <form class="sd-kw" @submit.prevent="applyKeyword">
           <input v-model="kwInput" type="text" placeholder="在结果中搜索">
@@ -137,7 +145,7 @@
       <template v-else>
         <!-- 图片视图 -->
         <div v-if="view === 'grid'" class="pt-grid">
-          <ProductTile v-for="g in list" :key="g.id" :goods="g" show-staff />
+          <ProductTile v-for="g in shownList" :key="g.id" :goods="g" show-staff />
         </div>
 
         <!-- 列表视图 -->
@@ -150,7 +158,7 @@
             <span class="st__hc st__hc--acts">操作</span>
           </div>
 
-          <article v-for="g in list" :key="g.id" class="st-row">
+          <article v-for="g in shownList" :key="g.id" class="st-row">
             <div class="st-row__info">
               <NuxtLink class="st-row__media" :to="`/goods/${g.id}`">
                 <img v-if="imgOf(g)" :src="imgOf(g)" :alt="g.sku" loading="lazy" decoding="async">
@@ -248,6 +256,33 @@ const lastPage = ref(1)
 const loading = ref(false)
 const listRef = ref<HTMLElement | null>(null)
 const qty = reactive<Record<number, number>>({})
+
+/* 替代品「展开 / 合并」：合并态下同一盖楼码（glm）只显示第一件 */
+const mergeAlts = ref(false)
+// toggleMergeAlts：点工具栏按钮切换合并态；合并只作用于当前页已加载的列表
+function toggleMergeAlts() {
+  mergeAlts.value = !mergeAlts.value
+}
+// shownList：实际渲染的列表。合并态按 glm 分组保留每组首条（接口已按当前排序返回，首条即第一层）；
+// glm 为空的商品没有替代品概念，保持原样全部显示
+const shownList = computed(() => {
+  if (!mergeAlts.value) return list.value
+  const seen = new Set<string>()
+  const out: any[] = []
+  for (const g of list.value) {
+    const glm = String(g?.glm || '').trim()
+    if (!glm) {
+      out.push(g)
+      continue
+    }
+    if (seen.has(glm)) continue
+    seen.add(glm)
+    out.push(g)
+  }
+  return out
+})
+// mergedCount：本页被合并掉的替代品数量，用于工具栏「已合并 N 个」提示
+const mergedCount = computed(() => Math.max(0, list.value.length - shownList.value.length))
 
 /* 店铺类目树：desc 接口的 cate_list（一级带 children + count） */
 const { data: cateData } = await useAsyncData(
@@ -905,6 +940,13 @@ useHead({ title: `${info.value?.name || '店铺'} - 商家目录 - 电子元器�
 .sd-bar__total b {
   color: var(--c-price);
   font-size: 15px;
+}
+/* 「已合并 N 个替代品」：跟在总条数后面，弱化显示 */
+.sd-merged {
+  margin-left: 6px;
+  color: var(--c-muted);
+  font-style: normal;
+  font-size: 12.5px;
 }
 /* 在结果中搜索：胶囊输入框，聚焦高亮做在容器上（压掉全局 input 焦点环） */
 .sd-kw {
