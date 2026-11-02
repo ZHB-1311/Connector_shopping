@@ -963,7 +963,10 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 .ed-body { position: relative; max-height: 78vh; overflow-y: auto; padding-right: 10px; }
 .ed-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 三列定宽 300px（= 标签 110 + 输入框 180），整组左对齐：
+     原来 1fr 会被 92vw 的弹窗宽度撑开，列宽 560px 却只放 180px 的输入框，列间空一大片 */
+  grid-template-columns: repeat(3, minmax(0, 300px));
+  justify-content: start;
   gap: 0 18px;
 }
 .ed-grid .span-2 { grid-column: span 2; }
@@ -977,13 +980,14 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 .ed-grid :deep(.el-input-number) { width: 180px; }
 .ed-grid :deep(.el-input__wrapper),
 .ed-grid :deep(.el-select__wrapper) { min-height: 32px; }
-/* 跨列字段（商品分类级联、商品视频等）保留通栏宽度 */
+/* 跨列字段（轮播图、3D图集、商品视频等）铺满所跨的两列/三列 */
 .ed-grid .span-2 :deep(.el-input),
 .ed-grid .span-2 :deep(.el-select),
-.ed-grid .span-2 :deep(.el-cascader),
 .ed-grid .span-3 :deep(.el-input),
 .ed-grid .span-3 :deep(.el-select),
 .ed-grid .span-3 :deep(.el-cascader) { width: 100%; }
+/* 「商品分类」级联不铺满两列，缩短到 420px（原来通栏 ~1100px，右侧全是空白） */
+.ed-grid .span-2 :deep(.el-cascader) { width: 420px; }
 .ed-inline { display: flex; align-items: center; gap: 6px; }
 .ed-switches { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 /* 替代料号：一行一个料号，勾选框 = 前台隐藏 */
