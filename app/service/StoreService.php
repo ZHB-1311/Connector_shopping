@@ -1792,60 +1792,42 @@ $ins = arrayReturnString($cateStr);
 
         $goodsTable = Db::name('goods')->getTable();
         $selTable = Db::name('goods_rule_selected')->getTable();
+        $itemTable = Db::name('goods_rule_item')->getTable();
+        $optTable = Db::name('goods_rule_option')->getTable();
         $where = 'g.seller_id = ' . $sellerId . ' AND g.is_del = 2 AND g.is_show = 1 AND g.is_open = 0';
         if ($cid > 0) {
             $where .= ' AND ' . cateMemberWhere($cid, 'g');
         }
+        // 按「规格项标题 + 规格值文本」分组：父子模板的同名同值在此合并，
+        // COUNT(DISTINCT goods_id) 即真实去重商品数（不会因一个商品勾了两个等价 val 而翻倍）
         $rows = Db::query(
-            "SELECT s.item_id, s.val_id, COUNT(DISTINCT s.goods_id) AS c
+            "SELECT i.title AS t, o.value AS v, MIN(i.sort_order) AS sort,
+                    COUNT(DISTINCT s.goods_id) AS c,
+                    GROUP_CONCAT(DISTINCT s.val_id) AS vids
              FROM {$selTable} s
              JOIN {$goodsTable} g ON g.id = s.goods_id
+             JOIN {$itemTable} i ON i.id = s.item_id
+             JOIN {$optTable} o ON o.id = s.val_id
              WHERE {$where}
-             GROUP BY s.item_id, s.val_id"
+             GROUP BY i.title, o.value"
         );
         if (empty($rows)) {
             return dataReturn(0, 'success', ['list' => []]);
         }
 
-        $itemIds = array_values(array_unique(array_map(function ($r) {
-            return intval($r['item_id']);
-        }, $rows)));
-        $valIds = array_values(array_unique(array_map(function ($r) {
-            return intval($r['val_id']);
-        }, $rows)));
-
-        $itemTitle = [];
-        $itemSort = [];
-        $items = Db::name('goods_rule_item')->whereIn('id', $itemIds)->field('id,title,sort_order')->select()->toArray();
-        foreach ($items as $it) {
-            $itemTitle[intval($it['id'])] = trim((string) $it['title']);
-            $itemSort[intval($it['id'])] = intval($it['sort_order']);
-        }
-        $valText = [];
-        $vals = Db::name('goods_rule_option')->whereIn('id', $valIds)->field('id,value')->select()->toArray();
-        foreach ($vals as $v) {
-            $valText[intval($v['id'])] = trim((string) $v['value']);
-        }
-
-        // title => ['sort' => 排序, 'values' => 文本 => ['value','count','vids']]
         $map = [];
         foreach ($rows as $r) {
-            $iid = intval($r['item_id']);
-            $vid = intval($r['val_id']);
-            $title = $itemTitle[$iid] ?? '';
-            $text = $valText[$vid] ?? '';
+            $title = trim((string) $r['t']);
+            $text = trim((string) $r['v']);
             if ($title === '' || $text === '') {
                 continue;
             }
             if (!isset($map[$title])) {
-                $map[$title] = ['sort' => $itemSort[$iid] ?? 9999, 'values' => []];
+                $map[$title] = ['sort' => intval($r['sort']), 'values' => []];
             }
-            $map[$title]['sort'] = min($map[$title]['sort'], $itemSort[$iid] ?? 9999);
-            if (!isset($map[$title]['values'][$text])) {
-                $map[$title]['values'][$text] = ['value' => $text, 'count' => 0, 'vids' => []];
-            }
-            $map[$title]['values'][$text]['count'] += intval($r['c']);
-            $map[$title]['values'][$text]['vids'][] = $vid;
+            $map[$title]['sort'] = min($map[$title]['sort'], intval($r['sort']));
+            $vids = array_values(array_filter(array_map('intval', explode(',', (string) $r['vids']))));
+            $map[$title]['values'][] = ['value' => $text, 'count' => intval($r['c']), 'vids' => $vids];
         }
 
         $list = [];
