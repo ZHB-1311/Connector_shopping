@@ -1229,7 +1229,8 @@ onUnmounted(() => {
   height: 40px;
   padding: 0 10px;
   border-radius: var(--r-sm);
-  color: var(--c-ink-2);
+  color: var(--c-muted);                 /* 原 var(--c-ink-2)：降一档，向公告的灰靠拢 */
+  -webkit-font-smoothing: antialiased;   /* 灰度抗锯齿替代 ClearType，笔画更细；角标数字一并继承 */
   font-size: var(--fs-sm);
   text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease;
@@ -1259,6 +1260,8 @@ onUnmounted(() => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* 拉丁字母/数字也交给中文字体：全站字体栈里 Segoe UI 排在微软雅黑前，TYPE C/HDMI/FPC 会用机械感西文字形 */
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
 }
 .ix-cats__tag {
   flex: 0 0 auto;
