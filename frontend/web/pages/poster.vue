@@ -2391,18 +2391,22 @@ onUnmounted(() => {
 }
 .ps-page :deep(.pimg) {
   background: #fff;
-  border-radius: 8px;
-  /* 白边加宽到 8px（原 4px）：商品图四周留出明显的白色圆角边，
-     编号徽章压在白边外侧才显示成灰底，而不是照片本身的颜色 */
-  padding: 8px;
+  border-radius: 6px;
+  /* 只留一圈细白边：padding 越大图片越小、卡片留白越多（上一版 8px 就显得很空） */
+  padding: 3px;
   /* 关键：允许图片区收缩。主题里 .pimg 是 flex:1，默认 min-height:auto 时会被
      行内 height=imageHeight 的 <img> 撑开，剩下的空间不够文字行 → 料号/商品名被
      .plist 的 overflow:hidden 直接裁掉（图片高度调大一点就整行消失） */
   min-height: 0;
 }
 .ps-page :deep(.pimg img) {
+  display: block;
+  width: 100%;
+  /* 覆盖 PosterBody 内联的 height=「图片高度」：图片按图片区等比铺满，
+     不再被固定高度卡住留下大片空白 */
+  height: 100% !important;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .ps-page :deep(.tag) {
   top: 4px;

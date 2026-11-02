@@ -1,7 +1,7 @@
 <template>
   <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="92vw"
     top="3vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
-    <el-form ref="formRef" v-loading="loading" :model="form" label-width="96px" :rules="rules">
+    <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules">
       <!-- 多字段并排：每行 3 个短字段（长字段用 span-2/span-3），一屏尽量多显示 -->
       <div ref="bodyRef" class="ed-body">
         <div class="ed-grid">
@@ -968,11 +968,22 @@ watch(() => props.modelValue, (v) => { if (v) open() })
 }
 .ed-grid .span-2 { grid-column: span 2; }
 .ed-grid .span-3 { grid-column: 1 / -1; }
-/* 网格内的控件铺满单元格（去掉原固定像素宽，避免 3 列时溢出） */
+/* 字段名不许被压缩换行：标签固定宽度后仍要单行显示（原来「最小包装数量」会被挤成两行） */
+.ed-grid :deep(.el-form-item__label) { white-space: nowrap; }
+/* 普通字段的输入框统一 180×32（原来是铺满列宽，一条能占 400px 以上） */
 .ed-grid :deep(.el-input),
 .ed-grid :deep(.el-select),
 .ed-grid :deep(.el-cascader),
-.ed-grid :deep(.el-input-number) { width: 100%; }
+.ed-grid :deep(.el-input-number) { width: 180px; }
+.ed-grid :deep(.el-input__wrapper),
+.ed-grid :deep(.el-select__wrapper) { min-height: 32px; }
+/* 跨列字段（商品分类级联、商品视频等）保留通栏宽度 */
+.ed-grid .span-2 :deep(.el-input),
+.ed-grid .span-2 :deep(.el-select),
+.ed-grid .span-2 :deep(.el-cascader),
+.ed-grid .span-3 :deep(.el-input),
+.ed-grid .span-3 :deep(.el-select),
+.ed-grid .span-3 :deep(.el-cascader) { width: 100%; }
 .ed-inline { display: flex; align-items: center; gap: 6px; }
 .ed-switches { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 /* 替代料号：一行一个料号，勾选框 = 前台隐藏 */

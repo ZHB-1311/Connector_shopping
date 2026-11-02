@@ -108,7 +108,7 @@
       </div>
 
       <div class="sd-bar__right">
-        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts && mergedCount" class="sd-merged">· 已合并 {{ mergedCount }} 个替代品</em></span>
+        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts" class="sd-merged">· 本页 {{ shownList.length }} 个<template v-if="mergedCount">（已合并 {{ mergedCount }} 个同盖楼码）</template><template v-else>（本页无替代品）</template></em></span>
         <!-- 替代品「展开/合并」：合并时同一盖楼码只显示第一件，展开时全部显示 -->
         <button
           type="button"

@@ -15,7 +15,7 @@
     <header class="ct-head">
       <div class="ct-head__main">
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
-        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号</span>
+        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号<em v-if="mergeAlts" class="ct-head__merge">· 本页 {{ shownList.length }} 个<template v-if="mergedCount">（已合并 {{ mergedCount }} 个同盖楼码）</template><template v-else>（本页无替代品）</template></em></span>
       </div>
 
       <div v-if="subCates.length" class="ct-subpanel">
@@ -92,6 +92,15 @@
           <span class="ct-switch__track"><span class="ct-switch__thumb" /></span>
           <span class="ct-switch__label">仅显示有货</span>
         </label>
+
+        <!-- 替代品「展开/合并」：合并时同一盖楼码只显示第一件 -->
+        <button
+          type="button"
+          class="ct-alt"
+          :class="{ 'is-on': mergeAlts }"
+          :title="mergeAlts ? '当前按盖楼码合并显示，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
+          @click="toggleMergeAlts"
+        >{{ mergeAlts ? '替代品：合并' : '替代品：展开' }}</button>
 
         <div class="ct-seg" role="group" aria-label="视图切换">
           <button
@@ -227,7 +236,7 @@
             <span class="ct-list__hc">购买数量</span>
             <span class="ct-list__hc ct-list__hc--acts">操作</span>
           </div>
-          <article v-for="g in list" :key="g.id" class="ct-row">
+          <article v-for="g in shownList" :key="g.id" class="ct-row">
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img v-if="g._img" :src="g._img" :alt="g.sku" loading="lazy" decoding="async">
               <span v-else class="ct-noimg">暂无图片</span>
@@ -303,7 +312,7 @@
 
         <!-- 网格视图：旧站式紧凑卡片（大图 + 名称/料号/价格/包装） -->
         <div v-else class="pt-grid">
-          <ProductTile v-for="g in list" :key="g.id" :goods="g" show-staff />
+          <ProductTile v-for="g in shownList" :key="g.id" :goods="g" show-staff />
         </div>
 
         <Pagination
@@ -403,6 +412,33 @@ const list = ref<any[]>([])
 const total = ref(0)
 const loading = ref(false)
 const lastPage = ref(1)
+
+/* 替代品「展开 / 合并」：合并态下同一盖楼码（glm）只显示第一件 */
+const mergeAlts = ref(false)
+// toggleMergeAlts：工具栏按钮切换合并态；只作用于当前页已加载的列表
+function toggleMergeAlts() {
+  mergeAlts.value = !mergeAlts.value
+}
+// shownList：实际渲染的列表。合并态按 glm 分组保留每组首条（接口按当前排序返回，首条即第一层）；
+// glm 为空的商品没有替代品概念，原样全部显示
+const shownList = computed(() => {
+  if (!mergeAlts.value) return list.value
+  const seen = new Set<string>()
+  const out: any[] = []
+  for (const g of list.value) {
+    const glm = String(g?.glm || '').trim()
+    if (!glm) {
+      out.push(g)
+      continue
+    }
+    if (seen.has(glm)) continue
+    seen.add(glm)
+    out.push(g)
+  }
+  return out
+})
+// mergedCount：本页被合并掉的替代品数量，用于「共 N 个型号」旁的提示
+const mergedCount = computed(() => Math.max(0, list.value.length - shownList.value.length))
 /* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
 const listRef = ref<HTMLElement | null>(null)
 
@@ -1006,6 +1042,13 @@ watch(
   font-size: 16px;
   font-weight: 700;
 }
+/* 「本页 N 个 / 已合并 N 个」：跟在型号总数后面，弱化显示 */
+.ct-head__merge {
+  margin-left: 6px;
+  color: var(--c-muted);
+  font-style: normal;
+  font-size: 12.5px;
+}
 
 /* 二级分类：白卡分组 + 每项白底细描边（不用灰底），文字取中灰蓝，整体偏淡不抢眼 */
 .ct-subpanel {
@@ -1174,6 +1217,28 @@ watch(
   background: var(--c-warn);
   border-color: var(--c-warn);
   color: #fff;
+}
+/* 「替代品：展开/合并」：与工具栏其它控件同高，主色系（区别于橙色的 推荐/新品 标签） */
+.ct-alt {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-alt:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}
+.ct-alt.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-weight: 600;
 }
 .ct-switch {
   display: inline-flex;
