@@ -2964,17 +2964,17 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailSide .detailPri .stock-table td {
   padding: 8px 10px;
 }
-/* 左列按内容收窄（1% + nowrap），右侧只留 10px 当列间距 */
+/* 左列宽度取 52.5%，与上方「价格梯度」列同宽；
+   表头「信息」和数据「广东仓」都右对齐，一起收在 1057 这条线上（与 10+/100+ 右端同一列） */
 .detailSide .detailPri .stock-table .td-num2 {
-  width: 1%;
+  width: 52.5%;
   white-space: nowrap;
-  padding-right: 10px;
-  text-align: left;
+  text-align: right;
 }
-/* 右列吃掉剩余宽度但文字左对齐，且去掉自身左内边距 → 数值紧贴左列 */
+/* 右列从「单价」列同一个起点开始（多 10px 左内边距），表头与数值一起左对齐 */
 .detailSide .detailPri .stock-table .td-num3 {
   width: auto;
-  padding-left: 0;
+  padding-left: 10px;
   text-align: left;
 }
 .detailSide .detailPri tbody tr.text-warning td {
