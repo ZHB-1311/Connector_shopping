@@ -1231,7 +1231,7 @@ onUnmounted(() => {
   border-radius: var(--r-sm);
   color: var(--c-muted);                 /* 原 var(--c-ink-2)：降一档，向公告的灰靠拢 */
   -webkit-font-smoothing: antialiased;   /* 灰度抗锯齿替代 ClearType，笔画更细；角标数字一并继承 */
-  font-size: var(--fs-sm);
+  font-size: 14.5px;                     /* 原 var(--fs-sm)=15.5px：分类名再小一号，比角标(--fs-xs)大 1px */
   text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease;
 }
