@@ -62,10 +62,11 @@
           <span class="tag">{{ getGlmNumber(product.id) }}</span>
           <span v-if="price == 2" class="tag-price">￥{{ product.price }}</span>
           <span v-if="price == 3" class="tag-price3">￥{{ product.price }}</span>
-          <div v-if="product.bzs" class="pbzd">{{ product.bzs }}个/{{ product.bzdw }}</div>
         </div>
         <span class="psku" :style="{ fontSize: form.skuFontSize + 'px' }">{{ product.sku || 'SKU未设置' }}</span>
         <span class="pname" :style="{ fontSize: form.nameFontSize + 'px' }">{{ product.name || 'SKU未设置' }}</span>
+        <!-- pbzd：包装数/包装方式，放在卡片文字区右下角（不再压在商品图上） -->
+        <div v-if="product.bzs" class="pbzd">{{ product.bzs }}个/{{ product.bzdw }}</div>
       </div>
     </template>
   </div>

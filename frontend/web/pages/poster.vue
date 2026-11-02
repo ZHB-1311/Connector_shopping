@@ -2422,18 +2422,21 @@ onUnmounted(() => {
   border-radius: 999px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
-/* 包装信息改成图右下角一条胶囊，不再被卡片右边裁掉 */
+/* 包装数/包装方式：改为卡片文字区右下角的一行灰字（对齐参考图「1200个/编带」），
+   主题里它是 position:absolute 压在图片右下，这里必须改回 static 才会参与卡片纵向布局 */
 .ps-page :deep(.pbzd) {
-  left: 8px;
-  right: 8px;
-  bottom: 6px;
-  height: 18px;
-  padding: 0 6px;
-  line-height: 18px;
+  position: static;
+  align-self: flex-end;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 0 8px;
+  line-height: 1.3;
   font-size: 12.5px;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 9px;
+  /* 用 inherit + 透明度：深色模板继承白字、浅色模板继承黑字，都能看清 */
+  color: inherit;
+  opacity: 0.72;
+  background: none;
+  border-radius: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
