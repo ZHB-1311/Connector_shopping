@@ -124,14 +124,23 @@
             </div>
 
             <p v-if="p.product_name" class="pr-row__product">
-              {{ p.product_name }}<template v-if="p.model"> · {{ p.model }}</template>
+              {{ p.product_name }}<template v-if="p.model && !(p.item_count > 1)"> · {{ p.model }}</template>
             </p>
+
+            <ul v-if="p.item_count > 1" class="pr-row__items">
+              <li v-for="(it, i) in p.items.slice(0, 3)" :key="i">
+                <span class="pr-row__item-model">{{ it.model }}</span>
+                <span class="pr-row__item-qty">× {{ it.qty }}{{ it.unit || '个' }}</span>
+              </li>
+              <li v-if="p.item_count > 3" class="pr-row__item-more">等 {{ p.item_count }} 条料号</li>
+            </ul>
 
             <div class="pr-row__tags">
               <span class="pr-tag is-source">用户求购</span>
               <span class="pr-tag">{{ p.cate_name || '未分类' }}</span>
               <span class="pr-tag">{{ conditionText(p.condition_require) }}</span>
-              <span class="pr-tag">数量 {{ p.qty }}{{ p.unit || '个' }}</span>
+              <span v-if="p.item_count > 1" class="pr-tag">共 {{ p.item_count }} 条料号</span>
+              <span v-else class="pr-tag">数量 {{ p.qty }}{{ p.unit || '个' }}</span>
               <span class="pr-tag">浏览 {{ p.views || 0 }} · 收藏 {{ p.collect_count || 0 }}</span>
             </div>
 
@@ -969,5 +978,31 @@ watch(() => route.query, load)
   .pr-row__date {
     display: none;
   }
+}
+.pr-row__items {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.pr-row__items li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  color: var(--c-ink);
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+.pr-row__item-model {
+  color: var(--c-accent);
+  font-weight: 600;
+  word-break: break-all;
+}
+.pr-row__item-qty {
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.pr-row__item-more {
+  color: var(--c-muted);
+  font-size: 12.5px;
 }
 </style>

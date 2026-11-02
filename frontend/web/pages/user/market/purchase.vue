@@ -34,7 +34,12 @@
               <td>
                 <NuxtLink v-if="tab !== 'recycle'" class="uc-link" :to="`/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
                 <span v-else class="uc-link is-static" :title="p.title">{{ p.title }}</span>
-                <p class="pq-sub">{{ p.product_name }} · {{ p.qty }}{{ p.unit || '个' }} · {{ p.budget_text || budgetText(p) }}</p>
+                <p class="pq-sub">
+                  {{ p.product_name }} ·
+                  <template v-if="p.item_count > 1">共 {{ p.item_count }} 条料号 · </template>
+                  <template v-else>{{ p.qty }}{{ p.unit || '个' }} · </template>
+                  {{ p.budget_text || budgetText(p) }}
+                </p>
               </td>
               <td><span class="uc-badge" :class="badgeOf(p.status)">{{ p.status_text }}</span></td>
               <td class="uc-num">{{ p.views || 0 }} / {{ p.collect_count || 0 }}</td>

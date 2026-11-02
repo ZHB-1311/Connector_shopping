@@ -73,7 +73,23 @@ class PurchaseService
         $imgs = $param['pics'] ?? ($param['imgs'] ?? []);
         $market = new MarketService();
         $techFiles = $market->normalizeTechFiles($param['tech_files'] ?? []);
-
+        // ---------- 多料号明细 ----------
+        // normalizeItems：解析前端提交的 items 数组；旧客户端没传 items 时返回空数组，由下面回落到单条字段
+        $items = $this->normalizeItems($param);
+        if (isset($items['__error'])) {
+            return dataReturn(1001, $items['__error']);
+        }
+        if ($items) {
+            // 汇总列 model/qty/brand 只写第一条，保证旧模板、首页采购块、分类页、后台列表读汇总列的地方不破
+            $model = $items[0]['model'];
+            $qty = $items[0]['qty'];
+            if ($items[0]['brand'] !== '') {
+                $brand = $items[0]['brand'];
+            }
+            if ($title === '') {
+                $title = $this->buildItemsTitle($items);
+            }
+        }
         // ---------- 校验 ----------
         $len = function ($s) {
             return mb_strlen(trim((string) $s), 'UTF-8');
@@ -187,19 +203,36 @@ class PurchaseService
         }
 
         // ---------- 组装 ----------
-        $productItem = [
-            'productname' => $productName,
-            'cid' => (string) $cateId,
-            'brand' => $brand,
-            'model' => $model,
-            'buynum' => $qty,
-            'condition' => $condition,
-            'remark' => $note,
-        ];
-        if (isset($first['unitprice'])) {
-            $productItem['unitprice'] = $first['unitprice'];
+        // 有 items 时 product 写成完整数组（多条料号）；没有时保留原单条格式，兼容旧入口
+        $productItems = [];
+        if ($items) {
+            foreach ($items as $it) {
+                $productItems[] = [
+                    'productname' => $productName,
+                    'cid' => (string) $cateId,
+                    'brand' => $it['brand'],
+                    'model' => $it['model'],
+                    'buynum' => $it['qty'],
+                    'condition' => $condition,
+                    'remark' => $it['remark'],
+                ];
+            }
+        } else {
+            $productItem = [
+                'productname' => $productName,
+                'cid' => (string) $cateId,
+                'brand' => $brand, 
+                'model' => $model,
+                'buynum' => $qty,
+                'condition' => $condition,
+                'remark' => $note,
+            ];
+            if (isset($first['unitprice'])) {
+                $productItem['unitprice'] = $first['unitprice'];
+            }
+            $productItems[] = $productItem;
         }
-        $productJson = json_encode([$productItem], JSON_UNESCAPED_UNICODE);
+        $productJson = json_encode($productItems, JSON_UNESCAPED_UNICODE);
 
         $data = [
             'title' => $title,
@@ -310,6 +343,7 @@ class PurchaseService
                     ->whereOr('product_name', 'like', $like)
                     ->whereOr('brand', 'like', $like)
                     ->whereOr('model', 'like', $like)
+                    ->whereOr('product', 'like', $like)
                     ->whereOr('note', 'like', $like);
             });
         }
@@ -910,6 +944,7 @@ class PurchaseService
         $cateIds = $this->parseCateIds($r['cate_id'] ?? '');
         $leaf = $cateIds ? end($cateIds) : 0;
         $pics = $this->decodePics($r['pics'] ?? '');
+        $rowItems = $this->productItems($r);
         return [
             'id' => intval($r['id']),
             'title' => (string) $r['title'],
@@ -937,6 +972,8 @@ class PurchaseService
             'publisher_display_name' => $this->displayName($r['name'] ?? ''),
             'is_owner' => $isOwner,
             'num' => intval($r['qty'] ?? 0),
+            'items' => $rowItems,
+            'item_count' => count($rowItems),
         ];
     }
 
@@ -1030,6 +1067,109 @@ class PurchaseService
                 continue;
             }
             $out[] = $p;
+        }
+        return $out;
+    }
+
+    // normalizeItems：把发布页提交的多料号明细归一化并逐条校验；返回清洗后的明细数组，出错时返回 ['__error' => 提示]
+    private function normalizeItems(array $param): array
+    {
+        $raw = $param['items'] ?? [];
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($raw) || !$raw) {
+            return [];
+        }
+        if (count($raw) > 20) {
+            return ['__error' => '一次最多发布 20 条料号'];
+        }
+        $out = [];
+        $seen = [];
+        $idx = 0;
+        foreach ($raw as $it) {
+            $idx++;
+            if (!is_array($it)) {
+                $it = ['model' => (string) $it];
+            }
+            $model = trim((string) ($it['model'] ?? ''));
+            if ($model === '') {
+                continue;
+            }
+            if (mb_strlen($model, 'UTF-8') > 100) {
+                return ['__error' => '第 ' . $idx . ' 条型号不能超过 100 字'];
+            }
+            $itemQty = intval($it['qty'] ?? 0);
+            if ($itemQty < 1 || $itemQty > 999999999) {
+                return ['__error' => '第 ' . $idx . ' 条（' . $model . '）数量需为 1–999999999 的整数'];
+            }
+            $itemBrand = trim((string) ($it['brand'] ?? ''));
+            if (mb_strlen($itemBrand, 'UTF-8') > 50) {
+                return ['__error' => '第 ' . $idx . ' 条品牌不能超过 50 字'];
+            }
+            $itemRemark = trim((string) ($it['remark'] ?? ''));
+            if (mb_strlen($itemRemark, 'UTF-8') > 200) {
+                return ['__error' => '第 ' . $idx . ' 条备注不能超过 200 字'];
+            }
+            $key = mb_strtolower($model, 'UTF-8');
+            if (isset($seen[$key])) {
+                return ['__error' => '型号 ' . $model . ' 重复，请合并后再提交'];
+            }
+            $seen[$key] = true;
+            $out[] = ['model' => $model, 'qty' => $itemQty, 'brand' => $itemBrand, 'remark' => $itemRemark];
+        }
+        if (!$out) {
+            return ['__error' => '请至少填写一条料号明细'];
+        }
+        return $out;
+    }
+
+    // buildItemsTitle：多条料号且用户没填标题时，自动拼「型号 数量 / 型号 数量」，超过 80 字截断加省略号
+    private function buildItemsTitle(array $items): string
+    {
+        $parts = [];
+        foreach ($items as $it) {
+            $parts[] = $it['model'] . ' ' . $it['qty'];
+        }
+        $t = implode(' / ', $parts);
+        if (mb_strlen($t, 'UTF-8') > 80) {
+            $t = mb_substr($t, 0, 78, 'UTF-8') . '…';
+        }
+        return $t;
+    }
+
+    // productItems：把 sp_purchase.product 的 JSON 解析成统一的料号明细数组；
+    // 老数据没有明细结构（或只有汇总列）时用 model/qty/brand 汇总列兜底一条，保证前端永远拿到数组
+    private function productItems(array $r): array
+    {
+        $raw = $this->productForClient($r['product'] ?? '');
+        $unit = (string) ($r['unit'] ?? '') ?: '个';
+        $out = [];
+        foreach ($raw as $p) {
+            if (!is_array($p)) {
+                continue;
+            }
+            $m = trim((string) ($p['model'] ?? ''));
+            if ($m === '') {
+                continue;
+            }
+            $out[] = [
+                'model' => $m,
+                'qty' => intval($p['buynum'] ?? 0),
+                'unit' => $unit,
+                'brand' => (string) ($p['brand'] ?? ''),
+                'remark' => (string) ($p['remark'] ?? ''),
+            ];
+        }
+        if (!$out && trim((string) ($r['model'] ?? '')) !== '') {
+            $out[] = [
+                'model' => (string) $r['model'],
+                'qty' => intval($r['qty'] ?? 0),
+                'unit' => $unit,
+                'brand' => (string) ($r['brand'] ?? ''),
+                'remark' => '',
+            ];
         }
         return $out;
     }

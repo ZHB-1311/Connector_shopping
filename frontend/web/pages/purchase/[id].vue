@@ -37,7 +37,7 @@
                 <th>商品名称</th>
                 <td>{{ info.product_name || '—' }}</td>
               </tr>
-              <tr>
+              <tr v-if="!multiItems">
                 <th>品牌 / 型号</th>
                 <td>{{ info.brand || '—' }}<template v-if="info.model"> · {{ info.model }}</template></td>
               </tr>
@@ -45,9 +45,26 @@
                 <th>成色要求</th>
                 <td>{{ conditionText(info.condition_require) }}</td>
               </tr>
-              <tr>
+              <tr v-if="!multiItems">
                 <th>需求数量</th>
                 <td>{{ info.qty }}{{ info.unit || '个' }}</td>
+              </tr>
+              <tr v-else>
+                <th>料号明细</th>
+                <td>
+                  <div class="pd-items">
+                    <div class="pd-items__hd">
+                      <span>#</span><span>型号 / 料号</span><span>数量</span><span>品牌</span><span>备注</span>
+                    </div>
+                    <div v-for="(it, i) in info.items" :key="i" class="pd-items__r">
+                      <span class="pd-items__idx">{{ i + 1 }}</span>
+                      <span class="pd-items__model">{{ it.model }}</span>
+                      <span class="pd-items__qty">{{ it.qty }}{{ it.unit || '个' }}</span>
+                      <span>{{ it.brand || '—' }}</span>
+                      <span class="pd-items__remark">{{ it.remark || '—' }}</span>
+                    </div>
+                  </div>
+                </td>
               </tr>
               <tr>
                 <th>预算</th>
@@ -131,6 +148,8 @@ const route = useRoute()
 const { loggedIn } = useAuth()
 const id = computed(() => Number(route.params.id))
 const info = ref<any>(null)
+// multiItems：料号不少于 2 条时才切到明细表格；单条沿用原来的「品牌 / 型号」「需求数量」两行，视觉不变
+const multiItems = computed(() => Array.isArray(info.value?.items) && info.value.items.length > 1)
 
 async function load() {
   try {
@@ -633,5 +652,40 @@ await load()
   .pd-form-grid {
     grid-template-columns: 1fr;
   }
+}
+.pd-items {
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.pd-items__hd,
+.pd-items__r {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 2fr) 110px minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+}
+.pd-items__hd {
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.pd-items__r + .pd-items__r {
+  border-top: 1px solid var(--c-line);
+}
+.pd-items__idx {
+  color: var(--c-muted);
+}
+.pd-items__model {
+  color: var(--c-accent);
+  font-weight: 600;
+  word-break: break-all;
+}
+.pd-items__qty {
+  white-space: nowrap;
+}
+.pd-items__remark {
+  color: var(--c-muted);
 }
 </style>

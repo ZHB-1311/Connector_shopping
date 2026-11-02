@@ -39,16 +39,6 @@
           </div>
           <div class="pp-row pp-row--2">
             <label class="pp-field">
-              <span class="pp-label">品牌</span>
-              <input v-model.trim="form.brand" class="pp-input" maxlength="50" placeholder="选填" />
-            </label>
-            <label class="pp-field">
-              <span class="pp-label">型号 / 规格</span>
-              <input v-model.trim="form.model" class="pp-input" maxlength="100" placeholder="选填" />
-            </label>
-          </div>
-          <div class="pp-row pp-row--3">
-            <label class="pp-field">
               <span class="pp-label"><i>*</i>成色要求</span>
               <select v-model.number="form.condition_require" class="pp-input">
                 <option :value="3">不限</option>
@@ -57,15 +47,32 @@
               </select>
             </label>
             <label class="pp-field">
-              <span class="pp-label"><i>*</i>需求数量</span>
-              <input v-model.number="form.qty" class="pp-input" type="number" min="1" max="999999999" />
-            </label>
-            <label class="pp-field">
               <span class="pp-label"><i>*</i>数量单位</span>
               <select v-model="form.unit" class="pp-input">
                 <option v-for="u in units" :key="u" :value="u">{{ u }}</option>
               </select>
             </label>
+          </div>
+
+          <div class="pp-row">
+            <span class="pp-label"><i>*</i>料号明细</span>
+            <div class="pp-items">
+              <div class="pp-item pp-item--hd">
+                <span>型号 / 料号</span><span>数量</span><span>品牌</span><span>备注</span><span></span>
+              </div>
+              <div v-for="(it, i) in form.items" :key="i" class="pp-item">
+                <input v-model.trim="it.model" class="pp-input" maxlength="100" :placeholder="`第 ${i + 1} 条型号 / 料号`" />
+                <input v-model.number="it.qty" class="pp-input" type="number" min="1" max="999999999" placeholder="数量" />
+                <input v-model.trim="it.brand" class="pp-input" maxlength="50" placeholder="选填" />
+                <input v-model.trim="it.remark" class="pp-input" maxlength="200" placeholder="选填" />
+                <button type="button" class="pp-item__del" title="删除该条" :disabled="form.items.length <= 1" @click.prevent="removeItem(i)">×</button>
+              </div>
+              <div class="pp-items__ft">
+                <button type="button" class="pp-btn is-ghost" :disabled="form.items.length >= 20" @click.prevent="addItem">＋ 添加一行</button>
+                <button type="button" class="pp-btn is-ghost" :disabled="form.items.length >= 20" @click.prevent="openPaste">批量粘贴</button>
+                <span class="pp-items__tip">最多 20 条，同一单不能有重复型号</span>
+              </div>
+            </div>
           </div>
           <div class="pp-row pp-row--2">
             <label class="pp-field">
@@ -149,6 +156,18 @@
 
         <p v-if="errMsg" class="pp-err">{{ errMsg }}</p>
 
+        <div v-if="pasteOpen" class="pp-mask" @click.self="pasteOpen = false">
+          <div class="pp-dialog">
+            <h3 class="pp-dialog__ttl">批量粘贴料号</h3>
+            <p class="pp-dialog__tip">每行一条，格式「型号 数量」。可从 Excel 直接复制两列（Tab 分隔），也支持空格、逗号、顿号。示例：<br />34898-0503 50000</p>
+            <textarea v-model="pasteText" class="pp-dialog__ta" placeholder="34898-0503 50000&#10;987651-1806 50000"></textarea>
+            <p v-if="pasteErr" class="pp-dialog__err">{{ pasteErr }}</p>
+            <div class="pp-dialog__ft">
+              <button type="button" class="pp-btn is-ghost" @click.prevent="pasteOpen = false">取消</button>
+              <button type="button" class="pp-btn" @click.prevent="applyPaste">解析并追加</button>
+            </div>
+          </div>
+        </div>
         <div class="pp-actions">
           <NuxtLink class="pp-btn is-ghost" to="/user/market/purchase">取消</NuxtLink>
           <button class="pp-btn" type="submit" :disabled="saving">{{ saving ? '提交中…' : (isEdit ? '保存修改' : '发布需求') }}</button>
@@ -172,17 +191,15 @@ const form = reactive<any>({
   title: '',
   product_name: '',
   cate_id: '',
-  brand: '',
-  model: '',
   condition_require: 3,
-  qty: 1,
   unit: '个',
   budget_min: '',
   budget_max: '',
   description: '',
   pics: [] as string[],
   tech_files: [] as any[],
-  name: ''
+  name: '',
+  items: [{ model: '', qty: 1, brand: '', remark: '' }] as any[]
 })
 const units = ['颗', '个', '片', '盘', '卷', '盒', '包', '管', '托', '批']
 const contactOn = reactive({ phone: true, wechat: false, qq: false, email: false })
@@ -193,6 +210,80 @@ const saving = ref(false)
 const uploading = ref(false)
 const uploadingPdf = ref(false)
 const errMsg = ref('')
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const pasteErr = ref('')
+
+// addItem：点「添加一行」时追加一条空明细；到 20 条上限后按钮本身会禁用
+function addItem() {
+  if (form.items.length >= 20) return
+  form.items.push({ model: '', qty: 1, brand: '', remark: '' })
+}
+
+// removeItem：点明细行右侧 × 时删除该条；只剩一行时按钮禁用，保证至少有一行可填
+function removeItem(i: number) {
+  if (form.items.length <= 1) return
+  form.items.splice(i, 1)
+}
+
+// openPaste：点「批量粘贴」时打开弹窗并清空上次内容
+function openPaste() {
+  pasteText.value = ''
+  pasteErr.value = ''
+  pasteOpen.value = true
+}
+
+// applyPaste：点「解析并追加」时把每行拆成「型号 + 数量」追加到明细表；
+// 型号已存在的跳过，超出 20 条的截断，首行是空白占位时先替换掉
+function applyPaste() {
+  pasteErr.value = ''
+  const lines = String(pasteText.value || '').split(/\r?\n/)
+  const exist = new Set(
+    form.items
+      .map((it: any) => String(it.model || '').trim().toLowerCase())
+      .filter(Boolean)
+  )
+  const added: any[] = []
+  let skipped = 0
+  for (const line of lines) {
+    const raw = line.trim()
+    if (!raw) continue
+    const parts = raw.split(/[\t,，;；\s]+/).filter(Boolean)
+    if (!parts.length) continue
+    const model = parts[0].replace(/^"|"$/g, '').trim()
+    let qty = 0
+    for (let i = 1; i < parts.length; i++) {
+      const n = Number(String(parts[i]).replace(/[^\d.]/g, ''))
+      if (n > 0) {
+        qty = Math.floor(n)
+        break
+      }
+    }
+    if (!model || qty < 1) continue
+    const key = model.toLowerCase()
+    if (exist.has(key)) {
+      skipped++
+      continue
+    }
+    exist.add(key)
+    added.push({ model, qty, brand: '', remark: '' })
+  }
+  if (!added.length) {
+    pasteErr.value = skipped ? '这些型号已在明细里了' : '没有识别到「型号 + 数量」，请检查每行格式'
+    return
+  }
+  const room = 20 - form.items.length
+  if (room <= 0) {
+    pasteErr.value = '已达 20 条上限'
+    return
+  }
+  const take = added.slice(0, room)
+  if (form.items.length === 1 && !String(form.items[0].model || '').trim()) {
+    form.items.splice(0, 1)
+  }
+  form.items.push(...take)
+  pasteOpen.value = false
+}
 
 async function loadCates() {
   try {
@@ -226,10 +317,7 @@ async function loadEdit() {
       title: d.title || '',
       product_name: d.product_name || '',
       cate_id: String(d.cate_id || ''),
-      brand: d.brand || '',
-      model: d.model || '',
       condition_require: Number(d.condition_require || 3),
-      qty: Number(d.qty || 1),
       unit: d.unit || '个',
       budget_min: d.budget_min != null ? String(d.budget_min) : '',
       budget_max: d.budget_max != null ? String(d.budget_max) : '',
@@ -238,6 +326,16 @@ async function loadEdit() {
       tech_files: Array.isArray(d.tech_files) ? d.tech_files : [],
       name: d.contact_name || ''
     })
+    // 老数据只有一条料号时也能正常回显
+    const editItems = Array.isArray(d.items) ? d.items : []
+    form.items = editItems.length
+      ? editItems.map((it: any) => ({
+          model: String(it.model || ''),
+          qty: Number(it.qty) || 1,
+          brand: String(it.brand || ''),
+          remark: String(it.remark || '')
+        }))
+      : [{ model: '', qty: 1, brand: '', remark: '' }]
     const contacts = Array.isArray(d.contacts) ? d.contacts : []
     for (const c of contacts) {
       if (Number(c.type) === 1) { contactOn.phone = true; contactVal.phone = c.value; contactPublic.phone = Number(c.is_public) === 1 }
@@ -320,7 +418,18 @@ function validate(): boolean {
   if (form.title.trim().length < 2) return (errMsg.value = '需求标题需 2–80 字'), false
   if (form.product_name.trim().length < 2) return (errMsg.value = '商品名称需 2–100 字'), false
   if (!form.cate_id) return (errMsg.value = '请选择商品分类'), false
-  if (!form.qty || form.qty < 1) return (errMsg.value = '请填写需求数量'), false
+  const rows = form.items.filter((it: any) => String(it.model || '').trim())
+  if (!rows.length) return (errMsg.value = '请至少填写一条料号明细'), false
+  const seen = new Set<string>()
+  for (let i = 0; i < rows.length; i++) {
+    const model = String(rows[i].model).trim()
+    if (!Number(rows[i].qty) || Number(rows[i].qty) < 1) {
+      return (errMsg.value = `第 ${i + 1} 条（${model}）请填写数量`), false
+    }
+    const key = model.toLowerCase()
+    if (seen.has(key)) return (errMsg.value = `型号 ${model} 重复，请合并后再提交`), false
+    seen.add(key)
+  }
   if (form.budget_min !== '' && form.budget_max !== '' && Number(form.budget_min) > Number(form.budget_max)) {
     return (errMsg.value = '预算下限不能大于上限'), false
   }
@@ -350,10 +459,7 @@ async function submit() {
       title: form.title,
       product_name: form.product_name,
       cate_id: form.cate_id,
-      brand: form.brand,
-      model: form.model,
       condition_require: form.condition_require,
-      qty: form.qty,
       unit: form.unit,
       budget_min: form.budget_min === '' ? null : form.budget_min,
       budget_max: form.budget_max === '' ? null : form.budget_max,
@@ -362,7 +468,15 @@ async function submit() {
       pics: form.pics,
       tech_files: form.tech_files,
       name: form.name,
-      contacts: buildContacts()
+      contacts: buildContacts(),
+      items: form.items
+        .filter((it: any) => String(it.model || '').trim())
+        .map((it: any) => ({
+          model: String(it.model).trim(),
+          qty: Number(it.qty) || 1,
+          brand: String(it.brand || '').trim(),
+          remark: String(it.remark || '').trim()
+        }))
     }
     if (isEdit.value) body.id = editId.value
     const d: any = await apiPost('/api/webPurchase/save', body)
@@ -682,5 +796,114 @@ await loadEdit()
   color: var(--c-accent-dark);
   white-space: nowrap;
   font-size: 12.5px;
+}
+.pp-items {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pp-item {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 104px minmax(0, 1fr) minmax(0, 1.3fr) 34px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.pp-item--hd {
+  margin-bottom: 6px;
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.pp-item--hd span {
+  padding-left: 2px;
+}
+.pp-item__del {
+  height: 38px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-card);
+  color: var(--c-muted);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pp-item__del:hover:not(:disabled) {
+  border-color: var(--c-hot);
+  color: var(--c-hot);
+}
+.pp-item__del:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pp-items__ft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.pp-items__tip {
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.pp-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(17, 24, 39, 0.45);
+}
+.pp-dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-lg);
+}
+.pp-dialog__ttl {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.pp-dialog__tip {
+  margin: 0 0 10px;
+  color: var(--c-muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.pp-dialog__ta {
+  width: 100%;
+  height: 160px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.7;
+  resize: vertical;
+  outline: none;
+}
+.pp-dialog__ta:focus {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.1);
+}
+.pp-dialog__ft {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.pp-dialog__err {
+  margin: 8px 0 0;
+  color: var(--c-hot);
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .pp-item {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pp-item--hd {
+    display: none;
+  }
 }
 </style>
