@@ -2956,20 +2956,26 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailSide .detailPri tbody tr:last-child td {
   border-bottom: 0;
 }
-/* 库存数量表：左列（信息/广东仓）左对齐、右列（数值/PCS 数）右对齐，
-   表头与数据用同一套内边距，保证上下两行严格对齐。
+/* 库存数量表：左列（信息/广东仓）左对齐、右列（数值/PCS 数）紧跟在左列右侧，
+   两列都左对齐而不是各贴一边——50/50 分宽会让中间空出一大块。
    旧主题给 .td-num2 / .td-num3 设了「右对齐+30px 左内边距」/「左对齐+60px 左内边距」，
    而本页 thead th 是 10px 左对齐，两行会错位，这里一并压掉 */
 .detailSide .detailPri .stock-table th,
 .detailSide .detailPri .stock-table td {
-  width: 50%;
   padding: 8px 10px;
 }
+/* 左列按内容收窄（1% + nowrap），右侧只留 10px 当列间距 */
 .detailSide .detailPri .stock-table .td-num2 {
+  width: 1%;
+  white-space: nowrap;
+  padding-right: 10px;
   text-align: left;
 }
+/* 右列吃掉剩余宽度但文字左对齐，且去掉自身左内边距 → 数值紧贴左列 */
 .detailSide .detailPri .stock-table .td-num3 {
-  text-align: right;
+  width: auto;
+  padding-left: 0;
+  text-align: left;
 }
 .detailSide .detailPri tbody tr.text-warning td {
   background: var(--c-accent-soft);
