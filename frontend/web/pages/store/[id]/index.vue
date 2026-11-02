@@ -32,60 +32,46 @@
       </div>
     </section>
 
-    <!-- ===== 规格筛选（立创式：每行一个规格项；行内常用值单击即筛，展开后值网格可勾选多选、可搜索） ===== -->
-    <section v-if="specRows.length" class="sd-card sd-spec">
-      <div v-for="row in specRows" :key="row.title" class="sd-spec__row">
-        <div class="sd-spec__head">
-          <span class="sd-spec__label">{{ row.title }}：</span>
-
-          <!-- 收起态：行内直出前 N 个值，单击立即按该值筛选 -->
-          <template v-if="openSpec !== row.title">
-            <a
-              v-for="v in row.values.slice(0, SPEC_INLINE)"
-              :key="v.value"
-              href="javascript:;"
-              class="sd-spec__item"
-              :class="{ 'is-on': isPicked(v) }"
-              :title="v.value"
-              @click="toggleSpec(row, v)"
-            >{{ v.value }}</a>
-            <span v-if="row.values.length > SPEC_INLINE" class="sd-spec__morenum">共 {{ row.values.length }} 项</span>
-          </template>
-
-          <!-- 展开态：值多时给「搜索选项」小输入框（外层包一层做聚焦高亮，压掉全局 input 焦点环） -->
-          <span v-else-if="row.values.length > SPEC_SEARCH_MIN" class="sd-spec__srchw">
-            <input v-model.trim="specKw[row.title]" type="text" placeholder="搜索选项">
-          </span>
-
-          <span class="sd-spec__spacer"></span>
-          <button type="button" class="sd-spec__btn" @click="toggleOpen(row.title)">
-            {{ openSpec === row.title ? '收起' : '展开' }}
-            <svg class="sd-spec__btn-ico" :class="{ 'is-open': openSpec === row.title }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </button>
-          <button type="button" class="sd-spec__btn" @click="toggleOpen(row.title)">多选</button>
-        </div>
-
-        <!-- 展开后的值网格：复选框多选（同规格项内任一命中即保留，OR） -->
-        <div v-if="openSpec === row.title" class="sd-spec__grid">
-          <label v-for="v in filteredRowValues(row)" :key="v.value" class="sd-spec__cell" :class="{ 'is-on': isPicked(v) }">
-            <input type="checkbox" :checked="isPicked(v)" @change="toggleSpec(row, v)">
-            <span class="sd-spec__cellbox">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.4 4.4L18.5 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </span>
-            <span class="sd-spec__celltxt" :title="v.value">{{ v.value }}</span>
-          </label>
-          <p v-if="!filteredRowValues(row).length" class="sd-spec__none">没有匹配的选项</p>
-        </div>
+    <!-- ===== 筛选条件（与分类页 /cate/[id] 同款：卡片 + 卡内纵向可搜索列表，整行横向滚动） ===== -->
+    <section v-if="specRows.length" class="sd-filters">
+      <div class="sd-filters__head">
+        <span>筛选条件</span>
+        <button v-if="pickedVals.length" type="button" class="sd-filters__clear" @click="clearSpecs">清空</button>
       </div>
 
-      <!-- 已选规格回显：chips 可单个移除，避免选中值被收起后找不到入口 -->
-      <div v-if="pickedChips.length" class="sd-spec__picked">
-        <span class="sd-spec__picked-t">已选规格：</span>
-        <span v-for="p in pickedChips" :key="p.key" class="sd-spec__chip">
-          {{ p.title }}：{{ p.value }}
-          <i class="sd-spec__chip-x" title="移除" @click="removeChip(p)">×</i>
+      <!-- 已选条件：chips 可单个移除 -->
+      <div v-if="pickedChips.length" class="sd-chips">
+        <span v-for="p in pickedChips" :key="p.key" class="sd-chip">
+          {{ p.title }}：{{ p.value }}<em @click="removeChip(p)">×</em>
         </span>
-        <a href="javascript:;" class="sd-spec__clear" @click="clearSpecs">清空</a>
+      </div>
+
+      <div class="sd-filters__row">
+        <section v-for="row in specRows" :key="row.title" class="sd-group">
+          <div class="sd-group__bar">
+            <h2 class="sd-group__title" :title="row.title">{{ row.title }}</h2>
+            <span class="sd-group__num">{{ row.values.length }} 项</span>
+          </div>
+          <div class="sd-group__search">
+            <input v-model.trim="specKw[row.title]" type="text" placeholder="搜索">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+          </div>
+          <div class="sd-group__list" @scroll="onCardScroll($event, row.title)">
+            <a
+              v-for="v in shownRowValues(row)"
+              :key="v.value"
+              href="javascript:;"
+              class="sd-opt"
+              :class="{ 'is-on': isPicked(v) }"
+              :title="`${v.value}（${v.count}）`"
+              @click="toggleSpec(row, v)"
+            >
+              <span class="sd-opt__tick" aria-hidden="true"></span>
+              <span class="sd-opt__val">{{ v.value }}</span>
+            </a>
+            <p v-if="!shownRowValues(row).length" class="sd-group__empty">没有匹配的选项</p>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -281,9 +267,7 @@ const activeTop = computed<any | null>(() => {
 })
 const subCates = computed<any[]>(() => activeTop.value?.children || [])
 
-/* ===== 规格筛选（立创式） ===== */
-const SPEC_INLINE = 12        // 收起时每行直出的值个数
-const SPEC_SEARCH_MIN = 8     // 展开网格里值超过这个数才显示「搜索选项」
+/* ===== 规格筛选（与分类页同款卡片：卡内纵向列表 + 搜索 + 滚到底追加） ===== */
 
 // 规格面板：该店铺（可再限定商品分类）出现过的规格项/规格值，随店铺与分类变化重取
 const { data: specData } = await useAsyncData(
@@ -293,8 +277,37 @@ const { data: specData } = await useAsyncData(
 )
 const specRows = computed<any[]>(() => specData.value?.list || [])
 
-const openSpec = ref('')                              // 当前展开（多选）的规格项标题，同时只开一个
-const specKw = reactive<Record<string, string>>({})   // 各展开行「搜索选项」的关键词
+const specKw = reactive<Record<string, string>>({})   // 各卡片「搜索」的关键词
+
+// 卡片里首屏渲染 CARD_CHUNK 个，滚到底部自动追加（与分类页同一口径，避免大店铺一屏塞上千个值）
+const CARD_CHUNK = 30
+const cardLimit = reactive<Record<string, number>>({})
+function cardShown(key: string, list: any[]) {
+  return list.slice(0, cardLimit[key] ?? CARD_CHUNK)
+}
+// onCardScroll：卡片内列表滚到接近底部时再多渲染一批
+function onCardScroll(e: Event, key: string) {
+  const el = e.target as HTMLElement
+  if (!el) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+    cardLimit[key] = (cardLimit[key] ?? CARD_CHUNK) + CARD_CHUNK
+  }
+}
+// 搜索词变了就回到首屏数量
+watch(specKw, () => {
+  Object.keys(cardLimit).forEach((k) => delete cardLimit[k])
+}, { deep: true })
+
+// rowValues：某规格项按卡片搜索框过滤后的值列表（后端已按商品数从多到少排）
+function rowValues(row: any) {
+  const k = String(specKw[row.title] || '').trim().toLowerCase()
+  if (!k) return row.values
+  return row.values.filter((v: any) => String(v.value).toLowerCase().includes(k))
+}
+// shownRowValues：卡片当前实际渲染的值（首屏 30 个，滚到底追加）
+function shownRowValues(row: any) {
+  return cardShown(row.title, rowValues(row))
+}
 
 // pickedVals：URL 上选中的规格值 id（attrs=1,2,3），服务端按规格项标题自动分组
 const pickedVals = computed<string[]>(() =>
@@ -358,18 +371,6 @@ function removeChip(p: { vids: string[] }) {
 function clearSpecs() {
   pushQuery({ attrs: undefined, page: 1 })
 }
-// toggleOpen：展开/收起某规格项的值网格（同时只开一行；收起时清掉该行搜索词）
-function toggleOpen(title: string) {
-  openSpec.value = openSpec.value === title ? '' : title
-  if (openSpec.value !== title) delete specKw[title]
-}
-// filteredRowValues：展开网格里按「搜索选项」过滤后的值列表
-function filteredRowValues(row: any) {
-  const kw = String(specKw[row.title] || '').toLowerCase()
-  if (!kw) return row.values
-  return row.values.filter((v: any) => String(v.value).toLowerCase().includes(kw))
-}
-
 // sortParams：把 URL 上的排序键翻译成 ajaxPro 的 sortname/sorttype（与旧站 desc 页口径一致）
 function sortParams(): { sortname: string; sorttype: string } {
   const k = sortKey.value
@@ -599,213 +600,209 @@ useHead({ title: `${info.value?.name || '店铺'} - 商家目录 - 电子元器�
   color: var(--c-label);
 }
 
-/* ---------- 规格筛选（立创式） ---------- */
-.sd-spec {
-  padding: 2px 18px 8px;
+/* ---------- 筛选条件（与分类页 /cate/[id] 同款：卡片 + 卡内纵向可搜索列表） ---------- */
+.sd-filters {
+  padding: 14px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
 }
-.sd-spec__row + .sd-spec__row {
-  border-top: 1px dashed var(--c-line-2);
-}
-.sd-spec__head {
+.sd-filters__head {
   display: flex;
   align-items: center;
-  gap: 4px 12px;
-  flex-wrap: wrap;
-  min-height: 40px;
-  padding: 6px 0;
-  font-size: 13.5px;
-}
-.sd-spec__label {
-  flex: 0 0 auto;
-  color: var(--c-label);
-}
-.sd-spec__item {
-  display: inline-flex;
-  max-width: 180px;
-  overflow: hidden;
-  color: var(--c-ink-2);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  transition: var(--ease);
-}
-.sd-spec__item:hover {
-  color: var(--c-accent);
-}
-.sd-spec__item.is-on {
-  color: var(--c-accent);
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--c-ink);
+  font-size: 14.5px;
   font-weight: 700;
 }
-.sd-spec__morenum {
-  color: var(--c-label);
-  font-size: 12.5px;
-}
-.sd-spec__spacer {
-  flex: 1 1 0;
-  min-width: 12px;
-}
-.sd-spec__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
-  color: var(--c-muted);
-  font-family: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-  transition: var(--ease);
-}
-.sd-spec__btn:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
-}
-.sd-spec__btn-ico {
-  width: 11px;
-  height: 11px;
-  transition: transform 0.2s ease;
-}
-.sd-spec__btn-ico.is-open {
-  transform: rotate(180deg);
-}
-/* 展开网格：多列复选；缩进对齐行内值 */
-.sd-spec__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px 12px;
-  padding: 4px 0 12px 76px;
-}
-.sd-spec__cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  color: var(--c-ink-2);
-  font-size: 13px;
-  cursor: pointer;
-  user-select: none;
-}
-.sd-spec__cell input {
-  position: absolute;
-  width: 0;
-  height: 0;
-  opacity: 0;
-}
-.sd-spec__cellbox {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-xs);
-  background: #fff;
-  color: transparent;
-  transition: var(--ease);
-}
-.sd-spec__cellbox svg {
-  width: 10px;
-  height: 10px;
-}
-.sd-spec__cell:hover .sd-spec__cellbox {
-  border-color: var(--c-accent);
-}
-.sd-spec__cell.is-on {
-  color: var(--c-accent);
-}
-.sd-spec__cell.is-on .sd-spec__cellbox {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
-  color: #fff;
-}
-.sd-spec__celltxt {
-  overflow: hidden;
-  min-width: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.sd-spec__none {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--c-label);
-  font-size: 13px;
-}
-/* 「搜索选项」小输入框：外层容器做聚焦高亮，输入框自身压掉全局焦点环（见 AGENTS 胶囊焦点态约定） */
-.sd-spec__srchw {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
-  background: #fff;
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
-}
-.sd-spec__srchw:focus-within {
-  border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px var(--c-accent-soft);
-}
-.sd-spec__srchw input {
-  width: 130px;
+.sd-filters__head > span { margin-right: auto; }
+.sd-filters__clear {
   border: 0;
   background: transparent;
-  color: var(--c-ink-2);
+  color: var(--c-accent);
   font-family: inherit;
-  font-size: 12.5px;
-  outline: none;
+  font-size: 13px;
+  cursor: pointer;
 }
-.sd-spec__srchw input:focus,
-.sd-spec__srchw input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.sd-spec__srchw input::placeholder {
-  color: var(--c-label);
-}
-/* 已选规格 chips */
-.sd-spec__picked {
+/* 已选条件 chips */
+.sd-chips {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 6px 0 10px;
-  border-top: 1px dashed var(--c-line-2);
-  font-size: 13px;
+  margin-bottom: 10px;
 }
-.sd-spec__picked-t {
-  color: var(--c-label);
-}
-.sd-spec__chip {
+.sd-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  max-width: 280px;
-  padding: 2px 8px;
+  gap: 6px;
+  max-width: 260px;
+  padding: 2px 10px;
   border: 1px solid var(--c-accent);
   border-radius: var(--r-pill);
   background: var(--c-accent-soft);
   color: var(--c-accent);
   font-size: 12.5px;
 }
-.sd-spec__chip-x {
-  color: var(--c-accent);
+.sd-chip em {
   font-size: 14px;
   font-style: normal;
+  line-height: 1;
   cursor: pointer;
 }
-.sd-spec__chip-x:hover {
-  color: var(--c-accent-dark);
+.sd-chip em:hover { color: var(--c-accent-dark); }
+/* 卡片行：宽度自适应（200~300px），整行横向滚动 */
+.sd-filters__row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
-.sd-spec__clear {
+.sd-filters__row::-webkit-scrollbar { height: 5px; }
+.sd-filters__row::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--c-line);
+}
+.sd-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 200px;
+  min-width: 200px;
+  max-width: 300px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+}
+.sd-group__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.sd-group__title {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sd-group__num {
+  flex: 0 0 auto;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+/* 卡内搜索框：聚焦高亮做在容器上，输入框自身压掉全局焦点环（见 AGENTS 胶囊焦点态约定） */
+.sd-group__search {
+  position: relative;
+  margin-bottom: 8px;
+}
+.sd-group__search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: 0;
+  transition: border-color 0.2s var(--ease);
+}
+.sd-group__search input:focus {
+  border-color: var(--c-accent);
+}
+.sd-group__search svg {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  color: var(--c-label);
+  pointer-events: none;
+}
+/* 卡内纵向列表：固定高度，内部滚动，滚到底追加 */
+.sd-group__list {
+  flex: 1 1 auto;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.sd-group__list::-webkit-scrollbar { width: 4px; }
+.sd-group__list::-webkit-scrollbar-thumb {
+  border-radius: 2px;
+  background: var(--c-line);
+}
+.sd-group__empty {
+  margin: 0;
+  padding: 8px 2px;
+  color: var(--c-label);
+  font-size: 13px;
+}
+/* 选项行：勾选框 + 值文本，点击切换选中 */
+.sd-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
   color: var(--c-muted);
+  font-size: 13.5px;
   text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.sd-spec__clear:hover {
+.sd-opt:hover {
+  background: var(--c-card);
   color: var(--c-accent);
 }
+.sd-opt.is-on {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.sd-opt__tick {
+  position: relative;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
+  background: #fff;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.sd-opt.is-on .sd-opt__tick {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+.sd-opt.is-on .sd-opt__tick::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 3px;
+  height: 7px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.sd-opt__val {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 
 /* ---------- 排序工具条 ---------- */
 .sd-bar {
@@ -1257,12 +1254,14 @@ useHead({ title: `${info.value?.name || '店铺'} - 商家目录 - 电子元器�
     padding-left: 12px;
     padding-right: 12px;
   }
-  .sd-spec {
+  .sd-filters {
     padding-left: 12px;
     padding-right: 12px;
   }
-  .sd-spec__grid {
-    padding-left: 0;
+  /* 窄屏卡片收窄，一屏露两张卡半，提示可横向滑 */
+  .sd-group {
+    flex-basis: 160px;
+    min-width: 160px;
   }
   .sd-kw input {
     width: 96px;
