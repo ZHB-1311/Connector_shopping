@@ -167,10 +167,8 @@
                 <label>产品高度</label>
                 <div class="fm-ctl"><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="pt-range" /><input v-model.number="form.productHeight" type="number" class="pt-num-in" /></div>
               </div>
-              <div class="fm-item">
-                <label>图片高度</label>
-                <div class="fm-ctl"><input v-model.number="form.imageHeight" type="range" min="50" max="1400" step="10" class="pt-range" /><input v-model.number="form.imageHeight" type="number" class="pt-num-in" /></div>
-              </div>
+              <!-- 「图片高度」已移除：商品图改成铺满图片区（background-size:cover），
+                   图片区高度由「产品高度」减去料号/商品名所占高度决定，单独调图片高度已经没有作用 -->
             </section>
           </div>
 
@@ -2374,57 +2372,55 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 
-/* ---- 海报上的商品卡（信息展示） ----
-   主题 poster.css 只读、不改，这里覆盖它的几处毛病：
-   ① .plist 是 white-space:nowrap，长料号/长商品名会被硬裁（没有省略号）；
-   ② .pbzd（包装）绝对定位在图片右下，超出卡片右侧被裁（线上见到「00个/-」）；
-   ③ .pimg 的白底被后写的 background:none 顶掉，商品图直接飘在卡片底色上；
-   ④ .tag（海报编号）height:15px + line-height:2px，文字不在标签中间。 */
 .ps-page :deep(.plist) {
   box-sizing: border-box;
-  padding: 6px 6px 8px;
+  /* 图片要贴到卡片边缘，所以左右不留内边距；文字区靠下面 .psku/.pname 自己补 padding */
+  padding: 0 0 8px;
   white-space: normal;
-  gap: 2px;
+  gap: 6px;
   /* .mini-preview-wrap 的 line-height:0（消 inline 间隙用）会被继承进来，
      导致预览里的文字行高度算成 0、料号看不见（导出图却正常）——补一个明确的 line-height */
   line-height: 1.35;
 }
 .ps-page :deep(.pimg) {
   background: #fff;
-  border-radius: 6px;
-  /* 只留一圈细白边：padding 越大图片越小、卡片留白越多（上一版 8px 就显得很空） */
-  padding: 3px;
+  /* 圆角交给 .plist 的 overflow:hidden 去裁，图片区自己不再画白边 */
+  border-radius: 0;
+  padding: 0;
   /* 关键：允许图片区收缩。主题里 .pimg 是 flex:1，默认 min-height:auto 时会被
-     行内 height=imageHeight 的 <img> 撑开，剩下的空间不够文字行 → 料号/商品名被
-     .plist 的 overflow:hidden 直接裁掉（图片高度调大一点就整行消失） */
+     行内定高的子元素撑开，剩下的空间不够文字行 → 料号/商品名被 .plist 的
+     overflow:hidden 直接裁掉 */
   min-height: 0;
 }
-.ps-page :deep(.pimg img) {
-  display: block;
-  width: 100%;
-  /* 覆盖 PosterBody 内联的 height=「图片高度」：图片按图片区等比铺满，
-     不再被固定高度卡住留下大片空白 */
-  height: 100% !important;
-  object-fit: contain;
-  border-radius: 4px;
+/* pimg-img：绝对定位铺满图片区，cover 裁切不留白（html2canvas 支持 background-size:cover，
+   而它不支持 object-fit，所以这里不能用 <img> + object-fit） */
+.ps-page :deep(.pimg-img) {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
+/* 序号徽章：深蓝圆点直接压在商品图上（多字符如「1-1」自动变胶囊，单数字是正圆） */
 .ps-page :deep(.tag) {
-  top: 4px;
-  left: 4px;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   width: auto;
-  min-width: 24px;
-  height: 18px;
-  padding: 0 6px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
   line-height: 1;
-  font-size: 12.5px;
-  font-weight: 600;
-  /* 主题给的是 rgba(0,0,0,.5) + border-radius:30px（黑胶囊）；这里改成灰底圆角方块，
-     任何模板底色下都稳定可读，也不会随照片颜色变化 */
-  background: rgba(122, 130, 142, 0.9);
-  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  /* 深蓝底 + 白字：压在任意颜色商品图上都读得清，也不随照片颜色变化 */
+  background: #3d5a73;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 /* 包装信息改成图右下角一条胶囊，不再被卡片右边裁掉 */
 .ps-page :deep(.pbzd) {
@@ -2446,6 +2442,8 @@ onUnmounted(() => {
 .ps-page :deep(.psku) {
   flex: none;
   margin-top: 2px;
+  /* .plist 左右内边距已归零（让图片贴边），文字靠这里补回留白 */
+  padding: 0 8px;
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: 0.2px;
@@ -2456,6 +2454,7 @@ onUnmounted(() => {
 .ps-page :deep(.pname) {
   flex: none;
   height: auto;
+  padding: 0 8px;
   line-height: 1.25;
   margin-top: 2px;
   opacity: 0.9;

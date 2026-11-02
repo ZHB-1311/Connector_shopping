@@ -56,15 +56,12 @@
         :style="{ height: form.productHeight + 'px' }"
       >
         <div class="pimg">
+          <!-- pimg-img：商品图改为背景图铺满（background-size:cover），html2canvas 支持它；
+               放在 tag 之前，避免绝对定位元素盖住序号徽章 -->
+          <div class="pimg-img" :style="{ backgroundImage: product.image ? `url('${product.image}')` : 'none' }"></div>
           <span class="tag">{{ getGlmNumber(product.id) }}</span>
           <span v-if="price == 2" class="tag-price">￥{{ product.price }}</span>
           <span v-if="price == 3" class="tag-price3">￥{{ product.price }}</span>
-          <img
-            :style="{ height: form.imageHeight + 'px' }"
-            :src="product.image || ''"
-            :alt="product.name"
-            crossorigin="anonymous"
-          />
           <div v-if="product.bzs" class="pbzd">{{ product.bzs }}个/{{ product.bzdw }}</div>
         </div>
         <span class="psku" :style="{ fontSize: form.skuFontSize + 'px' }">{{ product.sku || 'SKU未设置' }}</span>
