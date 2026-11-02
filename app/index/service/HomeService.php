@@ -63,6 +63,16 @@ class HomeService
         $cateList = $cateModel->getAllList([
             [ ['status', '=', 1 ] ]
         ], 'id,pid,name,icon,amount', 'sort asc,id asc','500')['data'];
+
+        // 分类商品数：sp_goods_cate.amount 是历史存量列（商品增删后不会自动更新，首页一直显示旧数字）。
+        // 复用分类页同一套实时统计 CateService::cateLiveCounts()：按 sp_goods.cate_ids 统计可见商品
+        // （is_show=1 且 is_del=2），父类目的数字已包含子类目商品，不能再累加；
+        // 结果带 cache（版本号由 bumpCateCache() 在商品保存时递增），不会拖慢首页。
+        $cateRows = $cateList->toArray();
+        $liveCounts = (new CateService())->cateLiveCounts();
+        foreach ($cateRows as $idx => $cateRow) {
+            $cateRows[$idx]['amount'] = $liveCounts[(int)$cateRow['id']] ?? 0;
+        }
         //品牌
 
         $goodsBrandsModel = new GoodsBrands();
@@ -307,7 +317,7 @@ class HomeService
 
         return dataReturn(0, 'success', [
             'flash' => $flash,
-            'cate' => makeTree($cateList->toArray()),
+            'cate' => makeTree($cateRows),
             'recommend' => $recommendList,
             'pcList' => $pcList,
             'seckillList' => $seckillList,

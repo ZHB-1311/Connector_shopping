@@ -81,8 +81,10 @@
             <div class="toolbar__left">
               <el-button :icon="Download" :disabled="!selection.length" @click="openExport">导出</el-button>
               <el-button :icon="Operation" :disabled="!selection.length" @click="openPrivilege()">批量设置</el-button>
-              <el-button :type="filters.sort === 1 ? 'primary' : 'default'" @click="setTimeSort(1)">时间↓</el-button>
-              <el-button :type="filters.sort === 2 ? 'primary' : 'default'" @click="setTimeSort(2)">时间↑</el-button>
+              <!-- toggleTimeSort：点一下在「时间↓ 最新在前」/「时间↑ 最早在前」之间切换；未排序时先落到 时间↓ -->
+              <el-button :type="filters.sort ? 'primary' : 'default'" @click="toggleTimeSort()">
+                时间{{ filters.sort === 2 ? '↑' : '↓' }}
+              </el-button>
             </div>
             <div class="toolbar__right">
               <span v-if="selection.length" class="sel">已选 {{ selection.length }} 项</span>
@@ -478,6 +480,8 @@ function onTabChange(type) { activeTab.value = type; page.value = 1; load() }
 function onPagerChange(p, s) { page.value = p; pageSize.value = s; load() }
 function onSelect(rows) { selection.value = rows }
 function setTimeSort(sort) { filters.sort = sort; reload() }
+/* toggleTimeSort：单个时间排序按钮的点击处理——未排序(0)→时间↓(1)，时间↓→时间↑(2)，时间↑→时间↓ */
+function toggleTimeSort() { setTimeSort(filters.sort === 1 ? 2 : 1) }
 
 function viewDetail(row) { current.value = row; detailVisible.value = true }
 function openEditor(row) { editorRow.value = row || null; editorVisible.value = true }

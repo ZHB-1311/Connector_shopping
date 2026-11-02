@@ -1303,8 +1303,9 @@ class CateService
 
     /**
      * 实时统计各分类下可见商品数：[cate_id => count]
+     * 供分类页与首页（HomeService）共用：父类目的数字已包含其子类商品，调用方不要再自行累加
      */
-    private function cateLiveCounts(): array
+    public function cateLiveCounts(): array
     {
         $ck = 'wcate_live_counts_' . cateCacheVer();
         $cached = cache($ck);
