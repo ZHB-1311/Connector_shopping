@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="topEl"
     class="top"
     :style="{ background: headerBackground, padding: '40px', color: headerTextColor, height: form.topHeight + 'px' }"
   >
@@ -40,7 +41,8 @@
       'grid-template-columns': `repeat(${form.columns}, 1fr)`,
       gap: form.gap + 'px',
       padding: '30px',
-      height: form.contentHeight + 'px'
+      height: form.contentHeight + 'px',
+      '--content-h': contentHeight + 'px'
     }"
   >
     <template v-for="group in groups" :key="group.cate_name">
@@ -73,6 +75,7 @@
   </div>
 
   <div
+    ref="bomEl"
     class="bom"
     :style="{
       background: footerBackground,
@@ -112,7 +115,9 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+const props = defineProps<{
   form: any
   groups: any[]
   price: number
@@ -126,6 +131,45 @@ defineProps<{
   footerDividerColor: string
   getGlmNumber: (id: any) => string
 }>()
+
+// 内容区可用高度（px）：海报总高 − 页头实际高 − 页脚实际高。
+// 主题里「模板一/模板二/供应商模板」把 .content 的高度写死成 auto，卡片行铺不满整页、
+// 页尾会留一大片空白；这里实测出可用高度，交给 poster.vue 的样式（--content-h）去撑满。
+const topEl = ref<HTMLElement | null>(null)
+const bomEl = ref<HTMLElement | null>(null)
+const contentHeight = ref(0)
+let resizeObserver: ResizeObserver | null = null
+
+// measureContent：量一次页头/页脚实际高度并算出内容区可用高度；
+// 换模板、改上下高度、字号变化都会改变页头/页脚高度，所以由 ResizeObserver 触发重算
+function measureContent() {
+  const total = Number(props.form?.posterHeight) || 0
+  const topH = topEl.value?.offsetHeight || 0
+  const bomH = bomEl.value?.offsetHeight || 0
+  if (total <= 0) return
+  contentHeight.value = Math.max(0, Math.round(total - topH - bomH))
+}
+
+onMounted(() => {
+  measureContent()
+  // SSR 下没有 ResizeObserver，做存在性判断
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => measureContent())
+    if (topEl.value) resizeObserver.observe(topEl.value)
+    if (bomEl.value) resizeObserver.observe(bomEl.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
+
+// 海报总高由表单控制（不是被 ResizeObserver 观察的元素），单独监听
+watch(
+  () => props.form?.posterHeight,
+  () => nextTick(measureContent)
+)
 </script>
 
 <style scoped>

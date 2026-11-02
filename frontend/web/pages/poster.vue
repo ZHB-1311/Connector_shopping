@@ -2687,6 +2687,17 @@ onUnmounted(() => {
 
 /* 海报卡片：固定图片框 —— 料号/商品名/包装三行都是固定行高，
    图片区（.pimg flex:1）高度就恒定了，cover 的放大倍率每张卡一致 */
+/* 商品区铺满「页头与页脚之间的剩余高度」：主题把模板一/二的 .content 高度写死成 auto，
+   卡片行下面就会空一大片；这里用 PosterBody 实测的 --content-h 撑满，并让 align-content
+   把多余高度摊到行与行之间（行高不变，只是行距变大），页尾不再留白。
+   选择器多加 .poster/.mini-poster 一层是为了压过主题 `.style9 .content{height:auto!important}` */
+.ps-page :deep(.poster .content),
+.ps-page :deep(.mini-poster .content) {
+  height: var(--content-h, auto) !important;
+  box-sizing: border-box;
+  align-content: space-between;
+}
+
 .ps-page :deep(.plist) {
   box-sizing: border-box;
   /* 图片要贴到卡片边缘，所以左右不留内边距；文字区靠下面 .psku/.pname 自己补 padding */
