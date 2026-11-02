@@ -1757,7 +1757,7 @@ $ins = arrayReturnString($cateStr);
         // 合并态按「非空 glm」分组，空 glm 用商品 id 单独成组（否则所有无盖楼码商品会被并成一行）。
         // 用数组传 group：TP 的 parseGroup 会对字符串按逗号盲切，函数里的逗号会被切坏
         $groupKey = $mergeAlts
-            ? ["CASE WHEN goods.glm IS NULL OR goods.glm = '' THEN goods.id ELSE 0 END", "NULLIF(goods.glm, '')"]
+            ? ["CASE WHEN goods.glm IS NULL OR goods.glm = '' THEN goods.id ELSE 0 END", "NULLIF(TRIM(goods.glm), '')"]
             : ' goods.id ';
 
         $goodslist = $goodsQuery->order($orderBy)

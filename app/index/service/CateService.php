@@ -1139,6 +1139,16 @@ class CateService
         return preg_replace('/\bgoods\.([A-Za-z0-9_]+)/', '$1', (string) $orderBy);
     }
 
+    /**
+     * glmGroupKey：替代品合并态（zhedie/merge）按盖楼码分组的 group 条件。
+     * 空 glm 用商品 id 兜底单独成组，否则所有无盖楼码商品会被并成一行；
+     * 用数组是因为 TP 的 parseGroup 会把字符串按逗号盲切，NULLIF 里的逗号会被切坏。
+     */
+    private function glmGroupKey()
+    {
+        return ["CASE WHEN goods.glm IS NULL OR goods.glm = '' THEN goods.id ELSE 0 END", "NULLIF(TRIM(goods.glm), '')"];
+    }
+
     public function getSinfo($cateId)
     {
         // 分类页推荐/热卖/求购/供应：只与分类有关，按分类缓存
@@ -2405,7 +2415,7 @@ private function calculateKeywordWeight($keywordLength)
                         ->having($having);
                 })
                 ->where($string)
-                ->group('goods.glm')
+                ->group($this->glmGroupKey())
                 ->select();
             $goodslist = $goodsModel->alias('goods')
                 ->where('goods.is_open', 0)
@@ -2423,7 +2433,7 @@ private function calculateKeywordWeight($keywordLength)
                 ->where($string)
                 ->order($this->anyValueOrder($orderBy))
                 //->group('goods.id')
-                  ->group('goods.glm')
+                  ->group($this->glmGroupKey())
                 ->paginate([
                     'list_rows' => $limit,
                     'query' => [
@@ -2742,7 +2752,8 @@ private function calculateKeywordWeight($keywordLength)
                 ->whereRaw('JSON_LENGTH(goods.cate_ids) > 0')
                 ->where($where)
                 ->order($orderBy)
-                ->group('goods.id')
+                // 合并态：全部产品页也按盖楼码分组，total/页数按组数算
+                ->group($zhedie == 1 ? $this->glmGroupKey() : 'goods.id')
                 ->paginate([
                     'list_rows' => $limit,
                 ]);
@@ -2762,7 +2773,7 @@ private function calculateKeywordWeight($keywordLength)
                         })
                         ->where($where)
                         ->order($orderBy)
-                            ->group('goods.glm')
+                            ->group($this->glmGroupKey())
                         ->paginate([
                             'list_rows' => $limit,
                             'query' => [
@@ -2781,7 +2792,7 @@ private function calculateKeywordWeight($keywordLength)
                     })
                     ->where($where)
                     ->order($this->anyValueOrder($orderBy))
-                    ->group('goods.glm')
+                    ->group($this->glmGroupKey())
                     ->paginate([
                         'list_rows' => $limit,
                         'query' => [

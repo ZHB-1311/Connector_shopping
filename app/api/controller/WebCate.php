@@ -96,6 +96,9 @@ class WebCate extends WebBase
         $isxian = intval($this->param('isxian', 0));
         $sortname = $this->param('sortname', 'views');
         $sorttype = $this->param('sorttype', 'desc');
+        // 替代品合并：merge=1 时按盖楼码 glm 分组，同一盖楼码只出一行（旧站分类页 zhedie 同口径）；
+        // 分组后 paginate 的 total/last_page 按组数算，合并态下总条数与页数都会变
+        $zhedie = intval($this->param('merge', 0)) === 1 ? 1 : 0;
 
         // comprehensive（综合）没有对应列，getCateGoods 会改用 composite_score 排序；此处给属性筛选路径一个合法列
         $order = ($sortname && $sortname !== 'comprehensive') ? ('goods.' . $sortname . ' ' . $sorttype) : 'goods.id desc';
@@ -179,14 +182,14 @@ class WebCate extends WebBase
 
         $facets = null;
         if (!empty($groups)) {
-            $info = $cateService->matchAttr($cateId, $whe, $order, $limit, $groups, 0);
+            $info = $cateService->matchAttr($cateId, $whe, $order, $limit, $groups, $zhedie);
             try {
                 $facets = $cateService->attrFacets($cateId, $whe, $groupsMap);
             } catch (\Throwable $e) {
                 $facets = null;
             }
         } else {
-            $info = $cateService->getCateGoods($cateId, $limit, $order, '', $whe, 0, $sortname === 'comprehensive' ? 1 : 0);
+            $info = $cateService->getCateGoods($cateId, $limit, $order, '', $whe, $zhedie, $sortname === 'comprehensive' ? 1 : 0);
         }
 
         if (isset($info['data'])) {
