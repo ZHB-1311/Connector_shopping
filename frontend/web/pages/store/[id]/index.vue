@@ -108,8 +108,8 @@
       </div>
 
       <div class="sd-bar__right">
-        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts" class="sd-merged">· 本页 {{ shownList.length }} 个<template v-if="mergedCount">（已合并 {{ mergedCount }} 个同盖楼码）</template><template v-else>（本页无替代品）</template></em></span>
-        <!-- 替代品「展开/合并」：合并时同一盖楼码只显示第一件，展开时全部显示 -->
+        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts" class="sd-merged">· 同盖楼码的替代品已合并（只显示第一件）</em></span>
+        <!-- 替代品「展开/合并」：合并态由服务端按 glm 分组，total/last_page 都按组数算，页数会随之变化 -->
         <button
           type="button"
           class="sd-pill"
@@ -145,7 +145,7 @@
       <template v-else>
         <!-- 图片视图 -->
         <div v-if="view === 'grid'" class="pt-grid">
-          <ProductTile v-for="g in shownList" :key="g.id" :goods="g" show-staff />
+          <ProductTile v-for="g in list" :key="g.id" :goods="g" show-staff />
         </div>
 
         <!-- 列表视图 -->
@@ -158,7 +158,7 @@
             <span class="st__hc st__hc--acts">操作</span>
           </div>
 
-          <article v-for="g in shownList" :key="g.id" class="st-row">
+          <article v-for="g in list" :key="g.id" class="st-row">
             <div class="st-row__info">
               <NuxtLink class="st-row__media" :to="`/goods/${g.id}`">
                 <img v-if="imgOf(g)" :src="imgOf(g)" :alt="g.sku" loading="lazy" decoding="async">
@@ -257,32 +257,13 @@ const loading = ref(false)
 const listRef = ref<HTMLElement | null>(null)
 const qty = reactive<Record<number, number>>({})
 
-/* 替代品「展开 / 合并」：合并态下同一盖楼码（glm）只显示第一件 */
-const mergeAlts = ref(false)
-// toggleMergeAlts：点工具栏按钮切换合并态；合并只作用于当前页已加载的列表
+/* 替代品「展开 / 合并」：合并交给服务端按 glm 分组，前端只负责传参和记状态 */
+// mergeAlts：是否处于合并态；默认合并（沿用旧站子分类默认合并），URL 带 expand=1 时为展开全部
+const mergeAlts = computed(() => Number(route.query.expand) !== 1)
+// toggleMergeAlts：点工具栏按钮切换合并/展开，并回到第 1 页（合并后总页数会变，停在旧页可能越界）
 function toggleMergeAlts() {
-  mergeAlts.value = !mergeAlts.value
+  pushQuery({ expand: mergeAlts.value ? 1 : undefined, page: 1 })
 }
-// shownList：实际渲染的列表。合并态按 glm 分组保留每组首条（接口已按当前排序返回，首条即第一层）；
-// glm 为空的商品没有替代品概念，保持原样全部显示
-const shownList = computed(() => {
-  if (!mergeAlts.value) return list.value
-  const seen = new Set<string>()
-  const out: any[] = []
-  for (const g of list.value) {
-    const glm = String(g?.glm || '').trim()
-    if (!glm) {
-      out.push(g)
-      continue
-    }
-    if (seen.has(glm)) continue
-    seen.add(glm)
-    out.push(g)
-  }
-  return out
-})
-// mergedCount：本页被合并掉的替代品数量，用于工具栏「已合并 N 个」提示
-const mergedCount = computed(() => Math.max(0, list.value.length - shownList.value.length))
 
 /* 店铺类目树：desc 接口的 cate_list（一级带 children + count） */
 const { data: cateData } = await useAsyncData(
@@ -414,7 +395,7 @@ function sortParams(): { sortname: string; sorttype: string } {
   return { sortname: 'id', sorttype: 'desc' }
 }
 
-// loadList：按当前 URL 条件（分类/排序/库存/页码/每页条数）拉一页产品
+// loadList：按当前 URL 条件（分类/排序/库存/页码/每页条数/替代品合并）拉一页产品
 async function loadList() {
   loading.value = true
   try {
@@ -426,6 +407,8 @@ async function loadList() {
       stock: stockOnly.value || undefined,
       attrs: pickedVals.value.join(',') || undefined,
       keyword: String(route.query.keyword || '').trim() || undefined,
+      // merge=1：服务端按盖楼码分组，total 与 last_page 都按组数算
+      merge: mergeAlts.value ? 1 : undefined,
       ...sortParams()
     })
     const p = d?.list

@@ -113,7 +113,10 @@ class WebStore extends WebBase
         // 「在结果中搜索」：料号/商品名模糊匹配
         $keyword = trim((string) $this->param('keyword', ''));
 
-        return json($service->matchAttr($cateId, $wg, $order, $limit, $sellerId, $attrGroups, $keyword));
+        // 替代品合并：merge=1 时按盖楼码分组，同一盖楼码只出一行（与旧站分类页 zhedie 同口径）
+        $merge = intval($this->param('merge', 0)) === 1;
+
+        return json($service->matchAttr($cateId, $wg, $order, $limit, $sellerId, $attrGroups, $keyword, $merge));
     }
 
     public function specPanel(StoreService $service)

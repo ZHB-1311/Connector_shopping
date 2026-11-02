@@ -1691,8 +1691,10 @@ $ins = arrayReturnString($cateStr);
      * @throws DbException
      */
     // matchAttr：店铺商品列表查询（商家目录页）。$attrGroups 为按规格项标题分组的 val_id 二维数组
-    // （同组=同规格项内 OR，跨组=不同规格项间 AND），$keyword 在料号/商品名里做模糊匹配；两者均可选
-    public function matchAttr($cateId, $string, $orderBy, $limit, $sid, array $attrGroups = [], string $keyword = '')
+    // （同组=同规格项内 OR，跨组=不同规格项间 AND），$keyword 在料号/商品名里做模糊匹配；两者均可选。
+    // $mergeAlts 为 true 时按盖楼码 glm 分组（同一盖楼码的替代品只出一行），与旧站分类页 zhedie=1 同口径，
+    // 分组后 paginate 的 total/last_page 按「组数」统计，所以合并态下总条数与页数都会变
+    public function matchAttr($cateId, $string, $orderBy, $limit, $sid, array $attrGroups = [], string $keyword = '', bool $mergeAlts = false)
     {
 
 
@@ -1752,8 +1754,14 @@ $ins = arrayReturnString($cateStr);
             $goodsQuery->whereRaw(cateMemberWhere($cateId, 'goods'));
         }
 
+        // 合并态按「非空 glm」分组，空 glm 用商品 id 单独成组（否则所有无盖楼码商品会被并成一行）。
+        // 用数组传 group：TP 的 parseGroup 会对字符串按逗号盲切，函数里的逗号会被切坏
+        $groupKey = $mergeAlts
+            ? ["CASE WHEN goods.glm IS NULL OR goods.glm = '' THEN goods.id ELSE 0 END", "NULLIF(goods.glm, '')"]
+            : ' goods.id ';
+
         $goodslist = $goodsQuery->order($orderBy)
-            ->group(' goods.id ')
+            ->group($groupKey)
             ->paginate([
                 'list_rows' =>  $limit,
                 'query' => [
