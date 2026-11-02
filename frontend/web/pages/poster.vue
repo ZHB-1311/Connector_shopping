@@ -8,7 +8,10 @@
           <button class="preview-modal-close" @click="closePreview">&times;</button>
         </div>
         <div class="preview-modal-body">
-          <div class="preview-modal-poster" v-html="modalHtml"></div>
+          <!-- 大图预览直接展示「下载出来的那张图」：内容是 html2canvas 截图结果，
+               不再克隆 DOM，所以预览效果就是实际下载效果 -->
+          <div v-if="previewLoading" class="preview-modal-loading">正在生成预览…</div>
+          <img v-else-if="modalImg" class="preview-modal-poster" :src="modalImg" alt="海报预览" />
         </div>
       </div>
     </div>
@@ -183,16 +186,70 @@
               <div class="fm-item">
                 <label>商品分类</label>
                 <div class="fm-ctl fm-ctl-cate">
-                  <!-- 一级分类：选完才出二级下拉；只选一级时按整棵子树筛 -->
-                  <select v-model.number="cateId1" class="pt-input" @change="onCate1Change">
-                    <option :value="0">全部商品分类</option>
-                    <option v-for="c in cateLevel1" :key="c.id" :value="c.id">{{ c.name }}</option>
-                  </select>
-                  <!-- 二级分类：仅当前一级分类有子分类时出现；选「（全部）」= 仍按一级整体筛 -->
-                  <select v-if="cateLevel2.length" v-model.number="cateId2" class="pt-input" @change="onCate2Change">
-                    <option :value="0">{{ cate1Name }}（全部）</option>
-                    <option v-for="c in cateLevel2" :key="c.id" :value="c.id">{{ c.name }}</option>
-                  </select>
+                  <!-- 商品分类级联：点输入框展开「一级 → 二级」两列面板（替代原来的两个原生下拉），
+                       点一级 = 按整棵子树筛，点二级 = 精确到子分类；选中后立即筛选并收起面板 -->
+                  <div class="cc" :class="{ 'is-open': cateOpen }">
+                    <button type="button" class="cc-trigger" @click="toggleCate">
+                      <span class="cc-trigger-text" :class="{ 'is-empty': !cateLabel }">{{ cateLabel || '请选择商品分类' }}</span>
+                      <i class="layui-icon layui-icon-up cc-trigger-arrow"></i>
+                    </button>
+                    <!-- 点面板外面任何地方收起（透明遮罩，避免给整页加全局点击监听） -->
+                    <div v-if="cateOpen" class="cc-mask" @click="cateOpen = false"></div>
+                    <div v-if="cateOpen" class="cc-panel">
+                      <!-- 左列：一级分类，悬停切换右列 -->
+                      <div class="cc-col cc-col-l1">
+                        <button
+                          type="button"
+                          class="cc-item"
+                          :class="{ 'is-hover': cateHoverId === 0 }"
+                          @mouseenter="cateHoverId = 0"
+                          @click="pickCate(0, 0)"
+                        >
+                          <span class="cc-dot" :class="{ 'is-on': !cateId1 }"></span>
+                          <span class="cc-name">全部商品分类</span>
+                        </button>
+                        <button
+                          v-for="c in cateLevel1"
+                          :key="c.id"
+                          type="button"
+                          class="cc-item"
+                          :class="{ 'is-hover': cateHoverId === c.id }"
+                          @mouseenter="cateHoverId = c.id"
+                          @click="pickCate(c.id, 0)"
+                        >
+                          <span class="cc-dot" :class="{ 'is-on': cateId1 === c.id && !cateId2 }"></span>
+                          <span class="cc-name">{{ c.name }}</span>
+                          <i v-if="childrenOf(c.id).length" class="layui-icon layui-icon-right cc-next"></i>
+                        </button>
+                      </div>
+                      <!-- 右列：当前一级分类的二级分类；「（全部）」= 只按一级筛 -->
+                      <div class="cc-col cc-col-l2">
+                        <template v-if="cateHoverId">
+                          <button
+                            type="button"
+                            class="cc-item"
+                            :class="{ 'is-hover': cateId1 === cateHoverId && !cateId2 }"
+                            @click="pickCate(cateHoverId, 0)"
+                          >
+                            <span class="cc-dot" :class="{ 'is-on': cateId1 === cateHoverId && !cateId2 }"></span>
+                            <span class="cc-name">{{ cateNameOf(cateHoverId) }}（全部）</span>
+                          </button>
+                          <button
+                            v-for="c in childrenOf(cateHoverId)"
+                            :key="c.id"
+                            type="button"
+                            class="cc-item"
+                            :class="{ 'is-hover': cateId2 === c.id }"
+                            @click="pickCate(cateHoverId, c.id)"
+                          >
+                            <span class="cc-dot" :class="{ 'is-on': cateId2 === c.id }"></span>
+                            <span class="cc-name">{{ c.name }}</span>
+                          </button>
+                        </template>
+                        <div v-else class="cc-tip">请在左侧选择一级分类</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="fm-item">
@@ -476,9 +533,12 @@ const posterEl = ref<HTMLElement | null>(null)
 
 const categories = ref<any[]>([])
 const selectedCategory = ref<number>(0)
-// 级联两个下拉各自的选中值：cateId1=一级分类 id，cateId2=二级分类 id（0 表示「该级全部」）
+// 级联选择器的选中值：cateId1=一级分类 id，cateId2=二级分类 id（0 表示「该级全部」）
 const cateId1 = ref<number>(0)
 const cateId2 = ref<number>(0)
+// cateOpen / cateHoverId：级联面板是否展开、左列当前悬停（即右列展示）的一级分类 id
+const cateOpen = ref(false)
+const cateHoverId = ref<number>(0)
 const seller = ref<any[]>([])
 const sellerId = ref<number>(0)
 // 商品分类与按供应商取交集；只选一个时按该条件单独筛
@@ -505,7 +565,9 @@ const currentEditProduct = ref<any>({})
 const currentEditIndex = ref(-1)
 
 const modalActive = ref(false)
-const modalHtml = ref('')
+// modalImg：大图预览弹窗里显示的图片（= 下载导出的那张截图的 dataURL）
+const modalImg = ref('')
+const previewLoading = ref(false)
 
 const form = reactive({
   style: 'style9',
@@ -558,28 +620,41 @@ async function api(url: string, params?: Record<string, any>) {
 }
 
 // ---------- 分类 / 供应商 ----------
-// 商品分类改级联：第一个下拉只列一级分类，选中后第二个下拉列它的子分类；
-// 一级分类没有子分类时第二个下拉不出现，只选一级即按整棵子树筛。
+// 商品分类用「级联选择器」：点输入框展开两列面板，左列一级、右列二级；
+// 点一级 = 按整棵子树筛（面板里另有「xxx（全部）」同义项），点二级 = 精确到子分类。
 // cateLevel1：一级分类列表
 const cateLevel1 = computed(() => (categories.value || []).map((c: any) => ({ id: Number(c.id), name: c.name })))
-// cateLevel2：当前一级分类下的子分类列表（没选一级 / 该一级无子分类时为空）
-const cateLevel2 = computed(() => {
-  const hit = (categories.value || []).find((c: any) => Number(c.id) === Number(cateId1.value))
+// childrenOf：按一级分类 id 取它的子分类（接口是「一级 + children」两层结构）
+function childrenOf(id: number) {
+  const hit = (categories.value || []).find((c: any) => Number(c.id) === Number(id))
   return ((hit && hit.children) || []).map((ch: any) => ({ id: Number(ch.id), name: ch.name }))
-})
-// cate1Name：一级分类名，用于二级下拉的「xxx（全部）」选项文案
-const cate1Name = computed(() => cateLevel1.value.find((c) => c.id === Number(cateId1.value))?.name || '')
+}
+// cateNameOf：按一级分类 id 取名称（面板「xxx（全部）」与触发器回显用）
+function cateNameOf(id: number) {
+  return cateLevel1.value.find((c) => c.id === Number(id))?.name || ''
+}
+// cateLevel2：当前选中一级分类下的子分类（用于回显二级名称）
+const cateLevel2 = computed(() => childrenOf(cateId1.value))
 // cate2Name：二级分类名，结果条回显优先用它
 const cate2Name = computed(() => cateLevel2.value.find((c) => c.id === Number(cateId2.value))?.name || '')
-// onCate1Change：换一级分类时清空二级选择，并把「实际筛选 id」定为一级 id（整棵子树）
-function onCate1Change() {
-  cateId2.value = 0
-  selectedCategory.value = Number(cateId1.value) || 0
-  onFilterChange()
+// cateLabel：触发器上显示的分类路径；未选一级时为空 → 退化成占位文案「请选择商品分类」
+const cateLabel = computed(() => {
+  if (!cateId1.value) return ''
+  const l1 = cateNameOf(cateId1.value)
+  if (!cateId2.value) return l1
+  return [l1, cate2Name.value].filter(Boolean).join(' / ')
+})
+// toggleCate：点输入框展开/收起面板；展开时把右列定位到当前已选的一级分类
+function toggleCate() {
+  cateOpen.value = !cateOpen.value
+  if (cateOpen.value) cateHoverId.value = Number(cateId1.value) || 0
 }
-// onCate2Change：选二级分类就用它的 id，选「（全部）」则退回一级 id
-function onCate2Change() {
-  selectedCategory.value = Number(cateId2.value) || Number(cateId1.value) || 0
+// pickCate：选中一级（id2=0，按整棵子树筛）或二级分类；立即收起面板并重新筛选
+function pickCate(id1: number, id2: number) {
+  cateId1.value = Number(id1) || 0
+  cateId2.value = Number(id2) || 0
+  selectedCategory.value = cateId2.value || cateId1.value
+  cateOpen.value = false
   onFilterChange()
 }
 
@@ -632,9 +707,10 @@ async function onFilterChange() {
 
 function clearFilter() {
   selectedCategory.value = 0
-  // 级联两个下拉也要回到「全部」，否则界面上还显示着旧分类
+  // 级联选择器也要回到「全部」，否则触发器上还显示着旧分类
   cateId1.value = 0
   cateId2.value = 0
+  cateOpen.value = false
   sellerId.value = 0
   currentPage.value = 1
   categoryProducts.value = []
@@ -1300,11 +1376,26 @@ async function onQrUpload(e: Event) {
 }
 
 // ---------- 大图预览 ----------
-function view() {
-  const el = document.querySelector('.preview-container .poster')
-  if (!el) return
-  modalHtml.value = el.outerHTML
+// view：大图预览。原来是把预览 DOM 克隆进弹窗，页面字体/图片裁切会跟导出图不一样；
+// 现在直接跑一次导出用的 html2canvas，把结果图显示出来 —— 预览看到的就是下载到的
+async function view() {
+  if (currentPosterProducts.value.length === 0) {
+    toast('当前页没有产品')
+    return
+  }
+  if (!posterEl.value) return
+  previewLoading.value = true
+  modalImg.value = ''
   modalActive.value = true
+  try {
+    const canvas = await renderPosterCanvas()
+    modalImg.value = canvas.toDataURL('image/jpeg', 0.95)
+  } catch (err: any) {
+    toast('预览生成失败: ' + (err?.message || err))
+    modalActive.value = false
+  } finally {
+    previewLoading.value = false
+  }
 }
 function closePreview() {
   modalActive.value = false
@@ -1370,6 +1461,17 @@ async function waitImages(root: HTMLElement) {
   )
 }
 
+// renderPosterCanvas：把隐藏的真实尺寸海报（.preview-container .poster，导出专用那份）截成 canvas。
+// 大图预览和「下载当前页」都走它，保证两者是同一张图（预览即下载效果）。
+async function renderPosterCanvas() {
+  const { default: html2canvas } = await import('html2canvas')
+  await preloadImages(currentPosterProducts.value.map((p: any) => p.image))
+  if (posterEl.value) await waitImages(posterEl.value)
+  // 给浏览器一点时间把背景图（商品图现在是 background-image）真正画进合成层
+  await new Promise((r) => setTimeout(r, 300))
+  return await html2canvas(posterEl.value as HTMLElement, H2C_OPTS)
+}
+
 async function downloadCurrentPoster() {
   if (currentPosterProducts.value.length === 0) {
     toast('当前页没有产品')
@@ -1378,11 +1480,7 @@ async function downloadCurrentPoster() {
   if (!posterEl.value) return
   loading.value = true
   try {
-    const { default: html2canvas } = await import('html2canvas')
-    await preloadImages(currentPosterProducts.value.map((p: any) => p.image))
-    await waitImages(posterEl.value)
-    await new Promise((r) => setTimeout(r, 300))
-    const canvas = await html2canvas(posterEl.value, H2C_OPTS)
+    const canvas = await renderPosterCanvas()
     const link = document.createElement('a')
     link.download = `${form.name || 'poster'}_${currentPosterPage.value}.jpg`
     link.href = canvas.toDataURL('image/jpeg', 0.95)
@@ -1773,10 +1871,134 @@ onUnmounted(() => {
   flex: none;
   white-space: nowrap;
 }
-/* 分类级联：两个下拉并排，各占一半（.pt-input 默认 width:100%，这里改成可伸缩） */
-.fm-ctl-cate > .pt-input {
+/* ---- 商品分类级联选择器（点输入框展开「一级 → 二级」两列面板）---- */
+.cc {
+  position: relative;
   flex: 1 1 0;
-  width: auto;
+  min-width: 0;
+}
+.cc-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cc-trigger:hover {
+  border-color: #c0c4cc;
+}
+.cc.is-open .cc-trigger {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px rgba(10, 111, 214, 0.12);
+}
+.cc-trigger-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 13.5px;
+  color: #303133;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cc-trigger-text.is-empty {
+  color: #a8abb2;
+}
+.cc-trigger-arrow {
+  flex: none;
+  font-size: 12px;
+  color: #a8abb2;
+  transition: transform 0.2s;
+}
+.cc.is-open .cc-trigger-arrow {
+  transform: rotate(180deg);
+}
+/* 点面板外收起用的透明遮罩（低于面板、高于页面其它内容） */
+.cc-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+.cc-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 31;
+  display: flex;
+  background: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: var(--r-sm);
+  box-shadow: var(--sh-hover);
+  overflow: hidden;
+}
+.cc-col {
+  width: 240px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+/* 右列与左列之间只一条细线，观感同后台级联面板 */
+.cc-col-l2 {
+  border-left: 1px solid #e4e7ed;
+}
+.cc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 10px;
+  height: 34px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13.5px;
+  color: #303133;
+}
+.cc-item.is-hover {
+  background: #f5f7fa;
+}
+.cc-item.is-hover .cc-name {
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.cc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 单选圆点：未选中是空心灰圈，选中填充主色并带白心 */
+.cc-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #dcdfe6;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: #fff;
+}
+.cc-dot.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  box-shadow: inset 0 0 0 3px #fff;
+}
+.cc-next {
+  flex: none;
+  font-size: 12px;
+  color: #c0c4cc;
+}
+.cc-tip {
+  padding: 10px;
+  font-size: 13px;
+  color: #a8abb2;
 }
 
 /* ---- 分区卡片：一区一件事（筛选 / 挑商品 / 已保存）---- */
@@ -2371,6 +2593,23 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 
+/* 大图预览：弹窗里放的是「导出用的那张截图」，按视口等比缩放显示 */
+.preview-modal-poster {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 180px);
+  object-fit: contain;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.preview-modal-loading {
+  padding: 60px 80px;
+  font-size: 14px;
+  color: #606266;
+}
+
+/* 海报卡片：固定图片框 —— 料号/商品名/包装三行都是固定行高，
+   图片区（.pimg flex:1）高度就恒定了，cover 的放大倍率每张卡一致 */
 .ps-page :deep(.plist) {
   box-sizing: border-box;
   /* 图片要贴到卡片边缘，所以左右不留内边距；文字区靠下面 .psku/.pname 自己补 padding */
