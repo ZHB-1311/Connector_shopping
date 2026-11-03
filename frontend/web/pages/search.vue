@@ -955,13 +955,17 @@ watch(() => route.fullPath, () => {
   transition: var(--ease, all 0.2s ease-in-out);
   position: relative;
 }
-/* 横排浮层靠右：不再横跨整行，两个按钮并排贴到右侧操作列左边，信息单在左、海报在右 */
+/* 员工操作浮层：右边缘与操作列（加入购物车/立即采购）右边齐平，横排在「立即采购」下方 */
 .ct-row > .ct-staff {
   top: auto;
   left: auto;
-  right: 200px;
+  right: 16px;                     /* 与 .ct-row 右内边距一致 = 操作列右边缘 */
   bottom: 10px;
   justify-content: flex-end;
+}
+/* 只有含员工浮层的行才在底部留横带，普通用户的行不受影响 */
+.ct-row:has(> .ct-staff) {
+  padding-bottom: 44px;
 }
 .ct-row:hover {
   background: var(--c-bg);

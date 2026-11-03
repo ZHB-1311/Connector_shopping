@@ -2026,13 +2026,17 @@ watch(
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
-/* 横排浮层靠右：不再横跨整行，两个按钮并排贴到右侧操作列左边，信息单在左、海报在右 */
+/* 员工操作浮层：右边缘与操作列（加入购物车/立即采购）右边齐平，横排在「立即采购」下方 */
 .ct-row > .ct-staff {
   top: auto;
-  left: auto;                      /* 关键：左边改成 auto，容器宽度收缩到按钮内容宽 */
-  right: 168px;                    /* 让出的宽度＝右侧操作列，别改小了否则压住「加入购物车」 */
+  left: auto;                      /* 左边 auto，容器宽度收缩到两个按钮的内容宽 */
+  right: 16px;                     /* 与 .ct-row 右内边距一致 = 操作列右边缘 */
   bottom: 10px;
-  justify-content: flex-end;       /* 关键：space-between → flex-end，按钮整体靠右 */
+  justify-content: flex-end;       /* 两个按钮并排贴右，信息单在左、海报在右 */
+}
+/* 只有含员工浮层的行才在底部留横带，普通用户的行不会被撑高、也不会压住「立即采购」 */
+.ct-row:has(> .ct-staff) {
+  padding-bottom: 44px;
 }
 .ct-row__media {
   position: relative;
