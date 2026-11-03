@@ -1,0 +1,109 @@
+# 旧站 → 新站 商品增量同步
+
+把旧站 `test.dzyjzj.com`（库 `nshop`，MySQL 5.7 @127.0.0.1:3306，**只读**）新增的商品，
+连同其分类、商户、图片/PDF 一起搬到新站 `new.dzyjzj.com`（库 `nshop_tp8_v2`，MySQL 8 @127.0.0.1:3307）。
+
+## 为什么需要它
+
+两库表名/列名同源（`sp_goods` / `sp_seller` / `sp_goods_cate`），但有 12 个字段是新站自己造的：
+
+| 新站独有 | 处理 |
+|---|---|
+| `cate_pid` / `cate_ids` | 由旧站 `sp_goods_cate_relation` 的父子关系派生 |
+| `attrs` | 由 `bzdw`（包装方式）+ 品牌派生（旧站 `sp_goods_attr` 这批是空的） |
+| `content` | 旧站 `sp_goods_content` 合并进来 |
+| `Product_Source` | 固定 `1`（沿用 2026-10-20 旧站商品口径） |
+| `media` / `aliases` / `skus` / `ensure_ids` | 留空（旧站是 6 张独立表，这批商品无此类数据） |
+| `composite_score` / `search_text` / `search_norm` | **STORED GENERATED，不写** |
+
+另外旧站独有 `bzfs`（包装方式），新站没有该字段，**直接丢弃不迁移**。
+
+## 口径
+
+- **新增判定**：新站 `sp_goods` 按 `sku` 查不到才插；查得到一律跳过，不覆盖（只插不改）。
+- **分类**：按「完整名字路径」匹配新站；缺的按旧站父子关系新建，`pid` 用**新站分类 id**，
+  `path` 写成 `,根,子,` 形式。
+- **商户**：先看新站同 id 且简码一致 → 复用；否则按 `code` 查；都没有 → 新建 `sp_seller` +
+  `sp_seller_user`（账号/密码/salt 原样搬旧站，商户用老密码即可登录）。
+- **简码冲突**：优先改动 `product_source != 1` 的一方（改名为 `简码X1`），把原简码让给旧站商户；
+  若占用者是自营（`product_source = 1`），则旧站商户自己改名为 `简码N1`。
+- **文件**：旧站 `/www/wwwroot/test.dzyjzj.com/public/storage/Product/<型号>/` →
+  新站 `public/storage/product/<safe_sku>/`，并按新站规范改名
+  （`<SKU>_img1.jpg` / `<SKU>_pdf.pdf` / `<SKU>_2D图.*` …）。
+  `logoimg` 重算为水印缓存地址；`epdf` 强制等于 `ppdf`。
+- **幂等**：所有判断都基于目标库当前状态，重跑 dry 应命中 0。
+
+## 用法
+
+```bash
+# 只读预览（不写库、不复制文件）
+[服务器·root] cd /www/wwwroot/new.dzyjzj.com
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_goods.php dry
+
+# 指定批次起点 / 限量试跑
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_goods.php dry --since=2026-10-20 --limit=3
+
+# 正式执行
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_goods.php run --since=2026-10-20
+```
+
+`--since` 是旧站 `sp_goods.create_time` 的起始日期（含当天），默认 `2026-10-20`。
+
+> 必须用 **root** 跑：要写 `/www/wwwroot/backups/`（root 755）和 `public/storage/product/`。
+> 跑完脚本会 `chown -R www:www public/storage/product`；若 `runtime/` 出现 root 属主文件，
+> 记得 `chown -R www:www runtime`。
+
+## 执行前必做
+
+```bash
+[服务器·root] cd /www/wwwroot/new.dzyjzj.com
+[服务器·root] docker exec mysql8-new mysqldump -uroot -p"$P" --single-transaction \
+    --no-create-info --complete-insert nshop_tp8_v2 \
+    sp_goods sp_seller sp_seller_user sp_goods_cate \
+  | gzip > /www/wwwroot/backups/new.dzyjzj.com/database/before_old_sync_$(date +%Y%m%d_%H%M%S).sql.gz
+```
+
+> `--no-create-info` 不能省（见 `docs/incidents.md` 事故二，漏了就带 `DROP TABLE`）。
+
+## 回滚
+
+脚本在 run 模式下边跑边写两个文件到 `/www/wwwroot/backups/new.dzyjzj.com/database/`：
+
+- `old_sync_<ts>.rollback.sql`：逐行 `DELETE FROM ... WHERE id=<新id>`（含新建分类/商户/账号/商品），
+  简码改名则写 `UPDATE sp_seller SET code=旧值 WHERE id=...`
+- `old_sync_<ts>.newfiles.txt`：本次新增的文件绝对路径，逐条 `rm`（**不要 rm -rf 目录**）
+
+```bash
+[服务器·root] docker exec -i mysql8-new mysql -uroot -p"$P" --default-character-set=utf8mb4 \
+    nshop_tp8_v2 < /www/wwwroot/backups/new.dzyjzj.com/database/old_sync_<ts>.rollback.sql
+
+[服务器·root] while read -r f; do [ "${f:0:1}" = "/" ] && rm -f "$f"; done \
+    < /www/wwwroot/backups/new.dzyjzj.com/database/old_sync_<ts>.newfiles.txt
+```
+
+## 执行后
+
+```bash
+[服务器·root] rm -rf /www/wwwroot/new.dzyjzj.com/runtime/cache/*
+[服务器·root] PID=$(ps -eo pid,args | grep '[p]hp-fpm: master process (/www/server/php/82/etc/php-fpm.conf)' | awk '{print $1}')
+[服务器·root] kill -USR2 $PID
+```
+
+脚本末尾已自动调用 `bumpCateCache()`；再跑一次 `dry` 应命中 0（幂等验证）。
+
+## 已验证批次
+
+| 批次 | 范围 | 结果 |
+|---|---|---|
+| 2026-11-03 | 旧站 `create_time >= 2026-10-20` 的 484 条（5 个 SKU 新站已存在 → 跳过） | 新建分类 13（590–602）、商户 18（+18 账号，id 2343–2360）、商品 **479**；复制文件 662 个；`cate_*` 修正 460 行；幂等复跑命中 0 |
+
+本次踩到的两个坑（已修进脚本）：
+
+1. **`#` 必须保留**：旧站 PDF 文件名大量带 `#`（`DP公头 28#排线夹.pdf`），
+   `goods_storage_rel()` 会把 `#` 当锚点截断 → 33 个文件误判「缺失」。脚本改用自带的
+   `storageRel()`（只去查询串）。
+2. **分类必须映射成新站 id**：直接用旧站 `cate_id` 会让商品挂到错误/不存在的分类
+   （旧站 475 → 新站 594）。脚本先建 `旧→新` 映射再写入，并有 `5.5 修正分类` 幂等兜底。
+
+商户匹配顺序（缺一不可）：同 id 且简码一致 → 公司名完全一致 → 去噪公司名一致/互为包含且唯一 →
+简码命中 → 新建。前两步能避免「同一家公司因简码不同而被重复创建」。
