@@ -31,14 +31,14 @@
           <ul class="oneul act">
             <span class="lm">类目：</span>
             <li v-for="l in topCateList" :key="l.id" :class="{ active: l.is_current || l.is_parent }">
-              <NuxtLink :to="{ path: '/search', query: { keyword, cid: l.id } }">
+              <NuxtLink :to="{ path: '/search', query: cateQuery(l.id) }">
                 {{ l.name }}
                 <i v-if="l.children && l.children.length" style="display: none" class="layui-icon">&#xe61a;</i>
               </NuxtLink>
             </li>
             <template v-if="moreCates.length">
               <div class="lmpos">
-                <span class="all"><NuxtLink :to="{ path: '/search', query: { keyword } }">全部</NuxtLink></span>
+                <span class="all"><NuxtLink :to="{ path: '/search', query: cateQuery() }">全部</NuxtLink></span>
                 <span class="zk" :class="{ cls: !showMoreCates }" @click="showMoreCates = !showMoreCates">
                   {{ showMoreCates ? '收起' : '展开' }}
                   <i class="layui-icon" :class="showMoreCates ? 'layui-icon-up' : 'layui-icon-down'"></i>
@@ -46,7 +46,7 @@
               </div>
               <div v-show="showMoreCates" class="xfl">
                 <li v-for="l in moreCates" :key="l.id" :class="{ active: l.is_current || l.is_parent }">
-                  <NuxtLink :to="{ path: '/search', query: { keyword, cid: l.id } }">
+                  <NuxtLink :to="{ path: '/search', query: cateQuery(l.id) }">
                     {{ l.name }}
                     <i v-if="l.children && l.children.length" style="display: none" class="layui-icon">&#xe61a;</i>
                   </NuxtLink>
@@ -261,7 +261,9 @@ const resKeyword = ref(String(route.query.search || ''))
 // hasFilters：URL 里是否带了排序/标记筛选/库存/结果内搜索，用于 0 条时给出「清空筛选条件」出口
 const hasFilters = computed(() => !!(route.query.sortname || route.query.stock || route.query.search))
 
-// shownList：合并态下按盖楼码 glm 分组，每组只保留第一条；glm 为空的不参与合并
+// shownList：合并态下按盖楼码 glm 分组，每组只保留第一条；glm 为空的不参与合并。
+// 合并已由后端按 merge=1 分组（total/页数按组数算），这里只作为兜底：
+// 万一命中旧缓存里未合并的数据，也不会把同盖楼码的替代品重复展示。
 const shownList = computed<any[]>(() => {
   if (!mergeAlts.value) return list.value
   const seen = new Set<string>()
@@ -287,6 +289,20 @@ function pushQuery(patch: Record<string, any>) {
     if (v === undefined || v === null || v === '' || v === 0 || v === '0' || v === false) delete q[k]
   }
   router.push({ query: q })
+}
+// cateQuery：切类目时保留当前排序/筛选（sortname/sorttype/stock/search/merge），只换 cid 并回到第 1 页；
+// 不传 id 即「全部」（去掉 cid，回到不带类目的搜索结果）
+function cateQuery(id?: number) {
+  const keep = ['sortname', 'sorttype', 'stock', 'search', 'merge']
+  const q: Record<string, any> = { keyword: keyword.value }
+  if (id) q.cid = id
+  for (const k of keep) {
+    const v = route.query[k]
+    if (v !== undefined && v !== null && v !== '' && v !== '0' && v !== 0) q[k] = v
+  }
+  // 没有 sortname 时 sorttype 没有意义（避免残留 sorttype 但排序仍是综合）
+  if (!q.sortname) delete q.sorttype
+  return q
 }
 // setSort：点综合/销量/浏览量/时间；已选中再点切换升降序
 function setSort(name: string) {
@@ -428,7 +444,9 @@ async function load() {
       sortname: sortname.value === 'comprehensive' ? undefined : sortname.value,
       sorttype: sortname.value === 'comprehensive' ? undefined : sorttype.value,
       stock: stockOnly.value || undefined,
-      search: String(route.query.search || '') || undefined
+      search: String(route.query.search || '') || undefined,
+      // 替代品合并交给后端按盖楼码分组（total/页数按组数算，跨页不会重复）
+      merge: mergeAlts.value ? 1 : undefined
     })
   } catch {
     list.value = []

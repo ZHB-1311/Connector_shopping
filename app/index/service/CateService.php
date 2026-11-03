@@ -1375,6 +1375,8 @@ class CateService
         $stock    = (int) ($search1['stock'] ?? 0);
         // 结果内搜索与主关键词同口径：先转大写（search_norm 存的是大写），再交给 applyInnerKeyword 拆词
         $inner    = strtoupper(trim((string) ($search1['inner'] ?? '')));
+        // 替代品合并：merge=1 时按盖楼码 glm 分组，同一盖楼码只出一行（与分类页 zhedie 同口径，total/页数按组数算）
+        $merge    = (int) ($search1['merge'] ?? 0) === 1 ? 1 : 0;
 
 
 
@@ -1399,7 +1401,7 @@ class CateService
      
 
         // 先尝试不拆词搜索
-        $firstSearchResult = $this->searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid, $sortname, $sorttype, $stock, $inner);
+        $firstSearchResult = $this->searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid, $sortname, $sorttype, $stock, $inner, $merge);
 
         if ($firstSearchResult && isset($firstSearchResult['data']['seller_id'])) {
             return $firstSearchResult['data']['seller_id'];
@@ -1420,7 +1422,7 @@ class CateService
         }
 
         // 如果不拆词搜索没有结果，进行拆词搜索
-        return $this->searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid, $sortname, $sorttype, $stock, $inner, $ty);
+        return $this->searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid, $sortname, $sorttype, $stock, $inner, $ty, $merge);
     }
 
     /**
@@ -1659,7 +1661,7 @@ class CateService
     /**
      * 不拆词搜索
      */
-    private function searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid, $sortname = 'comprehensive', $sorttype = 'desc', $stock = 0, $inner = '')
+    private function searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid, $sortname = 'comprehensive', $sorttype = 'desc', $stock = 0, $inner = '', $merge = 0)
     {
         $where = [];
         $where[] = ['goods.is_del', '=', 2];
@@ -1734,6 +1736,7 @@ class CateService
         // 但用户勾了筛选（仅显示有货/标记筛选/结果内搜索）时必须走列表，否则跳过去的商品可能根本不符合筛选。
         $hasFilter = $stock === 1
             || $inner !== ''
+            || $merge === 1
             || in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'], true);
         if ($search !== '' && !$hasFilter) {
             $quick = $goodsModel->field('id')
@@ -1789,6 +1792,10 @@ class CateService
             }
             // 兜底二级排序：价格/销量大量同值时保证分页稳定
             $goodsQuery->order('goods.id', 'desc');
+            // 替代品合并：按盖楼码分组（GLM 为空用 id 兜底单独成组），total 与页数由 TP 按组数统计
+            if ($merge === 1) {
+                $goodsQuery->group($this->glmGroupKey());
+            }
             $goodsList = $goodsQuery
                 ->paginate([
                     'list_rows' => $limit,
@@ -1828,6 +1835,10 @@ class CateService
             }
             // 兜底二级排序：价格/销量大量同值时保证分页稳定
             $goodsQuery->order('goods.id', 'desc');
+            // 替代品合并：按盖楼码分组（GLM 为空用 id 兜底单独成组），total 与页数由 TP 按组数统计
+            if ($merge === 1) {
+                $goodsQuery->group($this->glmGroupKey());
+            }
             $goodsList = $goodsQuery
                 ->paginate([
                     'list_rows' => $limit,
@@ -1969,7 +1980,7 @@ class CateService
     /**
      * 拆词搜索
      */
-    private function searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid, $sortname = 'comprehensive', $sorttype = 'desc', $stock = 0, $inner = '', $ty = 0)
+    private function searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid, $sortname = 'comprehensive', $sorttype = 'desc', $stock = 0, $inner = '', $ty = 0, $merge = 0)
     {
 
         // 拆词处理：支持空格、逗号、短横线作为分隔符
@@ -1988,6 +1999,11 @@ class CateService
         if (in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'], true)) {
             $where[] = ['goods.' . $sortname, '=', 1];
         }
+        // 是否有用户筛选：有则不做「唯一命中直接跳详情」，把列表留给用户
+        $hasFilter = $stock === 1
+            || $inner !== ''
+            || $merge === 1
+            || in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'], true);
 
         $where1 = [];
 
@@ -2066,6 +2082,11 @@ class CateService
                 ->order('goods.id', 'desc');   // 最后按ID排序
         }
 
+        // 替代品合并：按盖楼码分组（GLM 为空用 id 兜底单独成组），total 与页数由 TP 按组数统计
+        if ($merge === 1) {
+            $query->group($this->glmGroupKey());
+        }
+
         $goodsList = $query->paginate([
             'list_rows' => $limit,
             'var_page' => 'page',
@@ -2093,7 +2114,8 @@ class CateService
 
         $count = count($goodsList);
 
-        if ($count == 1) {   // 只有一条：直接跳到产品页
+        // 只有 1 条且用户没勾筛选时直接跳产品页；合并态/筛选态留在列表（否则筛选结果只剩 1 条就"看不见列表"了）
+        if ($count == 1 && !$hasFilter) {
             // ty=1 是接口调用方（新版 PC 搜索页/H5），必须返回 JSON；不能 echo JS，否则前端 JSON 解析失败显示空列表
             return $this->quickHitResult((int) $goodsList[0]['id'], '', $ty);
         }

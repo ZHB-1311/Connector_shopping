@@ -225,6 +225,8 @@ class WebCate extends WebBase
         $sorttype = (string) $this->param('sorttype', 'desc');
         $stock    = intval($this->param('stock', 0));
         $inner    = trim((string) $this->param('search', ''));
+        // 替代品合并：merge=1 时按盖楼码 glm 分组，与分类页 /api/webCate/goods 的 merge 同口径
+        $merge    = intval($this->param('merge', 0)) === 1 ? 1 : 0;
 
         if (preg_match('/^HYC\d{6}$/i', $keywords)) {
             return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
@@ -247,6 +249,7 @@ class WebCate extends WebBase
             'sorttype' => $sorttype,
             'stock'    => $stock,
             'inner'    => $inner,
+            'merge'    => $merge,
         ], $limit, 1);
         if (is_array($res)) {
             cache($cacheKey, $res, 300);
