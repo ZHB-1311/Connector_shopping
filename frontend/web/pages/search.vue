@@ -955,12 +955,13 @@ watch(() => route.fullPath, () => {
   transition: var(--ease, all 0.2s ease-in-out);
   position: relative;
 }
-/* 横排：浮层横跨整行 —— 加入信息单在整行最左（缩略图左下），加入海报仍在右侧操作列之前 */
+/* 横排浮层靠右：不再横跨整行，两个按钮并排贴到右侧操作列左边，信息单在左、海报在右 */
 .ct-row > .ct-staff {
   top: auto;
-  left: 6px;
+  left: auto;
   right: 200px;
   bottom: 10px;
+  justify-content: flex-end;
 }
 .ct-row:hover {
   background: var(--c-bg);

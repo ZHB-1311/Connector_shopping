@@ -2026,12 +2026,13 @@ watch(
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
-/* 横排：浮层横跨整行 —— 加入信息单在整行最左（缩略图左下），加入海报仍在右侧操作列之前 */
+/* 横排浮层靠右：不再横跨整行，两个按钮并排贴到右侧操作列左边，信息单在左、海报在右 */
 .ct-row > .ct-staff {
   top: auto;
-  left: 6px;
-  right: 168px;
+  left: auto;                      /* 关键：左边改成 auto，容器宽度收缩到按钮内容宽 */
+  right: 168px;                    /* 让出的宽度＝右侧操作列，别改小了否则压住「加入购物车」 */
   bottom: 10px;
+  justify-content: flex-end;       /* 关键：space-between → flex-end，按钮整体靠右 */
 }
 .ct-row__media {
   position: relative;
