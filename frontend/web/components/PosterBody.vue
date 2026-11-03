@@ -55,7 +55,6 @@
         :key="product.id + '-' + index"
         class="plist"
         :data-id="product.id"
-        :style="{ height: form.productHeight + 'px' }"
       >
         <div class="pimg">
           <!-- pimg-img：商品图改为背景图铺满（background-size:cover），html2canvas 支持它；

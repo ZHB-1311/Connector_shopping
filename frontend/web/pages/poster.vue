@@ -184,12 +184,8 @@
                 <label>产品间距</label>
                 <div class="fm-ctl"><input v-model.number="form.gap" type="range" min="5" max="60" step="5" class="pt-range" /><input v-model.number="form.gap" type="number" class="pt-num-in" /></div>
               </div>
-              <div class="fm-item">
-                <label>产品高度</label>
-                <div class="fm-ctl"><input v-model.number="form.productHeight" type="range" min="100" max="900" step="10" class="pt-range" /><input v-model.number="form.productHeight" type="number" class="pt-num-in" /></div>
-              </div>
-              <!-- 「图片高度」已移除：商品图铺满图片区（background-size:cover），图片区高度 =
-                   产品高度 − 文字区（料号/商品名/包装三行固定高度），所有卡片一致，无需单独调 -->
+              <!-- 「产品高度 / 图片高度」已移除：图片区固定为原图比例 935:650（≈1.44），
+                   高度由卡片宽度自动算出（列数一变就跟着变），铺满且不裁图，无需再手动调 -->
             </section>
           </div>
 
@@ -618,7 +614,6 @@ const form = reactive({
   subtitle: '专注电子连接器二十年，用心做好每一款产品 欢迎代理商|生产工厂|同行来电合作',
   columns: 6,
   gap: 18,
-  productHeight: 324,
   posterWidth: 2480,
   posterHeight: 3588,
   topHeight: 426,
@@ -1172,10 +1167,41 @@ const groupedProducts = computed(() => {
   })
 })
 
+// cardHeight：卡片实际高度（分页要用）。图片区固定为原图比例 935:650（≈1.44）后，
+// 卡片高度不再由滑杆决定，而是「卡片宽 ÷ 1.44 + 文字区固定高」随列数变化，
+// 所以这里按与 CSS 相同的公式算一份（改卡片样式时两处要同步）：
+//   图片区 = 卡片宽 / (935/650)；文字区 = 料号(1.3em) + 商品名 2 行(2.5em) + 包装(1.3em)
+//   + 三个 2px 外边距 + 三个 6px 行间距 + 卡片 8px 下内边距
+const IMG_RATIO = 935 / 650
+const cardHeight = computed(() => {
+  const cols = Math.max(2, Number(form.columns) || 6)
+  const gap = Number(form.gap) || 0
+  const contentWidth = (Number(form.posterWidth) || 2480) - 60 // 内容区左右各 30px 内边距
+  const cardWidth = (contentWidth - (cols - 1) * gap) / cols
+  const textHeight =
+    1.3 * (Number(form.skuFontSize) || 16) +
+    2.5 * (Number(form.nameFontSize) || 14) +
+    1.3 * 12.5 +
+    3 * 2 +
+    3 * 6 +
+    8
+  return Math.round(cardWidth / IMG_RATIO + textHeight)
+})
+
+// contentAvailHeight：内容区真实可用高度，与 PosterBody 里的 --content-h 同口径：
+// 海报总高 − 页头高 − 页脚高（模板一/二被主题写死成 426 / 302，其余模板用表单里的值）
+const contentAvailHeight = computed(() => {
+  const fixedHeader = form.style === 'style9' || form.style === 'style0'
+  const top = fixedHeader ? 426 : Number(form.topHeight) || 0
+  const bom = fixedHeader ? 302 : Number(form.bottomHeight) || 0
+  return Math.max(0, (Number(form.posterHeight) || 0) - top - bom)
+})
+
 const productsPerPosterPage = computed(() => {
   const columns = form.columns
-  const rowHeight = form.productHeight + form.gap
-  const availableHeight = form.contentHeight - 60
+  const rowHeight = cardHeight.value + form.gap
+  // 内容区上下各 30px 内边距
+  const availableHeight = contentAvailHeight.value - 60
   const rows = Math.max(1, Math.floor(availableHeight / rowHeight))
   return columns * rows
 })
@@ -2700,6 +2726,8 @@ onUnmounted(() => {
 
 .ps-page :deep(.plist) {
   box-sizing: border-box;
+  /* 卡片高度不再写死：图片区按 1.44 比例撑开，卡片高度 = 图片区 + 文字区，自动一致 */
+  height: auto;
   /* 图片要贴到卡片边缘，所以左右不留内边距；文字区靠下面 .psku/.pname 自己补 padding */
   padding: 0 0 8px;
   white-space: normal;
@@ -2713,13 +2741,18 @@ onUnmounted(() => {
   /* 圆角交给 .plist 的 overflow:hidden 去裁，图片区自己不再画白边 */
   border-radius: 0;
   padding: 0;
-  /* 关键：允许图片区收缩。主题里 .pimg 是 flex:1，默认 min-height:auto 时会被
-     行内定高的子元素撑开，剩下的空间不够文字行 → 料号/商品名被 .plist 的
-     overflow:hidden 直接裁掉 */
+  /* 图片区固定成原图比例 935:650（≈1.44）：高度 = 卡片宽 / 1.44，列数一变自动跟着变。
+     比例一致时 background-size:cover 等于原图直接铺满，不再上下裁掉商品；
+     写死 flex:none 是为了不再被 .plist 的剩余高度影响（那样每张卡的高度会不一致） */
+  flex: none;
+  width: 100%;
+  /* 主题给 .pimg 写了 height:180px，会让 aspect-ratio 失效，必须改回 auto 由比例算高度 */
+  height: auto;
+  aspect-ratio: 935 / 650;
   min-height: 0;
 }
-/* pimg-img：绝对定位铺满图片区，cover 裁切不留白（html2canvas 支持 background-size:cover，
-   而它不支持 object-fit，所以这里不能用 <img> + object-fit） */
+/* pimg-img：绝对定位铺满图片区。图片区已是 1.44 比例，cover 基本不裁；
+   html2canvas 不支持 object-fit，所以这里必须用背景图 */
 .ps-page :deep(.pimg-img) {
   position: absolute;
   inset: 0;
