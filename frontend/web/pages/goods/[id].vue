@@ -91,7 +91,6 @@
       <div v-if="toast" class="gd-toast" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.4 4.4L18.5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         <span>{{ toast }}</span>
-        <NuxtLink class="gd-toast__link" to="/cart">去购物车</NuxtLink>
       </div>
     </Transition>
   </Teleport>

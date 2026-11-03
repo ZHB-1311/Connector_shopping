@@ -22,6 +22,16 @@
               <div v-if="ci === 0 && loading" class="cc__state">加载中…</div>
               <div v-else-if="!col.nodes.length" class="cc__state">{{ ci === 0 ? '暂无分类' : '该分类下暂无子分类' }}</div>
               <template v-else>
+                <!-- 允许选中间级时，在子分类列顶部补「XXX（全部）」：点它只选到父级（整棵子树） -->
+                <button
+                  v-if="allowParent && ci > 0"
+                  type="button"
+                  class="cc__item cc__item--all"
+                  :class="{ 'is-on': pathIds.length === ci }"
+                  @click="pickParent(ci)"
+                >
+                  <span>{{ levelName(ci - 1) }}（全部）</span>
+                </button>
                 <button
                   v-for="n in col.nodes"
                   :key="n.id"
@@ -57,11 +67,14 @@ const props = withDefaults(defineProps<{
   options?: CateNode[]
   placeholder?: string
   loading?: boolean
+  /** 是否允许选中间级：为 true 时子分类列顶部多一行「XXX（全部）」，点它选父级 */
+  allowParent?: boolean
 }>(), {
   modelValue: '',
   options: () => [],
   placeholder: '请选择分类',
-  loading: false
+  loading: false,
+  allowParent: false
 })
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 
@@ -208,6 +221,21 @@ function pick(ci: number, n: CateNode) {
 
 function clear() {
   emit('update:modelValue', '')
+  close()
+}
+
+/** levelName：取某一列当前选中的分类名，用于「XXX（全部）」这一行的文案 */
+function levelName(ci: number) {
+  const hit = (columns.value[ci]?.nodes || []).find((n) => Number(n.id) === Number(pathIds.value[ci]))
+  return hit ? hit.name : ''
+}
+
+/** pickParent：点「（全部）」时只选到父级，emit 父级 id 后关闭（父级表示整棵子树） */
+function pickParent(ci: number) {
+  const id = pathIds.value[ci - 1]
+  if (!id) return
+  pathIds.value = pathIds.value.slice(0, ci)
+  emit('update:modelValue', String(id))
   close()
 }
 

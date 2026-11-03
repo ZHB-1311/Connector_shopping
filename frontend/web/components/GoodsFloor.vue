@@ -79,13 +79,6 @@
                   <h1 class="detailHd" style="padding: 0">
                     <!-- 名称可点复制 + 右侧复制图标：与「商品料号」同一套交互（复制成功图标变绿 1.6s + 顶部 toast） -->
                     <span class="detailHd_cap copy-txt" @click="copyText(detail.name, 'name')">{{ detail.name }}<font v-if="selectedPin">{{ pinSuffix }}</font></span>
-                    <i
-                      title="复制商品名称"
-                      class="layui-icon copy-sku detailHd__copy"
-                      :class="{ 'is-copied': copiedKey === 'name' }"
-                      @click.stop="copyText(detail.name, 'name')"
-                      >&#xe630;</i
-                    >
                   </h1>
 
                   <table id="detail_kyTab">
@@ -95,10 +88,10 @@
                         <td class="ty">
                           <span class="copy-txt" @click="copyText(skuEff, 'sku')">{{ skuEff || '--' }}</span>
                           <i
-                            title="点击复制"
+                            title="复制商品信息"
                             class="layui-icon copy-sku"
                             :class="{ 'is-copied': copiedKey === 'sku' }"
-                            @click="copyText(skuEff, 'sku')"
+                            @click="copyText(copyTextValue, 'sku')"
                             >&#xe630;</i
                           >
                         </td>
@@ -112,7 +105,7 @@
                         </td>
                       </tr>
                       <!-- 盖楼码：不再按登录态隐藏，未登录与登录看到一致（接口对匿名也返回 glm） -->
-                      <tr>
+                      <tr v-if="isAdmin">
                         <th width="80">盖楼码</th>
                         <td>{{ detail.glm || '--' }}</td>
                       </tr>
@@ -256,7 +249,7 @@
               <p v-else-if="Number(clearance.allow_purchase) !== 1" class="clr-info__state is-pause">暂停销售</p>
             </div>
             <div class="mintitle mintitle--price">
-              <span class="price-title">最新价格</span>
+              <div class="price-title">最新价格</div>
               <!-- 对齐旧站：管理员点 ⓘ 显示/隐藏当前今日价格与历史最高价（普通用户整块不渲染） -->
               <template v-if="isAdmin">
                 <button
@@ -322,7 +315,7 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td class="td-num2">广东仓</td>
+                    <td class="td-num2">深圳仓</td>
                     <td class="td-num3">{{ stock || 0 }}PCS</td>
                   </tr>
                 </tbody>
@@ -563,6 +556,7 @@
             :class="{ 'is-active': activeTab === 9 }"
           >
             <div class="edit-form">
+              <div class="edit-body">
               <!-- 左栏：供应商信息（对应 test 的 table.ta1） -->
               <div class="edit-col edit-col-l">
                 <div class="edit-row">
@@ -617,6 +611,30 @@
                   <label class="check_label">备注</label>
                   <textarea v-model="editForm.beizhu" class="beizhu" />
                 </div>
+
+                <!-- 多图上传：贴左栏底部（margin-top:auto），与右栏「最新更新时间」同一水平线 -->
+                <div class="edit-row edit-row-auto edit-upload">
+                  <label class="check_label">多图上传</label>
+                  <div class="upload-box">
+                    <button type="button" class="upload-add" :disabled="uploading" @click="pickImages">
+                      {{ uploading ? '上传中...' : '+ 多图片上传' }}
+                    </button>
+                    <div class="upload-list">
+                      <div v-for="(im, i) in editForm.imglist" :key="i" class="upload-item">
+                        <a :href="im" target="_blank"><img :src="im" alt="" /></a>
+                        <button type="button" class="upload-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                      </div>
+                    </div>
+                    <input
+                      ref="imgFileInput"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      class="img-file"
+                      @change="onImagesPicked"
+                    />
+                  </div>
+                </div>
               </div>
 
               <!-- 右栏：商品信息（对应 test 的 table.ta2） -->
@@ -654,7 +672,7 @@
                       <button type="button" class="ladder-del" @click="editForm.listprice.splice(i, 1)">删除</button>
                     </div>
                     <div class="ladder-actions">
-                      <button type="button" class="ladder-add" @click="addLadderRow">+ 新增一梯</button>
+                      <button type="button" class="ladder-add" @click="addLadderRow">+ 新增一阶</button>
 
 
                       <button type="button" class="ladder-recalc" @click="recalcLadder">按今日价/最高价重算</button>
@@ -736,37 +754,8 @@
                   <span class="edit-static">{{ lastUpdateTime }}</span>
                 </div>
               </div>
+              </div>
               <div class="clear"></div>
-
-              <!-- 多图上传（对应 test 的「多图片上传」） -->
-              <table class="layui-table edit-upload">
-                <thead>
-                  <tr><th>多图上传</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>
-                      <button type="button" class="layui-btn" :disabled="uploading" @click="pickImages">
-                        {{ uploading ? '上传中...' : '多图片上传' }}
-                      </button>
-                      <div class="edit-upload-list">
-                        <div v-for="(im, i) in editForm.imglist" :key="i" class="img-item">
-                          <a :href="im" target="_blank"><img :src="im" width="100" height="100" alt="" /></a>
-                          <span class="delete-img" @click="editForm.imglist.splice(i, 1)">删除</span>
-                        </div>
-                      </div>
-                      <input
-                        ref="imgFileInput"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        class="img-file"
-                        @change="onImagesPicked"
-                      />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
 
               <!-- 大类规格（ruleData） -->
               <table v-if="ruleItemsClass.length" class="layui-table edit-rule-table">
@@ -1438,20 +1427,18 @@ const packaging = computed(() => {
   return '--'
 })
 
+/* copyTextValue：商品料号复制按钮写进剪贴板的文本，格式对齐 test 旧站隐藏 textarea（一行一条、无空行）。
+   取页面显示值而非接口原始值：名称带 pin 后缀、料号用 skuEff、含税价格用当前数量档的 unitPrice 兜底 detail.price */
 const copyTextValue = computed(() => {
-  const d = props.detail || {}
+  const d: any = props.detail || {}
+  const price = unitPrice.value > 0 ? unitPrice.value : (d.price || '')
   return [
-    `名称: ${d.name || ''}`,
-    '',
-    `料号: ${d.sku || ''}`,
-    '',
+    `名称: ${d.name || ''}${pinSuffix.value || ''}`,
+    `料号: ${skuEff.value || ''}`,
     `最小起订：${d.moq || ''}`,
-    '',
     `交期：${d.original_price || ''}`,
-    '',
     `包装方式：${packaging.value}`,
-    '',
-    `含税价格: ${d.price || ''}`
+    `含税价格: ${price}`
   ].join('\n')
 })
 
@@ -2104,15 +2091,29 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .edit-form {
   background: #fff;
 }
+/* 两栏用 flex 且等高：左栏被撑到右栏高度，多图上传靠 margin-top:auto 贴底 */
+.edit-body {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
 .edit-col {
-  float: left;
+  float: none;
 }
 .edit-col-l {
+  display: flex;
+  flex: 0 0 480px;
+  flex-direction: column;
   width: 480px;
-  margin-right: 20px;
+  margin-right: 0;
 }
 .edit-col-r {
+  flex: 0 0 550px;
   width: 550px;
+}
+/* 固定行高在 flex 竖排里不被压缩 */
+.edit-col-l > .edit-row {
+  flex: 0 0 auto;
 }
 .edit-row {
   display: flex;
@@ -2375,42 +2376,71 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   margin: 0 3px 0 0;
   vertical-align: -2px;
 }
-/* 多图上传 */
+/* 多图上传：沿用上方表单的标签 + 26px 虚线描边按钮 + 100px 小图块 */
 .edit-upload {
-  margin-top: 10px;
+  width: 100%;
+  margin-top: auto; /* 推到左栏底部：与右栏「最新更新时间」齐平 */
 }
-.edit-upload-list {
+.upload-box {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 与「+ 新增一梯 / + 添加型号」完全同尺寸同色 */
+.upload-add {
+  width: auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px dashed #409eff;
+  border-radius: 3px;
+  background: #fff;
+  color: #409eff;
+  font-size: 12.5px;
+  line-height: 24px;
+  cursor: pointer;
+}
+.upload-add:hover:not(:disabled) {
+  background: #ecf5ff;
+}
+.upload-add:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.upload-list {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
-.edit-upload .img-item {
-  position: relative;
+.upload-item {
+  width: 100px;
+}
+.upload-item img {
+  display: block;
   width: 100px;
   height: 100px;
-}
-.edit-upload .img-item img {
-  display: block;
-  border: 1px solid #e4e7ed;
-  border-radius: 4px;
+  border: 1px solid #dedede;
+  border-radius: 3px;
   background: #fff;
   object-fit: cover;
 }
-.edit-upload .delete-img {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  padding: 0 6px;
+/* 删除：白底红框，与价格梯度/替代料号的「删除」一致 */
+.upload-del {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-top: 4px;
+  padding: 0;
+  border: 1px solid #ff4d4f;
   border-radius: 3px;
-  background: #ff4d4f;
-  color: #fff;
-  font-size: 12.5px;
-  line-height: 18px;
+  background: #fff;
+  color: #ff4d4f;
+  font-size: 12px;
+  line-height: 20px;
   cursor: pointer;
 }
-.edit-upload .delete-img:hover {
-  background: #000;
+.upload-del:hover {
+  background: #ff4d4f;
+  color: #fff;
 }
 .img-file {
   display: none;
