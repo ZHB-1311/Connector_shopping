@@ -1366,9 +1366,15 @@ class CateService
      */
     public function searchGoods($search1, int $limit,$ty=0)
     {
-        $search = strtoupper(trim($search1['search']));
+        $search = strtoupper(trim((string) ($search1['search'] ?? '')));
 
         $cid = $search1['cid'] ?? 0;
+        // 排序 / 标记筛选 / 库存 / 结果内搜索（与分类页 /api/webCate/goods 同口径；空值 = 保持综合排序）
+        $sortname = (string) ($search1['sortname'] ?? 'comprehensive');
+        $sorttype = (string) ($search1['sorttype'] ?? 'desc');
+        $stock    = (int) ($search1['stock'] ?? 0);
+        // 结果内搜索与主关键词同口径：先转大写（search_norm 存的是大写），再交给 applyInnerKeyword 拆词
+        $inner    = strtoupper(trim((string) ($search1['inner'] ?? '')));
 
 
 
@@ -1393,7 +1399,7 @@ class CateService
      
 
         // 先尝试不拆词搜索
-        $firstSearchResult = $this->searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid);
+        $firstSearchResult = $this->searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid, $sortname, $sorttype, $stock, $inner);
 
         if ($firstSearchResult && isset($firstSearchResult['data']['seller_id'])) {
             return $firstSearchResult['data']['seller_id'];
@@ -1414,7 +1420,47 @@ class CateService
         }
 
         // 如果不拆词搜索没有结果，进行拆词搜索
-        return $this->searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid);
+        return $this->searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid, $sortname, $sorttype, $stock, $inner, $ty);
+    }
+
+    /**
+     * sortField：把前台排序键映射成「商品表列 + 方向」，白名单防注入。
+     * 综合排序（comprehensive）返回 null，调用方保持原有顺序。
+     */
+    private function sortField(string $sortname, string $sorttype): ?array
+    {
+        $dir = strtolower($sorttype) === 'asc' ? 'asc' : 'desc';
+        if (in_array($sortname, ['price', 'views', 'sales', 'id'], true)) {
+            return ['goods.' . $sortname, $dir];
+        }
+        return null;
+    }
+
+    /**
+     * keepKwFirst：该排序键下是否仍要保留「文本命中优先」。
+     * 综合排序与标记筛选（推荐/新品/免费赠送/促销打折）都保留——标记筛选本身不排序，
+     * 若这里返回 false 会让整条 query 没有 ORDER BY，paginate 的 LIMIT/OFFSET 顺序不定，翻页会重复/漏行；
+     * 显式排序（价格/销量/浏览量/时间）不保留，否则价格不单调。
+     */
+    private function keepKwFirst(string $sortname): bool
+    {
+        return !in_array($sortname, ['price', 'views', 'sales', 'id'], true);
+    }
+
+    /**
+     * applyInnerKeyword：结果内搜索（工具栏小搜索框）的 WHERE 条件。
+     * 与分类页 WebCate::buildKeywordWheres 同口径：按空格/逗号拆词，每个词都必须命中（AND）。
+     * 不能整串丢给 applyKeywordWhere——"TYPE C" 会被归一化成 MATCH("TYPEC") 短语，恒 0 条。
+     */
+    private function applyInnerKeyword($q, string $inner, string $alias = ''): void
+    {
+        $words = array_values(array_filter(array_map('trim', preg_split('/[\s,，]+/u', $inner) ?: [])));
+        if (empty($words)) {
+            $words = [$inner];
+        }
+        foreach ($words as $w) {
+            $this->applyKeywordWhere($q, $w, $alias);
+        }
     }
 
     /**
@@ -1613,12 +1659,20 @@ class CateService
     /**
      * 不拆词搜索
      */
-    private function searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid)
+    private function searchWithoutSplit($search, $limit, $goodsModel, $seller,$ty,$cid, $sortname = 'comprehensive', $sorttype = 'desc', $stock = 0, $inner = '')
     {
         $where = [];
         $where[] = ['goods.is_del', '=', 2];
         $where[] = ['goods.is_show', '=', 1];
         $where[] = ['goods.is_open', '=', 0];
+        // 仅显示有货：只保留 stock > 0
+        if ($stock === 1) {
+            $where[] = ['goods.stock', '>', 0];
+        }
+        // 标记筛选（推荐/新品/免费赠送/促销打折）：与分类页一致，先过滤再排
+        if (in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'], true)) {
+            $where[] = ['goods.' . $sortname, '=', 1];
+        }
         $where1 =[];
 
         // 关键词命中：sp_goods.search_norm 是「名称/料号/替代料号/原厂料号/pin 料号」的归一化物化列
@@ -1627,6 +1681,14 @@ class CateService
         $keywordWhere = function ($q) use ($search) {
             $this->applyKeywordWhere($q, $search, 'goods');
         };
+
+        // 结果内搜索（工具栏小搜索框）：在主关键词命中的范围内再叠加一层 AND 关键词（拆词后每个词都要命中）
+        $innerWhere = null;
+        if ($inner !== '') {
+            $innerWhere = function ($q) use ($inner) {
+                $this->applyInnerKeyword($q, $inner, 'goods');
+            };
+        }
 
         // 分类内容并入：关键词命中「商品分类名」时，把该分类（含其子分类）下的商品一并作为命中。
         //
@@ -1661,7 +1723,7 @@ class CateService
         $fieldList = [
             'goods.id', 'goods.name', 'goods.name as title', 'goods.slider_image', 'goods.logoimg',
             'goods.sales', 'goods.collects', 'goods.price', 'goods.sku', 'goods.sub_name', 'goods.moq',
-            'goods.seller_id', 'bzs', 'bzdw',
+            'goods.seller_id', 'bzs', 'bzdw', 'goods.glm',
         ];
         if ($kwHitField !== '') {
             $fieldList[] = Db::raw($kwHitField);
@@ -1669,7 +1731,11 @@ class CateService
 
         // 快速命中：型号（sku）精确匹配，走索引。
         // 命中唯一时直接跳详情（贴型号找料是搜索最常见的用法）。
-        if ($search !== '') {
+        // 但用户勾了筛选（仅显示有货/标记筛选/结果内搜索）时必须走列表，否则跳过去的商品可能根本不符合筛选。
+        $hasFilter = $stock === 1
+            || $inner !== ''
+            || in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'], true);
+        if ($search !== '' && !$hasFilter) {
             $quick = $goodsModel->field('id')
                 ->where('sku', '=', $search)
                 ->where('is_del', '=', 2)
@@ -1709,9 +1775,20 @@ class CateService
                     });
                 });
             }
-            if ($kwHitField !== '') {
+            // 结果内搜索：叠加在关键词命中之上（AND）
+            if ($innerWhere) {
+                $goodsQuery->where($innerWhere);
+            }
+            // 文本命中优先：综合排序与标记筛选下都保留（否则过滤后整条 query 无 ORDER BY，翻页会重复/漏行）
+            if ($kwHitField !== '' && $this->keepKwFirst($sortname)) {
                 $goodsQuery->order('kw_hit', 'desc');
             }
+            $sf = $this->sortField($sortname, $sorttype);
+            if ($sf) {
+                $goodsQuery->order($sf[0], $sf[1]);
+            }
+            // 兜底二级排序：价格/销量大量同值时保证分页稳定
+            $goodsQuery->order('goods.id', 'desc');
             $goodsList = $goodsQuery
                 ->paginate([
                     'list_rows' => $limit,
@@ -1737,9 +1814,20 @@ class CateService
                     }
                 });
             }
-            if ($kwHitField !== '') {
+            // 结果内搜索：叠加在关键词命中之上（AND）
+            if ($innerWhere) {
+                $goodsQuery->where($innerWhere);
+            }
+            // 文本命中优先：综合排序与标记筛选下都保留（否则过滤后整条 query 无 ORDER BY，翻页会重复/漏行）
+            if ($kwHitField !== '' && $this->keepKwFirst($sortname)) {
                 $goodsQuery->order('kw_hit', 'desc');
             }
+            $sf = $this->sortField($sortname, $sorttype);
+            if ($sf) {
+                $goodsQuery->order($sf[0], $sf[1]);
+            }
+            // 兜底二级排序：价格/销量大量同值时保证分页稳定
+            $goodsQuery->order('goods.id', 'desc');
             $goodsList = $goodsQuery
                 ->paginate([
                     'list_rows' => $limit,
@@ -1784,7 +1872,8 @@ class CateService
         $count = count($goodsList);
 
 
-        if ($count == 1) {   //直接跳到产品页
+        // 只有 1 条时直接跳产品页；但用户勾了筛选时要留在列表里（否则筛选结果只剩 1 条就"看不见列表"了）
+        if ($count == 1 && !$hasFilter) {
             $onlyId = (int) $goodsList[0]['id'];
             $onlyPin = $this->pinNameByKeyword($goodsModel->where('id', $onlyId)->value('pin'), $search);
             return $this->quickHitResult($onlyId, $onlyPin, $ty);
@@ -1880,7 +1969,7 @@ class CateService
     /**
      * 拆词搜索
      */
-    private function searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid)
+    private function searchWithSplit($search, $limit, $goodsModel, $seller, $goodsCateModel, $cid, $sortname = 'comprehensive', $sorttype = 'desc', $stock = 0, $inner = '', $ty = 0)
     {
 
         // 拆词处理：支持空格、逗号、短横线作为分隔符
@@ -1891,6 +1980,14 @@ class CateService
         $where[] = ['goods.is_del', '=', 2];
         $where[] = ['goods.is_show', '=', 1];
         $where[] = ['goods.is_open', '=', 0];
+        // 仅显示有货：只保留 stock > 0
+        if ($stock === 1) {
+            $where[] = ['goods.stock', '>', 0];
+        }
+        // 标记筛选（推荐/新品/免费赠送/促销打折）：与分类页一致，先过滤再排
+        if (in_array($sortname, ['is_hot', 'is_recommend', 'is_new', 'is_free', 'is_discount'], true)) {
+            $where[] = ['goods.' . $sortname, '=', 1];
+        }
 
         $where1 = [];
 
@@ -1921,7 +2018,7 @@ class CateService
         if($cid > 0){
 
             // 构建查询 - 添加相关性评分和排序
-            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
+            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,goods.glm,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
@@ -1933,7 +2030,7 @@ class CateService
         }else{
 
             // 构建查询 - 添加相关性评分和排序
-            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,' . $relevanceField)
+            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,goods.glm,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
@@ -1952,10 +2049,22 @@ class CateService
             });
         }
 
-        // 按相关性评分降序排序
-        $query->order('relevance_score', 'desc')
-            ->order('goods.sales', 'desc') // 相关性相同按销量排序
-            ->order('goods.id', 'desc');   // 最后按ID排序
+        // 结果内搜索：叠加在关键词命中之上（AND，拆词后每个词都要命中）
+        if ($inner !== '') {
+            $query->where(function ($q) use ($inner) {
+                $this->applyInnerKeyword($q, $inner, 'goods');
+            });
+        }
+
+        // 显式排序优先；否则保持原「相关性 → 销量 → id」口径
+        $sf = $this->sortField($sortname, $sorttype);
+        if ($sf) {
+            $query->order($sf[0], $sf[1])->order('goods.id', 'desc');
+        } else {
+            $query->order('relevance_score', 'desc')
+                ->order('goods.sales', 'desc') // 相关性相同按销量排序
+                ->order('goods.id', 'desc');   // 最后按ID排序
+        }
 
         $goodsList = $query->paginate([
             'list_rows' => $limit,
@@ -1984,10 +2093,9 @@ class CateService
 
         $count = count($goodsList);
 
-        if ($count == 1) {   //直接跳到产品页
-            $url = '/index/goods/detail/?id=' . $goodsList[0]['id'];
-            echo '<script>window.location.href = "' . $url . '";</script>';
-            exit;
+        if ($count == 1) {   // 只有一条：直接跳到产品页
+            // ty=1 是接口调用方（新版 PC 搜索页/H5），必须返回 JSON；不能 echo JS，否则前端 JSON 解析失败显示空列表
+            return $this->quickHitResult((int) $goodsList[0]['id'], '', $ty);
         }
 
         // 其他分类树逻辑保持不变...

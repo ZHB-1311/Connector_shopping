@@ -220,6 +220,11 @@ class WebCate extends WebBase
         $keywords = trim((string) $this->param('keywords', $this->param('keyword', '')));
         $limit = intval($this->param('limit', 40));
         $cid = intval($this->param('cid', 0));
+        // 排序 / 标记筛选 / 库存 / 结果内搜索：与分类页 /api/webCate/goods 同一套参数口径
+        $sortname = (string) $this->param('sortname', 'comprehensive');
+        $sorttype = (string) $this->param('sorttype', 'desc');
+        $stock    = intval($this->param('stock', 0));
+        $inner    = trim((string) $this->param('search', ''));
 
         if (preg_match('/^HYC\d{6}$/i', $keywords)) {
             return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
@@ -235,7 +240,14 @@ class WebCate extends WebBase
             return json($cached);
         }
 
-        $res = $cateService->searchGoods(['search' => $keywords, 'cid' => $cid], $limit, 1);
+        $res = $cateService->searchGoods([
+            'search'   => $keywords,
+            'cid'      => $cid,
+            'sortname' => $sortname,
+            'sorttype' => $sorttype,
+            'stock'    => $stock,
+            'inner'    => $inner,
+        ], $limit, 1);
         if (is_array($res)) {
             cache($cacheKey, $res, 300);
         }

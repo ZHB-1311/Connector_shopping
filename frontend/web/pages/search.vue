@@ -56,20 +56,91 @@
           </ul>
         </div>
 
-        <div class="sr-bar">
-          <div class="sr-bar__count">共 <b class="num">{{ total }}</b> 条</div>
-          <div class="ct-seg" role="group" aria-label="视图切换">
-            <button type="button" class="ct-seg__btn" :class="{ 'is-on': viewMode === 'grid' }" aria-label="图片视图" @click="viewMode = 'grid'">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" /></svg>
+        <!-- ===== 排序 / 筛选标签 / 库存 / 视图 / 结果内搜索 ===== -->
+        <div class="ct-toolbar">
+          <div class="ct-toolbar__sort">
+            <button
+              v-for="s in sortOptions"
+              :key="s.name"
+              type="button"
+              class="ct-pill"
+              :class="{ 'is-on': sortname === s.name }"
+              @click="setSort(s.name)"
+            >
+              {{ s.label }}
+              <svg
+                class="ct-pill__arrow"
+                :class="{ 'is-asc': sortname === s.name && sorttype === 'asc' }"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M7 12l5 7 5-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </button>
-            <button type="button" class="ct-seg__btn" :class="{ 'is-on': viewMode === 'table' }" aria-label="列表视图" @click="viewMode = 'table'">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            <button
+              type="button"
+              class="ct-pill"
+              :class="{ 'is-on': sortname === 'price' }"
+              @click="togglePrice"
+            >
+              价格
+              <svg
+                class="ct-pill__arrow"
+                :class="{ 'is-asc': sortname === 'price' && sorttype === 'asc' }"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M7 12l5 7 5-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </button>
+            <!-- 替代品：按盖楼码 glm 合并，每组只留第一条（空 glm 不参与） -->
+            <button
+              type="button"
+              class="ct-pill"
+              :class="{ 'is-on': mergeAlts }"
+              :title="mergeAlts ? '当前按盖楼码合并，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
+              @click="toggleMergeAlts"
+            >{{ mergeAlts ? '替代品展开' : '替代品合并' }}</button>
+            <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts"> · 已合并同盖楼码</em></span>
+          </div>
+
+          <div class="ct-toolbar__tools">
+            <button
+              v-for="t in tagFilters"
+              :key="t.name"
+              type="button"
+              class="ct-tag"
+              :class="{ 'is-on': sortname === t.name }"
+              @click="toggleTag(t.name)"
+            >{{ t.label }}</button>
+
+            <label class="ct-switch" :class="{ 'is-on': stockOnly === 1 }">
+              <input type="checkbox" :checked="stockOnly === 1" @change="toggleStock">
+              <span class="ct-switch__track"><span class="ct-switch__thumb" /></span>
+              <span class="ct-switch__label">仅显示有货</span>
+            </label>
+
+            <div class="ct-seg" role="group" aria-label="视图切换">
+              <button type="button" class="ct-seg__btn" :class="{ 'is-on': viewMode === 'grid' }" aria-label="图片视图" @click="viewMode = 'grid'">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" /></svg>
+              </button>
+              <button type="button" class="ct-seg__btn" :class="{ 'is-on': viewMode === 'table' }" aria-label="列表视图" @click="viewMode = 'table'">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              </button>
+            </div>
+
+            <div class="ct-search">
+              <svg class="ct-search__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+              <input v-model="resKeyword" type="text" placeholder="搜索" autocomplete="off" @keyup.enter="applyInner">
+              <button v-if="resKeyword" type="button" class="ct-search__clear" aria-label="清空" @click="clearInner">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+              </button>
+            </div>
           </div>
         </div>
 
         <div v-if="viewMode === 'table'" class="ct-list">
-          <article v-for="g in list" :key="g.id" class="ct-row">
+          <article v-for="g in shownList" :key="g.id" class="ct-row">
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img :src="firstImage(g.slider_image)" :alt="g.name" loading="lazy">
             </NuxtLink>
@@ -111,7 +182,7 @@
         <!-- 网格视图：旧站式紧凑卡片（关键词高亮） -->
         <div v-else class="pt-grid">
           <ProductTile
-            v-for="g in list"
+            v-for="g in shownList"
             :key="g.id"
             :goods="g"
             :highlight="keyword"
@@ -135,6 +206,8 @@
      <div v-else-if="!sellers.length" class="no-jres">
       <div class="no-box">
         <span>该结果为空，请重新搜索</span>
+        <!-- 工具栏在 total > 0 里，0 条时整块消失，这里给出唯一能取消筛选的出口 -->
+        <button v-if="hasFilters" type="button" class="ct-btn ct-btn--primary sr-clear-filters" @click="clearFilters">清空筛选条件</button>
       </div>
     </div>
   </div>
@@ -163,6 +236,94 @@ const cateList = ref<any[]>([])
 const fname = ref<any>('')
 const showMoreCates = ref(false)
 const viewMode = ref<'grid' | 'table'>('grid')
+/* ===== 排序 / 标记筛选 / 库存 / 替代品合并：与分类页（/cate/[id]）同一套 URL 口径 ===== */
+const sortOptions = [
+  { name: 'comprehensive', label: '综合' },
+  { name: 'sales', label: '销量' },
+  { name: 'views', label: '浏览量' },
+  { name: 'id', label: '时间' }
+]
+const tagFilters = [
+  { name: 'is_recommend', label: '推荐' },
+  { name: 'is_new', label: '新品' },
+  { name: 'is_free', label: '免费赠送' },
+  { name: 'is_discount', label: '促销打折' }
+]
+// sortname：排序/标记筛选键（comprehensive/sales/views/id/price/is_recommend…）
+const sortname = computed(() => String(route.query.sortname || 'comprehensive'))
+const sorttype = computed(() => (route.query.sorttype === 'asc' ? 'asc' : 'desc'))
+// stockOnly：1 = 只看有货
+const stockOnly = computed(() => (Number(route.query.stock) === 1 ? 1 : 0))
+// mergeAlts：是否处于「替代品合并」态（URL 带 merge=1）
+const mergeAlts = computed(() => Number(route.query.merge) === 1)
+// resKeyword：工具栏「在结果中搜索」的输入框，回车后写进 URL 的 search 参数
+const resKeyword = ref(String(route.query.search || ''))
+// hasFilters：URL 里是否带了排序/标记筛选/库存/结果内搜索，用于 0 条时给出「清空筛选条件」出口
+const hasFilters = computed(() => !!(route.query.sortname || route.query.stock || route.query.search))
+
+// shownList：合并态下按盖楼码 glm 分组，每组只保留第一条；glm 为空的不参与合并
+const shownList = computed<any[]>(() => {
+  if (!mergeAlts.value) return list.value
+  const seen = new Set<string>()
+  const out: any[] = []
+  for (const g of list.value) {
+    const glm = String(g?.glm || '').trim()
+    if (!glm) {
+      out.push(g)
+      continue
+    }
+    if (seen.has(glm)) continue
+    seen.add(glm)
+    out.push(g)
+  }
+  return out
+})
+
+// pushQuery：改写搜索页 URL（保留 keyword/cid/limit），由下方 watch(route.fullPath) 触发重新请求
+function pushQuery(patch: Record<string, any>) {
+  const q: Record<string, any> = { ...route.query, ...patch }
+  for (const k of Object.keys(q)) {
+    const v = q[k]
+    if (v === undefined || v === null || v === '' || v === 0 || v === '0' || v === false) delete q[k]
+  }
+  router.push({ query: q })
+}
+// setSort：点综合/销量/浏览量/时间；已选中再点切换升降序
+function setSort(name: string) {
+  const nextType = sortname.value === name && sorttype.value === 'desc' ? 'asc' : 'desc'
+  pushQuery({ sortname: name === 'comprehensive' ? undefined : name, sorttype: name === 'comprehensive' ? undefined : nextType, page: 1 })
+}
+// togglePrice：价格默认升序，再点切降序
+function togglePrice() {
+  const next = sortname.value === 'price' && sorttype.value === 'asc' ? 'desc' : 'asc'
+  pushQuery({ sortname: 'price', sorttype: next, page: 1 })
+}
+// toggleTag：推荐/新品/免费赠送/促销打折（筛选式排序），再点取消回到综合
+function toggleTag(name: string) {
+  pushQuery({ sortname: sortname.value === name ? undefined : name, sorttype: undefined, page: 1 })
+}
+// toggleMergeAlts：切换替代品合并（只影响本页显示）
+function toggleMergeAlts() {
+  pushQuery({ merge: mergeAlts.value ? undefined : 1, page: 1 })
+}
+// toggleStock：勾选/取消「仅显示有货」
+function toggleStock(e: Event) {
+  pushQuery({ stock: (e.target as HTMLInputElement).checked ? 1 : undefined, page: 1 })
+}
+// applyInner：工具栏搜索框回车 → 在当前关键词结果里再过滤
+function applyInner() {
+  pushQuery({ search: resKeyword.value.trim() || undefined, page: 1 })
+}
+// clearInner：清空结果内搜索
+function clearInner() {
+  resKeyword.value = ''
+  pushQuery({ search: undefined, page: 1 })
+}
+// clearFilters：0 条时的唯一出口——清掉排序/标记/库存/结果内搜索，只留主关键词与类目
+function clearFilters() {
+  resKeyword.value = ''
+  pushQuery({ sortname: undefined, sorttype: undefined, stock: undefined, search: undefined, page: undefined })
+}
 const qty = reactive<Record<number, number>>({})
 
 function priceOf(g: any): number {
@@ -261,7 +422,13 @@ async function load() {
       keywords: keyword.value,
       cid: cid.value,
       limit: pageSize.value,
-      page: page.value
+      page: page.value,
+      // 综合排序不传 sort；只有价格/浏览量需要 order
+      // 排序 / 标记筛选 / 库存 / 结果内搜索（与分类页同口径）
+      sortname: sortname.value === 'comprehensive' ? undefined : sortname.value,
+      sorttype: sortname.value === 'comprehensive' ? undefined : sorttype.value,
+      stock: stockOnly.value || undefined,
+      search: String(route.query.search || '') || undefined
     })
   } catch {
     list.value = []
@@ -320,7 +487,11 @@ async function buyNow(g: any) {
 
 useHead(() => ({ title: keyword.value ? `${keyword.value} - 搜索结果` : '搜索' }))
 await load()
-watch(() => route.fullPath, load)
+// 前进/后退或链接跳转带 search 参数时，把「在结果中搜索」输入框同步过来
+watch(() => route.fullPath, () => {
+  resKeyword.value = String(route.query.search || '')
+  load()
+})
 </script>
 
 <style scoped>
@@ -370,20 +541,147 @@ watch(() => route.fullPath, load)
   gap: 2px 0;
 }
 
-/* ===== 结果头：条数 + 视图切换 ===== */
-.sr-bar {
+
+
+/* ===== 工具栏：与分类页（/cate/[id]）同一套观感 ===== */
+.ct-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 4px 0 14px;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+  backdrop-filter: saturate(1.6) blur(10px);
 }
-.sr-bar__count {
-  color: var(--c-label);
+.ct-toolbar__sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ct-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-line-2);
+  color: var(--c-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-pill:hover {
+  background: var(--c-line-2);
+  color: var(--c-ink-2);
+}
+.ct-pill.is-on {
+  background: var(--c-accent);
+  color: #fff;
+}
+.ct-pill__arrow {
+  width: 12px;
+  height: 12px;
+  opacity: 0.45;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.ct-pill.is-on .ct-pill__arrow {
+  opacity: 1;
+}
+.ct-pill__arrow.is-asc {
+  transform: rotate(180deg);
+}
+.ct-head__count {
+  padding: 4px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-card);
+  color: var(--c-muted);
   font-size: 13.5px;
 }
-.sr-bar__count b {
+.ct-head__count b {
   color: var(--c-accent);
-  font-size: 15.5px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.ct-head__count em {
+  margin-left: 4px;
+  color: var(--c-muted);
+  font-style: normal;
+  font-size: 12.5px;
+}
+.ct-toolbar__tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ct-tag {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid #ffe0c2;
+  border-radius: var(--r-pill);
+  background: var(--c-warn-soft);
+  color: #d46b08;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-tag.is-on {
+  background: var(--c-warn);
+  border-color: var(--c-warn);
+  color: #fff;
+}
+.ct-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.ct-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.ct-switch__track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  background: var(--c-line);
+  transition: background 0.2s ease;
+}
+.ct-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease;
+}
+.ct-switch.is-on .ct-switch__track {
+  background: var(--c-accent);
+}
+.ct-switch.is-on .ct-switch__thumb {
+  transform: translateX(16px);
+}
+.ct-switch__label {
+  color: var(--c-muted);
+  font-size: 13.5px;
 }
 .ct-seg {
   display: inline-flex;
@@ -415,6 +713,78 @@ watch(() => route.fullPath, load)
   background: #fff;
   color: var(--c-accent);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+.ct-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 230px;
+  height: 36px;
+  padding: 0 10px 0 13px;
+  border: 1.5px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ct-search:hover {
+  border-color: #bcd6f0;
+}
+.ct-search:focus-within {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.1);
+}
+.ct-search__ico {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--c-label);
+  transition: color 0.2s ease;
+}
+.ct-search:focus-within .ct-search__ico {
+  color: var(--c-accent);
+}
+.ct-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.ct-search input::placeholder {
+  color: #a7b4c4;
+}
+/* 焦点态只由 .ct-search:focus-within 的外圈承担，输入框自身要清掉全局 outline / 光环 */
+.ct-search input:focus,
+.ct-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.ct-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-line-2);
+  color: var(--c-muted);
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-search__clear:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+.ct-search__clear svg {
+  width: 12px;
+  height: 12px;
 }
 
 /* ===== 通用按钮 ===== */
@@ -753,5 +1123,9 @@ watch(() => route.fullPath, load)
   flex: 0 0 auto;
   color: var(--c-accent);
   font-size: 13.5px;
+}
+/* 空结果时的「清空筛选条件」按钮：0 条时整个工具栏不渲染，这是取消筛选的唯一出口 */
+.sr-clear-filters {
+  margin-top: 14px;
 }
 </style>
