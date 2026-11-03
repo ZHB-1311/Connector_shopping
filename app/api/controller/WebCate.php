@@ -192,6 +192,15 @@ class WebCate extends WebBase
             $info = $cateService->getCateGoods($cateId, $limit, $order, '', $whe, $zhedie, $sortname === 'comprehensive' ? 1 : 0);
         }
 
+        // 合并态：额外取一份「未合并」总数，页面标题区显示分类总数，与合并后的条数互不影响
+        if ($zhedie === 1 && isset($info['data'])) {
+            $allInfo = !empty($groups)
+                ? $cateService->matchAttr($cateId, $whe, $order, 1, $groups, 0)
+                : $cateService->getCateGoods($cateId, 1, $order, '', $whe, 0, $sortname === 'comprehensive' ? 1 : 0);
+            // list 是 Paginator，总数要走 total()（数组下标取的是当页数据）
+            $info['data']['total_all'] = intval($allInfo['data']['list']->total() ?? 0);
+        }
+
         if (isset($info['data'])) {
             $info['data']['nut'] = $nut;
             $info['data']['page'] = $page;

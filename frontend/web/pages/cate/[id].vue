@@ -15,7 +15,7 @@
     <header class="ct-head">
       <div class="ct-head__main">
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
-        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 个型号<em v-if="mergeAlts" class="ct-head__merge">· 同盖楼码的替代品已合并（只显示第一件）</em></span>
+        <span class="ct-head__count">共 <b class="num">{{ baseTotal || total }}</b> 个型号</span>
       </div>
 
       <div v-if="subCates.length" class="ct-subpanel">
@@ -75,6 +75,15 @@
             <path d="M12 5v14M7 12l5 7 5-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
+        <!-- 替代品「展开/合并」：与排序胶囊同款样式；右侧数量只在合并态出现，与上面的分类总数无关 -->
+        <button
+          type="button"
+          class="ct-pill"
+          :class="{ 'is-on': mergeAlts }"
+          :title="mergeAlts ? '当前按盖楼码合并，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
+          @click="toggleMergeAlts"
+        >{{ mergeAlts ? '替代品展开' : '替代品合并' }}</button>
+        <span v-if="mergeAlts" class="ct-head__count">共 <b class="num">{{ total }}</b> 条</span>
       </div>
 
       <div class="ct-toolbar__tools">
@@ -92,15 +101,6 @@
           <span class="ct-switch__track"><span class="ct-switch__thumb" /></span>
           <span class="ct-switch__label">仅显示有货</span>
         </label>
-
-        <!-- 替代品「展开/合并」：合并时同一盖楼码只显示第一件 -->
-        <button
-          type="button"
-          class="ct-alt"
-          :class="{ 'is-on': mergeAlts }"
-          :title="mergeAlts ? '当前按盖楼码合并显示，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
-          @click="toggleMergeAlts"
-        >{{ mergeAlts ? '替代品：展开' : '替代品：合并' }}</button>
 
         <div class="ct-seg" role="group" aria-label="视图切换">
           <button
@@ -410,6 +410,8 @@ const oneNum = ref(0)
 
 const list = ref<any[]>([])
 const total = ref(0)
+// baseTotal：分类（一级分类）的总型号数，取接口的未合并总数，合并态下头部数字保持不变
+const baseTotal = ref(0)
 const loading = ref(false)
 const lastPage = ref(1)
 
@@ -809,6 +811,8 @@ function applyGoods(d: any) {
   const p = d?.list
   list.value = p?.data || []
   total.value = p?.total || 0
+  // total_all：合并态下后端额外返回的未合并总数；展开态没有该字段，退回 total
+  baseTotal.value = Number(d?.total_all || p?.total || 0)
   lastPage.value = p?.last_page || 1
   facets.value = d?.facets?.attrs || null
   for (const g of list.value) {
@@ -1025,14 +1029,6 @@ watch(
   font-size: 16px;
   font-weight: 700;
 }
-/* 「本页 N 个 / 已合并 N 个」：跟在型号总数后面，弱化显示 */
-.ct-head__merge {
-  margin-left: 6px;
-  color: var(--c-muted);
-  font-style: normal;
-  font-size: 12.5px;
-}
-
 /* 二级分类：白卡分组 + 每项白底细描边（不用灰底），文字取中灰蓝，整体偏淡不抢眼 */
 .ct-subpanel {
   padding: 12px 14px 14px;
@@ -1200,28 +1196,6 @@ watch(
   background: var(--c-warn);
   border-color: var(--c-warn);
   color: #fff;
-}
-/* 「替代品：展开/合并」：与工具栏其它控件同高，主色系（区别于橙色的 推荐/新品 标签） */
-.ct-alt {
-  height: 30px;
-  padding: 0 14px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
-  background: var(--c-card);
-  color: var(--c-muted);
-  font-size: 13.5px;
-  cursor: pointer;
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.ct-alt:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
-}
-.ct-alt.is-on {
-  border-color: var(--c-accent);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-weight: 600;
 }
 .ct-switch {
   display: inline-flex;
