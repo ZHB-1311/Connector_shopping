@@ -100,7 +100,7 @@
           :class="{ 'is-on': mergeAlts }"
           :title="mergeAlts ? '当前按盖楼码合并显示，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
           @click="toggleMergeAlts"
-        >{{ mergeAlts ? '替代品：合并' : '替代品：展开' }}</button>
+        >{{ mergeAlts ? '替代品：展开' : '替代品：合并' }}</button>
 
         <div class="ct-seg" role="group" aria-label="视图切换">
           <button
@@ -414,11 +414,11 @@ const loading = ref(false)
 const lastPage = ref(1)
 
 /* 替代品「展开 / 合并」：合并交给服务端按 glm 分组，前端只负责传参和记状态 */
-// mergeAlts：是否处于合并态；默认合并（与旧站分类页一致），URL 带 expand=1 时为展开全部
-const mergeAlts = computed(() => Number(route.query.expand) !== 1)
+// mergeAlts：是否处于合并态；默认展开（与旧站一致），点按钮合并后 URL 带 merge=1
+const mergeAlts = computed(() => Number(route.query.merge) === 1)
 // toggleMergeAlts：工具栏按钮切换合并/展开，并回到第 1 页（合并后总页数会变，停在旧页可能越界）
 function toggleMergeAlts() {
-  pushQuery({ expand: mergeAlts.value ? 1 : 0, page: 1 })
+  pushQuery({ merge: mergeAlts.value ? 0 : 1, page: 1 })
 }
 /* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
 const listRef = ref<HTMLElement | null>(null)
