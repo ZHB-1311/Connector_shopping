@@ -49,10 +49,6 @@
         </ul>
         <div v-if="!sideCates.length" class="ct-side__empty">没有匹配的分类</div>
 
-        <button v-if="sideAll.length > SIDE_VISIBLE && !sideKw.trim()" class="ct-side__more" type="button" @click="expandNav = !expandNav">
-          {{ expandNav ? '收起' : `展开全部（${sideAll.length}）` }}
-          <svg :class="{ 'is-open': expandNav }" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </button>
       </aside>
 
       <!-- 右侧：分类矩阵 -->
@@ -151,9 +147,7 @@ const filteredCates = computed(() => {
   )
 })
 
-/* 左侧类目抽屉默认展示条数：拉长列表，减少「展开全部」的折叠感 */
-const SIDE_VISIBLE = 16
-const expandNav = ref(false)
+/* sideAll：按左侧搜索框关键词过滤分类（分类名或任一子分类名命中即保留），无关键词时返回全部分类 */
 const sideAll = computed(() => {
   const kw = sideKw.value.trim().toLowerCase()
   if (!kw) return cates.value
@@ -163,9 +157,8 @@ const sideAll = computed(() => {
       (c.children || []).some((s: any) => String(s.name || '').toLowerCase().includes(kw))
   )
 })
-const sideCates = computed(() =>
-  expandNav.value || sideKw.value.trim() ? sideAll.value : sideAll.value.slice(0, SIDE_VISIBLE)
-)
+/* sideCates：左侧列表直接展示全部分类（已去掉折叠按钮，默认全部展开） */
+const sideCates = computed(() => sideAll.value)
 
 /* ---------- 线性图标 ---------- */
 const ICONS = {
@@ -461,7 +454,8 @@ function fmt(n: any) {
   padding: 0 9px;
   border-radius: var(--r-sm);
   color: var(--c-muted);
-  font-size: 14px;
+  font-size: 14.5px;
+  -webkit-font-smoothing: antialiased;   /* 与首页分类一致：灰度抗锯齿，笔画更细 */
   text-decoration: none;
   transition: var(--ease, all 0.2s ease-in-out);
 }
@@ -478,6 +472,7 @@ function fmt(n: any) {
 }
 .ct-nav__link:hover {
   background: var(--c-bg);
+  font-weight: 600;
 }
 .ct-nav__link.is-active {
   background: var(--c-blue-soft);
@@ -509,15 +504,17 @@ function fmt(n: any) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* 拉丁字母/数字也走中文字体，TYPE C/HDMI/FPC 不用 Segoe UI 的西文字形 */
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
 }
 .ct-nav__tag {
   flex: 0 0 auto;
-  padding: 0 7px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
   background: var(--c-line-2);
-  color: var(--c-dark-muted);
-  font-size: 11.5px;
-  line-height: 1.75;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
   transition: var(--ease, all 0.2s ease-in-out);
 }
 .ct-nav__link:hover .ct-nav__tag {
