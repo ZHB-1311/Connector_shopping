@@ -30,3 +30,7 @@ extend/install
 # Python 缓存
 __pycache__/
 *.pyc
+
+# 编辑器/工具临时目录
+.tmp_v/
+.zcode/
