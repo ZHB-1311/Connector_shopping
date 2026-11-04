@@ -52,7 +52,7 @@
       <template #default="{ row }">{{ row.note || '-' }}</template>
     </el-table-column>
     <el-table-column prop="create_time" label="提交时间" width="170" />
-    <el-table-column label="操作" width="200" fixed="right">
+    <el-table-column label="操作" min-width="200" fixed="right">
       <template #default="{ row }">
         <el-button link type="primary" @click="openDetail(row)">详情</el-button>
         <el-button v-if="row.status === 0" link type="success" @click="approve(row)">通过</el-button>
@@ -226,4 +226,8 @@ onMounted(load)
 .detail-pic { flex: 1; }
 .detail-pic .cap { font-size: 13.5px; color: #606266; margin-bottom: 6px; }
 .detail-pic :deep(.el-image) { width: 100%; height: 200px; border: 1px solid #ebeef5; border-radius: 4px; }
+/* row-ops：操作列按钮容器，flex 单行不换行，配合 min-width 让列随内容自动变宽 */
+.row-ops { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; }
+/* 覆盖 Element Plus 相邻按钮默认 margin-left:12px，间距统一交给 gap 控制 */
+.row-ops :deep(.el-button + .el-button) { margin-left: 0; }
 </style>

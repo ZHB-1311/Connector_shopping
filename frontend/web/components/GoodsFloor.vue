@@ -76,7 +76,7 @@
 
                 <!-- 商品资料 -->
                 <div class="detailKys">
-                  <h1 class="detailHd" style="padding: 0">
+                  <h1 class="detailHd" style="padding: 0 0 12px">
                     <!-- 名称可点复制 + 右侧复制图标：与「商品料号」同一套交互（复制成功图标变绿 1.6s + 顶部 toast） -->
                     <span class="detailHd_cap copy-txt" @click="copyText(detail.name, 'name')">{{ detail.name }}<font v-if="selectedPin">{{ pinSuffix }}</font></span>
                   </h1>
@@ -488,7 +488,7 @@
               <table>
                 <tbody>
                   <tr v-if="downloadPdf">
-                    <th width="70">PDF产品图</th>
+                    <th width="80">PDF产品图</th>
                     <td><a :href="downloadPdf" target="_blank" download>下载</a></td>
                   </tr>
                   <tr v-if="detail.img2d">
@@ -614,10 +614,10 @@
 
                 <!-- 多图上传：贴左栏底部（margin-top:auto），与右栏「最新更新时间」同一水平线 -->
                 <div class="edit-row edit-row-auto edit-upload">
-                  <label class="check_label">多图上传</label>
+                  <label class="check_label">报价图表上传</label>
                   <div class="upload-box">
                     <button type="button" class="upload-add" :disabled="uploading" @click="pickImages">
-                      {{ uploading ? '上传中...' : '+ 多图片上传' }}
+                      {{ uploading ? '上传中...' : '+ 图表上传' }}
                     </button>
                     <div class="upload-list">
                       <div v-for="(im, i) in editForm.imglist" :key="i" class="upload-item">
@@ -2891,7 +2891,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   line-height: 1.3;
 }
 .detailSide .mintitle.mt20 {
-  margin-top: 18px;
+  margin-top: 10px;
 }
 
 /* 「最新价格」标题后的当前价格（仅管理员，对齐旧站的内联显示） */
