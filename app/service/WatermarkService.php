@@ -30,7 +30,7 @@ class WatermarkService
     public const STORAGE_URL_PREFIX = '/storage';
 
     /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
-    public const WM_VERSION = '-w5';
+    public const WM_VERSION = '-w6';
 
     /**
      * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
@@ -423,13 +423,10 @@ class WatermarkService
         $w = (int) $size[0];
         $h = (int) $size[1];
 
-        // 图片不比水印素材大：素材本身就够铺满，直接贴一张 —— 与旧行为逐像素一致
-        $wmSize = @getimagesize(self::shuiyinPath());
-        if ($wmSize && $w <= $wmSize[0] && $h <= $wmSize[1]) {
-            Image::open($sourceAbs)->water(self::shuiyinPath())->save($outputPath);
-            return;
-        }
-
+        // 统一走「左上角对齐的晶格平铺」：旧站的水印图案以图片左上角为原点铺满，
+        // 若用 water() 默认贴右下角，小图（如 480×394）只能看到素材右下的一个窗口，
+        // 晶格原点相对图片错位，表现为「水印偏了」。buildTiledOverlay 从 (0,0) 起铺，
+        // 任意尺寸都与旧站图案对齐。
         $overlay = self::buildTiledOverlay($w, $h);
         try {
             Image::open($sourceAbs)->water($overlay)->save($outputPath);
