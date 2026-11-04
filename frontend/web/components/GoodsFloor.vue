@@ -1935,7 +1935,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailKys .detailHd--name::after {
   content: '';
   position: absolute;
-  left: 20px;
+  left: 0;
   right: 20px;
   bottom: 0;
   border-bottom: 1px solid var(--c-line);
