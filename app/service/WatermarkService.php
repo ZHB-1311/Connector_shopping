@@ -573,8 +573,13 @@ class WatermarkService
             $x = $size['width'] / 2;
             $y = $size['height'] / 2;
 
+            // 45° 平铺多行水印：绕页面中心旋转后，沿垂直方向每隔 220pt 画一行
             $pdf->Rotate(45, $x, $y);
-            $pdf->Text(0, $y, 'WWW.DZYJZJ.COM  WWW.DZYJZJ.COM');
+            $str = 'WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM';
+            $span = max($size['width'], $size['height']);
+            for ($off = -$span; $off <= $span; $off += 220) {
+                $pdf->Text($x - $span * 2, $y + $off, $str);
+            }
             $pdf->Rotate(0);
         }
 
