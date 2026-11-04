@@ -76,7 +76,7 @@
 
                 <!-- 商品资料 -->
                 <div class="detailKys">
-                  <h1 class="detailHd" style="padding: 0 0 12px">
+                  <h1 class="detailHd detailHd--name" style="padding: 8px 0">
                     <!-- 名称可点复制 + 右侧复制图标：与「商品料号」同一套交互（复制成功图标变绿 1.6s + 顶部 toast） -->
                     <span class="detailHd_cap copy-txt" @click="copyText(detail.name, 'name')">{{ detail.name }}<font v-if="selectedPin">{{ pinSuffix }}</font></span>
                   </h1>
@@ -1901,6 +1901,20 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailInfo .detailKys {
   padding-top: 24px;
 }
+/* detailHd--name：商品名称标题的字号与行高
+   bootstrap.min.css 给 h1 设了 font-size:calc(1.375rem + 1.5vw)，宽屏能算到 40px+，文字框比标题盒还高，
+   goods.css 画在 .detailHd 上的 border-bottom 就压到名字中间。这里把字号钉回 18px；
+   行高给 24px 让盒子收得住 18px 文字，模板里 padding:8px 0 再撑出上下留白，分割线就落在名称下方 */
+.detailKys .detailHd--name {
+  font-size: 18px;
+  line-height: 24px;
+  /* goods.css 的 height:70px 交给 flex 自行撑满 padding，否则 24px 行盒 + 16px 内边距会被截成 17px */
+  display: flex;
+  align-items: center;
+}
+.detailKys .detailHd--name .detailHd_cap {
+  line-height: 24px;
+}
 /* 轮播主图/缩略图：按原始比例显示，避免被拉伸（全局 goods.css 设了 width/height:100%）。
    主图改为自适应尺寸、不再撑满容器：撑满 + object-fit:contain 会留下留白，
    border-radius 只能切到留白，照片四角看着仍是直角（img 上其实已有 10px 圆角）；
@@ -2890,8 +2904,10 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-weight: 700;
   line-height: 1.3;
 }
+/* mt20：给「购买数量」这类紧跟上一块的小标题留一点呼吸，只补 4px——
+   原来 10px 会把「库存数量」表格和「购买数量」标题拉得太开 */
 .detailSide .mintitle.mt20 {
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 /* 「最新价格」标题后的当前价格（仅管理员，对齐旧站的内联显示） */
