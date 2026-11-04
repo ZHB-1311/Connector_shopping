@@ -2580,8 +2580,10 @@ CREATE TABLE `sp_user_search` (
   `word` varchar(255) DEFAULT '' COMMENT '搜索词',
   `user_id` int DEFAULT '0' COMMENT '搜索的id',
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
-  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE
+  `has_result` tinyint(1) NOT NULL DEFAULT '0' COMMENT '搜索是否有结果:1有 0无',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间（保留列，代码不再写）',
+  PRIMARY KEY (`id`) USING BTREE,
+  KEY `idx_create_time` (`create_time`) USING BTREE
 ) ENGINE=InnoDB AUTO_INCREMENT=19937 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='用户搜索记录';
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
