@@ -6,11 +6,11 @@
       <!-- 摘要条：始终知道在编辑哪个商品；滚出第一屏后仍可见 -->
       <div class="ed-summary">
         <span class="ed-summary__name" :title="form.name">{{ form.name || '未命名商品' }}</span>
+        <span class="ed-summary__sku">{{ form.sku || '未填料号' }}</span>
         <el-tag size="small" :type="Number(form.is_show) === 1 ? 'success' : 'info'" effect="plain">
           {{ Number(form.is_show) === 1 ? '上架' : '下架' }}
         </el-tag>
         <span class="ed-summary__cate">{{ catePathText }}</span>
-        <span class="ed-summary__sku">{{ form.sku || '未填料号' }}</span>
       </div>
 
       <div class="ed-layout">
@@ -96,16 +96,7 @@
               </div>
 
               <div class="ed-sub">
-                <div class="ed-sub__hd">
-                  批量价格阶梯
-                  <div class="ed-sub__ops">
-                    <el-button link type="primary" size="small" @click="recalcListprice">按售价/最高价重算</el-button>
-                    <el-button link type="primary" size="small" @click="addPriceRow">+ 新增一行</el-button>
-                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
-                      <span class="ed-help">?</span>
-                    </el-tooltip>
-                  </div>
-                </div>
+                <div class="ed-sub__hd">批量价格阶梯</div>
                 <div class="ed-ladder">
                   <div class="ed-ladder__hd"><span>数量</span><span>价格</span><span /></div>
                   <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
@@ -114,6 +105,14 @@
                     <el-button link type="danger" size="small" @click="form.listprice.splice(i, 1)">删除</el-button>
                   </div>
                   <div v-if="!form.listprice.length" class="ed-tip">还没有阶梯价，点「按售价/最高价重算」或「+ 新增一行」</div>
+                  <!-- 操作用一条分隔线压在下部，与上面的输入框视觉分开 -->
+                  <div class="ed-ladder__ops">
+                    <el-button type="primary" plain size="small" @click="addPriceRow">+ 新增一行</el-button>
+                    <el-button size="small" @click="recalcListprice">按售价/最高价重算</el-button>
+                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
+                      <span class="ed-help">?</span>
+                    </el-tooltip>
+                  </div>
                 </div>
               </div>
 
@@ -461,17 +460,17 @@
       </div>
     </el-form>
 
-    <!-- 吸底操作栏：始终可见，不用滚到底才能保存 -->
+    <!-- 吸底操作栏：始终可见，不用滚到底才能保存；按钮靠左 -->
     <template #footer>
       <div class="ed-footer">
-        <span class="ed-footer__hint">
-          <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
-          <template v-else>新增商品</template>
-        </span>
         <div class="ed-footer__ops">
           <el-button @click="emit('update:modelValue', false)">取消</el-button>
           <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
         </div>
+        <span class="ed-footer__hint">
+          <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
+          <template v-else>新增商品</template>
+        </span>
       </div>
     </template>
 
@@ -1228,8 +1227,12 @@ onBeforeUnmount(disconnectSections)
 }
 .ed-summary__name { max-width: 46vw; font-weight: 600; color: #1f2d3d;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-summary__cate, .ed-summary__sku { color: #606266; }
-.ed-summary__sku { margin-left: auto; color: #909399; }
+/* 料号紧跟在名称后面靠左，等宽字体 + 浅底，便于逐个字符核对 */
+.ed-summary__sku {
+  padding: 1px 8px; border-radius: 4px; background: #eef2f7;
+  font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: #52606d;
+}
+.ed-summary__cate { color: #606266; }
 
 /* 左锚点导航 */
 .ed-nav {
@@ -1310,6 +1313,11 @@ onBeforeUnmount(disconnectSections)
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
 .ed-ladder__hd { grid-template-columns: 1fr 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
 .ed-ladder__row { grid-template-columns: 1fr 1fr 56px; margin-bottom: 6px; }
+/* 阶梯操作条：用上边线和渐变把「改价」与「增删/重算」分开，按钮统一尺寸 */
+.ed-ladder__ops {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ebeef5;
+}
 
 /* ============ PIN 卡片 ============ */
 .pin-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
@@ -1386,7 +1394,7 @@ onBeforeUnmount(disconnectSections)
 .ed-attr__row :deep(.el-input:first-child) { flex: 0 0 240px; }
 .ed-attr__row :deep(.el-input:nth-child(2)) { flex: 1; min-width: 0; }
 
-/* ============ 底部操作栏（样式在下方非 scoped 块，footer 在 el-dialog 插槽里） ============ */
+/* ============ 底部操作栏（按钮靠左，编辑状态文字放右侧；样式在下方非 scoped 块） ============ */
 
 /* 批量生成 PIN 子弹窗 */
 .pin-gen { display: flex; flex-direction: column; gap: 6px; }
