@@ -484,7 +484,7 @@
             class="detailQues detailTab_itm"
             :class="{ 'is-active': activeTab === 1 }"
           >
-            <div class="detailMedia">
+            <div class="detailMedia detailMedia--lg">
               <table>
                 <tbody>
                   <tr v-if="downloadPdf">
@@ -1900,6 +1900,23 @@ defineExpose({ buyNow, unitPrice, moq, qty })
    左侧 .detailImg 有 padding-top:24px，这里补齐相同上边距，标题不再高于图片 */
 .detailInfo .detailKys {
   padding-top: 24px;
+}
+/* detailMedia--lg：「资料下载」页签内的资料表字号放大
+   goods.css:213/216 把资料名（th）和「下载」按钮（a）都钉在 12px，读起来偏小；
+   这里统一提到 14px，并把按钮内边距、资料名的行距按同比例放大，避免字大了还挤在一起。
+   选择器带 .detailMedia--lg，不影响其它用到 .detailMedia 的地方 */
+.detailSec .detailMedia--lg > table > tbody > tr > th {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.detailSec .detailMedia--lg > table > tbody > tr > td {
+  padding: 6px 0;
+  font-size: 14px;
+}
+.detailSec .detailMedia--lg > table > tbody > tr > td a {
+  font-size: 14px;
+  line-height: 20px;
+  padding: 4px 28px;
 }
 /* detailHd--name：商品名称标题的字号与行高
    bootstrap.min.css 给 h1 设了 font-size:calc(1.375rem + 1.5vw)，宽屏能算到 40px+，文字框比标题盒还高，
