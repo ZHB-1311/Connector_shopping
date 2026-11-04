@@ -3015,7 +3015,7 @@ onUnmounted(() => {
 
 /* ================= 实时数据信任墙 ================= */
 .tw-wall {
-  margin-top: 20px;
+  margin-top: 11px;
 }
 .tw-wall__grid {
   display: grid;
