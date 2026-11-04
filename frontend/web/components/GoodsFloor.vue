@@ -2001,9 +2001,22 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .copy-txt:hover {
   color: var(--c-accent);
 }
+/* 复制图标与商品料号文本保持间距，避免贴在一起 */
+.copy-sku {
+  margin-left: 6px;
+  font-size: 14px;
+  color: var(--c-label);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: color 0.16s ease;
+}
+.copy-sku:hover {
+  color: var(--c-accent);
+}
 .copy-sku.is-copied {
   color: var(--c-green) !important;
 }
+
 /* detailHd__copy：标题后的复制图标，垂直居中；默认灰、hover 蓝、复制成功走上面的绿色态 */
 .detailHd__copy {
   margin-left: 8px;
