@@ -175,200 +175,42 @@ class CensusService
         }
     }
 
-    public  function searchInfo($params){
-        // 默认时间范围（最近30天）
-        $defaultTime = [
-            date('Y-m-d', strtotime('-30 days')),
-            date('Y-m-d H:i:s',time() )
-        ];
+    // getRecordList：按时间区间和搜索词分页查询 sp_user_search 明细，返回 { list, total, time }
+    public function getRecordList(array $param): array
+    {
+        $page  = max(1, (int)($param['page'] ?? 1));
+        $limit = min(100, max(1, (int)($param['limit'] ?? 20)));
 
+        $rawTime = $param['time'] ?? [];
+        $time = is_array($rawTime)
+            ? array_values(array_filter($rawTime, fn($v) => is_scalar($v) && (string)$v !== ''))
+            : [];
 
-        $time = $params['time'] ?? $defaultTime;
-        $startTime = $time[0] ?? $defaultTime[0];
-        $endTime = $time[1] ?? $defaultTime[1];
+        $where = [];
+        if (count($time) >= 2) {
+            $start = strlen((string)$time[0]) > 10 ? (string)$time[0] : $time[0] . ' 00:00:00';
+            $end   = strlen((string)$time[1]) > 10 ? (string)$time[1] : $time[1] . ' 23:59:59';
+            $where[] = ['create_time', '>=', $start];
+            $where[] = ['create_time', '<=', $end];
+        }
+        $word = trim((string)($param['word'] ?? ''));
+        if ($word !== '') {
+            $where[] = ['word', 'like', '%' . $word . '%'];
+        }
 
-        // 当前周期数据
-        $currentData = $this->getSearchData($startTime, $endTime);
-
-        // 上一周期数据（用于计算环比）
-        $prevStartTime = date('Y-m-d', strtotime($startTime . ' -1 month'));
-        $prevEndTime = date('Y-m-d', strtotime($endTime . ' -1 month'));
-        $prevData = $this->getSearchData($prevStartTime, $prevEndTime);
-
-        // 计算环比增长率
-        $growData = $this->calculateGrowth($currentData, $prevData);
-
-        // 获取折线图数据
-        $lineData = $this->getLineData($startTime, $endTime);
-
-        return json([
-            'code' => 200,
-            'msg' => 'success',
-            'data' => [
-                'selectData' => [
-                    'time' => [$startTime, $endTime],
-                    'returnData' => $currentData,
-                    'lineData' => $lineData
-                ],
-                'growData' => $growData
-            ]
-        ]);
-    }
-
-
-    public function getSearchList($params){
-
-
-        // 默认时间范围（最近7天）
-        $defaultTime = [
-            date('Y-m-d', strtotime('-7 days')),
-            date('Y-m-d H:i:s',time() )
-        ];
-
-        $time = $params['time'] ?? $defaultTime;
-        $startTime = $time[0] ?? $defaultTime[0];
-        $endTime = $time[1] ?? $defaultTime[1];
-
-        // 获取搜索热词统计
+        $total = Db::name('user_search')->where($where)->count();
         $list = Db::name('user_search')
-            ->whereBetweenTime('create_time', $startTime, $endTime)
-            ->field('word, COUNT(*) as search_count, COUNT(DISTINCT user_id) as user_count')
-            ->group('word')
-            ->order('search_count', 'desc')
-            ->limit(150)
+            ->where($where)
+            ->field('id,word,user_id,create_time,has_result')
+            ->order('id', 'desc')
+            ->page($page, $limit)
             ->select()
             ->toArray();
 
-        // 计算总搜索量
-        $totalSearch = array_sum(array_column($list, 'search_count'));
-
-        // 计算占比和趋势
-        foreach ($list as &$item) {
-            $item['percentage'] = $totalSearch > 0 ? round(($item['search_count'] / $totalSearch) * 100, 2) : 0;
-
-            // 获取上一周期数据计算趋势
-            $prevData = Db::name('user_search')
-                ->where('word', $item['word'])
-                ->whereBetweenTime('create_time',
-                    date('Y-m-d', strtotime($startTime . ' -1 month')),
-                    date('Y-m-d', strtotime($endTime . ' -1 month'))
-                )
-                ->count();
-
-            $item['trend'] = $prevData > 0 ? round((($item['search_count'] - $prevData) / $prevData) * 100, 2) : 100;
-        }
-
-        return json([
-            'code' => 200,
-            'msg' => 'success',
-            'data' => [
-                'time' => [$startTime, $endTime],
-                'list' => $list
-            ]
+        return dataReturn(0, 'success', [
+            'list'  => $list,
+            'total' => $total,
+            'time'  => count($time) >= 2 ? [$time[0], $time[1]] : []
         ]);
-
     }
-
-
-    /**
-     * 获取搜索统计数据
-     */
-    private function getSearchData($startTime, $endTime)
-    {
-        // 总搜索量
-        $totalSearch = Db::name('user_search')
-            ->whereBetweenTime('create_time', $startTime, $endTime)
-            ->count();
-
-
-        // 搜索用户数
-        $searchUsers = Db::name('user_search')
-            ->whereBetweenTime('create_time', $startTime, $endTime)
-            ->group('user_id')
-            ->count();
-
-        // 人均搜索次数
-     $avgSearchPerUser = $searchUsers > 0 ? intval($totalSearch / $searchUsers) : 0;
-
-        // 搜索热词数量
-        $hotWordsCount = Db::name('user_search')
-            ->whereBetweenTime('create_time', $startTime, $endTime)
-            ->group('word')
-            ->count();
-
-        return [
-            'total_search' => $totalSearch,
-            'search_users' => $searchUsers,
-            'avg_search_per_user' => $avgSearchPerUser,
-            'hot_words_count' => $hotWordsCount
-        ];
-    }
-
-    /**
-     * 计算环比增长率
-     */
-    private function calculateGrowth($currentData, $prevData)
-    {
-        $growth = [];
-
-        foreach ($currentData as $key => $currentValue) {
-            $prevValue = $prevData[$key] ?? 0;
-
-            if ($prevValue > 0) {
-                $growth[$key . '_per'] = round((($currentValue - $prevValue) / $prevValue) * 100, 2);
-            } else {
-                $growth[$key . '_per'] = $currentValue > 0 ? 100 : 0;
-            }
-        }
-
-        return $growth;
-    }
-
-    /**
-     * 获取折线图数据
-     */
-    private function getLineData($startTime, $endTime)
-    {
-        $timeLine = [];
-        $searchCount = [];
-        $searchUsers = [];
-        $avgSearch = [];
-
-        $current = strtotime($startTime);
-        $end = strtotime($endTime);
-
-        while ($current <= $end) {
-            $date = date('Y-m-d', $current);
-            $date1 = $date.' 23:59:59';
-            $timeLine[] = $date;
-
-            // 当日搜索次数
-            $dailySearch = Db::name('user_search')
-                ->whereBetweenTime('create_time', $date, $date1)
-                ->count();
-            $searchCount[] = $dailySearch;
-
-            // 当日搜索用户数
-            $dailyUsers = Db::name('user_search')
-                ->whereBetweenTime('create_time', $date, $date1)
-                ->group('user_id')
-                ->count();
-            $searchUsers[] = $dailyUsers;
-
-            // 当日人均搜索次数
-            $dailyAvg = $dailyUsers > 0 ? round($dailySearch / $dailyUsers, 2) : 0;
-            $avgSearch[] = $dailyAvg;
-
-            $current = strtotime('+1 day', $current);
-        }
-
-        return [
-            'timeLine' => $timeLine,
-            'searchCount' => $searchCount,
-            'searchUsers' => $searchUsers,
-            'avgSearch' => $avgSearch
-        ];
-    }
-
-
 }

@@ -43,27 +43,14 @@ class Census extends PluginBaseController
             return json($censusService->getRankList($param));
         }
     }
-    public function search(){
 
-        if (request()->isGet()) {
-
-            $param = input('param.');
-
-            $censusService = new CensusService();
-            return  $censusService->searchInfo($param) ;
-        }
-    }
-
-    public function searchRank()
+    // index：后台「搜索记录明细」分页接口（GET），返回 { list, total, time }
+    public function index()
     {
         if (request()->isGet()) {
-
             $param = input('param.');
-
             $censusService = new CensusService();
-            return  $censusService->getSearchList($param) ;
+            return json($censusService->getRecordList($param));
         }
     }
-
-
 }

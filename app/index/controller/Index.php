@@ -118,24 +118,23 @@ class Index extends Base
     }
 
 
-    public function search(CateService $cateService){
+    // search：PC 前台搜索页，先算商品结果，再记录搜索词与「有无结果」标志
+    public function search(CateService $cateService)
+    {
         $search = input('param.');
+        $word = trim((string)($search['search'] ?? ''));
+        $search['search'] = $word;
 
-        $usearch = new UserSearchService();
-        $usearch->setSearch(trim($search['search']));
-        $data = $cateService->searchGoods($search,60);
+        $data = $cateService->searchGoods($search, 60);
+        (new UserSearchService())->setSearch($word, UserSearchService::judgeHasResult($data));
 
-
-
-        if(is_int($data)){
-            return  redirect('/index/store/desc.html?id='.$data);
-        }else{
-            View::assign($data['data']);
-            return View::fetch();
+        if (is_int($data)) {
+            return redirect('/index/store/desc.html?id=' . $data);
         }
-
-
+        View::assign($data['data']);
+        return View::fetch();
     }
+
 
     public function partner(HomeService $homeService){
         $type = input('param.type',1);

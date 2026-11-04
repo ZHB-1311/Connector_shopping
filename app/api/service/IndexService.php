@@ -14,6 +14,7 @@ namespace app\api\service;
 use app\model\goods\Goods;
 use app\model\user\UserSearch;
 use app\index\service\CateService;
+use app\service\UserSearchService;
 
 class IndexService
 {
@@ -39,57 +40,32 @@ class IndexService
      * @param array $param
      * @return array
      */
-    public function search(array $param) 
+    // search：小程序/H5 搜索接口，登录用户会把搜索词和「有无结果」标志写入 sp_user_search
+    public function search(array $param)
     {
-//        $goodsModel = new Goods();
-//
-//        $where[] = ['is_del', '=', 2];
-//        $where[] = ['is_show', '=', 1];
-//        $where[] = ['name', 'like', '%' . $param['keywords'] . '%'];
-//        $where[] = ['sku', 'like', '%' . $param['keywords'] . '%'];
-//        $field = 'id,name,slider_image,sales,price,original_price';
-//
-//        $list = $goodsModel->getPageList($param['limit'], $where, $field);
-//
-//
-//
-//        $list['data']->each(function ($item) {
-//            $item->pic = json_decode($item['slider_image'], true)['0'];
-//            return $item;
-//        });
-//
-     $userInfo = getUserInfo();
+        $keyword = trim((string)($param['keywords'] ?? ''));
+        $cateService = new CateService();
+        $data = $cateService->searchGoods(['search' => $keyword], 60, 1);
+
+        $userInfo = getUserInfo();
         if (!empty($userInfo)) {
             (new UserSearch())->insertOne([
-                'user_id' => $userInfo['id'],
-                'word' => $param['keywords'],
-                'create_time' => now(),
+                'user_id'     => $userInfo['id'],
+                'word'        => $keyword,
+                'has_result'  => UserSearchService::judgeHasResult($data),
+                'create_time' => now()
             ]);
         }
-     //   return $list;
-        $search['search'] =$param['keywords'];
 
-        $cateService = new  CateService();
- 
-        $data = $cateService->searchGoods($search,60,1);
-        
-
-        if(is_int($data)){
-      
-             return   $data; 
+        if (is_int($data)) {
+            return $data;
         }
-
-        // 唯一命中：小程序端沿用「返回商品 id」的旧契约（pin 定位只在 PC 前台使用）
         if (isset($data['data']['goods_id'])) {
-            return (int) $data['data']['goods_id'];
+            return (int)$data['data']['goods_id'];
         }
+        return ['data' => $data['data']['goods_list'] ?? []];
+    }
 
-        $da =[];
-        $da['data']  =  $data['data']['goods_list'];
-        return   $da;
-
-
-   }
    
    function extractIdFromScript($script) {
     // 正则匹配 id=后面的数字
