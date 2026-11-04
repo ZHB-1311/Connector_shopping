@@ -100,7 +100,7 @@
               :class="{ 'is-on': mergeAlts }"
               :title="mergeAlts ? '当前按盖楼码合并，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
               @click="toggleMergeAlts"
-            >{{ mergeAlts ? '替代品展开' : '替代品合并' }}</button>
+            >{{ mergeAlts ? '替代品合并' : '替代品展开' }}</button>
             <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条</span>
           </div>
 

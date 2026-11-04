@@ -1,336 +1,478 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" width="92vw"
-    top="3vh" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
-    <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules">
-      <!-- 多字段并排：每行 3 个短字段（长字段用 span-2/span-3），一屏尽量多显示 -->
-      <div ref="bodyRef" class="ed-body">
-        <div class="ed-grid">
-          <el-form-item label="商品名称" prop="name"><el-input v-model="form.name" /></el-form-item>
-          <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" /></el-form-item>
-          <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="商品分类" prop="cate_path" class="span-2">
-            <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps"
-              clearable />
-          </el-form-item>
-          <el-form-item label="所属供应商">
-            <SellerSelect v-model="form.seller_id" />
-          </el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="品牌属地">
-            <el-select v-model="form.shudi">
-              <el-option label="进口品牌" :value="1" />
-              <el-option label="国产品牌" :value="2" />
-              <el-option label="台产品牌" :value="3" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="产品原料号"><el-input v-model="form.osku" /></el-form-item>
-        </div>
-        <el-form-item label="替代料号" prop="rsku">
-          <div class="ed-rsku">
-            <div v-for="(r, i) in form.rskuRows" :key="i" class="ed-rsku__row" :class="{ 'is-hidden': r.hidden }">
-              <el-checkbox v-model="r.hidden" size="small">{{ r.hidden ? '已隐藏' : '显示中' }}</el-checkbox>
-              <el-input v-model="r.model" size="small" placeholder="请输入替代料号" />
-              <el-button link type="danger" size="small" @click="form.rskuRows.splice(i, 1)">删除</el-button>
-            </div>
-            <el-button link type="primary" size="small" @click="form.rskuRows.push({ model: '', hidden: false })">
-              + 添加型号
-            </el-button>
-            <span class="ed-tip" style="margin-left:10px">勾上「已隐藏」= 该料号前台不显示</span>
-          </div>
-        </el-form-item>
+  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" fullscreen
+    class="goods-editor-dialog" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
+    <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules" class="ed-form"
+      @submit.prevent>
+      <!-- 摘要条：始终知道在编辑哪个商品；滚出第一屏后仍可见 -->
+      <div class="ed-summary">
+        <span class="ed-summary__name" :title="form.name">{{ form.name || '未命名商品' }}</span>
+        <el-tag size="small" :type="Number(form.is_show) === 1 ? 'success' : 'info'" effect="plain">
+          {{ Number(form.is_show) === 1 ? '上架' : '下架' }}
+        </el-tag>
+        <span class="ed-summary__cate">{{ catePathText }}</span>
+        <span class="ed-summary__sku">{{ form.sku || '未填料号' }}</span>
+      </div>
 
-        <!-- 多PIN位管理 -->
-        <el-form-item label="多PIN位管理">
-          <div style="width:100%">
-            <el-button icon="Plus" @click="addPin">添加PIN</el-button>
-            <el-button type="danger" @click="addPins">批量生成PIN</el-button>
-            <div v-if="form.pin.length" class="pin-list">
-              <div class="pin-copy" @click="copyPin">复制到其他PIN位</div>
-              <div class="pin-grid">
-                <div v-for="(p, pi) in form.pin" :key="pi" class="pin-item">
-                  <div class="pin-head">
-                    <el-input v-model="p.name" size="small" placeholder="Pin位名称" />
-                    <span class="pin-del" @click="delPin(pi)">删除</span>
+      <div class="ed-layout">
+        <!-- 左锚点导航：点击平滑滚动到对应分区，滚动时高亮跟随 -->
+        <nav class="ed-nav">
+          <button v-for="s in SECTIONS" :key="s.key" type="button" class="ed-nav__item"
+            :class="{ active: activeSection === s.key }" @click="scrollToSection(s.key)">
+            {{ s.label }}
+            <span v-if="sectionBadge(s.key)" class="ed-nav__badge">{{ sectionBadge(s.key) }}</span>
+          </button>
+        </nav>
+
+        <div ref="bodyRef" class="ed-body">
+          <!-- ① 基本信息 -->
+          <section :ref="(el) => setSection('base', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>基本信息</h3>
+              <p>商品是谁的、叫什么、归到哪个分类 —— 带 <i class="req">*</i> 的为必填</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-grid">
+                <el-form-item label="商品名称" prop="name"><el-input v-model="form.name" /></el-form-item>
+                <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" /></el-form-item>
+                <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
+                <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
+                <el-form-item label="商品分类" prop="cate_path" class="span-2">
+                  <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps" clearable
+                    style="width:100%" />
+                </el-form-item>
+                <el-form-item label="品牌属地">
+                  <el-select v-model="form.shudi">
+                    <el-option label="进口品牌" :value="1" />
+                    <el-option label="国产品牌" :value="2" />
+                    <el-option label="台产品牌" :value="3" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="产品原料号"><el-input v-model="form.osku" /></el-form-item>
+              </div>
+              <el-form-item label="替代料号" prop="rsku" class="ed-item--wide">
+                <div class="ed-rsku">
+                  <div v-for="(r, i) in form.rskuRows" :key="i" class="ed-rsku__row" :class="{ 'is-hidden': r.hidden }">
+                    <el-checkbox v-model="r.hidden" size="small">{{ r.hidden ? '已隐藏' : '显示中' }}</el-checkbox>
+                    <el-input v-model="r.model" size="small" placeholder="请输入替代料号" />
+                    <el-button link type="danger" size="small" @click="form.rskuRows.splice(i, 1)">删除</el-button>
                   </div>
-                  <el-input v-model="p.no" size="small" placeholder="Pin位料号" />
-                  <div v-for="(t, ti) in p.attr" :key="ti" class="pin-tier">
-                    <el-input v-model="t.num" size="small" placeholder="数量" />
-                    <el-input v-model="t.price" size="small" placeholder="价格" />
+                  <div class="ed-rsku__foot">
+                    <el-button link type="primary" size="small" @click="form.rskuRows.push({ model: '', hidden: false })">
+                      + 添加型号
+                    </el-button>
+                    <span class="ed-tip">勾上「已隐藏」= 该料号前台不显示</span>
                   </div>
+                </div>
+              </el-form-item>
+            </div>
+          </section>
+
+          <!-- ② 价格与库存：价格 / 阶梯 / 库存 / 包装 / 生产 / 统计，按语义分成小卡 -->
+          <section :ref="(el) => setSection('price', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>价格与库存</h3>
+              <p>阶梯价改「今日价格 / 历史最高价」后四档自动重算</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-sub">
+                <div class="ed-sub__hd">价格</div>
+                <div class="ed-grid">
+                  <el-form-item label="今日价格">
+                    <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+                  </el-form-item>
+                  <el-form-item label="历史最高价">
+                    <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
+                  </el-form-item>
+                  <el-form-item label="批量价格上浮">
+                    <div class="ed-inline">
+                      <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
+                      <el-tooltip placement="top-start" title="价格上浮说明"
+                        content="输入数值，如输入1.1，则商品批量价格会乘以1.1" trigger="hover">
+                        <span class="ed-help">?</span>
+                      </el-tooltip>
+                    </div>
+                  </el-form-item>
+                </div>
+              </div>
+
+              <div class="ed-sub">
+                <div class="ed-sub__hd">
+                  批量价格阶梯
+                  <div class="ed-sub__ops">
+                    <el-button link type="primary" size="small" @click="recalcListprice">按售价/最高价重算</el-button>
+                    <el-button link type="primary" size="small" @click="addPriceRow">+ 新增一行</el-button>
+                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
+                      <span class="ed-help">?</span>
+                    </el-tooltip>
+                  </div>
+                </div>
+                <div class="ed-ladder">
+                  <div class="ed-ladder__hd"><span>数量</span><span>价格</span><span /></div>
+                  <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
+                    <el-input v-model="row.num" placeholder="请输入数量" />
+                    <el-input v-model="row.price" placeholder="请输入价格" />
+                    <el-button link type="danger" size="small" @click="form.listprice.splice(i, 1)">删除</el-button>
+                  </div>
+                  <div v-if="!form.listprice.length" class="ed-tip">还没有阶梯价，点「按售价/最高价重算」或「+ 新增一行」</div>
+                </div>
+              </div>
+
+              <div class="ed-sub">
+                <div class="ed-sub__hd">库存与包装</div>
+                <div class="ed-grid">
+                  <el-form-item label="库存">
+                    <el-input-number v-model="form.stock" :controls="false" :min="0" />
+                  </el-form-item>
+                  <el-form-item label="最少起订量">
+                    <el-input-number v-model="form.moq" :controls="false" :min="0" />
+                  </el-form-item>
+                  <el-form-item label="生产起订量">
+                    <el-input-number v-model="form.scmoq" :controls="false" :min="0" />
+                  </el-form-item>
+                  <el-form-item label="最小包装数量">
+                    <el-input-number v-model="form.bzs" :controls="false" :min="0" />
+                  </el-form-item>
+                  <el-form-item label="包装单位">
+                    <el-select v-model="form.bzdw" placeholder="请选择" clearable>
+                      <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item label="材质"><el-input v-model="form.caizhi" /></el-form-item>
+                </div>
+              </div>
+
+              <div class="ed-sub">
+                <div class="ed-sub__hd">生产与物流参数</div>
+                <div class="ed-grid">
+                  <el-form-item label="交期"><el-input v-model="form.original_price" /></el-form-item>
+                  <el-form-item label="产量"><el-input v-model="form.cost_price" /></el-form-item>
+                  <el-form-item label="生产周期"><el-input v-model="form.spu" /></el-form-item>
+                  <el-form-item label="重量(kg)">
+                    <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" />
+                  </el-form-item>
+                  <el-form-item label="体积">
+                    <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" />
+                  </el-form-item>
+                </div>
+              </div>
+
+              <div class="ed-sub">
+                <div class="ed-sub__hd">
+                  统计
+                  <span class="ed-tip">销量/浏览量一般由系统累加，这里只做修正</span>
+                </div>
+                <div class="ed-grid">
+                  <el-form-item label="销量">
+                    <el-input-number v-model="form.sales" :controls="false" :min="0" />
+                  </el-form-item>
+                  <el-form-item label="浏览量">
+                    <el-input-number v-model="form.views" :controls="false" :min="0" />
+                  </el-form-item>
                 </div>
               </div>
             </div>
-          </div>
-        </el-form-item>
+          </section>
 
-        <!-- 价格 -->
-        <el-form-item label="批量价格">
-          <div style="width:100%">
-            <el-table :data="form.listprice" size="small" style="width:100%;max-width:720px">
-              <el-table-column label="数量" width="180">
-                <template #default="{ row }">
-                  <el-input v-model="row.num" placeholder="请输入数量" />
-                </template>
-              </el-table-column>
-              <el-table-column label="价格" width="180">
-                <template #default="{ row }">
-                  <el-input v-model="row.price" placeholder="请输入价格" />
-                </template>
-              </el-table-column>
-              <el-table-column label="操作">
-                <template #default="{ $index }">
-                  <el-button link type="danger" size="small" @click="form.listprice.splice($index, 1)">删除</el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-            <el-button link type="primary" style="margin-top:6px" @click="addPriceRow">+ 新增一行</el-button>
-            <el-button link type="primary" style="margin-top:6px;margin-left:12px" @click="recalcListprice">按售价/最高价重算</el-button>
-            <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
-              <span class="ed-help">?</span>
-            </el-tooltip>
-          </div>
-        </el-form-item>
-        <div class="ed-grid">
-          <el-form-item label="今日价格">
-            <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
-          </el-form-item>
-          <el-form-item label="历史最高价">
-            <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
-          </el-form-item>
-          <el-form-item label="批量价格上浮">
-            <div class="ed-inline">
-              <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:120px" />
-              <el-tooltip placement="top-start" title="价格上浮说明"
-                content="输入数值，如输入1.1，则商品批量价格会乘以1.1" trigger="hover">
-                <span class="ed-help">?</span>
-              </el-tooltip>
-            </div>
-          </el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="库存">
-            <el-input-number v-model="form.stock" :controls="false" :min="0" />
-          </el-form-item>
-          <el-form-item label="生产起订量">
-            <el-input-number v-model="form.scmoq" :controls="false" :min="0" />
-          </el-form-item>
-          <el-form-item label="最少起订量">
-            <el-input-number v-model="form.moq" :controls="false" :min="0" />
-          </el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="最小包装数量">
-            <el-input-number v-model="form.bzs" :controls="false" :min="0" />
-          </el-form-item>
-          <el-form-item label="包装单位">
-            <el-select v-model="form.bzdw" placeholder="请选择" clearable>
-              <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="材质"><el-input v-model="form.caizhi" /></el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="交期"><el-input v-model="form.original_price" /></el-form-item>
-          <el-form-item label="产量"><el-input v-model="form.cost_price" /></el-form-item>
-          <el-form-item label="生产周期"><el-input v-model="form.spu" /></el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="重量(kg)">
-            <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" />
-          </el-form-item>
-          <el-form-item label="体积">
-            <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" />
-          </el-form-item>
-          <el-form-item label="销量">
-            <el-input-number v-model="form.sales" :controls="false" :min="0" />
-          </el-form-item>
-        </div>
-        <div class="ed-grid">
-          <el-form-item label="浏览量">
-            <el-input-number v-model="form.views" :controls="false" :min="0" />
-          </el-form-item>
-        </div>
+          <!-- ③ PIN 位：多PIN卡片 + 轮播图绑定（绑定是 PIN 的附属信息，不在图片区） -->
+          <section :ref="(el) => setSection('pin', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>PIN 位管理</h3>
+              <p>同一商品的不同脚位/规格，各自有料号与阶梯价；不设 PIN 位就用上面的商品级阶梯价</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-sec__bar">
+                <el-button icon="Plus" @click="addPin">添加PIN</el-button>
+                <el-button type="danger" plain @click="addPins">批量生成PIN</el-button>
+                <el-button v-if="form.pin.length > 1" link type="primary" @click="copyPin">
+                  复制第 1 个 PIN 的价格到其他 PIN 位
+                </el-button>
+              </div>
 
-        <!-- 图片/附件：用与上面字段相同的 3 列网格并排，不再一列到底 -->
-        <el-divider content-position="left">图片/附件</el-divider>
-        <div class="ed-grid">
-          <el-form-item label="轮播图" class="span-2"><ImageUploader v-model="form.slider_image" /></el-form-item>
-          <el-form-item label="2D图"><FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-
-          <el-form-item label="轮播图 ↔ PIN" class="span-3">
-            <div class="pin-img-bind">
-              <template v-if="form.slider_image.length">
-                <div v-for="(img, ii) in form.slider_image" :key="ii" class="pin-img-row">
-                  <img class="pin-img-thumb" :src="img" :alt="`轮播图${ii + 1}`" />
-                  <span class="pin-img-name" :title="img">{{ imgName(img) }}</span>
-                  <el-select
-                    :model-value="pinIdxOfImg(img)"
-                    size="small"
-                    style="width:200px"
-                    @change="(v) => bindImg(img, v)"
-                  >
-                    <el-option label="不绑定" :value="-1" />
-                    <el-option v-for="(p, pi) in form.pin" :key="pi" :label="pinLabel(p, pi)" :value="pi" />
-                  </el-select>
-                </div>
-                <div class="pin-img-bind__tip">
-                  绑定后买/员工在前台点该 PIN 位，图廊切到这张图；未绑定时前台按「图片文件名 == PIN 料号」兜底。
-                  <el-link type="primary" :underline="false" @click="autoBindByNo">按料号自动匹配</el-link>
-                  （把文件名以该 PIN 料号开头的图绑上，如料号 ABC → ABC_img2.jpg）
-                </div>
-              </template>
-              <div v-else class="pin-img-bind__tip">先在上面上传轮播图，再给 PIN 位指定对应图片。</div>
-            </div>
-          </el-form-item>
-
-          <el-form-item label="3D图集" class="span-2">
-            <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图（可拖拽排序）" sortable />
-          </el-form-item>
-          <el-form-item label="3D图"><FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-
-          <el-form-item label="完整SGS图"><FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-          <el-form-item label="完整承诺书"><FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" /></el-form-item>
-          <el-form-item label="PDF产品图"><FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" /></el-form-item>
-
-          <el-form-item label="商品视频" class="span-3"><el-input v-model="form.video_src" /></el-form-item>
-        </div>
-
-        <!-- 规格 -->
-        <el-divider content-position="left">规格</el-divider>
-        <el-form-item label="选择规格">
-          <el-cascader v-model="specPath" :options="specCateOptions" :props="specCascaderProps"
-            style="width:500px" clearable placeholder="先一级分类，再子类目"
-            :disabled="!pickedCateIds.size" @change="onSpecCateChange" />
-          <div class="ed-tip" style="margin-left:10px">
-            <template v-if="!pickedCateIds.size">先选上面的「商品分类」，规格只能从已选分类里挑</template>
-            <template v-else-if="!specCateOptions.length">已选分类里没有规格模板</template>
-            <template v-else>只能选商品分类里已选的分类；大类取一级分类模板，子类取子类目模板</template>
-          </div>
-        </el-form-item>
-        <!-- 大类/子类规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」 -->
-        <el-form-item v-for="grp in specGroups" :key="grp.key" label="">
-          <div style="width:100%">
-            <div v-if="grp.key === 'main'" class="ed-tip" style="margin-bottom:4px">
-              「包装/方式」不在这里勾，它取上面的「包装单位」，分类页筛选也按它算
-            </div>
-            <el-table :data="grp.items" size="small" border style="width:100%">
-              <el-table-column :label="grp.name + '规格名'" width="200" label-class-name="spec-grp-label">
-                <template #default="{ row }">
-                  <div class="spec-title" :class="{ 'is-sub': grp.key === 'sub' }">{{ row.title }}</div>
-                </template>
-              </el-table-column>
-              <el-table-column :label="grp.name + '规格值'" label-class-name="spec-grp-label">
-                <template #default="{ row }">
-                  <el-input v-if="(row.values || []).length > 30" v-model="specFilter[row.id]" size="small"
-                    clearable placeholder="过滤规格值" style="width:200px;margin-bottom:6px" />
-                  <div class="spec-vals" :class="{ 'is-tall': (row.values || []).length > 30 }">
-                    <el-checkbox v-for="v in visibleValues(row)" :key="v.id"
-                      :model-value="isPicked(v.id)" @change="(c) => togglePick(v, c, row.title)">{{ v.value }}</el-checkbox>
-                    <span v-if="!visibleValues(row).length" class="ed-tip">无匹配</span>
+              <div v-if="form.pin.length" class="pin-grid">
+                <div v-for="(p, pi) in form.pin" :key="pi" class="pin-item">
+                  <div class="pin-head">
+                    <span class="pin-head__idx">#{{ pi + 1 }}</span>
+                    <el-input v-model="p.name" size="small" placeholder="Pin位名称" />
+                    <span class="pin-del" title="删除该 PIN 位" @click="delPin(pi)">删除</span>
                   </div>
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-        </el-form-item>
-        <el-form-item label="已选规格值">
-          <div style="width:100%">
-            <el-tag v-for="r in visibleSelected" :key="r.id" closable size="small"
-              :type="isForeignPick(r.id) ? 'warning' : ''"
-              :title="isForeignPick(r.id) ? '不属于当前规格分类，建议点 × 移除' : ''"
-              style="margin:0 6px 6px 0" @close="removePick(r.id)">{{ r.name || ('#' + r.id) }}</el-tag>
-            <span v-if="!visibleSelected.length" class="ed-tip">未选择</span>
-            <div v-if="foreignPicks.length" class="ed-tip" style="color:#e6a23c">
-              橙色 {{ foreignPicks.length }} 个不属于当前规格分类（规格分类改过或历史挂错树），建议点 × 移除后再保存
+                  <div class="pin-no">
+                    <label>料号</label>
+                    <el-input v-model="p.no" size="small" placeholder="Pin位料号" />
+                  </div>
+                  <div class="pin-tiers">
+                    <div class="pin-tiers__hd"><span>数量</span><span>价格</span></div>
+                    <div v-for="(t, ti) in p.attr" :key="ti" class="pin-tier">
+                      <el-input v-model="t.num" size="small" placeholder="数量" />
+                      <el-input v-model="t.price" size="small" placeholder="价格" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <el-empty v-else description="还没有 PIN 位（可选）" :image-size="56" />
+
+              <!-- 轮播图 ↔ PIN 绑定：把每张轮播图指给某个 PIN，前台点 PIN 时切图 -->
+              <div v-if="form.pin.length && form.slider_image.length" class="ed-sub">
+                <div class="ed-sub__hd">
+                  轮播图 ↔ PIN 绑定
+                  <div class="ed-sub__ops">
+                    <el-button link type="primary" size="small" @click="autoBindByNo">按料号自动匹配</el-button>
+                  </div>
+                </div>
+                <div class="pin-img-bind">
+                  <div v-for="(img, ii) in form.slider_image" :key="ii" class="pin-img-row">
+                    <img class="pin-img-thumb" :src="img" :alt="`轮播图${ii + 1}`" />
+                    <span class="pin-img-name" :title="img">{{ imgName(img) }}</span>
+                    <el-select :model-value="pinIdxOfImg(img)" size="small" style="width:200px"
+                      @change="(v) => bindImg(img, v)">
+                      <el-option label="不绑定" :value="-1" />
+                      <el-option v-for="(p, pi) in form.pin" :key="pi" :label="pinLabel(p, pi)" :value="pi" />
+                    </el-select>
+                  </div>
+                  <div class="ed-tip">
+                    绑定后前台点该 PIN 位，图廊切到这张图；未绑定时按「图片文件名 == PIN 料号」兜底
+                    （如料号 ABC → ABC_img2.jpg）。
+                  </div>
+                </div>
+              </div>
+              <div v-else-if="form.pin.length" class="ed-tip">上传轮播图后，可以在这里给每个 PIN 位指定对应图片。</div>
             </div>
-            <div v-if="specGroups.length === 0" class="ed-tip">
-              当前分类没有规格模板（或模板无规格项），上面的已选值保存时会原样保留。
+          </section>
+
+          <!-- ④ 图片与附件：2 列等高卡片 -->
+          <section :ref="(el) => setSection('media', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>图片与附件</h3>
+              <p>用户端展示图与资料下载文件</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-media">
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">轮播图<span class="ed-media__hint">用户端主图，第一张作列表图</span></div>
+                  <ImageUploader v-model="form.slider_image" />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">3D图集<span class="ed-media__hint">可拖拽排序</span></div>
+                  <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" sortable />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">2D图</div>
+                  <FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">3D图</div>
+                  <FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">完整SGS图</div>
+                  <FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">完整承诺书</div>
+                  <FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">PDF产品图</div>
+                  <FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" />
+                </div>
+                <div class="ed-media__card">
+                  <div class="ed-media__hd">商品视频</div>
+                  <el-input v-model="form.video_src" placeholder="视频地址" />
+                </div>
+              </div>
             </div>
-          </div>
-        </el-form-item>
+          </section>
 
-        <!-- 详情 -->
-        <el-divider content-position="left">商品详情</el-divider>
-        <el-form-item label="商品详情">
-          <el-input v-model="form.content" type="textarea" :rows="16" placeholder="支持 HTML 内容" />
-        </el-form-item>
+          <!-- ⑤ 规格与参数：规格是唯一真源，参数是它的投影，挨着放 -->
+          <section :ref="(el) => setSection('spec', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>规格与参数</h3>
+              <p>分类页筛选只认这里的勾选；下方「参数信息」由勾选自动生成，不用重复填</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-sub">
+                <div class="ed-sub__hd">规格</div>
+                <el-form-item label="选择规格" class="ed-item--wide">
+                  <div class="ed-spec-pick">
+                    <el-cascader v-model="specPath" :options="specCateOptions" :props="specCascaderProps"
+                      clearable placeholder="先一级分类，再子类目" :disabled="!pickedCateIds.size"
+                      @change="onSpecCateChange" />
+                    <span class="ed-tip">
+                      <template v-if="!pickedCateIds.size">先选上面的「商品分类」，规格只能从已选分类里挑</template>
+                      <template v-else-if="!specCateOptions.length">已选分类里没有规格模板</template>
+                      <template v-else>大类取一级分类模板，子类取子类目模板</template>
+                    </span>
+                  </div>
+                </el-form-item>
 
-        <!-- 邮费 -->
-        <el-divider content-position="left">邮费设置</el-divider>
-        <el-form-item label="邮费设置">
-          <el-radio-group v-model="form.freight">
-            <el-radio :value="0">包邮</el-radio>
-            <el-radio :value="1">自定义</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="Number(form.freight) === 1" label="邮费">
-          <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" style="width:200px" />
-        </el-form-item>
-        <el-form-item label="运费模板">
-          <el-select v-model="form.shipping_tpl_id" clearable style="width:320px">
-            <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
-          </el-select>
-        </el-form-item>
+                <!-- 没有规格模板时给引导，不渲染空表格 -->
+                <div v-if="!specGroups.length" class="ed-spec-empty">
+                  当前分类没有规格模板（或模板无规格项）；已选规格值保存时会原样保留。
+                </div>
+                <!-- 大类/子类规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」 -->
+                <div v-for="grp in specGroups" :key="grp.key" class="ed-spec-grp" :class="`is-${grp.key}`">
+                  <div class="ed-spec-grp__hd">
+                    {{ grp.name }}规格
+                    <span v-if="grp.key === 'main'" class="ed-tip">「包装/方式」不在这里勾，取上面的「包装单位」</span>
+                  </div>
+                  <el-table :data="grp.items" size="small" border style="width:100%">
+                    <el-table-column :label="grp.name + '规格名'" width="180" label-class-name="spec-grp-label">
+                      <template #default="{ row }">
+                        <div class="spec-title" :class="{ 'is-sub': grp.key === 'sub' }">{{ row.title }}</div>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="grp.name + '规格值'" label-class-name="spec-grp-label">
+                      <template #default="{ row }">
+                        <el-input v-if="(row.values || []).length > 30" v-model="specFilter[row.id]" size="small"
+                          clearable placeholder="过滤规格值" style="width:200px;margin-bottom:6px" />
+                        <div class="spec-vals" :class="{ 'is-tall': (row.values || []).length > 30 }">
+                          <el-checkbox v-for="v in visibleValues(row)" :key="v.id"
+                            :model-value="isPicked(v.id)" @change="(c) => togglePick(v, c, row.title)">{{ v.value }}</el-checkbox>
+                          <span v-if="!visibleValues(row).length" class="ed-tip">无匹配</span>
+                        </div>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </div>
 
-        <!-- SEO -->
-        <el-divider content-position="left">SEO</el-divider>
-        <el-form-item label="seo标题"><el-input v-model="form.seo_title" /></el-form-item>
-        <el-form-item label="seo关键词"><el-input v-model="form.seo_keywords" /></el-form-item>
-        <el-form-item label="seo描述"><el-input v-model="form.seo_desc" type="textarea" :rows="3" /></el-form-item>
+                <el-form-item label="已选规格值" class="ed-item--wide">
+                  <div class="ed-picked">
+                    <el-tag v-for="r in visibleSelected" :key="r.id" closable size="small"
+                      :type="isForeignPick(r.id) ? 'warning' : ''"
+                      :title="isForeignPick(r.id) ? '不属于当前规格分类，建议点 × 移除' : ''"
+                      class="ed-picked__tag" @close="removePick(r.id)">{{ r.name || ('#' + r.id) }}</el-tag>
+                    <span v-if="!visibleSelected.length" class="ed-tip">未选择</span>
+                    <div v-if="foreignPicks.length" class="ed-tip is-warn">
+                      橙色 {{ foreignPicks.length }} 个不属于当前规格分类（规格分类改过或历史挂错树），建议点 × 移除后再保存
+                    </div>
+                  </div>
+                </el-form-item>
+              </div>
 
-        <!-- 商品参数：由上面的「规格」勾选派生（规格是唯一真源），这里不再手填 -->
-        <el-divider content-position="left">商品参数</el-divider>
-        <el-form-item label="参数信息">
-          <div style="width:100%">
-            <el-table v-if="derivedRows.length" :data="derivedRows" size="small" border style="width:720px">
-              <el-table-column prop="name" label="参数" width="220" />
-              <el-table-column prop="value" label="参数值" />
-            </el-table>
-            <span v-else style="color:#909399">勾选上方「规格」后，这里会自动生成参数</span>
-            <div class="ed-tip">由「规格」勾选派生，只读；品牌、品牌归属地、包装方式由上方对应字段自动生成，无需在参数里填写</div>
-          </div>
-        </el-form-item>
-        <el-form-item v-for="(row, i) in attrRows" :key="i" :label="i === 0 ? '附加参数' : ''">
-          <el-input v-model="row.name" placeholder="参数名（规格里没有的）" style="width:220px" />
-          <el-input v-model="row.value" placeholder="参数值" style="width:320px;margin-left:8px" />
-          <el-button link type="danger" @click="attrRows.splice(i, 1)">删除</el-button>
-        </el-form-item>
-        <el-form-item label="">
-          <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加附加参数</el-button>
-          <span style="margin-left:10px;color:#909399">参数信息由「规格」自动生成；只有规格里没有的参数才在这里补（不要填品牌/品牌归属地/包装）</span>
-        </el-form-item>
+              <div class="ed-sub">
+                <div class="ed-sub__hd">
+                  参数信息
+                  <span class="ed-tip">由上方「规格」勾选派生，只读</span>
+                </div>
+                <el-table v-if="derivedRows.length" :data="derivedRows" size="small" border style="width:100%">
+                  <el-table-column prop="name" label="参数" width="220" />
+                  <el-table-column prop="value" label="参数值" />
+                </el-table>
+                <div v-else class="ed-spec-empty">勾选上方「规格」后，这里会自动生成参数</div>
+                <div class="ed-tip">
+                  品牌、品牌归属地、包装方式由上方对应字段自动生成，无需在参数里填写
+                </div>
+              </div>
 
-        <!-- 商品推荐 / 标签 / 上架 -->
-        <div class="ed-grid">
-          <el-form-item label="商品推荐" class="span-2">
-            <div class="ed-switches">
-              <el-switch v-model="form.is_hot" :active-value="1" :inactive-value="2" active-text="热门" />
-              <el-switch v-model="form.is_recommend" :active-value="1" :inactive-value="2" active-text="推荐" />
-              <el-switch v-model="form.is_new" :active-value="1" :inactive-value="2" active-text="新品" />
-              <el-switch v-model="form.is_free" :active-value="1" :inactive-value="0" active-text="免运费" />
-              <el-switch v-model="form.is_discount" :active-value="1" :inactive-value="0" active-text="参与折扣" />
+              <div class="ed-sub">
+                <div class="ed-sub__hd">
+                  附加参数
+                  <span class="ed-tip">只有规格里没有的参数才在这里补</span>
+                </div>
+                <div class="ed-attr">
+                  <div v-for="(row, i) in attrRows" :key="i" class="ed-attr__row">
+                    <el-input v-model="row.name" placeholder="参数名（规格里没有的）" />
+                    <el-input v-model="row.value" placeholder="参数值" />
+                    <el-button link type="danger" @click="attrRows.splice(i, 1)">删除</el-button>
+                  </div>
+                  <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加附加参数</el-button>
+                </div>
+              </div>
             </div>
-          </el-form-item>
-          <el-form-item label="是否上架" prop="is_show">
-            <el-radio-group v-model="form.is_show">
-              <el-radio :value="1">上架</el-radio>
-              <el-radio :value="2">下架</el-radio>
-            </el-radio-group>
-          </el-form-item>
+          </section>
+
+          <!-- ⑥ 内容与 SEO -->
+          <section :ref="(el) => setSection('content', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>内容与 SEO</h3>
+              <p>商品详情正文与搜索引擎优化信息</p>
+            </header>
+            <div class="ed-sec__bd">
+              <el-form-item label="商品详情" class="ed-item--wide">
+                <el-input v-model="form.content" type="textarea" :rows="16" placeholder="支持 HTML 内容" />
+              </el-form-item>
+              <div class="ed-grid">
+                <el-form-item label="SEO标题"><el-input v-model="form.seo_title" /></el-form-item>
+                <el-form-item label="SEO关键词"><el-input v-model="form.seo_keywords" /></el-form-item>
+              </div>
+              <el-form-item label="SEO描述" class="ed-item--wide">
+                <el-input v-model="form.seo_desc" type="textarea" :rows="3" />
+              </el-form-item>
+            </div>
+          </section>
+
+          <!-- ⑦ 邮费与配送 -->
+          <section :ref="(el) => setSection('ship', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>邮费与配送</h3>
+              <p>包邮或自定义邮费 + 可选运费模板</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-grid">
+                <el-form-item label="邮费设置">
+                  <el-radio-group v-model="form.freight">
+                    <el-radio :value="0">包邮</el-radio>
+                    <el-radio :value="1">自定义</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+                <el-form-item v-if="Number(form.freight) === 1" label="邮费">
+                  <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
+                </el-form-item>
+                <el-form-item label="运费模板">
+                  <el-select v-model="form.shipping_tpl_id" clearable>
+                    <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
+                  </el-select>
+                </el-form-item>
+              </div>
+            </div>
+          </section>
+
+          <!-- ⑧ 推荐与标签 -->
+          <section :ref="(el) => setSection('promo', el)" class="ed-sec">
+            <header class="ed-sec__hd">
+              <h3>推荐与标签</h3>
+              <p>上架状态、首页推荐位与客户标签</p>
+            </header>
+            <div class="ed-sec__bd">
+              <div class="ed-grid">
+                <el-form-item label="是否上架" prop="is_show">
+                  <el-radio-group v-model="form.is_show">
+                    <el-radio :value="1">上架</el-radio>
+                    <el-radio :value="2">下架</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+                <el-form-item label="客户标签" class="span-2">
+                  <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
+                    <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
+                  </el-select>
+                </el-form-item>
+              </div>
+              <el-form-item label="商品推荐" class="ed-item--wide">
+                <div class="ed-switches">
+                  <el-switch v-model="form.is_hot" :active-value="1" :inactive-value="2" active-text="热门" />
+                  <el-switch v-model="form.is_recommend" :active-value="1" :inactive-value="2" active-text="推荐" />
+                  <el-switch v-model="form.is_new" :active-value="1" :inactive-value="2" active-text="新品" />
+                  <el-switch v-model="form.is_free" :active-value="1" :inactive-value="0" active-text="免运费" />
+                  <el-switch v-model="form.is_discount" :active-value="1" :inactive-value="0" active-text="参与折扣" />
+                </div>
+              </el-form-item>
+            </div>
+          </section>
         </div>
-        <el-form-item label="客户标签">
-          <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%;max-width:760px">
-            <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
-          </el-select>
-        </el-form-item>
       </div>
     </el-form>
+
+    <!-- 吸底操作栏：始终可见，不用滚到底才能保存 -->
     <template #footer>
-      <el-button @click="emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
+      <div class="ed-footer">
+        <span class="ed-footer__hint">
+          <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
+          <template v-else>新增商品</template>
+        </span>
+        <div class="ed-footer__ops">
+          <el-button @click="emit('update:modelValue', false)">取消</el-button>
+          <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
+        </div>
+      </div>
     </template>
 
     <!-- 批量生成PIN -->
@@ -350,7 +492,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
@@ -377,6 +519,18 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
+// 分区清单：左导航按这个顺序渲染，key 同时是 IntersectionObserver 的观察锚点
+const SECTIONS = [
+  { key: 'base', label: '基本信息' },
+  { key: 'price', label: '价格与库存' },
+  { key: 'pin', label: 'PIN 位管理' },
+  { key: 'media', label: '图片与附件' },
+  { key: 'spec', label: '规格与参数' },
+  { key: 'content', label: '内容与 SEO' },
+  { key: 'ship', label: '邮费与配送' },
+  { key: 'promo', label: '推荐与标签' }
+]
+
 const bodyRef = ref()
 const loading = ref(false)
 const saving = ref(false)
@@ -389,6 +543,86 @@ const ruleDetail1 = ref(null)
 const attrRows = ref([])
 // 商品原有的 attrs：用来拆出「规格项没覆盖到的附加参数」
 const rawAttrs = ref([])
+
+// —— 左锚点导航 ——
+const activeSection = ref('base')
+const sectionEls = new Map()
+let sectionObserver = null
+
+// setSection：template 里 :ref 的回调，登记每个分区根元素，供滚动定位与观察使用
+function setSection(key, el) {
+  if (el) sectionEls.set(key, el)
+  else sectionEls.delete(key)
+}
+
+// scrollToSection：点左导航时平滑滚到该分区顶部；先手写高亮，避免滚动途中高亮来回跳。
+// 用「分区相对滚动容器的偏移」定位，不能直接用 offsetTop（它相对 offsetParent，不是滚动容器）
+function scrollToSection(key) {
+  const el = sectionEls.get(key)
+  if (!el) return
+  activeSection.value = key
+  const body = bodyRef.value
+  if (!body) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+  const top = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8
+  body.scrollTo({ top: Math.max(top, 0), behavior: 'smooth' })
+}
+
+// observeSections：观察滚动容器内各分区，取「最靠上的可见分区」作左导航高亮；必须在弹窗渲染后调用
+function observeSections() {
+  disconnectSections()
+  const body = bodyRef.value
+  if (!body || typeof IntersectionObserver === 'undefined') return
+  sectionObserver = new IntersectionObserver(() => {
+    // 不读 entries（同一批里各分区的 intersecting 与顺序都不稳定），
+    // 直接按当前各分区的实际位置找「渲染在容器顶部之下、离顶部最近」的那个
+    const bodyTop = body.getBoundingClientRect().top
+    let bestKey = ''
+    let bestTop = Infinity
+    sectionEls.forEach((el, key) => {
+      const rel = el.getBoundingClientRect().top - bodyTop
+      // 允许 24px 容差：分区刚滚出顶部一点点时仍算当前区
+      if (rel > -24 && rel < bestTop) { bestTop = rel; bestKey = key }
+    })
+    if (bestKey) activeSection.value = bestKey
+  }, { root: body, threshold: [0, 0.25, 0.5, 0.75, 1] })
+  sectionEls.forEach((el) => sectionObserver.observe(el))
+}
+
+// disconnectSections：弹窗销毁/重开前断开观察器，避免持有已卸载 DOM
+function disconnectSections() {
+  if (sectionObserver) { sectionObserver.disconnect(); sectionObserver = null }
+}
+
+// sectionBadge：左导航角标——PIN 区显示 PIN 数、规格区显示已选规格值数，便于不滚过去也知道有没有内容
+function sectionBadge(key) {
+  if (key === 'pin') return form.pin.length || ''
+  if (key === 'spec') return visibleSelected.value.length || ''
+  return ''
+}
+
+// catePathText：摘要条里的分类路径，取最深的一条路径拼成「A / B」
+const catePathText = computed(() => {
+  const nameOf = (id, nodes) => {
+    for (const n of nodes || []) {
+      if (String(n.id) === String(id)) return n.name
+      const r = nameOf(id, n.children)
+      if (r) return r
+    }
+    return ''
+  }
+  let best = []
+  for (const p of form.cate_path || []) {
+    if (Array.isArray(p) && p.length > best.length) best = p
+  }
+  if (!best.length) return '未分类'
+  return best.map((id) => nameOf(id, base.cate)).filter(Boolean).join(' / ') || '未分类'
+})
+
+// 表单字段 → 所属分区：校验失败时据此滚到出错的卡片
+const FIELD_SECTION = {
+  name: 'base', sku: 'base', cate_path: 'base', rsku: 'base',
+  is_show: 'promo'
+}
 
 const cascaderProps = { value: 'id', label: 'name', children: 'children', multiple: true, checkStrictly: true, emitPath: true }
 const tiers = [['10+', 10], ['100+', 100], ['1000+', 1000], ['10000+', 10000]]
@@ -760,7 +994,12 @@ async function open() {
     loading.value = false
     suppressCateWatch = false
     suppressLadderWatch = false
-    nextTick(() => { if (bodyRef.value) bodyRef.value.scrollTop = 0 })
+    // 等 DOM 渲染完再滚回顶部并挂观察器，否则 sectionEls 还是空的
+    nextTick(() => {
+      if (bodyRef.value) bodyRef.value.scrollTop = 0
+      activeSection.value = 'base'
+      observeSections()
+    })
   }
 }
 
@@ -897,9 +1136,11 @@ watch(() => [form.price, form.highest_price], () => {
 }, { flush: 'sync' })
 
 async function submit() {
-  try { await formRef.value.validate() } catch (e) { return }
+  // validate 失败回调带 invalidFields：滚到第一个出错字段所属分区，并提示分区名
+  try { await formRef.value.validate() } catch (invalidFields) { focusFirstInvalid(invalidFields); return }
   const autoName = attrRows.value.map((r) => String(r.name || '').trim()).find((n) => n && isAutoParamName(n))
   if (autoName) {
+    scrollToSection('spec')
     ElMessage.error(`「${autoName}」由上方字段自动生成（品牌←所属供应商、品牌归属地←品牌属地、包装方式←包装单位），请从附加参数中删除后再保存`)
     return
   }
@@ -955,48 +1196,176 @@ async function submit() {
   }
 }
 
-watch(() => props.modelValue, (v) => { if (v) open() })
+// focusFirstInvalid：保存时校验没过——取第一个出错字段，滚到它所在分区并提示分区名，
+// 否则字段分散在 8 个卡片里，用户只能靠红色小字自己翻找
+function focusFirstInvalid(invalidFields) {
+  const keys = invalidFields && typeof invalidFields === 'object' ? Object.keys(invalidFields) : []
+  if (!keys.length) return
+  const key = keys[0]
+  const sec = FIELD_SECTION[key] || 'base'
+  scrollToSection(sec)
+  const label = SECTIONS.find((s) => s.key === sec)?.label || '表单'
+  ElMessage.warning(`请检查「${label}」：${keys.length} 项未填写`)
+}
+
+watch(() => props.modelValue, (v) => {
+  if (v) open()
+  else disconnectSections()
+})
+onBeforeUnmount(disconnectSections)
 </script>
 
 <style scoped>
-/* 多字段并排：每行 3 个短字段（长字段 span-2 / span-3 跨列） */
-.ed-body { position: relative; max-height: 78vh; overflow-y: auto; padding-right: 10px; }
-.ed-grid {
-  display: grid;
-  /* 三列定宽 300px（= 标签 110 + 输入框 180），整组左对齐：
-     原来 1fr 会被 92vw 的弹窗宽度撑开，列宽 560px 却只放 180px 的输入框，列间空一大片 */
-  grid-template-columns: repeat(3, minmax(0, 300px));
-  justify-content: start;
-  gap: 0 18px;
+/* ============ 布局骨架：左导航 + 右分区滚动 ============ */
+.ed-form { display: flex; flex-direction: column; height: 100%; }
+.ed-layout { display: flex; align-items: flex-start; gap: 16px; flex: 1; min-height: 0; }
+
+/* 摘要条：滚出第一屏后仍能看到在编辑哪个商品 */
+.ed-summary {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; margin-bottom: 12px;
+  background: #f5f7fa; border-radius: 6px; font-size: 13.5px;
 }
+.ed-summary__name { max-width: 46vw; font-weight: 600; color: #1f2d3d;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-summary__cate, .ed-summary__sku { color: #606266; }
+.ed-summary__sku { margin-left: auto; color: #909399; }
+
+/* 左锚点导航 */
+.ed-nav {
+  flex: none; width: 160px; padding: 6px; position: sticky; top: 0;
+  background: #fafbfc; border: 1px solid #ebeef5; border-radius: 8px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.ed-nav__item {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 9px 12px; border: 0; border-radius: 6px; background: transparent;
+  color: #606266; font-size: 13.5px; text-align: left; cursor: pointer; transition: all .15s;
+}
+.ed-nav__item:hover { background: #ecf5ff; color: var(--el-color-primary); }
+.ed-nav__item.active { background: var(--el-color-primary); color: #fff; font-weight: 600; }
+.ed-nav__badge {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: rgba(0, 0, 0, .08); font-size: 11.5px; line-height: 18px; text-align: center;
+}
+.ed-nav__item.active .ed-nav__badge { background: rgba(255, 255, 255, .3); }
+
+/* 右侧分区滚动容器：高度撑满，自己滚 */
+.ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
+
+/* ============ 分区卡片 ============ */
+.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 14px; }
+.ed-sec__hd { padding: 12px 16px 10px; border-bottom: 1px solid #f0f2f5; }
+.ed-sec__hd h3 { margin: 0; font-size: 15.5px; font-weight: 600; color: #1f2d3d; }
+.ed-sec__hd p { margin: 4px 0 0; font-size: 12.5px; color: #909399; line-height: 1.5; }
+.ed-sec__hd .req { color: var(--el-color-danger); font-style: normal; }
+.ed-sec__bd { padding: 14px 16px 4px; }
+.ed-sec__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+/* 卡片内小节：价格/库存/阶梯等分组，用左侧竖线区分，不套盒子避免边框叠边框 */
+.ed-sub { margin-bottom: 16px; }
+.ed-sub__hd {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 10px; padding-left: 8px; border-left: 3px solid var(--el-color-primary);
+  font-size: 13.5px; font-weight: 600; color: #409eff; line-height: 18px;
+}
+.ed-sub__ops { display: flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 400; }
+
+/* ============ 自适应字段网格 ============ */
+/* 用 auto-fill 自适应：宽屏 3~4 列、窄屏 2 列，右边缘永远齐平（替换旧的 300px 定宽补丁） */
+.ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 20px; }
 .ed-grid .span-2 { grid-column: span 2; }
-.ed-grid .span-3 { grid-column: 1 / -1; }
-/* 字段名不许被压缩换行：标签固定宽度后仍要单行显示（原来「最小包装数量」会被挤成两行） */
 .ed-grid :deep(.el-form-item__label) { white-space: nowrap; }
-/* 普通字段的输入框统一 180×32（原来是铺满列宽，一条能占 400px 以上） */
+/* 格子里的控件铺满格子宽度，不再强制 180px */
 .ed-grid :deep(.el-input),
 .ed-grid :deep(.el-select),
 .ed-grid :deep(.el-cascader),
-.ed-grid :deep(.el-input-number) { width: 180px; }
+.ed-grid :deep(.el-input-number) { width: 100%; }
 .ed-grid :deep(.el-input__wrapper),
 .ed-grid :deep(.el-select__wrapper) { min-height: 32px; }
-/* 跨列字段（轮播图、3D图集、商品视频等）铺满所跨的两列/三列 */
-.ed-grid .span-2 :deep(.el-input),
-.ed-grid .span-2 :deep(.el-select),
-.ed-grid .span-3 :deep(.el-input),
-.ed-grid .span-3 :deep(.el-select),
-.ed-grid .span-3 :deep(.el-cascader) { width: 100%; }
-/* 「商品分类」级联不铺满两列，缩短到 420px（原来通栏 ~1100px，右侧全是空白） */
-.ed-grid .span-2 :deep(.el-cascader) { width: 420px; }
-.ed-inline { display: flex; align-items: center; gap: 6px; }
-.ed-switches { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-/* 替代料号：一行一个料号，勾选框 = 前台隐藏 */
-.ed-rsku { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 640px; }
+/* 不进网格的整行字段（替代料号、商品详情、SEO描述等） */
+.ed-item--wide { display: block; }
+.ed-item--wide :deep(.el-input),
+.ed-item--wide :deep(.el-textarea) { width: 100%; }
+.ed-inline { display: flex; align-items: center; gap: 6px; width: 100%; }
+.ed-inline :deep(.el-input-number) { flex: 1; min-width: 0; }
+.ed-switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+/* ============ 基础信息：替代料号 ============ */
+.ed-rsku { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 680px; }
 .ed-rsku__row { display: flex; align-items: center; gap: 8px; }
-.ed-rsku__row :deep(.el-input) { width: 320px; }
+.ed-rsku__row :deep(.el-input) { flex: 1; min-width: 0; }
 .ed-rsku__row.is-hidden :deep(.el-input__inner) { color: #bbb; text-decoration: line-through; }
-.ed-rsku :deep(.el-checkbox) { width: 76px; flex: none; }
+.ed-rsku__row :deep(.el-checkbox) { width: 76px; flex: none; }
+.ed-rsku__foot { display: flex; align-items: center; gap: 10px; }
+.ed-rsku__foot .ed-tip { margin-top: 0; }
+
 .ed-tip { color: #909399; font-size: 12.5px; line-height: 1.5; margin-top: 4px; }
+.ed-tip.is-warn { color: #e6a23c; }
+.ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%;
+  border: 1px solid #c0c4cc; color: #909399; font-size: 12.5px; line-height: 14px; text-align: center; cursor: help; flex: none; }
+
+/* ============ 阶梯价：批量价格与 PIN 阶梯用同一套视觉 ============ */
+.ed-ladder { max-width: 520px; }
+.ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
+.ed-ladder__hd { grid-template-columns: 1fr 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
+.ed-ladder__row { grid-template-columns: 1fr 1fr 56px; margin-bottom: 6px; }
+
+/* ============ PIN 卡片 ============ */
+.pin-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.pin-item {
+  box-sizing: border-box; width: 320px; padding: 10px 12px 8px;
+  border: 1px solid #ebeef5; border-radius: 6px; background: #fcfcfd;
+  transition: border-color .15s, box-shadow .15s;
+}
+.pin-item:hover { border-color: var(--el-color-primary-light-7); box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
+.pin-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pin-head__idx { flex: none; font-size: 12.5px; color: #909399; font-variant-numeric: tabular-nums; }
+.pin-head :deep(.el-input) { flex: 1; min-width: 0; }
+/* 删除按钮 hover 才明显，降低误点 */
+.pin-del { flex: none; font-size: 12.5px; color: #c0c4cc; cursor: pointer; white-space: nowrap; transition: color .15s; }
+.pin-item:hover .pin-del { color: #f56c6c; }
+.pin-no { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.pin-no label { flex: none; width: 32px; font-size: 12.5px; color: #909399; }
+.pin-no :deep(.el-input) { flex: 1; min-width: 0; }
+.pin-tiers { padding-top: 8px; border-top: 1px dashed #ebeef5; }
+.pin-tiers__hd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  font-size: 12.5px; color: #909399; margin-bottom: 4px; }
+.pin-tier { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
+.pin-tier :deep(.el-input) { min-width: 0; }
+
+/* 轮播图 ↔ PIN 绑定 */
+.pin-img-bind { width: 100%; max-width: 680px; }
+.pin-img-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #f2f3f5; }
+.pin-img-thumb { flex: none; width: 40px; height: 40px; object-fit: contain; border: 1px solid #ebeef5;
+  border-radius: 4px; background: #fafafa; }
+.pin-img-name { flex: 1; min-width: 0; font-size: 12.5px; color: #606266;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ============ 图片/附件：2 列等高卡片 ============ */
+.ed-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.ed-media__card {
+  display: flex; flex-direction: column; min-height: 92px;
+  padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 6px; background: #fcfcfd;
+}
+.ed-media__hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;
+  font-size: 13.5px; font-weight: 600; color: #303133; }
+.ed-media__hint { font-weight: 400; font-size: 12.5px; color: #909399; }
+
+/* ============ 规格 ============ */
+.ed-spec-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; width: 100%; }
+.ed-spec-pick :deep(.el-cascader) { width: 420px; }
+.ed-spec-pick .ed-tip { margin-top: 0; }
+.ed-spec-empty {
+  padding: 20px; margin-bottom: 12px; text-align: center; font-size: 13px; color: #909399;
+  background: #fafbfc; border: 1px dashed #e4e7ed; border-radius: 6px;
+}
+.ed-spec-grp { margin-bottom: 14px; }
+.ed-spec-grp__hd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;
+  font-size: 13.5px; font-weight: 600; color: #606266; }
+.ed-spec-grp__hd .ed-tip { margin-top: 0; }
+.ed-spec-grp.is-main .ed-spec-grp__hd { color: var(--el-color-primary); }
+.ed-spec-grp.is-sub .ed-spec-grp__hd { color: #e6a23c; }
 /* 规格值复选框区：选项多时限高可滚动 */
 .spec-vals { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .spec-vals.is-tall { max-height: 132px; overflow-y: auto; }
@@ -1007,32 +1376,45 @@ watch(() => props.modelValue, (v) => { if (v) open() })
   border-left: 3px solid var(--el-color-primary); }
 .spec-title.is-sub { color: #b88230; background: #fdf6ec; border-left-color: #e6a23c; }
 :deep(.spec-grp-label) { font-weight: 700; }
-.ed-help { display: inline-block; width: 16px; height: 16px; margin-left: 8px; border-radius: 50%;
-  border: 1px solid #c0c4cc; color: #909399; font-size: 12.5px; line-height: 14px; text-align: center; cursor: help; }
+.ed-picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.ed-picked__tag { margin: 0; }
+.ed-picked .ed-tip { flex-basis: 100%; margin-top: 2px; }
 
-/* 轮播图 ↔ PIN 绑定：一行一张图，右侧选它对应的 PIN 位 */
-.pin-img-bind { width: 100%; max-width: 620px; }
-.pin-img-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-.pin-img-thumb { flex: none; width: 40px; height: 40px; object-fit: contain; border: 1px solid #ebeef5;
-  border-radius: 4px; background: #fafafa; }
-.pin-img-name { flex: 1; min-width: 0; font-size: 12.5px; color: #606266;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pin-img-bind__tip { margin-top: 4px; color: #909399; font-size: 12.5px; line-height: 1.6; }
+/* 附加参数 */
+.ed-attr { display: flex; flex-direction: column; gap: 8px; max-width: 720px; align-items: flex-start; }
+.ed-attr__row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ed-attr__row :deep(.el-input:first-child) { flex: 0 0 240px; }
+.ed-attr__row :deep(.el-input:nth-child(2)) { flex: 1; min-width: 0; }
 
-/* 多PIN位管理：卡片并列自动换行，每档「数量/价格」并排两列 */
-.pin-list { margin-top: 10px; }
-.pin-copy { color: var(--el-color-primary); font-size: 12.5px; cursor: pointer; margin-bottom: 6px; }
-.pin-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
-.pin-item { box-sizing: border-box; width: 300px; border: 1px solid #ebeef5; border-radius: 4px;
-  padding: 10px 10px 6px; }
-.pin-item :deep(.el-input) { margin-bottom: 6px; }
-.pin-head { display: flex; align-items: center; gap: 8px; }
-.pin-head :deep(.el-input) { flex: 1; min-width: 0; }
-.pin-head .pin-del { flex: none; }
-.pin-tier { display: flex; gap: 6px; }
-.pin-tier :deep(.el-input) { flex: 1; min-width: 0; }
-.pin-del { color: #f56c6c; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+/* ============ 底部操作栏（样式在下方非 scoped 块，footer 在 el-dialog 插槽里） ============ */
 
+/* 批量生成 PIN 子弹窗 */
 .pin-gen { display: flex; flex-direction: column; gap: 6px; }
 .pin-gen__tip { color: #909399; font-size: 12.5px; margin-bottom: 6px; }
+
+/* 2 列时不能用 span-2（会把整行占满变成 1 列） */
+@media (max-width: 1100px) {
+  .ed-grid .span-2 { grid-column: auto; }
+}
+
+/* 窄屏（<1280）：导航收起成横向，图片区单列 */
+@media (max-width: 1280px) {
+  .ed-layout { flex-direction: column; }
+  .ed-nav { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
+  .ed-media { grid-template-columns: 1fr; }
+}
+</style>
+
+<style>
+/* 全屏弹窗：正文区去掉多余 padding，让左导航和分区卡片贴边对齐，高度交给内部滚动。
+   这几条要写在非 scoped 块里——footer 的内容在 el-dialog 的插槽中，scoped 选不到 */
+.goods-editor-dialog.el-dialog.is-fullscreen {
+  display: flex; flex-direction: column; height: 100vh; margin: 0;
+}
+.goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 14px 16px 10px; border-bottom: 1px solid #ebeef5; }
+.goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 12px 16px; overflow: hidden; }
+.goods-editor-dialog .el-dialog__footer { flex: none; padding: 10px 16px; border-top: 1px solid #ebeef5; }
+.goods-editor-dialog .ed-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.goods-editor-dialog .ed-footer__hint { font-size: 12.5px; color: #909399; }
+.goods-editor-dialog .ed-footer__ops { display: flex; gap: 8px; }
 </style>
