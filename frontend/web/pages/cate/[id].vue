@@ -85,7 +85,7 @@
           @click="toggleMergeAlts"
         >{{ mergeAlts ? '替代品合并' : '替代品展开' }}</button>
         <!-- 数量常显：展开态=全部条数；合并态后端 total 即按盖楼码分组后的组数（点击「替代品合并」后自动变小） -->
-        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts"> · 已合并同盖楼码</em></span>
+        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts"></em></span>
       </div>
 
       <div class="ct-toolbar__tools">
