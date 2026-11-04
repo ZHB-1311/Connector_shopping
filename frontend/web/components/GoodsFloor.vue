@@ -21,10 +21,8 @@
                             @click="openViewer"
                             @error="onMainImgError"
                           />
-                          <span v-else class="gd-gallery__ph">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.2" /><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" /></svg>
-                            <em>暂无图片</em>
-                          </span>
+                          <!-- 无图占位：直接复用旧站实图 no1.jpg，与 dzyjzj.com 观感一致；不可点开大图（用 :src 绑定避免被 Vite 当作模块导入） -->
+                          <img v-else class="js-img gd-noimg" :src="noImgPh" :alt="detail.name" />
                         </li>
                       </ul>
                       <div class="slide_ftr">
@@ -1124,6 +1122,9 @@ if (initPinValue) {
     : pins.value.findIndex((p: any) => String(p?.name ?? '').trim().toLowerCase() === initPinValue)
   if (idx >= 0) selectPin(idx)
 }
+
+// noImgPh：无图时的占位图，复用旧站实图（用动态 :src 绑定，避免被 Vite 当作模块导入）
+const noImgPh = '/statics/home/default/image/no1.jpg'
 
 const mainImg = computed(() => images.value[activeImg.value] || firstImage(props.detail?.slider_image))
 
@@ -2571,21 +2572,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .zhankai:hover { background: var(--c-accent-dark); }
 .toolbox-unfold { left: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 .toolbox-funsItm { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-/* ---------- 图廊占位（主图加载失败） ---------- */
-.gd-gallery__ph {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  color: var(--c-line);
-}
-.gd-gallery__ph svg {
-  width: 54px;
-  height: 54px;
-}
-.gd-gallery__ph em {
-  font-size: 13px;
-  font-style: normal;
+/* ---------- 图廊占位（无图 / 主图全部加载失败） ---------- */
+/* 尺寸沿用 goods.css 的 .slide_imgs>li>img（width/height 100%、max 94%），这里只补观感修正 */
+.gd-noimg {
+  cursor: default;
+  object-fit: contain;
+  background: #fff;
 }
 /* ---------- 盖楼导航：固定在左侧，仅多层时出现 ---------- */
 .gd-floors {
