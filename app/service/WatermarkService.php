@@ -30,7 +30,7 @@ class WatermarkService
     public const STORAGE_URL_PREFIX = '/storage';
 
     /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
-    public const WM_VERSION = '-w4';
+    public const WM_VERSION = '-w5';
 
     /**
      * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
@@ -566,7 +566,8 @@ class WatermarkService
             $pdf->AddPage($orientation, [$size['width'], $size['height']]);
             $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
 
-            $pdf->SetFont('stsongstdlight', 'B', 28);
+            // 用核心字体 helvetica：stsongstdlight（CID 字体）在浏览器 pdf.js 下字距会被解析错，字母被拉散
+            $pdf->SetFont('helvetica', 'B', 28);
             $pdf->SetTextColor(200, 200, 200);
             $pdf->SetAlpha(0.3);
 
