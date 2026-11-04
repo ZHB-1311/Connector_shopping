@@ -566,19 +566,22 @@ class WatermarkService
             $pdf->AddPage($orientation, [$size['width'], $size['height']]);
             $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
 
-            $pdf->SetFont('stsongstdlight', 'B', 60);
+            $pdf->SetFont('stsongstdlight', 'B', 28);
             $pdf->SetTextColor(200, 200, 200);
             $pdf->SetAlpha(0.3);
 
             $x = $size['width'] / 2;
             $y = $size['height'] / 2;
+            $diag = (int) sqrt($size['width'] * $size['width'] + $size['height'] * $size['height']);
 
-            // 45° 平铺多行水印：绕页面中心旋转后，沿垂直方向每隔 220pt 画一行
+            // 45° 平铺多行水印：绕页面中心旋转后，沿垂直方向每隔 130pt 画一行；
+            // 每行从「中心 - 对角线」起画，字符串按对角线长度补足重复次数，保证铺满不留缺口
             $pdf->Rotate(45, $x, $y);
-            $str = 'WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM';
-            $span = max($size['width'], $size['height']);
-            for ($off = -$span; $off <= $span; $off += 220) {
-                $pdf->Text($x - $span * 2, $y + $off, $str);
+            $unit = 'WWW.DZYJZJ.COM  ';
+            $unitW = $pdf->GetStringWidth($unit);
+            $str = str_repeat($unit, (int) ceil($diag * 2.4 / max($unitW, 1)));
+            for ($off = -$diag; $off <= $diag; $off += 130) {
+                $pdf->Text($x - $diag, $y + $off, $str);
             }
             $pdf->Rotate(0);
         }
