@@ -1928,6 +1928,17 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   /* goods.css 的 height:70px 交给 flex 自行撑满 padding，否则 24px 行盒 + 16px 内边距会被截成 17px */
   display: flex;
   align-items: center;
+  /* insetDivider：压掉 goods.css 在 .detailHd 上画的通宽 border-bottom，
+     改由 ::after 在标题内左右各缩进 20px 画分割线，实现立创式「不连到边缘」效果 */
+  border-bottom: none;
+}
+.detailKys .detailHd--name::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  border-bottom: 1px solid var(--c-line);
 }
 .detailKys .detailHd--name .detailHd_cap {
   line-height: 24px;
