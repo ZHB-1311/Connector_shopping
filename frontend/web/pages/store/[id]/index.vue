@@ -108,15 +108,15 @@
       </div>
 
       <div class="sd-bar__right">
-        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts" class="sd-merged">· 同盖楼码的替代品已合并（只显示第一件）</em></span>
-        <!-- 替代品「展开/合并」：合并态由服务端按 glm 分组，total/last_page 都按组数算，页数会随之变化；按钮文字显示当前状态 -->
+        <span class="sd-bar__total">共 <b class="num">{{ total }}</b> 条</span>
+        <!-- 替代品「展开/合并」：合并态由服务端按 glm 分组，total/last_page 都按组数算，页数会随之变化；按钮文字＝点击后要做的动作 -->
         <button
           type="button"
           class="sd-pill"
           :class="{ 'is-on': mergeAlts }"
           :title="mergeAlts ? '当前按盖楼码合并显示，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
           @click="toggleMergeAlts"
-        >{{ mergeAlts ? '替代品：合并' : '替代品：展开' }}</button>
+        >{{ mergeAlts ? '替代品：展开' : '替代品：合并' }}</button>
         <!-- 在结果中搜索：回车提交，清空后回车即清除关键词 -->
         <form class="sd-kw" @submit.prevent="applyKeyword">
           <input v-model="kwInput" type="text" placeholder="在结果中搜索">

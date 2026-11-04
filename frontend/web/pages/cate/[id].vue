@@ -75,17 +75,16 @@
             <path d="M12 5v14M7 12l5 7 5-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
-        <!-- 替代品「展开/合并」：与排序胶囊同款样式；右侧数量只在合并态出现，与上面的分类总数无关 -->
-        <!-- 按钮文字显示「当前状态」：展开态＝替代品展开，合并态＝替代品合并（数量在右侧胶囊里，合并态带「已合并同盖楼码」尾巴） -->
+        <!-- 替代品「展开/合并」：与排序胶囊同款样式；按钮文字＝点击后要做的动作（展开态写「替代品合并」，点了再写「替代品展开」） -->
         <button
           type="button"
           class="ct-pill"
           :class="{ 'is-on': mergeAlts }"
           :title="mergeAlts ? '当前按盖楼码合并，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
           @click="toggleMergeAlts"
-        >{{ mergeAlts ? '替代品合并' : '替代品展开' }}</button>
-        <!-- 数量常显：展开态=全部条数；合并态后端 total 即按盖楼码分组后的组数（点击「替代品合并」后自动变小） -->
-        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts"></em></span>
+        >{{ mergeAlts ? '替代品展开' : '替代品合并' }}</button>
+        <!-- 数量常显（展开/合并两种状态都有）：展开态=全部条数；合并态后端 total 即按盖楼码分组后的组数，数字随状态自动变化 -->
+        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条</span>
       </div>
 
       <div class="ct-toolbar__tools">
