@@ -3002,6 +3002,23 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-size: 14.5px;
   font-weight: 700;
 }
+/* alignPriceCur：把「今日价格/历史最高价」行左移，与「最新价格」标题同一左缘。
+   抵消旧 goods.css 的 .mintitle{text-indent:20px} 造成的换行行偏移；偏差可在 DevTools 微调 */
+.detailSide .mintitle--price .price-cur {
+  margin-left: -20px;
+}
+/* alignPriceHead：价格梯度表头右对齐，让「价格梯度」标签右端与下方 10+/100+ 右端同一竖线
+   （「单价」表头本就与 ￥ 数值同列） */
+.detailSide .detailPri thead th.td-num {
+  text-align: right;
+}
+/* alignPriWidth：清掉旧 goods.css 的 width:90%+margin-left:5%（整表右移 5%），
+   表格左缘回到卡片内边距，再用 padding-left 把整块推到接近「今日价格」数值的位置（可微调） */
+.detailSide .detailPri {
+  width: 100%;
+  margin-left: 0;
+  padding-left: 12px;
+}
 .detailSide .pintitle2 {
   margin-bottom: 10px;
   padding-left: 10px;
