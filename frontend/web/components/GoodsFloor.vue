@@ -621,8 +621,8 @@
                     </button>
                     <div class="upload-list">
                       <div v-for="(im, i) in editForm.imglist" :key="i" class="upload-item">
-                        <a :href="im" target="_blank"><img :src="im" alt="" /></a>
-                        <button type="button" class="upload-del" @click="editForm.imglist.splice(i, 1)">删除</button>
+                        <a href="javascript:;" title="点击查看大图" @click.prevent="openViewerAt(im)"><img :src="im" alt="报价图表" /></a>
+                        <button type="button" class="upload-del" @click="removeImage(i)">删除</button>
                       </div>
                     </div>
                     <input
@@ -1677,6 +1677,11 @@ function blankLadder() {
 }
 function addLadderRow() {
   editForm.listprice.push({ num: '', price: '' })
+}
+// removeImage：删除报价图表第 index 张，先二次确认防误点（用原生 confirm，与 submitEdit 里「批量增加料号」的确认口径保持一致）
+function removeImage(index: number) {
+  if (!confirm('确定要删除这张报价图表吗？')) return
+  editForm.imglist.splice(index, 1)
 }
 /* 与后端 app/common.php::dataPrice() 同算法：最高价优先，否则今日价 × 2.5/2.4/2.3/2.2 */
 function recalcLadder() {
