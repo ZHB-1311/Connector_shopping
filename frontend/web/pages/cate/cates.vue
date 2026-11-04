@@ -8,10 +8,11 @@
           <span class="ct-crumb__sep">/</span>
           <span class="ct-crumb__cur">全部产品</span>
         </nav>
-        <div class="ct-bar__total">
+        <!-- 顶部总数做成入口：点击进入 /cate/0「全部产品」页（走 /api/webCate/goods?id=0 列全部商品） -->
+        <NuxtLink class="ct-bar__total" to="/cate/0" title="查看全部商品">
           <b class="num">{{ fmt(total) }}</b>
           <span>个连接器</span>
-        </div>
+        </NuxtLink>
         <form class="ct-search" @submit.prevent>
           <svg class="ct-search__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
           <input v-model="search" type="text" maxlength="50" placeholder="搜索分类 / 料号" />
@@ -289,11 +290,19 @@ function fmt(n: any) {
   flex: 1 1 auto;
   color: var(--c-label);
   font-size: 13.5px;
+  /* NuxtLink 渲染成 <a>：去掉默认下划线，悬停整组变主色提示可点 */
+  text-decoration: none;
+  cursor: pointer;
 }
 .ct-bar__total b {
   color: var(--c-ink);
   font-size: 19.5px;
   font-weight: 700;
+  transition: color 0.2s ease;
+}
+.ct-bar__total:hover b,
+.ct-bar__total:hover span {
+  color: var(--c-accent);
 }
 .ct-search {
   position: relative;

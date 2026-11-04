@@ -83,7 +83,8 @@
           :title="mergeAlts ? '当前按盖楼码合并，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
           @click="toggleMergeAlts"
         >{{ mergeAlts ? '替代品展开' : '替代品合并' }}</button>
-        <span v-if="mergeAlts" class="ct-head__count">共 <b class="num">{{ total }}</b> 条</span>
+        <!-- 数量常显：展开态=全部条数；合并态后端 total 即按盖楼码分组后的组数（点击「替代品合并」后自动变小） -->
+        <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条<em v-if="mergeAlts"> · 已合并同盖楼码</em></span>
       </div>
 
       <div class="ct-toolbar__tools">
@@ -1028,6 +1029,13 @@ watch(
   color: var(--c-accent);
   font-size: 16px;
   font-weight: 700;
+}
+/* 「· 已合并同盖楼码」小尾巴：只在合并态出现，弱化显示 */
+.ct-head__count em {
+  margin-left: 4px;
+  color: var(--c-muted);
+  font-style: normal;
+  font-size: 12.5px;
 }
 /* 二级分类：白卡分组 + 每项白底细描边（不用灰底），文字取中灰蓝，整体偏淡不抢眼 */
 .ct-subpanel {
