@@ -524,9 +524,12 @@ class WatermarkService
     private static function pdfWatermarkByGs(string $sourceAbs, string $outputPath): void
     {
         // BeginPage：每页左下起 45° 排一行灰色文字（重复 3 次以保证跨过整页对角线）
-        $ps = '<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 56 scalefont setfont '
-            . '45 rotate -20 40 moveto '
-            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show grestore } bind >> setpagedevice';
+        // BeginPage：每页 45° 平铺多行灰色水印（复刻旧站满幅效果）
+        $ps = '<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 30 scalefont setfont '
+            . '45 rotate '
+            . '-800 200 1000 { /yy exch def -1400 yy moveto '
+            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show '
+            . '} for grestore } bind >> setpagedevice';
 
         $cmd = escapeshellarg(self::$gsBinary)
             . ' -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None'

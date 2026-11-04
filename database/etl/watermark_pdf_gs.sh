@@ -19,7 +19,8 @@ LOG="$ROOT/runtime/watermark_pdf_gs.log"
 MAX="${1:-40}"
 
 # 每页左下起 45° 灰色文字水印（与 FPDI/后台风格一致）
-PS='<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 56 scalefont setfont 45 rotate -20 40 moveto (WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show grestore } bind >> setpagedevice'
+# 每页 45° 平铺多行灰色水印（复刻旧站满幅效果）
+PS='<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 30 scalefont setfont 45 rotate -800 200 1000 { /yy exch def -1400 yy moveto (WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show } for grestore } bind >> setpagedevice'
 
 [ -x "$GS" ] || exit 0
 [ -d "$CACHE" ] || exit 0
