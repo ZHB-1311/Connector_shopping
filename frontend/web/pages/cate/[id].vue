@@ -15,7 +15,12 @@
     <header class="ct-head">
       <div class="ct-head__main">
         <h1 class="ct-head__title">{{ cateInfo?.name || (isAll ? '全部产品' : '商品分类') }}</h1>
-        <span class="ct-head__count">共 <b class="num">{{ baseTotal || total }}</b> 个型号</span>
+        <button
+          type="button"
+          class="ct-head__count ct-head__count--btn"
+          title="清空全部筛选条件并回到第 1 页"
+          @click="resetFromCount"
+        >共 <b class="num">{{ baseTotal || total }}</b> 个型号</button>
       </div>
 
       <div v-if="subCates.length" class="ct-subpanel">
@@ -986,6 +991,24 @@ function resetFilters() {
   pushQuery({ brand_id: 0, seller_id: 0, attr: 0, minprice: 0, maxprice: 0, bnum: 0, page: 1 })
 }
 
+// resetFromCount：点头部「共 X 个型号」按钮时，清空全部筛选条件与本地输入状态并回到第 1 页。
+// 由该按钮的 click 触发，效果是把 URL 里的筛选参数全部移除（写 0 会被 cateLink 删掉），watch(route.fullPath) 随后自动重拉列表；
+// 约束：priceForm/resKeyword/groupKw 不受 URL 控制，必须在这里同步清，否则界面会残留已清掉的筛选词（清 groupKw 会顺带触发 watch 把卡片显示数量归位）。
+function resetFromCount() {
+  priceForm.minprice = ''
+  priceForm.maxprice = ''
+  priceForm.bnum = ''
+  resKeyword.value = ''
+  Object.keys(groupKw).forEach((k) => delete groupKw[k])
+  pushQuery({
+    brand_id: 0, seller_id: 0, attr: 0,
+    minprice: 0, maxprice: 0, bnum: 0,
+    stock: 0, search: 0, isxian: 0,
+    sortname: 0, sorttype: 0, merge: 0, limit: 0,
+    page: 1
+  })
+}
+
 /* 切每页条数：回到第 1 页；72 是默认值，不写进 URL（pushQuery 会把 0 删掉） */
 function changeSize(n: number) {
   pushQuery({ limit: n === PAGE_SIZES[0] ? 0 : n, page: 1 })
@@ -1117,6 +1140,19 @@ watch(
   color: var(--c-accent);
   font-size: 16px;
   font-weight: 700;
+}
+/* 头部型号数胶囊按钮：沿用原外观，只补字体继承与交互态；焦点环复用 main.css 的全局 button:focus-visible */
+.ct-head__count--btn {
+  appearance: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  transition: border-color .2s, color .2s, box-shadow .2s;
+}
+.ct-head__count--btn:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+  box-shadow: 0 0 0 3px rgba(10, 111, 214, .12);
 }
 /* 「· 已合并同盖楼码」小尾巴：只在合并态出现，弱化显示 */
 .ct-head__count em {
