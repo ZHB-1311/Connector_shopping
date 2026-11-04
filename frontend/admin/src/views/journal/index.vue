@@ -22,7 +22,7 @@
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column label="封面" width="80">
         <template #default="{ row }">
-          <el-image v-if="row.pic" :src="row.pic" style="width:48px;height:48px" fit="cover" :preview-src-list="[row.pic]" preview-teleported />
+          <el-image v-if="row.pic" :src="coverSrc(row)" style="width:48px;height:48px" fit="cover" :preview-src-list="[row.pic]" preview-teleported lazy @error="onCoverErr(row)" />
           <span v-else style="color:#c0c4cc">-</span>
         </template>
       </el-table-column>
@@ -154,12 +154,18 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
+import { toThumb } from '@/utils/img'
 import DataTable from '@/components/DataTable.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
 import SellerSelect from '@/components/SellerSelect.vue'
 
 const FRONT = 'https://www.dzyjzj.com/index/journal/info/?id='
 function frontUrl(row) { return FRONT + row.id }
+
+// coverSrc：封面展示用 220px 缩略图；缩略图缺失时回退原图，避免裂图
+const coverFailed = new Set()
+function coverSrc(row) { return coverFailed.has(row.id) ? row.pic : toThumb(row.pic) }
+function onCoverErr(row) { coverFailed.add(row.id) }
 
 const list = ref([])
 const loading = ref(false)

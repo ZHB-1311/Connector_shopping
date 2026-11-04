@@ -252,7 +252,21 @@ class Journal extends Base
             if ($dup === 'name' && ($p['ntxt'] === '' || (isset($nameCount[$p['ntxt']]) && $nameCount[$p['ntxt']] < 2))) {
                 continue;
             }
+            // 附带全局重复计数：前端据此给重复项上色/标组，无需再调后端
+            $p['img_total']  = $p['nimg'] !== '' ? (int)($imgCount[$p['nimg']] ?? 0) : 0;
+            $p['name_total'] = $p['ntxt'] !== '' ? (int)($nameCount[$p['ntxt']] ?? 0) : 0;
             $results[] = $p;
+        }
+
+        // 开启重复筛选时按重复键聚拢排序，相同图片/名称在列表里相邻成组，一眼可分
+        if ($dup === 'img' || $dup === 'name') {
+            $gk = $dup === 'img' ? 'nimg' : 'ntxt';
+            usort($results, function ($a, $b) use ($gk) {
+                if (($a[$gk] ?? '') !== ($b[$gk] ?? '')) {
+                    return strcmp($a[$gk] ?? '', $b[$gk] ?? '');
+                }
+                return (int)$a['jid'] <=> (int)$b['jid'];
+            });
         }
 
         $total = count($results);

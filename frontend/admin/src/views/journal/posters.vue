@@ -1,6 +1,6 @@
 <template>
   <DataTable :data="list" :loading="loading" :total="total" :page="page" :page-size="pageSize"
-    @change="onPagerChange">
+    :row-class-name="rowCls" @change="onPagerChange">
     <template #toolbar>
       <span class="title">海报列表</span>
       <div class="ops">
@@ -13,18 +13,37 @@
         <el-button :type="query.dup === 'name' ? 'primary' : 'default'" @click="toggleDup('name')">名称重复</el-button>
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
+        <span class="dup-hint">点「图片重复/名称重复」只看重复项；点列表里彩色标签可高亮同组</span>
       </div>
     </template>
 
     <el-table-column prop="jid" label="期刊ID" width="90" />
     <el-table-column prop="jname" label="期刊" min-width="180" show-overflow-tooltip />
-    <el-table-column label="图片" width="100">
+    <el-table-column label="图片" width="104">
       <template #default="{ row }">
-        <el-image v-if="row.img" :src="row.img" style="width:60px;height:60px" fit="cover"
-          :preview-src-list="[row.img]" preview-teleported />
+        <div class="poster-img" :style="imgStyle(row)">
+          <el-image v-if="row.img" :src="thumbSrc(row)" style="width:64px;height:64px" fit="cover"
+            :preview-src-list="[row.img]" preview-teleported lazy @error="onImgErr(row)" />
+          <span v-else style="color:#c0c4cc">-</span>
+        </div>
       </template>
     </el-table-column>
-    <el-table-column prop="txt" label="名称" min-width="240" show-overflow-tooltip />
+    <el-table-column prop="txt" label="名称" min-width="200" show-overflow-tooltip />
+    <el-table-column label="重复提示" min-width="220">
+      <template #default="{ row }">
+        <div class="dup-tags">
+          <span v-if="row.img_total >= 2" class="dup-tag" :class="{ on: isHL(row,'img') }"
+            :style="{ '--c': groupColor(row.nimg) }" @click="toggleHL('img', row.nimg)">
+            <i class="dot" :style="{ background: groupColor(row.nimg) }"></i>图片重复 ×{{ row.img_total }}
+          </span>
+          <span v-if="row.name_total >= 2" class="dup-tag" :class="{ on: isHL(row,'name') }"
+            :style="{ '--c': groupColor(row.ntxt) }" @click="toggleHL('name', row.ntxt)">
+            <i class="dot" :style="{ background: groupColor(row.ntxt) }"></i>名称重复 ×{{ row.name_total }}
+          </span>
+          <span v-if="row.img_total < 2 && row.name_total < 2" class="dup-none">无重复</span>
+        </div>
+      </template>
+    </el-table-column>
     <el-table-column label="时间" width="160">
       <template #default="{ row }">{{ fmtTime(row.time) }}</template>
     </el-table-column>
@@ -55,6 +74,7 @@ import { Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
+import { toThumb } from '@/utils/img'
 import DataTable from '@/components/DataTable.vue'
 
 const journals = ref([])
@@ -72,6 +92,43 @@ const moveTarget = ref('')
 const currentPoster = ref(null)
 const targetJournals = computed(() => journals.value.filter((j) => Number(j.id) !== Number(currentPoster.value?.jid)))
 
+// DUP_COLORS：重复分组调色板，相同图片/名称分到同色，扫一眼就能看出哪几张是一组的
+const DUP_COLORS = ['#f56c6c', '#e6a23c', '#67c23a', '#409eff', '#9254d2', '#13c2c2', '#eb2f96', '#fa8c16', '#52c41a', '#2f54eb', '#722ed1', '#f5222d']
+const colorMap = new Map()
+const failed = new Set()                     // 缩略图加载失败的 key，回退原图
+
+// keyOf：用 期刊ID+海报下标 唯一定位一张海报
+function keyOf(row) { return row.jid + '_' + row.idx }
+// thumbSrc：展示用 220px 缩略图；失败过则直接用原图
+function thumbSrc(row) { return failed.has(keyOf(row)) ? row.img : toThumb(row.img) }
+function onImgErr(row) { failed.add(keyOf(row)) }
+// groupColor：给每个重复键分配一个稳定颜色（同键同色，跨页一致）
+function groupColor(key) {
+  if (!key) return ''
+  if (!colorMap.has(key)) colorMap.set(key, DUP_COLORS[colorMap.size % DUP_COLORS.length])
+  return colorMap.get(key)
+}
+// hl：当前高亮的「类型+键」，点彩色标签只高亮同组，方便对照
+const hl = reactive({ type: '', key: '' })
+function toggleHL(type, key) {
+  if (hl.type === type && hl.key === key) { hl.type = ''; hl.key = '' }
+  else { hl.type = type; hl.key = key }
+}
+function isHL(row, type) {
+  if (hl.type !== type) return false
+  return (type === 'img' ? row.nimg : row.ntxt) === hl.key
+}
+// rowCls：被高亮的同组行加底色
+function rowCls({ row }) { return hl.type && isHL(row, hl.type) ? 'dup-hl' : '' }
+// imgStyle：图片本身重复时给图框描同组色边，即使没点标签也能看出成组
+function imgStyle(row) {
+  if (row.img_total >= 2) {
+    const c = groupColor(row.nimg)
+    return { borderColor: c, boxShadow: '0 0 0 2px ' + c + '22' }
+  }
+  return {}
+}
+
 async function loadJournals() {
   try {
     const res = await request.get('/admin/journal/cate')
@@ -83,6 +140,7 @@ async function loadJournals() {
 
 async function load() {
   loading.value = true
+  colorMap.clear()                       // 每次加载重置配色，保证当前页分组相邻且配色清爽
   try {
     const params = { page: page.value, limit: pageSize.value }
     if (query.jid !== '' && query.jid != null) params.jid = query.jid
@@ -164,5 +222,14 @@ onMounted(() => { loadJournals(); load() })
 
 <style scoped>
 .title { font-size: 16.5px; font-weight: 600; }
-.ops { margin-left: auto; display: flex; gap: 8px; }
+.ops { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.poster-img { width: 64px; height: 64px; border: 2px solid transparent; border-radius: 6px; overflow: hidden; box-sizing: border-box; }
+.poster-img :deep(.el-image) { width: 60px; height: 60px; }
+.dup-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.dup-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 12px; cursor: pointer; border: 1px solid var(--c); color: #333; background: #fff; user-select: none; }
+.dup-tag .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dup-tag.on { background: var(--c); color: #fff; }
+.dup-none { color: #c0c4cc; font-size: 12px; }
+.dup-hint { color: #909399; font-size: 12px; margin-left: 4px; }
+:deep(.el-table .dup-hl) { background: #fff7e6 !important; }
 </style>

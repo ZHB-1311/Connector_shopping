@@ -2721,7 +2721,7 @@ onUnmounted(() => {
 .ps-page :deep(.mini-poster .content) {
   height: var(--content-h, auto) !important;
   box-sizing: border-box;
-  align-content: space-between;
+  align-content: start;
 }
 
 .ps-page :deep(.plist) {
