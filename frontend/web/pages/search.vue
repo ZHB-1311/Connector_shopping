@@ -157,7 +157,7 @@
 
             <!-- ① 商品信息：料号（标题）→ 商品名（关键词高亮）→ 品牌 → 简码/包装 → 类目 -->
             <div class="ct-row__info">
-              <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
+              <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku" v-html="g.sku || '—'" />
               <p class="ct-row__name" :title="g.name" v-html="g.name || '—'" />
               <p v-if="brandRowOf(g)" class="ct-row__brand" :title="brandRowOf(g)">
                 <span class="ct-row__brandk">品牌：</span>{{ brandRowOf(g) }}
@@ -446,10 +446,12 @@ function catePathOf(g: any): string {
   if (l1 && l2 && l1 !== l2) return `${l1} > ${l2}`
   return l2 || l1
 }
-/* brandRowOf：从参数投影 arrs 里取「品牌」项的值（搜索接口无 brand_name），取不到返回空串 */
+/* brandRowOf：列表接口没有 brand_name，品牌只是 arrs 里的一个参数项；
+   参数列已经会显示「品牌：xxx」，所以信息列不重复，只有 arrs 缺这项时才返回品牌名补一行 */
 function brandRowOf(g: any): string {
-  const hit = (g?.arrs || []).find((a: any) => String(a?.name || '').trim() === '品牌')
-  return String(hit?.value || '').trim()
+  const arrs = Array.isArray(g?.arrs) ? g.arrs : []
+  if (arrs.some((a: any) => String(a?.name || '').trim() === '品牌')) return ''
+  return String(g?.brand_name || g?.bname || '').trim()
 }
 /* tierNum：阶梯档位号归一成数字（"1,000+" 这类字符串去掉非数字） */
 function tierNum(t: any): number {
@@ -482,9 +484,10 @@ function rowTotalText(g: any): string {
   const t = rowTotalOf(g)
   return t > 0 ? `¥${t.toFixed(2)}` : '面议'
 }
-/* copySku：点「复制料号」把 sku 写剪贴板（Clipboard API，非安全上下文回退 textarea），成功后 toast */
+/* copySku：点「复制料号」把 sku 写剪贴板（Clipboard API，非安全上下文回退 textarea），成功后 toast。
+   注意搜索接口的 sku 带关键词高亮标签（<span class="fbg-s">），必须先剥掉标签，否则复制到的是 HTML */
 async function copySku(g: any) {
-  const text = String(g?.sku || '').trim()
+  const text = String(g?.sku || '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()
   if (!text) return
   try {
     if (navigator.clipboard && window.isSecureContext) {

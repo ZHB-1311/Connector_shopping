@@ -2034,7 +2034,7 @@ class CateService
         if($cid > 0){
 
             // 构建查询 - 添加相关性评分和排序
-            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,goods.glm,' . $relevanceField)
+            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,goods.glm,goods.stock,goods.epdf,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
@@ -2046,7 +2046,7 @@ class CateService
         }else{
 
             // 构建查询 - 添加相关性评分和排序
-            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,goods.glm,' . $relevanceField)
+            $query = $goodsModel->field('goods.id,goods.name,goods.slider_image,goods.logoimg,goods.sales,goods.collects,goods.price,goods.sku,goods.sub_name,goods.moq,goods.seller_id,bzs,bzdw,goods.glm,goods.stock,goods.epdf,' . $relevanceField)
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)

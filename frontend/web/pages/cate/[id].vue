@@ -244,34 +244,29 @@
             </NuxtLink>
             <CardStaffActions :goods="g" />
 
-            <!-- ① 商品信息：料号（标题）→ 商品名（定长省略）→ 供应商/简码/包装 → 类目 → 收藏/数据手册 -->
+            <!-- ① 商品信息：料号（标题）→ 商品名（定长省略）→ 品牌（arrs 缺该项时才补，避免与参数列重复）→ 简码/包装 → 类目 -->
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
               <p class="ct-row__name" :title="g.name">{{ g.name || '—' }}</p>
+              <p v-if="brandRowOf(g)" class="ct-row__brand" :title="brandRowOf(g)">
+                <span class="ct-row__brandk">品牌：</span>{{ brandRowOf(g) }}
+              </p>
               <p class="ct-row__meta">
                 <span v-if="g.seller_code" class="ct-row__code" :title="g.seller_code">商品编码 {{ g.seller_code }}</span>
                 <span v-if="packOf(g)" class="ct-row__pack">{{ packOf(g) }}</span>
               </p>
               <p v-if="catePathOf(g)" class="ct-row__cate" :title="catePathOf(g)">类目 {{ catePathOf(g) }}</p>
-              <div class="ct-row__tools">
-                <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                  {{ collected[g.id] ? '已收藏' : '收藏' }}
-                </button>
-                <a v-if="g.epdf" class="ct-tool" :href="g.epdf" target="_blank" rel="noopener" title="数据手册（PDF）">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
-                  数据手册
-                </a>
-                <button v-else type="button" class="ct-tool is-disabled" disabled>数据手册</button>
-              </div>
             </div>
 
-            <!-- ② 参数：arrs 是「规格派生」的参数投影，最多显示 5 行 -->
+            <!-- ② 参数：arrs 是「规格派生」的参数投影，最多显示 5 行；末尾补一行商品描述 -->
             <ul class="ct-params">
               <li v-for="(a, i) in (g.arrs || []).slice(0, 5)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
                 <em>{{ a.name }}</em>{{ a.value }}
               </li>
-              <li v-if="!(g.arrs || []).length" class="ct-params__na">—</li>
+              <li v-if="g.sub_name" class="ct-params__row" :title="g.sub_name">
+                <em>描述</em>{{ g.sub_name }}
+              </li>
+              <li v-if="!(g.arrs || []).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
 
             <!-- ③ 价格梯度（直接平铺，不再用悬浮提示） -->
@@ -294,19 +289,49 @@
               <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
             </div>
 
-            <!-- ⑤ 购买数量 -->
+            <!-- ⑤ 购买数量 + 总额（按阶梯价随数量实时计算） -->
             <div class="ct-row__qty">
               <div class="ct-stepper">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
                 <input v-model.number="qty[g.id]" type="text">
                 <button type="button" aria-label="增加" @click="incQty(g)">+</button>
               </div>
+              <p class="ct-row__total">
+                <span>总额</span>
+                <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
+              </p>
             </div>
 
             <!-- ⑥ 操作 -->
             <div class="ct-row__acts">
               <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
               <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
+              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ g.sales }}+</p>
+            </div>
+
+            <!-- ⑦ 行底操作条（对齐立创）：收藏 / 数据手册 / 复制料号 / 替代料数；占满整行 -->
+            <div class="ct-row__bar">
+              <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                {{ collected[g.id] ? '已收藏' : '收藏' }}
+              </button>
+              <a v-if="g.epdf" class="ct-tool" :href="g.epdf" target="_blank" rel="noopener" title="数据手册（PDF）">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
+                数据手册
+              </a>
+              <button v-else type="button" class="ct-tool is-disabled" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
+                数据手册
+              </button>
+              <button type="button" class="ct-tool" :disabled="!g.sku" @click="copySku(g)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 1h9a2 2 0 0 1 2 2v12h-2V3H9V1Zm-4 4h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v14h9V7H5Z"/></svg>
+                复制料号
+              </button>
+              <span
+                v-if="Number(g.low) > 1"
+                class="ct-tool ct-row__alt"
+                :title="`同型号（盖楼码 ${g.glm || '—'}）共有 ${g.low} 个商品，可合并查看替代料`"
+              >替代料({{ Number(g.low) - 1 }})</span>
             </div>
           </article>
         </div>
@@ -675,6 +700,69 @@ function packOf(g: any): string {
   const bzs = g?.bzs ? `${g.bzs}PCS/` : ''
   const bzdw = String(g?.bzdw || '').trim()
   return bzdw ? bzdw : ''
+}
+// brandRowOf：列表接口没有 brand_name，品牌只是 arrs 里的一个参数项。
+// 参数列已经会显示「品牌：xxx」，所以信息列不再重复；只有 arrs 里压根没这项时才返回品牌名补一行
+function brandRowOf(g: any): string {
+  const arrs = Array.isArray(g?.arrs) ? g.arrs : []
+  if (arrs.some((a: any) => String(a?.name || '').trim() === '品牌')) return ''
+  return String(g?.brand_name || g?.bname || '').trim()
+}
+// tierNum：把阶梯档位号归一成数字——接口给的是 "10+" / "1,000+" 这类字符串，先去非数字再 parseInt
+function tierNum(t: any): number {
+  const n = parseInt(String(t?.num ?? '').replace(/[^\d]/g, ''), 10)
+  return Number.isFinite(n) ? n : 0
+}
+// rowUnitPrice：按当前购买数量取阶梯单价，规则与详情页 GoodsFloor.unitPrice 一致——
+// ① 命中「档位号 ≤ 数量」的最高档且有价→用它；② 该档无价往更大数量档找；③ 再往更小数量档找；④ 全无价回退接口价，仍为 0 即面议
+function rowUnitPrice(g: any): number {
+  const list = Array.isArray(g?.listprice) ? g.listprice : []
+  if (!list.length) return priceOf(g)
+  const n = Number(qty[g.id] ?? g.moq ?? 1)
+  let idx = -1
+  list.forEach((t: any, i: number) => {
+    if (tierNum(t) <= n) idx = i
+  })
+  const priced = (t: any) => Number(t?.price) > 0
+  for (let i = idx; i >= 0; i--) if (priced(list[i])) return Number(list[i].price)
+  for (let i = idx + 1; i < list.length; i++) if (priced(list[i])) return Number(list[i].price)
+  return priceOf(g)
+}
+// rowTotalOf：本行总额 = 数量 × 阶梯单价；返回 0 表示面议（文案由 rowTotalText 决定）
+function rowTotalOf(g: any): number {
+  const n = Number(qty[g.id] ?? g.moq ?? 1)
+  const p = rowUnitPrice(g)
+  if (!(n > 0) || !(p > 0)) return 0
+  return n * p
+}
+// rowTotalText：总额显示文案——有价「¥xx.xx」，无价显示「面议」
+function rowTotalText(g: any): string {
+  const t = rowTotalOf(g)
+  return t > 0 ? `¥${t.toFixed(2)}` : '面议'
+}
+// copySku：点「复制料号」把 sku 写入剪贴板（HTTPS 用 Clipboard API，否则回退 textarea 选中复制），成功后 toast 提示。
+// 结果内搜索时 sku 可能带关键词高亮标签，先剥掉标签再复制，避免粘出 HTML
+async function copySku(g: any) {
+  const text = String(g?.sku || '').replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()
+  if (!text) return
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    toast(`已复制料号 ${text}`)
+  } catch {
+    toast('复制失败，请手动选中料号复制', 'error')
+  }
 }
 /* ===== 列表视图：供应商 / 类目 / 收藏 ===== */
 function sellerOf(g: any): string {
@@ -2133,6 +2221,35 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 品牌行（取自 arrs 的「品牌」项） */
+.ct-row__brand {
+  margin: 4px 0 0;
+  color: var(--c-ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ct-row__brandk {
+  color: var(--c-label);
+}
+
+/* 行底操作条：收藏 / 数据手册 / 复制料号 / 替代料，占满整行 */
+.ct-row__bar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--c-line);
+}
+/* 员工浮层固定在右下角：有浮层时操作条右侧让位，避免压住「加入信息单/加入海报」 */
+.ct-row:has(> .ct-staff) .ct-row__bar {
+  padding-right: 210px;
+}
 
 /* 收藏 / 数据手册 */
 .ct-row__tools {
@@ -2172,6 +2289,17 @@ watch(
   width: 13px;
   height: 13px;
   flex: 0 0 auto;
+}
+/* 替代料(N)：仅展示不可点 */
+.ct-row__alt {
+  border-color: transparent;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  cursor: default;
+}
+.ct-row__alt:hover {
+  border-color: transparent;
+  color: var(--c-accent);
 }
 
 /* ② 参数 */
@@ -2249,6 +2377,36 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+/* 数量列：步进器 + 总额 */
+.ct-row__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.ct-row__total span {
+  color: var(--c-label);
+}
+.ct-row__total b {
+  color: var(--c-hot);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.ct-row__total b.is-face {
+  color: var(--c-label);
+  font-weight: 500;
+}
+/* 已售：按钮下方小灰字 */
+.ct-row__sold {
+  margin: 0;
+  color: var(--c-label);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
 }
 .ct-row__acts .ct-btn {
   width: 100%;
