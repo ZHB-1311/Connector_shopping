@@ -3002,10 +3002,17 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-size: 14.5px;
   font-weight: 700;
 }
-/* alignPriceCur：把「今日价格/历史最高价」行左移，与「最新价格」标题同一左缘。
-   抵消旧 goods.css 的 .mintitle{text-indent:20px} 造成的换行行偏移；偏差可在 DevTools 微调 */
+/* alignPriceCur：让「今日价格/历史最高价」行与「最新价格」标题共用同一条左缘。
+   旧 goods.css 的 .mintitle{text-indent:20px} 会被 .price-title 和 .price-cur 里的 em/b 各自继承，
+   单靠负 margin 只会让两行各偏一边；这里在 flex 容器上把 20px 缩进换成等量左内边距并清零 text-indent，
+   标题与 ⓘ 的视觉位置不变，第二行文字回到标题同一竖线 */
+.detailSide .mintitle.mintitle--price {
+  text-indent: 0;
+  padding-left: 30px;
+}
+/* alignPriceCurRow：清掉负 margin 与旧主题 .mintitle span{margin-left:10px}，让第二行贴齐容器左缘 */
 .detailSide .mintitle--price .price-cur {
-  margin-left: -20px;
+  margin-left: 0;
 }
 /* alignPriceHead：价格梯度表头右对齐，让「价格梯度」标签右端与下方 10+/100+ 右端同一竖线
    （「单价」表头本就与 ￥ 数值同列） */
@@ -3034,8 +3041,13 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   overflow: hidden;
   table-layout: fixed;
 }
+/* alignPriCols：价格梯度表与库存数量表共用同一套列宽（左列 52.5% 右对齐、右列 47.5% 左对齐），
+   使「单价/￥1.53」与「数值（PCS）/45153PCS」从同一条竖线起排，同时左列 10+/100+ 与 深圳仓 也收在同一条线 */
 .detailSide .detailPri thead th:first-child,
-.detailSide .detailPri tbody td:first-child { width: 66px; }
+.detailSide .detailPri tbody td:first-child { width: 52.5%; }
+/* alignPriThirdCol：带「原价」的三列表里把原价列收窄到 72px，给中间单价列留 70px；
+   否则 52.5% + 旧主题 110px 会把单价列挤到 32px，数字压到原价列上 */
+.detailSide .detailPri thead th.td-num22 { width: 72px; }
 .detailSide .detailPri tbody td { white-space: normal; word-break: break-word; }
 .detailSide .detailPri thead th {
   padding: 8px 10px;
