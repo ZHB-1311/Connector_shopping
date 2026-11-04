@@ -1722,10 +1722,11 @@ class CateService
             }
         }
 
+        // stock / epdf：搜索页横排要用（库存数与数据手册下载），前者原来没选、后者走 forDate 的水印映射
         $fieldList = [
             'goods.id', 'goods.name', 'goods.name as title', 'goods.slider_image', 'goods.logoimg',
             'goods.sales', 'goods.collects', 'goods.price', 'goods.sku', 'goods.sub_name', 'goods.moq',
-            'goods.seller_id', 'bzs', 'bzdw', 'goods.glm',
+            'goods.seller_id', 'bzs', 'bzdw', 'goods.glm', 'goods.stock', 'goods.epdf',
         ];
         if ($kwHitField !== '') {
             $fieldList[] = Db::raw($kwHitField);
