@@ -286,18 +286,18 @@
                     <td class="td-num">
                       <a href="javascript:void(0);" class="text-bold" :data-pristep="p.number" @click="qty = Number(p.number)">{{ p.num }}</a>
                     </td>
-                    <td>{{ Number(p.price) > 0 ? '￥' + p.price : '面议' }}</td>
+                    <td>{{ Number(p.price) > 0 ? '￥' + money(p.price) : '面议' }}</td>
                     <td v-if="Number(detail.zhekou) > 1" style="text-decoration: line-through; color: #888">
-                      {{ Number(p.price) > 0 ? (Number(detail.zhekou) * Number(p.price)).toFixed(3) : '' }}
+                      {{ Number(p.price) > 0 ? '￥' + money(Number(detail.zhekou) * Number(p.price)) : '' }}
                     </td>
                     <td
                       v-else-if="Number(detail.is_discount) === 1"
                       style="text-decoration: line-through; color: #888"
                     >
-                      {{ Number(p.price) > 0 ? '￥' + (Number(p.price) * 1.5).toFixed(3) : '' }}
+                      {{ Number(p.price) > 0 ? '￥' + money(Number(p.price) * 1.5) : '' }}
                     </td>
                     <td v-else-if="clearance" style="text-decoration: line-through; color: #888">
-                      {{ Number(p.price_original) > 0 ? '￥' + p.price_original : '' }}
+                      {{ Number(p.price_original) > 0 ? '￥' + money(p.price_original) : '' }}
                     </td>
                   </tr>
                 </tbody>
@@ -3007,7 +3007,11 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   width: 100%;
   border-collapse: collapse;
   overflow: hidden;
+  table-layout: fixed;
 }
+.detailSide .detailPri thead th:first-child,
+.detailSide .detailPri tbody td:first-child { width: 66px; }
+.detailSide .detailPri tbody td { white-space: normal; word-break: break-word; }
 .detailSide .detailPri thead th {
   padding: 8px 10px;
   border: 0;

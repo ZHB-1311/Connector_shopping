@@ -2760,7 +2760,7 @@ onUnmounted(() => {
 .mk-col {
   display: flex;
   flex-direction: column;
-  padding: 20px 22px 16px;
+  padding: 20px 22px 12px;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
