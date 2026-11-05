@@ -59,7 +59,7 @@ class UserSearchService
             return;
         }
         try {
-            \think\facade\Db::name('user_search')->insert([
+            \think\facade\Db::name('user_search')->strict(false)->insert([
                 'word'        => $word,
                 'user_id'     => (int)($userId ?? self::currentUserId()),
                 'has_result'  => $hasResult === 1 ? 1 : 0,
