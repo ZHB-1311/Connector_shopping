@@ -12,7 +12,7 @@
       </div>
       <div class="sr-filters">
         <el-date-picker v-model="filters.time" type="daterange" value-format="YYYY-MM-DD"
-          range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width:190px" />
+          range-separator="至" start-placeholder="开始" end-placeholder="结束" style="width:100px" />
         <el-input v-model="filters.user_id" placeholder="商户ID" clearable style="width:120px"
           @keyup.enter="reload" @clear="reload" />
         <el-input v-model="filters.word" placeholder="搜索词（模糊）" clearable style="width:140px"
