@@ -51,7 +51,7 @@
           <div class="sd-info">
             <div class="sd-flags">
               <span class="sd-flag">限时秒杀</span>
-              <span v-if="timeText" class="sd-flag is-ghost">场次 {{ timeText }}</span>
+              <span v-if="timeText" class="sd-flag is-ghost">{{ timeText }}</span>
             </div>
 
             <h1 class="sd-title">{{ activity.name }}</h1>
@@ -371,15 +371,19 @@ const maxNum = computed(() => Math.max(1, Math.min(onceBuy.value, remain.value |
 // skuText：料号；单规格活动里是商品编码，空串时不渲染那一行
 const skuText = computed<string>(() => String(current.value?.sku || ''))
 
-// timeText：场次文案「11:00 - 13:00」；起止时间缺失时返回空串
+// timeText：顶部标签文案。当天活动显示「场次 11:00 - 13:00」，跨天活动显示「有效期至 12-09」
 const timeText = computed(() => {
   // 取活动起止时间
   const s = String(activity.value?.start_time || '')
   const e = String(activity.value?.end_time || '')
   // 任一缺失就不展示，避免出现 NaN
   if (!s || !e) return ''
-  // 只截「时:分」，日期对用户没意义
-  return `${s.slice(11, 16)} - ${e.slice(11, 16)}`
+  // 起止同一天才是「场次」，可以只截时分
+  if (s.slice(0, 10) === e.slice(0, 10)) {
+    return `场次 ${s.slice(11, 16)} - ${e.slice(11, 16)}`
+  }
+  // 跨天活动用场次文案会变成「00:00 - 00:00」，改成有效期截止日更准确
+  return `有效期至 ${e.slice(5, 10)}`
 })
 
 // thumbs：缩略图列表（去重去空），只有一张时不渲染缩略图行
