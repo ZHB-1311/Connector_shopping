@@ -11,7 +11,9 @@
       title="时段按「开始时刻 + 持续时长」定义，各时段之间不能重叠；前台秒杀页按这些时段展示场次。" />
     <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 260px)">
       <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="name" label="时段名称" min-width="140" show-overflow-tooltip />
+      <el-table-column label="时段" min-width="160">
+        <template #default="{ row }">{{ hourText(row.start_hour) }} - {{ hourText(Number(row.start_hour) + Number(row.continue_hour)) }}</template>
+      </el-table-column>
       <el-table-column label="开始时刻" width="110">
         <template #default="{ row }">{{ hourText(row.start_hour) }}</template>
       </el-table-column>
@@ -43,9 +45,6 @@
 
     <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 秒杀时段'" width="480px" destroy-on-close>
       <el-form ref="formRef" :model="form" label-width="90px" :rules="formRules">
-        <el-form-item label="时段名称" prop="name">
-          <el-input v-model="form.name" placeholder="如：上午场" maxlength="20" />
-        </el-form-item>
         <el-form-item label="开始时刻" prop="start_hour">
           <el-select v-model="form.start_hour" style="width:100%" filterable>
             <el-option v-for="h in 24" :key="h-1" :label="hourText(h-1)" :value="h-1" />
@@ -58,7 +57,8 @@
           <div class="tip" v-if="endText">结束时刻：{{ endText }}（与其它已启用时段重叠时后端会拒绝）</div>
         </el-form-item>
         <el-form-item label="排序" prop="sort">
-          <el-input-number v-model="form.sort" :controls="false" :min="0" style="width:100%" />
+          <el-input-number v-model="form.sort" :controls="false" :min="1" :max="10" style="width:100%" />
+          <div class="tip">1-10，数字越大越靠前</div>
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="2"
@@ -82,10 +82,9 @@ import { useCrudPage } from '@/composables/useCrudPage'
 const hourText = (h) => `${String(h).padStart(2, '0')}:00`
 
 const fields = [
-  { key: 'name', label: '时段名称', type: 'text', required: true },
   { key: 'start_hour', label: '开始时刻', type: 'number', required: true, default: 8 },
   { key: 'continue_hour', label: '持续时长', type: 'number', required: true, default: 2 },
-  { key: 'sort', label: '排序', type: 'number', default: 0 },
+  { key: 'sort', label: '排序', type: 'number', default: 1 },
   { key: 'status', label: '状态', type: 'number', default: 1 }
 ]
 

@@ -179,9 +179,9 @@ const timeLabel = (id) => {
   return t ? timeOptionLabel(t) : `场次#${id}`
 }
 
-// timeOptionLabel：生成场次下拉项/单元格共用的展示文本
+// timeOptionLabel：生成场次下拉项/单元格共用的展示文本（表无 name 字段，直接用时间范围）
 const timeOptionLabel = (t) =>
-  `${t.name ? t.name + ' ' : ''}${String(t.start_hour).padStart(2, '0')}:00-${String(Number(t.start_hour) + Number(t.continue_hour)).padStart(2, '0')}:00`
+  `${String(t.start_hour).padStart(2, '0')}:00-${String(Number(t.start_hour) + Number(t.continue_hour)).padStart(2, '0')}:00`
 
 // loadTimes：拉取启用中的秒杀场次，用于表格展示与表单下拉（须先于列表）
 async function loadTimes() {
