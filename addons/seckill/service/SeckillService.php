@@ -404,7 +404,7 @@ class SeckillService
                 'seckill_time_id' => $param['seckill_time_id'],
                 'total_buy_num' => $param['total_buy_num'],
                 'once_buy_num' => $param['once_buy_num'],
-                'seckill_goods_rule' => '', // 选择的商品规格
+                'seckill_goods_rule' => '[]', // 选择的商品规格(JSON列须为合法JSON)
                 'status' => 2, // 开始中
                 'check_status' => 2, // 审核通过
                 'is_show' => 1, // 上架
