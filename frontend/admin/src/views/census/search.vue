@@ -11,8 +11,8 @@
         </div>
       </div>
       <div class="sr-filters">
-        <el-date-picker v-model="filters.time" type="daterange" value-format="YYYY-MM-DD"
-          range-separator="至" start-placeholder="开始" end-placeholder="结束" style="width:100px" />
+        <el-date-picker v-model="filters.time" type="daterange" value-format="YYYY-MM-DD" class="sr-date"
+          range-separator="至" start-placeholder="开始" end-placeholder="结束" />
         <el-input v-model="filters.user_id" placeholder="商户ID" clearable style="width:120px"
           @keyup.enter="reload" @clear="reload" />
         <el-input v-model="filters.word" placeholder="搜索词（模糊）" clearable style="width:140px"
@@ -199,4 +199,12 @@ onMounted(loadRecords)
 .sr-count { font-size: 12.5px; color: #909399; }
 .sr-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .sr-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+/* 强制日期范围框宽度：Element Plus 用 CSS 变量控制宽度，内联 style 不生效，需 !important 覆盖 */
+.sr-filters :deep(.el-date-editor.sr-date) {
+  width: 100px !important;
+  flex: 0 0 100px;
+  overflow: hidden;
+}
+.sr-filters :deep(.sr-date .el-range-input) { width: 26px; font-size: 12px; }
+.sr-filters :deep(.sr-date .el-range-separator) { padding: 0 2px; font-size: 12px; }
 </style>
