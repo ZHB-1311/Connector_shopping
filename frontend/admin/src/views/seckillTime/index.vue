@@ -4,21 +4,29 @@
       <span class="title">秒杀时段</span>
       <div class="ops">
         <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
-        <el-input v-model="keyword" placeholder="时段名称" clearable style="width:200px"
-          @keyup.enter="reload" @clear="reload" />
-        <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
-      <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="时段名称" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="start_time" label="开始时间" width="120" />
-      <el-table-column prop="end_time" label="结束时间" width="120" />
+    <el-alert type="info" :closable="false" show-icon style="margin-bottom:12px"
+      title="时段按「开始时刻 + 持续时长」定义，各时段之间不能重叠；前台秒杀页按这些时段展示场次。" />
+    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 260px)">
+      <el-table-column prop="id" label="ID" width="70" />
+      <el-table-column prop="name" label="时段名称" min-width="140" show-overflow-tooltip />
+      <el-table-column label="开始时刻" width="110">
+        <template #default="{ row }">{{ hourText(row.start_hour) }}</template>
+      </el-table-column>
+      <el-table-column label="持续时长" width="100">
+        <template #default="{ row }">{{ row.continue_hour }} 小时</template>
+      </el-table-column>
+      <el-table-column label="结束时刻" width="110">
+        <template #default="{ row }">{{ hourText(Number(row.start_hour) + Number(row.continue_hour)) }}</template>
+      </el-table-column>
       <el-table-column prop="sort" label="排序" width="80" />
       <el-table-column prop="status" label="状态" width="90">
         <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
+          <el-tag :type="Number(row.status) === 1 ? 'success' : 'info'" size="small">
+            {{ Number(row.status) === 1 ? '有效' : '无效' }}
+          </el-tag>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="150" fixed="right">
@@ -27,22 +35,34 @@
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
-      <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
+      <template #empty><el-empty description="暂无时段，请先新增" :image-size="70" /></template>
     </el-table>
-    <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
-      :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
-      @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
-    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 秒杀时段'" width="520px" destroy-on-close>
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
-        <el-form-item label="时段名称" prop="name"><el-input v-model="form.name" /></el-form-item>
-        <el-form-item label="开始时间" prop="start_time"><el-input v-model="form.start_time" placeholder="如 08:00" /></el-form-item>
-        <el-form-item label="结束时间" prop="end_time"><el-input v-model="form.end_time" placeholder="如 10:00" /></el-form-item>
-        <el-form-item label="排序" prop="sort"><el-input-number v-model="form.sort" :controls="false" style="width:100%" /></el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-select v-model="form.status" style="width:100%">
-            <el-option label="启用" :value="1" />
-            <el-option label="停用" :value="0" />
+    <el-pagination class="pager" background layout="total, prev, pager, next"
+      :total="total" :page-size="pageSize" :current-page="page"
+      @current-change="(p)=>{page=p; load()}" />
+
+    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 秒杀时段'" width="480px" destroy-on-close>
+      <el-form ref="formRef" :model="form" label-width="90px" :rules="formRules">
+        <el-form-item label="时段名称" prop="name">
+          <el-input v-model="form.name" placeholder="如：上午场" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="开始时刻" prop="start_hour">
+          <el-select v-model="form.start_hour" style="width:100%" filterable>
+            <el-option v-for="h in 24" :key="h-1" :label="hourText(h-1)" :value="h-1" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="持续时长" prop="continue_hour">
+          <el-select v-model="form.continue_hour" style="width:100%">
+            <el-option v-for="h in 24" :key="h" :label="`${h} 小时`" :value="h" />
+          </el-select>
+          <div class="tip" v-if="endText">结束时刻：{{ endText }}（与其它已启用时段重叠时后端会拒绝）</div>
+        </el-form-item>
+        <el-form-item label="排序" prop="sort">
+          <el-input-number v-model="form.sort" :controls="false" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="2"
+            active-text="有效" inactive-text="无效" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -54,19 +74,23 @@
 </template>
 
 <script setup>
-import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+import { computed } from 'vue'
+import { Plus, Refresh } from '@element-plus/icons-vue'
 import { useCrudPage } from '@/composables/useCrudPage'
+
+// hourText：把 0-23 的小时数格式化成「HH:00」展示文本
+const hourText = (h) => `${String(h).padStart(2, '0')}:00`
 
 const fields = [
   { key: 'name', label: '时段名称', type: 'text', required: true },
-  { key: 'start_time', label: '开始时间', type: 'text', required: true },
-  { key: 'end_time', label: '结束时间', type: 'text', required: true },
+  { key: 'start_hour', label: '开始时刻', type: 'number', required: true, default: 8 },
+  { key: 'continue_hour', label: '持续时长', type: 'number', required: true, default: 2 },
   { key: 'sort', label: '排序', type: 'number', default: 0 },
-  { key: 'status', label: '状态', type: 'select', default: 1 }
+  { key: 'status', label: '状态', type: 'number', default: 1 }
 ]
 
 const {
-  list, loading, total, page, pageSize, keyword,
+  list, loading, total, page, pageSize,
   dialogVisible, editing, saving, form, formRef, formRules,
   load, reload, openForm, save, remove
 } = useCrudPage({
@@ -75,14 +99,19 @@ const {
   editUrl: '/addons/seckill/admin.seckillTime/edit',
   delUrl: '/addons/seckill/admin.seckillTime/del',
   delMethod: 'query',
-  searchKey: 'name',
   formFields: fields
 })
+
+// endText：根据当前表单的开始时刻与持续时长，实时算出结束时刻展示文本
+const endText = computed(() =>
+  dialogVisible.value ? hourText(Number(form.start_hour || 0) + Number(form.continue_hour || 0)) : ''
+)
 </script>
 
 <style scoped>
-.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
+.tip { font-size: 12px; color: #909399; line-height: 1.6; margin-top: 4px; }
 </style>
