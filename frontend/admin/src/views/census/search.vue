@@ -201,8 +201,8 @@ onMounted(loadRecords)
 .sr-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
 /* 强制日期范围框宽度：Element Plus 用 CSS 变量控制宽度，内联 style 不生效，需 !important 覆盖 */
 .sr-filters :deep(.el-date-editor.sr-date) {
-  width: 100px !important;
-  flex: 0 0 100px;
+  width: 120px !important;
+  flex: 0 0 120px;
   overflow: hidden;
 }
 .sr-filters :deep(.sr-date .el-range-input) { width: 26px; font-size: 12px; }
