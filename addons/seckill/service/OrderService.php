@@ -240,6 +240,18 @@ class OrderService
             }
 
             $config = getConfByType('base');
+            // 站内一个在线支付都没开启时：只落单、不发起支付。
+            // 否则 PayProvider 会拿空配置去调微信/支付宝，直接抛异常把刚创建好的订单一起回滚掉
+            $payWayConf = SparkTools::getPayWay();
+            if (empty($payWayConf['payWay'])) {
+                Db::commit();
+                return dataReturn(0, $orderCreateRes['data']['orderNo'], [
+                    // 订单 id：前端用它跳「我的订单」
+                    'order_id' => $orderCreateRes['data']['orderId'],
+                    // 打标：这笔单是「只下单未支付」，前端据此提示
+                    'waiting_pay' => 1
+                ]);
+            }
             // 发起支付
             $payProvider = new PayProvider($param['pay_way']);
             $payParam = [
@@ -255,7 +267,7 @@ class OrderService
 
             Db::commit();
             return dataReturn(0, $orderCreateRes['data']['orderNo'], $res);
-        } catch (\Exception $e) {
+         } catch (\Throwable $e) {
             $key = sprintf($this->seckillKey, $orderData['id'], $orderData['rule']);
             $redis->incrby($key, $orderData['num']); // 还原redis库存
             Db::rollback();
@@ -292,6 +304,32 @@ class OrderService
         }
         $limitKey = sprintf($this->seckillLimitKey, $orderData['id']);
         $limitInfo = json_decode($redis->get($limitKey), true);
+        // 兜底：活动创建时若 redis 不可用（历史上扩展没装过），限购键会缺失，
+        // 这里按库里的活动 + 场次重建一次，否则老活动恒判「已达累计限购」
+        if (empty($limitInfo)) {
+            $actInfo = (new SeckillActivity())->findOne(['id' => $orderData['id']])['data'];
+            if (empty($actInfo)) {
+                return dataReturn(-9, '活动信息异常');
+            }
+            $timeInfo = (new SeckillTime())->findOne(['id' => $actInfo['seckill_time_id']])['data'];
+            if (empty($timeInfo)) {
+                return dataReturn(-9, '秒杀场次异常');
+            }
+            // 把场次拆成「逐小时」数组，与 addSeckillGoods 写入时的结构保持一致
+            $startHours = [];
+            for ($i = 0; $i < $timeInfo['continue_hour']; $i++) {
+                $startHours[] = $timeInfo['start_hour'] + $i;
+            }
+            $limitInfo = [
+                'once_buy_num' => $actInfo['once_buy_num'],
+                'total_buy_num' => $actInfo['total_buy_num'],
+                'start_time' => $actInfo['start_time'],
+                'end_time' => $actInfo['end_time'],
+                'start_hour' => $startHours
+            ];
+            // 回写 redis，过期时间 = 活动结束 + 5 分钟，至少留 60 秒
+            $redis->setex($limitKey, max(60, strtotime($actInfo['end_time']) - time() + 300), json_encode($limitInfo));
+        }
 
         if ($buyNum >= $limitInfo['total_buy_num']) {
             return dataReturn(-1, '每人累计限购'. $limitInfo['total_buy_num'] . ',无法再次购买。');

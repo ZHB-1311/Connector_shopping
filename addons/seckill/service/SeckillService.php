@@ -353,12 +353,20 @@ class SeckillService
             'pdf'=>$pdf,
             'ext'=>$ext,
             'activity' => [
+                // 活动 id：前端下单时要带上它，不再从路由拼
+                'id' => $seckillInfo['id'],
                 'goods_id' => $seckillInfo['goods_id'],
                 'stock' => $seckillInfo['stock'],
                 'sales' => $seckillInfo['sales'],
                 'spec' => $seckillInfo['goods_rule'],
                 'name' => $seckillInfo['name'],
-                'once_buy_num' => $seckillInfo['once_buy_num']
+                'pic' => $seckillInfo['pic'],
+                // 起止时间：前端用它算「距结束」倒计时与场次文案
+                'start_time' => $seckillInfo['start_time'],
+                'end_time' => $seckillInfo['end_time'],
+                'once_buy_num' => $seckillInfo['once_buy_num'],
+                // 累计限购：展示「每人限购 N 件」，下单侧仍由 redis 校验
+                'total_buy_num' => $seckillInfo['total_buy_num']
             ],
             'goodsRule' => [
                 'rule' => json_decode($seckillInfo['seckill_goods_rule'], true)
