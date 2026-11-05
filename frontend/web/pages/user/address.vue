@@ -250,7 +250,20 @@ async function save() {
   if (!form.detail) return alert('请填写详细地址')
   try {
     const url = form.id ? '/api/address/edit' : '/api/address/add'
-    await apiPost(url, { ...form })
+    // payload：只挑 sp_user_address 真实存在的列。
+    // form.show 是控制面板显隐的纯前端开关，传给后端会报「字段不存在: show」
+    const payload = {
+      id: form.id,
+      real_name: form.real_name,
+      phone: form.phone,
+      province: form.province,
+      city: form.city,
+      county: form.county,
+      detail: form.detail,
+      // 复选框是 true-value=1 / false-value=0，这里统一成 1 或 0
+      is_default: Number(form.is_default) === 1 ? 1 : 0
+    }
+    await apiPost(url, payload)
     form.show = false
     await load()
   } catch (e: any) {

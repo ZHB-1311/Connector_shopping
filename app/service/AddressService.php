@@ -63,6 +63,10 @@ class AddressService
             return dataReturn(-2, $e->getError());
         }
 
+        // 只保留 sp_user_address 真实存在的列：前端可能带 show 这类纯 UI 字段，
+        // 直接拿去 insert/update 会抛 fields not exists
+        $allowFields = ['real_name', 'phone', 'province', 'city', 'county', 'detail', 'post_code', 'longitude', 'latitude', 'is_default'];
+        $param = array_intersect_key($param, array_flip($allowFields));
         $param['create_time'] = now();
         $param['user_id'] = $userId;
 
@@ -89,6 +93,11 @@ class AddressService
         } catch (ValidateException $e) {
             return dataReturn(-2, $e->getError());
         }
+
+        // 只保留 sp_user_address 真实存在的列：前端可能带 show 这类纯 UI 字段，
+        // 直接拿去 update 会抛 fields not exists（id 必须留着，下面拼 where 要用）
+        $allowFields = ['id', 'real_name', 'phone', 'province', 'city', 'county', 'detail', 'post_code', 'longitude', 'latitude', 'is_default'];
+        $param = array_intersect_key($param, array_flip($allowFields));
 
         $param['update_time'] = now();
         $param['user_id'] = $userId;
