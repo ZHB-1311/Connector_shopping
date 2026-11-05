@@ -14,6 +14,10 @@ use addons\census\model\CensusGoods;
 use addons\census\model\CensusGoodsDetail;
 use DateTime;
 use think\facade\Db;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 
 class CensusService
 {
@@ -175,12 +179,9 @@ class CensusService
         }
     }
 
-    // getRecordList：按时间区间和搜索词分页查询 sp_user_search 明细，返回 { list, total, time }
-    public function getRecordList(array $param): array
+    // buildRecordWhere：按时间区间和搜索词构造查询条件，明细列表与 Excel 导出共用
+    private function buildRecordWhere(array $param): array
     {
-        $page  = max(1, (int)($param['page'] ?? 1));
-        $limit = min(100, max(1, (int)($param['limit'] ?? 20)));
-
         $rawTime = $param['time'] ?? [];
         $time = is_array($rawTime)
             ? array_values(array_filter($rawTime, fn($v) => is_scalar($v) && (string)$v !== ''))
@@ -197,6 +198,15 @@ class CensusService
         if ($word !== '') {
             $where[] = ['word', 'like', '%' . $word . '%'];
         }
+        return $where;
+    }
+
+    // getRecordList：按时间区间和搜索词分页查询 sp_user_search 明细，返回 { list, total, time }
+    public function getRecordList(array $param): array
+    {
+        $page  = max(1, (int)($param['page'] ?? 1));
+        $limit = min(100, max(1, (int)($param['limit'] ?? 20)));
+        $where = $this->buildRecordWhere($param);
 
         $total = Db::name('user_search')->where($where)->count();
         $list = Db::name('user_search')
@@ -207,10 +217,92 @@ class CensusService
             ->select()
             ->toArray();
 
+        $rawTime = $param['time'] ?? [];
+        $time = is_array($rawTime)
+            ? array_values(array_filter($rawTime, fn($v) => is_scalar($v) && (string)$v !== ''))
+            : [];
+
         return dataReturn(0, 'success', [
             'list'  => $list,
             'total' => $total,
             'time'  => count($time) >= 2 ? [$time[0], $time[1]] : []
         ]);
+    }
+
+    // removeRecords：按传入 id 删除搜索记录，单次最多 200 条；不提供全表清空能力
+    public function removeRecords(array $param): array
+    {
+        $raw = $param['ids'] ?? [];
+        if (is_string($raw)) {
+            $raw = explode(',', $raw);
+        }
+        if (!is_array($raw)) {
+            return dataReturn(-1, '参数错误');
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $raw), fn($v) => $v > 0)));
+        if (empty($ids)) {
+            return dataReturn(-1, '请选择要删除的记录');
+        }
+        if (count($ids) > 200) {
+            return dataReturn(-1, '单次最多删除 200 条');
+        }
+        $deleted = Db::name('user_search')->whereIn('id', $ids)->delete();
+        return dataReturn(0, 'success', ['deleted' => $deleted]);
+    }
+
+    // buildExportContent：按当前筛选条件把搜索记录生成 xlsx 内容，供后台导出 Excel
+    public function buildExportContent(array $param): string
+    {
+        $rows = Db::name('user_search')
+            ->where($this->buildRecordWhere($param))
+            ->field('id,word,user_id,create_time,has_result')
+            ->order('id', 'desc')
+            ->limit(20000)
+            ->select()
+            ->toArray();
+        if (empty($rows)) {
+            return '';
+        }
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('搜索记录');
+        $headers = ['ID', '搜索词', '用户ID', '创建时间', '搜索结果(1有/0无)'];
+        foreach ($headers as $i => $title) {
+            $sheet->setCellValueExplicit(
+                Coordinate::stringFromColumnIndex($i + 1) . '1',
+                $title,
+                DataType::TYPE_STRING
+            );
+        }
+        foreach (['A' => 10, 'B' => 40, 'C' => 12, 'D' => 22, 'E' => 20] as $col => $width) {
+            $sheet->getColumnDimension($col)->setWidth($width);
+        }
+
+        $r = 2;
+        foreach ($rows as $row) {
+            $values = [
+                (string)$row['id'],
+                (string)($row['word'] ?? ''),
+                (string)$row['user_id'],
+                (string)$row['create_time'],
+                (string)(int)$row['has_result']
+            ];
+            foreach ($values as $i => $value) {
+                $sheet->setCellValueExplicit(
+                    Coordinate::stringFromColumnIndex($i + 1) . $r,
+                    $value,
+                    DataType::TYPE_STRING
+                );
+            }
+            $r++;
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        ob_start();
+        $writer->save('php://output');
+        $content = (string)ob_get_clean();
+        $spreadsheet->disconnectWorksheets();
+        return $content;
     }
 }

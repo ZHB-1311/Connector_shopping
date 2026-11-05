@@ -53,4 +53,24 @@ class Census extends PluginBaseController
             return json($censusService->getRecordList($param));
         }
     }
+
+    // remove：删除搜索记录接口，只按传入 ids 删除，返回实际删除条数
+    public function remove()
+    {
+        $param = input('param.');
+        $censusService = new CensusService();
+        return json($censusService->removeRecords($param));
+    }
+
+    // export：按当前筛选条件把搜索记录导出为 xlsx 文件流（GET）
+    public function export()
+    {
+        $param = input('param.');
+        $censusService = new CensusService();
+        $content = $censusService->buildExportContent($param);
+        if ($content === '') {
+            return json(dataReturn(-1, '没有可导出的记录'));
+        }
+        return download($content, '搜索记录_' . date('Ymd_His') . '.xlsx', true);
+    }
 }
