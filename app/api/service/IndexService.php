@@ -47,15 +47,7 @@ class IndexService
         $cateService = new CateService();
         $data = $cateService->searchGoods(['search' => $keyword], 60, 1);
 
-        $userInfo = getUserInfo();
-        if (!empty($userInfo)) {
-            (new UserSearch())->insertOne([
-                'user_id'     => $userInfo['id'],
-                'word'        => $keyword,
-                'has_result'  => UserSearchService::judgeHasResult($data),
-                'create_time' => now()
-            ]);
-        }
+        UserSearchService::record($keyword, UserSearchService::judgeHasResult($data));
 
         if (is_int($data)) {
             return $data;

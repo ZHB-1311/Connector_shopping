@@ -45,17 +45,60 @@ class UserSearchService
     }
 
 
-    // setSearch：把一次搜索写入 sp_user_search；由 PC 前台搜索触发，$hasResult=1有结果/0无结果
+    // setSearch：把一次搜索写入 sp_user_search；由旧 PC 前台搜索触发，内部统一走 record
     public function setSearch($word, int $hasResult = 0)
     {
-        $search = new UserSearch();
-        $data = [
-            'word'        => (string)$word,
-            'user_id'     => session('home_user_id') ?? 0,
-            'has_result'  => $hasResult === 1 ? 1 : 0,
-            'create_time' => now()
-        ];
-        $search->insert($data);
+        self::record($word, $hasResult);
+    }
+
+    // record：把一次搜索写入 sp_user_search；PC/小程序/H5 各搜索入口调用，$hasResult=1有结果/0无结果；写失败只记日志，绝不影响搜索接口
+    public static function record($word, int $hasResult = 0, $userId = null): void
+    {
+        $word = trim((string)$word);
+        if ($word === '') {
+            return;
+        }
+        try {
+            \think\facade\Db::name('user_search')->insert([
+                'word'        => $word,
+                'user_id'     => (int)($userId ?? self::currentUserId()),
+                'has_result'  => $hasResult === 1 ? 1 : 0,
+                'create_time' => date('Y-m-d H:i:s')
+            ]);
+        } catch (\Throwable $e) {
+            error_log('user_search record failed: ' . $e->getMessage());
+        }
+    }
+
+    // currentUserId：兼容前台/API 的 JWT 与 PC session 三种登录态取用户 id，未登录返回 0
+    public static function currentUserId(): int
+    {
+        try {
+            if (function_exists('getFrontUserInfo')) {
+                $front = getFrontUserInfo();
+                if (!empty($front['id'])) {
+                    return (int)$front['id'];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+        try {
+            $sessionUid = session('home_user_id');
+            if (!empty($sessionUid)) {
+                return (int)$sessionUid;
+            }
+        } catch (\Throwable $e) {
+        }
+        try {
+            if (function_exists('getUserInfo')) {
+                $apiUser = getUserInfo();
+                if (!empty($apiUser['id'])) {
+                    return (int)$apiUser['id'];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+        return 0;
     }
 
     // judgeHasResult：判断 searchGoods 返回里是否有商品，有=1 无=0，供 has_result 落库
@@ -71,7 +114,7 @@ class UserSearchService
         if (!is_array($payload)) {
             return 0;
         }
-        if (isset($payload['goods_id'])) {
+        if (isset($payload['goods_id']) || isset($payload['seller_id'])) {
             return 1;
         }
         $goodsList = $payload['goods_list'] ?? [];

@@ -10,6 +10,7 @@ use app\model\goods\GoodsBrands;
 use app\model\seller\Seller;
 use think\facade\Db;
 use think\db\Raw;
+use app\service\UserSearchService;
 
 class WebCate extends WebBase
 {
@@ -215,6 +216,7 @@ class WebCate extends WebBase
         return json($info);
     }
 
+    // search：PC 前台搜索接口，执行商品搜索后把搜索词与「有无结果」标志写入 sp_user_search
     public function search(CateService $cateService)
     {
         $keywords = trim((string) $this->param('keywords', $this->param('keyword', '')));
@@ -229,6 +231,7 @@ class WebCate extends WebBase
         $merge    = intval($this->param('merge', 0)) === 1 ? 1 : 0;
 
         if (preg_match('/^HYC\d{6}$/i', $keywords)) {
+            UserSearchService::record($keywords, 1);
             return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
         }
 
@@ -239,6 +242,7 @@ class WebCate extends WebBase
         $cacheKey = 'wcate_search_' . cateCacheVer() . '_' . (int) session('home_user_id') . '_' . md5(json_encode($cacheParam)) . '_' . (goods_viewer_is_staff() ? 's' : 'n');
         $cached = cache($cacheKey);
         if (is_array($cached)) {
+            UserSearchService::record($keywords, UserSearchService::judgeHasResult($cached));
             return json($cached);
         }
 
@@ -254,6 +258,7 @@ class WebCate extends WebBase
         if (is_array($res)) {
             cache($cacheKey, $res, 300);
         }
+        UserSearchService::record($keywords, UserSearchService::judgeHasResult($res));
         if (is_int($res)) {
             return json(dataReturn(0, 'success', ['goods_id' => $res]));
         }
