@@ -8,20 +8,20 @@
       </div>
     </div>
     <el-form v-loading="loading" ref="formRef" :model="form" label-width="180px" class="set-form">
-      <template v-for="(group, gKey) in schema" :key="gKey">
-        <el-divider v-if="schema.__flat !== true && Object.keys(schema).length > 1" content-position="left">
-          <el-tag size="small">{{ groupLabel[gKey] || gKey }}</el-tag>
-        </el-divider>
-        <template v-if="schema.__flat === true">
-          <el-form-item v-for="f in flatFields" :key="f.key" :label="f.label">
-            <el-select v-if="f.component === 'el-select'" v-model="form[f.key]" v-bind="omitOptions(f.props)">
-              <el-option v-for="opt in optList(f.props)" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-            <component v-else :is="f.component" v-model="form[f.key]" v-bind="f.props" />
-            <div v-if="f.hint" class="hint">{{ f.hint }}</div>
-          </el-form-item>
-        </template>
-        <template v-else>
+      <template v-if="schema.__flat === true">
+        <el-form-item v-for="f in flatFields" :key="f.key" :label="f.label">
+          <el-select v-if="f.component === 'el-select'" v-model="form[f.key]" v-bind="omitOptions(f.props)">
+            <el-option v-for="opt in optList(f.props)" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+          <component v-else :is="f.component" v-model="form[f.key]" v-bind="f.props" />
+          <div v-if="f.hint" class="hint">{{ f.hint }}</div>
+        </el-form-item>
+      </template>
+      <template v-else>
+        <template v-for="(group, gKey) in schema" :key="gKey">
+          <el-divider v-if="Object.keys(schema).length > 1" content-position="left">
+            <el-tag size="small">{{ groupLabel[gKey] || gKey }}</el-tag>
+          </el-divider>
           <el-form-item v-for="f in fieldsOf(group)" :key="gKey + '.' + f.key" :label="f.label">
             <el-select v-if="f.component === 'el-select'" v-model="form[gKey + '__' + f.key]" v-bind="omitOptions(f.props)">
               <el-option v-for="opt in optList(f.props)" :key="opt.value" :label="opt.label" :value="opt.value" />
@@ -47,7 +47,7 @@ import request from '@/utils/request'
 const props = defineProps({
   endpoint: { type: String, required: true }, // 如 /admin/system/sms
   title: { type: String, default: '系统配置' },
-  // 字段定义：{ groupName: [{key,label,component,props,hint}] }；若为空数组，自动按返回结构生成字段
+  // 字段定义：{ groupName: [...] } 为分组模式；{ __flat: true, fields: [...] } 为扁平模式
   schema: { type: Object, default: () => ({}) },
   // 分组的中文名映射
   groupLabel: { type: Object, default: () => ({}) }
@@ -59,7 +59,7 @@ const form = reactive({})
 const formRef = ref()
 
 const flatFields = computed(() => {
-  // __flat 模式下，schema.__flat === true 时使用 schema.fields
+  // 扁平模式下使用页面声明的 fields；未声明时由 flattenIntoForm 按后端返回自动生成
   return props.schema.fields || []
 })
 
@@ -67,7 +67,7 @@ function fieldsOf(group) {
   return Array.isArray(group) ? group : []
 }
 
-// el-select 的选项数组：从 props.options 取（兼容 props.options / props.options）
+// el-select 的选项数组：从 props.options 取
 function optList(p) {
   if (!p) return []
   return Array.isArray(p.options) ? p.options : []
@@ -80,23 +80,37 @@ function omitOptions(p) {
   return rest
 }
 
-// 把后端返回的嵌套对象拍平成 form 的字段（key = group__fieldKey），方便统一保存
+// flattenIntoForm：把后端配置拍平成表单字段；页面已声明 fields 时保留自定义标签与组件，并把 parse:'json' 的字段转成可编辑的 JSON 文本
 function flattenIntoForm(data) {
   for (const k of Object.keys(form)) delete form[k]
   if (data == null || typeof data !== 'object') return
   const groups = Object.keys(data)
   if (groups.length === 0) return
-  // 单层扁平：直接 k=v
-  const isFlat = groups.every((g) => data[g] == null || typeof data[g] !== 'object')
+  const declaredFields = Array.isArray(props.schema.fields) ? props.schema.fields : []
+  const declaredFlat = props.schema.__flat === true && declaredFields.length > 0
+  const isFlat = declaredFlat || groups.every((g) => data[g] == null || typeof data[g] !== 'object')
   if (isFlat) {
     props.schema.__flat = true
-    props.schema.fields = groups.map((k) => ({
-      key: k,
-      label: k,
-      component: 'el-input',
-      props: { type: 'text', style: 'width:100%;max-width:480px' }
-    }))
-    for (const k of groups) form[k] = String(data[k] ?? '')
+    if (!declaredFlat) {
+      props.schema.fields = groups.map((k) => ({
+        key: k,
+        label: k,
+        component: 'el-input',
+        props: { type: 'text', style: 'width:100%;max-width:480px' }
+      }))
+    }
+    const fields = props.schema.fields || []
+    const jsonKeys = new Set(fields.filter((f) => f.parse === 'json').map((f) => f.key))
+    const numberKeys = new Set(fields.filter((f) => f.component === 'el-input-number').map((f) => f.key))
+    for (const k of groups) {
+      const v = data[k]
+      if (jsonKeys.has(k)) form[k] = JSON.stringify(v ?? [], null, 2)
+      else if (numberKeys.has(k)) form[k] = Number(v ?? 0)
+      else form[k] = v != null && typeof v === 'object' ? '' : String(v ?? '')
+    }
+    for (const f of fields) {
+      if (form[f.key] === undefined) form[f.key] = f.parse === 'json' ? '[]' : ''
+    }
     return
   }
   // 嵌套：每 group 一组对象
@@ -112,12 +126,22 @@ function flattenIntoForm(data) {
   }
 }
 
-// 把 form 拍平回后端期望的嵌套结构（仅提交有定义或自动检测到的字段）
+// packForSubmit：按表单字段组装提交体；扁平模式只提交声明的 key，避免把 JSON 配置误写回字符串
 function packForSubmit() {
   const out = {}
   if (props.schema.__flat === true && props.schema.fields) {
     for (const f of props.schema.fields) {
-      out[f.key] = form[f.key] ?? ''
+      const raw = form[f.key] ?? ''
+      if (f.parse === 'json') {
+        try {
+          out[f.key] = JSON.parse(raw || '[]')
+        } catch (e) {
+          ElMessage.error(`${f.label} 不是合法 JSON，已取消保存`)
+          throw e
+        }
+      } else {
+        out[f.key] = raw
+      }
     }
     return out
   }
