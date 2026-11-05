@@ -59,12 +59,10 @@ class UserSearchService
             return;
         }
         try {
-            \think\facade\Db::name('user_search')->strict(false)->insert([
-                'word'        => $word,
-                'user_id'     => (int)($userId ?? self::currentUserId()),
-                'has_result'  => $hasResult === 1 ? 1 : 0,
-                'create_time' => date('Y-m-d H:i:s')
-            ]);
+            \think\facade\Db::execute(
+                'INSERT INTO `sp_user_search` (`word`, `user_id`, `has_result`, `create_time`) VALUES (?, ?, ?, ?)',
+                [$word, (int)($userId ?? self::currentUserId()), $hasResult === 1 ? 1 : 0, date('Y-m-d H:i:s')]
+            );
         } catch (\Throwable $e) {
             error_log('user_search record failed: ' . $e->getMessage());
         }
