@@ -72,7 +72,7 @@ class OrderService
         $orderIdList = [];
         $orderModel = new Order();
         $orderList = $orderModel->with(['refund', 'sellerInfo'])
-            ->field('id,seller_id,type,status,order_no,pay_way,pay_price,pay_status,user_comments,refund_status,create_time,ctype,details')
+            ->field('id,seller_id,type,status,order_no,pay_way,pay_price,pay_status,user_comments,refund_status,create_time,ctype,details,delivery_no,delivery_name')
             ->where('user_id', $userId)
             ->where('is_del', 1)
             ->where('user_del', 1)
@@ -295,7 +295,8 @@ class OrderService
         // 订单信息
         $field = 'id,seller_id,pid,type,coupon_amount,create_time,order_no,order_price,pay_order_no,pay_postage,pay_price,pay_status,
         pay_time,pay_way,refund_status,received_time,status,vip_discount,delivery_time,delivery_name,delivery_no,
-        integral_discount,third_code,platform_coupon_amount,ctype,details,address';
+        integral_discount,third_code,platform_coupon_amount,ctype,details,address,
+        user_comments,total_num,remark,cancel_time';
         $orderInfo = $orderModel->with(['refund', 'sellerInfo'])->field($field)
             ->where('id', $id)->where('user_id', $userId)->where('user_del', 1)->find();
 

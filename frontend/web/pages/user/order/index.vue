@@ -82,8 +82,8 @@
               </div>
 
               <div class="uo__gact">
-                <button v-if="o.status === 2" class="u-btn" type="button" @click="goRefund(o, g)">申请退款</button>
-                <button v-if="o.status === 3" class="u-btn" type="button" @click="appraise(o, g)">评价</button>
+                <button v-if="canRefund(o)" class="u-btn" type="button" @click="goRefund(o, g)">申请退款</button>
+                <button v-if="canAppraise(o)" class="u-btn" type="button" @click="appraise(o, g)">评价</button>
               </div>
             </div>
           </div>
@@ -94,10 +94,10 @@
               <span class="uc-money uo__totalnum"><i>¥</i>{{ o.pay_price }}</span>
             </div>
             <div class="uo__acts">
-              <button v-if="o.status === 0" class="u-btn" type="button" @click="cancel(o)">取消订单</button>
-              <button v-if="o.status === 0" class="u-btn is-primary" type="button" @click="pay(o)">去支付</button>
-              <button v-if="o.status === 2" class="u-btn" type="button" @click="express(o)">查看物流</button>
-              <button v-if="o.status === 2" class="u-btn is-primary" type="button" @click="received(o)">确认收货</button>
+              <button v-if="o.status === 2" class="u-btn" type="button" @click="cancel(o)">取消订单</button>
+              <button v-if="o.status === 2" class="u-btn is-primary" type="button" @click="pay(o)">去支付</button>
+              <button v-if="o.delivery_no" class="u-btn" type="button" @click="express(o)">查看物流</button>
+              <button v-if="o.status === 4 || o.status === 5" class="u-btn is-primary" type="button" @click="received(o)">确认收货</button>
               <NuxtLink class="u-btn" :to="`/user/order/${o.id}`">订单详情</NuxtLink>
             </div>
           </footer>
@@ -121,22 +121,52 @@ const keywords = ref((route.query.keywords as string) || '')
 
 const tabs = [
   { label: '全部订单', value: -1 },
-  { label: '待支付', value: 0 },
-  { label: '待发货', value: 1 },
-  { label: '待收货', value: 2 },
-  { label: '已完成', value: 3 }
+  { label: '待支付', value: 2 },
+  { label: '待发货', value: 3 },
+  { label: '待收货', value: 4 },
+  { label: '已完成', value: 6 }
 ]
 const list = ref<any[]>([])
 const lastPage = ref(1)
 const total = computed(() => list.value.length)
 
-function statusText(s: number) {
-  return ['待付款', '待发货', '待收货', '已完成'][s] || ''
+// STATUS_TEXT：sp_order.status 的真实含义（与 config/order.php 的 order_status 一致）
+const STATUS_TEXT: Record<number, string> = {
+  1: '待确认',
+  2: '待支付',
+  3: '待发货',
+  4: '待收货',
+  5: '部分发货',
+  6: '交易完成',
+  7: '已取消',
+  8: '已关闭',
+  9: '库存不足'
 }
+// statusText：状态文案，优先用后端 status_txt，没有再查表
+function statusText(s: number) {
+  // 后端没给就用本地映射兜底
+  return STATUS_TEXT[Number(s)] || ''
+}
+// badgeOf：状态标签配色（待支付警示、待发货收货信息色、完成成功色、结束中性色）
 function badgeOf(s: number) {
-  if (s === 0) return 'uc-badge--wait'
-  if (s === 3) return 'uc-badge--ok'
+  // 待支付
+  if (Number(s) === 2) return 'uc-badge--wait'
+  // 交易完成
+  if (Number(s) === 6) return 'uc-badge--ok'
+  // 已结束（取消/关闭/库存不足）
+  if ([7, 8, 9].includes(Number(s))) return 'uc-badge--muted'
+  // 其余（待确认/待发货/待收货/部分发货）
   return 'uc-badge--info'
+}
+// canRefund：该订单行是否可申请退款——已付款且还没结束（待发货/待收货/部分发货/交易完成）
+function canRefund(o: any) {
+  // pay_status=2 表示已付款
+  return Number(o?.pay_status) === 2 && [3, 4, 5, 6].includes(Number(o?.status))
+}
+// canAppraise：该订单行是否可评价——交易完成且仍待评价（user_comments=1）
+function canAppraise(o: any) {
+  // 只有状态 6 且未评价才给入口
+  return Number(o?.status) === 6 && Number(o?.user_comments) === 1
 }
 function goodsImg(g: any): string {
   return firstImage(g.logo || g.slider_image || g.image)
