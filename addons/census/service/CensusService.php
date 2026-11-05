@@ -198,6 +198,10 @@ class CensusService
         if ($word !== '') {
             $where[] = ['word', 'like', '%' . $word . '%'];
         }
+        $userId = trim((string)($param['user_id'] ?? ''));
+        if ($userId !== '') {
+            $where[] = ['user_id', '=', (int)$userId];
+        }
         return $where;
     }
 
