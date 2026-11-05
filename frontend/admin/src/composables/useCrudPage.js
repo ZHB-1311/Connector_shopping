@@ -42,6 +42,7 @@ export function useCrudPage(config) {
   const {
     listUrl, addUrl, editUrl, delUrl,
     delMethod = 'query',
+    listMethod = 'post', // 列表请求方式：多数控制器收 POST；addons 系控制器只收 GET
     searchKey = 'name',
     formFields = [],
     omitOnEdit = [],   // 编辑时不提交的字段 key（如 password）
@@ -90,7 +91,9 @@ export function useCrudPage(config) {
     try {
       const body = { page: page.value, limit: pageSize.value }
       if (keyword.value) body[searchKey] = keyword.value
-      const res = await request.post(listUrl, body)
+      const res = listMethod === 'get'
+        ? await request.get(listUrl, { params: body })
+        : await request.post(listUrl, body)
       const { rows, total: t } = normalize(res)
       list.value = rows || []
       total.value = t != null ? Number(t) : 0

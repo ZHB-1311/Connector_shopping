@@ -198,7 +198,7 @@ async function load() {
     const body = { page: page.value, limit: pageSize.value }
     if (keyword.value) body.name = keyword.value
     if (tabType.value) body.type = tabType.value
-    const res = await request.post('/addons/seckill/admin.seckill/index', body)
+    const res = await request.get('/addons/seckill/admin.seckill/index', { params: body })
     list.value = res?.data || res?.list || []
     total.value = Number(res?.total || 0)
   } catch (e) {

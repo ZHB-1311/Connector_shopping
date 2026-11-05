@@ -94,6 +94,7 @@ const {
   load, reload, openForm, save, remove
 } = useCrudPage({
   listUrl: '/addons/seckill/admin.seckillTime/index',
+  listMethod: 'get',
   addUrl: '/addons/seckill/admin.seckillTime/add',
   editUrl: '/addons/seckill/admin.seckillTime/edit',
   delUrl: '/addons/seckill/admin.seckillTime/del',
