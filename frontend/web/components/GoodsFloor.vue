@@ -1902,10 +1902,11 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 /* 参数信息：固定表格布局，参数/参数值各占一半，左右两表完全一致 */
 .detailSec2 .picsbx .picbx1 { table-layout: fixed; }
 .detailSec2 .picsbx .picbx1 th.is-1 { width: 50%; }
-/* 商品资料（右侧信息）与左侧图片顶部对齐：
-   左侧 .detailImg 有 padding-top:24px，这里补齐相同上边距，标题不再高于图片 */
+/* 顶部留白统一收窄：左右两列必须同值（24px → 8px），否则商品名称与主图错位；
+   带上 .detailInfo_l.is-multiImg 才能压过线上 goods.css 的 .detailInfo_l.is-multiImg .detailImg 权重 */
+.detailInfo .detailInfo_l.is-multiImg .detailImg,
 .detailInfo .detailKys {
-  padding-top: 24px;
+  padding-top: 8px;
 }
 /* detailMedia--lg：「资料下载」页签内的资料表字号放大
    goods.css:213/216 把资料名（th）和「下载」按钮（a）都钉在 12px，读起来偏小；
