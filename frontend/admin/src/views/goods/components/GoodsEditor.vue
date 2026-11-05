@@ -285,32 +285,17 @@
           <section :ref="(el) => setSection('spec', el)" class="ed-sec">
             <header class="ed-sec__hd">
               <h3>规格与参数</h3>
-              <p>分类页筛选只认这里的勾选；下方「参数信息」由勾选自动生成，不用重复填</p>
             </header>
             <div class="ed-sec__bd">
               <div class="ed-sub">
-                <div class="ed-sub__hd">规格</div>
-                <el-form-item label="规格模板" class="ed-item--wide">
-                  <div class="ed-spec-pick">
-                    <el-tag v-if="specTplName" type="info" effect="plain">{{ specTplName }}</el-tag>
-                    <span class="ed-tip">
-                      <template v-if="!form.cate_path.length">先选上面的「商品分类」，规格模板按分类自动匹配</template>
-                      <template v-else-if="!specTplId">该分类及其一级分类都没有规格模板；已选规格值保存时会原样保留</template>
-                      <template v-else-if="specIsTopLevel">商品只挂了一级分类，用一级模板（只有通用规格项；要更细的规格请补挂子分类）</template>
-                      <template v-else>使用当前子分类的规格模板；一级分类的规格项由子分类聚合而成，不在这里重复勾</template>
-                    </span>
-                  </div>
-                </el-form-item>
-
                 <!-- 没有规格模板时给引导，不渲染空表格 -->
                 <div v-if="!specGroups.length" class="ed-spec-empty">
-                  当前分类没有规格模板（或模板无规格项）；已选规格值保存时会原样保留。
+                  {{ form.cate_path.length ? '当前分类没有规格模板（或模板无规格项）；已选规格值保存时会原样保留。' : '先选上面的「商品分类」，规格模板会按分类自动匹配。' }}
                 </div>
                 <!-- 规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」（只有一份，来自子分类模板） -->
                 <div v-for="grp in specGroups" :key="grp.key" class="ed-spec-grp" :class="`is-${grp.key}`">
                   <div class="ed-spec-grp__hd">
-                    {{ grp.name }}规格
-                    <span v-if="grp.key === 'main'" class="ed-tip">「包装/方式」不在这里勾，取上面的「包装单位」</span>
+                    规格<span v-if="specTplCateName" class="ed-spec-grp__tpl">· {{ specTplCateName }}</span>
                   </div>
                   <!-- 规格项多时（一级模板聚合后可达数百项）按名字过滤 / 只看已选，表格限高滚动 -->
                   <div class="ed-spec-bar">
@@ -1070,18 +1055,8 @@ const specTplCid = computed(() => {
 // specTplId：当前商品实际使用的规格模板，0 = 分类链上没有模板（界面给提示，不改写 gid）
 const specTplId = computed(() => (specTplCid.value ? tplByCid.value.get(specTplCid.value) : 0))
 
-// specTplName：界面上显示「轻触开关 · 规格模板」，运营一眼知道规格项是从哪级分类来的
-const specTplName = computed(() => {
-  if (!specTplId.value) return ''
-  return (cateNameMap.value.get(specTplCid.value) || '') + ' · 规格模板'
-})
-
-// specIsTopLevel：当前用的是不是「一级分类自己的模板」——一级模板只放通用项（如电路结构/安装方式），
-// 与子分类模板的细项不是一回事，界面上要说清楚，免得运营以为模板缺项
-const specIsTopLevel = computed(() => {
-  const p = primaryCatePath.value
-  return !!specTplCid.value && p.length === 1 && Number(p[0]) === Number(specTplCid.value)
-})
+// specTplCateName：界面上显示「规格 · 轻触开关」，一眼知道规格项用的是哪个分类的模板
+const specTplCateName = computed(() => (specTplId.value ? (cateNameMap.value.get(specTplCid.value) || '') : ''))
 
 // fetchRuleTpl：按模板 id 拉「规格项 + 规格值」；失败返回 null（界面走"没有模板"分支）
 async function fetchRuleTpl(tplId) {
@@ -1388,8 +1363,6 @@ onBeforeUnmount(disconnectSections)
 .ed-media__hint { font-weight: 400; font-size: 12.5px; color: #909399; }
 
 /* ============ 规格 ============ */
-.ed-spec-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; width: 100%; }
-.ed-spec-pick .ed-tip { margin-top: 0; }
 /* 规格矩阵工具栏：规格名过滤 + 只看已选（一级模板聚合后项很多时用） */
 .ed-spec-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .ed-spec-bar .ed-tip { margin-top: 0; }
@@ -1401,6 +1374,8 @@ onBeforeUnmount(disconnectSections)
 .ed-spec-grp__hd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;
   font-size: 13.5px; font-weight: 600; color: #606266; }
 .ed-spec-grp__hd .ed-tip { margin-top: 0; }
+/* 规格标题后的分类名：「规格 · 记忆卡座」里的后半截，弱化处理 */
+.ed-spec-grp__tpl { margin-left: 4px; font-weight: 400; color: #909399; }
 .ed-spec-grp.is-main .ed-spec-grp__hd { color: var(--el-color-primary); }
 .ed-spec-grp.is-sub .ed-spec-grp__hd { color: #e6a23c; }
 /* 规格值复选框区：选项多时限高可滚动 */
