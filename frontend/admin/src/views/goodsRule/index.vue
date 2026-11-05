@@ -110,37 +110,57 @@
         </el-form-item>
         <el-divider content-position="left">规格项 / 规格值</el-divider>
         <div class="items">
-          <div v-for="(it, ii) in form.items" :key="ii" class="item">
-            <div class="item__hd">
-              <span class="item__idx">{{ ii + 1 }}</span>
-              <el-input v-model="it.title" placeholder="规格名称，如：颜色 / 总PIN数" style="width:220px" />
-              <el-button link type="danger" :icon="Delete" @click="removeItem(ii)">删除规格项</el-button>
-            </div>
-            <div class="item__vals">
-              <div v-for="(v, vi) in it.values" :key="vi" class="val">
-                <el-input v-model="v.value" size="small" placeholder="规格值" style="width:150px" />
-                <el-select
-                  v-if="isBrandItem(it)"
-                  v-model="v.seller_id"
-                  size="small"
-                  filterable
-                  clearable
-                  placeholder="绑定供应商"
-                  style="width:210px"
-                >
-                  <el-option v-for="s in sellers" :key="s.id" :label="s.name" :value="s.id" />
-                </el-select>
-                <el-button link type="danger" :icon="Close" @click="removeValue(ii, vi)" />
-              </div>
-              <el-button size="small" :icon="Plus" @click="addValue(ii)">添加规格值</el-button>
-            </div>
-            <p v-if="isBrandItem(it)" class="item__tip">
-              品牌：这里的规格值是立创/华秋抓来的**品牌名单**（连接器、端子、按键开关三个根类目照抄立创类目页，子类目与之逐条一致），
-              本质是品牌字典，供商品参数与品牌绑定使用。
-              每个规格值可绑定供应商（seller_id）：商品按「所属供应商」与品牌值一一对应，商品参数里的「品牌」就是这里绑定的值。
-              ⚠ 前台分类页的「品牌」筛选**不读这份名单** —— 它按该分类在售商品实际所属的供应商聚合，条目数与这里对不上是正常的。
-            </p>
+          <div class="items__bar">
+            <el-input v-model="itemKeyword" size="small" clearable placeholder="按规格名过滤" style="width:200px" />
+            <span class="items__stat">共 {{ form.items.length }} 项</span>
+            <el-button link type="primary" @click="expandAll">全部展开</el-button>
+            <el-button link type="primary" @click="collapseAll">全部收起</el-button>
+            <span class="items__tip">一级模板聚合了各子分类的规格项，条目多时默认收起</span>
           </div>
+          <template v-for="(it, ii) in form.items" :key="it._k">
+            <div v-if="itemMatched(it)" class="item" :class="{ 'is-open': isItemOpen(it) }">
+              <!-- 收起态：只看「项名 + 值数量」，一眼看清结构 -->
+              <div class="item__hd">
+                <span class="item__idx">{{ ii + 1 }}</span>
+                <span class="item__title" :class="{ 'is-empty': !it.title }" :title="it.title">
+                  {{ it.title || '（未命名规格项）' }}
+                </span>
+                <span class="item__count">{{ (it.values || []).length }} 个值</span>
+                <el-button link type="primary" @click="toggleItem(it)">{{ isItemOpen(it) ? '收起' : '展开' }}</el-button>
+                <el-button link type="danger" :icon="Delete" @click="removeItem(ii)">删除规格项</el-button>
+              </div>
+              <!-- 展开态才渲染输入控件：几百项时不用为收起项创建上千个 input -->
+              <div v-if="isItemOpen(it)" class="item__body">
+                <div class="item__name">
+                  <el-input v-model="it.title" placeholder="规格名称，如：颜色 / 总PIN数" style="width:260px" />
+                </div>
+                <div class="item__vals">
+                  <div v-for="(v, vi) in it.values" :key="vi" class="val">
+                    <el-input v-model="v.value" size="small" placeholder="规格值" style="width:150px" />
+                    <el-select
+                      v-if="isBrandItem(it)"
+                      v-model="v.seller_id"
+                      size="small"
+                      filterable
+                      clearable
+                      placeholder="绑定供应商"
+                      style="width:210px"
+                    >
+                      <el-option v-for="s in sellers" :key="s.id" :label="s.name" :value="s.id" />
+                    </el-select>
+                    <el-button link type="danger" :icon="Close" @click="removeValue(ii, vi)" />
+                  </div>
+                  <el-button size="small" :icon="Plus" @click="addValue(ii)">添加规格值</el-button>
+                </div>
+                <p v-if="isBrandItem(it)" class="item__tip">
+                  品牌：这里的规格值是立创/华秋抓来的**品牌名单**（连接器、端子、按键开关三个根类目照抄立创类目页，子类目与之逐条一致），
+                  本质是品牌字典，供商品参数与品牌绑定使用。
+                  每个规格值可绑定供应商（seller_id）：商品按「所属供应商」与品牌值一一对应，商品参数里的「品牌」就是这里绑定的值。
+                  ⚠ 前台分类页的「品牌」筛选**不读这份名单** —— 它按该分类在售商品实际所属的供应商聚合，条目数与这里对不上是正常的。
+                </p>
+              </div>
+            </div>
+          </template>
           <el-empty v-if="!form.items.length" description="请添加规格项" :image-size="60" />
         </div>
         <el-button type="primary" plain :icon="Plus" style="margin-top:8px" @click="addItem">添加规格项</el-button>
@@ -154,7 +174,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Delete, Close, Search, ArrowUp, ArrowDown, Loading } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -367,21 +387,62 @@ async function load() {
   }
 }
 
+// —— 编辑弹窗：规格项折叠 ——
+// 一级模板聚合了几十个子分类的规格项（可达数百项），全展开是一张极长的表单；
+// 这里每个规格项做成可折叠卡片：收起只显示「项名 + 值数量」，展开才渲染值编辑控件
+const openMap = reactive({})
+let itemSeq = 0
+const itemKeyword = ref('')
+
+// isItemOpen：某个规格项当前是否展开（默认收起）
+const isItemOpen = (it) => !!openMap[it._k]
+
+// toggleItem：点某行的「展开/收起」时翻转该项的折叠状态
+function toggleItem(it) {
+  openMap[it._k] = !openMap[it._k]
+}
+
+// expandAll / collapseAll：顶部「全部展开 / 全部收起」，批量设置所有规格项
+function expandAll() {
+  for (const it of form.items) openMap[it._k] = true
+}
+function collapseAll() {
+  for (const it of form.items) openMap[it._k] = false
+}
+
+// itemMatched：按规格名过滤（大小写不敏感的包含匹配）；关键词为空时全部显示。
+// 注意用 v-if 过滤而不是重构数组——removeItem/removeValue 用的是原始下标
+function itemMatched(it) {
+  const kw = String(itemKeyword.value || '').trim().toLowerCase()
+  if (!kw) return true
+  return String(it.title || '').toLowerCase().includes(kw)
+}
+
+// watchItemKeyword：搜索时自动展开命中的规格项，省得搜到之后还要一个个点开
+watch(itemKeyword, (kw) => {
+  if (!kw) return
+  for (const it of form.items) if (itemMatched(it)) openMap[it._k] = true
+})
+
 function resetForm() {
   form.id = 0
   form.name = ''
   form.cid = ''
   form.items = []
+  itemKeyword.value = ''
+  for (const k of Object.keys(openMap)) delete openMap[k]
 }
 
+// newItem：新建一个空白规格项。_k 是前端临时 key（不用下标，避免删除后折叠状态错位）
 function newItem() {
-  return { title: '', values: [{ id: 0, value: '', seller_id: 0 }] }
+  return { _k: ++itemSeq, title: '', values: [{ id: 0, value: '', seller_id: 0 }] }
 }
 
 function openTop() {
   resetForm()
   mode.value = 'top'
   form.items = [newItem()]
+  openMap[form.items[0]._k] = true   // 只有一项，直接展开
   dialogVisible.value = true
 }
 
@@ -390,6 +451,7 @@ function openChild(row) {
   mode.value = 'child'
   parentCid.value = row.cid
   form.items = [newItem()]
+  openMap[form.items[0]._k] = true   // 只有一项，直接展开
   dialogVisible.value = true
 }
 
@@ -404,16 +466,21 @@ function openEdit(row) {
       form.name = d.name
       form.cid = d.cid
       form.items = (d.items || []).map((it) => ({
+        _k: ++itemSeq,
         id: it.id,
         title: it.title,
         values: (it.values || []).map((v) => ({ id: v.id, value: v.value, seller_id: v.seller_id || 0 }))
       }))
+      // 条目少的模板（≤10 项）默认全展开；多的默认全收起（一级聚合模板会到几百项）
+      if (form.items.length <= 10) expandAll()
     })
     .catch(() => {})
 }
 
 function addItem() {
-  form.items.push(newItem())
+  const it = newItem()
+  openMap[it._k] = true
+  form.items.push(it)
 }
 function removeItem(i) {
   form.items.splice(i, 1)
@@ -598,11 +665,29 @@ onMounted(() => {
 .spec-chip { flex: 0 0 auto; margin: 0; }
 .spec-empty { color: #c0c4cc; }
 
-.items { display: flex; flex-direction: column; gap: 12px; }
-.item { border: 1px solid #ebeef5; border-radius: 6px; padding: 10px 12px; background: #fafafa; }
-.item__hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.item__idx { width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #409eff; color: #fff; font-size: 12.5px; }
-.item__vals { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-left: 32px; }
-.item__tip { margin: 6px 0 0 32px; color: #909399; font-size: 12.5px; line-height: 1.6; }
+.items { display: flex; flex-direction: column; gap: 8px; }
+/* 顶部工具栏：过滤 + 全部展开/收起 */
+.items__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 2px; }
+.items__stat { color: #606266; font-size: 13px; }
+.items__tip { color: #909399; font-size: 12.5px; }
+.item { border: 1px solid #ebeef5; border-radius: 6px; padding: 8px 12px; background: #fafafa; }
+.item.is-open { background: #fff; }
+.item__hd { display: flex; align-items: center; gap: 10px; }
+.item__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #303133;
+  font-weight: 600;
+}
+.item__title.is-empty { color: #c0c4cc; font-weight: 400; }
+.item__count { flex: 0 0 auto; color: #909399; font-size: 12.5px; }
+.item__body { margin-top: 10px; }
+.item__name { margin-bottom: 8px; }
+.item__idx { flex: 0 0 auto; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #409eff; color: #fff; font-size: 12.5px; }
+.item__vals { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.item__tip { margin: 6px 0 0; color: #909399; font-size: 12.5px; line-height: 1.6; }
 .val { display: inline-flex; align-items: center; gap: 4px; }
 </style>

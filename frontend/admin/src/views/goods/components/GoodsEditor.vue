@@ -290,15 +290,14 @@
             <div class="ed-sec__bd">
               <div class="ed-sub">
                 <div class="ed-sub__hd">规格</div>
-                <el-form-item label="选择规格" class="ed-item--wide">
+                <el-form-item label="规格模板" class="ed-item--wide">
                   <div class="ed-spec-pick">
-                    <el-cascader v-model="specPath" :options="specCateOptions" :props="specCascaderProps"
-                      clearable placeholder="先一级分类，再子类目" :disabled="!pickedCateIds.size"
-                      @change="onSpecCateChange" />
+                    <el-tag v-if="specTplName" type="info" effect="plain">{{ specTplName }}</el-tag>
                     <span class="ed-tip">
-                      <template v-if="!pickedCateIds.size">先选上面的「商品分类」，规格只能从已选分类里挑</template>
-                      <template v-else-if="!specCateOptions.length">已选分类里没有规格模板</template>
-                      <template v-else>大类取一级分类模板，子类取子类目模板</template>
+                      <template v-if="!form.cate_path.length">先选上面的「商品分类」，规格模板按分类自动匹配</template>
+                      <template v-else-if="!specTplId">该分类及其一级分类都没有规格模板；已选规格值保存时会原样保留</template>
+                      <template v-else-if="specIsTopLevel">商品只挂了一级分类，用一级模板（只有通用规格项；要更细的规格请补挂子分类）</template>
+                      <template v-else>使用当前子分类的规格模板；一级分类的规格项由子分类聚合而成，不在这里重复勾</template>
                     </span>
                   </div>
                 </el-form-item>
@@ -307,13 +306,19 @@
                 <div v-if="!specGroups.length" class="ed-spec-empty">
                   当前分类没有规格模板（或模板无规格项）；已选规格值保存时会原样保留。
                 </div>
-                <!-- 大类/子类规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」 -->
+                <!-- 规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」（只有一份，来自子分类模板） -->
                 <div v-for="grp in specGroups" :key="grp.key" class="ed-spec-grp" :class="`is-${grp.key}`">
                   <div class="ed-spec-grp__hd">
                     {{ grp.name }}规格
                     <span v-if="grp.key === 'main'" class="ed-tip">「包装/方式」不在这里勾，取上面的「包装单位」</span>
                   </div>
-                  <el-table :data="grp.items" size="small" border style="width:100%">
+                  <!-- 规格项多时（一级模板聚合后可达数百项）按名字过滤 / 只看已选，表格限高滚动 -->
+                  <div class="ed-spec-bar">
+                    <el-input v-model="specItemKeyword" size="small" clearable placeholder="按规格名过滤" style="width:200px" />
+                    <el-checkbox v-model="specOnlyPicked" size="small">只看已选</el-checkbox>
+                    <span class="ed-tip">{{ specItemsShown.length }} / {{ specItems.length }} 项</span>
+                  </div>
+                  <el-table :data="specItemsShown" size="small" border style="width:100%" max-height="520">
                     <el-table-column :label="grp.name + '规格名'" width="180" label-class-name="spec-grp-label">
                       <template #default="{ row }">
                         <div class="spec-title" :class="{ 'is-sub': grp.key === 'sub' }">{{ row.title }}</div>
@@ -538,7 +543,6 @@ const formRef = ref()
 // brands/attr 接口早就不下发（编辑器不用），别再挂着等它们
 const base = reactive({ rule: [], cate: [], label: [], tpl: [], price1: 1, price100: 1, price1000: 1, price10000: 1 })
 const ruleDetail = ref(null)
-const ruleDetail1 = ref(null)
 const attrRows = ref([])
 // 商品原有的 attrs：用来拆出「规格项没覆盖到的附加参数」
 const rawAttrs = ref([])
@@ -697,18 +701,17 @@ function applyAttrSplit() {
     .map((r) => ({ ...r }))
 }
 
-// 规格矩阵分组：ruleData=主分类模板（旧后台叫「大类」）、ruleData1=子类分类模板（「子类」）
-const specGroups = computed(() => {
-  const out = []
-  // 品牌/品牌归属地/包装方式由顶部字段自动生成（分类页筛选也按它们算），
-  // 留在这里只会让人以为勾了有用——保存时会被覆盖
-  const keep = (items) => (items || []).filter((it) => !isAutoParamName(it.title))
-  const main = keep(ruleDetail.value?.items)
-  const sub = keep(ruleDetail1.value?.items)
-  if (main.length) out.push({ key: 'main', name: '大类', items: main })
-  if (sub.length) out.push({ key: 'sub', name: '子类', items: sub })
-  return out
-})
+// 规格矩阵：只有一份——按商品主分类（最深的那个有模板的分类）自动匹配的规格模板。
+// 有子分类就只用子分类模板，不叠加一级分类的规格（一级模板里那些项本身就是子分类聚合来的，重复勾没意义）。
+const specItems = computed(() => (ruleDetail.value?.items || []).filter((it) => !isAutoParamName(it.title)))
+
+// specGroups：矩阵分组壳（表格模板按 grp.items 渲染），现在恒为一份，name 留空让表头显示「规格名 / 规格值」
+const specGroups = computed(() => (specItems.value.length ? [{ key: 'main', name: '', items: specItems.value }] : []))
+
+// specItemKeyword / specOnlyPicked：一级模板聚合后规格项可达数百项（只挂一级分类的商品会遇到），
+// 按规格名过滤 + 只看已选，免得在一长串里找
+const specItemKeyword = ref('')
+const specOnlyPicked = ref(false)
 // 规格项选项很多时（如品牌项上百个）给每行的值列表加过滤 + 限高滚动
 const specFilter = reactive({})
 
@@ -728,6 +731,16 @@ const visibleSelected = computed(() => selectedRules.value.filter((r) => !isAuto
 const foreignPicks = computed(() => visibleSelected.value.filter((r) => isForeignPick(r.id)))
 
 const isPicked = (valId) => selectedRules.value.some((r) => r.id === valId)
+
+// specItemsShown：规格矩阵实际渲染的行 = 关键词过滤 + 只看已选
+const specItemsShown = computed(() => {
+  const kw = String(specItemKeyword.value || '').trim().toLowerCase()
+  return specItems.value.filter((it) => {
+    if (kw && !String(it.title || '').toLowerCase().includes(kw)) return false
+    if (!specOnlyPicked.value) return true
+    return (it.values || []).some((v) => isPicked(v.id))
+  })
+})
 
 function togglePick(opt, checked, title) {
   const id = opt?.id
@@ -970,8 +983,7 @@ async function open() {
   attrRows.value = []
   rawAttrs.value = []
   ruleDetail.value = null
-  ruleDetail1.value = null
-  specPath.value = []
+  specItemKeyword.value = ''
   try {
     const res = await loadBase()
     if (mode.value === 'edit') {
@@ -981,10 +993,9 @@ async function open() {
       form.content = res.content?.content || ''
       rawAttrs.value = (res.attrData || []).map((r) => ({ name: r.name, value: r.value }))
       selectedRules.value = (res.ids || []).map((r) => ({ id: r.id, name: r.name, title: r.title || '' }))
-      // 规格模板由「商品分类」派生（商品上的 gid 可能挂错树，如分类是按键开关却挂着连接器模板）；
-      // 该分类没有模板时回退接口给的 ruleData/ruleData1，且不改写 gid
-      specPath.value = initSpecPath()
-      await loadSpecTpls(res)
+      // 规格模板由「商品分类」自动派生（商品上的 gid 可能挂错树，如分类是按键开关却挂着连接器模板）；
+      // 该分类没有模板时回退接口给的 ruleData，且不改写 gid
+      await loadSpecTpl(res, { rebuildAttrs: true })
     } else {
       fillForm({ is_show: 1, unit: 'PCS', shudi: 1 })
       form.gid = 0
@@ -1002,32 +1013,26 @@ async function open() {
   }
 }
 
-// 商品分类变化：重算可选规格范围；当前规格选择已不在分类里就按新分类重设
+// 商品分类变化：规格模板跟着主分类自动换；不清空已选规格值（旧分类的值以橙色标签保留，可手删）。
+// 这里不重建「附加参数」，否则运营刚补的行会被冲掉（只在打开弹窗时重建）
 watch(() => (form.cate_path || []).map((p) => (p || []).join('/')).join('|'), async () => {
   if (suppressCateWatch) return
-  if (!specPathValid()) {
-    specPath.value = initSpecPath()
-    await loadSpecTpls()
-  }
+  await loadSpecTpl()
 })
 
-// 规格可选范围：由「商品分类」决定，先一级分类、子类目挂在一级下（级联选择）
-// —— 商品分类选了 按键开关 + 按键开关/轻触开关，规格里就只能选这两个，不再是全站模板的扁平列表
-const specPath = ref([])
-const specCascaderProps = { value: 'id', label: 'name', children: 'children', checkStrictly: true, emitPath: true }
 // 打开弹窗回填表单时抑制「商品分类变化」的 watch，避免重复装载规格模板
 let suppressCateWatch = false
 // 回填表单时抑制「批量价格自动重算」，避免打开弹窗就把库里存着的阶梯覆盖掉
 let suppressLadderWatch = false
 
-// 商品分类里已选的分类 id（商品分类值是路径数组，路径上的节点都算已选）
-const pickedCateIds = computed(() => {
-  const s = new Set()
-  for (const p of form.cate_path || []) for (const id of p || []) s.add(Number(id))
-  return s
+// primaryCatePath：主分类路径 = cate_path 最后一条。
+// 后端 buildGoodsCateIds 也是拿最后一条写 sp_goods.cate_id / cate_pid，两边口径必须一致
+const primaryCatePath = computed(() => {
+  const paths = (form.cate_path || []).filter((p) => Array.isArray(p) && p.length)
+  return paths.length ? paths[paths.length - 1].map(Number) : []
 })
 
-// cid（类目 id）→ 规格模板 id：接口的 rule 是全量模板，带 cid；当前 1:1（227 模板 / 227 个 cid）
+// tplByCid：cid（类目 id）→ 规格模板 id：接口的 rule 是全量模板，带 cid；当前 1:1（227 模板 / 227 个 cid）
 const tplByCid = computed(() => {
   const m = new Map()
   for (const r of base.rule || []) {
@@ -1037,44 +1042,48 @@ const tplByCid = computed(() => {
   return m
 })
 
-// 分类树裁剪到本商品已选的分类；没有规格模板的分类置灰（不可能挡住下级：无模板的父分类其子分类也无模板）
-const specCateOptions = computed(() => pruneCate(base.cate, pickedCateIds.value))
-
-function pruneCate(nodes, picked) {
-  const out = []
-  for (const n of nodes || []) {
-    const kids = pruneCate(n.children, picked)
-    const self = picked.has(Number(n.id))
-    if (!self && !kids.length) continue
-    const node = { id: n.id, name: n.name }
-    if (kids.length) node.children = kids
-    if (!self || !tplByCid.value.has(Number(n.id))) node.disabled = true
-    out.push(node)
-  }
-  return out
-}
-
-// 打开编辑时：从商品分类派生要用的规格路径（取最深的一条，且尽量落在有模板的节点上）
-function initSpecPath() {
-  const paths = (form.cate_path || []).filter((p) => Array.isArray(p) && p.length).map((p) => p.map(Number))
-  if (!paths.length) return []
-  const tpl = tplByCid.value
-  let best = null
-  for (const p of paths) {
-    let cand = p
-    for (let i = p.length; i > 0; i--) {
-      if (tpl.has(p[i - 1])) { cand = p.slice(0, i); break }
+// cateNameMap：分类 id → 名称，只为在界面上写清「现在用的是哪个分类的规格模板」
+const cateNameMap = computed(() => {
+  const m = new Map()
+  // walkCate：递归把分类树拍平成 id→name，供模板名展示用
+  const walkCate = (nodes) => {
+    for (const n of nodes || []) {
+      m.set(Number(n.id), n.name)
+      walkCate(n.children)
     }
-    if (!best || cand.length > best.length) best = cand
   }
-  return best
-}
+  walkCate(base.cate)
+  return m
+})
 
-function specPathValid() {
-  const p = specPath.value || []
-  return p.length > 0 && p.every((id) => pickedCateIds.value.has(Number(id)))
-}
+// specTplCid：规格模板取「最深的那个分类」——从主分类路径末尾往前找，第一个有模板的就是它。
+// 规则（2026-11-05 确认）：有子分类就只用子分类的规格，不叠加一级分类的规格；
+// 只有商品本身只挂一级、或子分类压根没有模板时，才退到一级模板
+const specTplCid = computed(() => {
+  const p = primaryCatePath.value
+  for (let i = p.length - 1; i >= 0; i--) {
+    if (tplByCid.value.get(p[i])) return p[i]
+  }
+  return 0
+})
 
+// specTplId：当前商品实际使用的规格模板，0 = 分类链上没有模板（界面给提示，不改写 gid）
+const specTplId = computed(() => (specTplCid.value ? tplByCid.value.get(specTplCid.value) : 0))
+
+// specTplName：界面上显示「轻触开关 · 规格模板」，运营一眼知道规格项是从哪级分类来的
+const specTplName = computed(() => {
+  if (!specTplId.value) return ''
+  return (cateNameMap.value.get(specTplCid.value) || '') + ' · 规格模板'
+})
+
+// specIsTopLevel：当前用的是不是「一级分类自己的模板」——一级模板只放通用项（如电路结构/安装方式），
+// 与子分类模板的细项不是一回事，界面上要说清楚，免得运营以为模板缺项
+const specIsTopLevel = computed(() => {
+  const p = primaryCatePath.value
+  return !!specTplCid.value && p.length === 1 && Number(p[0]) === Number(specTplCid.value)
+})
+
+// fetchRuleTpl：按模板 id 拉「规格项 + 规格值」；失败返回 null（界面走"没有模板"分支）
 async function fetchRuleTpl(tplId) {
   if (!tplId) return null
   try {
@@ -1083,28 +1092,46 @@ async function fetchRuleTpl(tplId) {
   } catch (e) { return null }
 }
 
-// 按当前规格路径装载模板：大类 = 一级分类模板、子类 = 子类目模板；form.gid 仍是大类模板 id（后端契约不变）
-async function loadSpecTpls(fallback) {
-  const p = specPath.value || []
-  const mainTpl = p.length ? tplByCid.value.get(Number(p[0])) : 0
-  const subTpl = p.length > 1 ? tplByCid.value.get(Number(p[p.length - 1])) : 0
+// loadSpecTpl：按主分类装载唯一一份规格模板，并把已选规格值收敛到这份模板的等价选项上。
+// 必须在 form.cate_path 赋值之后调用（specTplId 依赖商品分类）；rebuildAttrs 只在打开弹窗时为 true
+async function loadSpecTpl(fallback, { rebuildAttrs = false } = {}) {
   ruleDetail.value = null
-  ruleDetail1.value = null
-  if (mainTpl) {
-    form.gid = mainTpl
-    ruleDetail.value = await fetchRuleTpl(mainTpl)
-    if (subTpl && subTpl !== mainTpl) ruleDetail1.value = await fetchRuleTpl(subTpl)
+  const tplId = specTplId.value
+  if (tplId) {
+    form.gid = tplId
+    ruleDetail.value = await fetchRuleTpl(tplId)
   } else if (fallback) {
     // 该分类没有规格模板：沿用接口给的模板，且不改写 gid，避免把历史 gid 清成 0
     ruleDetail.value = fallback.ruleData?.items ? fallback.ruleData : null
-    ruleDetail1.value = fallback.ruleData1?.items ? fallback.ruleData1 : null
   }
-  applyAttrSplit()
+  normalizeSelected()
+  if (rebuildAttrs) applyAttrSplit()
 }
 
-function onSpecCateChange() {
-  // 换规格分类时不清空已选规格值（旧分类的值仍以标签显示、可手动移除），只换模板
-  loadSpecTpls()
+// normalizeSelected：把已选规格值换成「当前规格模板」里的等价选项，同一个值只留一条。
+// 历史数据常把同一个值同时挂在父模板和子模板（两份 option id 不同）；不归一会被标成
+// 「不属于当前规格分类」的橙色标签，而保存时又会被删掉。按「规格项名 + 值文本」精确匹配，
+// 匹配不到的（模板里确实没这个值）原样保留，交给界面的橙色提示。
+function normalizeSelected() {
+  const items = ruleDetail.value?.items || []
+  if (!items.length || !selectedRules.value.length) return
+  const keyOf = (title, value) => String(title || '').trim() + '\u0000' + String(value || '').trim()
+  const map = new Map()
+  for (const it of items) {
+    for (const v of it.values || []) {
+      const k = keyOf(it.title, v.value)
+      if (!map.has(k)) map.set(k, { id: v.id, name: v.value ?? '', title: it.title || '' })
+    }
+  }
+  const out = []
+  const seen = new Set()
+  for (const r of selectedRules.value) {
+    const next = map.get(keyOf(r.title, r.name)) || { id: r.id, name: r.name, title: r.title || '' }
+    if (seen.has(next.id)) continue
+    seen.add(next.id)
+    out.push(next)
+  }
+  selectedRules.value = out
 }
 
 function ladder() {
@@ -1362,8 +1389,10 @@ onBeforeUnmount(disconnectSections)
 
 /* ============ 规格 ============ */
 .ed-spec-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; width: 100%; }
-.ed-spec-pick :deep(.el-cascader) { width: 420px; }
 .ed-spec-pick .ed-tip { margin-top: 0; }
+/* 规格矩阵工具栏：规格名过滤 + 只看已选（一级模板聚合后项很多时用） */
+.ed-spec-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.ed-spec-bar .ed-tip { margin-top: 0; }
 .ed-spec-empty {
   padding: 20px; margin-bottom: 12px; text-align: center; font-size: 13px; color: #909399;
   background: #fafbfc; border: 1px dashed #e4e7ed; border-radius: 6px;

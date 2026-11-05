@@ -454,6 +454,13 @@ class GoodsRuleService
             }
 
             Db::commit();
+            // 一级模板 = 子类模板的聚合：子模板新增后把新项/新值增量补到父模板（只增不减，幂等）
+            // 必须排在 bumpCateCache 之前，否则新补的项会被版本号没变的旧面板缓存挡住
+            try {
+                (new RuleSyncService())->syncUp((int) $ruleTplId);
+            } catch (\Throwable $e) {
+                \think\facade\Log::error('rule sync up failed(tpl=' . $ruleTplId . '): ' . $e->getMessage());
+            }
             bumpCateCache();   // 规格值绑定的供应商变了 → 分类页「品牌」面板计数要重算
             return dataReturn(0, '添加成功');
 
@@ -683,6 +690,13 @@ class GoodsRuleService
             }
 
             Db::commit();
+            // 一级模板 = 子类模板的聚合：子模板保存后把新项/新值增量补到父模板（只增不减，幂等）
+            // 必须排在 bumpCateCache 之前，否则新补的项会被版本号没变的旧面板缓存挡住
+            try {
+                (new RuleSyncService())->syncUp($id);
+            } catch (\Throwable $e) {
+                \think\facade\Log::error('rule sync up failed(tpl=' . $id . '): ' . $e->getMessage());
+            }
             bumpCateCache();   // 规格值绑定的供应商变了 → 分类页「品牌」面板计数要重算
             return dataReturn(0, '更新成功');
 
