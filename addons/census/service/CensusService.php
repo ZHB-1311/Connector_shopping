@@ -215,8 +215,9 @@ class CensusService
         $total = Db::name('user_search')->where($where)->count();
         $list = Db::name('user_search')
             ->where($where)
-            ->field('id,word,user_id,create_time,has_result')
-            ->order('id', 'desc')
+            ->field('id,word,user_id,create_time,has_result,num')
+            // 同词合并后 create_time 会被刷新成最近一次搜索时间，按它倒序才让刚搜过的词排前面（id 只反映词首次出现顺序）
+            ->order('create_time desc, id desc')
             ->page($page, $limit)
             ->select()
             ->toArray();
@@ -259,8 +260,8 @@ class CensusService
     {
         $rows = Db::name('user_search')
             ->where($this->buildRecordWhere($param))
-            ->field('id,word,user_id,create_time,has_result')
-            ->order('id', 'desc')
+            ->field('id,word,user_id,create_time,has_result,num')
+            ->order('create_time desc, id desc')
             ->limit(20000)
             ->select()
             ->toArray();
@@ -271,7 +272,7 @@ class CensusService
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('搜索记录');
-        $headers = ['ID', '搜索词', '用户ID', '创建时间', '搜索结果(1有/0无)'];
+        $headers = ['ID', '搜索词', '搜索次数', '用户ID', '创建时间', '搜索结果'];
         foreach ($headers as $i => $title) {
             $sheet->setCellValueExplicit(
                 Coordinate::stringFromColumnIndex($i + 1) . '1',
@@ -279,7 +280,7 @@ class CensusService
                 DataType::TYPE_STRING
             );
         }
-        foreach (['A' => 10, 'B' => 40, 'C' => 12, 'D' => 22, 'E' => 20] as $col => $width) {
+        foreach (['A' => 10, 'B' => 40, 'C' => 10, 'D' => 12, 'E' => 22, 'F' => 12] as $col => $width) {
             $sheet->getColumnDimension($col)->setWidth($width);
         }
 
@@ -288,9 +289,10 @@ class CensusService
             $values = [
                 (string)$row['id'],
                 (string)($row['word'] ?? ''),
+                (string)(int)($row['num'] ?? 1),
                 (string)$row['user_id'],
                 (string)$row['create_time'],
-                (string)(int)$row['has_result']
+                ((int)$row['has_result'] === 1 ? '有' : '无')
             ];
             foreach ($values as $i => $value) {
                 $sheet->setCellValueExplicit(

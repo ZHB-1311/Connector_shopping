@@ -25,12 +25,13 @@
     <el-table-column type="selection" width="46" />
     <el-table-column prop="id" label="ID" width="80" />
     <el-table-column prop="word" label="搜索词" min-width="180" show-overflow-tooltip />
+    <el-table-column prop="num" label="搜索次数" width="90" align="center" />
     <el-table-column prop="user_id" label="用户ID" min-width="100" />
     <el-table-column prop="create_time" label="创建时间" min-width="160" />
     <el-table-column label="搜索结果" min-width="100" align="center">
       <template #default="{ row }">
         <el-tag :type="Number(row.has_result) === 1 ? 'success' : 'info'" effect="plain" size="small">
-          {{ Number(row.has_result) === 1 ? 1 : 0 }}
+          {{ Number(row.has_result) === 1 ? '有' : '无' }}
         </el-tag>
       </template>
     </el-table-column>

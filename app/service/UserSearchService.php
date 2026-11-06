@@ -51,19 +51,30 @@ class UserSearchService
         self::record($word, $hasResult);
     }
 
-    // record：把一次搜索写入 sp_user_search；PC/小程序/H5 各搜索入口调用，$hasResult=1有结果/0无结果；写失败只记日志，绝不影响搜索接口
+    // record：把一次搜索写入 sp_user_search；同词已存在（uk_word 唯一索引命中）则搜索次数 num+1，
+    // 并把用户ID/时间/有无结果刷新为本次（即行上展示的是最近一次搜索），新词才插新行；
+    // PC/小程序/H5 各搜索入口调用，$hasResult=1有结果/0无结果；写失败只记日志，绝不影响搜索接口
     public static function record($word, int $hasResult = 0, $userId = null): void
     {
+        // 去掉首尾空白，纯空白的词不记，避免唯一索引里塞一条空串
         $word = trim((string)$word);
+        // 空词直接返回，不写库
         if ($word === '') {
             return;
         }
         try {
+            // 本次搜索时间：合并模式下它代表「最近一次搜索时间」
+            $now = date('Y-m-d H:i:s');
+            // 用户 id：显式传入时优先，否则从 JWT/session 里取，未登录为 0
+            $uid = (int)($userId ?? self::currentUserId());
+            // 新词插入 num=1；同词已存在则 num 累加，并刷新最近一次的用户/结果/时间
             \think\facade\Db::execute(
-                'INSERT INTO `sp_user_search` (`word`, `user_id`, `has_result`, `create_time`) VALUES (?, ?, ?, ?)',
-                [$word, (int)($userId ?? self::currentUserId()), $hasResult === 1 ? 1 : 0, date('Y-m-d H:i:s')]
+                'INSERT INTO `sp_user_search` (`word`, `user_id`, `has_result`, `num`, `create_time`) VALUES (?, ?, ?, 1, ?) '
+                . 'ON DUPLICATE KEY UPDATE `num` = `num` + 1, `user_id` = VALUES(`user_id`), `has_result` = VALUES(`has_result`), `create_time` = VALUES(`create_time`)',
+                [$word, $uid, $hasResult === 1 ? 1 : 0, $now]
             );
         } catch (\Throwable $e) {
+            // 记录失败不影响搜索本身，只写日志
             error_log('user_search record failed: ' . $e->getMessage());
         }
     }
