@@ -1,7 +1,7 @@
-// 供应商中心运行时配置：可被部署方覆盖（会被保留，不随 dist/config.js 覆盖）
-// 参见 src/config/index.js
+// 生产环境运行时可覆盖运行配置（会被构建原样拷贝到 dist/config.js）
+// 详情见 src/config/index.js
 window.APP_CONFIG = {
-  APP_NAME: '供应商中心',
-  // API_URL 留空 = 同源，供应商中心页面与 /merchant API 同站点（new.dzyjzj.com）
+  APP_NAME: '商户中心',
+  // API_URL 留空 = 同源：商户后台页与 /merchant API 在同一站点（如 new.dzyjzj.com）上
   API_URL: ''
 }
