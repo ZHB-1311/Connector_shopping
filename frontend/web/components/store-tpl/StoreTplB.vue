@@ -1,12 +1,13 @@
 <template>
   <div class="tb">
-    <!-- ===== 首屏：左标题 + 右关键数据条（白底细线，数据优先） ===== -->
+
+    <!-- ===== 01 首屏概览：左侧品牌标题 + 右侧关键数据面板 ===== -->
     <section class="tb-hero">
       <div class="container tb-hero__in">
-        <div class="tb-hero__txt">
-          <p class="tb-hero__kicker">SUPPLIER / 供应商档案</p>
-          <h2 class="tb-hero__name">{{ name }}</h2>
-          <p v-if="ys" class="tb-hero__ys">{{ ys }}</p>
+        <div class="tb-hero__main">
+          <p class="tb-kicker"><span class="tb-kicker__dot" />SUPPLIER PROFILE · 供应商档案</p>
+          <h1 class="tb-name">{{ name }}</h1>
+          <p v-if="ys" class="tb-ys">{{ ys }}</p>
           <div class="tb-hero__ops">
             <NuxtLink class="tb-btn tb-btn--main" :to="catalogTo">查看全部型号</NuxtLink>
             <a v-if="webUrl" class="tb-btn" :href="webUrl" target="_blank" rel="noopener noreferrer">官方网站</a>
@@ -22,7 +23,7 @@
           <div class="tb-fact">
             <dt>主营类目</dt>
             <dd class="num">{{ cateCount }}</dd>
-            <em>CATALOG</em>
+            <em>CATEGORY</em>
           </div>
           <div class="tb-fact">
             <dt>成立时间</dt>
@@ -38,33 +39,46 @@
       </div>
     </section>
 
-    <!-- ===== 资质与产能要点：把简介里的关键信息提炼成三块 ===== -->
+    <!-- ===== 02 能力要点：产能 / 质量 / 交付 ===== -->
     <section class="tb-sec">
       <div class="container">
+        <header class="tb-head">
+          <div class="tb-head__l">
+            <span class="tb-idx">02</span>
+            <h2 class="tb-h2">能力要点</h2>
+          </div>
+          <span class="tb-eyebrow">CAPABILITIES</span>
+        </header>
         <div class="tb-points">
-          <div class="tb-point">
+          <article class="tb-point">
+            <span class="tb-point__no">01</span>
             <h3>生产与产能</h3>
             <p>{{ pointCapacity }}</p>
-          </div>
-          <div class="tb-point">
+          </article>
+          <article class="tb-point">
+            <span class="tb-point__no">02</span>
             <h3>质量与认证</h3>
             <p>{{ pointQuality }}</p>
-          </div>
-          <div class="tb-point">
+          </article>
+          <article class="tb-point">
+            <span class="tb-point__no">03</span>
             <h3>交付与服务</h3>
             <p>{{ pointService }}</p>
-          </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- ===== 主力型号参数表：料号/名称/类目/库存/包装/价格 ===== -->
+    <!-- ===== 03 主力型号参数表 ===== -->
     <section id="company" class="tb-sec tb-sec--alt">
       <div class="container">
-        <div class="tb-sechd">
-          <h2 class="tb-h2">主力型号</h2>
-          <NuxtLink class="tb-more" :to="catalogTo">全部型号 &gt;</NuxtLink>
-        </div>
+        <header class="tb-head">
+          <div class="tb-head__l">
+            <span class="tb-idx">03</span>
+            <h2 class="tb-h2">主力型号</h2>
+          </div>
+          <NuxtLink class="tb-head__more" :to="catalogTo">全部型号 &gt;</NuxtLink>
+        </header>
 
         <div class="tb-tablewrap">
           <table class="tb-table">
@@ -94,38 +108,61 @@
       </div>
     </section>
 
-    <!-- ===== 公司概况（纯文本，长文折叠） ===== -->
+    <!-- ===== 04 公司概况 ===== -->
     <section class="tb-sec">
-      <div class="container tb-brief">
-        <h2 class="tb-h2">公司概况</h2>
-        <div class="tb-brief__body" :class="{ 'is-clamp': !descOpen && longDesc }">
-          <p v-for="(p, i) in descParas" :key="i">{{ p }}</p>
-          <p v-if="!descParas.length" class="is-empty">该店铺还没有填写公司介绍。</p>
+      <div class="container">
+        <header class="tb-head">
+          <div class="tb-head__l">
+            <span class="tb-idx">04</span>
+            <h2 class="tb-h2">公司概况</h2>
+          </div>
+        </header>
+        <div class="tb-brief">
+          <aside class="tb-brief__aside">
+            <p class="tb-brief__meta">SUPPLIER OVERVIEW</p>
+            <dl class="tb-brief__facts">
+              <div><dt>成立</dt><dd>{{ cdate || '—' }}</dd></div>
+              <div><dt>评分</dt><dd>{{ score }}</dd></div>
+              <div><dt>在售</dt><dd>{{ goodsCount }}</dd></div>
+            </dl>
+          </aside>
+          <div class="tb-brief__body" :class="{ 'is-clamp': !descOpen && longDesc }">
+            <p v-for="(p, i) in descParas" :key="i">{{ p }}</p>
+            <p v-if="!descParas.length" class="is-empty">该店铺还没有填写公司介绍。</p>
+          </div>
         </div>
         <button v-if="longDesc" class="tb-morebtn" type="button" @click="descOpen = !descOpen">{{ descOpen ? '收起' : '展开全文' }}</button>
       </div>
     </section>
 
-    <!-- ===== 资质证书：横向小卡 ===== -->
+    <!-- ===== 05 资质证书 ===== -->
     <section v-if="honor.length" id="honor" class="tb-sec tb-sec--alt">
       <div class="container">
-        <h2 class="tb-h2">资质证书</h2>
+        <header class="tb-head">
+          <div class="tb-head__l">
+            <span class="tb-idx">05</span>
+            <h2 class="tb-h2">资质证书</h2>
+          </div>
+          <span class="tb-eyebrow">{{ honor.length }} 项</span>
+        </header>
         <ul class="tb-honor">
           <li v-for="(h, i) in honor" :key="h">
             <img :src="h" :alt="`${name} 资质 ${i + 1}`" loading="lazy">
-            <span>资质 {{ i + 1 }}</span>
           </li>
         </ul>
       </div>
     </section>
 
-    <!-- ===== 合作品牌：配置了用 logo 墙，否则从在售商品品牌名聚合 ===== -->
+    <!-- ===== 06 合作品牌：配置了用 logo 墙，否则从在售商品品牌名聚合 ===== -->
     <section v-if="partners.length || brands.length" class="tb-sec tb-sec--alt">
       <div class="container">
-        <div class="tb-sechd">
-          <h2 class="tb-h2">合作品牌</h2>
+        <header class="tb-head">
+          <div class="tb-head__l">
+            <span class="tb-idx">06</span>
+            <h2 class="tb-h2">合作品牌</h2>
+          </div>
           <span class="tb-eyebrow">PARTNERS</span>
-        </div>
+        </header>
         <p class="tb-brand-desc">{{ partners.length ? '授权与代理品牌' : '在售型号覆盖的授权与代理品牌' }}</p>
         <StorePartnerWall v-if="partners.length" :items="partners" />
         <StoreBrandStrip v-else :items="brands" />
@@ -264,81 +301,100 @@ function goGoods(id: number) {
 <style scoped>
 .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-/* ---------- 首屏 ---------- */
-.tb-hero { border-bottom: 1px solid var(--c-line); background: var(--c-card); }
-.tb-hero__in { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding-top: 40px; padding-bottom: 36px; }
-.tb-hero__kicker { margin: 0; color: var(--c-label); font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 1.6px; }
-.tb-hero__name { margin: 10px 0 0; color: var(--c-ink); font-size: var(--fs-xl); font-weight: 800; letter-spacing: -.6px; }
-.tb-hero__ys { margin: 10px 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
-.tb-hero__ops { display: flex; gap: 10px; margin-top: 22px; }
-.tb-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border: 1px solid var(--c-line); border-radius: var(--r-xs); color: var(--c-ink-2); font-size: var(--fs-sm); text-decoration: none; transition: var(--ease); }
-.tb-btn:hover { border-color: var(--c-accent); color: var(--c-accent); }
-.tb-btn--main { border-color: var(--c-accent); background: var(--c-accent); color: #fff; font-weight: 600; }
-.tb-btn--main:hover { background: var(--c-accent-dark); color: #fff; }
-
-/* 数据条：四格等分，等宽数字 */
-.tb-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; margin: 0; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-line); overflow: hidden; }
-.tb-fact { padding: 16px 18px; background: var(--c-card); }
-.tb-fact dt { color: var(--c-label); font-size: 12.5px; }
-.tb-fact dd { margin: 6px 0 0; color: var(--c-ink); font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 700; }
-.tb-fact em { color: var(--c-line); font-family: var(--font-mono); font-size: 11.5px; font-style: normal; letter-spacing: 1px; }
-
-/* ---------- 通用段落 ---------- */
-.tb-sec { padding: 40px 0; }
+/* ---------- 通用区块标题：规格表式「序号 + 标题 + 英文眉」 ---------- */
+.tb-sec { padding: 60px 0; }
 .tb-sec--alt { background: var(--c-card); border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
-.tb-h2 { margin: 0 0 20px; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 700; }
-.tb-sechd { display: flex; align-items: baseline; justify-content: space-between; }
-.tb-more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; }
-.tb-more:hover { color: var(--c-accent); }
-.tb-eyebrow { color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.4px; }
-.tb-brand-desc { margin: -12px 0 18px; color: var(--c-muted); font-size: var(--fs-xs); }
+.tb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.tb-head__l { display: flex; align-items: baseline; gap: 14px; }
+.tb-idx { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--c-accent); font-weight: 700; letter-spacing: 1px; }
+.tb-h2 { margin: 0; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; letter-spacing: -.2px; }
+.tb-eyebrow { color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.6px; text-transform: uppercase; }
+.tb-head__more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; transition: var(--ease); }
+.tb-head__more:hover { color: var(--c-accent); }
+.tb-brand-desc { margin: -18px 0 24px; color: var(--c-muted); font-size: var(--fs-xs); }
 
-/* 三个要点 */
-.tb-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-line); overflow: hidden; }
-.tb-point { padding: 20px; background: var(--c-card); }
+/* ---------- 01 首屏 ---------- */
+.tb-hero { background: linear-gradient(180deg, #fff 0%, var(--c-bg) 100%); border-bottom: 1px solid var(--c-line); }
+.tb-hero__in { display: grid; grid-template-columns: 1.05fr 1fr; gap: 52px; align-items: center; padding: 68px 0 62px; }
+.tb-hero__main { min-width: 0; }
+.tb-kicker { display: inline-flex; align-items: center; gap: 9px; margin: 0; color: var(--c-accent); font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 1.4px; }
+.tb-kicker__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
+.tb-name { margin: 16px 0 0; color: var(--c-ink); font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -1px; line-height: 1.05; }
+.tb-ys { margin: 12px 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.tb-hero__ops { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.tb-btn { display: inline-flex; align-items: center; height: 46px; padding: 0 24px; border: 1px solid var(--c-line); border-radius: var(--r-sm); color: var(--c-ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: var(--ease); }
+.tb-btn:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.tb-btn--main { border-color: var(--c-accent); background: var(--c-accent); color: #fff; }
+.tb-btn--main:hover { background: var(--c-accent-dark); border-color: var(--c-accent-dark); color: #fff; }
+
+/* 关键数据面板：2x2 卡片，发丝分隔 + 柔投影 + hover 浅蓝 */
+.tb-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 0; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-line); overflow: hidden; box-shadow: var(--sh-soft); }
+.tb-fact { padding: 22px 22px 20px; background: var(--c-card); transition: var(--ease); }
+.tb-fact:hover { background: var(--c-accent-soft); }
+.tb-fact dt { color: var(--c-label); font-size: 12.5px; letter-spacing: .3px; }
+.tb-fact dd { margin: 10px 0 0; color: var(--c-ink); font-family: var(--font-mono); font-size: 30px; font-weight: 700; line-height: 1; }
+.tb-fact em { display: block; margin-top: 7px; color: var(--c-label); font-family: var(--font-mono); font-size: 11px; font-style: normal; letter-spacing: 1px; }
+
+/* ---------- 02 能力要点 ---------- */
+.tb-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.tb-point { position: relative; padding: 26px 24px 24px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); transition: var(--ease); }
+.tb-point:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); transform: translateY(-2px); }
+.tb-point::before { content: ''; display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--c-accent); margin-bottom: 18px; }
+.tb-point__no { position: absolute; top: 24px; right: 24px; font-family: var(--font-mono); font-size: 12px; color: var(--c-line); font-weight: 700; }
 .tb-point h3 { margin: 0 0 8px; color: var(--c-ink); font-size: var(--fs-sm); font-weight: 700; }
-.tb-point p { margin: 0; color: var(--c-muted); font-size: var(--fs-xs); line-height: 1.75; }
+.tb-point p { margin: 0; color: var(--c-muted); font-size: var(--fs-xs); line-height: 1.8; }
 
-/* 参数表 */
-.tb-tablewrap { overflow-x: auto; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-card); }
+/* ---------- 03 参数表 ---------- */
+.tb-tablewrap { border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); overflow: hidden; box-shadow: var(--sh-soft); }
 .tb-table { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
-.tb-table th { padding: 11px 14px; border-bottom: 1px solid var(--c-line); background: var(--c-line-2); color: var(--c-muted); font-weight: 600; text-align: left; white-space: nowrap; }
-.tb-table td { padding: 11px 14px; border-bottom: 1px solid var(--c-line-2); color: var(--c-ink-2); }
-.tb-table tbody tr { cursor: pointer; transition: background .15s; }
+.tb-table thead th { position: sticky; top: 0; z-index: 1; padding: 14px 16px; background: var(--c-bg); color: var(--c-muted); font-weight: 600; font-size: 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--c-line); }
+.tb-table tbody td { padding: 13px 16px; border-bottom: 1px solid var(--c-line-2); color: var(--c-ink-2); }
+.tb-table tbody tr { transition: background .15s; cursor: pointer; }
 .tb-table tbody tr:hover { background: var(--c-accent-soft); }
 .tb-table tbody tr:last-child td { border-bottom: 0; }
-.tb-table .c-no { width: 22%; }
+.tb-table .c-no { width: 20%; }
 .tb-table .c-no a { color: var(--c-accent); font-family: var(--font-mono); text-decoration: none; }
-.tb-table .c-name { overflow: hidden; max-width: 320px; white-space: nowrap; text-overflow: ellipsis; }
-.tb-table .c-cate { width: 18%; color: var(--c-muted); }
+.tb-table .c-name { max-width: 320px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tb-table .c-cate { width: 16%; color: var(--c-muted); }
 .tb-table .c-num { width: 12%; font-family: var(--font-mono); text-align: right; white-space: nowrap; }
 .tb-table .is-out { color: var(--c-hot); }
 .tb-table .c-price { color: var(--c-price); font-weight: 700; }
-.tb-empty { padding: 40px 0; color: var(--c-label); text-align: center; }
+.tb-empty { padding: 48px 0; color: var(--c-label); text-align: center; }
 
-/* 公司概况 */
-.tb-brief { max-width: 980px; }
+/* ---------- 04 公司概况 ---------- */
+.tb-brief { display: grid; grid-template-columns: 200px 1fr; gap: 40px; }
+.tb-brief__aside { border-left: 3px solid var(--c-accent); padding-left: 18px; }
+.tb-brief__meta { margin: 0 0 16px; color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.2px; }
+.tb-brief__facts { display: grid; gap: 14px; margin: 0; }
+.tb-brief__facts div { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px dashed var(--c-line); }
+.tb-brief__facts dt { color: var(--c-muted); font-size: 12.5px; }
+.tb-brief__facts dd { margin: 0; color: var(--c-ink); font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 700; }
 .tb-brief__body p { margin: 0 0 12px; color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.95; }
 .tb-brief__body.is-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
 .tb-brief__body .is-empty { color: var(--c-label); }
-.tb-morebtn { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); cursor: pointer; }
+.tb-morebtn { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
 
-/* 资质 */
-.tb-honor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.tb-honor li { overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-card); }
-.tb-honor img { display: block; width: 100%; height: 104px; object-fit: contain; }
-.tb-honor span { display: block; padding: 6px 8px; border-top: 1px solid var(--c-line-2); color: var(--c-label); font-size: 12px; text-align: center; }
+/* ---------- 05 资质 ---------- */
+.tb-honor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tb-honor li { overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); box-shadow: var(--sh-soft); transition: var(--ease); }
+.tb-honor li:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); }
+.tb-honor img { display: block; width: 100%; height: 116px; object-fit: contain; }
 
+/* ---------- 响应式 ---------- */
 @media (max-width: 1100px) {
   .tb-honor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .container { padding: 0 14px; }
-  .tb-hero__in { grid-template-columns: 1fr; gap: 20px; padding-top: 26px; padding-bottom: 24px; }
-  .tb-hero__name { font-size: var(--fs-lg); }
-  .tb-facts { grid-template-columns: repeat(2, 1fr); }
+  .tb-hero__in { grid-template-columns: 1fr; gap: 30px; padding: 44px 0; }
+  .tb-name { font-size: var(--fs-xl); }
   .tb-points { grid-template-columns: 1fr; }
-  .tb-sec { padding: 26px 0; }
+  .tb-sec { padding: 38px 0; }
+  .tb-brief { grid-template-columns: 1fr; gap: 16px; }
+  .tb-brief__aside { border-left: 0; border-top: 3px solid var(--c-accent); padding: 16px 0 0; }
   .tb-honor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .tb-honor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
