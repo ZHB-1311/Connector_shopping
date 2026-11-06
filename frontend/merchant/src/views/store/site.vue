@@ -1,6 +1,6 @@
 <template>
   <div class="site-page" v-loading="loading">
-    <!-- ===== 顶部操作条：开关 + 完成度 + 预览/保存（滚动时吸顶） ===== -->
+    <!-- ===== 顶部操作条：开关 + 预览/保存（滚动时吸顶） ===== -->
     <div class="topbar">
       <div class="topbar__left">
         <h2>店铺装修</h2>
@@ -127,63 +127,25 @@
         </section>
       </div>
 
-      <!-- ===== 右栏：实时预览 + 完成度（吸顶） ===== -->
+      <!-- ===== 右栏：真实店铺页的缩小版（吸顶） ===== -->
       <aside class="side">
         <div class="pane pane--pv">
           <div class="pane__hd">
-            <h3>实时预览</h3>
-            <span>{{ curTpl.name }}</span>
+            <h3>店铺预览</h3>
+            <span>{{ curTpl.name }} · 真实页面</span>
           </div>
 
-          <div class="pv" :class="`pv--${form.site_tpl}`">
-            <!-- A：深色首屏 + 三张产品卡 -->
-            <template v-if="form.site_tpl === 'a'">
-              <div class="pv-hero" :style="cover ? { backgroundImage: `url('${cover}')` } : {}">
-                <span class="pv-hero__mask" />
-                <span class="pv-hero__in">
-                  <img v-if="logo" class="pv-logo" :src="logo" alt="LOGO">
-                  <b>{{ form.ys || '公司优势未填' }}</b>
-                  <i class="pv-line" /><i class="pv-line pv-line--short" />
-                </span>
-              </div>
-              <div class="pv-row"><span v-for="n in 3" :key="n"><i /></span></div>
-              <div class="pv-foot" />
-            </template>
-
-            <!-- B：白底 + 数据条 + 参数表 -->
-            <template v-else-if="form.site_tpl === 'b'">
-              <div class="pv-nav">
-                <img v-if="logo" class="pv-logo pv-logo--sm" :src="logo" alt="LOGO">
-                <i /><i /><i />
-              </div>
-              <div class="pv-stats"><span v-for="n in 4" :key="n" /></div>
-              <div class="pv-table"><span v-for="n in 5" :key="n" /></div>
-            </template>
-
-            <!-- C：全宽轮播 + 商品瀑布 -->
-            <template v-else>
-              <div class="pv-hero pv-hero--c" :style="cover ? { backgroundImage: `url('${cover}')` } : {}">
-                <span class="pv-hero__mask" />
-                <img v-if="logo" class="pv-logo pv-logo--c" :src="logo" alt="LOGO">
-              </div>
-              <div class="pv-goods"><span v-for="n in 6" :key="n"><i /><em /></span></div>
-            </template>
+          <!-- frame：用 iframe 嵌入真实店铺页，外层用 transform 等比缩成缩小版。
+               同源（都在 new.dzyjzj.com）下 X-Frame-Options SAMEORIGIN / CSP frame-ancestors 'self' 都允许嵌入；
+               商户端已登录，iframe 共享会话，看到的就是买家同款版式。
+               scaler 负责把布局尺寸也缩成缩放后的大小，这样外层滚动条按缩小后的尺寸走。 -->
+          <div class="frame-wrap">
+            <div v-if="previewUrl" class="frame-scaler" :style="scalerStyle">
+              <iframe class="frame" :style="frameStyle" :src="previewUrl" :key="iframeKey" title="店铺预览" />
+            </div>
+            <div v-else class="frame-empty">保存后才会生成预览地址</div>
           </div>
-          <p class="pv__tip">这里只是版式示意；填完点右上「保存」再点「预览店铺」看真实效果</p>
-        </div>
-
-        <div class="pane">
-          <div class="pane__hd">
-            <h3>完善度</h3>
-            <span>{{ doneCount }}/{{ checks.length }} 项</span>
-          </div>
-          <el-progress :percentage="pct" :stroke-width="8" :show-text="false" />
-          <ul class="ck">
-            <li v-for="c in checks" :key="c.id" :class="{ 'is-done': c.done }" @click="goAnchor(c.anchor)">
-              <em>{{ c.done ? '✓' : '·' }}</em>
-              <span>{{ c.label }}</span>
-            </li>
-          </ul>
+          <p class="pv__tip">缩小版真实店铺页，随模板/素材变化；保存后点右上「预览店铺」看全屏效果</p>
         </div>
       </aside>
     </div>
@@ -192,7 +154,7 @@
 
 <script setup>
 // 店铺装修页：选模板 + 维护品牌素材/文案/联系方式，保存到 sp_seller（接口 /merchant/store/save）。
-// 布局：左侧编辑（模板 / 素材 / 文案 / 联系），右侧吸顶「实时预览 + 完善度」，顶部操作条吸顶常驻保存按钮。
+// 布局：左侧编辑（模板 / 素材 / 文案 / 联系），右侧吸顶「真实店铺页缩小版」，顶部操作条吸顶常驻保存按钮。
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
@@ -255,40 +217,35 @@ const logoList = computed({
 
 // curTpl：当前选中的模板对象；后端未返回模板清单时给兜底名，避免右栏标题空白
 const curTpl = computed(() => templates.value.find((t) => t.key === form.site_tpl) || templates.value[0] || { name: '模板' })
-// cover：预览首屏用的底图，优先首页轮播第一张，其次公司实景
-const cover = computed(() => form.spics?.[0] || form.shop_pic?.[0] || '')
-// logo：预览用的 LOGO 地址
-const logo = computed(() => form.shop_logo || '')
 
-// checks：完善度清单；done 控制打勾，anchor 点击后滚到对应区块
-const checks = computed(() => [
-  // 模板与开关这两个是「必须做对」的动作项，放在最前面
-  { id: 'tpl', label: '已选择模板', done: !!form.site_tpl, anchor: 'sec-tpl' },
-  { id: 'open', label: '已开启官网化', done: openSite.value === 1, anchor: 'sec-tpl' },
-  // 素材项：有图才算完成，和模板里「缺图隐藏区块」的规则对齐
-  { id: 'logo', label: '店铺 LOGO', done: !!form.shop_logo, anchor: 'sec-asset' },
-  { id: 'spics', label: '首页轮播图', done: (form.spics || []).length > 0, anchor: 'sec-asset' },
-  { id: 'pic', label: '公司实景图', done: (form.shop_pic || []).length > 0, anchor: 'sec-asset' },
-  { id: 'honor', label: '荣誉资质图', done: (form.honor || []).length > 0, anchor: 'sec-asset' },
-  // 文案项：按模板实际取用的最小长度判断，太短等于没写
-  { id: 'ys', label: '公司优势', done: String(form.ys || '').trim().length >= 8, anchor: 'sec-text' },
-  { id: 'desc', label: '公司简介（≥50 字）', done: String(form.desc || '').trim().length >= 50, anchor: 'sec-text' },
-  // 联系项：联系人与手机号是后端强校验，官网地址影响「进入品牌官网」按钮
-  { id: 'contacts', label: '联系人', done: !!String(form.contacts || '').trim(), anchor: 'sec-contact' },
-  { id: 'phone', label: '手机号', done: !!String(form.phone || '').trim(), anchor: 'sec-contact' },
-  { id: 'web', label: '官网网址', done: /^https?:\/\//i.test(String(form.web || '').trim()), anchor: 'sec-contact' }
-])
-
-// doneCount：已完成项数，用于右栏 x/y 文案
-const doneCount = computed(() => checks.value.filter((c) => c.done).length)
-// pct：完成百分比，喂给进度条（避免 0 除）
-const pct = computed(() => (checks.value.length ? Math.round((doneCount.value / checks.value.length) * 100) : 0))
-
-// goAnchor：点右栏清单项时滚动到左侧对应区块；找不到节点就什么都不做
-function goAnchor(anchor) {
-  // 区块 id 写在模板上，用 scrollIntoView 平滑滚动，块顶部对齐
-  document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+// 预览 iframe 的尺寸与缩放：把真实店铺页按 1280 宽渲染，再用 transform 等比缩成缩小版。
+// 因为 transform 只缩放视觉、不改布局尺寸，外层滚动会按未缩放的尺寸走，
+// 所以再套一个 scaler 把布局也缩成缩放后大小，滚动条才对齐缩小后的内容。
+const PV_W = 1280 // 预览视口宽度，按这个宽度渲染真实页面再整体缩放
+const PV_H = 2600 // 店铺首页较长，给足高度；缩放后约 640px，外层容器可滚动查看
+const PV_SCALE = 0.247 // 右栏可用宽约 316px / 1280 ≈ 0.247，缩略刚好铺满列宽
+// frameStyle：iframe 用真实尺寸渲染，再用 transform 缩放
+const frameStyle = {
+  width: PV_W + 'px',
+  height: PV_H + 'px',
+  transform: `scale(${PV_SCALE})`,
+  transformOrigin: 'top left'
 }
+// scalerStyle：外框缩成缩放后的尺寸，让 .frame-wrap 的滚动按缩小后坐标走
+const scalerStyle = {
+  width: Math.round(PV_W * PV_SCALE) + 'px',
+  height: Math.round(PV_H * PV_SCALE) + 'px'
+}
+
+// previewUrl：真实店铺页地址（同源）；info.store_url 是后端拼好的 /store/{id}
+const previewUrl = computed(() => {
+  // 没拿到地址（多半还没保存过）就给空，UI 显示占位文案
+  const u = info.value?.store_url
+  return u ? window.location.origin + u : ''
+})
+
+// iframeKey：保存成功后自增，强制 iframe 重新加载，拿到最新模板与素材
+const iframeKey = ref(0)
 
 // load：拉取当前店铺装修数据并回填表单
 async function load() {
@@ -354,6 +311,8 @@ async function save() {
     ElMessage.success('已保存，点「预览店铺」查看效果')
     // 重新拉一次，把后端清洗过的值（例如非法官网地址被清空）显示出来
     await load()
+    // 让右侧 iframe 预览重新加载，立刻看到刚保存的模板/素材效果
+    iframeKey.value++
   } catch (e) {
     /* 请求拦截器已弹提示 */
   } finally {
@@ -457,43 +416,19 @@ onMounted(load)
 :deep(.el-form-item) { margin-bottom: 14px; }
 :deep(.el-form-item__label) { padding-bottom: 2px !important; color: #4b5563; font-size: 12px; line-height: 1.6; }
 
-/* ---------- 右侧预览 ---------- */
+/* ---------- 右侧预览（真实店铺页缩小版） ---------- */
 .pane--pv { padding-bottom: 12px; }
-.pv { overflow: hidden; display: flex; flex-direction: column; border: 1px solid #e8ebf0; border-radius: 6px; background: #fff; }
-.pv-hero { position: relative; display: flex; align-items: flex-end; height: 96px; padding: 10px; background: linear-gradient(120deg, #0b1f33, #14507f); background-position: center; background-size: cover; }
-.pv-hero--c { align-items: center; justify-content: center; height: 84px; background: linear-gradient(120deg, #ff9a5a, #ff4d4f); }
-.pv-hero__mask { position: absolute; inset: 0; background: rgba(6, 20, 34, .55); }
-.pv-hero__in { position: relative; display: flex; flex-direction: column; gap: 4px; }
-.pv-hero__in b { color: #fff; font-size: 11px; line-height: 1.5; }
-.pv-logo { width: 22px; height: 22px; border-radius: 3px; background: #fff; object-fit: contain; }
-.pv-logo--sm { width: 16px; height: 16px; }
-.pv-logo--c { position: relative; width: 26px; height: 26px; }
-.pv-line { display: block; width: 76px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .5); }
-.pv-line--short { width: 46px; }
-
-.pv-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
-.pv-row span { height: 34px; border-radius: 3px; background: #eef5fd; }
-.pv-foot { height: 10px; border-radius: 3px; background: #f4f7fa; }
-
-.pv-nav { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #eef1f5; }
-.pv-nav i { width: 22px; height: 5px; border-radius: 3px; background: #e5eaf1; }
-.pv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 10px; }
-.pv-stats span { height: 22px; border-radius: 3px; background: #f1f5fb; }
-.pv-table { display: grid; gap: 6px; padding: 0 10px 10px; }
-.pv-table span { height: 9px; border-radius: 3px; background: repeating-linear-gradient(90deg, #eef1f5 0 20px, transparent 20px 34px); }
-
-.pv-goods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
-.pv-goods span { display: block; height: 38px; border-radius: 3px; background: #f7f9fc; box-shadow: inset 0 -6px 0 #fff; }
-.pv-goods em { display: block; }
+/* frame-wrap：外层可滚动容器，把缩放后的店铺页作为缩略展示；
+   高度固定，内容超高时内部滚动，相当于一个迷你浏览器视口 */
+.frame-wrap { height: 640px; overflow: auto; border: 1px solid #e8ebf0; border-radius: 6px; background: #f5f7fa; }
+/* frame-scaler：尺寸缩成缩放后的大小，让滚动条按缩小后坐标走（transform 不改布局尺寸，需它来收口） */
+.frame-scaler { position: relative; }
+/* frame：真实尺寸渲染 + transform 缩放，origin 左上角对齐 scaler */
+.frame { border: 0; display: block; }
+/* frame-empty：没有预览地址时的占位（一般还没保存过） */
+.frame-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: #9aa3af; font-size: 12px; }
 
 .pv__tip { margin: 8px 0 0; color: #9aa3af; font-size: 11px; line-height: 1.6; }
-
-/* ---------- 完善度 ---------- */
-.ck { margin: 12px 0 0; padding: 0; list-style: none; }
-.ck li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-radius: 4px; color: #4b5563; font-size: 12px; cursor: pointer; }
-.ck li:hover { background: #f5f9ff; color: var(--m-primary); }
-.ck em { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #f0f2f5; color: #b0b7c3; font-size: 11px; font-style: normal; }
-.ck li.is-done em { background: #e7f7ec; color: #18a058; }
 
 /* ---------- 窄屏 ---------- */
 @media (max-width: 1280px) {
