@@ -15,11 +15,17 @@
 
       <div class="ed-layout">
         <!-- 左锚点导航：点击平滑滚动到对应分区，滚动时高亮跟随 -->
-        <nav class="ed-nav">
+        <!-- is-collapsed：收起态时导航条变窄、每个分区只显示第一个字，悬停按钮有完整名称提示 -->
+        <nav class="ed-nav" :class="{ 'is-collapsed': navCollapsed }">
+          <!-- 收起/展开开关：点一下翻转 navCollapsed，箭头方向跟随状态（«=可收起 »=可展开） -->
+          <button type="button" class="ed-nav__toggle" :title="navCollapsed ? '展开导航' : '收起导航'"
+            @click="navCollapsed = !navCollapsed">{{ navCollapsed ? '»' : '«' }}</button>
           <button v-for="s in SECTIONS" :key="s.key" type="button" class="ed-nav__item"
-            :class="{ active: activeSection === s.key }" @click="scrollToSection(s.key)">
-            {{ s.label }}
-            <span v-if="sectionBadge(s.key)" class="ed-nav__badge">{{ sectionBadge(s.key) }}</span>
+            :class="{ active: activeSection === s.key }" :title="s.label" @click="scrollToSection(s.key)">
+            <!-- 收起时只显示分区名的第一个字（基/价/P/图…），展开时显示全名 -->
+            <span class="ed-nav__txt">{{ navCollapsed ? s.label.slice(0, 1) : s.label }}</span>
+            <!-- 徽标（PIN 数/规格值数）占位较宽，收起后放不下，只在展开态显示 -->
+            <span v-if="!navCollapsed && sectionBadge(s.key)" class="ed-nav__badge">{{ sectionBadge(s.key) }}</span>
           </button>
         </nav>
 
@@ -128,7 +134,8 @@
                   <el-form-item label="生产起订量">
                     <el-input-number v-model="form.scmoq" :controls="false" :min="0" />
                   </el-form-item>
-                  <el-form-item label="最小包装数量">
+                  <!-- row-start：钉在第 1 列，前面的格子已占满上一行，因此自动换到第二行 -->
+                  <el-form-item label="最小包装数量" class="row-start">
                     <el-input-number v-model="form.bzs" :controls="false" :min="0" />
                   </el-form-item>
                   <el-form-item label="包装单位">
@@ -146,7 +153,8 @@
                   <el-form-item label="交期"><el-input v-model="form.original_price" /></el-form-item>
                   <el-form-item label="产量"><el-input v-model="form.cost_price" /></el-form-item>
                   <el-form-item label="生产周期"><el-input v-model="form.spu" /></el-form-item>
-                  <el-form-item label="重量(kg)">
+                  <!-- row-start：同上，让重量(kg) 从第二行开始排 -->
+                  <el-form-item label="重量(kg)" class="row-start">
                     <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" />
                   </el-form-item>
                   <el-form-item label="体积">
@@ -534,6 +542,8 @@ const rawAttrs = ref([])
 
 // —— 左锚点导航 ——
 const activeSection = ref('base')
+// navCollapsed：左导航是否收起；true 时导航条变成窄条、分区名只留第一个字，点顶部 «/» 切换
+const navCollapsed = ref(false)
 const sectionEls = new Map()
 let sectionObserver = null
 
@@ -1254,6 +1264,17 @@ onBeforeUnmount(disconnectSections)
   background: rgba(0, 0, 0, .08); font-size: 11.5px; line-height: 18px; text-align: center;
 }
 .ed-nav__item.active .ed-nav__badge { background: rgba(255, 255, 255, .3); }
+/* 收起/展开开关：固定在导航第一行，整个箭头就是按钮 */
+.ed-nav__toggle {
+  display: flex; align-items: center; justify-content: center;
+  height: 28px; margin-bottom: 4px; border: 0; border-radius: 6px;
+  background: transparent; color: #909399; font-size: 14px; cursor: pointer; transition: all .15s;
+}
+.ed-nav__toggle:hover { background: #ecf5ff; color: var(--el-color-primary); }
+/* 收起态：导航条从 160px 收窄成 52px 首字条，按钮文字居中、徽标隐藏 */
+.ed-nav.is-collapsed { width: 52px; }
+.ed-nav.is-collapsed .ed-nav__item { justify-content: center; padding: 9px 0; }
+.ed-nav.is-collapsed .ed-nav__badge { display: none; }
 
 /* 右侧分区滚动容器：高度撑满，自己滚 */
 .ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
@@ -1280,6 +1301,8 @@ onBeforeUnmount(disconnectSections)
 /* 用 auto-fill 自适应：宽屏 3~4 列、窄屏 2 列，右边缘永远齐平（替换旧的 300px 定宽补丁） */
 .ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 20px; }
 .ed-grid .span-2 { grid-column: span 2; }
+/* row-start：钉在第 1 列的换行锚点——上游格子占满上一行后，它必然另起一行（最小包装数量/重量用） */
+.ed-grid .row-start { grid-column: 1; }
 .ed-grid :deep(.el-form-item__label) { white-space: nowrap; }
 /* 格子里的控件铺满格子宽度，不再强制 180px */
 .ed-grid :deep(.el-input),
@@ -1412,7 +1435,8 @@ onBeforeUnmount(disconnectSections)
 /* 窄屏（<1280）：导航收起成横向，图片区单列 */
 @media (max-width: 1280px) {
   .ed-layout { flex-direction: column; }
-  .ed-nav { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
+  /* is-collapsed 的 52px 特异性更高，窄屏下要一并放宽，否则横向导航会被压成窄条 */
+  .ed-nav, .ed-nav.is-collapsed { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
   .ed-media { grid-template-columns: 1fr; }
 }
 </style>

@@ -280,8 +280,8 @@ async function openEdit(row) {
 }
 
 // save：校验后提交；activity_time 必须以数组形式（activity_time[0]/[1]）提交给 TP
-async function save() {
-  try { await formRef.value?.validate() } catch (e) { return }
+async function save() {//异步函数
+  try { await formRef.value?.validate() } catch (e) { return }//try...catch...finally，防崩溃保护罩
   if (Number(form.total_buy_num) < Number(form.once_buy_num)) {
     ElMessage.error('限购总量不得小于单次限购')
     return
