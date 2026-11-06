@@ -3,8 +3,8 @@
     <!-- 页头 -->
     <header class="bt-head">
       <div class="bt-head__main">
-        <h1 class="bt-head__title">热销品牌</h1>
-        <p class="bt-head__sub">汇聚全球优质连接器原厂品牌，按字母快速检索</p>
+        <h1 class="bt-head__title">连接器黄页</h1>
+        <p class="bt-head__sub">汇聚全球优质连接器原厂品牌授权 · 优品现货 · 一站直采</p>
       </div>
       <div class="bt-head__search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
@@ -89,7 +89,7 @@
 
 <script setup lang="ts">
 usePageCss('brand')
-useHead({ title: '热销品牌 - 电子元器件之家' })
+useHead({ title: '连接器黄页 - 电子元器件之家' })
 
 // 品牌分区数据：sp_hot_brand（/api/webHotBrand/index），每个品牌自带公司链接，点击直达
 const { data, pending } = await useAsyncData('store-type', async () => {
