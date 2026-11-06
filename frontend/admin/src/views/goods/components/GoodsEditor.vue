@@ -542,8 +542,8 @@ const rawAttrs = ref([])
 
 // —— 左锚点导航 ——
 const activeSection = ref('base')
-// navCollapsed：左导航是否整条隐藏；隐藏后右侧内容区占满全宽，摘要条右侧出现「☰ 展开导航」
-const navCollapsed = ref(false)
+// navCollapsed：左导航是否整条隐藏；默认收起（内容区占满全宽），摘要条右侧的「☰ 展开导航」可展开
+const navCollapsed = ref(true)
 const sectionEls = new Map()
 let sectionObserver = null
 
