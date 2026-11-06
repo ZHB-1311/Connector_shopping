@@ -1,11 +1,10 @@
 <template>
   <div class="tc">
 
-    <!-- ===== 01 首屏品牌块 + 独立图片带 + 速览入口 ===== -->
-    <section class="tc-hero" :class="{ 'tc-hero--noimg': !banners.length }">
-      <div class="tc-hero__stage">
-        <div class="tc-hero__bg" />
-        <div class="container tc-hero__in">
+    <!-- ===== 01 首屏：左品牌信息 + 右图片卡片（紧凑两栏，不再全宽铺大图） ===== -->
+    <section class="tc-hero">
+      <div class="container tc-hero__in">
+        <div class="tc-hero__txt">
           <span class="tc-hero__tag">{{ ys || '厂家直供 · 现货速发' }}</span>
           <h1 class="tc-hero__name">{{ name }}</h1>
           <p class="tc-hero__sub">共 <b class="num">{{ goodsCount }}</b> 个在售型号，支持按参数筛选询价</p>
@@ -13,35 +12,49 @@
             <NuxtLink class="tc-btn tc-btn--main" :to="catalogTo">立即选购</NuxtLink>
             <a v-if="webUrl" class="tc-btn" :href="webUrl" target="_blank" rel="noopener noreferrer">品牌官网</a>
           </div>
+          <dl class="tc-hero__facts">
+            <div><dt>在售型号</dt><dd class="num">{{ goodsCount }}</dd></div>
+            <div><dt>主营类目</dt><dd class="num">{{ cateCount }}</dd></div>
+            <div><dt>综合评分</dt><dd class="num">{{ score }}</dd></div>
+            <div><dt>关注</dt><dd class="num">{{ followNum }}</dd></div>
+          </dl>
+        </div>
+
+        <!-- 商户图片框成右侧固定卡片：不再全宽铺底，避免无关大图霸屏 -->
+        <div v-if="banners.length" class="tc-hero__vis">
+          <div class="tc-slider">
+            <div class="tc-slider__track">
+              <NuxtLink
+                v-for="(b, i) in banners"
+                :key="b.src"
+                class="tc-slider__slide"
+                :class="{ 'is-on': i === cur }"
+                :to="b.to"
+              >
+                <img :src="b.src" :alt="`${name} 图 ${i + 1}`" loading="lazy">
+              </NuxtLink>
+            </div>
+            <div v-if="banners.length > 1" class="tc-slider__dots">
+              <button
+                v-for="(b, i) in banners"
+                :key="b.src"
+                type="button"
+                :class="{ 'is-on': i === cur }"
+                :aria-label="`第 ${i + 1} 张`"
+                @click="cur = i"
+              />
+            </div>
+          </div>
+        </div>
+        <!-- 没上传图片时的占位：品牌首字，不出现空白 -->
+        <div v-else class="tc-hero__vis tc-hero__vis--ph">
+          <span>{{ (name || '?').slice(0, 1) }}</span>
         </div>
       </div>
+    </section>
 
-      <!-- 轮播图单独成带：图片本身可能带文字，不与标题叠在一起 -->
-      <div v-if="banners.length" class="tc-slider">
-        <div class="tc-slider__track">
-          <NuxtLink
-            v-for="(b, i) in banners"
-            :key="b.src"
-            class="tc-slider__slide"
-            :class="{ 'is-on': i === cur }"
-            :to="b.to"
-          >
-            <img :src="b.src" :alt="`${name} 图 ${i + 1}`" loading="lazy">
-          </NuxtLink>
-        </div>
-        <div v-if="banners.length > 1" class="tc-slider__dots">
-          <button
-            v-for="(b, i) in banners"
-            :key="b.src"
-            type="button"
-            :class="{ 'is-on': i === cur }"
-            :aria-label="`第 ${i + 1} 张`"
-            @click="cur = i"
-          />
-        </div>
-      </div>
-
-      <!-- 速览入口：类目 / 现货 / 资质（或联系），给买家三条「下一步」 -->
+    <!-- ===== 02 速览入口：一条紧凑导航，紧接首屏 ===== -->
+    <section class="tc-quickbar">
       <div class="container tc-quick">
         <NuxtLink class="tc-quick__item" :to="catalogTo">
           <b>全部分类</b>
@@ -172,8 +185,8 @@
 </template>
 
 <script setup lang="ts">
-// StoreTplC：C 电商陈列 —— 全宽轮播 + 促销宫格 + 商品卡瀑布。
-// 面向「先看货再联系」的买家：首屏就是图与商品，搜索/筛选交给产品中心。
+// StoreTplC：C 电商陈列 —— 紧凑白底首屏 + 右侧图片卡片 + 商品卡网格。
+// 面向「先看货再联系」的买家：首屏给出品牌与关键数据，商户图片框成卡片不霸屏，重心落在商品。
 const props = defineProps<{ info: any; cate?: any[]; goods?: any[] }>()
 import StorePartnerWall from '~/components/store-tpl/StorePartnerWall.vue'
 import StoreBrandStrip from '~/components/store-tpl/StoreBrandStrip.vue'
@@ -292,41 +305,48 @@ onBeforeUnmount(() => {
 <style scoped>
 .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-/* ---------- 01 首屏：纯色品牌块 + 独立图片带 ---------- */
-.tc-hero { padding-bottom: 0; background: var(--c-bg); }
-.tc-hero__stage { position: relative; overflow: hidden; height: 300px; background: var(--c-dark); }
-/* 品牌块底色：主色渐变 + 细网格，纯 CSS，不依赖图片，文字永远清晰 */
-.tc-hero__bg { position: absolute; inset: 0; background: linear-gradient(118deg, var(--c-dark) 0%, #10395f 42%, var(--c-accent-dark) 100%); }
-.tc-hero__bg::after { position: absolute; inset: 0; opacity: .14; background-image: linear-gradient(rgba(255, 255, 255, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .18) 1px, transparent 1px); background-size: 46px 46px; content: ''; }
-.tc-hero__in { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: 300px; }
-.tc-hero__tag { padding: 5px 14px; border: 1px solid rgba(255, 255, 255, .28); border-radius: var(--r-pill); background: rgba(255, 255, 255, .12); color: #fff; font-size: 12.5px; letter-spacing: .3px; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-.tc-hero__name { margin: 14px 0 0; color: #fff; font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.6px; line-height: 1.05; }
-.tc-hero__sub { margin: 10px 0 0; color: var(--c-dark-ink); font-size: var(--fs-sm); }
-.tc-hero__sub b { color: #fff; }
-.tc-hero__ops { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.tc-btn { display: inline-flex; align-items: center; height: 46px; padding: 0 28px; border: 1px solid rgba(255, 255, 255, .4); border-radius: var(--r-pill); color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: var(--ease); }
-.tc-btn:hover { border-color: #fff; background: rgba(255, 255, 255, .16); }
-.tc-btn--main { border-color: #fff; background: #fff; color: var(--c-accent); font-weight: 700; }
-.tc-btn--main:hover { background: var(--c-accent-soft); }
+/* ---------- 01 首屏：左品牌信息 + 右图片卡片（白底紧凑两栏） ---------- */
+.tc-hero { background: var(--c-card); border-bottom: 1px solid var(--c-line); }
+.tc-hero__in { display: grid; grid-template-columns: 1fr .92fr; gap: 52px; align-items: center; padding: 48px 0; }
+.tc-hero__txt { min-width: 0; }
+.tc-hero__tag { display: inline-block; padding: 5px 14px; border-radius: var(--r-pill); background: var(--c-accent-soft); color: var(--c-accent); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; }
+.tc-hero__name { margin: 16px 0 0; color: var(--c-ink); font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.8px; line-height: 1.05; }
+.tc-hero__sub { margin: 12px 0 0; color: var(--c-muted); font-size: var(--fs-sm); }
+.tc-hero__sub b { color: var(--c-ink); font-family: var(--font-mono); }
+.tc-hero__ops { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.tc-btn { display: inline-flex; align-items: center; height: 46px; padding: 0 28px; border: 1px solid var(--c-line); border-radius: var(--r-sm); color: var(--c-ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: var(--ease); }
+.tc-btn:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.tc-btn--main { border-color: var(--c-accent); background: var(--c-accent); color: #fff; font-weight: 700; }
+.tc-btn--main:hover { background: var(--c-accent-dark); border-color: var(--c-accent-dark); color: #fff; }
 
-/* 图片带：整幅铺满，与品牌块之间有间隔 */
-.tc-slider { position: relative; height: 260px; overflow: hidden; background: var(--c-line-2); }
+/* 关键数据：细线分隔的 4 列，等宽数字 */
+.tc-hero__facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 30px 0 0; padding-top: 22px; border-top: 1px solid var(--c-line); }
+.tc-hero__facts dt { color: var(--c-label); font-size: 12.5px; }
+.tc-hero__facts dd { margin: 6px 0 0; color: var(--c-ink); font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 700; line-height: 1; }
+
+/* 右侧图片卡片：固定 300px 高，不再全宽铺底；没图时显示品牌首字占位 */
+.tc-hero__vis { height: 300px; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-bg); box-shadow: var(--sh-soft); }
+.tc-hero__vis--ph { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--c-accent-soft), var(--c-bg)); }
+.tc-hero__vis--ph span { color: var(--c-accent); font-size: 96px; font-weight: 800; opacity: .45; }
+.tc-slider { position: relative; height: 100%; }
 .tc-slider__track { position: relative; height: 100%; }
 .tc-slider__slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .8s ease; }
 .tc-slider__slide.is-on { opacity: 1; }
 .tc-slider__slide img { width: 100%; height: 100%; object-fit: cover; }
-.tc-slider__dots { position: absolute; right: 50%; bottom: 16px; display: flex; gap: 8px; transform: translateX(50%); }
+.tc-slider__dots { position: absolute; right: 50%; bottom: 14px; display: flex; gap: 8px; transform: translateX(50%); }
 .tc-slider__dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(11, 31, 51, .18); cursor: pointer; transition: var(--ease); }
 .tc-slider__dots button.is-on { width: 26px; border-radius: var(--r-pill); background: #fff; }
 
-/* 速览入口：贴在图片带下方，hover 箭头右移 */
-.tc-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
-.tc-hero--noimg .tc-quick { margin-top: -28px; }
-.tc-quick__item { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 18px 42px 18px 20px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); text-decoration: none; transition: var(--ease); }
-.tc-quick__item:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); }
+/* ---------- 02 速览入口：紧凑横条，细竖线分隔 ---------- */
+.tc-quickbar { background: var(--c-bg); border-bottom: 1px solid var(--c-line); }
+.tc-quick { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tc-quick__item { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 18px 42px 18px 24px; border-right: 1px solid var(--c-line); text-decoration: none; transition: var(--ease); }
+.tc-quick__item:first-child { padding-left: 0; }
+.tc-quick__item:last-child { border-right: 0; }
+.tc-quick__item:hover { background: var(--c-card); }
 .tc-quick__item b { color: var(--c-ink); font-size: var(--fs-sm); font-weight: 700; }
 .tc-quick__item span { color: var(--c-label); font-size: var(--fs-xs); }
-.tc-quick__item::after { content: '\2192'; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--c-label); font-size: 18px; transition: var(--ease); }
+.tc-quick__item::after { content: '\2192'; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); color: var(--c-label); font-size: 18px; transition: var(--ease); }
 .tc-quick__item:hover::after { color: var(--c-accent); transform: translate(4px, -50%); }
 
 /* ---------- 通用区块标题：eyebrow + 标题 + 更多 ---------- */
@@ -344,7 +364,7 @@ onBeforeUnmount(() => {
 .tc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .tc-card { display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); text-decoration: none; transition: var(--ease); }
 .tc-card:hover { border-color: var(--c-accent); box-shadow: var(--sh-hover); transform: translateY(-3px); }
-.tc-card__pic { position: relative; display: flex; align-items: center; justify-content: center; height: 176px; margin-bottom: 12px; overflow: hidden; border-radius: var(--r-sm); background: var(--c-line-2); }
+.tc-card__pic { position: relative; display: flex; align-items: center; justify-content: center; height: 190px; margin-bottom: 12px; overflow: hidden; border: 1px solid var(--c-line-2); border-radius: var(--r-sm); background: #fff; }
 .tc-card__pic img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .35s ease; }
 .tc-card:hover .tc-card__pic img { transform: scale(1.06); }
 .tc-card__ph { color: var(--c-label); font-size: 32px; font-weight: 800; }
@@ -383,13 +403,15 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 900px) {
   .container { padding: 0 14px; }
-  .tc-hero__stage { height: 232px; }
-  .tc-hero__in { height: 232px; }
+  .tc-hero__in { grid-template-columns: 1fr; gap: 28px; padding: 32px 0; }
   .tc-hero__name { font-size: var(--fs-xl); }
-  .tc-slider { height: 150px; }
-  .tc-quick { grid-template-columns: 1fr; margin-top: -16px; }
+  .tc-hero__vis { height: 200px; }
+  .tc-hero__facts { grid-template-columns: repeat(2, 1fr); }
+  .tc-quick { grid-template-columns: 1fr; }
+  .tc-quick__item, .tc-quick__item:first-child { padding: 14px 42px 14px 0; border-right: 0; border-bottom: 1px solid var(--c-line); }
+  .tc-quick__item:last-child { border-bottom: 0; }
   .tc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tc-card__pic { height: 132px; }
+  .tc-card__pic { height: 140px; }
   .tc-power { grid-template-columns: 1fr; gap: 18px; }
   .tc-power__facts { grid-template-columns: repeat(2, 1fr); }
   .tc-sec { padding: 36px 0; }

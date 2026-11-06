@@ -33,7 +33,12 @@ trait UserOrderTrait
     {
         $payOrderNo = makeOrderNo('P');
         $config = getConfByType('base');
-        $payType = config('pay.pay_type');
+        // 把前端传的数字支付方式(1微信/2支付宝/3余额)映射成策略类型名，
+        // 供 PayProvider 构造使用；pay_type 配置键是字符串会取不到，必须用 pay_id_type
+        $typeName = config('pay.pay_id_type')[$param['pay_way']] ?? '';
+        if (empty($typeName)) {
+            return dataReturn(-5, '支付方式不存在');
+        }
 
         // 支付详情（sp_order.details JSON）
         $detailInfo = $this->getOrderItems($param['order_id']);
@@ -51,7 +56,7 @@ trait UserOrderTrait
             // 写入支付记录
             $orderPayLogModel->insert([
                 'order_id' => $param['order_id'],
-                'pay_way' => $payType[$param['pay_way']],
+                'pay_way' => $param['pay_way'],
                 'pay_order_no' => $payOrderNo,
                 'status' => 1,
                 'create_time' => now()
@@ -59,7 +64,7 @@ trait UserOrderTrait
 
             // 更新订单信息
             $orderModel->where('id', $param['order_id'])->update([
-                'pay_way' => $payType[$param['pay_way']],
+                'pay_way' => $param['pay_way'],
                 'pay_order_no' => $payOrderNo,
                 'update_time' => now()
             ]);
