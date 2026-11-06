@@ -84,6 +84,19 @@
               <p class="asset__tip">证书、授权书、专利，A/B 模板资质墙展示（建议横版）</p>
             </div>
           </div>
+
+          <!-- 合作品牌：配置后官网模板用 logo 墙展示；不配置则自动取在售商品的品牌名 -->
+          <div class="sub-sec">
+            <div class="sub-sec__hd"><b>合作品牌</b><span>配置后官网「PARTNERS 合作品牌」区块用 logo 墙展示；不配置则自动取在售商品的品牌名</span></div>
+            <div v-for="(p, i) in form.partners" :key="i" class="partner-row">
+              <ImageUploader :model-value="p.logo ? [p.logo] : []" :multiple="false" :limit="1" :size="72"
+                @update:model-value="(v) => (p.logo = v[0] || '')" />
+              <el-input v-model="p.name" placeholder="品牌名称（可选）" maxlength="30" />
+              <el-button type="danger" plain @click="form.partners.splice(i, 1)">删除</el-button>
+            </div>
+            <el-button :disabled="form.partners.length >= 30" @click="form.partners.push({ name: '', logo: '' })">+ 添加品牌</el-button>
+            <p class="field__tip">最多 30 个；建议 300×150 以内的透明底 logo 图，名称不填时前台只显示图</p>
+          </div>
         </section>
 
         <!-- ③ 文案 -->
@@ -125,22 +138,6 @@
             <el-form-item label="联系地址"><el-input v-model="form.address" /></el-form-item>
           </el-form>
           <p class="field__tip">官网网址必须 http(s) 开头，否则保存时会被清空（模板会把它当外链打开）</p>
-        </section>
-
-        <!-- ⑤ 合作品牌：配置后官网模板用 logo 墙展示；不配置则自动取在售商品的品牌名 -->
-        <section id="sec-partner" class="pane">
-          <div class="pane__hd">
-            <h3>⑤ 合作品牌</h3>
-            <span>配置后官网用 logo 墙展示；不配置则自动取在售商品的品牌名</span>
-          </div>
-          <div v-for="(p, i) in form.partners" :key="i" class="partner-row">
-            <ImageUploader :model-value="p.logo ? [p.logo] : []" :multiple="false" :limit="1" :size="72"
-              @update:model-value="(v) => (p.logo = v[0] || '')" />
-            <el-input v-model="p.name" placeholder="品牌名称（可选）" maxlength="30" />
-            <el-button type="danger" plain @click="form.partners.splice(i, 1)">删除</el-button>
-          </div>
-          <el-button :disabled="form.partners.length >= 30" @click="form.partners.push({ name: '', logo: '' })">+ 添加品牌</el-button>
-          <p class="field__tip">最多 30 个；建议 300×150 以内的透明底 logo 图，名称不填时前台只显示图</p>
         </section>
       </div>
 
@@ -578,6 +575,10 @@ onBeforeUnmount(() => {
 :deep(.el-form-item__label) { padding-bottom: 2px !important; color: #4b5563; font-size: 12px; line-height: 1.6; }
 
 /* ---------- 合作品牌编辑行 ---------- */
+.sub-sec { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #eef1f5; }
+.sub-sec__hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.sub-sec__hd b { font-size: 13px; }
+.sub-sec__hd span { color: var(--m-muted); font-size: 12px; }
 .partner-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; margin-bottom: 10px; padding: 10px; border: 1px solid #f0f2f5; border-radius: 6px; background: #fcfdfe; }
 
 /* ---------- 右侧预览（真实店铺页缩小版） ---------- */
