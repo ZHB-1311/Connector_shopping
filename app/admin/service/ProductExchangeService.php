@@ -20,6 +20,9 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *    导入时按三步校验（只认「商品分类」填的末级分类，不向一级分类兜底）：
  *    ① 该分类挂有规格模板 → ② 规格项存在于该分类的模板 → ③ 规格值存在于该项下；
  *    任一步不满足整行上传失败。落库写 sp_goods_rule_selected + attrs 写穿 + 包装/品牌镜像（与编辑器保存同口径）。
+ *  - 「PIN位」从 M 列开始，每个 PIN 占一列（M、N、O…），一格写「料号|名称|价格」；
+ *    价格只填 10000+ 那一档，10+/100+/1000+ 由 buildHighestLadder() 按 ×2.5/×2.4/×2.3 反推，
+ *    落 sp_goods.pin（JSON）。空列跳过；全空 = 不设 PIN 位。更新时不填则保留原 PIN 位。
  *  - 「供应商ID」列填 sp_seller.code（商户简码），导入时按简码反查 sp_seller.id；
  *    查不到就记 0 并在日志里明示，**不做 id 兜底**（导出侧同理：商户没有简码就留空并记入日志）。
  *  - 「商品分类」列格式为「一级分类id|二级分类id」，如 `18|55`（FPC插座 → 0.3PH FPC插座）；
@@ -46,6 +49,10 @@ class ProductExchangeService
 
     // 导入模板文件名
     const TEMPLATE_NAME = '商品信息模板.xlsx';
+
+    // PIN 位从哪一列开始（M=13）以及最多认几列：每列一个 PIN，写几个非空列就认几个
+    const PIN_START_COL = 13;
+    const PIN_MAX_COLS = 12;   // M..X
 
     // 资源文件允许的扩展名
     const EXT_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
@@ -92,6 +99,8 @@ class ProductExchangeService
         ['key' => 'bzs',            'label' => '最小包装数量',   'match' => ['包装数', '最小包装'], 'width' => 16],
         ['key' => 'bzdw',           'label' => '包装单位',       'match' => ['包装单位'],          'width' => 14],
         ['key' => 'spec',           'label' => '规格',           'match' => ['规格'],              'width' => 30],
+        // PIN 位从 M 列起，每个 PIN 一列（M、N、O…），不在这里登记：
+        // 列数由 Excel 实际内容决定，交给 resolvePinCols() 动态识别
     ];
 
     /**
@@ -110,6 +119,8 @@ class ProductExchangeService
         $sheet = $spreadsheet->getActiveSheet();
         $highestRow = (int) $sheet->getHighestDataRow();
         $colMap = $this->resolveColumns($sheet);
+        // PIN 位：M 列起的连续列，每列一个 PIN（必须在读行前解析，下面读行要用）
+        $pinCols = $this->resolvePinCols($sheet);
 
         $rows = $sheet->rangeToArray('A1:' . $sheet->getHighestDataColumn() . $highestRow, null, true, false, true);
 
@@ -165,6 +176,7 @@ class ProductExchangeService
                 'bzs' => $get('bzs'),
                 'bzdw' => $get('bzdw'),
                 'spec_raw' => $get('spec'),
+                'pin_raws' => array_map(fn ($c) => trim((string) ($row[$c] ?? '')), $pinCols),
             ];
         }
 
@@ -228,6 +240,20 @@ class ProductExchangeService
                 }
             }
 
+            // 「PIN位」列（M 起每列一个）：格式不对整行上传失败；空列跳过
+            $pinJson = '[]';
+            $pinCount = 0;
+            $pinParsed = $this->parsePins($p['pin_raws'] ?? []);
+            if (!empty($pinParsed['error'])) {
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：' . $pinParsed['error']);
+                $summary['failed']++;
+                continue;
+            }
+            if ($pinParsed['pins']) {
+                $pinJson = $this->buildPinJson($pinParsed['pins']);
+                $pinCount = count($pinParsed['pins']);
+            }
+
             // SKU 已存在 → 按导入时的选择处理：skip=跳过（数据和资源都不动）/ update=更新（数据覆盖 + 资源合并）
             $oldQ = Db::name('goods')->where('sku', $p['sku']);
             if ($this->scopeSellerId > 0) {
@@ -244,6 +270,10 @@ class ProductExchangeService
             if ($old) {
                 try {
                     $updates = $this->buildGoodsUpdateRow($p, $sellerId, $cate, $old);
+                    // PIN 位：填了才覆盖，不填保留原值（白名单里本来就没有 pin 列）
+                    if ($pinCount > 0) {
+                        $updates['pin'] = $pinJson;
+                    }
                     if ($updates) {
                         Db::name('goods')->where('id', $old['id'])->update($updates);
                     }
@@ -288,6 +318,9 @@ class ProductExchangeService
                             json_decode((string) ($old['attrs'] ?? ''), true) ?: []);
                         $notes[] = '规格已按 Excel 整组替换为 ' . count($spec['rows']) . ' 条';
                     }
+                    if ($pinCount > 0) {
+                        $notes[] = 'PIN 位已整组替换为 ' . $pinCount . ' 个';
+                    }
                     $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'updated', 'SKU 已存在，' . implode('；', $notes));
                     $summary['updated']++;
                 } catch (\Throwable $e) {
@@ -299,6 +332,7 @@ class ProductExchangeService
 
             try {
                 $data = $this->buildGoodsRow($p, $sellerId, $cate, $productSource);
+                $data['pin'] = $pinJson;                     // M 起每列一个 PIN；没填则是 []
                 $goodsId = (int) Db::name('goods')->insertGetId($data);
                 $existing[$p['sku']] = true;
 
@@ -311,6 +345,9 @@ class ProductExchangeService
                 if (!empty($spec['rows'])) {
                     $this->writeSpecRows($goodsId, $spec['rows'], (int) $spec['gid'], []);
                     $notes[] = '已写入规格 ' . count($spec['rows']) . ' 条';
+                }
+                if ($pinCount > 0) {
+                    $notes[] = '已写入 PIN 位 ' . $pinCount . ' 个（价格按 10000+ 反推 4 档）';
                 }
                 if ($cate['note'] !== '') {
                     $notes[] = $cate['note'];
@@ -592,6 +629,88 @@ class ProductExchangeService
     }
 
     /**
+     * parsePins：解析 M 列起的多个 PIN 单元格 → [['name'=>名称,'no'=>料号,'price'=>10000+价], ...]
+     *
+     * 每列一个 PIN，格子格式「料号|名称|价格」，竖线分隔；空列跳过（= 没有这个 PIN）。
+     * 名称可省略（写「料号||价格」）。价格只填数量最多那一档（10000+）的价，其余档由 buildPinJson() 反推。
+     * 料号为空跳过该列；缺竖线/价格不是正数 → 返回 error，调用方把该行记「上传失败」。
+     *
+     * @param array $raws 按下标排列的各 PIN 列原始文本（M、N、O…）
+     */
+    private function parsePins(array $raws): array
+    {
+        $pins = [];
+        foreach ($raws as $raw) {
+            $raw = trim((string) $raw);
+            if ($raw === '') {
+                continue;   // 空列 = 没有这个 PIN
+            }
+            $parts = array_map('trim', explode('|', $raw));
+            if (count($parts) < 2) {
+                return ['pins' => [], 'error' => 'PIN位「' . $raw . '」格式不对（应为「料号|名称|价格」）'];
+            }
+            $no = $parts[0];
+            $name = $parts[1];
+            $price = $parts[2] ?? '';
+            if ($no === '') {
+                return ['pins' => [], 'error' => 'PIN位「' . $raw . '」料号为空'];
+            }
+            if ($price === '' || !is_numeric($price) || (float) $price <= 0) {
+                return ['pins' => [], 'error' => 'PIN位「' . $no . '」价格「' . $price . '」不是正数（价格填 10000+ 那一档，如 3.33）'];
+            }
+            $pins[] = ['name' => $name, 'no' => $no, 'price' => (float) $price];
+        }
+        return ['pins' => $pins, 'error' => ''];
+    }
+
+    /**
+     * buildPinJson：把 parsePins 的结果组装成 sp_goods.pin 的 JSON。
+     *
+     * 价格口径与全站一致：只给 10000+ 的价，用 app/common.php::buildHighestLadder() 反推另外三档
+     * （base = 10000+价 / 2.2，10+/100+/1000+ = base × 2.5/2.4/2.3，末档取 10000+ 原值）。
+     * 字段结构与编辑器、前台一致：[{name,no,attr:[{num,price} × 4]}]；没有 PIN 时返回 `[]`（全库口径）。
+     */
+    private function buildPinJson(array $pins): string
+    {
+        if (!$pins) {
+            return '[]';
+        }
+        $out = [];
+        // buildHighestLadder 是历史签名的两参函数（$base 内部未使用），与 dataPrice() 同口径传配置
+        $base = function_exists('getConfByType') ? getConfByType('base') : [];
+        foreach ($pins as $p) {
+            $attr = [];
+            foreach (buildHighestLadder($p['price'], $base) as $t) {
+                $attr[] = ['num' => $t['num'], 'price' => (string) $t['price']];
+            }
+            $out[] = ['name' => (string) $p['name'], 'no' => (string) $p['no'], 'attr' => $attr];
+        }
+        return json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * resolvePinCols：找出 Excel 里从 M 列起、表头含「pin」的连续列，返回列字母列表，如 ['M','N','O']。
+     *
+     * 表头识别：含 pin（大小写不敏感），「PIN位」「PIN1」「多PIN」都认；
+     * 只认从 M 列起连续的那几列，遇到第一个表头不含 pin 的列就停，避免把右边无关的备注列当成 PIN。
+     * 表头为空的列也按位置认（运营可能只删了表头没删数据），最多认 PIN_MAX_COLS 列。
+     */
+    private function resolvePinCols($sheet): array
+    {
+        $maxCol = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
+        $cols = [];
+        for ($i = self::PIN_START_COL; $i <= $maxCol && $i < self::PIN_START_COL + self::PIN_MAX_COLS; $i++) {
+            $letter = Coordinate::stringFromColumnIndex($i);
+            $head = mb_strtolower(trim((string) $sheet->getCell($letter . '1')->getValue()));
+            if ($head !== '' && mb_strpos($head, 'pin') === false) {
+                break;   // 已经不是 PIN 列表头了，后面都不用看
+            }
+            $cols[] = $letter;
+        }
+        return $cols;
+    }
+
+    /**
      * buildSpecDict：把整批 Excel 涉及的规格数据一次查出来，返回四张检索表（逐行校验共用，避免每行查库）：
      *   tpls    [分类id => [模板id, ...]]                分类检查用（该分类有没有挂规格模板）
      *   items   [模板id => [规格项小写名 => ['id'=>规格项id,'title'=>规格项名]]]
@@ -775,6 +894,7 @@ class ProductExchangeService
             ->order('i.sort_order asc, i.id asc, s.val_id asc')
             ->select()->toArray();
         $out = [];
+        $seen = [];
         foreach ($rows as $r) {
             $title = trim((string) $r['title']);
             $val = trim((string) $r['val_name']);
@@ -782,6 +902,13 @@ class ProductExchangeService
                 continue;
             }
             $gid = (int) $r['goods_id'];
+            // 按「规格项 + 规格值」去重：库里有历史脏数据（同一值挂了多条不同 val_id，
+            // 如商品 2947 的「安装方式:全贴」有两条），不去重会让导出的 Excel 出现重复行
+            $key = $gid . "\0" . $title . "\0" . $val;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
             $prefix = isset($out[$gid]) ? $out[$gid] . "\n" : '';
             $out[$gid] = $prefix . $title . ':' . $val;
         }
@@ -1182,6 +1309,20 @@ class ProductExchangeService
                 $sheet->setCellValueExplicit($letter . $row, $this->exportCellValue($def['key'], $g), DataType::TYPE_STRING);
                 $col++;
             }
+            // PIN 位：从 M 列起每个 PIN 占一列，写「料号|名称|10000+价」，与导入格式一致可原样导回
+            $pinCol = self::PIN_START_COL;
+            foreach ((array) ($g['pin'] ?? []) as $p) {
+                $last = '';
+                foreach ((array) ($p['attr'] ?? []) as $t) {
+                    $last = (string) $t['price'];   // 循环完 last 就是末档（10000+）
+                }
+                $sheet->setCellValueExplicit(
+                    Coordinate::stringFromColumnIndex($pinCol) . $row,
+                    ($p['no'] ?? '') . '|' . ($p['name'] ?? '') . '|' . $last,
+                    DataType::TYPE_STRING
+                );
+                $pinCol++;
+            }
             $row++;
         }
 
@@ -1229,7 +1370,8 @@ class ProductExchangeService
             ['I', '最小起订量', '选填', '整数。'],
             ['J', '最小包装数量', '选填', '整数。'],
             ['K', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
-            ['L', '规格', '选填', '格式「规格项:规格值」，一行一对、可多行（单元格内 Alt+Enter 换行，或写字符 \n）。如第一行「排数:4」第二行「间距:1.0mm」。导入时依次校验：① 该商品分类挂有规格模板 → ② 规格项存在 → ③ 该项下有此规格值；任一步不满足该行上传失败并在日志说明。规格项/规格值以后台「商品规格」页该分类模板为准。'],
+            ['L', '规格', '选填', '格式「规格项:规格值」，一行一对、可多行（单元格内 Alt+Enter 换行，或写字符 \n）。如第一行「排数:4」第二行「间距:1.0mm」。导入时依次校验：① 「商品分类」填的末级分类挂有规格模板（不用一级分类的模板）→ ② 规格项存在于该分类模板 → ③ 该项下有此规格值；任一步不满足该行上传失败并在日志说明。规格项/规格值以后台「商品规格」页该分类模板为准。'],
+            ['M/N/O…', 'PIN位1/2/3…', '选填', '每个 PIN 占一列（M、N、O…），一格写「料号|名称|价格」，如 HYC-PJ342B-140|B|3.33。价格只填数量最多那一档（10000+）的价，10+/100+/1000+ 由系统按 ×2.5/×2.4/×2.3 自动算出。名称可留空（写「料号||价格」）。空列表示没有这个 PIN；全部留空 = 该商品不设 PIN 位。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
 
@@ -1291,9 +1433,16 @@ class ProductExchangeService
         $col = 1;
         foreach (static::COLUMNS as $def) {
             $sheet->setCellValue(Coordinate::stringFromColumnIndex($col) . '1', $def['label']);
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($def['width'] ?? 14);
             $col++;
         }
-        $last = Coordinate::stringFromColumnIndex(count(static::COLUMNS));
+        // PIN 位表头：M 列起写「PIN位1」「PIN位2」…（模板固定给 3 列，导出按实际 PIN 数补）
+        for ($i = 0; $i < self::PIN_MAX_COLS; $i++) {
+            $letter = Coordinate::stringFromColumnIndex(self::PIN_START_COL + $i);
+            $sheet->setCellValue($letter . '1', 'PIN位' . ($i + 1));
+            $sheet->getColumnDimension($letter)->setWidth(30);
+        }
+        $last = Coordinate::stringFromColumnIndex(self::PIN_START_COL + self::PIN_MAX_COLS - 1);
         $sheet->getStyle('A1:' . $last . '1')->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
@@ -1308,6 +1457,10 @@ class ProductExchangeService
         foreach (static::COLUMNS as $def) {
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($def['width'] ?? 14);
             $col++;
+        }
+        // PIN 位列宽（M 起），与表头一起写
+        for ($i = 0; $i < self::PIN_MAX_COLS; $i++) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex(self::PIN_START_COL + $i))->setWidth(30);
         }
     }
 
@@ -1357,7 +1510,7 @@ class ProductExchangeService
         }
         $list = Db::name('goods')->alias('g')
             ->leftJoin('seller s', 's.id = g.seller_id')
-            ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,s.code as seller_code')
+            ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,g.pin,s.code as seller_code')
             ->whereIn('g.id', $idArr)
             ->when($this->scopeSellerId > 0, fn ($q) => $q->where('g.seller_id', $this->scopeSellerId))
             ->order('g.id', 'desc')
@@ -1367,6 +1520,8 @@ class ProductExchangeService
         $specMap = $this->specTextByGoods(array_column($list, 'id'));
         foreach ($list as $k => $g) {
             $list[$k]['spec'] = $specMap[(int) $g['id']] ?? '';
+            // PIN 位：解析成数组，由 buildExcelContent 从 M 列起每列写一个
+            $list[$k]['pin'] = json_decode((string) ($g['pin'] ?? ''), true) ?: [];
         }
         return $list;
     }
