@@ -119,6 +119,19 @@
       </div>
     </section>
 
+    <!-- ===== 合作品牌：配置了用 logo 墙，否则从在售商品品牌名聚合 ===== -->
+    <section v-if="partners.length || brands.length" class="tb-sec tb-sec--alt">
+      <div class="container">
+        <div class="tb-sechd">
+          <h2 class="tb-h2">合作品牌</h2>
+          <span class="tb-eyebrow">PARTNERS</span>
+        </div>
+        <p class="tb-brand-desc">{{ partners.length ? '授权与代理品牌' : '在售型号覆盖的授权与代理品牌' }}</p>
+        <StorePartnerWall v-if="partners.length" :items="partners" />
+        <StoreBrandStrip v-else :items="brands" />
+      </div>
+    </section>
+
     <StoreSiteContact
       tpl="b"
       :name="name"
@@ -141,6 +154,8 @@
 // 面向技术采购：买家最关心「有没有这个型号、有多少、多少钱、多久到」，所以首屏给数据，正文给参数表。
 const props = defineProps<{ info: any; cate?: any[]; goods?: any[] }>()
 const router = useRouter()
+import StorePartnerWall from '~/components/store-tpl/StorePartnerWall.vue'
+import StoreBrandStrip from '~/components/store-tpl/StoreBrandStrip.vue'
 
 // descOpen：公司概况是否展开
 const descOpen = ref(false)
@@ -226,6 +241,20 @@ const honor = computed<string[]>(() => {
   return list.map((x) => String(x || '').trim()).filter(Boolean)
 })
 
+// partners：商户在「店铺装修-合作品牌」里配置的品牌列表（site_diy.partners），配置了就用 logo 墙
+const partners = computed<{ name?: string; logo?: string }[]>(() => {
+  const list = props.info?.site_diy?.partners
+  return Array.isArray(list) ? list.filter((p: any) => p && (p.name || p.logo)) : []
+})
+
+// brands：从在售商品 brand_name（形如 "品牌/English"）聚合去重，最多 10 个，作为未配置的回退
+const brands = computed<string[]>(() => {
+  const all = (Array.isArray(props.goods?.list) ? props.goods.list : [])
+    .map((g: any) => String(g.brand_name || '').split('/')[0].trim())
+    .filter((b) => b && b !== '---')
+  return Array.from(new Set(all)).slice(0, 10)
+})
+
 // goGoods：点整行进商品详情（料号本身也是链接，避免误触时仍能跳转）
 function goGoods(id: number) {
   router.push(`/goods/${id}`)
@@ -261,6 +290,8 @@ function goGoods(id: number) {
 .tb-sechd { display: flex; align-items: baseline; justify-content: space-between; }
 .tb-more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; }
 .tb-more:hover { color: var(--c-accent); }
+.tb-eyebrow { color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.4px; }
+.tb-brand-desc { margin: -12px 0 18px; color: var(--c-muted); font-size: var(--fs-xs); }
 
 /* 三个要点 */
 .tb-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-line); overflow: hidden; }

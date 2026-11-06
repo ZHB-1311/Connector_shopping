@@ -122,6 +122,19 @@
       </div>
     </section>
 
+    <!-- ===== 合作品牌：配置了用 logo 墙，否则从在售商品品牌名聚合 ===== -->
+    <section v-if="partners.length || brands.length" class="tc-sec tc-sec--alt">
+      <div class="container">
+        <div class="tc-sechd">
+          <h2 class="tc-h2">合作品牌</h2>
+          <span class="tc-eyebrow">PARTNERS</span>
+        </div>
+        <p class="tc-brand-desc">{{ partners.length ? '授权与代理品牌' : '在售型号覆盖的授权与代理品牌' }}</p>
+        <StorePartnerWall v-if="partners.length" :items="partners" />
+        <StoreBrandStrip v-else :items="brands" />
+      </div>
+    </section>
+
     <StoreSiteContact
       tpl="c"
       :name="name"
@@ -143,6 +156,8 @@
 // StoreTplC：C 电商陈列 —— 全宽轮播 + 促销宫格 + 商品卡瀑布。
 // 面向「先看货再联系」的买家：首屏就是图与商品，搜索/筛选交给产品中心。
 const props = defineProps<{ info: any; cate?: any[]; goods?: any[] }>()
+import StorePartnerWall from '~/components/store-tpl/StorePartnerWall.vue'
+import StoreBrandStrip from '~/components/store-tpl/StoreBrandStrip.vue'
 
 // cur：轮播下标
 const cur = ref(0)
@@ -194,6 +209,20 @@ const shopPics = computed<string[]>(() => {
 const honor = computed<string[]>(() => {
   const list = Array.isArray(props.info?.honor) ? props.info.honor : []
   return list.map((x) => String(x || '').trim()).filter(Boolean)
+})
+
+// partners：商户在「店铺装修-合作品牌」里配置的品牌列表（site_diy.partners），配置了就用 logo 墙
+const partners = computed<{ name?: string; logo?: string }[]>(() => {
+  const list = props.info?.site_diy?.partners
+  return Array.isArray(list) ? list.filter((p: any) => p && (p.name || p.logo)) : []
+})
+
+// brands：从在售商品 brand_name（形如 "品牌/English"）聚合去重，最多 10 个，作为未配置的回退
+const brands = computed<string[]>(() => {
+  const all = (Array.isArray(props.goods?.list) ? props.goods.list : [])
+    .map((g: any) => String(g.brand_name || '').split('/')[0].trim())
+    .filter((b) => b && b !== '---')
+  return Array.from(new Set(all)).slice(0, 10)
 })
 
 // descParas：简介切段
@@ -286,6 +315,8 @@ onBeforeUnmount(() => {
 .tc-sechd { display: flex; align-items: baseline; justify-content: space-between; }
 .tc-more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; }
 .tc-more:hover { color: var(--c-accent); }
+.tc-eyebrow { color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.4px; }
+.tc-brand-desc { margin: -10px 0 16px; color: var(--c-muted); font-size: var(--fs-xs); }
 
 /* 商品卡 */
 .tc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
