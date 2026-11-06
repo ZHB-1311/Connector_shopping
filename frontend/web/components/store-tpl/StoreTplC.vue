@@ -1,12 +1,13 @@
 <template>
   <div class="tc">
-    <!-- ===== 首屏：纯色品牌块（文字只压纯色，绝不压图）===== -->
+
+    <!-- ===== 01 首屏品牌块 + 独立图片带 + 速览入口 ===== -->
     <section class="tc-hero" :class="{ 'tc-hero--noimg': !banners.length }">
       <div class="tc-hero__stage">
         <div class="tc-hero__bg" />
         <div class="container tc-hero__in">
           <span class="tc-hero__tag">{{ ys || '厂家直供 · 现货速发' }}</span>
-          <h2 class="tc-hero__name">{{ name }}</h2>
+          <h1 class="tc-hero__name">{{ name }}</h1>
           <p class="tc-hero__sub">共 <b class="num">{{ goodsCount }}</b> 个在售型号，支持按参数筛选询价</p>
           <div class="tc-hero__ops">
             <NuxtLink class="tc-btn tc-btn--main" :to="catalogTo">立即选购</NuxtLink>
@@ -40,7 +41,7 @@
         </div>
       </div>
 
-      <!-- 促销三宫格：类目入口 / 热销 / 资质，给买家三条「下一步」 -->
+      <!-- 速览入口：类目 / 现货 / 资质（或联系），给买家三条「下一步」 -->
       <div class="container tc-quick">
         <NuxtLink class="tc-quick__item" :to="catalogTo">
           <b>全部分类</b>
@@ -61,13 +62,16 @@
       </div>
     </section>
 
-    <!-- ===== 推荐商品瀑布：两行四列，图片大、价格醒目 ===== -->
+    <!-- ===== 02 热卖推荐：两行四列，图片大、价格醒目 ===== -->
     <section class="tc-sec">
       <div class="container">
-        <div class="tc-sechd">
-          <h2 class="tc-h2">热卖推荐</h2>
-          <NuxtLink class="tc-more" :to="catalogTo">查看全部 &gt;</NuxtLink>
-        </div>
+        <header class="tc-head">
+          <div class="tc-head__l">
+            <span class="tc-eyebrow">HOT PRODUCTS</span>
+            <h2 class="tc-h2">热卖推荐</h2>
+          </div>
+          <NuxtLink class="tc-head__more" :to="catalogTo">查看全部 &gt;</NuxtLink>
+        </header>
         <div class="tc-grid">
           <NuxtLink v-for="g in goodsRows" :key="g.id" class="tc-card" :to="`/goods/${g.id}`">
             <span class="tc-card__pic">
@@ -87,33 +91,46 @@
       </div>
     </section>
 
-    <!-- ===== 供应商实力：公司图 + 简介摘要 ===== -->
+    <!-- ===== 03 供应商实力：公司图 + 简介摘要 ===== -->
     <section id="company" class="tc-sec tc-sec--alt">
-      <div class="container tc-power">
-        <div v-if="shopPics.length" class="tc-power__pics">
-          <img v-for="p in shopPics.slice(0, 2)" :key="p" :src="p" :alt="name" loading="lazy">
-        </div>
-        <div class="tc-power__txt">
-          <h2 class="tc-h2">供应商实力</h2>
-          <div class="tc-power__body" :class="{ 'is-clamp': !descOpen && longDesc }">
-            <p v-for="(p, i) in descParas" :key="i">{{ p }}</p>
-            <p v-if="!descParas.length" class="is-empty">该店铺还没有填写公司介绍。</p>
+      <div class="container">
+        <header class="tc-head">
+          <div class="tc-head__l">
+            <span class="tc-eyebrow">ABOUT SUPPLIER</span>
+            <h2 class="tc-h2">供应商实力</h2>
           </div>
-          <button v-if="longDesc" class="tc-morebtn" type="button" @click="descOpen = !descOpen">{{ descOpen ? '收起' : '展开全文' }}</button>
-          <dl class="tc-power__facts">
-            <div v-if="cdate"><dt>成立</dt><dd class="num">{{ cdate }}</dd></div>
-            <div><dt>在售型号</dt><dd class="num">{{ goodsCount }}</dd></div>
-            <div><dt>关注</dt><dd class="num">{{ followNum }}</dd></div>
-            <div><dt>评分</dt><dd class="num">{{ score }}</dd></div>
-          </dl>
+        </header>
+        <div class="tc-power">
+          <div v-if="shopPics.length" class="tc-power__pics">
+            <img v-for="p in shopPics.slice(0, 2)" :key="p" :src="p" :alt="name" loading="lazy">
+          </div>
+          <div class="tc-power__txt">
+            <div class="tc-power__body" :class="{ 'is-clamp': !descOpen && longDesc }">
+              <p v-for="(p, i) in descParas" :key="i">{{ p }}</p>
+              <p v-if="!descParas.length" class="is-empty">该店铺还没有填写公司介绍。</p>
+            </div>
+            <button v-if="longDesc" class="tc-morebtn" type="button" @click="descOpen = !descOpen">{{ descOpen ? '收起' : '展开全文' }}</button>
+            <dl class="tc-power__facts">
+              <div v-if="cdate"><dt>成立</dt><dd class="num">{{ cdate }}</dd></div>
+              <div><dt>在售型号</dt><dd class="num">{{ goodsCount }}</dd></div>
+              <div><dt>关注</dt><dd class="num">{{ followNum }}</dd></div>
+              <div><dt>评分</dt><dd class="num">{{ score }}</dd></div>
+            </dl>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== 资质 ===== -->
+    <!-- ===== 04 资质认证 ===== -->
     <section v-if="honor.length" id="honor" class="tc-sec">
       <div class="container">
-        <h2 class="tc-h2">资质认证</h2>
+        <header class="tc-head">
+          <div class="tc-head__l">
+            <span class="tc-eyebrow">CERTIFICATES</span>
+            <h2 class="tc-h2">资质认证</h2>
+          </div>
+          <span class="tc-eyebrow">{{ honor.length }} 项</span>
+        </header>
         <ul class="tc-honor">
           <li v-for="(h, i) in honor" :key="h">
             <img :src="h" :alt="`${name} 资质 ${i + 1}`" loading="lazy">
@@ -122,13 +139,15 @@
       </div>
     </section>
 
-    <!-- ===== 合作品牌：配置了用 logo 墙，否则从在售商品品牌名聚合 ===== -->
+    <!-- ===== 05 合作品牌：配置了用 logo 墙，否则从在售商品品牌名聚合 ===== -->
     <section v-if="partners.length || brands.length" class="tc-sec tc-sec--alt">
       <div class="container">
-        <div class="tc-sechd">
-          <h2 class="tc-h2">合作品牌</h2>
-          <span class="tc-eyebrow">PARTNERS</span>
-        </div>
+        <header class="tc-head">
+          <div class="tc-head__l">
+            <span class="tc-eyebrow">PARTNERS</span>
+            <h2 class="tc-h2">合作品牌</h2>
+          </div>
+        </header>
         <p class="tc-brand-desc">{{ partners.length ? '授权与代理品牌' : '在售型号覆盖的授权与代理品牌' }}</p>
         <StorePartnerWall v-if="partners.length" :items="partners" />
         <StoreBrandStrip v-else :items="brands" />
@@ -273,56 +292,59 @@ onBeforeUnmount(() => {
 <style scoped>
 .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-/* ---------- 首屏：纯色品牌块 + 独立图片带 ---------- */
+/* ---------- 01 首屏：纯色品牌块 + 独立图片带 ---------- */
 .tc-hero { padding-bottom: 0; background: var(--c-bg); }
-.tc-hero__stage { position: relative; overflow: hidden; height: 280px; background: var(--c-dark); }
+.tc-hero__stage { position: relative; overflow: hidden; height: 300px; background: var(--c-dark); }
 /* 品牌块底色：主色渐变 + 细网格，纯 CSS，不依赖图片，文字永远清晰 */
-.tc-hero__bg { position: absolute; inset: 0; background: linear-gradient(120deg, var(--c-dark) 0%, #10395f 45%, var(--c-accent-dark) 100%); }
-.tc-hero__bg::after { position: absolute; inset: 0; opacity: .18; background-image: linear-gradient(rgba(255, 255, 255, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .16) 1px, transparent 1px); background-size: 44px 44px; content: ''; }
-.tc-hero__in { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: 280px; }
-.tc-hero__tag { padding: 4px 12px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-size: 12.5px; }
-.tc-hero__name { margin: 12px 0 0; color: #fff; font-size: var(--fs-xl); font-weight: 800; }
-.tc-hero__sub { margin: 8px 0 0; color: var(--c-dark-ink); font-size: var(--fs-sm); }
+.tc-hero__bg { position: absolute; inset: 0; background: linear-gradient(118deg, var(--c-dark) 0%, #10395f 42%, var(--c-accent-dark) 100%); }
+.tc-hero__bg::after { position: absolute; inset: 0; opacity: .14; background-image: linear-gradient(rgba(255, 255, 255, .18) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .18) 1px, transparent 1px); background-size: 46px 46px; content: ''; }
+.tc-hero__in { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: 300px; }
+.tc-hero__tag { padding: 5px 14px; border: 1px solid rgba(255, 255, 255, .28); border-radius: var(--r-pill); background: rgba(255, 255, 255, .12); color: #fff; font-size: 12.5px; letter-spacing: .3px; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.tc-hero__name { margin: 14px 0 0; color: #fff; font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.6px; line-height: 1.05; }
+.tc-hero__sub { margin: 10px 0 0; color: var(--c-dark-ink); font-size: var(--fs-sm); }
 .tc-hero__sub b { color: #fff; }
-.tc-hero__ops { display: flex; gap: 12px; margin-top: 20px; }
-.tc-btn { display: inline-flex; align-items: center; height: 42px; padding: 0 26px; border: 1px solid rgba(255, 255, 255, .4); border-radius: var(--r-pill); color: #fff; font-size: var(--fs-sm); text-decoration: none; transition: var(--ease); }
-.tc-btn:hover { border-color: #fff; background: rgba(255, 255, 255, .14); }
+.tc-hero__ops { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.tc-btn { display: inline-flex; align-items: center; height: 46px; padding: 0 28px; border: 1px solid rgba(255, 255, 255, .4); border-radius: var(--r-pill); color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: var(--ease); }
+.tc-btn:hover { border-color: #fff; background: rgba(255, 255, 255, .16); }
 .tc-btn--main { border-color: #fff; background: #fff; color: var(--c-accent); font-weight: 700; }
 .tc-btn--main:hover { background: var(--c-accent-soft); }
 
-/* 图片带：16:5 比例，边缘圆角，与品牌块之间有间隔；图为「contain 贴底」以免裁掉产品 */
-.tc-slider { position: relative; height: 240px; overflow: hidden; background: var(--c-line-2); }
+/* 图片带：整幅铺满，与品牌块之间有间隔 */
+.tc-slider { position: relative; height: 260px; overflow: hidden; background: var(--c-line-2); }
 .tc-slider__track { position: relative; height: 100%; }
 .tc-slider__slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .8s ease; }
 .tc-slider__slide.is-on { opacity: 1; }
 .tc-slider__slide img { width: 100%; height: 100%; object-fit: cover; }
-.tc-slider__dots { position: absolute; right: 50%; bottom: 14px; display: flex; gap: 8px; transform: translateX(50%); }
+.tc-slider__dots { position: absolute; right: 50%; bottom: 16px; display: flex; gap: 8px; transform: translateX(50%); }
 .tc-slider__dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(11, 31, 51, .18); cursor: pointer; transition: var(--ease); }
-.tc-slider__dots button.is-on { width: 24px; border-radius: var(--r-pill); background: #fff; }
+.tc-slider__dots button.is-on { width: 26px; border-radius: var(--r-pill); background: #fff; }
 
-/* 促销宫格：贴在图片带下方（有图时留正常间距，无图时上移压住品牌块下沿形成层次） */
-.tc-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
-.tc-hero--noimg .tc-quick { margin-top: -30px; }
-.tc-quick__item { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); text-decoration: none; transition: var(--ease); }
+/* 速览入口：贴在图片带下方，hover 箭头右移 */
+.tc-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.tc-hero--noimg .tc-quick { margin-top: -28px; }
+.tc-quick__item { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 18px 42px 18px 20px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); text-decoration: none; transition: var(--ease); }
 .tc-quick__item:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); }
-.tc-quick__item b { color: var(--c-ink); font-size: var(--fs-sm); }
+.tc-quick__item b { color: var(--c-ink); font-size: var(--fs-sm); font-weight: 700; }
 .tc-quick__item span { color: var(--c-label); font-size: var(--fs-xs); }
+.tc-quick__item::after { content: '\2192'; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--c-label); font-size: 18px; transition: var(--ease); }
+.tc-quick__item:hover::after { color: var(--c-accent); transform: translate(4px, -50%); }
 
-/* ---------- 通用 ---------- */
-.tc-sec { padding: 34px 0; }
-.tc-sec--alt { background: var(--c-card); }
-.tc-h2 { margin: 0 0 18px; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; }
-.tc-sechd { display: flex; align-items: baseline; justify-content: space-between; }
-.tc-more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; }
-.tc-more:hover { color: var(--c-accent); }
-.tc-eyebrow { color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.4px; }
-.tc-brand-desc { margin: -10px 0 16px; color: var(--c-muted); font-size: var(--fs-xs); }
+/* ---------- 通用区块标题：eyebrow + 标题 + 更多 ---------- */
+.tc-sec { padding: 56px 0; }
+.tc-sec--alt { background: var(--c-card); border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+.tc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.tc-head__l { display: flex; align-items: baseline; gap: 14px; }
+.tc-eyebrow { color: var(--c-label); font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 1.6px; text-transform: uppercase; }
+.tc-h2 { margin: 0; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; letter-spacing: -.2px; }
+.tc-head__more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; transition: var(--ease); }
+.tc-head__more:hover { color: var(--c-accent); }
+.tc-brand-desc { margin: -16px 0 22px; color: var(--c-muted); font-size: var(--fs-xs); }
 
 /* 商品卡 */
-.tc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.tc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .tc-card { display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); text-decoration: none; transition: var(--ease); }
 .tc-card:hover { border-color: var(--c-accent); box-shadow: var(--sh-hover); transform: translateY(-3px); }
-.tc-card__pic { position: relative; display: flex; align-items: center; justify-content: center; height: 168px; margin-bottom: 10px; overflow: hidden; border-radius: var(--r-sm); background: var(--c-line-2); }
+.tc-card__pic { position: relative; display: flex; align-items: center; justify-content: center; height: 176px; margin-bottom: 12px; overflow: hidden; border-radius: var(--r-sm); background: var(--c-line-2); }
 .tc-card__pic img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .35s ease; }
 .tc-card:hover .tc-card__pic img { transform: scale(1.06); }
 .tc-card__ph { color: var(--c-label); font-size: 32px; font-weight: 800; }
@@ -333,45 +355,44 @@ onBeforeUnmount(() => {
 .tc-card__price { color: var(--c-price); font-size: var(--fs-xs); }
 .tc-card__price b { font-size: var(--fs-md); }
 .tc-card__moq { color: var(--c-label); font-size: 12px; }
-.tc-empty { padding: 40px 0; color: var(--c-label); text-align: center; }
+.tc-empty { padding: 48px 0; color: var(--c-label); text-align: center; }
 
 /* 供应商实力 */
-.tc-power { display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; align-items: start; }
-.tc-power__pics { display: grid; gap: 8px; }
-.tc-power__pics img { width: 100%; height: 150px; border-radius: var(--r-md); object-fit: cover; }
+.tc-power { display: grid; grid-template-columns: 1fr 1.4fr; gap: 36px; align-items: start; }
+.tc-power__pics { display: grid; gap: 10px; }
+.tc-power__pics img { width: 100%; height: 158px; border-radius: var(--r-md); object-fit: cover; }
 .tc-power__body p { margin: 0 0 10px; color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.9; }
 .tc-power__body.is-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .tc-power__body .is-empty { color: var(--c-label); }
-.tc-morebtn { padding: 0; border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); cursor: pointer; }
-.tc-power__facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px dashed var(--c-line); }
+.tc-morebtn { padding: 0; border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.tc-power__facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 0; padding: 18px 0 0; border-top: 1px dashed var(--c-line); }
 .tc-power__facts div { text-align: left; }
 .tc-power__facts dt { color: var(--c-label); font-size: 12.5px; }
 .tc-power__facts dd { margin: 4px 0 0; color: var(--c-ink); font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 700; }
 
 /* 资质 */
-.tc-honor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.tc-honor li { display: flex; align-items: center; justify-content: center; height: 110px; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); }
+.tc-honor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tc-honor li { display: flex; align-items: center; justify-content: center; height: 116px; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); box-shadow: var(--sh-soft); transition: var(--ease); }
+.tc-honor li:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); }
 .tc-honor img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
-/* 悬浮咨询条：桌面端固定右下，窄屏隐藏避免挡内容 */
-.tc-fab { position: fixed; right: 24px; bottom: 96px; z-index: 30; display: flex; flex-direction: column; gap: 8px; }
-
+/* 响应式 */
 @media (max-width: 1100px) {
   .tc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tc-honor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .container { padding: 0 14px; }
-  .tc-hero__stage { height: 220px; }
-  .tc-hero__in { height: 220px; }
+  .tc-hero__stage { height: 232px; }
+  .tc-hero__in { height: 232px; }
+  .tc-hero__name { font-size: var(--fs-xl); }
   .tc-slider { height: 150px; }
-  .tc-hero__name { font-size: var(--fs-lg); }
   .tc-quick { grid-template-columns: 1fr; margin-top: -16px; }
   .tc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tc-card__pic { height: 128px; }
-  .tc-power { grid-template-columns: 1fr; }
+  .tc-card__pic { height: 132px; }
+  .tc-power { grid-template-columns: 1fr; gap: 18px; }
   .tc-power__facts { grid-template-columns: repeat(2, 1fr); }
-  .tc-sec { padding: 22px 0; }
+  .tc-sec { padding: 36px 0; }
   .tc-honor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 </style>
