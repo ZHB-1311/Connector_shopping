@@ -11,7 +11,7 @@
 namespace app\merchant\service;
 
 use app\model\order\Order;
-use app\model\system\SellerUser;
+use think\facade\Db;
 
 class HomeService
 {
@@ -209,23 +209,26 @@ class HomeService
             return dataReturn(-3, '旧密码或新密码不能为空');
         }
 
-        $adminModel = new SellerUser();
+        // 当前登录商户的 id 来自 JWT（商户端 JWT 的 id 就是 sp_seller.id）
         $adminInfo = getUserInfo(config('shop.jwt_mer_key'));
-
-        $info = $adminModel->findOne(['id' => $adminInfo['id']])['data'];
+        // 用原生 SQL 读，避免模型字段缓存里没有 password/salt
+        $rows = Db::query('SELECT id, password, salt FROM sp_seller WHERE id = ? LIMIT 1', [(int) $adminInfo['id']]);
+        $info = $rows[0] ?? null;
         if (empty($info)) {
-            return dataReturn(-1, '管理员信息不存在');
+            return dataReturn(-1, '商户信息不存在');
         }
 
-        if ($info['password'] != makePassword($param['old_pwd'], $info['salt'])) {
+        // 校验旧密码：salt 为空时 makePassword 内部取 config('shop.salt')
+        if ((string) $info['password'] !== makePassword($param['old_pwd'], $info['salt'] ?? '')) {
             return dataReturn(-2, '旧密码错误');
         }
 
+        // 新密码：重新生成独立 salt 后写回 sp_seller
         $salt = uniqid();
-        $adminModel->updateById([
-            'password' => makePassword($param['new_pwd'], $salt),
-            'salt' => $salt
-        ], $info['id']);
+        Db::execute(
+            'UPDATE sp_seller SET password = ?, salt = ? WHERE id = ?',
+            [makePassword($param['new_pwd'], $salt), $salt, (int) $info['id']]
+        );
 
         return dataReturn(0, '修改成功');
     }

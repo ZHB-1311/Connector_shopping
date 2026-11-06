@@ -23,13 +23,13 @@ use app\model\user\UserIntegralLog;
 use app\model\user\UserLevel;
 use app\model\user\UserGroup;
 use think\db\exception\DataNotFoundException;
+use think\facade\Db;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 use app\model\info\CompanyLicense;
 use app\model\user\UserMessage;
 use app\model\user\UserPv;
 use app\model\goods\Goods;
-use app\model\system\SellerUser;
 use app\model\seller\Seller;
 use app\model\system\SellerNode;
 use app\model\system\BomTemp;
@@ -599,41 +599,34 @@ class UserService
             return dataReturn(-1, '当前账号不是该商户的供应商');
 
         }
-        $userModel = new SellerUser();
-        $userInfo = $userModel->findOne([
-            'seller_id' => $sellerId,
-            'is_super' => 1
-        ])['data'];
-        if (is_object($userInfo)) {
-            $userInfo = $userInfo->toArray();
+                // 商户登录身份现在直接存在 sp_seller 行上：先读行，缺账号时按简码补一次
+        $sellerRows = Db::query(
+            'SELECT id, code, name, login_account FROM sp_seller WHERE id = ? LIMIT 1',
+            [$sellerId]
+        );
+        $sellerInfo = $sellerRows[0] ?? null;
+        if (empty($sellerInfo)) {
+            return dataReturn(-1, '商户不存在');
         }
-        // 历史商户可能还没有后台账号：用当前账号自动补建一个超级管理员，保证可「直接进入」
-        if (empty($userInfo)) {
-            $sellerRow = (new Seller())->findOne(['id' => $sellerId])['data'];
-            $sellerRow = is_object($sellerRow) ? $sellerRow->toArray() : (array)$sellerRow;
-            if (empty($sellerRow)) {
-                return dataReturn(-1, '商户不存在');
+        // 历史商户还没有登录身份：按简码生成（账号=简码、密码=简码+123），保证可「直接进入」
+        if (empty($sellerInfo['login_account'])) {
+            if (empty($sellerInfo['code'])) {
+                return dataReturn(-1, '该商户没有简码，无法生成登录账号');
             }
-            $salt = uniqid();
-            $account = (string)(($sellerRow['phone'] ?? '') ?: ('seller' . $sellerId));
-            $newData = [
-                'seller_id' => $sellerId,
-                'code' => uniqid(),
-                'role_id' => 1,
-                'nickname' => ($sellerRow['name'] ?? '') ?: $account,
-                'account' => $account,
-                'password' => makePassword(bin2hex(random_bytes(4)), $salt),
-                'salt' => $salt,
-                'status' => 1,
-                'is_super' => 1,
-                'create_time' => now(),
-            ];
-            $newId = $userModel->insertGetId($newData);
-            $userInfo = array_merge(['id' => $newId], $newData);
+            Db::execute(
+                'UPDATE sp_seller SET login_account = ?, password = ?, salt = ? WHERE id = ?',
+                [$sellerInfo['code'], makePassword($sellerInfo['code'] . '123', ''), '', $sellerId]
+            );
+            $sellerInfo['login_account'] = $sellerInfo['code'];
         }
-
-
-        $sellerInfo = (new Seller())->findOne(['id' => $param['seller_id']])['data'];
+        // 统一成商户 id 作为登录身份
+        $userInfo = [
+            'id' => $sellerInfo['id'],
+            'seller_id' => $sellerInfo['id'],
+            'role_id' => 1,
+            'account' => $sellerInfo['login_account'],
+            'code' => $sellerInfo['code'],
+        ];
 
         $sellerNodeModel = new SellerNode();
         $field = 'id,pid,name,auth,path,icon,component,hidden,is_menu';

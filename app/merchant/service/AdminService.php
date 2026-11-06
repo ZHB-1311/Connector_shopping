@@ -10,46 +10,38 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\merchant\validate\SellerUserValidate;
 use app\model\system\SellerRole;
-use app\model\system\SellerUser;
-use think\db\exception\DbException;
-use think\exception\ValidateException;
 
+/**
+ * 商户端「管理员（子账号）」管理
+ *
+ * 2026-11-06 起子账号功能下线：商户登录身份已统一到 sp_seller 一行（账号=简码、密码=简码+123），
+ * 不再有 sp_seller_user 子账号。这里所有写接口统一返回下线提示，菜单节点已在 sp_seller_node 隐藏。
+ */
 class AdminService
 {
-    protected $sellerUserModel;
+    // 下线提示文案：所有接口共用，前端直接展示
+    const DISABLED_MSG = '子账号（管理员）功能已下线，商户统一使用简码账号登录';
+
     protected $sellerBase;
 
     public function __construct()
     {
+        // JWT 里已有 seller_id / id，读出来给下面的方法用
         $this->sellerBase = getUserInfo(config('shop.jwt_mer_key'));
-        $this->sellerUserModel = new SellerUser();
     }
 
     /**
      * 获取管理员列表
      * @param array $param
      * @return array
-     * @throws DbException
      */
     public function getList(array $param): array
     {
-        $limit = $param['limit'];
-        $nickname = $param['nickname'];
-
-        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
-        if (!empty($nickname)) {
-            $where[] = ['nickname', 'like', '%' . $nickname . '%'];
-        }
-
-        $list = $this->sellerUserModel->where($where)->with('role')->order('id desc')->paginate($limit)->each(function ($item, $key) {
-            if ($item->is_super == 1) {
-                $item->role_name = '超级管理员';
-            }
-        });
-
-        return dataReturn(0, 'success', $list);
+        // 已下线：返回空列表而不是报错，老页面打开不会崩
+        return dataReturn(0, self::DISABLED_MSG, [
+            'data' => [], 'total' => 0, 'per_page' => 20, 'current_page' => 1, 'last_page' => 1
+        ]);
     }
 
     /**
@@ -59,37 +51,8 @@ class AdminService
      */
     public function addAdmin(array $param): array
     {
-        if (isset($param['file'])) {
-            unset($param['file']);
-        }
-
-        // 商户信息
-        $sellerInfo = (new SellerUser())->findOne([
-            'seller_id' => $this->sellerBase['seller_id'],
-            'is_super' => 1
-        ], 'account')['data'];
-
-        try {
-            validate(SellerUserValidate::class)->check($param);
-        } catch (ValidateException $e) {
-            return dataReturn(-1, $e->getError());
-        }
-
-        $has = $this->sellerUserModel->checkUnique([
-            'account' => $param['account'] . '@' . $sellerInfo['account']
-        ])['data'];
-
-        if (!empty($has)) {
-            return dataReturn(-2, '该管理员已经存在');
-        }
-
-        $param['account'] = $param['account'] . '@' . $sellerInfo['account'];
-        $param['seller_id'] = $this->sellerBase['seller_id'];
-        $param['code'] = uniqid();
-        $param['password'] = makePassword($param['password']);
-        $param['salt'] = config('shop.salt');
-        $param['create_time'] = now();
-        return $this->sellerUserModel->insertOne($param);
+        // 已下线：拒绝写入，避免再产生 sp_seller_user 子账号
+        return dataReturn(-1, self::DISABLED_MSG);
     }
 
     /**
@@ -99,57 +62,17 @@ class AdminService
      */
     public function editAdmin(array $param): array
     {
-        if (isset($param['file'])) {
-            unset($param['file']);
-        }
-
-        try {
-            validate(SellerUserValidate::class)->scene('edit')->check($param);
-        } catch (ValidateException $e) {
-            return dataReturn(-1, $e->getError());
-        }
-
-        if (!empty($param['password'])) {
-            $param['password'] = makePassword($param['password']);
-            $param['salt'] = config('shop.salt');
-        } else {
-            unset($param['password']);
-        }
-
-        // 商户信息
-        $sellerInfo = (new SellerUser())->findOne([
-            'seller_id' => $this->sellerBase['seller_id'],
-            'is_super' => 1
-        ], 'account')['data'];
-
-        $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
-        $where[] = ['account', '=', $param['account'] . '@' . $sellerInfo['account']];
-        $where[] = ['id', '<>', $param['id']];
-        $has = $this->sellerUserModel->checkUnique($where)['data'];
-
-        if (!empty($has)) {
-            return dataReturn(-2, '该管理员已经存在');
-        }
-
-        $hasCode = $this->sellerUserModel->findOne(['id' => $param['id']])['data'];
-        if (empty($hasCode['code'])) {
-            $param['code'] = uniqid();
-        }
-
-        $param['account'] = $param['account'] . '@' . $sellerInfo['account'];
-        $param['update_time'] = now();
-        return $this->sellerUserModel->updateByWhere($param, [
-            'id' => $param['id'],
-            'seller_id' => $this->sellerBase['seller_id']
-        ]);
+        // 已下线：拒绝写入
+        return dataReturn(-1, self::DISABLED_MSG);
     }
 
     /**
-     * 获取管理员信息
+     * 获取可选角色
      * @return array
      */
     public function getAdminInfo()
     {
+        // 角色表仍保留供其它模块下拉；这里不再读 sp_seller_user
         $where[] = ['seller_id', '=', $this->sellerBase['seller_id']];
         $where[] = ['status', '=', 1];
         $where[] = ['role_node', '<>', '*'];
@@ -164,18 +87,7 @@ class AdminService
      */
     public function delAdmin(int $id): array
     {
-        $info = $this->sellerUserModel->findOne([
-            'seller_id' => $this->sellerBase['seller_id'],
-            'id' => $id
-        ])['data'];
-
-        if ($info['is_super'] == 1) {
-            return dataReturn(-10, '超级管理员不可以删除');
-        }
-
-        return $this->sellerUserModel->delByWhere([
-            'seller_id' => $this->sellerBase['seller_id'],
-            'id' => $id
-        ]);
+        // 已下线：没有子账号可删
+        return dataReturn(-1, self::DISABLED_MSG);
     }
 }

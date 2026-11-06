@@ -12,7 +12,6 @@ namespace app\merchant\service;
 
 use app\merchant\validate\SellerRoleValidate;
 use app\model\system\SellerRole;
-use app\model\system\SellerUser;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 
@@ -120,14 +119,7 @@ class RoleService
      */
     public function delRole(int $id): array
     {
-        $has = (new SellerUser())->findOne([
-            'seller_id' => $this->sellerBase['seller_id'],
-            'role_id' => $id
-        ], 'id')['data'];
-        if (!empty($has)) {
-            return dataReturn(-1, '该角色已被使用无法删除');
-        }
-
+        // 子账号功能已下线（sp_seller_user 停用），没有账号会引用角色，直接允许删除
         return $this->sellerRoleModel->delByWhere([
             'seller_id' => $this->sellerBase['seller_id'],
             'id' => $id

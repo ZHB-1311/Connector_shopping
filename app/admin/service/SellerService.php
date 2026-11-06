@@ -16,7 +16,6 @@ use app\model\seller\SellerCate;
 use app\model\seller\SellerType;
 use app\model\seller\SellerWithdrawLog;
 use app\model\system\SellerNode;
-use app\model\system\SellerUser;
 use app\model\seller\SellerReg;
 use app\model\order\Order;
 use app\model\seller\SellerLog;
@@ -32,6 +31,29 @@ class SellerService
     public function __construct()
     {
         $this->sellerModel = new Seller();
+    }
+
+    /**
+     * setSellerLogin：给商户写登录身份（login_account = 简码，password = makePassword(简码+123)）。
+     * 商户登录已改为直接用 sp_seller，不再写 sp_seller_user；用原生 SQL 避免模型字段缓存缺失新列。
+     * @param int    $sellerId 商户 id
+     * @param string $code     简码（同时也是登录账号）
+     * @return bool
+     */
+    public static function setSellerLogin(int $sellerId, string $code): bool
+    {
+        // 简码为空时无法生成账号，直接判失败，由调用方给出明确报错
+        $code = trim($code);
+        if ($sellerId <= 0 || $code === '') {
+            return false;
+        }
+        // 盐留空，makePassword 内部取 config('shop.salt')
+        $affected = Db::execute(
+            'UPDATE sp_seller SET login_account = ?, password = ?, salt = ? WHERE id = ?',
+            [$code, makePassword($code . '123', ''), '', $sellerId]
+        );
+        // 影响行数为 1 才算成功
+        return $affected === 1;
     }
 
    /**
@@ -107,7 +129,8 @@ public function getSellerList(array $param): array
     // 三个列表分支共用的基础查询；「仅真实商户」需要 IS NULL 兜底，where 数组表达不了，
     // 所以额外走 whereRaw。
     $baseQuery = function () use ($where, $onlyReal) {
-        $query = $this->sellerModel->with(['cate', 'type', 'account'])->where($where);
+        // 登录账号就在 sp_seller.login_account 列上，不再按关联查 sp_seller_user
+        $query = $this->sellerModel->with(['cate', 'type'])->where($where);
         return $onlyReal ? $query->whereRaw('IFNULL(is_xn, 0) = 0') : $query;
     };
 
@@ -222,51 +245,48 @@ public function getMaxCodeByFirstChar()
      */
     public function editSeller(array $param): array
     {
+        // 改密码：写 sp_seller.password/salt（salt 每次重新生成）
         if (!empty($param['password'])) {
-            $account['salt'] = uniqid();
-            $account['password'] = makePassword($param['password'], $account['salt']);
-            $account['update_time'] = now();
-
-            (new SellerUser())->where('seller_id', $param['id'])->where('is_super', 1)->update($account);
+            $salt = uniqid();
+            Db::execute(
+                'UPDATE sp_seller SET password = ?, salt = ? WHERE id = ?',
+                [makePassword($param['password'], $salt), $salt, (int) $param['id']]
+            );
         }
-        if(!empty($param['account_name'])){
-
-
-
-            $where[] = ['account', '=', $param['account_name']];
-            $where[] = ['id', '=', $param['id']];
-            $has = (new SellerUser())->checkUnique($where)['data'];
-
-            if ($has) {
-
-                $un['account']=$param['account_name'];
-                (new SellerUser())->where('seller_id', $param['id'])->where('is_super', 1)->update($un);
-            }else{
-                $un['account']=$param['account_name'];
-                (new SellerUser())->where('seller_id', $param['id'])->where('is_super', 1)->update($un);
-
+        // 改登录账号：账号必须等于简码（登录账号已统一由简码派生），这里只接受与简码一致的值
+        if (!empty($param['account_name'])) {
+            $code = (string) Db::name('seller')->where('id', $param['id'])->value('code');
+            if ($param['account_name'] !== $code) {
+                return dataReturn(-1, '登录账号已固定为简码，如需更换请直接改简码');
             }
-
-
-
-
         }
 
 
 
-        unset($param['password'],$param['account_name'] );
+        // login_account 只读展示（由简码派生），不参与 updateById，避免被表单空值覆盖
+        unset($param['password'], $param['account_name'], $param['login_account']);
 
         $param['update_time'] = now();
 
         // 禁用商户下架所有的商品
-        if ($param['status'] == 2) {
+        if (!empty($param['status']) && $param['status'] == 2) {
             (new Goods())->where('seller_id', $param['id'])->update([
                 'is_show' => 2
             ]);
         }
 
+        $res = $this->sellerModel->updateById($param, $param['id']);
 
-        return $this->sellerModel->updateById($param, $param['id']);
+        // 简码改了：登录账号跟着改（账号=简码）；新简码已被别的商户占用则整体回退并报错
+        if (!empty($param['code'])) {
+            $dup = Db::query('SELECT id FROM sp_seller WHERE login_account = ? AND id <> ? LIMIT 1', [$param['code'], (int) $param['id']]);
+            if (!empty($dup)) {
+                return dataReturn(-1, '简码「' . $param['code'] . '」已被其他商户用作登录账号（id=' . $dup[0]['id'] . '），请更换');
+            }
+            self::setSellerLogin((int) $param['id'], (string) $param['code']);
+        }
+
+        return $res;
     }
 
     /**
@@ -309,13 +329,16 @@ public function getMaxCodeByFirstChar()
      */
     public function sellerLogin(array $param): array
     {
-        $userModel = new SellerUser();
-        $userInfo = $userModel->findOne([
-            'seller_id' => $param['seller_id'],
-            'is_super' => 1
-        ])['data'];
-
-        $sellerInfo = (new Seller())->findOne(['id' => $param['seller_id']])['data'];
+        // 商户登录身份直接用 sp_seller 行（JWT 的 id = 商户 id）
+        $sellerInfo = $this->sellerModel->findOne(['id' => $param['seller_id']])['data'];
+        if (empty($sellerInfo)) {
+            return dataReturn(-1, '商户不存在');
+        }
+        if (empty($sellerInfo['login_account'])) {
+            // 历史数据缺失时按简码补一次，保证后台「登录商户后台」永远可用
+            self::setSellerLogin((int) $sellerInfo['id'], (string) $sellerInfo['code']);
+            $sellerInfo['login_account'] = $sellerInfo['code'];
+        }
 
         $sellerNodeModel = new SellerNode();
         $field = 'id,pid,name,auth,path,icon,component,hidden,is_menu';
@@ -342,25 +365,25 @@ public function getMaxCodeByFirstChar()
         $authMenu = makeTree($authMenu);
 
         $token = setJWT([
-            'id' => $userInfo['id'],
-            'seller_id' => $userInfo['seller_id'],
-            'role_id' => $userInfo['role_id'],
-            'nickname' => $userInfo['account'],
+            'id' => $sellerInfo['id'],
+            'seller_id' => $sellerInfo['id'],
+            'role_id' => 1,
+            'nickname' => $sellerInfo['login_account'],
             'avatar' => request()->domain() . '/statics/admin/default/image/avatar.png',
-            'code' => $userInfo['code'],
+            'code' => $sellerInfo['code'],
             'seller_name' => $sellerInfo['name'],
             'isSuper' => 1
         ], config('shop.jwt_mer_key'));
 
         return dataReturn(0, '登录成功', [
             'userInfo' => [
-                'id' => $userInfo['id'],
-                'seller_id' => $userInfo['seller_id'],
-                'role_id' => $userInfo['role_id'],
-                'userName' => $userInfo['account'],
+                'id' => $sellerInfo['id'],
+                'seller_id' => $sellerInfo['id'],
+                'role_id' => 1,
+                'userName' => $sellerInfo['login_account'],
                 'avatar' => request()->domain() . '/statics/admin/default/image/avatar.png',
                 'seller_name' => $sellerInfo['name'],
-                'code' => $userInfo['code']
+                'code' => $sellerInfo['code']
             ],
             'token' => $token,
             'menu' => $authMenu
@@ -373,9 +396,7 @@ public function getMaxCodeByFirstChar()
         if (!empty($has)) {
             return dataReturn(-3, '该商户已经存在');
         }
-        $account=  $param['account'];
-        $password=  $param['password'];
-
+        // 登录账号/密码不再由表单决定：账号=简码、初始密码=简码+123（见 setSellerLogin）
         unset($param['account']);
         unset($param['password']);
         unset($param['uid']);
@@ -397,25 +418,12 @@ public function getMaxCodeByFirstChar()
             return dataReturn(-1, '商户创建失败');
         }
 
-        // 创建商户管理员用户
-        $sellerUserModel = new SellerUser();
-        $salt = uniqid();
-        $userResult = $sellerUserModel->insert([
-            'code' => uniqid(),
-            'seller_id' => $seller_id['data'],
-            'role_id' => 1,
-            'nickname' => $param['name'],
-            'account' => $account,
-            'password' => makePassword($password, $salt),
-            'salt' => $salt,
-            'status' => 1,
-            'is_super' => 1,
-            'create_time' => now()
-        ]);
-
-        if (!$userResult) {
-            // 可以考虑回滚商户创建，或者返回错误信息
-            return dataReturn(-2, '商户用户创建失败');
+        // 生成登录身份：账号固定为简码、初始密码为「简码+123」，不再写 sp_seller_user
+        $loginOk = self::setSellerLogin((int) $seller_id['data'], (string) ($param['code'] ?? ''));
+        if (!$loginOk) {
+            // 登录身份失败就回滚商户，避免留下登不进去的商户
+            $this->sellerModel->delById($seller_id['data']);
+            return dataReturn(-2, '商户登录账号创建失败（请检查简码是否为空或重复）');
         }
 
         return dataReturn(0, '商户创建成功', ['seller_id' => $seller_id]);
@@ -500,8 +508,8 @@ public function getMaxCodeByFirstChar()
             return dataReturn(-4, '该商户存在未结算余额，无法删除');
         }
 
-        // 一并删除该商户的登录账号，阻止再登录
-        (new SellerUser())->where('seller_id', $id)->delete();
+        // 登录身份就在 sp_seller 行上：清空登录账号即阻止再登录（行本身会被软删）
+        Db::execute("UPDATE sp_seller SET login_account = '', password = '', salt = '' WHERE id = ?", [(int) $id]);
 
         // 删除商户
         $res = $this->sellerModel->delById($id);
@@ -582,11 +590,8 @@ public function getMaxCodeByFirstChar()
                 $c = trim($r['code'] ?? '');
                 if ($c !== '') $existCode[$c] = 1;
             }
+            // 登录账号已统一等于简码，简码唯一即可，无需再单独查账号表
             $existAccount = [];
-            foreach ((new SellerUser())->field('account')->select()->toArray() as $r) {
-                $a = trim($r['account'] ?? '');
-                if ($a !== '') $existAccount[$a] = 1;
-            }
 
             $map = $this->importColumnMap();
             $valid = []; $invalid = [];
@@ -675,7 +680,6 @@ public function getMaxCodeByFirstChar()
                 // 写库前再次校验唯一性（防止并发/脏数据）
                 if (!empty($this->sellerModel->findOne(['name' => $data['name']])['data'])) throw new \Exception('公司名称已存在');
                 if (!empty($this->sellerModel->findOne(['code' => $data['code']])['data'])) throw new \Exception('简码已存在');
-                if (!empty((new SellerUser())->findOne(['account' => $data['code']])['data'])) throw new \Exception('简码已被登录账号占用');
 
                 $data['apply_type'] = 2; // 经营类型：商家
                 $data['type_id'] = 1;
@@ -686,20 +690,10 @@ public function getMaxCodeByFirstChar()
                 $sellerResult = $this->sellerModel->insertOne($data);
                 if (empty($sellerResult['data'])) throw new \Exception($sellerResult['msg'] ?? '商户创建失败');
 
-                $salt = uniqid();
-                $userResult = (new SellerUser())->insert([
-                    'code' => uniqid(),
-                    'seller_id' => $sellerResult['data'],
-                    'role_id' => 1,
-                    'nickname' => $data['name'],
-                    'account' => $data['code'],
-                    'password' => makePassword('123456', $salt),
-                    'salt' => $salt,
-                    'status' => 1,
-                    'is_super' => 1,
-                    'create_time' => now(),
-                ]);
-                if (!$userResult) throw new \Exception('商户登录账号创建失败');
+                // 登录身份：账号=简码、初始密码=简码+123（导入不再写 sp_seller_user）
+                if (!self::setSellerLogin((int) $sellerResult['data'], (string) $data['code'])) {
+                    throw new \Exception('商户登录账号创建失败');
+                }
 
                 $success++;
             } catch (\Exception $e) {

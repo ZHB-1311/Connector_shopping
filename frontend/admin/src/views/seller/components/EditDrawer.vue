@@ -104,8 +104,9 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="账号">
-            <el-input v-model="form.account_name" />
+          <el-form-item label="登录账号">
+            <!-- 登录账号已固定等于简码，这里只读展示，避免写出两套账号 -->
+            <el-input :model-value="form.login_account || '（保存后将按简码生成）'" disabled />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -166,7 +167,7 @@ const form = reactive({
   address: '',
   contacts: '',
   phone: '',
-  account_name: '',
+  login_account: '',
   password: '',
   status: ''
 })
@@ -188,7 +189,7 @@ function open(row) {
     address: row.address ?? '',
     contacts: row.contacts ?? '',
     phone: row.phone ?? '',
-    account_name: row.account_name ?? '',
+    login_account: row.login_account ?? row.code ?? '',
     password: '',
     status: row.status ?? ''
   })

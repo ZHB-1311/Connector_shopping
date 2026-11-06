@@ -11,7 +11,6 @@
 namespace app\model\seller;
 
 use app\model\BaseModel;
-use app\model\system\SellerUser;
 
 class Seller extends BaseModel
 {
@@ -25,8 +24,4 @@ class Seller extends BaseModel
         return $this->hasOne(SellerType::class, 'id', 'type_id')->bind(['type_name' => 'name']);
     }
 
-    public function account()
-    {
-        return $this->hasOne(SellerUser::class, 'seller_id', 'id')->where('is_super', 1)->bind(['account_name' => 'account']);
-    }
 }

@@ -16,8 +16,8 @@ use think\facade\Db;
  * 口径：
  *  - Excel 首行是表头，第 2 行起是数据；列顺序随意，按表头关键字识别。
  *  - 表头必须包含「商户名称」「简码」两列，识别不到直接报错（不猜列位，避免错位导入）。
- *  - 简码同时是登录账号（sp_seller_user.account），全站唯一；初始密码固定 123456。
- *  - 每行一个事务：sp_seller 与 sp_seller_user 同生共死。
+ *  - 简码同时是登录账号（sp_seller.login_account），全站唯一；初始密码为「简码+123」。
+ *  - 登录身份直接存在 sp_seller 行上，不再写 sp_seller_user。
  *  - 更新模式（dup_action=update）按 code 定位商户，只覆盖 Excel 里**非空**的列，不碰登录账号与密码。
  */
 class SellerExchangeService
@@ -96,13 +96,8 @@ class SellerExchangeService
                 $existCode[$c] = (int) $r['id'];
             }
         }
+        // 登录账号 = 简码，所以「账号占用」就等于「简码占用」，用 $existCode 判断即可
         $existAccount = [];
-        foreach (Db::name('seller_user')->field('seller_id,account')->select()->toArray() as $r) {
-            $a = trim((string) $r['account']);
-            if ($a !== '') {
-                $existAccount[$a] = (int) $r['seller_id'];
-            }
-        }
 
         $log     = [];
         $summary = ['total' => 0, 'inserted' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
@@ -177,12 +172,6 @@ class SellerExchangeService
                     $summary['failed']++;
                     continue;
                 }
-                $accOwner = $existAccount[$code] ?? 0;
-                if ($accOwner > 0) {
-                    $log[] = $this->line($r, $name, $code, 'failed', '简码已被登录账号占用（seller_id=' . $accOwner . '）');
-                    $summary['failed']++;
-                    continue;
-                }
             }
 
             // —— 写库：一行一个事务 ——
@@ -208,20 +197,12 @@ class SellerExchangeService
                     if ($sellerId <= 0) {
                         throw new \RuntimeException('商户写入失败');
                     }
-                    $salt = uniqid();
-                    $ok   = Db::name('seller_user')->insert([
-                        'code'        => uniqid(),
-                        'seller_id'   => $sellerId,
-                        'role_id'     => 1,
-                        'nickname'    => $name,
-                        'account'     => $code,
-                        'password'    => makePassword('123456', $salt),
-                        'salt'        => $salt,
-                        'status'      => 1,
-                        'is_super'    => 1,
-                        'create_time' => now(),
-                    ]);
-                    if (!$ok) {
+                    // 登录身份：账号=简码、初始密码=简码+123，写在 sp_seller 行上（原生 SQL 避开字段缓存）
+                    $ok = Db::execute(
+                        'UPDATE sp_seller SET login_account = ?, password = ?, salt = ? WHERE id = ?',
+                        [$code, makePassword($code . '123', ''), '', $sellerId]
+                    );
+                    if ((int) $ok !== 1) {
                         throw new \RuntimeException('商户登录账号创建失败');
                     }
                     $isUpdate = false;
@@ -238,7 +219,7 @@ class SellerExchangeService
             $existName[$name] = $sellerId;
             $existCode[$code] = $sellerId;
             if (!$isUpdate) {
-                $existAccount[$code] = $sellerId;
+                $existAccount[$code] = $sellerId; // 新账号=新简码，本文件内去重用
             }
 
             if ($isUpdate) {

@@ -16,7 +16,6 @@ use app\model\seller\SellerType;
 use app\model\seller\Seller;
 use app\model\system\ComImagesCate;
 use app\model\system\SellerRole;
-use app\model\system\SellerUser;
 use app\model\system\ShippingTemplates;
 use app\model\user\User;
 use think\facade\Db;
@@ -116,21 +115,9 @@ class SellerJoinApplyService
                     throw new \Exception('简码已存在，请更换');
                 }
 
-                if (empty($param['account']) || empty($param['password'])) {
-                    throw new \Exception('账号密码不能为空');
-                }
-
-
-                // 检测账号是否可用
-                $sellerUserModel = new SellerUser();
-                $has = $sellerUserModel->where('account', $param['account'])->find();
-
-
-                if (!empty($has)) {
-                    throw new \Exception('商户账号已经存在，请手动修改');
-                }
-
-                $pwd = $param['password'];
+                // 登录账号已统一等于简码，不再单独填账号；密码也统一为「简码+123」
+                $loginAccount = (string) $param['code'];
+                $pwd = $loginAccount . '123';
                 $com=  new CompanyLicense();
                 $com->where('user_id',$info['user_id'])->save(['status'=>1]);
                 //   $rate = (new SellerCate())->where('id', $info['cate_id'])->find()->rate;
@@ -172,24 +159,14 @@ class SellerJoinApplyService
 
                 (new User())->updateById([ 'seller_id' => $res['data']],$info['user_id']);
 
-                // 写初始化账号
-                $salt = uniqid();
-                $sellerUserModel->insert([
-                    'seller_id' => $res['data'],
-                    'code' => uniqid(),
-                    'role_id' => $roleId,
-                    'nickname' => $info['seller_name'],
-                    'account' => $param['account'],
-                    'password' => makePassword($param['password'], $salt),
-                    'salt' => $salt,
-                    'status' => 1,
-                    'is_super' => 1,
-                    'create_time' => now()
-                ]);
+                // 写登录身份：直接落在 sp_seller 行上（账号=简码、密码=简码+123），不再写 sp_seller_user
+                if (!\app\admin\service\SellerService::setSellerLogin((int) $res['data'], (string) $param['code'])) {
+                    throw new \Exception('商户登录账号创建失败');
+                }
 
-                // 记录初始密码
+                // 记录初始密码（账号即简码）
                 $this->sellerJoinApplyModel->where('id', $info['id'])->update([
-                    'init_account' => $param['account'],
+                    'init_account' => $loginAccount,
                     'init_pwd' => $pwd,
                     'payment_pic' => $param['payment_pic'] ?? '',
                     'status' => $status,

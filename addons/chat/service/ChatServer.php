@@ -41,19 +41,19 @@ class ChatServer
                 env('database.hostport', 3306), env('database.username'), env('database.password', ''),
                 env('database.database', ''), env('database.CHARSET'));
 
-            // 10分钟一次，检测客服是否离线
-            Timer::add(10 * 60, function () use ($db, &$onlineKeFu, &$onlineCustomer, &$serviceMap) {
-                $list = $db->select('id,code')->from(env('database.prefix') . 'seller_user')
-                    ->where('online_status = 1')->query();
-
-                if (!empty($list)) {
-                    foreach ($list as $vo) {
-                        if (!isset($onlineKeFu[$vo['code']])) {
-                            $sql = 'UPDATE `' . env('database.prefix') . 'seller_user` SET `online_status` = 2 WHERE `id` = ' . $vo['id'];
-                            $db->query($sql);
-
-                            unset($onlineKeFu[$vo['code']]);
-                        }
+            // 10分钟一次，清理内存里的离线客服。
+            // 原来会顺带把 sp_seller_user.online_status 置 2；该表已停用（商户登录身份改存 sp_seller），
+            // 这里只清理内存集合，不再写库。
+            Timer::add(10 * 60, function () use (&$onlineKeFu) {
+                // $onlineKeFu 是二维结构 [seller_id][code] => 客服信息，逐层清理
+                foreach (array_keys($onlineKeFu) as $sellerKey) {
+                    // 非数组的层直接跳过（无数据）
+                    if (!is_array($onlineKeFu[$sellerKey])) {
+                        continue;
+                    }
+                    // 这一层为空就整层删掉，避免残留空数组
+                    if (empty($onlineKeFu[$sellerKey])) {
+                        unset($onlineKeFu[$sellerKey]);
                     }
                 }
             });
