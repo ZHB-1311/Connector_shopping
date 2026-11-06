@@ -14,8 +14,12 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  * 产品导入 / 导出（后台商品管理「产品导入 / 导出」）
  *
  * 口径（与需求约定一致）：
- *  - Excel 固定 11 列：SKU(商品料号) / 商品名称 / 供应商ID(code) / 商品分类 /
- *    盖楼码(glm) / 单价 / 交期 / 库存(stock) / 最小起订量 / 最小包装数量(bzs) / 包装单位(bzdw)。
+ *  - Excel 固定 12 列：SKU(商品料号) / 商品名称 / 供应商ID(code) / 商品分类 /
+ *    盖楼码(glm) / 单价 / 交期 / 库存(stock) / 最小起订量 / 最小包装数量(bzs) / 包装单位(bzdw) / 规格。
+ *  - 「规格」列选填：一行一对「规格项:规格值」（全角/半角冒号都认），换行分隔、可多行。
+ *    导入时按三步校验（只认「商品分类」填的末级分类，不向一级分类兜底）：
+ *    ① 该分类挂有规格模板 → ② 规格项存在于该分类的模板 → ③ 规格值存在于该项下；
+ *    任一步不满足整行上传失败。落库写 sp_goods_rule_selected + attrs 写穿 + 包装/品牌镜像（与编辑器保存同口径）。
  *  - 「供应商ID」列填 sp_seller.code（商户简码），导入时按简码反查 sp_seller.id；
  *    查不到就记 0 并在日志里明示，**不做 id 兜底**（导出侧同理：商户没有简码就留空并记入日志）。
  *  - 「商品分类」列格式为「一级分类id|二级分类id」，如 `18|55`（FPC插座 → 0.3PH FPC插座）；
@@ -87,6 +91,7 @@ class ProductExchangeService
         ['key' => 'moq',            'label' => '最小起订量',     'match' => ['起订量'],            'width' => 14],
         ['key' => 'bzs',            'label' => '最小包装数量',   'match' => ['包装数', '最小包装'], 'width' => 16],
         ['key' => 'bzdw',           'label' => '包装单位',       'match' => ['包装单位'],          'width' => 14],
+        ['key' => 'spec',           'label' => '规格',           'match' => ['规格'],              'width' => 30],
     ];
 
     /**
@@ -159,6 +164,7 @@ class ProductExchangeService
                 'moq' => $get('moq'),
                 'bzs' => $get('bzs'),
                 'bzdw' => $get('bzdw'),
+                'spec_raw' => $get('spec'),
             ];
         }
 
@@ -180,6 +186,8 @@ class ProductExchangeService
 
         // 分类：id => 父级 id（用于把「一级|二级」还原成 cate_id/cate_pid/cate_ids）
         $catePids = Db::name('goods_cate')->column('pid', 'id');
+        // 规格字典：整批只查一次库（模板全量 + 这批 Excel 提到的规格项/规格值），逐行校验复用
+        $specDict = $this->buildSpecDict(array_column($pending, 'spec_raw'));
 
         // 第二遍：写库
         foreach ($pending as $p) {
@@ -207,6 +215,17 @@ class ProductExchangeService
                 $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：' . $cate['error']);
                 $summary['failed']++;
                 continue;
+            }
+
+            // 「规格」列：填了才校验，按 分类→规格项→规格值 三步；任一步不满足整行上传失败（不写库）
+            $spec = ['rows' => [], 'gid' => 0];
+            if (trim((string) $p['spec_raw']) !== '') {
+                $spec = $this->resolveSpecRow((string) $p['spec_raw'], $cate, $specDict);
+                if (!empty($spec['error'])) {
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：' . $spec['error']);
+                    $summary['failed']++;
+                    continue;
+                }
             }
 
             // SKU 已存在 → 按导入时的选择处理：skip=跳过（数据和资源都不动）/ update=更新（数据覆盖 + 资源合并）
@@ -262,6 +281,13 @@ class ProductExchangeService
                     if ((string) $old['is_show'] !== '1') {
                         $notes[] = '该商品当前未上架（is_show=' . $old['is_show'] . '），数据已更新但前台看不到';
                     }
+                    // 更新模式且填了规格：整组替换（先清后插，Excel 该列就是该商品的全量规格）
+                    if (!empty($spec['rows'])) {
+                        Db::name('goods_rule_selected')->where('goods_id', $old['id'])->delete();
+                        $this->writeSpecRows((int) $old['id'], $spec['rows'], (int) $spec['gid'],
+                            json_decode((string) ($old['attrs'] ?? ''), true) ?: []);
+                        $notes[] = '规格已按 Excel 整组替换为 ' . count($spec['rows']) . ' 条';
+                    }
                     $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'updated', 'SKU 已存在，' . implode('；', $notes));
                     $summary['updated']++;
                 } catch (\Throwable $e) {
@@ -281,6 +307,11 @@ class ProductExchangeService
 
                 $note = '导入成功';
                 $notes = [];
+                // 规格落库（商品行已插入）：勾选表 + attrs 写穿 + 包装/品牌镜像
+                if (!empty($spec['rows'])) {
+                    $this->writeSpecRows($goodsId, $spec['rows'], (int) $spec['gid'], []);
+                    $notes[] = '已写入规格 ' . count($spec['rows']) . ' 条';
+                }
                 if ($cate['note'] !== '') {
                     $notes[] = $cate['note'];
                 }
@@ -528,6 +559,233 @@ class ProductExchangeService
             'cate_ids' => json_encode([$leaf], JSON_UNESCAPED_SLASHES),
             'note' => $note,
         ];
+    }
+
+    /**
+     * parseSpecPairs：解析「规格」列文本 → [['item'=>规格项,'value'=>规格值], ...]
+     *
+     * 一行一对「规格项:规格值」；换行分隔（Alt+Enter 的真实换行、字符 \n 都认），
+     * 冒号全角/半角都认（正则里 (.+)$ 贪婪到行尾，所以规格值里再带冒号也能正确切开）。
+     * 空行跳过；某行缺冒号或冒号两侧为空 → 返回 error，调用方据此把该行记「上传失败」。
+     */
+    private function parseSpecPairs(string $raw): array
+    {
+        $pairs = [];
+        // 字符 \n（两个字符）也当换行，防止从别处粘过来的文本换行丢失
+        $text = str_replace('\\n', "\n", $raw);
+        foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;   // 单元格首尾多敲的回车不算错
+            }
+            if (!preg_match('/^([^:：]+)[:：](.+)$/u', $line, $m)) {
+                return ['pairs' => [], 'error' => '规格「' . $line . '」缺少冒号（应为「规格项:规格值」，一行一对）'];
+            }
+            $item = trim($m[1]);
+            $value = trim($m[2]);
+            if ($item === '' || $value === '') {
+                return ['pairs' => [], 'error' => '规格「' . $line . '」格式不对（冒号两侧都不能空）'];
+            }
+            $pairs[] = ['item' => $item, 'value' => $value];
+        }
+        return ['pairs' => $pairs, 'error' => ''];
+    }
+
+    /**
+     * buildSpecDict：把整批 Excel 涉及的规格数据一次查出来，返回四张检索表（逐行校验共用，避免每行查库）：
+     *   tpls    [分类id => [模板id, ...]]                分类检查用（该分类有没有挂规格模板）
+     *   items   [模板id => [规格项小写名 => ['id'=>规格项id,'title'=>规格项名]]]
+     *   opts    [规格项id => [规格值小写文本 => ['id'=>规格值id,'value'=>规格值原文]]]
+     *   tpl_cid [模板id => 分类id]                       落库时写 category_id 用
+     * 键统一按 mb_strtolower 折叠：MySQL utf8mb4_unicode_ci 比较不区分大小写，PHP 数组键区分，
+     * 不折叠会出现「库里能查到、PHP 查不到」的假阴性。
+     */
+    private function buildSpecDict(array $rawList): array
+    {
+        // 先收集这批 Excel 提到的全部规格项名与规格值文本（去重）
+        $titles = [];
+        $values = [];
+        foreach ($rawList as $raw) {
+            if (trim((string) $raw) === '') {
+                continue;
+            }
+            foreach ($this->parseSpecPairs((string) $raw)['pairs'] as $pair) {
+                $titles[mb_strtolower($pair['item'])] = true;
+                $values[mb_strtolower($pair['value'])] = true;
+            }
+        }
+        if (!$titles) {
+            return ['tpls' => [], 'items' => [], 'opts' => [], 'tpl_cid' => []];
+        }
+
+        // 模板全量（227 行，量小）：分类 → 模板 id 列表
+        $tpls = [];
+        $tplCid = [];
+        foreach (Db::name('goods_rule_tpl')->field('id,cid')->select() as $t) {
+            $tpls[(int) $t['cid']][] = (int) $t['id'];
+            $tplCid[(int) $t['id']] = (int) $t['cid'];
+        }
+
+        // 规格项：只查这批提到的标题，按模板分组
+        $items = [];
+        $itemIds = [];
+        foreach (Db::name('goods_rule_item')->whereIn('title', array_keys($titles))
+            ->field('id,rule_tpl_id,title')->select() as $i) {
+            $items[(int) $i['rule_tpl_id']][mb_strtolower((string) $i['title'])] =
+                ['id' => (int) $i['id'], 'title' => (string) $i['title']];
+            $itemIds[] = (int) $i['id'];
+        }
+
+        // 规格值：只查涉及的规格项 + 这批提到的值文本
+        $opts = [];
+        if ($itemIds && $values) {
+            foreach (Db::name('goods_rule_option')->whereIn('rule_item_id', $itemIds)
+                ->whereIn('value', array_keys($values))->field('id,rule_item_id,value')->select() as $o) {
+                $opts[(int) $o['rule_item_id']][mb_strtolower((string) $o['value'])] =
+                    ['id' => (int) $o['id'], 'value' => (string) $o['value']];
+            }
+        }
+
+        return ['tpls' => $tpls, 'items' => $items, 'opts' => $opts, 'tpl_cid' => $tplCid];
+    }
+
+    /**
+     * resolveSpecRow：按用户要求的「分类 → 规格项 → 规格值」三步校验一行规格，产出勾选表待插行
+     *
+     * ① 分类：只认 Excel「商品分类」列填的**末级分类**（cate_id）自己挂的规格模板——
+     *    该分类没挂模板就直接失败，**不向一级分类（cate_pid）兜底**；
+     *    只填一级分类 id 的行，cate_id 就是那个一级分类，查它自己的模板，同样不兜底；
+     * ② 规格项：项名必须出现在该分类的模板里；
+     * ③ 规格值：该规格项下必须有这个值。
+     * 任一步不满足返回 error（调用方整行记「上传失败」）；同一对重复写只落一条。
+     *
+     * @return array{rows?:array,gid?:int,error?:string} rows 为 sp_goods_rule_selected 待插行（不含 goods_id）；
+     *               gid = 该末级分类的规格模板 id（编辑器打开时本就会按分类派生规格路径，gid 只是对齐）
+     */
+    private function resolveSpecRow(string $raw, array $cate, array $dict): array
+    {
+        $parsed = $this->parseSpecPairs($raw);
+        if (!empty($parsed['error'])) {
+            return ['error' => $parsed['error']];
+        }
+
+        // ① 分类：只看末级分类（cate_id）自己挂的模板，不向一级分类兜底
+        $cid = (int) $cate['cate_id'];
+        $orderedTpls = $dict['tpls'][$cid] ?? [];
+        if (!$orderedTpls) {
+            return ['error' => '商品分类 ' . $cid . ' 没有挂规格模板，无法导入规格'
+                . '（先在后台「商品规格」页给该分类建模板）'];
+        }
+
+        // ②③ 逐对校验并定位：只在这个分类自己的模板里找项和值，找不到就失败
+        $rows = [];
+        $seen = [];
+        foreach ($parsed['pairs'] as $pair) {
+            $titleKey = mb_strtolower($pair['item']);
+            $valueKey = mb_strtolower($pair['value']);
+            $hit = null;
+            $titleFound = false;
+            foreach ($orderedTpls as $tplId) {
+                $item = $dict['items'][$tplId][$titleKey] ?? null;
+                if (!$item) {
+                    continue;
+                }
+                $titleFound = true;
+                $opt = $dict['opts'][$item['id']][$valueKey] ?? null;
+                if ($opt) {
+                    $hit = ['tpl_id' => $tplId, 'item_id' => $item['id'], 'opt' => $opt];
+                    break;
+                }
+            }
+            if (!$titleFound) {
+                return ['error' => '规格项「' . $pair['item'] . '」不存在于分类 ' . $cid . ' 的规格模板'];
+            }
+            if (!$hit) {
+                return ['error' => '规格值「' . $pair['value'] . '」不存在于规格项「' . $pair['item'] . '」下'
+                    . '（可到后台「商品规格」页核对）'];
+            }
+            // 同一对规格去重（单元格里重复粘贴同一行不会产生重复勾选）
+            $key = $hit['item_id'] . "\0" . $hit['opt']['id'];
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $rows[] = [
+                'category_id' => $dict['tpl_cid'][$hit['tpl_id']],
+                'tpl_id' => $hit['tpl_id'],
+                'item_id' => $hit['item_id'],
+                'val_id' => $hit['opt']['id'],
+                'val_name' => $hit['opt']['value'],   // 落库用库里原文，不沿用 Excel 的大小写
+            ];
+        }
+
+        // gid = 该末级分类的规格模板 id
+        $gid = (int) ($orderedTpls[0] ?? 0);
+
+        return ['rows' => $rows, 'gid' => (int) $gid];
+    }
+
+    /**
+     * writeSpecRows：把校验通过的规格写库 —— 勾选表插入 + attrs 写穿 + 包装/品牌镜像。
+     * 与后台编辑器保存（dealRule + dealOther）同一套口径：规格勾选是筛选真源，
+     * attrs 是它的投影（goodsAttrRows 派生 + 保留附加参数），「包装/方式」「品牌归属地」镜像行
+     * 由 common.php 的 sync 函数按商品字段补齐，保证分类页筛选/计数一致。
+     * 必须在商品行已存在之后调用（更新场景传 $preservedAttrs = 旧 attrs，附加参数不丢）。
+     */
+    private function writeSpecRows(int $goodsId, array $rows, int $gid, array $preservedAttrs = []): void
+    {
+        $insert = [];
+        foreach ($rows as $r) {
+            $r['goods_id'] = $goodsId;
+            $insert[] = $r;
+        }
+        Db::name('goods_rule_selected')->insertAll($insert);
+
+        // attrs 写穿：规格派生行 + 附加参数（与 dealOther 相同：传旧 attrs 则额外行保留）
+        $attrs = goodsAttrRows([$goodsId], $preservedAttrs ? [$goodsId => $preservedAttrs] : [], true, true)[$goodsId] ?? [];
+        Db::name('goods')->where('id', $goodsId)->update([
+            'gid' => $gid,
+            'attrs' => $attrs ? json_encode($attrs, JSON_UNESCAPED_UNICODE) : null,
+        ]);
+
+        // 与 dealOther 相同的两行镜像：包装/方式（真源 bzdw）、品牌归属地（真源 shudi）
+        if (function_exists('syncGoodsPackRule')) {
+            syncGoodsPackRule($goodsId);
+        }
+        if (function_exists('syncGoodsBrandOriginRule')) {
+            syncGoodsBrandOriginRule($goodsId);
+        }
+    }
+
+    /**
+     * specTextByGoods：导出用 —— 商品 id => 「规格项:规格值」多行文本。
+     * 按规格项 sort_order 排序（与前台参数信息展示同序），导出的文件可直接再导回来。
+     */
+    private function specTextByGoods(array $goodsIds): array
+    {
+        $goodsIds = array_values(array_unique(array_filter(array_map('intval', $goodsIds))));
+        if (!$goodsIds) {
+            return [];
+        }
+        $rows = Db::name('goods_rule_selected')->alias('s')
+            ->leftJoin('goods_rule_item i', 'i.id = s.item_id')
+            ->leftJoin('goods_rule_option o', 'o.id = s.val_id')
+            ->whereIn('s.goods_id', $goodsIds)
+            ->field('s.goods_id, i.title, i.sort_order, IF(s.val_name <> "", s.val_name, o.value) AS val_name')
+            ->order('i.sort_order asc, i.id asc, s.val_id asc')
+            ->select()->toArray();
+        $out = [];
+        foreach ($rows as $r) {
+            $title = trim((string) $r['title']);
+            $val = trim((string) $r['val_name']);
+            if ($title === '' || $val === '') {
+                continue;
+            }
+            $gid = (int) $r['goods_id'];
+            $prefix = isset($out[$gid]) ? $out[$gid] . "\n" : '';
+            $out[$gid] = $prefix . $title . ':' . $val;
+        }
+        return $out;
     }
 
     private function line(int $row, string $sku, string $name, string $status, string $msg): array
@@ -971,6 +1229,7 @@ class ProductExchangeService
             ['I', '最小起订量', '选填', '整数。'],
             ['J', '最小包装数量', '选填', '整数。'],
             ['K', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
+            ['L', '规格', '选填', '格式「规格项:规格值」，一行一对、可多行（单元格内 Alt+Enter 换行，或写字符 \n）。如第一行「排数:4」第二行「间距:1.0mm」。导入时依次校验：① 该商品分类挂有规格模板 → ② 规格项存在 → ③ 该项下有此规格值；任一步不满足该行上传失败并在日志说明。规格项/规格值以后台「商品规格」页该分类模板为准。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
 
@@ -1068,6 +1327,7 @@ class ProductExchangeService
             case 'glm':
             case 'bzdw':
             case 'original_price':
+            case 'spec':
             case 'sku':
             case 'name':
                 return (string) ($g[$key] ?? '');
@@ -1095,7 +1355,7 @@ class ProductExchangeService
         if (empty($idArr)) {
             return [];
         }
-        return Db::name('goods')->alias('g')
+        $list = Db::name('goods')->alias('g')
             ->leftJoin('seller s', 's.id = g.seller_id')
             ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,s.code as seller_code')
             ->whereIn('g.id', $idArr)
@@ -1103,6 +1363,12 @@ class ProductExchangeService
             ->order('g.id', 'desc')
             ->select()
             ->toArray();
+        // 「规格」列：按规格勾选表导出（一项一行「规格项:规格值」）
+        $specMap = $this->specTextByGoods(array_column($list, 'id'));
+        foreach ($list as $k => $g) {
+            $list[$k]['spec'] = $specMap[(int) $g['id']] ?? '';
+        }
+        return $list;
     }
 
     private function formatPrice($value): string
