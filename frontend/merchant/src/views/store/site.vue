@@ -14,7 +14,8 @@
           </div>
           <el-switch v-model="openSite" :active-value="1" :inactive-value="0" />
         </div>
-        <el-button :disabled="!info.store_url" @click="openStore">预览店铺</el-button>
+        <span class="auto">{{ autosaving ? '自动保存中…' : (autoSavedAt ? `草稿已保存 ${autoSavedAt}` : '改动会自动保存') }}</span>
+        <el-button :disabled="!previewPath" @click="openStore">预览店铺</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </div>
     </div>
@@ -141,11 +142,18 @@
                scaler 负责把布局尺寸也缩成缩放后的大小，这样外层滚动条按缩小后的尺寸走。 -->
           <div class="frame-wrap">
             <div v-if="previewUrl" class="frame-scaler" :style="scalerStyle">
-              <iframe class="frame" :style="frameStyle" :src="previewUrl" :key="iframeKey" title="店铺预览" />
+              <iframe
+                class="frame"
+                :style="frameStyle"
+                :src="previewUrl"
+                :key="iframeKey"
+                title="店铺预览"
+                @load="onFrameLoad"
+              />
             </div>
             <div v-else class="frame-empty">保存后才会生成预览地址</div>
           </div>
-          <p class="pv__tip">缩小版真实店铺页，随模板/素材变化；保存后点右上「预览店铺」看全屏效果</p>
+          <p class="pv__tip">实时缩小版模板页（/store/{{ info.id }}/about），改动自动保存后即刻刷新；点右上「预览店铺」看全屏</p>
         </div>
       </aside>
     </div>
@@ -155,18 +163,26 @@
 <script setup>
 // 店铺装修页：选模板 + 维护品牌素材/文案/联系方式，保存到 sp_seller（接口 /merchant/store/save）。
 // 布局：左侧编辑（模板 / 素材 / 文案 / 联系），右侧吸顶「真实店铺页缩小版」，顶部操作条吸顶常驻保存按钮。
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import ImageUploader from '@/components/ImageUploader.vue'
 
 // loading：页面拉取装修数据中，控制整体遮罩
 const loading = ref(false)
-// saving：保存按钮的转圈状态，避免重复提交
+// saving：手动保存按钮的转圈状态，避免重复提交
 const saving = ref(false)
+// autosaving：草稿自动保存中（与手动保存分开，避免互相抢按钮状态）
+const autosaving = ref(false)
+// autoSavedAt：最近一次草稿保存时间，顶部显示给商户看「已经落库了」
+const autoSavedAt = ref('')
+// loaded：首次数据回填完成标志；回填期间 watcher 会被触发，用它把自动保存挡掉
+const loaded = ref(false)
+// autoTimer：自动保存的防抖句柄
+let autoTimer = null
 // templates：后端下发的三套模板清单（key / name / desc / tags）
 const templates = ref([])
-// info：后端返回的店铺行，store_url 用来打开预览
+// info：后端返回的店铺行，store_url 用来拼预览地址
 const info = ref({})
 // openSite：官网化开关（0/1）；改了要保存才生效，只改本地状态
 const openSite = ref(0)
@@ -222,35 +238,62 @@ const curTpl = computed(() => templates.value.find((t) => t.key === form.site_tp
 // 因为 transform 只缩放视觉、不改布局尺寸，外层滚动会按未缩放的尺寸走，
 // 所以再套一个 scaler 把布局也缩成缩放后大小，滚动条才对齐缩小后的内容。
 const PV_W = 1280 // 预览视口宽度，按这个宽度渲染真实页面再整体缩放
-const PV_H = 2600 // 店铺首页较长，给足高度；缩放后约 640px，外层容器可滚动查看
 const PV_SCALE = 0.247 // 右栏可用宽约 316px / 1280 ≈ 0.247，缩略刚好铺满列宽
+// iframeH：iframe 高度，加载后由 onFrameLoad 按真实页面高度量出来（同源可直接读 contentDocument）
+const iframeH = ref(2600)
 // frameStyle：iframe 用真实尺寸渲染，再用 transform 缩放
-const frameStyle = {
+const frameStyle = computed(() => ({
   width: PV_W + 'px',
-  height: PV_H + 'px',
+  height: iframeH.value + 'px',
   transform: `scale(${PV_SCALE})`,
   transformOrigin: 'top left'
-}
+}))
 // scalerStyle：外框缩成缩放后的尺寸，让 .frame-wrap 的滚动按缩小后坐标走
-const scalerStyle = {
+const scalerStyle = computed(() => ({
   width: Math.round(PV_W * PV_SCALE) + 'px',
-  height: Math.round(PV_H * PV_SCALE) + 'px'
+  height: Math.round(iframeH.value * PV_SCALE) + 'px'
+}))
+
+// onFrameLoad：iframe 载入后量真实页面高度，让「缩小的页面」完整显示、不被截断。
+// 图片是后加载的，所以量三次（立即 / 0.8s / 2s），取最大值。
+function onFrameLoad(ev) {
+  // 同源才能读 contentDocument；拿不到就直接用默认高度
+  const doc = ev?.target?.contentDocument
+  if (!doc) return
+  // measure：把文档实际滚动高度写进 iframeH，上限 12000 防止异常页面撑爆
+  const measure = () => {
+    const h = Math.max(doc.documentElement?.scrollHeight || 0, doc.body?.scrollHeight || 0)
+    if (h > 800) iframeH.value = Math.min(h, 12000)
+  }
+  // 立即量一次（骨架已渲染）
+  measure()
+  // 图片/字体加载完再补两次，避免高度偏小把底部裁掉
+  setTimeout(measure, 800)
+  setTimeout(measure, 2000)
 }
 
-// previewUrl：真实店铺页地址（同源）；info.store_url 是后端拼好的 /store/{id}
-const previewUrl = computed(() => {
-  // 没拿到地址（多半还没保存过）就给空，UI 显示占位文案
+// previewPath：模板真正渲染在 /store/{id}/about（商家店铺页），后端下发的 store_url 是 /store/{id}，
+// 这里补上 /about，保证预览/按钮打开的就是模板页，而不是店铺主壳页
+const previewPath = computed(() => {
+  // 还没拿到地址时返回空串，UI 走占位文案
   const u = info.value?.store_url
-  return u ? window.location.origin + u : ''
+  if (!u) return ''
+  // 后端以后若直接下发带 /about 的地址，这里不再重复拼接
+  return /\/about$/.test(u) ? u : u.replace(/\/+$/, '') + '/about'
 })
 
-// iframeKey：保存成功后自增，强制 iframe 重新加载，拿到最新模板与素材
+// previewUrl：iframe 用的绝对地址（同源，才能带上商户登录态）
+const previewUrl = computed(() => (previewPath.value ? window.location.origin + previewPath.value : ''))
+
+// iframeKey：保存/自动保存成功后自增，强制 iframe 重新加载，拿到最新模板与素材
 const iframeKey = ref(0)
 
 // load：拉取当前店铺装修数据并回填表单
 async function load() {
   // 开遮罩，防止用户在半加载状态下编辑
   loading.value = true
+  // 回填期间先关掉自动保存，否则逐字段赋值会触发一堆保存请求
+  loaded.value = false
   try {
     // 接口返回 { info, templates }
     const res = await request.get('/merchant/store/info')
@@ -275,6 +318,24 @@ async function load() {
   } finally {
     // 无论成功失败都要收遮罩，否则页面永远转圈
     loading.value = false
+    // 等本轮 watcher 跑完再打开自动保存开关，避免回填被当成用户编辑
+    await nextTick()
+    loaded.value = true
+  }
+}
+
+// buildPayload：组装提交体。手动保存与自动保存共用，保证两边写的字段完全一致
+function buildPayload() {
+  return {
+    ...form,
+    // 轮播图数组转 JSON（URLSearchParams 表达不了嵌套数组）
+    spics: JSON.stringify(form.spics || []),
+    // 公司实景图数组转 JSON
+    shop_pic: JSON.stringify(form.shop_pic || []),
+    // 荣誉资质数组转 JSON
+    honor: JSON.stringify(form.honor || []),
+    // 开关归一成 0/1 再发
+    site_open: openSite.value
   }
 }
 
@@ -293,20 +354,8 @@ async function save() {
   // 进入保存中状态，按钮转圈并禁止重复点
   saving.value = true
   try {
-    // 组装提交体：开关与模板一起提交，数组字段转 JSON 串
-    const payload = {
-      ...form,
-      // 轮播图数组转 JSON（URLSearchParams 表达不了嵌套数组）
-      spics: JSON.stringify(form.spics || []),
-      // 公司实景图数组转 JSON
-      shop_pic: JSON.stringify(form.shop_pic || []),
-      // 荣誉资质数组转 JSON
-      honor: JSON.stringify(form.honor || []),
-      // 开关归一成 0/1 再发
-      site_open: openSite.value
-    }
     // 保存接口只写白名单字段，多余键会被后端忽略
-    await request.post('/merchant/store/save', payload)
+    await request.post('/merchant/store/save', buildPayload())
     // 提示里带上下一步动作，避免商户以为保存完就自动上线
     ElMessage.success('已保存，点「预览店铺」查看效果')
     // 重新拉一次，把后端清洗过的值（例如非法官网地址被清空）显示出来
@@ -321,12 +370,46 @@ async function save() {
   }
 }
 
-// openStore：新窗口打开店铺页看真实效果；没拿到店铺地址时按钮已置灰
+// scheduleAutoSave：表单任意变动后防抖落库。上传图片、切模板、改文案都会触发，
+// 这样右侧 iframe 才能「实时」变（iframe 读的是库里的数据，不落库就不会变）
+function scheduleAutoSave() {
+  // 清掉上一次待执行的保存，避免连续输入发一堆请求
+  if (autoTimer) clearTimeout(autoTimer)
+  autoTimer = setTimeout(() => { autoSave() }, 1200)
+}
+
+// autoSave：静默保存草稿。失败不弹窗（拦截器已提示），也不打扰正在编辑的商户
+async function autoSave() {
+  // 联系人/手机号是后端硬校验，没填时直接跳过，避免每次输入都报错
+  if (!form.contacts || !form.phone) return
+  // 手动保存进行中时让位，避免两次请求交叉覆盖
+  if (saving.value || autosaving.value) return
+  autosaving.value = true
+  try {
+    // 与手动保存完全同一份提交体，保证预览所见即所存
+    await request.post('/merchant/store/save', buildPayload())
+    // 记录时间，顶部显示「草稿已保存」
+    autoSavedAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    // 强制 iframe 重新加载，立刻看到新素材/新文案
+    iframeKey.value++
+  } catch (e) {
+    /* 拦截器已提示，自动保存失败不回滚用户输入 */
+  } finally {
+    autosaving.value = false
+  }
+}
+
+// 深度监听整个表单：素材数组的增删、文案输入、模板切换都算改动
+watch(form, () => { if (loaded.value) scheduleAutoSave() }, { deep: true })
+// 官网化开关不在 form 里，单独监听
+watch(openSite, () => { if (loaded.value) scheduleAutoSave() })
+
+// openStore：新窗口打开模板页看全屏效果（/store/{id}/about）
 function openStore() {
-  // store_url 由后端拼好（/store/{id}），这里只负责打开
-  if (!info.value.store_url) return
+  // previewPath 已经是补好 /about 的路径，没值时按钮本身是置灰的
+  if (!previewPath.value) return
   // noopener 防止新窗口拿到本页 window 引用
-  window.open(info.value.store_url, '_blank', 'noopener')
+  window.open(previewPath.value, '_blank', 'noopener')
 }
 
 onMounted(load)
@@ -350,6 +433,8 @@ onMounted(load)
 .topbar__left h2 { margin: 0 0 4px; font-size: 18px; }
 .topbar__left p { margin: 0; max-width: 720px; color: var(--m-muted); font-size: 12px; line-height: 1.7; }
 .topbar__right { display: flex; flex-shrink: 0; align-items: center; gap: 10px; }
+/* 自动保存状态文字：不抢主按钮注意力，只做状态提示 */
+.auto { color: #9aa3af; font-size: 11px; white-space: nowrap; }
 
 /* 官网化开关：开启后整体变蓝，让状态一眼可见 */
 .switch { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--m-border); border-radius: var(--m-radius); background: #fafbfc; }
