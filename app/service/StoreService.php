@@ -438,7 +438,7 @@ class StoreService
 
         $info = (new Seller())
             ->with(['type'])
-            ->field('id,type_id,name,shop_logo,spics,follow_num,desc,contacts,phone,address,score,desc_match,seller_service,express_service,create_time,view,cate_id,tel,qq,shop_pic,brand_id,cate_id,ys,email,honor,apply_id,web')
+            ->field('id,type_id,name,shop_logo,spics,follow_num,desc,contacts,phone,address,score,desc_match,seller_service,express_service,create_time,view,cate_id,tel,qq,shop_pic,brand_id,cate_id,ys,email,honor,apply_id,web,site_tpl,site_open,site_diy')
             ->where(['id' => $param['id']])->find()->toArray();
  
         //分类
@@ -478,11 +478,18 @@ $ins = arrayReturnString($cateStr);
             $info['cname'] = mb_substr($stra, 0, -1);
         }
         //图片
-        $info['shop_pic'] = @json_decode($info['shop_pic'], true)[0];
+        // shop_pic 历史上有两种存法：单张路径字符串（老数据，如 seller 78）与 JSON 数组。
+        // 统一成数组，官网模板（公司实景区）才能安全地 v-for；老的 echo 单值场景取 [0] 即可
+        $info['shop_pic'] = $this->decodeJsonArr($info['shop_pic'] ?? null);
 
 
-        $info['spics'] = json_decode($info['spics'], true);
-        $info['honor'] = json_decode($info['honor'], true);
+        $info['spics'] = $this->decodeJsonArr($info['spics'] ?? null);
+        $info['honor'] = $this->decodeJsonArr($info['honor'] ?? null);
+
+        // 店铺官网化三列：与 getStore() 同口径解码与兜底，保证 detail/about/contact 三个接口返回结构一致
+        $info['site_diy'] = $this->decodeJsonObj($info['site_diy'] ?? null);
+        $info['site_tpl'] = in_array(($info['site_tpl'] ?? ''), ['a', 'b', 'c'], true) ? $info['site_tpl'] : 'a';
+        $info['site_open'] = intval($info['site_open'] ?? 0) === 1 ? 1 : 0;
 
         return $info;
     }
@@ -1446,7 +1453,7 @@ $ins = arrayReturnString($cateStr);
 
         $info = (new Seller())
             ->with(['type'])
-            ->field('id,type_id,name,shop_logo,follow_num,desc,contacts,phone,address,score,desc_match,seller_service,express_service,create_time,view,cate_id,tel,qq,shop_pic,brand_id,cate_id,web')
+            ->field('id,type_id,name,shop_logo,follow_num,desc,contacts,phone,address,score,desc_match,seller_service,express_service,create_time,view,cate_id,tel,qq,shop_pic,brand_id,cate_id,web,site_tpl,site_open,site_diy,spics,honor,ys')
             ->where(['id' => $param['id'] ])->find()->toArray();
 //  ->where(['id' => $param['id'],'open'=>1])->find()->toArray();
         //产品
@@ -1602,11 +1609,45 @@ $ins = arrayReturnString($cateStr);
         $info['pages'] = $pager;
         $info['cid'] = $param['cid']??0;
 
-
-
+        // 店铺官网化：spics/honor/site_diy 在库里是 JSON 文本，这里解码成数组供模板直接用；
+        // site_tpl 兜底成 'a'、site_open 兜底成 0，避免历史脏值让前端模板匹配失败
+        $info['spics'] = $this->decodeJsonArr($info['spics'] ?? null);
+        $info['honor'] = $this->decodeJsonArr($info['honor'] ?? null);
+        $info['site_diy'] = $this->decodeJsonObj($info['site_diy'] ?? null);
+        $info['site_tpl'] = in_array(($info['site_tpl'] ?? ''), ['a', 'b', 'c'], true) ? $info['site_tpl'] : 'a';
+        $info['site_open'] = intval($info['site_open'] ?? 0) === 1 ? 1 : 0;
 
         return dataReturn(0, 'success', compact('info'));
 
+    }
+
+    // decodeJsonArr：把库里的 JSON 文本解成数组；空值/非法 JSON 一律返回空数组，供模板 v-for 安全使用。
+    // 兼容「裸字符串路径」（老数据 shop_pic 直接存 /storage/xxx.jpg，不是 JSON），此时包装成单元素数组
+    private function decodeJsonArr($raw): array
+    {
+        if (is_array($raw)) {
+            return array_values($raw);
+        }
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return [];
+        }
+        $arr = json_decode($raw, true);
+        if (is_array($arr)) {
+            return array_values($arr);
+        }
+        // 不是合法 JSON——如果是路径样式就当单张图，其余（数字/占位符）丢弃
+        return preg_match('#^/?[\w\-./]+\.(jpe?g|png|gif|webp|bmp|svg)$#i', $raw) ? [$raw] : [];
+    }
+
+    // decodeJsonObj：把装修配置 JSON 解成对象（键值对）；空值/非法 JSON 返回空数组，前端按「全部缺省」处理
+    private function decodeJsonObj($raw): array
+    {
+        if (is_array($raw)) {
+            return $raw;
+        }
+        $arr = json_decode((string) $raw, true);
+        return is_array($arr) ? $arr : [];
     }
     // 新增：获取所有子分类ID（包含自身）
     private function getAllChildIds($cateId, $cateModel)

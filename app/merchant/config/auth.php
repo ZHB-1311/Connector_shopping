@@ -14,7 +14,10 @@ return [
     // 权限跳过
     'skip_auth' => [
         'index/password' => 1,
-        'index/getPort' => 1
+        'index/getPort' => 1,
+        // 店铺装修：只操作本商户自己的店铺（seller_id 取自会话），所有角色都可改自己的官网
+        'store/info' => 1,
+        'store/save' => 1,
     ],
 
     // 系统表不允许自动修改

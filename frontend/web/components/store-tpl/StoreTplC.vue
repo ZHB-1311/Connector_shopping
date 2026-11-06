@@ -1,0 +1,346 @@
+<template>
+  <div class="tc">
+    <!-- ===== 首屏：纯色品牌块（文字只压纯色，绝不压图）===== -->
+    <section class="tc-hero" :class="{ 'tc-hero--noimg': !banners.length }">
+      <div class="tc-hero__stage">
+        <div class="tc-hero__bg" />
+        <div class="container tc-hero__in">
+          <span class="tc-hero__tag">{{ ys || '厂家直供 · 现货速发' }}</span>
+          <h2 class="tc-hero__name">{{ name }}</h2>
+          <p class="tc-hero__sub">共 <b class="num">{{ goodsCount }}</b> 个在售型号，支持按参数筛选询价</p>
+          <div class="tc-hero__ops">
+            <NuxtLink class="tc-btn tc-btn--main" :to="catalogTo">立即选购</NuxtLink>
+            <a v-if="webUrl" class="tc-btn" :href="webUrl" target="_blank" rel="noopener noreferrer">品牌官网</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 轮播图单独成带：图片本身可能带文字，不与标题叠在一起 -->
+      <div v-if="banners.length" class="tc-slider">
+        <div class="tc-slider__track">
+          <NuxtLink
+            v-for="(b, i) in banners"
+            :key="b.src"
+            class="tc-slider__slide"
+            :class="{ 'is-on': i === cur }"
+            :to="b.to"
+          >
+            <img :src="b.src" :alt="`${name} 图 ${i + 1}`" loading="lazy">
+          </NuxtLink>
+        </div>
+        <div v-if="banners.length > 1" class="tc-slider__dots">
+          <button
+            v-for="(b, i) in banners"
+            :key="b.src"
+            type="button"
+            :class="{ 'is-on': i === cur }"
+            :aria-label="`第 ${i + 1} 张`"
+            @click="cur = i"
+          />
+        </div>
+      </div>
+
+      <!-- 促销三宫格：类目入口 / 热销 / 资质，给买家三条「下一步」 -->
+      <div class="container tc-quick">
+        <NuxtLink class="tc-quick__item" :to="catalogTo">
+          <b>全部分类</b>
+          <span>{{ cateCount }} 个主营类目</span>
+        </NuxtLink>
+        <NuxtLink class="tc-quick__item" :to="{ path: catalogTo, query: { stock: 1 } }">
+          <b>现货专区</b>
+          <span>仅看有库存型号</span>
+        </NuxtLink>
+        <NuxtLink v-if="honor.length" class="tc-quick__item" :to="`${catalogTo}#honor`">
+          <b>资质认证</b>
+          <span>{{ honor.length }} 项证书</span>
+        </NuxtLink>
+        <NuxtLink v-else class="tc-quick__item" :to="`${catalogTo}#contact`">
+          <b>联系我们</b>
+          <span>索取报价与样品</span>
+        </NuxtLink>
+      </div>
+    </section>
+
+    <!-- ===== 推荐商品瀑布：两行四列，图片大、价格醒目 ===== -->
+    <section class="tc-sec">
+      <div class="container">
+        <div class="tc-sechd">
+          <h2 class="tc-h2">热卖推荐</h2>
+          <NuxtLink class="tc-more" :to="catalogTo">查看全部 &gt;</NuxtLink>
+        </div>
+        <div class="tc-grid">
+          <NuxtLink v-for="g in goodsRows" :key="g.id" class="tc-card" :to="`/goods/${g.id}`">
+            <span class="tc-card__pic">
+              <img v-if="g.img" :src="g.img" :alt="g.name" loading="lazy">
+              <span v-else class="tc-card__ph">{{ (g.name || '?').slice(0, 1) }}</span>
+              <em v-if="g.stock <= 0" class="tc-card__soldout">缺货</em>
+            </span>
+            <span class="tc-card__no">{{ g.sku }}</span>
+            <span class="tc-card__name" :title="g.name">{{ g.name }}</span>
+            <span class="tc-card__foot">
+              <span class="tc-card__price">￥<b class="num">{{ g.price }}</b></span>
+              <span class="tc-card__moq">起订 {{ g.moq }}</span>
+            </span>
+          </NuxtLink>
+        </div>
+        <p v-if="!goodsRows.length" class="tc-empty">该店铺暂无可展示商品</p>
+      </div>
+    </section>
+
+    <!-- ===== 供应商实力：公司图 + 简介摘要 ===== -->
+    <section id="company" class="tc-sec tc-sec--alt">
+      <div class="container tc-power">
+        <div v-if="shopPics.length" class="tc-power__pics">
+          <img v-for="p in shopPics.slice(0, 2)" :key="p" :src="p" :alt="name" loading="lazy">
+        </div>
+        <div class="tc-power__txt">
+          <h2 class="tc-h2">供应商实力</h2>
+          <div class="tc-power__body" :class="{ 'is-clamp': !descOpen && longDesc }">
+            <p v-for="(p, i) in descParas" :key="i">{{ p }}</p>
+            <p v-if="!descParas.length" class="is-empty">该店铺还没有填写公司介绍。</p>
+          </div>
+          <button v-if="longDesc" class="tc-morebtn" type="button" @click="descOpen = !descOpen">{{ descOpen ? '收起' : '展开全文' }}</button>
+          <dl class="tc-power__facts">
+            <div v-if="cdate"><dt>成立</dt><dd class="num">{{ cdate }}</dd></div>
+            <div><dt>在售型号</dt><dd class="num">{{ goodsCount }}</dd></div>
+            <div><dt>关注</dt><dd class="num">{{ followNum }}</dd></div>
+            <div><dt>评分</dt><dd class="num">{{ score }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 资质 ===== -->
+    <section v-if="honor.length" id="honor" class="tc-sec">
+      <div class="container">
+        <h2 class="tc-h2">资质认证</h2>
+        <ul class="tc-honor">
+          <li v-for="(h, i) in honor" :key="h">
+            <img :src="h" :alt="`${name} 资质 ${i + 1}`" loading="lazy">
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <StoreSiteContact
+      tpl="c"
+      :name="name"
+      :contacts="contacts"
+      :contacts1="contacts1"
+      :tels="tels"
+      :email="email"
+      :qq="qq"
+      :address="address"
+      :cdate="cdate"
+      :ys="ys"
+      :web-url="webUrl"
+      :catalog-to="catalogTo"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+// StoreTplC：C 电商陈列 —— 全宽轮播 + 促销宫格 + 商品卡瀑布。
+// 面向「先看货再联系」的买家：首屏就是图与商品，搜索/筛选交给产品中心。
+const props = defineProps<{ info: any; cate?: any[]; goods?: any[] }>()
+
+// cur：轮播下标
+const cur = ref(0)
+// descOpen：简介展开态
+const descOpen = ref(false)
+
+const name = computed(() => String(props.info?.name || '').trim())
+const ys = computed(() => String(props.info?.ys || '').trim())
+const cdate = computed(() => String(props.info?.cdate || '').trim())
+const contacts = computed(() => String(props.info?.contacts || '').trim())
+const contacts1 = computed(() => String(props.info?.contacts1 || '').trim())
+const email = computed(() => String(props.info?.email || '').trim())
+const qq = computed(() => String(props.info?.qq || '').trim())
+const address = computed(() => String(props.info?.address || '').trim())
+const followNum = computed(() => Number(props.info?.follow_num || 0))
+const tels = computed(() => [props.info?.phone, props.info?.phone1].map((x) => String(x || '').trim()).filter(Boolean).join(' / '))
+
+// webUrl：裸域名补协议，非 http(s) 丢弃
+const webUrl = computed(() => {
+  const w = String(props.info?.web || '').trim()
+  if (!w) return ''
+  if (/^https?:\/\//i.test(w)) return w
+  return /^[\w-]+(\.[\w-]+)+/.test(w) ? `https://${w}` : ''
+})
+
+const catalogTo = computed(() => `/store/${props.info?.id}`)
+
+// score：综合评分，0 分显示 —
+const score = computed(() => {
+  const n = Number(props.info?.score || 0)
+  return Number.isFinite(n) && n > 0 ? n.toFixed(1) : '—'
+})
+const goodsCount = computed(() => Number(props.goods?.total || props.goods?.list?.length || 0))
+const cateCount = computed(() => (Array.isArray(props.cate) ? props.cate.length : 0))
+
+// banners：轮播图。每张点击都进产品中心（不绑具体商品，避免商户换商品后链接失效）
+const banners = computed(() => {
+  const list = Array.isArray(props.info?.spics) ? props.info.spics : []
+  const pics = Array.isArray(props.info?.shop_pic) ? props.info.shop_pic : []
+  const srcs = [...list, ...pics].map((x) => String(x || '').trim()).filter(Boolean)
+  return Array.from(new Set(srcs)).map((src) => ({ src, to: catalogTo.value }))
+})
+
+// shopPics：公司实景
+const shopPics = computed<string[]>(() => {
+  const pics = Array.isArray(props.info?.shop_pic) ? props.info.shop_pic : []
+  return pics.map((x) => String(x || '').trim()).filter(Boolean)
+})
+const honor = computed<string[]>(() => {
+  const list = Array.isArray(props.info?.honor) ? props.info.honor : []
+  return list.map((x) => String(x || '').trim()).filter(Boolean)
+})
+
+// descParas：简介切段
+const descParas = computed<string[]>(() => {
+  const raw = String(props.info?.desc || '').replace(/<[^>]+>/g, '')
+  return raw.split(/\n+/).map((s) => s.trim()).filter(Boolean)
+})
+const longDesc = computed(() => descParas.value.join('').length > 160)
+
+// goodsRows：商品卡数据（取前 8），moq 为空时显示 1
+const goodsRows = computed(() => {
+  const list = Array.isArray(props.goods?.list) ? props.goods.list : []
+  return list.slice(0, 8).map((g: any) => ({
+    id: g.id,
+    sku: String(g.sku || '').trim() || '—',
+    name: String(g.name || '').trim(),
+    price: Number(g.price || 0).toFixed(2),
+    stock: Number(g.stock || 0),
+    moq: Number(g.moq || 0) > 0 ? g.moq : 1,
+    img: firstImg(g)
+  }))
+})
+
+// firstImg：取滑块图第一张，兼容 JSON 字符串与数组
+function firstImg(g: any): string {
+  let arr = g?.slider_image ?? g?.logoimg ?? ''
+  if (typeof arr === 'string') {
+    try { arr = JSON.parse(arr) } catch { arr = arr ? [arr] : [] }
+  }
+  if (!Array.isArray(arr)) arr = arr ? [arr] : []
+  return arr.map((x) => String(x || '').trim()).filter(Boolean)[0] || ''
+}
+
+// 轮播自动播放：4.5 秒一张，只有一张时不启动
+let timer: any = null
+onMounted(() => {
+  if (!import.meta.client) return
+  if (banners.value.length < 2) return
+  timer = setInterval(() => {
+    cur.value = (cur.value + 1) % banners.value.length
+  }, 4500)
+})
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+})
+</script>
+
+<style scoped>
+.container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+/* ---------- 首屏：纯色品牌块 + 独立图片带 ---------- */
+.tc-hero { padding-bottom: 0; background: var(--c-bg); }
+.tc-hero__stage { position: relative; overflow: hidden; height: 280px; background: var(--c-dark); }
+/* 品牌块底色：主色渐变 + 细网格，纯 CSS，不依赖图片，文字永远清晰 */
+.tc-hero__bg { position: absolute; inset: 0; background: linear-gradient(120deg, var(--c-dark) 0%, #10395f 45%, var(--c-accent-dark) 100%); }
+.tc-hero__bg::after { position: absolute; inset: 0; opacity: .18; background-image: linear-gradient(rgba(255, 255, 255, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .16) 1px, transparent 1px); background-size: 44px 44px; content: ''; }
+.tc-hero__in { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; height: 280px; }
+.tc-hero__tag { padding: 4px 12px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-size: 12.5px; }
+.tc-hero__name { margin: 12px 0 0; color: #fff; font-size: var(--fs-xl); font-weight: 800; }
+.tc-hero__sub { margin: 8px 0 0; color: var(--c-dark-ink); font-size: var(--fs-sm); }
+.tc-hero__sub b { color: #fff; }
+.tc-hero__ops { display: flex; gap: 12px; margin-top: 20px; }
+.tc-btn { display: inline-flex; align-items: center; height: 42px; padding: 0 26px; border: 1px solid rgba(255, 255, 255, .4); border-radius: var(--r-pill); color: #fff; font-size: var(--fs-sm); text-decoration: none; transition: var(--ease); }
+.tc-btn:hover { border-color: #fff; background: rgba(255, 255, 255, .14); }
+.tc-btn--main { border-color: #fff; background: #fff; color: var(--c-accent); font-weight: 700; }
+.tc-btn--main:hover { background: var(--c-accent-soft); }
+
+/* 图片带：16:5 比例，边缘圆角，与品牌块之间有间隔；图为「contain 贴底」以免裁掉产品 */
+.tc-slider { position: relative; height: 240px; overflow: hidden; background: var(--c-line-2); }
+.tc-slider__track { position: relative; height: 100%; }
+.tc-slider__slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .8s ease; }
+.tc-slider__slide.is-on { opacity: 1; }
+.tc-slider__slide img { width: 100%; height: 100%; object-fit: cover; }
+.tc-slider__dots { position: absolute; right: 50%; bottom: 14px; display: flex; gap: 8px; transform: translateX(50%); }
+.tc-slider__dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(11, 31, 51, .18); cursor: pointer; transition: var(--ease); }
+.tc-slider__dots button.is-on { width: 24px; border-radius: var(--r-pill); background: #fff; }
+
+/* 促销宫格：贴在图片带下方（有图时留正常间距，无图时上移压住品牌块下沿形成层次） */
+.tc-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.tc-hero--noimg .tc-quick { margin-top: -30px; }
+.tc-quick__item { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); text-decoration: none; transition: var(--ease); }
+.tc-quick__item:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); }
+.tc-quick__item b { color: var(--c-ink); font-size: var(--fs-sm); }
+.tc-quick__item span { color: var(--c-label); font-size: var(--fs-xs); }
+
+/* ---------- 通用 ---------- */
+.tc-sec { padding: 34px 0; }
+.tc-sec--alt { background: var(--c-card); }
+.tc-h2 { margin: 0 0 18px; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; }
+.tc-sechd { display: flex; align-items: baseline; justify-content: space-between; }
+.tc-more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; }
+.tc-more:hover { color: var(--c-accent); }
+
+/* 商品卡 */
+.tc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.tc-card { display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); text-decoration: none; transition: var(--ease); }
+.tc-card:hover { border-color: var(--c-accent); box-shadow: var(--sh-hover); transform: translateY(-3px); }
+.tc-card__pic { position: relative; display: flex; align-items: center; justify-content: center; height: 168px; margin-bottom: 10px; overflow: hidden; border-radius: var(--r-sm); background: var(--c-line-2); }
+.tc-card__pic img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .35s ease; }
+.tc-card:hover .tc-card__pic img { transform: scale(1.06); }
+.tc-card__ph { color: var(--c-label); font-size: 32px; font-weight: 800; }
+.tc-card__soldout { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: var(--r-xs); background: rgba(11, 31, 51, .72); color: #fff; font-size: 12px; font-style: normal; }
+.tc-card__no { color: var(--c-accent); font-family: var(--font-mono); font-size: 12.5px; }
+.tc-card__name { display: -webkit-box; overflow: hidden; height: 2.9em; margin: 4px 0 10px; color: var(--c-ink-2); font-size: var(--fs-xs); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tc-card__foot { display: flex; align-items: baseline; justify-content: space-between; margin-top: auto; }
+.tc-card__price { color: var(--c-price); font-size: var(--fs-xs); }
+.tc-card__price b { font-size: var(--fs-md); }
+.tc-card__moq { color: var(--c-label); font-size: 12px; }
+.tc-empty { padding: 40px 0; color: var(--c-label); text-align: center; }
+
+/* 供应商实力 */
+.tc-power { display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; align-items: start; }
+.tc-power__pics { display: grid; gap: 8px; }
+.tc-power__pics img { width: 100%; height: 150px; border-radius: var(--r-md); object-fit: cover; }
+.tc-power__body p { margin: 0 0 10px; color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.9; }
+.tc-power__body.is-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.tc-power__body .is-empty { color: var(--c-label); }
+.tc-morebtn { padding: 0; border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); cursor: pointer; }
+.tc-power__facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px dashed var(--c-line); }
+.tc-power__facts div { text-align: left; }
+.tc-power__facts dt { color: var(--c-label); font-size: 12.5px; }
+.tc-power__facts dd { margin: 4px 0 0; color: var(--c-ink); font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 700; }
+
+/* 资质 */
+.tc-honor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tc-honor li { display: flex; align-items: center; justify-content: center; height: 110px; overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); }
+.tc-honor img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* 悬浮咨询条：桌面端固定右下，窄屏隐藏避免挡内容 */
+.tc-fab { position: fixed; right: 24px; bottom: 96px; z-index: 30; display: flex; flex-direction: column; gap: 8px; }
+
+@media (max-width: 1100px) {
+  .tc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tc-honor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .container { padding: 0 14px; }
+  .tc-hero__stage { height: 220px; }
+  .tc-hero__in { height: 220px; }
+  .tc-slider { height: 150px; }
+  .tc-hero__name { font-size: var(--fs-lg); }
+  .tc-quick { grid-template-columns: 1fr; margin-top: -16px; }
+  .tc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tc-card__pic { height: 128px; }
+  .tc-power { grid-template-columns: 1fr; }
+  .tc-power__facts { grid-template-columns: repeat(2, 1fr); }
+  .tc-sec { padding: 22px 0; }
+  .tc-honor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>

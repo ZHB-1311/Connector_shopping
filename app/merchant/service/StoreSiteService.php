@@ -1,0 +1,156 @@
+<?php
+// +----------------------------------------------------------------------
+// | 店铺官网化装修（商户端）：模板选择、官网开关、店铺素材维护
+// +----------------------------------------------------------------------
+namespace app\merchant\service;
+
+use app\model\seller\Seller;
+
+class StoreSiteService
+{
+    // TEMPLATES：可选的店铺模板清单（key 即 sp_seller.site_tpl，前端卡片与 PC 模板组件靠它对齐）
+    const TEMPLATES = [
+        'a' => [
+            'key' => 'a',
+            'name' => 'A 经典官网',
+            'desc' => '深蓝 Banner + 公司介绍 + 荣誉资质墙，稳重的企业官网观感',
+            'tags' => ['品牌形象', '企业介绍', '资质展示'],
+        ],
+        'b' => [
+            'key' => 'b',
+            'name' => 'B 数据专业',
+            'desc' => '白底细线 + 关键数据条 + 主力型号参数表，突出型号、库存与交期',
+            'tags' => ['参数齐全', '技术采购', '数据驱动'],
+        ],
+        'c' => [
+            'key' => 'c',
+            'name' => 'C 电商陈列',
+            'desc' => '全宽轮播 + 促销位 + 商品瀑布流，像店铺一样把货摆满',
+            'tags' => ['商品陈列', '促销引流', '转化优先'],
+        ],
+    ];
+
+    // FIELDS：允许商户提交的列（白名单）。不在此表里的字段一律忽略，
+    // 避免商户端传入 status/rate/left_amount 等敏感列被写改
+    const FIELDS = [
+        'shop_logo', 'shop_pic', 'spics', 'honor', 'desc', 'ys',
+        'contacts', 'phone', 'contacts1', 'phone1', 'qq', 'email',
+        'web', 'address', 'cdate',
+    ];
+
+    // JSON_FIELDS：库里以 JSON 文本存储的列，保存前编码、读取后解码
+    const JSON_FIELDS = ['shop_pic', 'spics', 'honor'];
+
+    // base：商户会话信息（含 seller_id / is_super），构造函数里赋值
+    protected array $base = [];
+
+    public function __construct()
+    {
+        // 商户会话里的 seller_id 决定操作哪家店，不能从请求参数取，否则可越权改别家
+        $this->base = getUserInfo(config('shop.jwt_mer_key'));
+    }
+
+    // detail：读取当前店铺的装修数据；JSON 列已解码成数组，前端可直接绑定
+    public function detail(): array
+    {
+        $row = (new Seller())->findOne(['id' => $this->sellerId()])['data'] ?? [];
+        if (empty($row)) {
+            return dataReturn(-1, '店铺不存在');
+        }
+
+        // 逐个把 JSON 文本列解成数组，空值给空数组，避免前端 v-for 遇到 null 报错
+        foreach (self::JSON_FIELDS as $f) {
+            $arr = is_string($row[$f] ?? '') ? (json_decode($row[$f], true) ?: []) : [];
+            $row[$f] = is_array($arr) ? array_values($arr) : [];
+        }
+        // 装修配置是对象不是列表，单独解码成关联数组
+        $diy = is_string($row['site_diy'] ?? '') ? (json_decode($row['site_diy'], true) ?: []) : [];
+        $row['site_diy'] = is_array($diy) ? $diy : [];
+        // 模板键兜底：历史脏值或空值统一回落到 a，保证前端卡片一定有一个被选中
+        $row['site_tpl'] = isset(self::TEMPLATES[$row['site_tpl'] ?? '']) ? $row['site_tpl'] : 'a';
+        $row['site_open'] = intval($row['site_open'] ?? 0) === 1 ? 1 : 0;
+        // 预览链接：商户保存后可直接点开看线上效果
+        $row['store_url'] = '/store/' . $row['id'];
+
+        return dataReturn(0, 'success', [
+            'info' => $row,
+            'templates' => array_values(self::TEMPLATES),
+        ]);
+    }
+
+    // save：保存装修表单。模板与开关先校验，素材列按白名单逐个取值，
+    // 任何一项非法只影响它自己（例如官网网址不合法就清空），不阻塞其余字段保存
+    public function save(array $param): array
+    {
+        $row = (new Seller())->findOne(['id' => $this->sellerId()], 'id,contacts,phone')['data'] ?? [];
+        if (empty($row)) {
+            return dataReturn(-1, '店铺不存在');
+        }
+
+        $data = [];
+
+        // 模板：只接受 TEMPLATES 里定义的键，其它值直接回 a（不报错，避免前端版本不一致时保存失败）
+        $tpl = (string) ($param['site_tpl'] ?? '');
+        $data['site_tpl'] = isset(self::TEMPLATES[$tpl]) ? $tpl : 'a';
+
+        // 官网化开关：前端可能传 true/'1'/1，统一转成 1|0
+        $data['site_open'] = !empty($param['site_open']) ? 1 : 0;
+
+        // 素材与联系方式：只在提交了该键时写入，避免表单没带的字段被清空
+        foreach (self::FIELDS as $f) {
+            if (!array_key_exists($f, $param)) {
+                continue;
+            }
+            $v = $param[$f];
+            if (in_array($f, self::JSON_FIELDS, true)) {
+                // 多图字段：接受数组，过滤空串后重新编码；也兼容前端传 JSON 字符串
+                if (is_string($v)) {
+                    $v = json_decode($v, true);
+                }
+                $list = is_array($v) ? array_values(array_filter(array_map(function ($one) {
+                    return is_string($one) ? trim($one) : '';
+                }, $v))) : [];
+                $data[$f] = json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            } else {
+                $data[$f] = is_string($v) ? trim($v) : (string) $v;
+            }
+        }
+
+        // 官网网址：必须是 http(s)，否则清空——模板里会把它当外链打开，防止 javascript: 注入
+        if (array_key_exists('web', $data)) {
+            $web = $data['web'];
+            if ($web !== '' && !preg_match('#^https?://[^\s]+$#i', $web)) {
+                $data['web'] = '';
+            }
+        }
+
+        // 联系人/手机号沿用商户端原有校验口径（见 SystemService::saveInfo），但只在提交了它们时校验
+        if (isset($data['contacts']) && $data['contacts'] === '') {
+            return dataReturn(-10, '请输入联系人');
+        }
+        if (isset($data['phone']) && $data['phone'] !== '' && !isValidPhoneNumber($data['phone'])) {
+            return dataReturn(-11, '请输入正确的手机号');
+        }
+
+        // 手机号唯一性与原逻辑一致：不能与其它店铺重复（同号说明是同一个人开了两家店）
+        if (!empty($data['phone'])) {
+            $has = (new Seller())->findOne([
+                ['id', '<>', $this->sellerId()],
+                ['phone', '=', $data['phone']],
+            ])['data'];
+            if (!empty($has)) {
+                return dataReturn(-12, '该手机号已被绑定，无法操作');
+            }
+        }
+
+        $data['update_time'] = now();
+
+        return (new Seller())->updateByWhere($data, ['id' => $this->sellerId()]);
+    }
+
+    // sellerId：从商户会话里取店铺 id，取不到返回 0（外层会因查不到店铺而报错）
+    private function sellerId(): int
+    {
+        return intval($this->base['seller_id'] ?? 0);
+    }
+}

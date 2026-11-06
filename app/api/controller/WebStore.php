@@ -21,6 +21,11 @@ class WebStore extends WebBase
         }
         $res = $service->getInfo($param, 2);
         $res['data']['cate'] = $service->getCateList(['seller_id' => $param['id']])['data'];
+        // 店铺官网化：给前端一个现成的布尔位与模板键，避免每个模板组件各自判空
+        $info = $res['data']['info'] ?? [];
+        $res['data']['has_site'] = intval($info['site_open'] ?? 0) === 1;
+        $res['data']['tpl'] = in_array(($info['site_tpl'] ?? ''), ['a', 'b', 'c'], true) ? $info['site_tpl'] : 'a';
+        $res['data']['web'] = trim((string) ($info['web'] ?? ''));
         return json($res);
     }
 

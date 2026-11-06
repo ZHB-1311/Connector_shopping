@@ -66,23 +66,31 @@ const name = computed(() => String(info.value?.name || '').trim())
 const logo = computed(() => String(info.value?.shop_logo || '').trim())
 const ys = computed(() => String(info.value?.ys || '').trim())
 
-// current：当前高亮哪个导航项（首页=about，公司介绍=about#company，产品中心=商家目录）
+// current：当前高亮哪个导航项（首页=about 或 home，公司介绍=about#company，产品中心=商家目录）
 const current = computed(() => {
   const p = route.path
+  if (p.endsWith('/home')) return 'home'
   if (p.endsWith('/about')) return route.hash === '#company' ? 'company' : 'home'
   if (p.endsWith('/journal')) return 'journal'
   if (p.endsWith('/news')) return 'news'
   return 'catalog'
 })
 
-// menus：品牌导航，顺序对齐旧站 header_store_nav；「联系我们 / 发站内信」页面做好后补进数组
-const menus = computed(() => [
-  { key: 'home', label: '首页', to: `/store/${id.value}/about` },
-  { key: 'catalog', label: '产品中心', to: `/store/${id.value}` },
-  { key: 'company', label: '公司介绍', to: `/store/${id.value}/about#company` },
-  { key: 'journal', label: '期刊', to: `/store/${id.value}/journal` },
-  { key: 'news', label: '新闻资讯', to: `/store/${id.value}/news` }
-])
+// menus：品牌导航。「首页」在开启官网化的店铺指向官网模板页（/store/{id}/home），否则沿用 about
+const menus = computed(() => {
+  // siteOpen：商户在「店铺装修」里打开了官网化
+  const siteOpen = Number(info.value?.site_open || 0) === 1
+  // homeTo：首页地址，随开关变化
+  const homeTo = siteOpen ? `/store/${id.value}/home` : `/store/${id.value}/about`
+  // 产品中心始终是产品目录 /store/{id}，筛选链路不变
+  return [
+    { key: 'home', label: '首页', to: homeTo },
+    { key: 'catalog', label: '产品中心', to: `/store/${id.value}` },
+    { key: 'company', label: '公司介绍', to: `${homeTo}#company` },
+    { key: 'journal', label: '期刊', to: `/store/${id.value}/journal` },
+    { key: 'news', label: '新闻资讯', to: `/store/${id.value}/news` }
+  ]
+})
 
 // doSearch：店内搜索暂时落到全站搜索（只搜本店要后端加 wd 过滤，见文档阶段 2）
 function doSearch() {
