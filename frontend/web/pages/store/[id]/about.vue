@@ -1,5 +1,21 @@
 <template>
-  <div class="sa-page">
+  <!-- 开启官网化的店铺：about 直接渲染新模板（A/B/C 由商户在「店铺装修」里选）；
+       未开启的店铺仍走原来的「左栏诚信档案 + 右栏热销/介绍/荣誉/资讯」版式 -->
+  <div v-if="siteOpen" class="sa-site">
+    <StoreSiteHead :tpl="tpl" active="home" />
+    <component :is="tplComp" v-if="info" :info="info" :cate="cateList" :goods="goodsBox" />
+    <section class="sah-cta">
+      <div class="container sah-cta__in">
+        <div>
+          <h2 class="sah-cta__t">想看全部 {{ goodsTotal }} 个在售型号？</h2>
+          <p class="sah-cta__d">产品中心支持按类目、规格参数、库存与价格筛选，也能在结果中搜索型号。</p>
+        </div>
+        <NuxtLink class="sah-cta__btn" :to="`/store/${id}`">进入产品中心</NuxtLink>
+      </div>
+    </section>
+  </div>
+
+  <div v-else class="sa-page">
     <StoreBanner :images="spics" :height="420" />
 
     <div class="container sa-body">
@@ -80,11 +96,33 @@
 </template>
 
 <script setup lang="ts">
-// 店铺「商家店铺」页（迷你站首页）：banner 轮播 + 左栏诚信档案 + 右栏热销/公司介绍/荣誉/资讯。
-// 品牌头与导航由页面外壳 [id].vue 的 StoreSiteHeader 提供（本页声明 storeSite: true）。
-definePageMeta({ middleware: 'staff', storeSite: true })
+// 店铺「商家店铺」页（迷你站首页）。两种形态：
+// ① 未开官网化：banner 轮播 + 左栏诚信档案 + 右栏热销/公司介绍/荣誉/资讯（原版式，不动）；
+// ② 已开官网化（sp_seller.site_open=1）：直接渲染商户选定的官网模板 StoreTplA/B/C。
+// 品牌头与导航：官网形态由本页自己的 StoreSiteHead 提供（含关注/商家店铺/进入品牌官网动作区），
+// 旧形态由外壳 [id].vue 的 StoreSiteHeader 提供。所以这里不再声明 storeSite——
+// 外壳一律给旧头，官网形态下会被本页的 StoreSiteHead 替代，避免两层头叠加。
+definePageMeta({ middleware: 'staff' })
+
+import StoreSiteHead from '~/components/store-tpl/StoreSiteHead.vue'
+import StoreTplA from '~/components/store-tpl/StoreTplA.vue'
+import StoreTplB from '~/components/store-tpl/StoreTplB.vue'
+import StoreTplC from '~/components/store-tpl/StoreTplC.vue'
 
 const { id, info, cate } = await useStoreDetail()
+
+// siteOpen：商户在「店铺装修」里是否开启了官网化
+const siteOpen = computed(() => Number(info.value?.site_open || 0) === 1)
+// tpl：模板键，脏值一律回落 a（避免组件解析失败白屏）
+const tpl = computed<'a' | 'b' | 'c'>(() => {
+  const t = String(info.value?.site_tpl || 'a')
+  return t === 'b' || t === 'c' ? t : 'a'
+})
+// tplComp：模板键 → 模板组件
+const tplComp = computed(() => ({ a: StoreTplA, b: StoreTplB, c: StoreTplC }[tpl.value]))
+
+// cateList：店铺主营类目（desc 接口的 info.cate_list），官网模板的「主营类目数」与类目入口用
+const cateList = computed<any[]>(() => goodsBox.value.cate || [])
 
 // spics：店铺 banner 图数组（sp_seller.spics），没传图时 StoreBanner 自己不渲染
 const spics = computed<string[]>(() => {
@@ -104,6 +142,39 @@ const { data } = await useAsyncData(
   { watch: [id] }
 )
 
+// 官网模板需要「按销量取到的商品 + 总数 + 类目」，about 接口给的是取前 8 的 goods_list、且无 cate_list，
+// 所以官网形态下额外拉一次 desc 接口（与产品目录页同源，数据口径一致）
+const { data: descData } = await useAsyncData(
+  () => `store-about-desc-${id.value}`,
+  async () => {
+    // 只有官网形态才需要，未开启时不请求，避免给存量页面增加一次无谓请求
+    if (!siteOpen.value) return {}
+    try {
+      return await apiGet<any>('/api/webStore/desc', { id: id.value, limit: 24 })
+    } catch {
+      return {}
+    }
+  },
+  { watch: [id] }
+)
+
+// goodsBox：官网模板的统一数据形状 { list, total, cate }。
+// desc 接口的 goods_list 是分页对象（{ total, data }），这里拍平；取不到时回退 about 接口的 goods_list
+const goodsBox = computed(() => {
+  const page = descData.value?.info?.goods_list
+  const arr = Array.isArray(page?.data) ? page.data : []
+  const fallback = Array.isArray(data.value?.info?.goods_list) ? data.value.info.goods_list : []
+  const list = arr.length ? arr : fallback
+  return {
+    list,
+    total: Number(page?.total || 0) || list.length,
+    cate: Array.isArray(descData.value?.info?.cate_list) ? descData.value.info.cate_list : []
+  }
+})
+
+// goodsTotal：在售商品总数，给官网形态底部 CTA 用
+const goodsTotal = computed(() => goodsBox.value.total)
+
 const goods = computed<any[]>(() => data.value?.info?.goods_list || [])
 const news = computed<any[]>(() => data.value?.info?.alist || [])
 const honors = computed<string[]>(() => {
@@ -120,6 +191,19 @@ useHead({ title: `${info.value?.name || '店铺'} - 商家店铺 - 电子元器�
 </script>
 
 <style scoped>
+/* ---------- 官网形态（site_open=1）---------- */
+.sa-site { min-height: 100vh; background: var(--c-card); }
+.sa-site .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+.sah-cta { padding: 30px 0 44px; background: var(--c-card); }
+.sah-cta__in { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-accent-soft); }
+.sah-cta__t { margin: 0; color: var(--c-ink); font-size: var(--fs-md); font-weight: 700; }
+.sah-cta__d { margin: 6px 0 0; color: var(--c-muted); font-size: var(--fs-xs); }
+.sah-cta__btn { flex: 0 0 auto; display: inline-flex; align-items: center; height: 42px; padding: 0 26px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.sah-cta__btn:hover { background: var(--c-accent-dark); }
+@media (max-width: 900px) {
+  .sa-site .container { padding: 0 14px; }
+  .sah-cta__in { flex-direction: column; align-items: flex-start; padding: 18px; }
+}
 .sa-page {
   display: flex;
   flex-direction: column;

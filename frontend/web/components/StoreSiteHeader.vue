@@ -66,22 +66,19 @@ const name = computed(() => String(info.value?.name || '').trim())
 const logo = computed(() => String(info.value?.shop_logo || '').trim())
 const ys = computed(() => String(info.value?.ys || '').trim())
 
-// current：当前高亮哪个导航项（首页=about 或 home，公司介绍=about#company，产品中心=商家目录）
+// current：当前高亮哪个导航项（首页=about，公司介绍=about#company，产品中心=商家目录）
 const current = computed(() => {
   const p = route.path
-  if (p.endsWith('/home')) return 'home'
   if (p.endsWith('/about')) return route.hash === '#company' ? 'company' : 'home'
   if (p.endsWith('/journal')) return 'journal'
   if (p.endsWith('/news')) return 'news'
   return 'catalog'
 })
 
-// menus：品牌导航。「首页」在开启官网化的店铺指向官网模板页（/store/{id}/home），否则沿用 about
+// menus：品牌导航。about 页本身就是店铺首页（未开官网化是旧版式，开启后直接渲染 A/B/C 模板）
 const menus = computed(() => {
-  // siteOpen：商户在「店铺装修」里打开了官网化
-  const siteOpen = Number(info.value?.site_open || 0) === 1
-  // homeTo：首页地址，随开关变化
-  const homeTo = siteOpen ? `/store/${id.value}/home` : `/store/${id.value}/about`
+  // homeTo：首页地址固定为 about，官网化只是换版式，不换入口，避免老链接失效
+  const homeTo = `/store/${id.value}/about`
   // 产品中心始终是产品目录 /store/{id}，筛选链路不变
   return [
     { key: 'home', label: '首页', to: homeTo },

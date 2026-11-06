@@ -1,8 +1,9 @@
 <template>
   <div class="site">
-    <!-- 店铺迷你站（商家店铺/期刊/资讯）用品牌头；官网首页自带头部；商家目录页仍用全站头 -->
-    <StoreSiteHeader v-if="isStoreSite && !isBare" />
-    <AppHeader v-else-if="!isBare" />
+    <!-- 店铺迷你站（商家店铺/期刊/资讯）用品牌头；商家目录页仍用全站头。
+         官网化 about 页自带头部，外壳跳过，避免两层头 -->
+    <StoreSiteHeader v-if="isStoreSite && !hideShellHeader" />
+    <AppHeader v-else-if="!hideShellHeader" />
 
     <main class="site-main">
       <template v-if="isStoreSite">
@@ -52,11 +53,15 @@ definePageMeta({ layout: false, middleware: 'staff' })
 const route = useRoute()
 const { info } = await useStoreDetail()
 
-// isBare：官网首页（/store/{id}/home）自带完整头尾（StoreSiteHead + 自有布局），
-// 外壳不再插头部/面包屑/容器，否则会叠出两层头且内容被窄容器夹住
-const isBare = computed(() => route.path.endsWith('/home'))
-// isStoreSite：当前子页是否属于店铺迷你站（商家店铺/期刊/资讯/相册）
-const isStoreSite = computed(() => route.meta.storeSite === true || isBare.value)
+// isStoreSite：当前子页是否属于店铺迷你站（商家店铺/期刊/资讯/相册）。
+// about 页顶部始终由迷你站头承载（旧版式用外壳的 StoreSiteHeader，官网版式用页内的 StoreSiteHead），
+// 所以即便是 about 也走迷你站分支，不再套全站头与面包屑。
+const isStoreSite = computed(() => route.meta.storeSite === true || route.path.endsWith('/about'))
+// hideShellHeader：about 且已开官网化时，页面自带 StoreSiteHead，外壳不再重复渲染头部
+const hideShellHeader = computed(() => {
+  const p = route.path.endsWith('/about')
+  return p && Number(info.value?.site_open || 0) === 1
+})
 
 useHead({ title: `${info.value?.name || '店铺'} - 电子元器件之家` })
 </script>

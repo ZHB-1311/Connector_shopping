@@ -1,8 +1,5 @@
 <template>
   <div class="sd">
-    <!-- 官网化店铺：产品目录页顶部挂一条品牌条（含关注/商家店铺/进入品牌官网），
-         与全站头并存不冲突；官网首页在 /store/{id}/home -->
-    <StoreSiteBar v-if="siteOpen" />
     <StoreHeader active="desc" />
 
     <!-- ===== 类目筛选（对齐 www 站 desc 页：一级类目一行 + 选中类的二级类目一行） ===== -->
@@ -227,10 +224,6 @@ definePageMeta({ middleware: 'staff' })
 const route = useRoute()
 const router = useRouter()
 const { id, info } = await useStoreDetail()
-
-// siteOpen：是否开启了官网化（商户端「店铺装修」里的开关）。
-// 开启后本页顶部多挂一条官网化品牌条，并在标签区给「官网首页」入口；产品筛选逻辑保持不变
-const siteOpen = computed(() => Number(info.value?.site_open || 0) === 1)
 
 const { addToCart } = useCart()
 
