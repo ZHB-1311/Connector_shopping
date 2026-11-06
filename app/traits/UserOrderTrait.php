@@ -33,10 +33,19 @@ trait UserOrderTrait
     {
         $payOrderNo = makeOrderNo('P');
         $config = getConfByType('base');
-        // 把前端传的数字支付方式(1微信/2支付宝/3余额)映射成策略类型名，
-        // 供 PayProvider 构造使用；pay_type 配置键是字符串会取不到，必须用 pay_id_type
-        $typeName = config('pay.pay_id_type')[$param['pay_way']] ?? '';
-        if (empty($typeName)) {
+        // 兼容两种入参：小程序/H5/PC 详情页传 'wechat_pay' 等类型名，
+        // 订单列表页传数字 1/2/3；统一算出写库用的数字 ID 和策略用的类型名，
+        // 否则 new PayProvider(数字) 匹配不到分支会导致 strategy 为 null。
+        $payType2Id = config('pay.pay_type');
+        $payId2Type = config('pay.pay_id_type');
+        if (is_numeric($param['pay_way'])) {
+            $payWayId = intval($param['pay_way']);
+            $typeName = $payId2Type[$payWayId] ?? '';
+        } else {
+            $typeName = $param['pay_way'];
+            $payWayId = $payType2Id[$typeName] ?? 0;
+        }
+        if (empty($typeName) || empty($payWayId)) {
             return dataReturn(-5, '支付方式不存在');
         }
 
@@ -56,7 +65,7 @@ trait UserOrderTrait
             // 写入支付记录
             $orderPayLogModel->insert([
                 'order_id' => $param['order_id'],
-                'pay_way' => $param['pay_way'],
+                'pay_way' => $payWayId,
                 'pay_order_no' => $payOrderNo,
                 'status' => 1,
                 'create_time' => now()
@@ -64,7 +73,7 @@ trait UserOrderTrait
 
             // 更新订单信息
             $orderModel->where('id', $param['order_id'])->update([
-                'pay_way' => $param['pay_way'],
+                'pay_way' => $payWayId,
                 'pay_order_no' => $payOrderNo,
                 'update_time' => now()
             ]);
@@ -74,8 +83,8 @@ trait UserOrderTrait
                 $count += $vo['cart_num'];
             }
 
-            // 发起支付
-            $payProvider = new PayProvider($param['pay_way']);
+            // 发起支付：构造须传类型名字符串，传数字会导致 strategy 为 null
+            $payProvider = new PayProvider($typeName);
             $payParam = [
                 'out_trade_no' => $payOrderNo,
                 'total_amount' => $orderInfo['pay_price'],
@@ -87,7 +96,8 @@ trait UserOrderTrait
             ];
 
             $platform = $param['platform'] ?? '';
-            $res = $payProvider->payByPlatform($platform, $param['pay_way'], $payParam);
+            // 小程序分支内部按 'wechat_pay' 等字符串判断，同样要传类型名
+            $res = $payProvider->payByPlatform($platform, $typeName, $payParam);
             // PC端需要显示支付金额
             if (empty($platform)) {
                 $res['pay_price'] = $orderInfo['pay_price'];
@@ -95,7 +105,7 @@ trait UserOrderTrait
 
             Db::commit();
             return dataReturn(0, $orderInfo['order_no'], $res);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             return dataReturn(-6, $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
         }
