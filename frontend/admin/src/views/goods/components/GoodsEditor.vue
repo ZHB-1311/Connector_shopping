@@ -11,21 +11,21 @@
           {{ Number(form.is_show) === 1 ? '上架' : '下架' }}
         </el-tag>
         <span class="ed-summary__cate">{{ catePathText }}</span>
+        <!-- 导航收起后的唯一展开入口：导航整条隐藏了，必须留这个按钮否则收起来就回不去 -->
+        <button v-if="navCollapsed" type="button" class="ed-summary__navbtn" title="展开分区导航"
+          @click="navCollapsed = false">☰ 展开导航</button>
       </div>
 
       <div class="ed-layout">
         <!-- 左锚点导航：点击平滑滚动到对应分区，滚动时高亮跟随 -->
-        <!-- is-collapsed：收起态时导航条变窄、每个分区只显示第一个字，悬停按钮有完整名称提示 -->
-        <nav class="ed-nav" :class="{ 'is-collapsed': navCollapsed }">
-          <!-- 收起/展开开关：点一下翻转 navCollapsed，箭头方向跟随状态（«=可收起 »=可展开） -->
-          <button type="button" class="ed-nav__toggle" :title="navCollapsed ? '展开导航' : '收起导航'"
-            @click="navCollapsed = !navCollapsed">{{ navCollapsed ? '»' : '«' }}</button>
+        <!-- 收起时不渲染（v-show 会留占位），右侧内容区自动占满全宽 -->
+        <nav v-show="!navCollapsed" class="ed-nav">
+          <!-- 收起开关：点一下把 navCollapsed 置真，整条导航隐藏、内容区变全宽 -->
+          <button type="button" class="ed-nav__toggle" title="收起导航" @click="navCollapsed = true">«</button>
           <button v-for="s in SECTIONS" :key="s.key" type="button" class="ed-nav__item"
             :class="{ active: activeSection === s.key }" :title="s.label" @click="scrollToSection(s.key)">
-            <!-- 收起时只显示分区名的第一个字（基/价/P/图…），展开时显示全名 -->
-            <span class="ed-nav__txt">{{ navCollapsed ? s.label.slice(0, 1) : s.label }}</span>
-            <!-- 徽标（PIN 数/规格值数）占位较宽，收起后放不下，只在展开态显示 -->
-            <span v-if="!navCollapsed && sectionBadge(s.key)" class="ed-nav__badge">{{ sectionBadge(s.key) }}</span>
+            <span class="ed-nav__txt">{{ s.label }}</span>
+            <span v-if="sectionBadge(s.key)" class="ed-nav__badge">{{ sectionBadge(s.key) }}</span>
           </button>
         </nav>
 
@@ -542,7 +542,7 @@ const rawAttrs = ref([])
 
 // —— 左锚点导航 ——
 const activeSection = ref('base')
-// navCollapsed：左导航是否收起；true 时导航条变成窄条、分区名只留第一个字，点顶部 «/» 切换
+// navCollapsed：左导航是否整条隐藏；隐藏后右侧内容区占满全宽，摘要条右侧出现「☰ 展开导航」
 const navCollapsed = ref(false)
 const sectionEls = new Map()
 let sectionObserver = null
@@ -1271,10 +1271,14 @@ onBeforeUnmount(disconnectSections)
   background: transparent; color: #909399; font-size: 14px; cursor: pointer; transition: all .15s;
 }
 .ed-nav__toggle:hover { background: #ecf5ff; color: var(--el-color-primary); }
-/* 收起态：导航条从 160px 收窄成 52px 首字条，按钮文字居中、徽标隐藏 */
-.ed-nav.is-collapsed { width: 52px; }
-.ed-nav.is-collapsed .ed-nav__item { justify-content: center; padding: 9px 0; }
-.ed-nav.is-collapsed .ed-nav__badge { display: none; }
+
+/* 摘要条末端的「☰ 展开导航」：只在导航收起后出现，左对齐后方的剩余空间由 margin-left:auto 顶到右侧 */
+.ed-summary__navbtn {
+  margin-left: auto; padding: 4px 10px; border: 1px solid var(--el-border-color);
+  border-radius: 4px; background: #fff; color: var(--el-color-primary);
+  font-size: 12.5px; cursor: pointer; transition: all .15s;
+}
+.ed-summary__navbtn:hover { border-color: var(--el-color-primary); background: #ecf5ff; }
 
 /* 右侧分区滚动容器：高度撑满，自己滚 */
 .ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
@@ -1435,8 +1439,7 @@ onBeforeUnmount(disconnectSections)
 /* 窄屏（<1280）：导航收起成横向，图片区单列 */
 @media (max-width: 1280px) {
   .ed-layout { flex-direction: column; }
-  /* is-collapsed 的 52px 特异性更高，窄屏下要一并放宽，否则横向导航会被压成窄条 */
-  .ed-nav, .ed-nav.is-collapsed { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
+  .ed-nav { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
   .ed-media { grid-template-columns: 1fr; }
 }
 </style>
