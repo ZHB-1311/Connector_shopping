@@ -3,7 +3,8 @@
        未开启的店铺仍走原来的「左栏诚信档案 + 右栏热销/介绍/荣誉/资讯」版式 -->
   <div v-if="siteOpen" class="sa-site">
     <StoreSiteHead :tpl="tpl" active="home" />
-    <component :is="tplComp" v-if="info" :info="info" :cate="cateList" :goods="goodsBox" />
+    <!-- news：行业动态区块的数据源（about 接口的 alist），B/C 模板不需要时会自动忽略该属性 -->
+    <component :is="tplComp" v-if="info" :info="info" :cate="cateList" :goods="goodsBox" :news="news" />
     <section class="sah-cta">
       <div class="container sah-cta__in">
         <div>

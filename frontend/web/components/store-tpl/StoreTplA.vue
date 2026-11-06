@@ -1,122 +1,98 @@
 <template>
   <div class="ta">
-    <!-- ===== 首屏 Banner：轮播图打底，无图时用深蓝渐变兜底 ===== -->
-    <section class="ta-hero">
-      <div v-if="banners.length" class="ta-hero__bg">
-        <div
-          v-for="(b, i) in banners"
-          :key="b"
-          class="ta-hero__slide"
-          :class="{ 'is-on': i === cur }"
-          :style="{ backgroundImage: `url('${b}')` }"
-        />
-      </div>
-      <div class="ta-hero__mask" />
+    <!-- ===== 01 首屏：大图 + 居中主张 + 双按钮 ===== -->
+    <StoreHeroPanel
+      :bg="heroBg"
+      :kicker="name"
+      :title="heroTitle"
+      :subtitle="heroSub"
+      primary-text="查看产品中心"
+      :primary-to="catalogTo"
+      second-text="联系我们"
+      second-to="#contact"
+    />
 
-      <div class="container ta-hero__in">
-        <div class="ta-hero__txt">
-          <span class="ta-hero__tag">企业官网</span>
-          <h2 class="ta-hero__name">{{ name }}</h2>
-          <p v-if="ys" class="ta-hero__ys">{{ ys }}</p>
-          <p class="ta-hero__sub">{{ summary }}</p>
-          <div class="ta-hero__ops">
-            <NuxtLink class="ta-btn ta-btn--main" :to="catalogTo">
-              进入产品中心
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </NuxtLink>
-            <a v-if="webUrl" class="ta-btn" :href="webUrl" target="_blank" rel="noopener noreferrer">访问官方网站</a>
-          </div>
-        </div>
-
-        <!-- 首屏右侧数据：成立时间/在售型号/关注，给买家一个信任锚点 -->
-        <dl class="ta-hero__stats">
-          <div v-if="cdate" class="ta-stat">
-            <dt>成立时间</dt>
-            <dd class="num">{{ String(cdate).slice(0, 4) }}</dd>
-          </div>
-          <div class="ta-stat">
-            <dt>在售型号</dt>
-            <dd class="num">{{ goodsCount }}</dd>
-          </div>
-          <div class="ta-stat">
-            <dt>主营类目</dt>
-            <dd class="num">{{ cateCount }}</dd>
-          </div>
-          <div class="ta-stat">
-            <dt>关注人数</dt>
-            <dd class="num">{{ followNum }}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <!-- 轮播指示点：鼠标悬停/点击切换 -->
-      <div v-if="banners.length > 1" class="ta-hero__dots">
-        <button
-          v-for="(b, i) in banners"
-          :key="b"
-          type="button"
-          :class="{ 'is-on': i === cur }"
-          :aria-label="`第 ${i + 1} 张`"
-          @click="cur = i"
-        />
-      </div>
-    </section>
-
-    <!-- ===== 公司介绍：左文右图（公司实景），没有实景图时图片区不渲染 ===== -->
-    <section id="company" class="ta-sec">
-      <div class="container ta-company">
-        <div class="ta-company__txt">
-          <h2 class="ta-h2">公司介绍</h2>
-          <div class="ta-company__body" :class="{ 'is-clamp': !descOpen && longDesc }">
-            <p v-for="(p, i) in descParas" :key="i">{{ p }}</p>
-            <p v-if="!descParas.length" class="is-empty">该店铺还没有填写公司介绍。</p>
-          </div>
-          <button v-if="longDesc" class="ta-more" type="button" @click="descOpen = !descOpen">
-            {{ descOpen ? '收起' : '展开全文' }}
-          </button>
-        </div>
-
-        <div v-if="shopPics.length" class="ta-company__pics">
-          <img v-for="p in shopPics.slice(0, 3)" :key="p" :src="p" :alt="name" loading="lazy">
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 热销产品：取店铺销量前 8，点击进商品详情 ===== -->
-    <section class="ta-sec ta-sec--alt">
+    <!-- ===== 02 产品系列：一等公民，8 张卡 + 居中 CTA ===== -->
+    <section class="ta-sec">
       <div class="container">
-        <div class="ta-sechd">
-          <h2 class="ta-h2">热销产品</h2>
-          <NuxtLink class="ta-sechd__more" :to="catalogTo">查看全部型号 &gt;</NuxtLink>
+        <StoreSecHead
+          eyebrow="PRODUCT SERIES"
+          title="产品系列"
+          :desc="seriesDesc"
+        />
+        <StoreSeriesGrid :items="seriesItems" />
+        <div v-if="seriesItems.length" class="ta-cta">
+          <NuxtLink class="ta-cta__btn" :to="catalogTo">查看全部 {{ goodsTotal }} 个在售型号</NuxtLink>
         </div>
-        <div class="ta-goods">
-          <NuxtLink v-for="g in hotGoods" :key="g.id" class="ta-goods__item" :to="`/goods/${g.id}`">
-            <span class="ta-goods__pic">
-              <img v-if="g.img" :src="g.img" :alt="g.name" loading="lazy">
-              <span v-else class="ta-goods__ph">{{ (g.name || '?').slice(0, 1) }}</span>
-            </span>
-            <span class="ta-goods__no">{{ g.sku }}</span>
-            <span class="ta-goods__name" :title="g.name">{{ g.name }}</span>
-            <span class="ta-goods__price">￥<b class="num">{{ g.price }}</b><em>/{{ g.bzdw || 'PCS' }}</em></span>
-          </NuxtLink>
-        </div>
-        <p v-if="!hotGoods.length" class="ta-empty">该店铺暂无在售商品</p>
       </div>
     </section>
 
-    <!-- ===== 资质荣誉：honor 图片墙 ===== -->
-    <section v-if="honor.length" id="honor" class="ta-sec">
+    <!-- ===== 03 应用解决方案：类目驱动的编号卡（无类目时整块隐藏） ===== -->
+    <section v-if="useCases.length" class="ta-sec ta-sec--alt">
       <div class="container">
-        <h2 class="ta-h2">资质荣誉</h2>
-        <ul class="ta-honor">
-          <li v-for="(h, i) in honor" :key="h">
-            <img :src="h" :alt="`${name} 资质 ${i + 1}`" loading="lazy">
-          </li>
-        </ul>
+        <StoreSecHead
+          eyebrow="APPLICATIONS"
+          title="应用解决方案"
+          desc="按主营类目快速进入对应产品线，支持按规格参数二次筛选"
+        />
+        <StoreUseCaseRail :items="useCases" />
       </div>
     </section>
 
-    <!-- ===== 共用联系区块 ===== -->
+    <!-- ===== 04 我们的服务：把评分、库存、证书数翻译成买家关心的承诺 ===== -->
+    <section class="ta-sec">
+      <div class="container">
+        <StoreSecHead
+          eyebrow="OUR SERVICE"
+          title="我们的服务"
+          desc="从选型、拿样到批量交付，全流程由店铺直接负责"
+        />
+        <StoreServiceGrid :items="services" />
+      </div>
+    </section>
+
+    <!-- ===== 05 关于我们：深色背书带 ===== -->
+    <StoreAboutBand
+      anchor="company"
+      eyebrow="ABOUT US"
+      :name="name || '公司简介'"
+      :desc="descRaw"
+      :img="aboutImg"
+      :stats="stats"
+      :more-to="aboutMoreTo"
+      more-text="查看更多"
+    />
+
+    <!-- ===== 06 行业动态：1 大 + 4 小（无资讯时整块隐藏） ===== -->
+    <section v-if="newsItems.length" class="ta-sec">
+      <div class="container">
+        <StoreSecHead
+          eyebrow="NEWS"
+          title="行业动态"
+          :more-to="newsTo"
+          more-text="全部资讯"
+        />
+        <StoreNewsBoard :items="newsItems" :base-to="newsTo" :bg="aboutImg" />
+      </div>
+    </section>
+
+    <!-- ===== 07 资质荣誉：导航 #honor 锚点落在这里 ===== -->
+    <section v-if="honor.length" id="honor" class="ta-sec ta-sec--alt">
+      <div class="container">
+        <StoreSecHead eyebrow="CERTIFICATE" title="资质荣誉" desc="营业执照、体系认证与产品检测报告" />
+        <StoreHonorWall :images="honor" :name="name" />
+      </div>
+    </section>
+
+    <!-- ===== 08 合作品牌：从在售商品的品牌字段聚合，无品牌则隐藏 ===== -->
+    <section v-if="brands.length" class="ta-sec">
+      <div class="container">
+        <StoreSecHead eyebrow="PARTNERS" title="合作品牌" desc="在售型号覆盖的授权与代理品牌" />
+        <StoreBrandStrip :items="brands" />
+      </div>
+    </section>
+
+    <!-- ===== 09 联系我们（三套模板共用） ===== -->
     <StoreSiteContact
       tpl="a"
       :name="name"
@@ -130,204 +106,312 @@
       :ys="ys"
       :web-url="webUrl"
       :catalog-to="catalogTo"
+      :news-to="newsTo"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-// StoreTplA：A 经典官网 —— 深蓝 Banner + 公司介绍 + 热销产品 + 资质墙 + 联系我们。
-// 信息重心是「这家公司是谁、靠不靠谱」，商品只是佐证，所以只放销量前 8。
-const props = defineProps<{ info: any; cate?: any[]; goods?: any[] }>()
+// StoreTplA：A 经典官网 —— 首屏大图 + 产品系列 + 应用方案 + 服务承诺 + 关于我们 + 行业动态 + 资质 + 合作品牌。
+// 每个区块都是独立组件（store-tpl/Store*.vue），B/C 两套模板只需换组件顺序与配色即可复用。
+import StoreHeroPanel from '~/components/store-tpl/StoreHeroPanel.vue'
+import StoreSecHead from '~/components/store-tpl/StoreSecHead.vue'
+import StoreSeriesGrid from '~/components/store-tpl/StoreSeriesGrid.vue'
+import StoreUseCaseRail from '~/components/store-tpl/StoreUseCaseRail.vue'
+import StoreServiceGrid from '~/components/store-tpl/StoreServiceGrid.vue'
+import StoreAboutBand from '~/components/store-tpl/StoreAboutBand.vue'
+import StoreNewsBoard from '~/components/store-tpl/StoreNewsBoard.vue'
+import StoreHonorWall from '~/components/store-tpl/StoreHonorWall.vue'
+import StoreBrandStrip from '~/components/store-tpl/StoreBrandStrip.vue'
 
-// cur：Banner 当前下标，由定时器推进
-const cur = ref(0)
-// descOpen：公司介绍是否展开（默认截断到 3 行）
-const descOpen = ref(false)
+// props：info 店铺详情；cate 店铺类目树；goods { list, total } 在售商品；news 店铺资讯
+const props = defineProps<{ info: any; cate?: any[]; goods?: any[]; news?: any[] }>()
 
+// ===== 基础字段 =====
+// name：店铺名，首屏小字眉与关于我们都用它
 const name = computed(() => String(props.info?.name || '').trim())
+// ys：主营/一句话定位，首屏大标题优先用它（比店名更像官网主张）
 const ys = computed(() => String(props.info?.ys || '').trim())
-const cdate = computed(() => String(props.info?.cdate || '').trim())
+// descRaw：公司简介原文，交给 StoreAboutBand 自己剥标签切段
+const descRaw = computed(() => String(props.info?.desc || ''))
+// contacts / contacts1：联系人
 const contacts = computed(() => String(props.info?.contacts || '').trim())
 const contacts1 = computed(() => String(props.info?.contacts1 || '').trim())
+// email / qq / address：联系信息
 const email = computed(() => String(props.info?.email || '').trim())
 const qq = computed(() => String(props.info?.qq || '').trim())
 const address = computed(() => String(props.info?.address || '').trim())
+// cdate：成立时间（老字段，部分店铺为空），透传给联系区块
+const cdate = computed(() => String(props.info?.cdate || '').trim())
+// tels：主电话与备用电话合成一行
+const tels = computed(() =>
+  [props.info?.phone, props.info?.phone1].map((x) => String(x || '').trim()).filter(Boolean).join(' / ')
+)
+// followNum：关注人数
 const followNum = computed(() => Number(props.info?.follow_num || 0))
+// score：综合评分，0 视为未评分
+const score = computed(() => Number(props.info?.score || 0))
 
-// tels：主电话与备用电话合并成一行展示
-const tels = computed(() => [props.info?.phone, props.info?.phone1].map((x) => String(x || '').trim()).filter(Boolean).join(' / '))
-
-// webUrl：裸域名补协议，非 http(s) 不用（防注入）
+// ===== 派生地址 =====
+// id：店铺 id，拼接所有站内地址用
+const id = computed(() => Number(props.info?.id || 0))
+// catalogTo：产品中心（店铺目录页）
+const catalogTo = computed(() => `/store/${id.value}`)
+// newsTo：资讯列表页
+const newsTo = computed(() => `/store/${id.value}/news`)
+// webUrl：裸域名补协议；非 http(s) 一律丢弃，避免 javascript: 注入
 const webUrl = computed(() => {
+  // 取出库里配置的官网地址
   const w = String(props.info?.web || '').trim()
+  // 没配置就不渲染按钮
   if (!w) return ''
+  // 已带协议直接使用
   if (/^https?:\/\//i.test(w)) return w
+  // 只对「像域名」的裸串补 https，其余视为脏数据
   return /^[\w-]+(\.[\w-]+)+/.test(w) ? `https://${w}` : ''
 })
 
-const catalogTo = computed(() => `/store/${props.info?.id}`)
-
-// banners：首页轮播（spics），空则回退到公司图，都没有就用渐变底
-const banners = computed<string[]>(() => {
-  const list = Array.isArray(props.info?.spics) ? props.info.spics : []
-  const pics = Array.isArray(props.info?.shop_pic) ? props.info.shop_pic : []
-  const all = [...list, ...pics].map((x) => String(x || '').trim()).filter(Boolean)
-  return Array.from(new Set(all))
-})
-
-// shopPics：公司实景区，取 shop_pic（不重复用轮播）
-const shopPics = computed<string[]>(() => {
-  const pics = Array.isArray(props.info?.shop_pic) ? props.info.shop_pic : []
-  return pics.map((x) => String(x || '').trim()).filter(Boolean)
-})
-
-// honor：荣誉资质图
-const honor = computed<string[]>(() => {
-  const list = Array.isArray(props.info?.honor) ? props.info.honor : []
-  return list.map((x) => String(x || '').trim()).filter(Boolean)
-})
-
-// descParas：简介按空行/换行切段，去掉 HTML 标签
+// ===== 首屏 =====
+// heroTitle：首屏主张——优先 ys，其次店名
+const heroTitle = computed(() => ys.value || name.value || '欢迎访问本店官网')
+// descParas：简介切段，首屏摘要与关于我们都依赖它
 const descParas = computed<string[]>(() => {
-  const raw = String(props.info?.desc || '').replace(/<[^>]+>/g, '')
+  // 剥标签、统一换行
+  const raw = descRaw.value.replace(/<[^>]+>/g, '').replace(/\r\n?/g, '\n')
+  // 按换行切段并去空白
   return raw.split(/\n+/).map((s) => s.trim()).filter(Boolean)
 })
-// longDesc：段落总字数超过 160 才显示「展开全文」，避免短简介也出现按钮
-const longDesc = computed(() => descParas.value.join('').length > 160)
-
-// summary：首屏一句话概述，取简介首段前 80 字
-const summary = computed(() => {
+// heroSub：首屏副标题，取简介首段前 90 字
+const heroSub = computed(() => {
+  // 取第一段
   const s = descParas.value[0] || ''
-  return s.length > 80 ? `${s.slice(0, 80)}…` : s
+  // 超长截断加省略号，避免首屏文字过密
+  return s.length > 90 ? `${s.slice(0, 90)}…` : s
 })
 
-// goodsCount：店铺在售商品数（list 接口返回的 total；没有时退化为当前页条数）
-const goodsCount = computed(() => Number(props.goods?.total || props.goods?.list?.length || 0))
-// cateCount：店铺主营类目数（cate 接口返回的店铺自定义分类或商品分类）
-const cateCount = computed(() => (Array.isArray(props.cate) ? props.cate.length : 0))
-
-// hotGoods：热销前 8，字段名与后端 goods_list 对齐
-const hotGoods = computed(() => {
-  const list = Array.isArray(props.goods?.list) ? props.goods.list : []
-  return list.slice(0, 8).map((g: any) => ({
-    id: g.id,
-    sku: String(g.sku || '').trim() || '—',
-    name: String(g.name || '').trim(),
-    price: Number(g.price || 0).toFixed(2),
-    bzdw: String(g.bzdw || '').trim(),
-    img: firstImg(g)
-  }))
+// ===== 图片资源 =====
+// shopPics：公司实景图（可能是单张裸路径，后端已统一成数组）
+const shopPics = computed<string[]>(() => {
+  // 非数组一律当空，防止脏数据让 v-for 报错
+  const arr = Array.isArray(props.info?.shop_pic) ? props.info.shop_pic : []
+  // 逐个 trim 并去空
+  return arr.map((x: any) => String(x || '').trim()).filter(Boolean)
+})
+// spics：店铺轮播图
+const spics = computed<string[]>(() => {
+  // 同样做数组兜底
+  const arr = Array.isArray(props.info?.spics) ? props.info.spics : []
+  // 去空白后返回
+  return arr.map((x: any) => String(x || '').trim()).filter(Boolean)
+})
+// heroBg：首屏底图，轮播图优先，其次公司图
+const heroBg = computed(() => spics.value[0] || shopPics.value[0] || '')
+// aboutImg：关于我们右侧图，与首屏错开一张，避免重复观感
+const aboutImg = computed(() => shopPics.value[1] || shopPics.value[0] || spics.value[1] || '')
+// honor：资质图数组
+const honor = computed<string[]>(() => {
+  // 非数组当空
+  const arr = Array.isArray(props.info?.honor) ? props.info.honor : []
+  // 去空白后返回
+  return arr.map((x: any) => String(x || '').trim()).filter(Boolean)
 })
 
-// firstImg：从滑块图取第一张；兼容字符串 JSON 与数组两种存法
+// ===== 数量口径 =====
+// goodsList：在售商品数组（后端 desc 接口带 total，about 接口只有数组）
+const goodsList = computed<any[]>(() => (Array.isArray(props.goods?.list) ? props.goods!.list : []))
+// goodsTotal：在售型号总数
+const goodsTotal = computed(() => Number(props.goods?.total || goodsList.value.length || 0))
+// cateTree：店铺类目树
+const cateTree = computed<any[]>(() => (Array.isArray(props.cate) ? props.cate : []))
+// cateCount：主营类目数（只数一级，与产品中心的类目条一致）
+const cateCount = computed(() => cateTree.value.length)
+
+// firstImg：取商品首图，兼容 JSON 字符串与数组两种历史存法
 function firstImg(g: any): string {
+  // 依次尝试轮播图、主图字段
   let arr = g?.slider_image ?? g?.logoimg ?? ''
+  // 字符串可能是 JSON 数组，先尝试解析
   if (typeof arr === 'string') {
     try { arr = JSON.parse(arr) } catch { arr = arr ? [arr] : [] }
   }
+  // 解析结果不是数组就包一层
   if (!Array.isArray(arr)) arr = arr ? [arr] : []
-  const one = arr.map((x) => String(x || '').trim()).filter(Boolean)[0] || ''
-  return one
+  // 取第一张有效图
+  return arr.map((x: any) => String(x || '').trim()).filter(Boolean)[0] || ''
 }
 
-// 轮播自动播放：客户端挂载后按 5 秒切换；只有一张图时不启动
-let timer: any = null
-onMounted(() => {
-  if (!import.meta.client) return
-  if (banners.value.length < 2) return
-  timer = setInterval(() => {
-    cur.value = (cur.value + 1) % banners.value.length
-  }, 5000)
+// ===== 02 产品系列 =====
+// seriesItems：产品系列卡片数据，取销量前 8（与后端 order 一致）
+const seriesItems = computed(() =>
+  // 逐个映射成 StoreSeriesGrid 需要的形状
+  goodsList.value.slice(0, 8).map((g: any) => ({
+    // 商品 id，决定跳转地址
+    id: Number(g.id),
+    // 料号，缺失显示破折号
+    sku: String(g.sku || '').trim() || '—',
+    // 商品名
+    name: String(g.name || '').trim(),
+    // 类目名：后端无分类时给的是 '---'，这里清掉
+    cate: String(g.cate_name || '').replace(/^-+$/, '').trim(),
+    // 主图
+    img: firstImg(g),
+    // 价格保留两位
+    price: Number(g.price || 0).toFixed(2),
+    // 计价单位
+    unit: String(g.bzdw || '').trim(),
+    // 库存，用于打缺货标
+    stock: Number(g.stock || 0)
+  }))
+)
+// seriesDesc：产品系列区的说明文案，带上真实数量更有说服力
+const seriesDesc = computed(() => {
+  // 类目与型号都拿到才写完整句子
+  if (cateCount.value && goodsTotal.value) {
+    return `覆盖 ${cateCount.value} 个主营类目、${goodsTotal.value} 个在售型号，支持按规格参数筛选与批量询价`
+  }
+  // 只有型号数时退化成半句
+  if (goodsTotal.value) return `共 ${goodsTotal.value} 个在售型号，支持按规格参数筛选与批量询价`
+  // 什么都没有给通用文案
+  return '按类目浏览本店在售产品线'
 })
-onBeforeUnmount(() => {
-  if (timer) clearInterval(timer)
+
+// ===== 03 应用解决方案 =====
+// useCases：一级类目 → 编号卡；类目不足 3 条时不展示（避免一排空卡）
+const useCases = computed(() => {
+  // 取前 7 个一级类目，7 列正好排满一行
+  const top = cateTree.value.slice(0, 7)
+  // 少于 3 条横排会显得稀薄，直接不渲染该区块
+  if (top.length < 3) return []
+  // 逐个映射成卡片数据
+  return top.map((c: any, i: number) => ({
+    // 编号补零到两位
+    no: String(i + 1).padStart(2, '0'),
+    // 标题 = 类目名
+    title: String(c.name || '').trim() || `类目 ${i + 1}`,
+    // 副信息 = 该类目在售数量
+    desc: Number(c.count || 0) > 0 ? `${c.count} 个型号` : '',
+    // 底图：找该类目下第一个商品的图，找不到留空用渐变
+    img: cateCover(String(c.name || '').trim()),
+    // 跳转产品中心并带上类目过滤
+    to: `/store/${id.value}?cid=${c.id}`
+  }))
+})
+
+// cateCover：在已加载的商品里找同类目的首图，作为类目卡的底图
+function cateCover(cateName: string): string {
+  // 类目名为空就没法匹配
+  if (!cateName) return ''
+  // 找出 cate_name 里包含该类目名的第一个商品
+  const hit = goodsList.value.find((g: any) => String(g.cate_name || '').includes(cateName))
+  // 命中就取它的首图，否则留空
+  return hit ? firstImg(hit) : ''
+}
+
+// ===== 04 我们的服务 =====
+// services：服务承诺卡，能取到真实数值的就写进文案，取不到用中性描述
+const services = computed(() => {
+  // 综合评分与三项细分评分，0 视为未评分
+  const s = score.value
+  // 描述相符分
+  const dMatch = Number(props.info?.desc_match || 0)
+  // 物流服务分
+  const express = Number(props.info?.express_service || 0)
+  // 服务态度分
+  const seller = Number(props.info?.seller_service || 0)
+  // 返回 6 张卡，顺序对应买家决策链：有没有货 → 品质 → 选型 → 交付 → 资质 → 售后
+  return [
+    { icon: 'stock', title: '现货库存', desc: goodsTotal.value ? `${goodsTotal.value} 个型号在售，支持小批量拿样` : '在售型号实时库存，支持小批量拿样' },
+    { icon: 'shield', title: '品质保障', desc: s > 0 ? `综合评分 ${s.toFixed(1)}${dMatch > 0 ? `，描述相符 ${dMatch.toFixed(1)}` : ''}` : '原厂渠道货源，可提供规格书与检测报告' },
+    { icon: 'support', title: '技术支持', desc: cateCount.value ? `覆盖 ${cateCount.value} 个类目，可协助选型与替代` : '可协助选型、替代型号与封装确认' },
+    { icon: 'truck', title: '物流配送', desc: express > 0 ? `物流服务评分 ${express.toFixed(1)}，现货当日发出` : '现货当日发出，支持指定快递与到付' },
+    { icon: 'cert', title: '资质认证', desc: honor.value.length ? `已上传 ${honor.value.length} 项资质与检测报告` : '营业执照与产品检测报告齐全' },
+    { icon: 'after', title: '售后无忧', desc: seller > 0 ? `服务态度评分 ${seller.toFixed(1)}，退换货 7 天内响应` : '质量问题支持退换，7 天内响应' }
+  ]
+})
+
+// ===== 05 关于我们 =====
+// sinceYear：成立年份，优先 cdate，其次入驻时间 create_time
+const sinceYear = computed(() => {
+  // 两个来源都试一遍，取第一个 4 位年份
+  const raw = String(props.info?.cdate || props.info?.create_time || '')
+  // 匹配 19xx / 20xx 开头的年份
+  const m = raw.match(/(19|20)\d{2}/)
+  // 命中返回年份数字，否则 0
+  return m ? Number(m[0]) : 0
+})
+// stats：关于我们的四个数据格，缺项用评分/关注补位
+const stats = computed(() => {
+  // 组装候选数据，先按重要性排序
+  const all: { label: string; value: string; unit?: string }[] = []
+  // 在售型号
+  if (goodsTotal.value) all.push({ label: '在售型号', value: String(goodsTotal.value), unit: '个' })
+  // 主营类目
+  if (cateCount.value) all.push({ label: '主营类目', value: String(cateCount.value), unit: '类' })
+  // 经营年限：当前年份 - 成立年份，至少显示 1 年
+  if (sinceYear.value) {
+    // 用今年减成立年，负数或 0 时按 1 处理
+    const years = Math.max(1, new Date().getFullYear() - sinceYear.value)
+    all.push({ label: '经营年限', value: String(years), unit: '年' })
+  }
+  // 关注人数
+  if (followNum.value) all.push({ label: '关注企业', value: String(followNum.value), unit: '家' })
+  // 综合评分
+  if (score.value > 0) all.push({ label: '综合评分', value: score.value.toFixed(1), unit: '分' })
+  // 最多四个，保证一行排满且不换行
+  return all.slice(0, 4)
+})
+// aboutMoreTo：关于我们的「查看更多」去向——有资质去资质，没有就去联系区
+const aboutMoreTo = computed(() => (honor.value.length ? '#honor' : '#contact'))
+
+// ===== 06 行业动态 =====
+// newsItems：资讯数组，字段与后端 article 一致
+const newsItems = computed(() => {
+  // 非数组兜底成空
+  const arr = Array.isArray(props.news) ? props.news : []
+  // 映射成 StoreNewsBoard 需要的形状
+  return arr.map((n: any) => ({
+    // 资讯 id
+    id: Number(n.id),
+    // 标题
+    title: String(n.title || '').trim(),
+    // 摘要：没有 desc 时从正文剥标签取前 60 字
+    desc: String(n.desc || '').trim() || String(n.content || '').replace(/<[^>]+>/g, '').slice(0, 60),
+    // 发布时间
+    create_time: String(n.create_time || ''),
+    // 阅读数
+    views: Number(n.views || 0)
+  }))
+})
+
+// ===== 08 合作品牌 =====
+// brands：从商品 brand_name（形如 "品牌/English"）聚合去重，最多 10 个
+const brands = computed<string[]>(() => {
+  // 收集所有品牌名
+  const all = goodsList.value
+    // 取 brand_name 的斜杠前半段
+    .map((g: any) => String(g.brand_name || '').split('/')[0].trim())
+    // 去掉空值与后端占位符
+    .filter((b) => b && b !== '---')
+  // Set 去重后截断
+  return Array.from(new Set(all)).slice(0, 10)
 })
 </script>
 
 <style scoped>
 .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-/* ---------- 首屏 ---------- */
-.ta-hero { position: relative; overflow: hidden; min-height: 380px; background: linear-gradient(135deg, var(--c-dark) 0%, #123a63 55%, var(--c-accent-dark) 100%); }
-.ta-hero__bg { position: absolute; inset: 0; }
-.ta-hero__slide { position: absolute; inset: 0; background-position: center; background-size: cover; opacity: 0; transition: opacity .9s ease; }
-.ta-hero__slide.is-on { opacity: 1; }
-.ta-hero__mask { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 31, 51, .95) 0%, rgba(11, 31, 51, .82) 38%, rgba(11, 31, 51, .45) 68%, rgba(11, 31, 51, .18) 100%); }
-.ta-hero__in { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 40px; min-height: 380px; padding-top: 34px; padding-bottom: 34px; }
-.ta-hero__txt { max-width: 620px; }
-.ta-hero__tag { display: inline-block; padding: 3px 10px; border: 1px solid rgba(255, 255, 255, .3); border-radius: var(--r-pill); color: var(--c-dark-ink); font-size: 12.5px; letter-spacing: 1px; }
-.ta-hero__name { margin: 14px 0 0; color: #fff; font-size: var(--fs-xl); font-weight: 800; line-height: 1.25; }
-.ta-hero__ys { margin: 10px 0 0; color: var(--c-accent-light); font-size: var(--fs-md); font-weight: 600; }
-.ta-hero__sub { margin: 12px 0 0; color: var(--c-dark-ink); font-size: var(--fs-sm); line-height: 1.8; }
-.ta-hero__ops { display: flex; gap: 12px; margin-top: 26px; }
-.ta-btn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 24px; border: 1px solid rgba(255, 255, 255, .35); border-radius: var(--r-sm); color: #fff; font-size: var(--fs-sm); text-decoration: none; transition: var(--ease); }
-.ta-btn:hover { border-color: #fff; background: rgba(255, 255, 255, .12); }
-.ta-btn svg { width: 16px; height: 16px; }
-.ta-btn--main { border-color: var(--c-accent); background: var(--c-accent); font-weight: 700; }
-.ta-btn--main:hover { border-color: var(--c-accent-light); background: var(--c-accent-light); }
-
-/* 首屏统计 */
-.ta-hero__stats { display: grid; flex: 0 0 auto; grid-template-columns: repeat(2, 1fr); gap: 2px; margin: 0; padding: 18px; border: 1px solid rgba(255, 255, 255, .16); border-radius: var(--r-md); background: rgba(255, 255, 255, .07); backdrop-filter: blur(4px); }
-.ta-stat { padding: 10px 16px; text-align: center; }
-.ta-stat dt { color: var(--c-dark-muted); font-size: 12.5px; }
-.ta-stat dd { margin: 4px 0 0; color: #fff; font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 700; }
-
-.ta-hero__dots { position: absolute; bottom: 18px; left: 50%; display: flex; gap: 8px; transform: translateX(-50%); }
-.ta-hero__dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .4); cursor: pointer; transition: var(--ease); }
-.ta-hero__dots button.is-on { width: 22px; border-radius: var(--r-pill); background: #fff; }
-
-/* ---------- 通用段落 ---------- */
-.ta-sec { padding: 46px 0; }
+/* 段落节奏：白底与浅灰底交替，块间距比旧版更大，接近参考图的空气感 */
+.ta-sec { padding: 56px 0; background: var(--c-card); }
 .ta-sec--alt { background: var(--c-bg); }
-.ta-h2 { position: relative; margin: 0 0 22px; padding-left: 14px; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; }
-.ta-h2::before { position: absolute; top: 4px; bottom: 4px; left: 0; width: 4px; border-radius: 2px; background: var(--c-accent); content: ''; }
 
-/* 公司介绍 */
-.ta-company { display: grid; grid-template-columns: 1.5fr 1fr; gap: 36px; align-items: start; }
-.ta-company__body p { margin: 0 0 12px; color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.95; }
-.ta-company__body.is-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
-.ta-company__body .is-empty { color: var(--c-label); }
-.ta-more { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--c-accent); font-size: var(--fs-xs); cursor: pointer; }
-.ta-company__pics { display: grid; gap: 8px; }
-.ta-company__pics img { width: 100%; max-height: 240px; border-radius: var(--r-md); object-fit: cover; }
+/* 区块底部 CTA：居中描边按钮，点击去产品中心 */
+.ta-cta { margin-top: 30px; text-align: center; }
+.ta-cta__btn { display: inline-flex; align-items: center; height: 44px; padding: 0 30px; border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-card); color: var(--c-ink-2); font-size: var(--fs-xs); font-weight: 600; text-decoration: none; transition: var(--ease); }
+.ta-cta__btn:hover { border-color: var(--c-accent); background: var(--c-accent); color: #fff; }
 
-/* 热销产品 */
-.ta-sechd { display: flex; align-items: baseline; justify-content: space-between; }
-.ta-sechd__more { color: var(--c-label); font-size: var(--fs-xs); text-decoration: none; }
-.ta-sechd__more:hover { color: var(--c-accent); }
-.ta-goods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.ta-goods__item { display: flex; flex-direction: column; padding: 14px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); text-decoration: none; transition: var(--ease); }
-.ta-goods__item:hover { border-color: var(--c-accent); box-shadow: var(--sh-soft-hover); transform: translateY(-2px); }
-.ta-goods__pic { display: flex; align-items: center; justify-content: center; height: 132px; margin-bottom: 10px; overflow: hidden; border-radius: var(--r-sm); background: var(--c-line-2); }
-.ta-goods__pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.ta-goods__ph { color: var(--c-label); font-size: 28px; font-weight: 800; }
-.ta-goods__no { color: var(--c-accent); font-family: var(--font-mono); font-size: 12.5px; }
-.ta-goods__name { display: -webkit-box; overflow: hidden; height: 2.9em; margin: 4px 0 8px; color: var(--c-ink-2); font-size: var(--fs-xs); line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ta-goods__price { margin-top: auto; color: var(--c-price); font-size: var(--fs-xs); }
-.ta-goods__price b { font-size: var(--fs-md); }
-.ta-goods__price em { color: var(--c-label); font-style: normal; }
-.ta-empty { padding: 40px 0; color: var(--c-label); font-size: var(--fs-sm); text-align: center; }
-
-/* 资质墙 */
-.ta-honor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.ta-honor li { display: flex; align-items: center; justify-content: center; overflow: hidden; height: 120px; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); }
-.ta-honor img { max-width: 100%; max-height: 100%; object-fit: contain; }
-
-@media (max-width: 1100px) {
-  .ta-goods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ta-honor { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @media (max-width: 900px) {
   .container { padding: 0 14px; }
-  .ta-hero { min-height: 240px; }
-  .ta-hero__in { flex-direction: column; align-items: flex-start; min-height: 0; gap: 20px; padding-top: 26px; padding-bottom: 40px; }
-  .ta-hero__name { font-size: var(--fs-lg); }
-  .ta-hero__stats { width: 100%; grid-template-columns: repeat(4, 1fr); padding: 8px; }
-  .ta-stat { padding: 8px 4px; }
-  .ta-stat dd { font-size: var(--fs-md); }
-  .ta-company { grid-template-columns: 1fr; }
-  .ta-sec { padding: 28px 0; }
-  .ta-goods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ta-honor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ta-sec { padding: 32px 0; }
+  .ta-cta { margin-top: 20px; }
 }
 </style>
