@@ -126,6 +126,22 @@
           </el-form>
           <p class="field__tip">官网网址必须 http(s) 开头，否则保存时会被清空（模板会把它当外链打开）</p>
         </section>
+
+        <!-- ⑤ 合作品牌：配置后官网模板用 logo 墙展示；不配置则自动取在售商品的品牌名 -->
+        <section id="sec-partner" class="pane">
+          <div class="pane__hd">
+            <h3>⑤ 合作品牌</h3>
+            <span>配置后官网用 logo 墙展示；不配置则自动取在售商品的品牌名</span>
+          </div>
+          <div v-for="(p, i) in form.partners" :key="i" class="partner-row">
+            <ImageUploader :model-value="p.logo ? [p.logo] : []" :multiple="false" :limit="1" :size="72"
+              @update:model-value="(v) => (p.logo = v[0] || '')" />
+            <el-input v-model="p.name" placeholder="品牌名称（可选）" maxlength="30" />
+            <el-button type="danger" plain @click="form.partners.splice(i, 1)">删除</el-button>
+          </div>
+          <el-button :disabled="form.partners.length >= 30" @click="form.partners.push({ name: '', logo: '' })">+ 添加品牌</el-button>
+          <p class="field__tip">最多 30 个；建议 300×150 以内的透明底 logo 图，名称不填时前台只显示图</p>
+        </section>
       </div>
 
       <!-- ===== 右栏：真实店铺页的缩小版（吸顶） ===== -->
@@ -224,7 +240,9 @@ const form = reactive({
   // web：企业官网地址（必须 http(s)）
   web: '',
   // address：联系地址
-  address: ''
+  address: '',
+  // partners：合作品牌列表 [{name, logo}]，保存到 site_diy.partners
+  partners: []
 })
 
 // logoList：ImageUploader 只认数组，而库里 shop_logo 是单串，这里做双向转换
@@ -346,6 +364,12 @@ async function load() {
     }
     // 官网化开关是 0/1，后端可能给 '1'/true，统一归一
     openSite.value = Number(d.site_open || 0) === 1 ? 1 : 0
+    // 合作品牌不在 form 逐字段回填的覆盖范围内（后端放在 site_diy.partners 里），单独回填
+    const plist = d.site_diy?.partners
+    // 脏数据一律回空数组，条目缺失的字段补默认值，避免控件绑定 undefined
+    form.partners = Array.isArray(plist)
+      ? plist.map((p) => ({ name: String(p?.name || ''), logo: String(p?.logo || '') }))
+      : []
   } catch (e) {
     /* 请求拦截器已弹提示 */
   } finally {
@@ -367,6 +391,8 @@ function buildPayload() {
     shop_pic: JSON.stringify(form.shop_pic || []),
     // 荣誉资质数组转 JSON
     honor: JSON.stringify(form.honor || []),
+    // 合作品牌放进 site_diy（后端只认 partners 这个键，并与库里旧值合并）
+    site_diy: JSON.stringify({ partners: form.partners || [] }),
     // 开关归一成 0/1 再发
     site_open: openSite.value
   }
@@ -550,6 +576,9 @@ onBeforeUnmount(() => {
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 :deep(.el-form-item) { margin-bottom: 14px; }
 :deep(.el-form-item__label) { padding-bottom: 2px !important; color: #4b5563; font-size: 12px; line-height: 1.6; }
+
+/* ---------- 合作品牌编辑行 ---------- */
+.partner-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; margin-bottom: 10px; padding: 10px; border: 1px solid #f0f2f5; border-radius: 6px; background: #fcfdfe; }
 
 /* ---------- 右侧预览（真实店铺页缩小版） ---------- */
 .pane--pv { padding-bottom: 12px; }

@@ -116,6 +116,47 @@ class StoreSiteService
             }
         }
 
+        // site_diy：装修扩展 JSON（当前只有「合作品牌 partners」）。
+        // 商户端只提交要改的键，这里先取库里旧值合并再整体写回，避免覆盖其它预留键
+        if (array_key_exists('site_diy', $param)) {
+            // 兼容前端传对象或 JSON 字符串两种形式
+            $diyIn = is_string($param['site_diy']) ? json_decode($param['site_diy'], true) : $param['site_diy'];
+            // 非数组直接忽略，不让脏数据进库
+            if (is_array($diyIn)) {
+                // 读库里已存的装修对象作为合并底版
+                $cur = (new Seller())->findOne(['id' => $this->sellerId()], 'id,site_diy')['data'] ?? [];
+                // 旧值是 JSON 文本，解码成数组；坏数据给空数组
+                $old = is_string($cur['site_diy'] ?? '') ? (json_decode($cur['site_diy'], true) ?: []) : [];
+                if (!is_array($old)) {
+                    $old = [];
+                }
+                // 只允许写白名单键，防止商户往 site_diy 塞任意结构
+                if (array_key_exists('partners', $diyIn)) {
+                    // partners：[{name, logo}]，逐条清洗成纯字符串字段并去掉全空条目
+                    $list = is_array($diyIn['partners']) ? $diyIn['partners'] : [];
+                    $clean = [];
+                    foreach ($list as $one) {
+                        // 只接受数组条目
+                        if (!is_array($one)) {
+                            continue;
+                        }
+                        // 名称与 logo 都截成字符串，避免数字/null 进库
+                        $name = trim((string) ($one['name'] ?? ''));
+                        $logo = trim((string) ($one['logo'] ?? ''));
+                        // 名字和 logo 都空的条目没有意义，丢弃
+                        if ($name === '' && $logo === '') {
+                            continue;
+                        }
+                        $clean[] = ['name' => $name, 'logo' => $logo];
+                    }
+                    // 最多 30 个品牌，防止恶意塞爆 JSON 列
+                    $old['partners'] = array_slice($clean, 0, 30);
+                }
+                // 合并后整体写回 site_diy 列
+                $data['site_diy'] = json_encode($old, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+
         // 官网网址：必须是 http(s)，否则清空——模板里会把它当外链打开，防止 javascript: 注入
         if (array_key_exists('web', $data)) {
             $web = $data['web'];

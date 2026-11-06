@@ -84,11 +84,12 @@
       </div>
     </section>
 
-    <!-- ===== 08 合作品牌：从在售商品的品牌字段聚合，无品牌则隐藏 ===== -->
-    <section v-if="brands.length" class="ta-sec">
+    <!-- ===== 08 合作品牌：商户在店铺装修里配置了品牌时用 logo 墙，否则回退从在售商品聚合的文字条 ===== -->
+    <section v-if="partners.length || brands.length" class="ta-sec">
       <div class="container">
-        <StoreSecHead eyebrow="PARTNERS" title="合作品牌" desc="在售型号覆盖的授权与代理品牌" />
-        <StoreBrandStrip :items="brands" />
+        <StoreSecHead eyebrow="PARTNERS" title="合作品牌" :desc="partners.length ? '授权与代理品牌' : '在售型号覆盖的授权与代理品牌'" />
+        <StorePartnerWall v-if="partners.length" :items="partners" />
+        <StoreBrandStrip v-else :items="brands" />
       </div>
     </section>
 
@@ -123,6 +124,7 @@ import StoreAboutBand from '~/components/store-tpl/StoreAboutBand.vue'
 import StoreNewsBoard from '~/components/store-tpl/StoreNewsBoard.vue'
 import StoreHonorWall from '~/components/store-tpl/StoreHonorWall.vue'
 import StoreBrandStrip from '~/components/store-tpl/StoreBrandStrip.vue'
+import StorePartnerWall from '~/components/store-tpl/StorePartnerWall.vue'
 
 // props：info 店铺详情；cate 店铺类目树；goods { list, total } 在售商品；news 店铺资讯
 const props = defineProps<{ info: any; cate?: any[]; goods?: any[]; news?: any[] }>()
@@ -384,6 +386,14 @@ const newsItems = computed(() => {
 })
 
 // ===== 08 合作品牌 =====
+// partners：商户在「店铺装修-合作品牌」里配置的品牌列表（site_diy.partners），配置了就用 logo 墙
+const partners = computed<{ name?: string; logo?: string }[]>(() => {
+  // 取装修 JSON 里的 partners 数组，脏数据一律回空数组
+  const list = props.info?.site_diy?.partners
+  // 只保留有名字或 logo 的条目，避免渲染出空格子
+  return Array.isArray(list) ? list.filter((p: any) => p && (p.name || p.logo)) : []
+})
+
 // brands：从商品 brand_name（形如 "品牌/English"）聚合去重，最多 10 个
 const brands = computed<string[]>(() => {
   // 收集所有品牌名

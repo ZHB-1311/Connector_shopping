@@ -5,15 +5,6 @@
     <StoreSiteHead :tpl="tpl" active="home" />
     <!-- news：行业动态区块的数据源（about 接口的 alist），B/C 模板不需要时会自动忽略该属性 -->
     <component :is="tplComp" v-if="info" :info="info" :cate="cateList" :goods="goodsBox" :news="news" />
-    <section class="sah-cta">
-      <div class="container sah-cta__in">
-        <div>
-          <h2 class="sah-cta__t">想看全部 {{ goodsTotal }} 个在售型号？</h2>
-          <p class="sah-cta__d">产品中心支持按类目、规格参数、库存与价格筛选，也能在结果中搜索型号。</p>
-        </div>
-        <NuxtLink class="sah-cta__btn" :to="`/store/${id}`">进入产品中心</NuxtLink>
-      </div>
-    </section>
   </div>
 
   <div v-else class="sa-page">
@@ -173,9 +164,6 @@ const goodsBox = computed(() => {
   }
 })
 
-// goodsTotal：在售商品总数，给官网形态底部 CTA 用
-const goodsTotal = computed(() => goodsBox.value.total)
-
 const goods = computed<any[]>(() => data.value?.info?.goods_list || [])
 const news = computed<any[]>(() => data.value?.info?.alist || [])
 const honors = computed<string[]>(() => {
@@ -195,15 +183,8 @@ useHead({ title: `${info.value?.name || '店铺'} - 商家店铺 - 电子元器�
 /* ---------- 官网形态（site_open=1）---------- */
 .sa-site { min-height: 100vh; background: var(--c-card); }
 .sa-site .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
-.sah-cta { padding: 30px 0 44px; background: var(--c-card); }
-.sah-cta__in { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-accent-soft); }
-.sah-cta__t { margin: 0; color: var(--c-ink); font-size: var(--fs-md); font-weight: 700; }
-.sah-cta__d { margin: 6px 0 0; color: var(--c-muted); font-size: var(--fs-xs); }
-.sah-cta__btn { flex: 0 0 auto; display: inline-flex; align-items: center; height: 42px; padding: 0 26px; border-radius: var(--r-pill); background: var(--c-accent); color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
-.sah-cta__btn:hover { background: var(--c-accent-dark); }
 @media (max-width: 900px) {
   .sa-site .container { padding: 0 14px; }
-  .sah-cta__in { flex-direction: column; align-items: flex-start; padding: 18px; }
 }
 .sa-page {
   display: flex;
