@@ -134,18 +134,22 @@
           <div class="pane__hd">
             <h3>店铺预览</h3>
             <span>{{ curTpl.name }} · 真实页面</span>
+            <div class="pv__act">
+              <a @click="reloadFrame">刷新</a>
+              <a @click="openStore">新窗口</a>
+            </div>
           </div>
 
           <!-- frame：用 iframe 嵌入真实店铺页，外层用 transform 等比缩成缩小版。
                同源（都在 new.dzyjzj.com）下 X-Frame-Options SAMEORIGIN / CSP frame-ancestors 'self' 都允许嵌入；
                商户端已登录，iframe 共享会话，看到的就是买家同款版式。
                scaler 负责把布局尺寸也缩成缩放后的大小，这样外层滚动条按缩小后的尺寸走。 -->
-          <div class="frame-wrap">
-            <div v-if="previewUrl" class="frame-scaler" :style="scalerStyle">
+          <div ref="wrapRef" class="frame-wrap">
+            <div v-if="previewSrc" class="frame-scaler" :style="scalerStyle">
               <iframe
                 class="frame"
                 :style="frameStyle"
-                :src="previewUrl"
+                :src="previewSrc"
                 :key="iframeKey"
                 title="店铺预览"
                 @load="onFrameLoad"
@@ -163,7 +167,7 @@
 <script setup>
 // 店铺装修页：选模板 + 维护品牌素材/文案/联系方式，保存到 sp_seller（接口 /merchant/store/save）。
 // 布局：左侧编辑（模板 / 素材 / 文案 / 联系），右侧吸顶「真实店铺页缩小版」，顶部操作条吸顶常驻保存按钮。
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import ImageUploader from '@/components/ImageUploader.vue'
@@ -237,29 +241,51 @@ const curTpl = computed(() => templates.value.find((t) => t.key === form.site_tp
 // 预览 iframe 的尺寸与缩放：把真实店铺页按 1280 宽渲染，再用 transform 等比缩成缩小版。
 // 因为 transform 只缩放视觉、不改布局尺寸，外层滚动会按未缩放的尺寸走，
 // 所以再套一个 scaler 把布局也缩成缩放后大小，滚动条才对齐缩小后的内容。
-const PV_W = 1280 // 预览视口宽度，按这个宽度渲染真实页面再整体缩放
-const PV_SCALE = 0.247 // 右栏可用宽约 316px / 1280 ≈ 0.247，缩略刚好铺满列宽
+const PV_W = 1280 // 预览视口宽度：按 1280 渲染真实页面（桌面版式），再整体缩放
+// wrapRef：右栏预览容器，靠它量可用宽度来算缩放比
+const wrapRef = ref(null)
+// pvScale：缩放比 = 容器宽 / 1280。固定值会在窗口变化后对不上（出现横向滚动条 / 右侧留白）
+const pvScale = ref(0.25)
+// resizeObs：容器尺寸变化监听，窗口缩放或侧边栏折叠时重新算
+let resizeObs = null
 // iframeH：iframe 高度，加载后由 onFrameLoad 按真实页面高度量出来（同源可直接读 contentDocument）
 const iframeH = ref(2600)
+
+// syncScale：按容器实际宽度重算缩放比，夹在 0.12~0.5 之间防止过小/过大
+function syncScale() {
+  const w = wrapRef.value?.clientWidth || 0
+  if (!w) return
+  pvScale.value = Math.min(0.5, Math.max(0.12, w / PV_W))
+}
+
 // frameStyle：iframe 用真实尺寸渲染，再用 transform 缩放
 const frameStyle = computed(() => ({
   width: PV_W + 'px',
   height: iframeH.value + 'px',
-  transform: `scale(${PV_SCALE})`,
+  transform: `scale(${pvScale.value})`,
   transformOrigin: 'top left'
 }))
 // scalerStyle：外框缩成缩放后的尺寸，让 .frame-wrap 的滚动按缩小后坐标走
 const scalerStyle = computed(() => ({
-  width: Math.round(PV_W * PV_SCALE) + 'px',
-  height: Math.round(iframeH.value * PV_SCALE) + 'px'
+  width: Math.round(PV_W * pvScale.value) + 'px',
+  height: Math.round(iframeH.value * pvScale.value) + 'px'
 }))
 
-// onFrameLoad：iframe 载入后量真实页面高度，让「缩小的页面」完整显示、不被截断。
-// 图片是后加载的，所以量三次（立即 / 0.8s / 2s），取最大值。
+// onFrameLoad：iframe 载入后做两件事——隐藏页面自身的滚动条（同源可直接改样式）、
+// 量真实页面高度写进 iframeH，让「缩小的页面」完整显示不被截断。
+// 图片是后加载的，所以高度量三次（立即 / 0.8s / 2s）。
 function onFrameLoad(ev) {
-  // 同源才能读 contentDocument；拿不到就直接用默认高度
+  // 同源才能读 contentDocument；拿不到就保持默认尺寸
   const doc = ev?.target?.contentDocument
   if (!doc) return
+  try {
+    // 隐藏内部滚动条：外层已经负责滚动，双层滚动条会让缩略图很难看
+    const st = doc.createElement('style')
+    st.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none;width:0;height:0}'
+    doc.head?.appendChild(st)
+  } catch (e) {
+    /* 跨域或被策略拦截时忽略，不影响预览主体 */
+  }
   // measure：把文档实际滚动高度写进 iframeH，上限 12000 防止异常页面撑爆
   const measure = () => {
     const h = Math.max(doc.documentElement?.scrollHeight || 0, doc.body?.scrollHeight || 0)
@@ -270,6 +296,11 @@ function onFrameLoad(ev) {
   // 图片/字体加载完再补两次，避免高度偏小把底部裁掉
   setTimeout(measure, 800)
   setTimeout(measure, 2000)
+}
+
+// reloadFrame：手动刷新预览（改了库里的东西但没触发自动保存时用）
+function reloadFrame() {
+  iframeKey.value++
 }
 
 // previewPath：模板真正渲染在 /store/{id}/about（商家店铺页），后端下发的 store_url 是 /store/{id}，
@@ -287,6 +318,8 @@ const previewUrl = computed(() => (previewPath.value ? window.location.origin + 
 
 // iframeKey：保存/自动保存成功后自增，强制 iframe 重新加载，拿到最新模板与素材
 const iframeKey = ref(0)
+// previewSrc：iframe 实际地址，带一个版本参数，避免浏览器/SRF 缓存住旧 HTML
+const previewSrc = computed(() => (previewUrl.value ? `${previewUrl.value}?_pv=${iframeKey.value}` : ''))
 
 // load：拉取当前店铺装修数据并回填表单
 async function load() {
@@ -412,13 +445,30 @@ function openStore() {
   window.open(previewPath.value, '_blank', 'noopener')
 }
 
-onMounted(load)
+onMounted(async () => {
+  // 先拉数据，右侧 iframe 才有地址可加载
+  await load()
+  // 量一次容器宽度（首帧宽度可能还没稳定，再补一次）
+  syncScale()
+  nextTick(syncScale)
+  // 监听右栏宽度变化：窗口缩放、侧边栏折叠都会触发重算缩放比
+  if (window.ResizeObserver && wrapRef.value) {
+    resizeObs = new ResizeObserver(syncScale)
+    resizeObs.observe(wrapRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  // 卸载时断开观察器与防抖定时器，避免回调打到已销毁的 DOM
+  resizeObs?.disconnect()
+  if (autoTimer) clearTimeout(autoTimer)
+})
 </script>
 
 <style scoped>
 /* ---------- 页面骨架 ---------- */
 .site-page { padding: 12px; }
-.body { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 12px; align-items: start; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 12px; align-items: start; }
 .main { min-width: 0; }
 .side { position: sticky; top: 12px; }
 
@@ -504,14 +554,20 @@ onMounted(load)
 /* ---------- 右侧预览（真实店铺页缩小版） ---------- */
 .pane--pv { padding-bottom: 12px; }
 /* frame-wrap：外层可滚动容器，把缩放后的店铺页作为缩略展示；
-   高度固定，内容超高时内部滚动，相当于一个迷你浏览器视口 */
-.frame-wrap { height: 640px; overflow: auto; border: 1px solid #e8ebf0; border-radius: 6px; background: #f5f7fa; }
+   高度固定，内容超高时内部纵向滚动，相当于一个迷你浏览器视口。
+   横向必须 hidden：缩放比是按容器宽算的，留 1px 误差也不该出现横向滚动条 */
+.frame-wrap { height: 720px; overflow-x: hidden; overflow-y: auto; border: 1px solid #e8ebf0; border-radius: 6px; background: #f5f7fa; }
 /* frame-scaler：尺寸缩成缩放后的大小，让滚动条按缩小后坐标走（transform 不改布局尺寸，需它来收口） */
 .frame-scaler { position: relative; }
 /* frame：真实尺寸渲染 + transform 缩放，origin 左上角对齐 scaler */
 .frame { border: 0; display: block; }
 /* frame-empty：没有预览地址时的占位（一般还没保存过） */
 .frame-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: #9aa3af; font-size: 12px; }
+
+/* 预览头部的小工具：靠右对齐，弱化成文字链 */
+.pv__act { display: flex; gap: 10px; margin-left: auto; }
+.pv__act a { color: var(--m-primary); font-size: 12px; cursor: pointer; }
+.pv__act a:hover { text-decoration: underline; }
 
 .pv__tip { margin: 8px 0 0; color: #9aa3af; font-size: 11px; line-height: 1.6; }
 
