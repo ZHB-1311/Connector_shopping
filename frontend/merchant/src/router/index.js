@@ -73,7 +73,11 @@ router.beforeEach((to) => {
     userStore.hydrate()
     if (userStore.menu.length) {
       const added = registerMenuRoutes(userStore.menu, router)
-      if (added > 0 && !to.matched.length) {
+      // 只有「新增了路由」且「当前匹配到的仅是兜底路由」才重定向一次，让 router 重新解析到刚注册的页面。
+      // 判断不能只看 to.matched.length——兜底路由 /:pathMatch(.*)* 恒存在，length 永远 > 0，
+      // 会导致新注册的页面在首次导航里不生效（点菜单跳不过去）。
+      const onlyFallback = !to.matched.some((r) => r.name && r.name !== 'not-found' && !String(r.name).includes('pathMatch'))
+      if (added > 0 && onlyFallback) {
         return { path: to.path, query: to.query, hash: to.hash, replace: true }
       }
     }

@@ -31,7 +31,13 @@ export function registerMenuRoutes(menu, router) {
       const title = meta.title
       if (isPageLeaf(node) && node.path && !isExternal(node)) {
         const cleanPath = String(node.path).replace(/^\//, '').split('?')[0]
-        if (cleanPath && !registered.has(cleanPath) && router.resolve('/' + cleanPath).matched.length === 0) {
+        // alreadyRouted：该路径是否已被真实路由占用。
+        // 不能只看 matched.length——根级有 /:pathMatch(.*)* 兜底路由（not-found），
+        // 任何未注册路径都会命中它而 matched.length 恒 > 0，导致新菜单的页面永远注册不上（表现为点菜单无反应）。
+        // 所以只有匹配到「真实命名路由」才算已注册；兜底路由的 name 含 pathMatch / not-found。
+        const hit = router.resolve('/' + cleanPath).matched
+        const alreadyRouted = hit.some((r) => r.name && r.name !== 'not-found' && !String(r.name).includes('pathMatch'))
+        if (cleanPath && !registered.has(cleanPath) && !alreadyRouted) {
           registered.add(cleanPath)
           const page = pageRegistry[node.component]
           router.addRoute('root', {
