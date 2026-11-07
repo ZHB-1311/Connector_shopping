@@ -15,21 +15,49 @@ use addons\chat\service\CustomerService;
 use app\BaseController;
 use app\model\goods\Goods;
 use app\model\system\Customer;
+use app\model\user\User;
 
 class Index extends BaseController
 {
     public function index()
     {
         if (request()->isAjax()) {
-            
+
             // 获取用户信息，允许游客访问
         $userInfo = [];
         if (session('home_user_id')) {
             $userInfo = getUserInfoInPlugin();
         }
-        
+
+        // 老会话取不到时（新站 PC 走 JWT 登录，没有 PHP 会话），改从 JWT 解析：
+        // 先看 Nuxt 写的 cookie token，再看请求头 Authorization
+        if (empty($userInfo) || empty($userInfo['id'])) {
+            $jwtUser = getJWT((string)cookie('token'));
+            if (empty($jwtUser) || empty($jwtUser['id'])) {
+                $jwtUser = getJWT(getHeaderToken());
+            }
+            // 管理员的 JWT 也走同一密钥，但其 id 同样是 sp_user，作为访客身份无副作用
+            if (!empty($jwtUser['id'])) {
+                $userInfo = [
+                    'id' => intval($jwtUser['id']),
+                    'name' => '',
+                    'avatar' => '',
+                ];
+            }
+        }
+
+        // 名字/头像兜底：会话里可能只有 id，统一用 sp_user 的昵称补齐，避免显示成空白
+        if (!empty($userInfo['id']) && is_numeric($userInfo['id'])
+            && (empty($userInfo['name']) || empty($userInfo['avatar']))) {
+            $u = (new User())->where('id', intval($userInfo['id']))->find();
+            if ($u) {
+                $userInfo['name'] = empty($userInfo['name']) ? ($u->nickname ?: ('用户' . $u->id)) : $userInfo['name'];
+                $userInfo['avatar'] = !empty($userInfo['avatar']) ? $userInfo['avatar'] : ($u->avatar ?: '/statics/images/avatar.png');
+            }
+        }
+
         // 游客信息 - 使用cookie存储游客ID保持持久性
-        if (empty($userInfo)) {
+        if (empty($userInfo) || empty($userInfo['id'])) {
              $guestId = cookie('guest_id');
             if (empty($guestId)) {
                 $guestId = 'guest_'.md5(uniqid().mt_rand(1000,9999).'_'.session_id());

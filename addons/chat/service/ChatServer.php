@@ -114,6 +114,9 @@ class ChatServer
                     }
 
                     $code = self::kefuCode($adminInfo);
+                    // 兜底码必须写回条目本身：后续消息 to_id、服务日志 kefu_code 都取自这里，
+                    // 不写回的话 sp_user.code 为空的管理员（如测试账号）会让推送目标变成空串
+                    $adminInfo['code'] = $code;
 
                     $onlineKeFu['admin'][$code] = array_merge($adminInfo, [
                         'seller_id' => 'admin',
@@ -184,7 +187,8 @@ class ChatServer
                     }
 
                     $row = self::filterLogFields($data);
-                    $row['to_id'] = $kefu['code'] ?? 'system_kefu';
+                    // 收件客服兜底：码为空（异常情况）一律落 system_kefu，避免 to_id 空串导致推送丢失
+                    $row['to_id'] = (($kefu['code'] ?? '') !== '') ? $kefu['code'] : 'system_kefu';
                     $row['to_name'] = $kefu['name'] ?? '系统客服';
                     $row['to_avatar'] = (($kefu['avatar'] ?? '') !== '') ? $kefu['avatar'] : '/statics/images/logo.png';
                     $row['seller_id'] = 1;
@@ -211,6 +215,10 @@ class ChatServer
                     }
 
                     $row = self::filterLogFields($data);
+                    // from_id 兜底用当前客服的房间码（=socket->uid），防止客户端传空
+                    if (($row['from_id'] ?? '') === '' && !empty($socket->uid)) {
+                        $row['from_id'] = $socket->uid;
+                    }
                     $row['from_name'] = '系统客服';
                     $row['from_avatar'] = '/statics/images/logo.png';
                     $row['seller_id'] = 1;
