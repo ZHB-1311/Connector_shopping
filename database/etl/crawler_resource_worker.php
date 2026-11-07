@@ -43,9 +43,11 @@ const LOOP_SLEEP = 5;              // 有积压时两轮之间的间歇秒数
 /**
  * process_batch_resources：一个批次目录的资源任务，本轮按并行波次消化
  *
+ * @param array $deferred 本轮内失败过的任务 id（同一轮不再重试，等下次 cron 调用再试 = 天然退避，
+ *                        避免并发突发被 CDN 软拦时 3 次快速重试全落在同一个窗口里全挂）
  * @return bool 本轮是否处理过任务
  */
-function process_batch_resources(\app\admin\service\CrawlerImportService $service, string $dir): bool
+function process_batch_resources(\app\admin\service\CrawlerImportService $service, string $dir, array &$deferred = []): bool
 {
     $tasksFile = $dir . 'tasks.jsonl';
     if (!is_file($tasksFile)) {
@@ -99,7 +101,20 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
 
     // ---- 按 12 路一波并行消化，直到本轮额度用完或没有待处理 ---- //
     while ($processed < MAX_TASKS_PER_ROUND && $pendingIds) {
-        $wave = array_splice($pendingIds, 0, PARALLEL);
+        // 取下一波：跳过本轮内失败过的任务（它们留在队列里，下次 cron 调用再试 = 天然退避）
+        $wave = [];
+        $rest = [];
+        foreach (array_splice($pendingIds, 0, PARALLEL * 3) as $id) {
+            if (isset($deferred[$id]) || count($wave) >= PARALLEL) {
+                $rest[] = $id;
+            } else {
+                $wave[] = $id;
+            }
+        }
+        $pendingIds = array_merge($rest, $pendingIds);
+        if (!$wave) {
+            break;   // 剩下的全是本轮让路的 → 交给下次 cron 调用
+        }
         $instant = [];    // id => 目标数组（文件已存在，无需下载）| false（本轮失败）
         $handles = [];    // id => ['ch','fp','dest','task','target']（需 curl 下载的）
 
@@ -167,6 +182,17 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
             foreach ($handles as $id => $h) {
                 $code = (int) curl_getinfo($h['ch'], CURLINFO_RESPONSE_CODE);
                 $ok = $code === 200 && @filesize($h['dest']) > 0;
+                // CDN 偶发回 200 + HTML 错误页（几百字节的文本）：按内容签名识别为失败，
+                // 否则假图会占住字段、真图永远不重下
+                if ($ok) {
+                    $head = (string) @file_get_contents($h['dest'], false, null, 0, 1024);
+                    $isImgTask = (($tasks[$id]['type'] ?? '') === 'img');
+                    if ($isImgTask) {
+                        $ok = stripos(ltrim($head), '<') !== 0;   // 图片不该以 < 开头（HTML 错误页）
+                    } else {
+                        $ok = strpos($head, '%PDF-') !== false;   // PDF 必须有 %PDF- 头
+                    }
+                }
                 curl_multi_remove_handle($mh, $h['ch']);
                 curl_close($h['ch']);
                 fclose($h['fp']);
@@ -197,7 +223,8 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
             if ($ok) {
                 $doneAppend .= json_encode(['id' => $id, 'ok' => true], JSON_UNESCAPED_UNICODE) . "\n";
             } else {
-                // 失败：计数 +1；没到上限保持 pending（下轮再试），到上限记永久失败
+                // 失败：计数 +1；没到上限保持 pending（下次 cron 调用再试），到上限记永久失败
+                $deferred[$id] = 1;   // 本轮让路，下次调用再试（退避，避开同一个 CDN 拦截窗口）
                 $retries[$id] = (int) ($retries[$id] ?? 0) + 1;
                 if ($retries[$id] >= MAX_RETRIES) {
                     $doneAppend .= json_encode(['id' => $id, 'ok' => false, 'final' => true, 'msg' => '下载失败（已重试 ' . MAX_RETRIES . ' 次）'], JSON_UNESCAPED_UNICODE) . "\n";
@@ -307,6 +334,7 @@ if (!is_dir($rootDir)) {
 // 下载与回填复用导入服务里的同一套实现（路径/字段口径天然一致）
 $service = \app()->make(\app\admin\service\CrawlerImportService::class);
 
+$deferred = [];   // 本轮内失败过的任务（跨批次共享：本次调用内不再重试，下次 cron 再来）
 $startedAt = time();
 do {
     // 收集「有活」的批次目录：导入作业没跑完的、或资源还有积压的
@@ -341,7 +369,7 @@ do {
             $didWork = true;
         }
         // ② 该批次的资源队列（导入中/导入后都可能已有任务）
-        if (process_batch_resources($service, $dir)) {
+        if (process_batch_resources($service, $dir, $deferred)) {
             $didWork = true;
         }
         if (time() - $startedAt > LOOP_MAX_SECONDS) {
