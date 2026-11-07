@@ -290,7 +290,7 @@ function hotLink(h: any): string {
   return `/search?keyword=${encodeURIComponent(word)}`
 }
 
-/* 导航顺序：产品目录 → … → 积分商城 → 新闻资讯 → 连接器黄页->行业期刊 → 品牌专区
+/* 导航顺序：产品目录 → … → 积分商城 → 新闻资讯 → 热销品牌->行业期刊 → 品牌专区
    行业期刊/品牌专区仅 管理员(group_id=1) / 运维(2) 可见，与页面 staff 中间件同口径 */
 const allNavItems = [
   { label: '产品目录', to: '/cate/cates' },
@@ -301,7 +301,7 @@ const allNavItems = [
   { label: 'BOM优化配单', to: '/bom' },
   { label: '积分商城', to: '/integral' },
   { label: '新闻资讯', to: '/article' },
-  { label: '连接器黄页', to: '/store/type' },
+  { label: '热销品牌', to: '/store/type' },
   { label: '行业期刊', to: '/journal', staff: true },
   { label: '品牌专区', to: '/store', staff: true }
 ]
