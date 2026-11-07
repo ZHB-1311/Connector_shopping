@@ -36,7 +36,7 @@
       </div>
     </section>
 
-    <!-- ===== 02 产品展示：销量前 12 的商品卡（图 + 灰条商品名，不露价）；缺图显示灰色占位 ===== -->
+    <!-- ===== 02 产品展示：销量前 6 的商品卡（两行三列，图 + 灰条商品名，不露价）；缺图显示灰色占位 ===== -->
     <section class="tb-sec">
       <div class="container">
         <div class="tb-headrow">
@@ -204,10 +204,10 @@ function firstImg(g: any): string {
   return arr.map((x: any) => String(x || '').trim()).filter(Boolean)[0] || ''
 }
 
-// productCards：产品展示卡——按销量取前 12 个商品；缺图给空串（模板渲染占位）
+// productCards：产品展示卡——按销量取前 6 个商品（两行三列）；缺图给空串（模板渲染占位）
 const productCards = computed(() =>
-  // 截取前 12 并映射成卡片形状
-  goodsList.value.slice(0, 12).map((g: any) => ({
+  // 截取前 6 并映射成卡片形状
+  goodsList.value.slice(0, 6).map((g: any) => ({
     // 商品 id，v-for 的 key 与跳转参数
     id: Number(g.id),
     // 商品名，灰条文案；名字缺失时回退料号
