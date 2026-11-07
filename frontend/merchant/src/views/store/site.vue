@@ -37,11 +37,11 @@
               :class="[`tpl--${t.key}`, { 'is-on': form.site_tpl === t.key }]"
               @click="form.site_tpl = t.key"
             >
-              <!-- 版式缩略：纯 CSS 骨架，A 深蓝大屏 / B 白底细线 + 数据条 / C 轮播 + 瀑布流 -->
+              <!-- 版式缩略：纯 CSS 骨架，A 深蓝大屏 / B 横幅+分类宫格 / C 轮播 + 瀑布流 -->
               <div class="sk" :class="`sk--${t.key}`">
                 <span class="sk__bar" />
                 <span class="sk__hero" />
-                <span class="sk__grid"><i v-for="n in (t.key === 'b' ? 3 : 6)" :key="n" /></span>
+                <span class="sk__grid"><i v-for="n in 6" :key="n" /></span>
                 <span class="sk__foot" />
               </div>
               <div class="tpl__body">
@@ -76,12 +76,12 @@
             <div class="asset">
               <div class="asset__hd"><b>公司实景</b><i>{{ form.shop_pic.length }} 张</i></div>
               <ImageUploader v-model="form.shop_pic" :size="96" />
-              <p class="asset__tip">工厂/产线/仓库照片，A 模板公司介绍区、关于我们用</p>
+              <p class="asset__tip">工厂/产线/仓库照片，A 模板公司介绍区、B 模板「公司实景」与「关于我们」用</p>
             </div>
             <div class="asset">
               <div class="asset__hd"><b>荣誉资质</b><i>{{ form.honor.length }} 张</i></div>
               <ImageUploader v-model="form.honor" :size="96" />
-              <p class="asset__tip">证书、授权书、专利，A/B 模板资质墙展示（建议横版）</p>
+              <p class="asset__tip">证书、授权书、专利，A 模板资质墙展示（建议横版）</p>
             </div>
           </div>
 
@@ -540,10 +540,11 @@ onBeforeUnmount(() => {
 .sk--a .sk__grid { grid-template-columns: repeat(3, 1fr); flex: .8; }
 .sk--a .sk__foot { display: none; }
 
-.sk--b .sk__hero { height: 10px; background: #dfe6ef; }
-.sk--b .sk__grid { grid-template-columns: repeat(3, 1fr); flex: 0 0 34px; background: repeating-linear-gradient(180deg, #e8edf3 0 7px, transparent 7px 14px); }
-.sk--b .sk__grid i { background: transparent; }
-.sk--b .sk__foot { flex: 1; background: #eef4fb; }
+/* B：横幅轮播 + 两行三列分类卡（红色底沿）+ 底部条，对齐参考图版式 */
+.sk--b .sk__hero { flex: 1.1; background: linear-gradient(120deg, #dde5ee, #c9d5e4); }
+.sk--b .sk__grid { grid-template-columns: repeat(3, 1fr); flex: 1.6; }
+.sk--b .sk__grid i { background: #e8edf3; box-shadow: inset 0 -4px 0 rgba(176, 42, 38, .35); }
+.sk--b .sk__foot { flex: .5; background: #eef2f7; }
 
 .sk--c .sk__hero { flex: 1.1; background: linear-gradient(120deg, #ff9a5a, #ff4d4f); }
 .sk--c .sk__grid { grid-template-columns: repeat(3, 1fr); flex: 1; }

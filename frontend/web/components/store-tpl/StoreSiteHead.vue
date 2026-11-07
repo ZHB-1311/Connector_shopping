@@ -104,14 +104,19 @@ const webUrl = computed(() => {
 })
 
 // menus：二级导航。除「产品中心」外都是当前页锚点，避免为展示型内容另开路由
-const menus = computed(() => [
-  { key: 'home', label: '首页', to: homeTo.value },
-  { key: 'catalog', label: '产品中心', to: catalogTo.value },
-  { key: 'company', label: '公司介绍', to: `${homeTo.value}#company` },
-  { key: 'honor', label: '资质荣誉', to: `${homeTo.value}#honor` },
-  { key: 'news', label: '新闻资讯', to: `/store/${id.value}/news` },
-  { key: 'contact', label: '联系我们', to: `${homeTo.value}#contact` }
-])
+const menus = computed(() => {
+  // 全量菜单：三套模板通用的导航项
+  const all = [
+    { key: 'home', label: '首页', to: homeTo.value },
+    { key: 'catalog', label: '产品中心', to: catalogTo.value },
+    { key: 'company', label: '公司介绍', to: `${homeTo.value}#company` },
+    { key: 'honor', label: '资质荣誉', to: `${homeTo.value}#honor` },
+    { key: 'news', label: '新闻资讯', to: `/store/${id.value}/news` },
+    { key: 'contact', label: '联系我们', to: `${homeTo.value}#contact` }
+  ]
+  // B 模板没有资质荣誉与联系区块，去掉这两项避免导航点到死锚点
+  return props.tpl === 'b' ? all.filter((m) => m.key !== 'honor' && m.key !== 'contact') : all
+})
 
 // openWeb：外链先二次确认再新窗口打开（与现有 StoreHeader 口径一致，避免买家误点丢失会话）
 function openWeb() {
