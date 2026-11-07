@@ -963,7 +963,7 @@ class CrawlerImportService
         return $abbr;
     }
 
-    /** cateIndex：全量分类 ['by_id'=>[id=>['pid','name','level']], 'by_name'=>[归一化名=>id]]（缓存） */
+    /** cateIndex：全量分类 ['by_id'=>[id=>['pid','name','level']], 'by_name'=>[归一化名=>id], 'by_alias'=>[别名=>id]]（缓存） */
     private function cateIndex(): array
     {
         if ($this->cateIdxCache !== null) {
@@ -971,14 +971,40 @@ class CrawlerImportService
         }
         $byId = [];
         $byName = [];
+        $byAlias = [];
         foreach (Db::name('goods_cate')->field('id,pid,name,level')->order('id asc')->select() as $c) {
             $byId[(int) $c['id']] = ['pid' => (int) $c['pid'], 'name' => (string) $c['name'], 'level' => (int) $c['level']];
             $key = $this->normText((string) $c['name']);
             if ($key !== '' && !isset($byName[$key])) {
                 $byName[$key] = (int) $c['id'];
             }
+            // 别名索引：去掉「及/与/和/」等连接符——爬虫源的「开关及按键」= 商城的「开关按键」。
+            // ⚠ 所有类目都进（包括无连接符的），否则「开关及按键」查「开关按键」时 by_alias 里没有它
+            $alias = $this->cateAliasKey($key);
+            if ($alias !== '' && !isset($byAlias[$alias])) {
+                $byAlias[$alias] = (int) $c['id'];
+            }
         }
-        return $this->cateIdxCache = ['by_id' => $byId, 'by_name' => $byName];
+        return $this->cateIdxCache = ['by_id' => $byId, 'by_name' => $byName, 'by_alias' => $byAlias];
+    }
+
+    /** cateAliasKey：类目别名键——在归一化基础上去掉连接符（及/与/和/斜杠/顿号） */
+    private function cateAliasKey(string $norm): string
+    {
+        return str_replace(['及', '与', '和', '/', '、', '／'], '', $norm);
+    }
+
+    /** findCateIdByKey：归一化名精确 → 别名归一命中（开关及按键 ↔ 开关按键），都无返回 0 */
+    private function findCateIdByKey(array $cateIndex, string $normKey): int
+    {
+        if ($normKey !== '' && isset($cateIndex['by_name'][$normKey])) {
+            return (int) $cateIndex['by_name'][$normKey];
+        }
+        $alias = $this->cateAliasKey($normKey);
+        if ($alias !== '' && isset($cateIndex['by_alias'][$alias])) {
+            return (int) $cateIndex['by_alias'][$alias];
+        }
+        return 0;
     }
 
     private $cateIdxCache = null;
@@ -1035,16 +1061,18 @@ class CrawlerImportService
             return ['cate_id' => $cid, 'cate_name' => $this->cateNameById($cid), 'leaf' => $leaf, 'parent_name' => $parentName, 'parent_id' => null];
         }
 
-        // ② 叶子类目同名
+        // ② 叶子类目同名/别名（开关及按键 ↔ 开关按键 这类差个连接符的也能对上）
         $leafKey = $this->normText($leaf);
-        if ($leafKey !== '' && isset($cateIndex['by_name'][$leafKey])) {
-            $cid = $cateIndex['by_name'][$leafKey];
+        $leafHit = $this->findCateIdByKey($cateIndex, $leafKey);
+        if ($leafHit > 0) {
+            $cid = $leafHit;
             $pid = (int) $cateIndex['by_id'][$cid]['pid'];
             // 叶子名命中但父级对不上时，再找「父级名也对上」的同名分类（如两个「端子」挂在不同一级下）
             $parentKey = $this->normText($parentName);
-            if ($parentKey !== '' && isset($cateIndex['by_name'][$parentKey]) && $pid !== (int) $cateIndex['by_name'][$parentKey]) {
+            $parentWanted = $this->findCateIdByKey($cateIndex, $parentKey);
+            if ($parentWanted > 0 && $pid !== $parentWanted) {
                 foreach ($cateIndex['by_id'] as $id2 => $c2) {
-                    if ($this->normText($c2['name']) === $leafKey && (int) $c2['pid'] === (int) $cateIndex['by_name'][$parentKey]) {
+                    if ($this->normText($c2['name']) === $leafKey && (int) $c2['pid'] === $parentWanted) {
                         return ['cate_id' => $id2, 'cate_name' => $c2['name'], 'leaf' => $leaf, 'parent_name' => $parentName, 'parent_id' => null];
                     }
                 }
@@ -1052,11 +1080,14 @@ class CrawlerImportService
             return ['cate_id' => $cid, 'cate_name' => $this->cateNameById($cid), 'leaf' => $leaf, 'parent_name' => $parentName, 'parent_id' => null];
         }
 
-        // ③ 未命中：找一级分类（自动创建的挂靠点）
+        // ③ 未命中：找一级分类（自动创建的挂靠点）——同样走别名归一
         $parentKey = $this->normText($parentName !== '' ? $parentName : $leaf);
-        $parentId = (isset($cateIndex['by_name'][$parentKey]) && (int) $cateIndex['by_id'][$cateIndex['by_name'][$parentKey]]['pid'] === 0)
-            ? (int) $cateIndex['by_name'][$parentKey] : null;
-        return ['cate_id' => 0, 'cate_name' => '', 'leaf' => $leaf, 'parent_name' => $parentName !== '' ? $parentName : $leaf, 'parent_id' => $parentId];
+        $parentId = 0;
+        $parentHit = $this->findCateIdByKey($cateIndex, $parentKey);
+        if ($parentHit > 0 && (int) $cateIndex['by_id'][$parentHit]['pid'] === 0) {
+            $parentId = $parentHit;
+        }
+        return ['cate_id' => 0, 'cate_name' => '', 'leaf' => $leaf, 'parent_name' => $parentName !== '' ? $parentName : $leaf, 'parent_id' => $parentId > 0 ? $parentId : null];
     }
 
     /**
