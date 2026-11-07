@@ -40,11 +40,9 @@ public function getChatLog(array $param) : array
         }
 
         $log = (new ChatLog())->where(function ($query) use ($customerId) {
-            $query->where([
-                ['from_id', '=', $customerId]
-            ])->whereOr([
-                ['to_id', '=', $customerId]
-            ]);
+            // 注意：whereOr 传数组在 TP8 下会被渲染成 AND（实测 buildSql 变 AND），
+            // 必须用标量三参写法才能得到正确的 OR（双向匹配一段对话）
+            $query->where('from_id', '=', $customerId)->whereOr('to_id', '=', $customerId);
         })
         ->order('id desc')
         ->paginate($limit)
