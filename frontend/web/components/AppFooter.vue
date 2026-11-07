@@ -24,6 +24,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13v-1.2a7.5 7.5 0 0 1 15 0V13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><rect x="3" y="12.6" width="3.4" height="5.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6" /><rect x="17.6" y="12.6" width="3.4" height="5.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M19.3 18v.6a2.4 2.4 0 0 1-2.4 2.4H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
       </span>
       <span class="ft-item__txt">客服</span>
+      <!-- 客服有新消息时显示未读角标 -->
+      <span v-show="chatUnread > 0" class="ft-item__badge">{{ chatUnread > 99 ? '99+' : chatUnread }}</span>
     </button>
 
     <button class="ft-item" type="button" title="回到顶部" @click="backTop">
@@ -52,6 +54,8 @@
           <span class="ft-svc__ttl">在线客服</span>
           <span class="ft-svc__desc">点击开始在线咨询</span>
         </span>
+        <!-- 未读角标：客服有回复时提示用户 -->
+        <span v-if="chatUnread > 0" class="ft-svc__badge">{{ chatUnread > 99 ? '99+' : chatUnread }}</span>
         <span class="ft-svc__arrow">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </span>
@@ -325,7 +329,59 @@ function onCertError(e: Event) {
   el.style.visibility = 'hidden'
 }
 
-onMounted(() => load())
+/* ---------- 客服未读角标 ---------- */
+// 原理：聊天页把「已读水位」（身份:最大已读消息id）写在 localStorage['chatReadId']，
+// 这里 15 秒一轮问聊天插件「水位之后还有几条发给我的」，>0 就在客服入口挂角标
+const chatUnread = ref(0)
+let chatTimer: ReturnType<typeof setInterval> | null = null
+
+// chatWatermark：读取本地已读水位；没聊过返回空，表示无需查询
+function chatWatermark(): { cid: string; after: number } {
+  if (!import.meta.client) return { cid: '', after: 0 }
+  // 取聊天页写入的水位串
+  const raw = localStorage.getItem('chatReadId') || ''
+  // 格式「身份:水位」，lastIndexOf 防止身份里含冒号（游客 id 不会，但稳妥）
+  const i = raw.lastIndexOf(':')
+  if (i <= 0) return { cid: '', after: 0 }
+  // 拆出身份与水位
+  return { cid: raw.slice(0, i), after: Number(raw.slice(i + 1)) || 0 }
+}
+
+// pollChatUnread：查询未读数并更新角标
+async function pollChatUnread() {
+  if (!import.meta.client) return
+  // 读本地水位
+  const { cid, after } = chatWatermark()
+  // 没聊过（无水位）就不查，省请求
+  if (!cid) {
+    chatUnread.value = 0
+    return
+  }
+  try {
+    // 交给服务端按同一身份口径计数；身份对不上时服务端会返回 0
+    const res: any = await $fetch('/addons/chat/index.Index/unread', { query: { cid, after } })
+    chatUnread.value = Number(res?.data?.count || 0)
+  } catch {
+    // 静默失败，下一轮再查
+  }
+}
+
+onMounted(() => {
+  load()
+  // 立即查一次，再 15 秒一轮
+  pollChatUnread()
+  chatTimer = setInterval(pollChatUnread, 15000)
+  // 回到本页时立刻刷新一次
+  document.addEventListener('visibilitychange', pollChatUnread)
+  // 聊天页更新水位时跨标签页同步角标
+  window.addEventListener('storage', pollChatUnread)
+})
+onBeforeUnmount(() => {
+  // 清理定时器与监听
+  if (chatTimer) clearInterval(chatTimer)
+  document.removeEventListener('visibilitychange', pollChatUnread)
+  window.removeEventListener('storage', pollChatUnread)
+})
 </script>
 
 <style scoped>
@@ -565,6 +621,21 @@ onMounted(() => load())
   font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.ft-svc__badge {
+  flex: 0 0 auto;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(217, 45, 32, 0.4);
 }
 .ft-svc__arrow {
   display: inline-flex;

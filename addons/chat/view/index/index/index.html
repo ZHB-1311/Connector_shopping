@@ -156,6 +156,8 @@
                 this.customerInfo.customer_id = this.getGuestId();
 
              }
+            // 关页面前把已读水位写一次，站点客服角标才不会把已看过的消息算成未读
+            window.addEventListener('beforeunload', () => this.markRead());
 
         },
         methods: {
@@ -240,6 +242,8 @@
               this.playSound();
         res.time = res.time || this.getShortDate();
         this.chatLog.push(res);
+        // 新消息带 id（服务端回填），立即更新已读水位——本页开着就算「已读」
+        this.markRead();
         this.slide();
                 });
 
@@ -279,6 +283,20 @@
                 if (e.target.dataset.fallback) return;
                 e.target.dataset.fallback = '1';
                 e.target.src = '/statics/images/avatar.png';
+            },
+            // markRead：把「已读水位」写进本地存储（格式：身份:最大已读消息id）。
+            // 站点客服角标拿它问后端「水位之后还有几条发给我的」，本页开着就一直是最新的
+            markRead() {
+                // 身份未就绪不写，避免写错键
+                if (!this.customerInfo.customer_id) return;
+                // 遍历记录取最大消息 id（socket 推送与历史记录都带 id）
+                let maxId = 0;
+                this.chatLog.forEach((item) => {
+                    // 只认有 id 的行（本地乐观插入的行没有 id）
+                    if (item.id && item.id > maxId) maxId = item.id;
+                });
+                // 身份:水位 存进本地，跨标签页共享
+                localStorage.setItem('chatReadId', this.customerInfo.customer_id + ':' + maxId);
             },
             // 滑动
             slide() {
@@ -351,6 +369,8 @@
                 })
 
                 this.totalPages = res.data.last_page
+                // 历史里带 id 的行都是已读消息，刷新已读水位（2 秒一轮，保持最新）
+                this.markRead()
                          setTimeout(() => {
   this.$nextTick(() => this.showChatLog());
 }, 2000);

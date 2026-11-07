@@ -224,6 +224,10 @@ class ChatServer
 
                     $db->insert(env('database.prefix') . 'chat_log')->cols($row)->query();
 
+                    // 取回自增 id 附在推送里：访客端据此维护「已读水位」，站点客服角标才能精确计数
+                    $idRow = $db->query('SELECT LAST_INSERT_ID() AS id');
+                    $row['id'] = intval($idRow[0]['id'] ?? 0);
+
                     // 分配关系同步回内存，后续消息与断开通知都用它
                     $serviceMap[$fromId] = $row['to_id'];
 
@@ -253,6 +257,10 @@ class ChatServer
                     $row['create_time'] = date('Y-m-d H:i:s');
 
                     $db->insert(env('database.prefix') . 'chat_log')->cols($row)->query();
+
+                    // 同上：附带自增 id，访客端收推送即可更新已读水位
+                    $idRow = $db->query('SELECT LAST_INSERT_ID() AS id');
+                    $row['id'] = intval($idRow[0]['id'] ?? 0);
 
                     $row['time'] = date('Y-m-d H:i', strtotime($row['create_time']));
                     $io->to($row['to_id'])->emit('CHAT', $row);
