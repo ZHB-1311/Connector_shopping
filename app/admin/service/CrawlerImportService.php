@@ -261,11 +261,12 @@ class CrawlerImportService
             $pairs = $this->goodsPairs($r);
             $needSpec = $needSpec || $pairs !== [];
 
-            $pending[] = $r + ['seller_id' => $sellerId, 'cate' => $cate, 'pairs' => $pairs];
+            // ⚠ 键名用 cate_res：行数组自带字符串键 cate（类目路径原文），联合运算符不会覆盖已有键
+            $pending[] = $r + ['seller_id' => $sellerId, 'cate_res' => $cate, 'pairs' => $pairs];
         }
         $specDict = null;
         if ($needSpec) {
-            $cateIds = array_unique(array_map(fn ($p) => (int) $p['cate']['cate_id'], $pending));
+            $cateIds = array_unique(array_map(fn ($p) => (int) $p['cate_res']['cate_id'], $pending));
             $specDict = $this->buildSpecDict($cateIds);
         }
 
@@ -921,7 +922,8 @@ class CrawlerImportService
     private function matchCate(string $path, array $cateIndex, array $mapIndex): array
     {
         $path = trim($path);
-        $parts = array_values(array_filter(array_map('trim', preg_split('/[>＞\/]+/u', $path)), fn ($v) => $v !== ''));
+        // 路径按「>」分级（不能把 / 当分隔符——类目名里就带斜杠，如「胶壳(线对板/线对线)」「D-Sub/VGA连接器」）
+        $parts = array_values(array_filter(array_map('trim', preg_split('/[>＞]+/u', $path)), fn ($v) => $v !== ''));
         $leaf = (string) end($parts);
         $parentName = count($parts) >= 2 ? (string) $parts[count($parts) - 2] : '';
 
@@ -1099,7 +1101,7 @@ class CrawlerImportService
      */
     private function buildGoodsRow(array $p, int $productSource, ?array $specDict, string $now): array
     {
-        $cateId = (int) $p['cate']['cate_id'];
+        $cateId = (int) $p['cate_res']['cate_id'];
         $catePid = (int) (Db::name('goods_cate')->where('id', $cateId)->value('pid') ?: 0);
         $catePid = $catePid > 0 ? $catePid : $cateId;   // 一级分类商品 cate_pid 取自己（全库口径）
         $cateIds = json_encode(array_values(array_unique([$catePid, $cateId])), JSON_UNESCAPED_SLASHES);
@@ -1235,7 +1237,7 @@ class CrawlerImportService
         if (!$specDict) {
             return [];
         }
-        $cateId = (int) $p['cate']['cate_id'];
+        $cateId = (int) $p['cate_res']['cate_id'];
         $tplIds = $specDict['tpls'][$cateId] ?? [];
         $out = [];
         $seen = [];
@@ -1262,7 +1264,7 @@ class CrawlerImportService
      */
     private function buildGoodsUpdateRow(array $p, int $productSource, ?array $specDict): array
     {
-        $cateId = (int) $p['cate']['cate_id'];
+        $cateId = (int) $p['cate_res']['cate_id'];
         $catePid = (int) (Db::name('goods_cate')->where('id', $cateId)->value('pid') ?: 0);
         $catePid = $catePid > 0 ? $catePid : $cateId;
         $gid = (int) ($specDict['tpls'][$cateId][0] ?? 0);
