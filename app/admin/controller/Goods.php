@@ -304,6 +304,85 @@ class Goods extends Base
     }
 
     /**
+     * 爬虫数据预检（只读）：解析 Excel，返回 商户/分类/参数规格 三张缺失清单
+     * 前端三步向导据此让运营决定要不要自动新建，不影响任何数据
+     */
+    public function crawlerPrecheck(\app\admin\service\CrawlerImportService $service)
+    {
+        try {
+            $file = Request::file('file');
+            if (!$file) {
+                return json(['code' => 400, 'msg' => '请选择要预检的 Excel 文件']);
+            }
+            $saveName = Filesystem::putFile('temp', $file);
+            $filePath = Filesystem::path($saveName);
+            $result = $service->precheck($filePath);
+            @unlink($filePath);
+
+            return json(['code' => 200, 'msg' => 'ok', 'data' => $result]);
+        } catch (\Throwable $e) {
+            return json(['code' => 500, 'msg' => '预检失败：' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 爬虫数据导入：按预检决定执行（建商户→建分类→补规格→商品入库→资源队列）
+     * 1 万行约 1-3 分钟，前端请求超时已单独放宽
+     */
+    public function crawlerImport(\app\admin\service\CrawlerImportService $service)
+    {
+        try {
+            $file = Request::file('file');
+            if (!$file) {
+                return json(['code' => 400, 'msg' => '请选择要导入的 Excel 文件']);
+            }
+            $opt = [
+                'product_source' => (int) input('post.product_source', 1),
+                'dup_action'     => input('post.dup_action', 'skip') === 'update' ? 'update' : 'skip',
+                'download_pdf'   => input('post.download_pdf', '1') === '1',
+                'sellers'        => json_decode((string) input('post.sellers', ''), true) ?: [],
+                'cates'          => json_decode((string) input('post.cates', ''), true) ?: [],
+                'spec_items'     => json_decode((string) input('post.spec_items', ''), true) ?: [],
+                'spec_values'    => json_decode((string) input('post.spec_values', ''), true) ?: [],
+            ];
+
+            $saveName = Filesystem::putFile('temp', $file);
+            $filePath = Filesystem::path($saveName);
+            $result = $service->import($filePath, $opt);
+            @unlink($filePath);
+
+            return json(['code' => 200, 'msg' => '导入完成', 'data' => $result]);
+        } catch (\Throwable $e) {
+            return json(['code' => 500, 'msg' => '导入失败：' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 爬虫数据批次进度：图片/PDF 后台队列的下载进度（弹窗「刷新进度」用）
+     */
+    public function crawlerProgress(\app\admin\service\CrawlerImportService $service)
+    {
+        $batch = trim((string) input('param.batch', ''));
+        // 批次号只允许日期_数字格式，防目录穿越
+        if ($batch === '' || !preg_match('/^\d{8}_\d{6}_\d{3}$/', $batch)) {
+            return json(['code' => 400, 'msg' => '批次号不合法']);
+        }
+        $progress = $service->readProgress($batch);
+
+        return json(['code' => 200, 'data' => $progress]);
+    }
+
+    /**
+     * 下载爬虫数据导入模板（24 列表头 + 「填写说明」工作表，列名与爬虫导出一致可回导）
+     */
+    public function crawlerTemplate(\app\admin\service\CrawlerImportService $service)
+    {
+        $content = $service->buildCrawlerTemplateContent();
+
+        return download($content, '爬虫数据模板.xlsx', true);
+    }
+
+    /**
      * 导出清单：Excel 文件名 + 每个 SKU 的资源文件（供前端直写本地文件夹）
      */
     public function exportManifest(ProductExchangeService $service)

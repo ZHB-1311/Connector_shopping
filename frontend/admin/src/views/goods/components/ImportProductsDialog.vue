@@ -2,17 +2,23 @@
   <el-dialog
     v-model="visible"
     title="产品导入"
-    width="720px"
+    width="780px"
     :close-on-click-modal="false"
     destroy-on-close
     @closed="reset"
   >
-    <el-alert
-      type="info"
-      :closable="false"
-      show-icon
-      title="把 Excel 和图片放在同一个文件夹里，再点「选择文件夹」"
-    >
+    <!-- ===== 数据来源切换（标准模板为默认） ===== -->
+    <div class="mode-row">
+      <span class="mode-label">数据来源：</span>
+      <el-radio-group v-model="mode" :disabled="importing || precheckLoading">
+        <el-radio value="standard">标准模板</el-radio>
+        <el-radio value="crawler">爬虫数据</el-radio>
+      </el-radio-group>
+    </div>
+
+    <!-- ==================== 标准模板说明（常驻） ==================== -->
+    <el-alert v-if="mode === 'standard'" type="info" :closable="false" show-icon
+      title="把 Excel 和图片放在同一个文件夹里，再点「选择文件夹」">
       <template #default>
         <div class="tip">
           <p>① <b>供应商</b> 和 <b>商品分类</b> 必填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
@@ -48,21 +54,77 @@
       </template>
     </el-alert>
 
+    <!-- ==================== 爬虫数据说明（常驻） ==================== -->
+    <el-alert v-else type="info" :closable="false" show-icon
+      title="把爬虫导出的 Excel 放在本地，点「选择文件」——每次导入一个 Excel，文件里全部 sheet 一起导">
+      <template #default>
+        <div class="tip">
+          <p>① <b>商户、分类、参数规格先预检再导入</b>：选好文件系统先列出「商城没有的」清单，勾选后导入时自动创建
+            （商户：名称=品牌名、简码=缩写+序号、登录账号=简码、初始密码=简码+123；公司名称/logo/网址/简介随 Excel 回填，只填空）。
+            不勾新建也能导——商品照常入库，只是不挂商户/不进筛选，日志可追溯。</p>
+          <p>② <b>不用准备本地图片</b>：商品图与数据手册 PDF 由<b>服务器自动下载</b>到 <code>/storage/product/&lt;型号&gt;/</code>。
+            ≤100 行小批量图片当场下好；大批量与 PDF 走后台队列（每分钟一批，导入后点「刷新进度」查看）。下载失败不阻断导入，重导（选「更新」）即补。</p>
+          <p>③ <b>价格自动落库</b>：数量最高一档价 ×0.95 写入最高价，前台梯度自动生成；参数自动写入并尽力匹配分类规格模板；
+            替代型号写入替代料。单次建议 ≤1 万行，数据入库约 1–3 分钟。
+            <el-link type="primary" :underline="false" @click="showFields = !showFields">
+              {{ showFields ? '收起字段对应表' : '查看字段对应表' }}
+            </el-link>
+          </p>
+          <p>④ 同一型号只导第一行；库里已存在的型号按下面「库内已有同一 SKU」的选择处理（默认跳过）。</p>
+
+          <div v-if="showFields" class="rules">
+            <table class="rule-table">
+              <tr><th>Excel 列</th><th>落库字段 / 去向</th></tr>
+              <tr><td>商品编号</td><td><code>rsku</code> + <code>rsku_hidden</code>，竖线包裹 <code>|C277696|替代型号…|</code>（打头）</td></tr>
+              <tr><td>型号</td><td><code>sku</code>（产品料号，重复判断键）</td></tr>
+              <tr><td>品牌</td><td>匹配 <code>sp_seller.name</code>（决定 seller_id）＋ 匹配 <code>sp_goods_brands</code> → <code>brand_id</code> ＋ <code>attrs</code> 首项</td></tr>
+              <tr><td>公司名称</td><td><code>sp_seller.fname</code>（副标题，只填空）</td></tr>
+              <tr><td>公司logo</td><td><code>sp_seller.shop_logo</code>（只填空）</td></tr>
+              <tr><td>品牌网址</td><td><code>sp_seller.web</code>（只填空）</td></tr>
+              <tr><td>品牌简介</td><td><code>sp_seller.desc</code>（只填空）</td></tr>
+              <tr><td>类目</td><td><code>cate_id / cate_pid / cate_ids</code>（来源映射表 → 叶子同名兜底 → 预检可新建）</td></tr>
+              <tr><td>商品描述</td><td><code>name</code>，并同步 <code>seo_title / seo_keywords / seo_desc</code></td></tr>
+              <tr><td>封装</td><td>未入库</td></tr>
+              <tr><td>库存</td><td><code>stock</code></td></tr>
+              <tr><td>近期销量</td><td><code>sales</code></td></tr>
+              <tr><td>最小起订</td><td><code>moq</code></td></tr>
+              <tr><td>包装方式</td><td><code>bzdw</code>（同时并入 attrs「包装/方式」）</td></tr>
+              <tr><td>包装规格</td><td><code>bzs</code>（提取数字，如 6000袋 → 6000）</td></tr>
+              <tr><td>单价</td><td><code>price</code> 兜底（正常以梯度最大数量档为准）</td></tr>
+              <tr><td>价格梯度</td><td><code>highest_price</code> = 数量最高一档价 × 0.95；<code>listprice</code> 留空由前台生成梯度</td></tr>
+              <tr><td>毛重</td><td><code>weight</code>（kg，提取数值）</td></tr>
+              <tr><td>图片链接</td><td>服务器下载 <code>/storage/product/&lt;型号&gt;/img_1.jpg</code> → <code>slider_image</code> + <code>logoimg</code>(水印) + <code>media</code></td></tr>
+              <tr><td>数据手册PDF链接</td><td>后台队列下载 <code>datasheet.pdf</code> → <code>epdf</code>（<code>ppdf</code> 同值）</td></tr>
+              <tr><td>关联(替代产品)型号</td><td>追加进 <code>rsku</code>（竖线分隔）</td></tr>
+              <tr><td>详情链接</td><td>未入库</td></tr>
+              <tr><td>简介/备注</td><td>未入库</td></tr>
+              <tr><td>参数</td><td><code>attrs</code>（品牌首项）＋ 尽力匹配 <code>sp_goods_rule_selected</code>（前台筛选）</td></tr>
+            </table>
+            <p class="rules-note">每行同时固定写入：Product_Source（弹窗选择）、status=2、is_show=1、is_del=2、type=1、unit='PCS'、code（型号首字母）。</p>
+          </div>
+        </div>
+      </template>
+    </el-alert>
+
+    <!-- ===== 选择文件 / 文件夹 + 下载模板 ===== -->
     <div class="pick-row">
-      <el-button type="primary" :icon="FolderOpened" :disabled="importing" @click="pickFolder">
+      <el-button v-if="mode === 'standard'" type="primary" :icon="FolderOpened" :disabled="importing" @click="pickFolder">
         选择文件夹
       </el-button>
-      <el-button :icon="Download" :loading="downloading" @click="downloadTemplate">
-        下载模板
+      <el-button v-else type="primary" :icon="Document" :disabled="importing || precheckLoading" @click="$refs.crawlerFileInput.click()">
+        选择文件
       </el-button>
+      <input ref="crawlerFileInput" type="file" accept=".xlsx" style="display:none" @change="onCrawlerFilePicked" />
+      <el-button :icon="Download" :loading="downloading" @click="downloadTemplate">下载模板</el-button>
       <span v-if="excelName" class="pick-file">
         已选择：<b>{{ excelName }}</b>
         <span class="size">{{ humanSize(fileSize) }}</span>
       </span>
-      <span v-else class="pick-file pick-file--empty">尚未选择文件夹</span>
+      <span v-else class="pick-file pick-file--empty">{{ mode === 'standard' ? '尚未选择文件夹' : '尚未选择文件（.xlsx）' }}</span>
     </div>
 
-    <div v-if="excelName" class="res-row">
+    <!-- 标准模式：资源文件统计（原有逻辑） -->
+    <div v-if="mode === 'standard' && excelName" class="res-row">
       <span class="res-label">资源文件：</span>
       <el-tag v-if="resourceFiles.length" type="success" effect="plain">
         {{ resourceFiles.length }} 个（{{ humanSize(resourceSize) }}）
@@ -76,13 +138,93 @@
       <span class="res-hint">按文件名识别 SKU 与用途，导入前先上传</span>
     </div>
 
-    <el-progress
-      v-if="importing"
-      class="imp-progress"
-      :percentage="progressPercent"
-      :status="progressStatus"
-    />
+    <!-- 爬虫模式：三步预检向导 -->
+    <div v-if="mode === 'crawler' && (precheckLoading || precheckError)" class="precheck-state">
+      <el-icon class="is-loading" v-if="precheckLoading"><Loading /></el-icon>
+      <span v-if="precheckLoading">正在预检（解析 Excel 并与商城比对，大文件需要一点时间）…</span>
+      <span v-else class="precheck-error">{{ precheckError }}
+        <el-button link type="primary" @click="runPrecheck">重试</el-button>
+      </span>
+    </div>
+
+    <div v-if="mode === 'crawler' && precheck && wizardStep >= 1" class="wizard">
+      <el-steps :active="wizardStep - 1" simple finish-status="success" class="wizard-steps">
+        <el-step title="① 商户" />
+        <el-step title="② 分类" />
+        <el-step title="③ 参数规格" />
+      </el-steps>
+
+      <!-- 步骤 1：商户 -->
+      <div v-show="wizardStep === 1" class="wiz-body">
+        <p class="wiz-tip">
+          共 {{ precheck.brands.matched + precheck.brands.missing.length }} 个品牌：
+          {{ precheck.brands.matched }} 个已匹配现有商户直接导入；
+          <b>未匹配 {{ precheck.brands.missing.length }} 个</b>，勾选即自动创建（简码可改）：
+        </p>
+        <div v-if="!precheck.brands.missing.length" class="wiz-none">没有缺失商户，全部品牌都已匹配 ✓</div>
+        <div v-for="(s, i) in sellerChoices" :key="s.brand" class="wiz-line">
+          <el-checkbox v-model="s.create">新建商户</el-checkbox>
+          <span class="wiz-brand">{{ s.brand }}</span>
+          <span class="wiz-hint">简码</span>
+          <el-input v-model="s.code" class="wiz-code" size="small" maxlength="20" :disabled="!s.create" />
+          <span class="wiz-rows">{{ s.rows }} 行</span>
+        </div>
+      </div>
+
+      <!-- 步骤 2：分类 -->
+      <div v-show="wizardStep === 2" class="wiz-body">
+        <p class="wiz-tip">
+          共 {{ precheck.cates.matched.length + precheck.cates.missing.length }} 个类目路径：
+          {{ precheck.cates.matched.length }} 个已匹配（{{ matchedCateNames }}）；
+          <b>未匹配 {{ precheck.cates.missing.length }} 个</b>，勾选即自动创建（挂到对应一级分类下，并写入来源映射下次直接命中）：
+        </p>
+        <div v-if="!precheck.cates.missing.length" class="wiz-none">没有缺失分类 ✓</div>
+        <div v-for="c in cateChoices" :key="c.path" class="wiz-line">
+          <el-checkbox v-model="c.create" :disabled="!c.parent_id">
+            {{ c.parent_id ? '新建分类' : '无法自动创建（一级分类不存在，请先在后台建）' }}
+          </el-checkbox>
+          <span class="wiz-brand">{{ c.path }}</span>
+          <span class="wiz-rows">{{ c.rows }} 行</span>
+        </div>
+      </div>
+
+      <!-- 步骤 3：参数规格 -->
+      <div v-show="wizardStep === 3" class="wiz-body">
+        <template v-for="g in specGroups" :key="g.cate_id">
+          <p class="wiz-tip">
+            分类 <b>{{ g.cate_name }}</b>：参数对匹配 <b>{{ g.matched }}/{{ g.total }}</b>
+            <template v-if="!g.items.length && !g.values.length">，全部匹配 ✓</template>
+          </p>
+          <div v-for="it in g.items" :key="'i' + it.cate_id + it.title" class="wiz-line">
+            <el-checkbox v-model="it.create">新建规格项</el-checkbox>
+            <span class="wiz-brand">{{ it.title }}</span>
+            <span class="wiz-hint">（含值：{{ it.values.slice(0, 3).join('、') }}{{ it.values.length > 3 ? '…' : '' }}）</span>
+          </div>
+          <div v-for="v in g.values" :key="'v' + v.cate_id + v.title + v.value" class="wiz-line">
+            <el-checkbox v-model="v.create">补规格值</el-checkbox>
+            <span class="wiz-brand">{{ v.title }}</span>
+            <span class="wiz-hint">→ {{ v.value }}</span>
+          </div>
+        </template>
+        <p class="wiz-none">不新建的项/值：参数仍写入商品参数（详情页可见），只是不进前台筛选。</p>
+      </div>
+
+      <!-- 向导按钮 -->
+      <div class="wiz-actions">
+        <el-button :disabled="importing" @click="skipCreateAndNext">{{ wizardStep === 3 ? '不新建，开始导入' : '不新建，下一步' }}</el-button>
+        <el-button type="primary" :disabled="importing" @click="createAndNext">{{ wizardStep === 3 ? '新建勾选项，开始导入' : '新建勾选项，下一步' }}</el-button>
+      </div>
+    </div>
+
+    <!-- 导入进度（两种模式共用） -->
+    <el-progress v-if="importing" class="imp-progress" :percentage="progressPercent" :status="progressStatus" />
     <p v-if="importing && progressMsg" class="progress-msg">{{ progressMsg }}</p>
+
+    <!-- 爬虫模式：PDF 下载勾选（仅爬虫模式显示） -->
+    <div v-if="mode === 'crawler'" class="pdf-row">
+      <el-checkbox v-model="downloadPdf" :disabled="importing">同时下载PDF数据手册</el-checkbox>
+      <span class="res-hint">不勾 = 只导数据，PDF 以后再补（重导选「更新」即补）</span>
+    </div>
 
     <div class="source-row">
       <span class="source-label">是否为人工操作？</span>
@@ -100,13 +242,15 @@
     </div>
 
     <div class="dup-row">
-      <span class="source-label">库内已有同一 SKU：</span>
+      <span class="source-label">库内已有同一 {{ mode === 'crawler' ? '型号' : 'SKU' }}：</span>
       <el-radio-group v-model="dupAction" :disabled="importing">
         <el-radio value="skip">跳过</el-radio>
         <el-radio value="update">更新</el-radio>
       </el-radio-group>
       <span class="dup-hint">
-        {{ dupAction === 'skip' ? '不改已有数据和资源' : '按 Excel 覆盖数据，图片换成本次上传的这批' }}
+        {{ mode === 'crawler'
+          ? (dupAction === 'skip' ? '不改已有数据（不下载重复资源）' : '按爬虫数据覆盖：名称/价格/库存/包装/参数等，规格整组替换')
+          : (dupAction === 'skip' ? '不改已有数据和资源' : '按 Excel 覆盖数据，图片换成本次上传的这批') }}
       </span>
     </div>
 
@@ -118,6 +262,19 @@
       <span class="summary-total">共 {{ summary.total }} 行</span>
     </div>
 
+    <!-- 爬虫模式：后台资源下载进度 -->
+    <div v-if="mode === 'crawler' && batchId" class="batch-row">
+      <span class="res-label">资源下载进度（批次 {{ batchId }}）：</span>
+      <template v-if="batchProgress">
+        <el-tag type="success" effect="plain">已完成 {{ batchProgress.done_ok }}</el-tag>
+        <el-tag v-if="batchProgress.done_fail" type="danger" effect="plain">失败 {{ batchProgress.done_fail }}</el-tag>
+        <el-tag :type="batchProgress.pending ? 'warning' : 'info'" effect="plain">
+          {{ batchProgress.pending ? '待下载 ' + batchProgress.pending : '全部完成' }}
+        </el-tag>
+      </template>
+      <el-button link type="primary" @click="pollProgress(true)">刷新进度</el-button>
+    </div>
+
     <div v-if="log.length" class="log-wrap">
       <div class="log-head">
         <span>导入日志</span>
@@ -125,7 +282,7 @@
       </div>
       <div ref="logBox" class="log-box">
         <div v-for="(l, i) in log" :key="i" class="log-line" :class="'is-' + l.status">
-          <span class="log-row">第{{ l.row }}行</span>
+          <span class="log-row">{{ l.row }}</span>
           <span class="log-sku">{{ l.sku || '-' }}</span>
           <span class="log-name">{{ l.name }}</span>
           <span class="log-msg">{{ l.msg }}</span>
@@ -135,22 +292,30 @@
 
     <template #footer>
       <el-button :disabled="importing" @click="visible = false">关 闭</el-button>
-      <el-button type="primary" :loading="importing" :disabled="!excelFile" @click="confirmImport">
-        {{ importing ? '导入中…' : '开始导入' }}
+      <el-button
+        type="primary"
+        :loading="importing || precheckLoading"
+        :disabled="!excelFile"
+        @click="mainAction"
+      >
+        {{ mainActionLabel }}
       </el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
+import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
-import { FolderOpened, Download } from '@element-plus/icons-vue'
+import { FolderOpened, Download, Document, Loading } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const emit = defineEmits(['success', 'closed'])
 
 const visible = defineModel({ type: Boolean, default: false })
+
+// 数据来源：standard=标准模板（原逻辑） / crawler=爬虫数据（预检+自动下载资源）
+const mode = ref('standard')
 const importing = ref(false)
 const downloading = ref(false)
 const excelFile = ref(null)
@@ -159,38 +324,71 @@ const fileSize = ref(0)
 
 const isManual = ref(true)
 const customSource = ref('')
-// 库内已有同一 SKU 时：skip=跳过（数据不动，只补空）/ update=更新（数据覆盖 + 资源合并）；默认跳过
+// 库内已有同一 SKU 时：skip=跳过（数据不动）/ update=更新（数据覆盖）；默认跳过
 const dupAction = ref('skip')
-// 命名规则默认收起，需要时再展开（省地方）
+// 命名规则默认收起（标准模式）；字段对应表默认收起（爬虫模式）
 const showRules = ref(false)
+const showFields = ref(false)
 
-// 与 Excel 同文件夹的图片/资料：{ file: File, path: '子目录/文件名' }
+// 爬虫模式：PDF 是否一并下载（默认勾选）
+const downloadPdf = ref(true)
+
+// ---- 标准模式专用状态（原逻辑不动） ----
 const resourceFiles = ref([])
 const resourceSize = ref(0)
+const flatIgnored = ref(0)
+const uploadStats = ref(null)
+let uploadedItems = []
+
+// ---- 爬虫模式状态 ----
+const precheckLoading = ref(false)
+const precheckError = ref('')
+const precheck = ref(null)      // 后端预检结果
+const wizardStep = ref(0)       // 0=未开始 1=商户 2=分类 3=参数规格
+const sellerChoices = ref([])   // [{brand, abbr, code, rows, create}]
+const cateChoices = ref([])     // [{path, leaf, parent_name, parent_id, rows, create}]
+const specChoices = ref({ items: [], values: [] })  // {items:[{cate_id,cate_name,title,values,create}], values:[{cate_id,cate_name,title,value,create}]}
+const batchId = ref('')
+const batchProgress = ref(null)
+let pollTimer = null
+
 const progressPercent = ref(0)
 const progressMsg = ref('')
 const progressStatus = ref('')
-// 资源上传结果统计（{ stored, failed }），导入完成后展示
-const uploadStats = ref(null)
-// 平铺在所选文件夹根下、被忽略的图片数（这类图片不导入）
-const flatIgnored = ref(0)
-// 本次上传成功的资源清单（后端据此清理「没入库商品」的那些文件；不进响应式）
-let uploadedItems = []
 
 const log = ref([])
 const summary = ref(null)
 const logBox = ref()
+const crawlerFileInput = ref()
 
-// 一次请求最多带多少个资源文件 / 总体积（服务端 post_max_size=50M，留足余量）
+// 一次请求最多带多少个资源文件 / 总体积（服务端 post_max_size=50M，留足余量）——标准模式用
 const UPLOAD_BATCH = 10
 const UPLOAD_BATCH_BYTES = 30 * 1024 * 1024
-// 资源文件（按名识别）允许的扩展名
+// 资源文件（按名识别）允许的扩展名——标准模式用
 const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step)$/i
+
+// 底部主按钮文案：标准模式「开始导入」；爬虫模式先预检后导入
+const mainActionLabel = computed(() => {
+  if (importing.value) return '导入中…'
+  if (mode.value === 'crawler' && wizardStep.value === 0) return '开始预检'
+  return '开始导入'
+})
+
+// 已匹配分类名汇总（预检步骤 2 顶部提示用，最多列 3 个）
+const matchedCateNames = computed(() => {
+  const list = (precheck.value?.cates?.matched || []).map((c) => `${c.cate_name}(${c.cate_id})`)
+  return list.length ? list.slice(0, 3).join('、') + (list.length > 3 ? ' 等' : '') : '无'
+})
+
+// 规格预检分组（步骤 3 展示用）
+const specGroups = computed(() => precheck.value?.specs || [])
 
 function open() {
   visible.value = true
 }
+
 function reset() {
+  mode.value = 'standard'
   excelFile.value = null
   excelName.value = ''
   fileSize.value = 0
@@ -206,9 +404,22 @@ function reset() {
   customSource.value = ''
   dupAction.value = 'skip'
   showRules.value = false
+  showFields.value = false
+  downloadPdf.value = true
+  precheckLoading.value = false
+  precheckError.value = ''
+  precheck.value = null
+  wizardStep.value = 0
+  sellerChoices.value = []
+  cateChoices.value = []
+  specChoices.value = { items: [], values: [] }
+  batchId.value = ''
+  batchProgress.value = null
+  stopPolling()
   log.value = []
   summary.value = null
   importing.value = false
+  if (crawlerFileInput.value) crawlerFileInput.value.value = ''
 }
 
 function humanSize(n) {
@@ -218,10 +429,33 @@ function humanSize(n) {
   return (n / 1024 / 1024).toFixed(2) + ' MB'
 }
 
-/**
- * 递归收集文件夹里的资源文件（跳过 Excel 自身与平铺在根下的图片）。
- * **只收子目录里的文件**：归属只看子目录名（= 商品料号），平铺在 Excel 旁边的图片不导入。
- */
+/** 下载模板：跟随数据来源——标准模板 / 爬虫数据模板 */
+async function downloadTemplate() {
+  downloading.value = true
+  const url = mode.value === 'standard' ? '/admin/goods/importTemplate' : '/admin/goods/crawlerTemplate'
+  const saveName = mode.value === 'standard' ? '商品信息模板.xlsx' : '爬虫数据模板.xlsx'
+  try {
+    const resp = await request.get(url, { responseType: 'blob' })
+    if (resp && resp.type && resp.type.indexOf('application/json') !== -1) {
+      const text = await resp.text()
+      throw new Error('下载模板失败：' + text)
+    }
+    const url2 = URL.createObjectURL(resp)
+    const a = document.createElement('a')
+    a.href = url2
+    a.download = saveName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url2)
+  } catch (e) {
+    ElMessage.error(e?.message || '下载模板失败')
+  } finally {
+    downloading.value = false
+  }
+}
+
+/** 递归收集文件夹里的资源文件（标准模式专用，跳过 Excel 自身与平铺在根下的图片） */
 async function collectResources(dirHandle, prefix = '', depth = 0) {
   const out = []
   if (depth > 3) return out
@@ -232,7 +466,6 @@ async function collectResources(dirHandle, prefix = '', depth = 0) {
       continue
     }
     if (!RESOURCE_EXT.test(entry.name)) continue // 含 xlsx/xls，天然排除
-    // 平铺在所选文件夹根下的图片**不导入**（归属只看子文件夹名），这里直接不收、不上传
     if (prefix === '') {
       flatIgnored.value++
       continue
@@ -241,30 +474,6 @@ async function collectResources(dirHandle, prefix = '', depth = 0) {
     out.push({ file, path: prefix + entry.name })
   }
   return out
-}
-
-// 下载导入模板：后端生成一张「商品信息」表头 + 「填写说明」表，前端存成本地文件
-async function downloadTemplate() {
-  downloading.value = true
-  try {
-    const resp = await request.get('/admin/goods/importTemplate', { responseType: 'blob' })
-    if (resp && resp.type && resp.type.indexOf('application/json') !== -1) {
-      const text = await resp.text()
-      throw new Error('下载模板失败：' + text)
-    }
-    const url = URL.createObjectURL(resp)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = '商品信息模板.xlsx'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-  } catch (e) {
-    ElMessage.error(e?.message || '下载模板失败')
-  } finally {
-    downloading.value = false
-  }
 }
 
 async function pickFolder() {
@@ -314,9 +523,87 @@ async function pickFolder() {
   }
 }
 
+/** 爬虫模式选文件：单个 .xlsx，选完自动预检 */
+async function onCrawlerFilePicked(e) {
+  const file = e.target.files && e.target.files[0]
+  if (!file) return
+  excelFile.value = file
+  excelName.value = file.name
+  fileSize.value = file.size
+  log.value = []
+  summary.value = null
+  precheck.value = null
+  wizardStep.value = 0
+  batchId.value = ''
+  batchProgress.value = null
+  stopPolling()
+  await runPrecheck()
+}
+
+/** 预检：只读解析 + 与商城比对，返回三张缺失清单并初始化向导选项 */
+async function runPrecheck() {
+  if (!excelFile.value) {
+    ElMessage.warning('请先选择 Excel 文件')
+    return
+  }
+  precheckLoading.value = true
+  precheckError.value = ''
+  try {
+    const fd = new FormData()
+    fd.append('file', excelFile.value)
+    // 预检只读、不动数据；大文件解析可能超过默认 30s，放宽到 10 分钟
+    const res = await request.post('/admin/goods/crawlerPrecheck', fd, { timeout: 10 * 60 * 1000 })
+    precheck.value = res
+    // 初始化向导选项：默认全部勾选自动创建（运营可取消）
+    sellerChoices.value = (res.brands?.missing || []).map((m) => ({ ...m, create: true }))
+    cateChoices.value = (res.cates?.missing || []).map((m) => ({ ...m, create: !!m.parent_id }))
+    const items = []
+    const values = []
+    for (const g of res.specs || []) {
+      for (const it of g.missing_items || []) {
+        items.push({ cate_id: g.cate_id, cate_name: g.cate_name, title: it.title, values: it.values, create: true })
+      }
+      for (const v of g.missing_values || []) {
+        for (const val of v.values) {
+          values.push({ cate_id: g.cate_id, cate_name: g.cate_name, title: v.title, value: val, create: true })
+        }
+      }
+    }
+    specChoices.value = { items, values }
+    wizardStep.value = 1
+  } catch (e) {
+    precheckError.value = e?.message || '预检失败'
+  } finally {
+    precheckLoading.value = false
+  }
+}
+
+/** 向导「不新建，下一步」：当前步全部取消勾选再前进 */
+function skipCreateAndNext() {
+  if (wizardStep.value === 1) {
+    sellerChoices.value.forEach((s) => { s.create = false })
+  } else if (wizardStep.value === 2) {
+    cateChoices.value.forEach((c) => { c.create = false })
+  } else if (wizardStep.value === 3) {
+    specChoices.value.items.forEach((i) => { i.create = false })
+    specChoices.value.values.forEach((v) => { v.create = false })
+    doCrawlerImport()
+    return
+  }
+  wizardStep.value++
+}
+
+/** 向导「新建勾选项，下一步」：保留勾选直接前进 */
+function createAndNext() {
+  if (wizardStep.value >= 3) {
+    doCrawlerImport()
+    return
+  }
+  wizardStep.value++
+}
+
 /**
- * 先上传资源文件（分批），返回失败清单；后端的 INSERT 靠目录里的文件回填字段，
- * 所以资源必须在 Excel 导入之前落盘。
+ * 先上传资源文件（标准模式专用，分批），返回失败清单
  */
 async function uploadResources() {
   const list = resourceFiles.value
@@ -326,7 +613,6 @@ async function uploadResources() {
   let stored = 0
   progressStatus.value = ''
   while (done < list.length) {
-    // 按「最多 10 个 / 最多 30MB」攒一批，避免撞上服务端 post_max_size
     const batch = []
     let bytes = 0
     for (let i = done; i < list.length; i++) {
@@ -337,10 +623,8 @@ async function uploadResources() {
     }
     const fd = new FormData()
     for (const it of batch) fd.append('files[]', it.file, it.file.name)
-    // manifest = 与 files 同序的相对路径：后端据此按「所在子目录」判断文件属于哪个商品（前缀可随意）
     fd.append('manifest', JSON.stringify(batch.map((it) => it.path)))
     try {
-      // request 拦截器只回传 data：{ stored:[…], failed:[{name,msg}], stored_count, failed_count }
       const res = await request.post('/admin/goods/uploadImportResource', fd)
       const bad = Array.isArray(res?.failed) ? res.failed : []
       for (const f of bad) failures.push(`${f.name}：${f.msg}`)
@@ -350,26 +634,43 @@ async function uploadResources() {
       for (const it of batch) failures.push(`${it.path}：上传失败（${e?.message || '请求异常'}）`)
     }
     done += batch.length
-    progressPercent.value = Math.round((done / list.length) * 50) // 上传占前 50%
+    progressPercent.value = Math.round((done / list.length) * 50)
     progressMsg.value = `正在上传资源 ${done}/${list.length} …`
   }
   uploadStats.value = { stored, failed: failures.length }
   return failures
 }
 
+/** 底部主按钮：按模式分发 */
+function mainAction() {
+  if (mode.value === 'standard') {
+    confirmImport()
+  } else if (wizardStep.value === 0) {
+    runPrecheck()
+  } else {
+    doCrawlerImport()
+  }
+}
+
+/** 组装 Product_Source 参数（两种模式共用） */
+function buildSourceParam() {
+  if (isManual.value === true) return 1
+  const source = Number(customSource.value)
+  if (!customSource.value || !Number.isInteger(source)) {
+    ElMessage.warning('请填写有效的 Product_Source 值')
+    return null
+  }
+  return source
+}
+
+/** 标准模式导入（原逻辑不动） */
 async function confirmImport() {
   if (!excelFile.value) {
     ElMessage.warning('请先选择文件夹')
     return
   }
-  let source = 1
-  if (isManual.value === false) {
-    source = Number(customSource.value)
-    if (!customSource.value || !Number.isInteger(source)) {
-      ElMessage.warning('请填写有效的 Product_Source 值')
-      return
-    }
-  }
+  const source = buildSourceParam()
+  if (source === null) return
 
   importing.value = true
   log.value = []
@@ -387,7 +688,6 @@ async function confirmImport() {
     const fd = new FormData()
     fd.append('file', excelFile.value)
     fd.append('product_source', source)
-    // 上传清单：后端会把「没有入库商品」的资源文件清掉（失败行的资源不该留在服务器上）
     fd.append('uploaded', JSON.stringify(uploadedItems))
     fd.append('dup_action', dupAction.value)
     const res = await request.post('/admin/goods/importProducts', fd)
@@ -412,7 +712,6 @@ async function confirmImport() {
       : '导入完成'
 
     const s = summary.value || {}
-    // 资源上传结果单独报出来：不再出现「导入成功但图片没上去」这种看不清的情况
     const us = uploadStats.value
     let resTip = ''
     if (us) {
@@ -423,20 +722,104 @@ async function confirmImport() {
       `导入完成：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}${resTip}`
     )
     emit('success')
-    await nextTick()
-    if (logBox.value) logBox.value.scrollTop = 0
+    await nextTickScroll()
   } catch (e) {
     progressStatus.value = 'exception'
     progressMsg.value = e?.message || '导入失败'
-    // 错误提示由 request 拦截器给出
   } finally {
     importing.value = false
   }
 }
 
+/** 爬虫模式导入：按向导勾选执行（建商户→建分类→补规格→入库→资源队列） */
+async function doCrawlerImport() {
+  if (!excelFile.value || !precheck.value) {
+    ElMessage.warning('请先选择文件并完成预检')
+    return
+  }
+  const source = buildSourceParam()
+  if (source === null) return
+
+  importing.value = true
+  log.value = []
+  summary.value = null
+  progressPercent.value = 30
+  progressMsg.value = '正在按预检结果导入（建商户/分类/规格 → 商品入库）…'
+  progressStatus.value = ''
+  try {
+    const fd = new FormData()
+    fd.append('file', excelFile.value)
+    fd.append('product_source', source)
+    fd.append('dup_action', dupAction.value)
+    fd.append('download_pdf', downloadPdf.value ? '1' : '0')
+    fd.append('sellers', JSON.stringify(sellerChoices.value.filter((s) => s.create && s.code).map((s) => ({ brand: s.brand, code: s.code.trim(), create: 1 }))))
+    fd.append('cates', JSON.stringify(cateChoices.value.filter((c) => c.create && c.parent_id).map((c) => ({ path: c.path, create: 1 }))))
+    fd.append('spec_items', JSON.stringify(specChoices.value.items.filter((i) => i.create).map((i) => ({ cate_id: i.cate_id, title: i.title, create: 1 }))))
+    fd.append('spec_values', JSON.stringify(specChoices.value.values.filter((v) => v.create).map((v) => ({ cate_id: v.cate_id, title: v.title, value: v.value, create: 1 }))))
+    // 1 万行数据入库约 1-3 分钟，放宽到 30 分钟
+    const res = await request.post('/admin/goods/crawlerImport', fd, { timeout: 30 * 60 * 1000 })
+    log.value = Array.isArray(res?.log) ? res.log : []
+    summary.value = res?.summary || null
+    if (res?.batch && res.batch.total > 0) {
+      batchId.value = res.batch.batch
+      pollProgress(true)
+      startPolling()
+    }
+    progressPercent.value = 100
+    progressStatus.value = summary.value?.failed ? 'warning' : 'success'
+    progressMsg.value = '数据导入完成'
+    const s = summary.value || {}
+    ElMessage.success(
+      `导入完成：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}`
+    )
+    emit('success')
+    await nextTickScroll()
+  } catch (e) {
+    progressStatus.value = 'exception'
+    progressMsg.value = e?.message || '导入失败'
+  } finally {
+    importing.value = false
+  }
+}
+
+/** 拉取爬虫批次的后台下载进度（手动按钮 / 定时轮询共用） */
+async function pollProgress(showFailTip = false) {
+  if (!batchId.value) return
+  try {
+    const res = await request.get('/admin/goods/crawlerProgress', { params: { batch: batchId.value } })
+    batchProgress.value = res || null
+    if (res && res.pending === 0) {
+      stopPolling()
+      if (showFailTip && res.done_fail > 0) {
+        ElMessage.warning(`资源下载完成，但有 ${res.done_fail} 个失败（多为外链失效），可重导（选「更新」）补`)
+      }
+    }
+  } catch (e) {
+    batchProgress.value = null
+  }
+}
+
+/** 有待下载任务时每 15 秒自动轮询一次，弹窗关闭即停 */
+function startPolling() {
+  stopPolling()
+  pollTimer = setInterval(() => pollProgress(false), 15000)
+}
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+onBeforeUnmount(stopPolling)
+
+async function nextTickScroll() {
+  await nextTick()
+  if (logBox.value) logBox.value.scrollTop = 0
+}
+
 async function copyLog() {
   const text = log.value
-    .map((l) => `第${l.row}行\t${l.sku}\t${l.name}\t${l.msg}`)
+    .map((l) => `${l.row}\t${l.sku}\t${l.name}\t${l.msg}`)
     .join('\n')
   try {
     await navigator.clipboard.writeText(text)
@@ -450,14 +833,15 @@ defineExpose({ open })
 </script>
 
 <style scoped>
+.mode-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mode-label { font-size: 13.5px; color: #606266; }
 .tip { font-size: 12.5px; color: #303133; }
 .tip p { margin: 0 0 3px; line-height: 1.65; }
 .tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; color: #c0392b; }
-.rules { margin: 6px 0 2px; }
+.rules { margin: 6px 0 2px; max-height: 300px; overflow: auto; }
 .rule-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .rule-table th, .rule-table td { border: 1px solid #e4e7ed; padding: 2px 6px; text-align: left; }
 .rule-table th { background: #f5f7fa; font-weight: 600; color: #606266; }
-.rule-table td:last-child { white-space: nowrap; }
 .rules-note { margin: 4px 0 0; color: #909399; font-size: 12.5px; }
 .tip-note { color: #909399; }
 .pick-row { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; }
@@ -472,12 +856,30 @@ defineExpose({ open })
 .res-label { font-size: 13.5px; color: #606266; }
 .res-hint { font-size: 12.5px; color: #909399; }
 
+.precheck-state { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; color: #606266; }
+.precheck-error { color: #f56c6c; }
+
+.wizard { margin-top: 10px; border: 1px solid #ebeef5; border-radius: 6px; padding: 8px 10px; }
+.wizard-steps { margin-bottom: 6px; }
+.wiz-body { max-height: 260px; overflow: auto; }
+.wiz-tip { font-size: 12.5px; color: #606266; margin: 4px 0; line-height: 1.6; }
+.wiz-none { font-size: 12.5px; color: #909399; margin: 4px 0; }
+.wiz-line { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.wiz-brand { font-size: 12.5px; color: #303133; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wiz-hint { font-size: 12px; color: #909399; }
+.wiz-rows { font-size: 12px; color: #c0c4cc; }
+.wiz-code { width: 130px; }
+.wiz-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
 .imp-progress { margin: 4px 0 0; }
 .progress-msg { margin: 6px 0 0; font-size: 12.5px; color: #606266; }
+.pdf-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 
-.source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .source-label { font-size: 13.5px; color: #606266; }
 .source-input { width: 220px; }
+
+.batch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
 .summary { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .summary-total { font-size: 12.5px; color: #909399; }
@@ -489,11 +891,12 @@ defineExpose({ open })
 }
 .log-box { max-height: 260px; overflow: auto; font-family: Consolas, Monaco, monospace; font-size: 12.5px; }
 .log-line { display: flex; gap: 8px; padding: 4px 10px; border-top: 1px solid #f2f6fc; }
-.log-row { width: 58px; color: #909399; flex-shrink: 0; }
+.log-row { width: 110px; color: #909399; flex-shrink: 0; }
 .log-sku { width: 150px; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 .log-name { flex: 1; color: #606266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-msg { flex-shrink: 0; }
 .is-inserted .log-msg { color: #67c23a; }
+.is-updated .log-msg { color: #e6a23c; }
 .is-skipped .log-msg { color: #909399; }
 .is-failed .log-msg { color: #f56c6c; }
 </style>
