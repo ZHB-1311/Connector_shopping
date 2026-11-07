@@ -95,14 +95,16 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
         return false;
     }
 
-    // ---- 处理本轮额度内的任务 ---- //
+    // ---- 处理本轮额度内的任务（每 25 个刷一次计数：混合大 PDF 时一轮 150 个可能要几分钟，刷太稀看着像卡死） ---- //
     $doneAppend = '';
     $processed = 0;
+    $sinceFlush = 0;
     foreach ($pending as $id => $t) {
         if ($processed >= MAX_TASKS_PER_ROUND) {
             break;
         }
         $processed++;
+        $sinceFlush++;
 
         $tries = (int) ($retries[$id] ?? 0);
         if ($tries >= MAX_RETRIES) {
@@ -133,29 +135,44 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 $doneAppend .= json_encode(['id' => $id, 'ok' => false, 'final' => true, 'msg' => '下载失败（已重试 ' . MAX_RETRIES . ' 次）'], JSON_UNESCAPED_UNICODE) . "\n";
             }
         }
+
+        if ($sinceFlush >= 25) {
+            // 落盘本段结果并刷新计数（重读 done 拿准确状态），让前端进度条持续滚动
+            @file_put_contents($doneFile, $doneAppend, FILE_APPEND | LOCK_EX);
+            $doneAppend = '';
+            @file_put_contents($stateFile, json_encode($retries, JSON_UNESCAPED_UNICODE), LOCK_EX);
+            flush_counters($dir, $tasks, $doneFile);
+            $sinceFlush = 0;
+        }
     }
 
     if ($doneAppend !== '') {
         @file_put_contents($doneFile, $doneAppend, FILE_APPEND | LOCK_EX);
     }
     @file_put_contents($stateFile, json_encode($retries, JSON_UNESCAPED_UNICODE), LOCK_EX);
+    flush_counters($dir, $tasks, $doneFile);
 
-    // 计数刷新（重读 done 以拿到准确结果）
-    $doneIds2 = [];
+    return true;
+}
+
+/**
+ * flush_counters：按 done.jsonl 现状重算分项计数并写 progress（合并写，保留作业 stage/summary）
+ */
+function flush_counters(string $dir, array $tasks, string $doneFile): void
+{
+    $doneIds = [];
     $recent = [];
     if (is_file($doneFile)) {
         foreach (preg_split('/\r?\n/', (string) @file_get_contents($doneFile)) as $ln) {
             $d = json_decode(trim($ln), true);
             if (is_array($d) && !empty($d['id'])) {
-                $doneIds2[$d['id']] = true;
+                $doneIds[$d['id']] = true;
                 $t = $tasks[$d['id']] ?? null;
                 $recent[] = ['sku' => $t['sku'] ?? $d['id'], 'type' => $t['type'] ?? '', 'ok' => !empty($d['ok'])];
             }
         }
     }
-    write_counters($dir, $tasks, $doneIds2, $recent);
-
-    return true;
+    write_counters($dir, $tasks, $doneIds, $recent);
 }
 
 /**
