@@ -48,7 +48,7 @@
         </div>
         <div ref="contentBox" class="kf-msgs">
           <span v-if="pageNo < totalPages" class="kf-more" @click="getMore">加载更多</span>
-          <div v-for="item in chatLog" :key="item.id" class="kf-item" :class="{ 'is-right': item.from_id === myCode && item.from_name !== '系统客服' }">
+          <div v-for="item in chatLog" :key="item.id" class="kf-item" :class="{ 'is-right': item.from_id === myCode }">
             <div class="kf-item__time">{{ item.time }}</div>
             <div class="kf-item__flex">
               <el-avatar :size="36" :src="item.from_id === myCode ? kefu.avatar : (item.from_id === (current && current.customer_id) ? (current && current.avatar) : item.from_avatar)" />
