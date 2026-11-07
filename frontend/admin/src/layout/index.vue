@@ -31,7 +31,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { appConfig } from '@/config'
@@ -40,6 +40,8 @@ import { buildMenuTree } from '@/utils/menu'
 import { logout } from '@/api/admin'
 import SidebarItem from './SidebarItem.vue'
 import PageTabs from './PageTabs.vue'
+// 客服工作台未读角标：布局层负责轮询，侧边栏组件读共享状态
+import { startChatUnreadPoll, stopChatUnreadPoll } from '@/composables/useChatUnread'
 
 const config = appConfig
 const userStore = useUserStore()
@@ -61,9 +63,14 @@ async function onCommand(cmd) {
     userStore.logout()
     // 退出时清掉页签，避免下次登录沿用上一个账号打开的页面
     localStorage.removeItem('admin_tabs')
+    stopChatUnreadPoll()
     router.replace('/login')
   }
 }
+
+// 进入布局即开始轮询客服未读（20 秒一轮），退出登录时停止
+onMounted(startChatUnreadPoll)
+onBeforeUnmount(stopChatUnreadPoll)
 </script>
 
 <style scoped>

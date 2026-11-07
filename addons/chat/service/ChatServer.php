@@ -228,6 +228,10 @@ class ChatServer
                     $idRow = $db->query('SELECT LAST_INSERT_ID() AS id');
                     $row['id'] = intval($idRow[0]['id'] ?? 0);
 
+                    // 客服侧未读 +1（工作台会话角标 / 侧边栏菜单角标的数据源）
+                    $db->query('UPDATE `' . env('database.prefix') . 'chat_now_service` SET `unread` = `unread` + 1 WHERE `customer_id` = "'
+                        . addslashes($fromId) . '"');
+
                     // 分配关系同步回内存，后续消息与断开通知都用它
                     $serviceMap[$fromId] = $row['to_id'];
 

@@ -80,7 +80,8 @@ class Index extends PluginBaseController
                         (string)($vo['customer_name'] ?? ''),
                         (string)($vo['customer_avatar'] ?? ''),
                         date('H:i', strtotime($vo['start_time'] ?? 'now')),
-                        $vo['online_status'] ?? 0
+                        $vo['online_status'] ?? 0,
+                        0
                     );
                 }
             } else {
@@ -103,7 +104,8 @@ class Index extends PluginBaseController
                         (string)($customer['customer_name'] ?? ''),
                         (string)($customer['customer_avatar'] ?? ''),
                         date('Y-m-d H:i', $vo['create_time'] ?? time()),
-                        $customer['online_status'] ?? 0
+                        $customer['online_status'] ?? 0,
+                        intval($vo['unread'] ?? 0)
                     );
                 }
             }
@@ -285,8 +287,8 @@ class Index extends PluginBaseController
         return json(dataReturn(0, '发送成功', $data));
     }
 
-    // formatSession：统一会话卡片字段（补最后一句消息预览 + 游客标记 + 头像兜底）
-    private function formatSession(string $customerId, string $name, string $avatar, string $time, $onlineStatus): array
+    // formatSession：统一会话卡片字段（补最后一句消息预览 + 未读数 + 游客标记 + 头像兜底）
+    private function formatSession(string $customerId, string $name, string $avatar, string $time, $onlineStatus, int $unread = 0): array
     {
         return [
             'customer_id' => $customerId,
@@ -295,9 +297,38 @@ class Index extends PluginBaseController
             'last_word' => $this->getLastMessage($customerId),
             'time' => $time,
             'online_status' => intval($onlineStatus),
-            'unread_msg' => 0,
+            'unread_msg' => $unread,
             'is_guest' => strpos($customerId, 'guest_') === 0 ? 1 : 0,
         ];
+    }
+
+    /**
+     * read：管理员点开某会话即视为已读，未读数清零（工作台会话角标 / 侧边栏菜单角标）
+     */
+    public function read()
+    {
+        $customerId = trim((string)input('param.customer_id', ''));
+        if ($customerId === '') {
+            return json(dataReturn(-1, '参数不完整'));
+        }
+
+        // 只清自己名下这条接待关系的未读
+        (new ChatNowService())->where('kefu_id', (string)intval($this->admin['id']))
+            ->where('customer_id', $customerId)
+            ->update(['unread' => 0]);
+
+        return json(dataReturn(0, '已读'));
+    }
+
+    /**
+     * unreadTotal：当前管理员名下所有会话的未读总数（侧边栏「首页/客服工作台」菜单角标）
+     */
+    public function unreadTotal()
+    {
+        $total = (new ChatNowService())->where('kefu_id', (string)intval($this->admin['id']))
+            ->sum('unread');
+
+        return json(dataReturn(0, 'success', ['total' => intval($total ?? 0)]));
     }
 
     // getLastMessage：取该访客最后一条消息内容（会话列表预览用）

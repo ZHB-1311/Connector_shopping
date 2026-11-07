@@ -137,6 +137,8 @@ import { Delete, ChatDotRound, Picture } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 后台统一的 axios 封装（自动带 token、自动解包 code）
 import request from '@/utils/request'
+// 侧边栏菜单角标（客服工作台未读总数）的共享状态
+import { refreshMenuBadge } from '@/composables/useChatUnread'
 
 // ===== 响应式状态 =====
 // 客服身份（建连后由 /kefu 接口返回）
@@ -290,9 +292,11 @@ function handleIncoming(msg) {
   // 不是当前打开的会话：累计未读角标
   if (!current.value || msg.from_id !== current.value.customer_id) {
     bumpUnread(msg.from_id)
+    refreshMenuBadge()
     return
   }
-  // 与当前选中访客相关才进聊天窗
+  // 当前会话：立即置为已读（服务端计数清零，侧边栏角标同步）
+  markRead(msg.from_id)
   chatLog.value.push(msg)
   slide()
 }
@@ -362,11 +366,12 @@ function switchTab() {
   // 切页签不改变正在聊天的访客，仅换列表展示
 }
 
-// checkCustomer：点某个会话——设为当前访客、重置分页、拉记录与资料
+// checkCustomer：点某个会话——设为当前访客、重置分页、拉记录与资料，并清零未读
 function checkCustomer(item, idx) {
   current.value = item
-  // 清除未读角标
+  // 清除未读角标（本地 + 服务端一起清）
   item.unread_msg = 0
+  markRead(item.customer_id)
   pageNo.value = 1
   chatLog.value = []
   infoData.value = null
@@ -377,6 +382,18 @@ function checkCustomer(item, idx) {
   chatTimer = setInterval(() => {
     if (current.value) loadLog()
   }, 3000)
+}
+
+// markRead：把某会话的未读清零——本地列表 + 服务端计数 + 侧边栏菜单角标三处同步
+function markRead(customerId) {
+  for (const arr of [nowSessions.value, historySessions.value]) {
+    const hit = arr.find((s) => s.customer_id === customerId)
+    if (hit) hit.unread_msg = 0
+  }
+  // 服务端计数清零（fire-and-forget），完成后刷新侧边栏菜单角标
+  request.get('/addons/chat/admin.index/read', { params: { customer_id: customerId } })
+    .then(() => refreshMenuBadge())
+    .catch(() => {})
 }
 
 // delSession：删除会话（接待关系+访客档案，记录保留），带确认
