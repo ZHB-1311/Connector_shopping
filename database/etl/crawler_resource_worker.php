@@ -1,24 +1,28 @@
 <?php
 /**
- * 爬虫数据导入 - 资源后台下载 worker（图片 / 数据手册 PDF）
+ * 爬虫数据导入 - 后台 worker（导入作业 + 图片/PDF 资源下载）
  *
- * 职责：消化 crawlerImport() 排队的资源任务
- *   runtime/crawler_import/<批次>/tasks.jsonl   任务清单（一次导入一个批次目录，只读）
- *   runtime/crawler_import/<批次>/done.jsonl    已处理任务结果（幂等依据，worker 追加）
- *   runtime/crawler_import/<批次>/state.json    重试计数（task_id => 次数）
- *   runtime/crawler_import/<批次>/progress.json 进度（前端「刷新进度」读的就是它）
+ * 职责：消化 crawlerImport() 提交的批次（runtime/crawler_import/<批次>/）
+ *   source.xlsx     Excel 原件（一次导入一份）
+ *   job.json        导入参数（crawlerImport 写入）
+ *   tasks.jsonl     资源任务清单（导入过程写入，只读）
+ *   done.jsonl      资源任务结果（worker 追加，幂等依据）
+ *   state.json      资源任务重试计数
+ *   log.jsonl       导入逐行日志（作业完成后落盘）
+ *   progress.json   进度（前端「刷新进度」读的就是它，合并写：stage/summary/资源计数/最近完成）
  *
- * 单任务流程：下载到 public/storage/product/<SKU>/（img_1.ext / datasheet.pdf）
- *   → 成功：回填 slider_image/logoimg/epdf/ppdf/media，done.jsonl 记 ok
- *   → 失败：state.json 计数 +1，满 3 次放弃并记入 done.jsonl（final fail）
- *
- * 部署（root crontab，每分钟一次；flock 防重叠；以 www 运行避免 runtime 属主变 root）：
+ * 运行方式：cron 每分钟拉起（flock 防重叠），**拉起后内部连续消化**——一轮做完歇 5 秒再来，
+ * 最多连续 12 分钟；这样进度近乎实时，而不是一分钟才动一格。
  *   * * * * * flock -n /tmp/crawler_res_worker.lock su -s /bin/bash www -c \
  *     '/www/server/php/82/bin/php /www/wwwroot/new.dzyjzj.com/database/etl/crawler_resource_worker.php' \
  *     >> /www/wwwroot/new.dzyjzj.com/runtime/crawler_import/worker.log 2>&1
  *
- * 手动补跑（大文件 PDF 卡住时）：
- *   [服务器·root] su -s /bin/bash www -c '/www/server/php/82/bin/php /www/wwwroot/new.dzyjzj.com/database/etl/crawler_resource_worker.php'
+ * 进度字段（progress.json，合并写）：
+ *   stage/detail/summary/batch          导入作业（runJob 维护）
+ *   total/done_ok/done_fail/pending     资源总量计数（总口径，兼容旧展示）
+ *   total_img/ok_img/fail_img           图片分项
+ *   total_pdf/ok_pdf/fail_pdf           PDF 分项
+ *   recent                              最近完成的任务 [{sku,type,ok}]（前端「下载了哪些」展示）
  */
 
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_WARNING & ~E_NOTICE);
@@ -31,59 +35,26 @@ require __DIR__ . '/../../vendor/autoload.php';
 $app = new \think\App();
 $app->initialize();
 
-// 每轮最多处理多少个资源任务（每分钟跑一次：图片最多 200 张或 PDF 60 个的量级，避免单轮过久）
-const MAX_TASKS_PER_RUN = 150;
-// 失败重试上限（满 3 次永久失败，不再重试）
-const MAX_RETRIES = 3;
+const MAX_TASKS_PER_ROUND = 150;   // 每轮最多处理多少个资源任务
+const MAX_RETRIES = 3;             // 单个任务失败重试上限（满 3 次永久失败）
+const LOOP_MAX_SECONDS = 720;      // 单次调用最长连续消化时间（12 分钟，之后退出等下次 cron）
+const LOOP_SLEEP = 5;              // 有积压时两轮之间的间歇秒数
 
-$runtime = rtrim((string) app()->getRuntimePath(), '/\\');
-$rootDir = $runtime . DIRECTORY_SEPARATOR . 'crawler_import';
-
-if (!is_dir($rootDir)) {
-    exit(0);   // 还没有任何导入批次
-}
-
-// 下载与回填复用导入服务里的同一套实现（路径/字段口径天然一致）
-$service = \app()->make(\app\admin\service\CrawlerImportService::class);
-
-// 只挑「有作业没跑完 或 还有资源积压」的批次目录，按批次时间正序（老批次先消化）
-$batches = [];
-foreach (glob($rootDir . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) as $dir) {
-    $dir .= DIRECTORY_SEPARATOR;
-    $hasJob = is_file($dir . 'job.json');
-    $hasTasks = is_file($dir . 'tasks.jsonl');
-    if (!$hasJob && !$hasTasks) {
-        continue;
-    }
-    $progressFile = $dir . 'progress.json';
-    $progress = is_file($progressFile) ? json_decode((string) @file_get_contents($progressFile), true) : null;
-    // 导入作业：未完成（queued/running/failed? failed 不重跑）才处理；资源：progress 缺失/还有 pending
-    $jobPending = $hasJob && (!is_array($progress) || !in_array(($progress['stage'] ?? ''), ['done', 'failed'], true));
-    $resPending = $hasTasks && (!is_array($progress) || (int) ($progress['pending'] ?? 0) > 0 || $jobPending);
-    if ($jobPending || $resPending) {
-        $batches[] = $dir;
-    }
-}
-if (!$batches) {
-    exit(0);
-}
-sort($batches);
-
-$processed = 0;
-foreach ($batches as $dir) {
-    // ① 导入作业优先：没跑完的 job 先消化（含进度写盘/日志落盘/防重入，见 runJob）
-    if (is_file($dir . 'job.json')) {
-        $service->runJob($dir);
+/**
+ * scanBatchDir：资源任务一轮处理（单批次目录）
+ *
+ * @return bool 本轮是否处理过任务（true=还有活干/干了活）
+ */
+function process_batch_resources(\app\admin\service\CrawlerImportService $service, string $dir): bool
+{
+    $tasksFile = $dir . 'tasks.jsonl';
+    if (!is_file($tasksFile)) {
+        return false;
     }
 
-    if ($processed >= MAX_TASKS_PER_RUN) {
-        break;
-    }
-
-    // ---- 读任务清单与已完成集合 ---- //
+    // ---- 读任务清单（id => task，类型从这里回查） ---- //
     $tasks = [];
-    $lines = (string) @file_get_contents($dir . DIRECTORY_SEPARATOR . 'tasks.jsonl');
-    foreach (preg_split('/\r?\n/', $lines) as $ln) {
+    foreach (preg_split('/\r?\n/', (string) @file_get_contents($tasksFile)) as $ln) {
         $ln = trim($ln);
         if ($ln === '') {
             continue;
@@ -94,24 +65,24 @@ foreach ($batches as $dir) {
         }
     }
 
+    // ---- 读已完成结果 + 重试计数 ---- //
     $doneIds = [];
-    $doneOk = 0;
-    $doneFail = 0;
-    $doneFile = $dir . DIRECTORY_SEPARATOR . 'done.jsonl';
+    $recent = [];   // done.jsonl 按时间序，尾部即最近完成
+    $doneFile = $dir . 'done.jsonl';
     if (is_file($doneFile)) {
         foreach (preg_split('/\r?\n/', (string) @file_get_contents($doneFile)) as $ln) {
             $d = json_decode(trim($ln), true);
             if (is_array($d) && !empty($d['id'])) {
                 $doneIds[$d['id']] = true;
-                !empty($d['ok']) ? $doneOk++ : $doneFail++;
+                $t = $tasks[$d['id']] ?? null;
+                $recent[] = ['sku' => $t['sku'] ?? $d['id'], 'type' => $t['type'] ?? '', 'ok' => !empty($d['ok'])];
             }
         }
     }
-
-    $stateFile = $dir . DIRECTORY_SEPARATOR . 'state.json';
+    $stateFile = $dir . 'state.json';
     $retries = is_file($stateFile) ? (array) json_decode((string) @file_get_contents($stateFile), true) : [];
 
-    // 待处理 = 全部任务 - 已处理 - 永久失败
+    // ---- 待处理 = 全部任务 - 已处理 ---- //
     $pending = [];
     foreach ($tasks as $id => $t) {
         if (!isset($doneIds[$id])) {
@@ -119,29 +90,23 @@ foreach ($batches as $dir) {
         }
     }
     if (!$pending) {
-        // 全部处理完但进度没刷（比如上轮中断）→ 补写进度（走服务的合并写，保留 stage/summary）
-        \app\admin\service\CrawlerImportService::writeProgress($dir, [
-            'total'      => count($tasks),
-            'done_ok'    => $doneOk,
-            'done_fail'  => $doneFail,
-            'pending'    => 0,
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-        continue;
+        // 全部处理完但计数没刷 → 补一次计数（合并写保留 stage/summary）
+        write_counters($dir, $tasks, $doneIds, $recent);
+        return false;
     }
 
+    // ---- 处理本轮额度内的任务 ---- //
     $doneAppend = '';
+    $processed = 0;
     foreach ($pending as $id => $t) {
-        if ($processed >= MAX_TASKS_PER_RUN) {
+        if ($processed >= MAX_TASKS_PER_ROUND) {
             break;
         }
         $processed++;
 
-        // 只重试 3 次：失败计数在 state.json 里
         $tries = (int) ($retries[$id] ?? 0);
         if ($tries >= MAX_RETRIES) {
             $doneAppend .= json_encode(['id' => $id, 'ok' => false, 'final' => true, 'msg' => '重试 ' . $tries . ' 次仍失败'], JSON_UNESCAPED_UNICODE) . "\n";
-            $doneFail++;
             continue;
         }
 
@@ -161,41 +126,146 @@ foreach ($batches as $dir) {
 
         if ($ok) {
             $doneAppend .= json_encode(['id' => $id, 'ok' => true], JSON_UNESCAPED_UNICODE) . "\n";
-            $doneOk++;
         } else {
-            // 失败：计数 +1；没到上限就保持 pending（下轮再试），到上限记永久失败
+            // 失败：计数 +1；没到上限保持 pending（下轮再试），到上限记永久失败
             $retries[$id] = $tries + 1;
             if ($tries + 1 >= MAX_RETRIES) {
                 $doneAppend .= json_encode(['id' => $id, 'ok' => false, 'final' => true, 'msg' => '下载失败（已重试 ' . MAX_RETRIES . ' 次）'], JSON_UNESCAPED_UNICODE) . "\n";
-                $doneFail++;
             }
         }
     }
 
-    // 结果落盘（追加 done、保存重试计数、刷新进度）——进度走服务的合并写，保留 stage/summary
     if ($doneAppend !== '') {
         @file_put_contents($doneFile, $doneAppend, FILE_APPEND | LOCK_EX);
     }
     @file_put_contents($stateFile, json_encode($retries, JSON_UNESCAPED_UNICODE), LOCK_EX);
 
-    $total = count($tasks);
-    $finalFail = 0;
+    // 计数刷新（重读 done 以拿到准确结果）
+    $doneIds2 = [];
+    $recent = [];
     if (is_file($doneFile)) {
         foreach (preg_split('/\r?\n/', (string) @file_get_contents($doneFile)) as $ln) {
             $d = json_decode(trim($ln), true);
+            if (is_array($d) && !empty($d['id'])) {
+                $doneIds2[$d['id']] = true;
+                $t = $tasks[$d['id']] ?? null;
+                $recent[] = ['sku' => $t['sku'] ?? $d['id'], 'type' => $t['type'] ?? '', 'ok' => !empty($d['ok'])];
+            }
+        }
+    }
+    write_counters($dir, $tasks, $doneIds2, $recent);
+
+    return true;
+}
+
+/**
+ * write_counters：按类型汇总资源计数并写 progress（合并写，保留作业 stage/summary）
+ */
+function write_counters(string $dir, array $tasks, array $doneIds, array $recent): void
+{
+    $totalImg = 0;
+    $totalPdf = 0;
+    $okImg = 0;
+    $okPdf = 0;
+    $failImg = 0;
+    $failPdf = 0;
+    $doneAll = 0;
+    foreach ($tasks as $id => $t) {
+        $isImg = ($t['type'] ?? '') === 'img';
+        $isImg ? $totalImg++ : $totalPdf++;
+        if (isset($doneIds[$id])) {
+            $doneAll++;
+            $isImg ? $okImg++ : $okPdf++;
+        }
+    }
+    // 永久失败单独数：done.jsonl 里带 final 标记的
+    if (is_file($dir . 'done.jsonl')) {
+        foreach (preg_split('/\r?\n/', (string) @file_get_contents($dir . 'done.jsonl')) as $ln) {
+            $d = json_decode(trim($ln), true);
             if (is_array($d) && !empty($d['id']) && !empty($d['final'])) {
-                $finalFail++;
+                $t = $tasks[$d['id']] ?? ['type' => ''];
+                ($t['type'] ?? '') === 'img' ? $failImg++ : $failPdf++;
+                $isImg = ($t['type'] ?? '') === 'img';
+                if ($isImg) {
+                    $okImg--;
+                } else {
+                    $okPdf--;
+                }
             }
         }
     }
     \app\admin\service\CrawlerImportService::writeProgress($dir, [
-        'total'      => $total,
-        'done_ok'    => $doneOk,
-        'done_fail'  => $finalFail,
-        'pending'    => max(0, $total - $doneOk - $finalFail),
+        'total'     => count($tasks),
+        'done_ok'   => $doneAll - $failImg - $failPdf,
+        'done_fail' => $failImg + $failPdf,
+        'pending'   => max(0, count($tasks) - $doneAll),
+        'total_img' => $totalImg,
+        'ok_img'    => max(0, $okImg),
+        'fail_img'  => $failImg,
+        'total_pdf' => $totalPdf,
+        'ok_pdf'    => max(0, $okPdf),
+        'fail_pdf'  => $failPdf,
+        'recent'    => array_slice(array_reverse($recent), 0, 8),   // 最近的排前面
         'updated_at' => date('Y-m-d H:i:s'),
     ]);
 }
 
-// 商品图/价格没动库存数据，但 media/logoimg 动过 → 不需要清分类缓存
+/* ================================ 主流程：连续消化 ================================ */
+
+$runtime = rtrim((string) app()->getRuntimePath(), '/\\');
+$rootDir = $runtime . DIRECTORY_SEPARATOR . 'crawler_import';
+if (!is_dir($rootDir)) {
+    exit(0);   // 还没有任何导入批次
+}
+
+// 下载与回填复用导入服务里的同一套实现（路径/字段口径天然一致）
+$service = \app()->make(\app\admin\service\CrawlerImportService::class);
+
+$startedAt = time();
+do {
+    // 收集「有活」的批次目录：导入作业没跑完的、或资源还有积压的
+    $batches = [];
+    foreach (glob($rootDir . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) as $dir) {
+        $dir .= DIRECTORY_SEPARATOR;
+        $progressFile = $dir . 'progress.json';
+        $progress = is_file($progressFile) ? json_decode((string) @file_get_contents($progressFile), true) : null;
+
+        $hasJob = is_file($dir . 'job.json')
+            && (!is_array($progress) || !in_array(($progress['stage'] ?? ''), ['done', 'failed'], true));
+        $hasTasks = is_file($dir . 'tasks.jsonl');
+        if ($hasJob) {
+            $batches[] = $dir;   // 作业没跑完（资源队列可能随导入产生）
+            continue;
+        }
+        if ($hasTasks && (!is_array($progress) || (int) ($progress['pending'] ?? 0) > 0)) {
+            $batches[] = $dir;
+        }
+    }
+    if (!$batches) {
+        break;   // 没活了 → 结束本次调用
+    }
+
+    $didWork = false;
+    sort($batches);
+    foreach ($batches as $dir) {
+        // ① 导入作业优先（runJob 内部有防重入与进度写盘）
+        if (is_file($dir . 'job.json')) {
+            $service->runJob($dir);
+            $didWork = true;
+        }
+        // ② 该批次的资源队列（导入中/导入后都可能已有任务）
+        if (process_batch_resources($service, $dir)) {
+            $didWork = true;
+        }
+        if (time() - $startedAt > LOOP_MAX_SECONDS) {
+            break;
+        }
+    }
+
+    if (!$didWork || time() - $startedAt > LOOP_MAX_SECONDS) {
+        break;
+    }
+    sleep(LOOP_SLEEP);
+} while (true);
+
 exit(0);

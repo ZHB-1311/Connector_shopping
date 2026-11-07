@@ -258,21 +258,33 @@
       <span class="summary-total">共 {{ summary.total }} 行</span>
     </div>
 
-    <!-- 爬虫模式：后台作业 + 资源下载进度 -->
-    <div v-if="mode === 'crawler' && batchId" class="batch-row">
-      <span class="res-label">后台进度（批次 {{ batchId }}）：</span>
-      <el-tag v-if="jobStage === 'queued'" type="warning" effect="plain">导入排队中（worker 每分钟消化）</el-tag>
-      <el-tag v-else-if="jobStage === 'running'" type="warning" effect="dark">{{ jobDetail || '导入中…' }}</el-tag>
-      <el-tag v-else-if="jobStage === 'done'" type="success" effect="plain">数据导入完成</el-tag>
-      <el-tag v-else-if="jobStage === 'failed'" type="danger" effect="dark">导入失败：{{ jobError }}</el-tag>
-      <template v-if="batchProgress && batchProgress.total">
-        <el-tag type="success" effect="plain">资源已完成 {{ batchProgress.done_ok }}</el-tag>
-        <el-tag v-if="batchProgress.done_fail" type="danger" effect="plain">失败 {{ batchProgress.done_fail }}</el-tag>
-        <el-tag :type="batchProgress.pending ? 'warning' : 'info'" effect="plain">
-          {{ batchProgress.pending ? '待下载 ' + batchProgress.pending : '资源全部完成' }}
-        </el-tag>
-      </template>
-      <el-button link type="primary" @click="pollProgress(true)">刷新进度</el-button>
+    <!-- 爬虫模式：后台作业 + 资源下载进度（分项进度条 + 最近完成列表） -->
+    <div v-if="mode === 'crawler' && batchId" class="batch-panel">
+      <div class="batch-row">
+        <span class="res-label">后台进度（批次 {{ batchId }}）：</span>
+        <el-tag v-if="jobStage === 'queued'" type="warning" effect="plain">导入排队中，通常 1 分钟内开始（自动刷新）</el-tag>
+        <el-tag v-else-if="jobStage === 'running'" type="warning" effect="dark">{{ jobDetail || '导入中…' }}</el-tag>
+        <el-tag v-else-if="jobStage === 'done'" type="success" effect="plain">数据导入完成</el-tag>
+        <el-tag v-else-if="jobStage === 'failed'" type="danger" effect="dark">导入失败：{{ jobError }}</el-tag>
+        <template v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)">
+          <el-tag type="success" effect="plain">已入库 {{ batchProgress.inserted }}</el-tag>
+          <el-tag v-if="batchProgress.failed" type="danger" effect="plain">失败 {{ batchProgress.failed }}</el-tag>
+        </template>
+        <el-button link type="primary" @click="pollProgress(true)">刷新进度</el-button>
+      </div>
+      <div v-if="batchProgress && batchProgress.total" class="res-progress">
+        <div v-if="batchProgress.total_img" class="res-line">
+          <span class="res-lab">图片下载</span>
+          <el-progress class="res-bar" :percentage="pctOf(batchProgress.ok_img, batchProgress.total_img)" :stroke-width="8" :show-text="false" />
+          <span class="res-num">{{ batchProgress.ok_img }}/{{ batchProgress.total_img }} 张<template v-if="batchProgress.fail_img">（失败 {{ batchProgress.fail_img }}）</template></span>
+        </div>
+        <div v-if="batchProgress.total_pdf" class="res-line">
+          <span class="res-lab">PDF 下载</span>
+          <el-progress class="res-bar" :percentage="pctOf(batchProgress.ok_pdf, batchProgress.total_pdf)" :stroke-width="8" :show-text="false" />
+          <span class="res-num">{{ batchProgress.ok_pdf }}/{{ batchProgress.total_pdf }} 个<template v-if="batchProgress.fail_pdf">（失败 {{ batchProgress.fail_pdf }}）</template></span>
+        </div>
+        <div v-if="recentText" class="res-recent">最近完成：{{ recentText }}</div>
+      </div>
     </div>
 
     <div v-if="log.length" class="log-wrap">
@@ -827,6 +839,21 @@ async function doCrawlerImport() {
 }
 
 /** 拉取爬虫批次的后台进度（导入作业 stage + 资源下载计数 + 完成后的日志尾巴） */
+// 分项进度百分比（图片/PDF 各自算，防止 0 除）
+function pctOf(done, total) {
+  total = Number(total || 0)
+  if (!total) return 0
+  return Math.min(100, Math.round((Number(done || 0) / total) * 100))
+}
+
+// 最近完成的资源列表文案：「型号·图片✓、型号·PDF✓ …」（worker 每轮回传最近 8 条）
+const recentText = computed(() => {
+  const list = batchProgress.value?.recent || []
+  return list
+    .map((r) => `${r.sku}·${r.type === 'img' ? '图片' : 'PDF'}${r.ok ? '✓' : '✗'}`)
+    .join('、')
+})
+
 async function pollProgress(showTip = false) {
   if (!batchId.value) return
   try {
@@ -948,7 +975,14 @@ defineExpose({ open })
 .source-label { font-size: 13.5px; color: #606266; }
 .source-input { width: 220px; }
 
-.batch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.batch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.batch-panel { margin-top: 10px; border: 1px solid #ebeef5; border-radius: 6px; padding: 8px 10px; }
+.res-progress { margin-top: 6px; }
+.res-line { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+.res-lab { width: 62px; font-size: 12.5px; color: #606266; flex-shrink: 0; text-align: right; }
+.res-bar { flex: 1; }
+.res-num { width: 170px; font-size: 12.5px; color: #606266; flex-shrink: 0; }
+.res-recent { margin-top: 4px; font-size: 12px; color: #909399; line-height: 1.6; word-break: break-all; }
 
 .summary { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .summary-total { font-size: 12.5px; color: #909399; }
