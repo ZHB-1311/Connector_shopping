@@ -205,10 +205,10 @@
         <p class="wiz-none">不新建的项/值：参数仍写入商品参数（详情页可见），只是不进前台筛选。</p>
       </div>
 
-      <!-- 向导按钮：当前步有缺失才出现「不新建」分支，全部匹配时只有「下一步 / 开始导入」 -->
+      <!-- 向导按钮：当前步有缺失才出现「不新建」分支；作业进行中禁用防重复提交 -->
       <div class="wiz-actions">
-        <el-button v-if="curStepHasMissing" :disabled="importing" @click="skipCreateAndNext">{{ wizardStep === 3 ? '不新建，开始导入' : '不新建，下一步' }}</el-button>
-        <el-button type="primary" :disabled="importing" @click="createAndNext">{{ createBtnLabel }}</el-button>
+        <el-button v-if="curStepHasMissing" :disabled="importing || jobRunning" @click="skipCreateAndNext">{{ wizardStep === 3 ? '不新建，开始导入' : '不新建，下一步' }}</el-button>
+        <el-button type="primary" :disabled="importing || jobRunning" @click="createAndNext">{{ createBtnLabel }}</el-button>
       </div>
     </div>
 
@@ -292,7 +292,9 @@
 
     <template #footer>
       <el-button :disabled="importing" @click="visible = false">关 闭</el-button>
+      <!-- 爬虫模式进入向导后隐藏底部「开始导入」：入口只保留向导第③步的两个按钮，避免双入口混淆 -->
       <el-button
+        v-if="!(mode === 'crawler' && wizardStep >= 1)"
         type="primary"
         :loading="importing || precheckLoading"
         :disabled="!excelFile || jobRunning"
