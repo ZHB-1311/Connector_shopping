@@ -444,10 +444,13 @@ class CrawlerImportService
         }
     }
 
-    /** batchDir：批次目录（控制器与 worker 共用同一格式） */
+    /** batchDir：批次目录 <项目根>/runtime/crawler_import/<batchId>/（控制器与 CLI worker 共用） */
     public static function batchDir(string $batchId): string
     {
-        return rtrim(app()->getRuntimePath(), '/\\') . DIRECTORY_SEPARATOR . 'crawler_import' . DIRECTORY_SEPARATOR . $batchId . DIRECTORY_SEPARATOR;
+        // ⚠ 必须定位「项目根/runtime」：多应用模式下 app()->getRuntimePath() 在 HTTP 上下文返回
+        // runtime/admin/，会让控制器建的批次目录与 CLI worker 找的目录不一致（作业永远排队的根因）
+        return rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'runtime'
+            . DIRECTORY_SEPARATOR . 'crawler_import' . DIRECTORY_SEPARATOR . $batchId . DIRECTORY_SEPARATOR;
     }
 
     /* ==================================================== 建商户 / 建分类 / 补规格 ==== */

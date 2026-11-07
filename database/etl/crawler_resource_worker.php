@@ -212,7 +212,7 @@ function write_counters(string $dir, array $tasks, array $doneIds, array $recent
 
 /* ================================ 主流程：连续消化 ================================ */
 
-$runtime = rtrim((string) app()->getRuntimePath(), '/\\');
+$runtime = rtrim((string) app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'runtime';
 $rootDir = $runtime . DIRECTORY_SEPARATOR . 'crawler_import';
 if (!is_dir($rootDir)) {
     exit(0);   // 还没有任何导入批次
