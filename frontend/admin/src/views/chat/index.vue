@@ -48,8 +48,8 @@
         </div>
         <div ref="contentBox" class="kf-msgs">
           <span v-if="pageNo < totalPages" class="kf-more" @click="getMore">加载更多</span>
-          <div v-for="item in chatLog" :key="item.id" class="kf-item" :class="{ 'is-right': item.from_id === myCode }">
-            <div class="kf-item__time">{{ item.time }}</div>
+          <div v-for="(item, idx) in chatLog" :key="item.id" class="kf-item" :class="{ 'is-right': item.from_id === myCode }">
+            <div class="kf-item__time" v-if="showTime(idx)">{{ item.time }}</div>
             <div class="kf-item__flex">
               <el-avatar :size="36" :src="item.from_id === myCode ? kefu.avatar : (item.from_id === (current && current.customer_id) ? (current && current.avatar) : item.from_avatar)" />
               <!-- 气泡：text 直接渲染；image 渲染图片可预览；card 渲染商品卡片 -->
@@ -91,13 +91,34 @@
       <!-- 右栏：访客资料卡 -->
       <div class="kf-right">
         <template v-if="infoData">
-          <el-descriptions :column="1" border size="small" title="访客资料">
-            <el-descriptions-item label="用户名">{{ infoTitle }}</el-descriptions-item>
+          <!-- 顶部：头像 + 昵称 + 身份标签 -->
+          <div class="kf-pro__head">
+            <el-avatar :size="52" :src="(infoData.customerInfo && infoData.customerInfo.customer_avatar) || undefined">
+              {{ (infoTitle || '?').slice(0, 1) }}
+            </el-avatar>
+            <div class="kf-pro__who">
+              <div class="kf-pro__name">{{ infoTitle }}</div>
+              <el-tag :type="infoData.is_guest ? 'info' : 'success'" size="mini">
+                {{ infoData.is_guest ? '游客' : '注册用户' }}
+              </el-tag>
+            </div>
+          </div>
+          <!-- 订单概览：两块统计 -->
+          <div class="kf-pro__stats" v-if="!infoData.is_guest">
+            <div class="kf-stat">
+              <div class="kf-stat__num">{{ infoData.orderNum }}</div>
+              <div class="kf-stat__lbl">累计订单</div>
+            </div>
+            <div class="kf-stat">
+              <div class="kf-stat__num">{{ infoData.orderPrice }}<span class="kf-stat__unit">元</span></div>
+              <div class="kf-stat__lbl">累计支付</div>
+            </div>
+          </div>
+          <!-- 明细 -->
+          <el-descriptions :column="1" border size="small" class="kf-pro__desc">
             <el-descriptions-item v-if="!infoData.is_guest" label="手机号">{{ infoData.info.phone || '—' }}</el-descriptions-item>
             <el-descriptions-item v-if="!infoData.is_guest" label="注册时间">{{ (infoData.info.create_time || '—').slice(0, 19) }}</el-descriptions-item>
-            <el-descriptions-item v-if="!infoData.is_guest" label="累计下单数">{{ infoData.orderNum }}</el-descriptions-item>
-            <el-descriptions-item v-if="!infoData.is_guest" label="累计支付金额">{{ infoData.orderPrice }}元</el-descriptions-item>
-            <el-descriptions-item v-if="!infoData.is_guest" label="最近下单时间">{{ (infoData.lastOrderTime || '—').slice(0, 19) }}</el-descriptions-item>
+            <el-descriptions-item v-if="!infoData.is_guest" label="最近下单">{{ (infoData.lastOrderTime || '—').slice(0, 19) }}</el-descriptions-item>
             <el-descriptions-item label="IP">{{ (infoData.customerInfo && infoData.customerInfo.customer_ip) || '—' }}</el-descriptions-item>
             <el-descriptions-item label="地区">{{ infoRegion }}</el-descriptions-item>
           </el-descriptions>
@@ -262,16 +283,42 @@ function connectWs() {
   })
 }
 
-// handleIncoming：处理一条实时消息——当前会话追加 + 会话列表预览更新
+// handleIncoming：处理一条实时消息——当前会话追加 + 会话列表预览/未读更新
 function handleIncoming(msg) {
   // 消息可能与当前访客无关（多会话），先更新列表预览
   updateLastWord(msg.from_id, msg.content)
-  // 与当前选中访客相关才进聊天窗
-  if (current.value && msg.from_id === current.value.customer_id) {
-    // 管理员自己发的消息不会从服务端回推（服务端只回 SEND_SUCCESS），这里只会收到访客的
-    chatLog.value.push(msg)
-    slide()
+  // 不是当前打开的会话：累计未读角标
+  if (!current.value || msg.from_id !== current.value.customer_id) {
+    bumpUnread(msg.from_id)
+    return
   }
+  // 与当前选中访客相关才进聊天窗
+  chatLog.value.push(msg)
+  slide()
+}
+
+// bumpUnread：给指定访客的会话卡片未读数 +1（两个列表都尝试）
+function bumpUnread(customerId) {
+  for (const arr of [nowSessions.value, historySessions.value]) {
+    const hit = arr.find((s) => s.customer_id === customerId)
+    if (hit) hit.unread_msg = (hit.unread_msg || 0) + 1
+  }
+}
+
+// showTime：与上一条间隔超过 3 分钟才显示时间行，避免每条都带时间刷屏
+function showTime(idx) {
+  // 第一条永远显示
+  if (idx === 0) return true
+  // 取相邻两条的时间（字段统一为 Y-m-d H:i）
+  const prev = chatLog.value[idx - 1]
+  const cur = chatLog.value[idx]
+  // replace 是为了兼容「2026-11-07 10:42」这种格式在部分浏览器的解析
+  const pt = new Date(String(prev.time).replace(/-/g, '/'))
+  const ct = new Date(String(cur.time).replace(/-/g, '/'))
+  // 解析失败宁多勿丢
+  if (isNaN(pt.getTime()) || isNaN(ct.getTime())) return true
+  // 间隔大于 3 分钟才显示
+  return ct - pt > 3 * 60 * 1000
 }
 
 // updateLastWord：按访客 id 更新会话列表的最后一句预览
@@ -511,5 +558,14 @@ onBeforeUnmount(() => {
 .kf-face-item { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; border-radius: 4px; }
 .kf-face-item:hover { background: #f5f7fa; }
 .kf-input__foot { display: flex; justify-content: flex-end; margin-top: 8px; }
-.kf-right { width: 300px; flex-shrink: 0; border-left: 1px solid #ebeef5; overflow-y: auto; }
+.kf-right { width: 300px; flex-shrink: 0; border-left: 1px solid #ebeef5; overflow-y: auto; padding: 12px; box-sizing: border-box; }
+.kf-pro__head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed #ebeef5; }
+.kf-pro__who { min-width: 0; }
+.kf-pro__name { font-size: 15px; font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kf-pro__stats { display: flex; gap: 10px; margin: 12px 0; }
+.kf-stat { flex: 1; background: #f6f8fc; border-radius: 8px; text-align: center; padding: 10px 0; }
+.kf-stat__num { font-size: 18px; font-weight: 700; color: #0a6fd6; }
+.kf-stat__unit { font-size: 12px; font-weight: 400; margin-left: 2px; }
+.kf-stat__lbl { font-size: 12px; color: #909399; margin-top: 3px; }
+.kf-pro__desc { margin-top: 12px; }
 </style>
