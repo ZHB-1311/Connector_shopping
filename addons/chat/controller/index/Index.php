@@ -23,27 +23,22 @@ class Index extends BaseController
     {
         if (request()->isAjax()) {
 
-            // 获取用户信息，允许游客访问
+            // 获取用户信息，允许游客访问。
+        // 身份只认当前登录态（PC 端 JWT：cookie token，取不到再看 Authorization 头）。
+        // 不能读老 PHP 会话（session home_user_id）：它是浏览器级残留，切换账号/退出登录后
+        // 不会更新，会把上一个账号的聊天记录串给下一个账号（2026-11-07 用户实测踩坑）。
         $userInfo = [];
-        if (session('home_user_id')) {
-            $userInfo = getUserInfoInPlugin();
+        $jwtUser = getJWT((string)cookie('token'));
+        if (empty($jwtUser) || empty($jwtUser['id'])) {
+            $jwtUser = getJWT(getHeaderToken());
         }
-
-        // 老会话取不到时（新站 PC 走 JWT 登录，没有 PHP 会话），改从 JWT 解析：
-        // 先看 Nuxt 写的 cookie token，再看请求头 Authorization
-        if (empty($userInfo) || empty($userInfo['id'])) {
-            $jwtUser = getJWT((string)cookie('token'));
-            if (empty($jwtUser) || empty($jwtUser['id'])) {
-                $jwtUser = getJWT(getHeaderToken());
-            }
-            // 管理员的 JWT 也走同一密钥，但其 id 同样是 sp_user，作为访客身份无副作用
-            if (!empty($jwtUser['id'])) {
-                $userInfo = [
-                    'id' => intval($jwtUser['id']),
-                    'name' => '',
-                    'avatar' => '',
-                ];
-            }
+        // 管理员的 JWT 也走同一密钥，其 id 同样是 sp_user，作为访客身份无副作用
+        if (!empty($jwtUser['id'])) {
+            $userInfo = [
+                'id' => intval($jwtUser['id']),
+                'name' => '',
+                'avatar' => '',
+            ];
         }
 
         // 名字/头像兜底：会话里可能只有 id，统一用 sp_user 的昵称补齐，避免显示成空白
