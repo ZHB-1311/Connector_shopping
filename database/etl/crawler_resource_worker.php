@@ -119,14 +119,14 @@ foreach ($batches as $dir) {
         }
     }
     if (!$pending) {
-        // 全部处理完但进度没刷（比如上轮中断）→ 补写进度
-        @file_put_contents($dir . DIRECTORY_SEPARATOR . 'progress.json', json_encode([
+        // 全部处理完但进度没刷（比如上轮中断）→ 补写进度（走服务的合并写，保留 stage/summary）
+        \app\admin\service\CrawlerImportService::writeProgress($dir, [
             'total'      => count($tasks),
             'done_ok'    => $doneOk,
             'done_fail'  => $doneFail,
             'pending'    => 0,
             'updated_at' => date('Y-m-d H:i:s'),
-        ], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        ]);
         continue;
     }
 
@@ -172,7 +172,7 @@ foreach ($batches as $dir) {
         }
     }
 
-    // 结果落盘（追加 done、保存重试计数、刷新进度）
+    // 结果落盘（追加 done、保存重试计数、刷新进度）——进度走服务的合并写，保留 stage/summary
     if ($doneAppend !== '') {
         @file_put_contents($doneFile, $doneAppend, FILE_APPEND | LOCK_EX);
     }
@@ -188,13 +188,13 @@ foreach ($batches as $dir) {
             }
         }
     }
-    @file_put_contents($dir . DIRECTORY_SEPARATOR . 'progress.json', json_encode([
+    \app\admin\service\CrawlerImportService::writeProgress($dir, [
         'total'      => $total,
         'done_ok'    => $doneOk,
         'done_fail'  => $finalFail,
         'pending'    => max(0, $total - $doneOk - $finalFail),
         'updated_at' => date('Y-m-d H:i:s'),
-    ], JSON_UNESCAPED_UNICODE), LOCK_EX);
+    ]);
 }
 
 // 商品图/价格没动库存数据，但 media/logoimg 动过 → 不需要清分类缓存

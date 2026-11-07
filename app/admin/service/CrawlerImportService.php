@@ -1598,10 +1598,15 @@ class CrawlerImportService
         return self::batchDir($batchId);
     }
 
-    /** writeProgress：写批次进度文件（worker 与进度接口共用同一格式） */
+    /** writeProgress：写批次进度文件（合并写：新字段覆盖旧值、未写的字段保留，避免资源计数把 stage/summary 冲掉） */
     public static function writeProgress(string $dir, array $progress): void
     {
-        @file_put_contents($dir . 'progress.json', json_encode($progress, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        $file = $dir . 'progress.json';
+        $prev = [];
+        if (is_file($file)) {
+            $prev = (array) json_decode((string) @file_get_contents($file), true);
+        }
+        @file_put_contents($file, json_encode(array_merge($prev, $progress), JSON_UNESCAPED_UNICODE), LOCK_EX);
     }
 
     /** readProgress：读批次进度（无文件返回 null；附带 log.jsonl 尾部 60 行给前端展示） */
