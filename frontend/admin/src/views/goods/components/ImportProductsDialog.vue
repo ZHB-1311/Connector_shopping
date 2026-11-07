@@ -188,7 +188,7 @@
         </div>
       </div>
 
-      <!-- 步骤 3：参数规格 -->
+      <!-- 步骤 3：参数规格（从可编辑勾选数据渲染，全部带空值兜底防渲染崩溃） -->
       <div v-show="wizardStep === 3" class="wiz-body">
         <template v-for="g in specGroups" :key="g.cate_id">
           <p class="wiz-tip">
@@ -196,9 +196,9 @@
             <template v-if="!g.items.length && !g.values.length">，全部匹配 ✓</template>
           </p>
           <div v-for="it in g.items" :key="'i' + it.cate_id + it.title" class="wiz-line">
-            <el-checkbox v-model="it.create">新建规格项</el-checkbox>
+            <el-checkbox v-model="it.create">新建规格项（连同缺失值）</el-checkbox>
             <span class="wiz-brand">{{ it.title }}</span>
-            <span class="wiz-hint">（含值：{{ it.values.slice(0, 3).join('、') }}{{ it.values.length > 3 ? '…' : '' }}）</span>
+            <span class="wiz-hint">缺 {{ (it.values || []).length }} 个值：{{ (it.values || []).slice(0, 3).join('、') }}{{ (it.values || []).length > 3 ? '…' : '' }}</span>
           </div>
           <div v-for="v in g.values" :key="'v' + v.cate_id + v.title + v.value" class="wiz-line">
             <el-checkbox v-model="v.create">补规格值</el-checkbox>
@@ -380,8 +380,24 @@ const matchedCateNames = computed(() => {
   return list.length ? list.slice(0, 3).join('、') + (list.length > 3 ? ' 等' : '') : '无'
 })
 
-// 规格预检分组（步骤 3 展示用）
-const specGroups = computed(() => precheck.value?.specs || [])
+// 规格预检分组（步骤 3 展示用）：从可编辑勾选数据(specChoices)组装，勾选状态与展示同源，
+// 避免模板里直接访问后端字段导致 undefined 崩溃（页面变灰问题的根因）
+const specGroups = computed(() => {
+  const groups = []
+  const byId = {}
+  for (const g of (precheck.value?.specs || [])) {
+    const gr = { cate_id: g.cate_id, cate_name: g.cate_name, matched: g.matched, total: g.total, items: [], values: [] }
+    byId[g.cate_id] = gr
+    groups.push(gr)
+  }
+  for (const it of specChoices.value.items) {
+    if (byId[it.cate_id]) byId[it.cate_id].items.push(it)
+  }
+  for (const v of specChoices.value.values) {
+    if (byId[v.cate_id]) byId[v.cate_id].values.push(v)
+  }
+  return groups
+})
 
 function open() {
   visible.value = true
@@ -754,7 +770,7 @@ async function doCrawlerImport() {
     fd.append('download_pdf', downloadPdf.value ? '1' : '0')
     fd.append('sellers', JSON.stringify(sellerChoices.value.filter((s) => s.create && s.code).map((s) => ({ brand: s.brand, code: s.code.trim(), create: 1 }))))
     fd.append('cates', JSON.stringify(cateChoices.value.filter((c) => c.create && c.parent_id).map((c) => ({ path: c.path, create: 1 }))))
-    fd.append('spec_items', JSON.stringify(specChoices.value.items.filter((i) => i.create).map((i) => ({ cate_id: i.cate_id, title: i.title, create: 1 }))))
+    fd.append('spec_items', JSON.stringify(specChoices.value.items.filter((i) => i.create).map((i) => ({ cate_id: i.cate_id, title: i.title, values: i.values || [], create: 1 }))))
     fd.append('spec_values', JSON.stringify(specChoices.value.values.filter((v) => v.create).map((v) => ({ cate_id: v.cate_id, title: v.title, value: v.value, create: 1 }))))
     // 1 万行数据入库约 1-3 分钟，放宽到 30 分钟
     const res = await request.post('/admin/goods/crawlerImport', fd, { timeout: 30 * 60 * 1000 })

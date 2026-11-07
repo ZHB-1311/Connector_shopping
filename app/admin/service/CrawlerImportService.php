@@ -548,6 +548,26 @@ class CrawlerImportService
                 $log[] = $this->line(null, 'inserted', '规格项已新建：' . $title . '（分类 ' . $this->cateNameById($cateId) . '）');
             }
             $itemIds[$cateId . "\0" . $this->normText($title)] = ['id' => $itemId, 'title' => $title, 'tpl_id' => $tplId];
+            // 建项时把 Excel 里该参数的缺失值一并补上（否则只有项没有值，参数仍进不了筛选）
+            foreach ((array) ($it['values'] ?? []) as $val) {
+                $val = trim((string) $val);
+                if ($val === '') {
+                    continue;
+                }
+                $exists = (int) (Db::name('goods_rule_option')->where('rule_item_id', $itemId)->where('value', $val)->value('id') ?: 0);
+                if ($exists > 0) {
+                    continue;
+                }
+                $maxSort = (int) (Db::name('goods_rule_option')->where('rule_item_id', $itemId)->max('sort_order') ?: 0);
+                Db::name('goods_rule_option')->insert([
+                    'rule_item_id' => $itemId,
+                    'rule_tpl_id'  => $tplId,
+                    'value'        => $val,
+                    'sort_order'   => max(1000, $maxSort + 1),
+                    'created_at'   => now(),
+                    'updated_at'   => now(),
+                ]);
+            }
         }
         // 补值：挂在对应项下（value 不存在才建；项是本批新建的直接用上面拿到的 id）
         foreach ($values as $it) {
@@ -1033,7 +1053,7 @@ class CrawlerImportService
             $unique = array_values(array_unique($values));
             $out[] = [
                 'title'  => $title,
-                'values' => array_slice($unique, 0, 30),
+                'values' => array_slice($unique, 0, 200),
                 'count'  => count($unique),
             ];
         }
