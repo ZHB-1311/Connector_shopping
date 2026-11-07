@@ -5,8 +5,17 @@
     width="780px"
     :close-on-click-modal="false"
     destroy-on-close
-    @closed="reset"
+    @closed="onDialogClosed"
   >
+    <!-- 自定义头部：加「最小化」按钮——导入转后台后可收成悬浮卡，不挡其他操作 -->
+    <template #header>
+      <div class="dlg-head">
+        <span class="dlg-title">产品导入</span>
+        <span class="dlg-head-actions">
+          <el-button link type="primary" :icon="Minus" @click="minimize">最小化</el-button>
+        </span>
+      </div>
+    </template>
     <!-- ===== 数据来源切换（标准模板为默认） ===== -->
     <div class="mode-row">
       <span class="mode-label">数据来源：</span>
@@ -303,7 +312,7 @@
     </div>
 
     <template #footer>
-      <el-button :disabled="importing" @click="visible = false">关 闭</el-button>
+      <el-button :disabled="importing" @click="closeOrMinimize">关 闭</el-button>
       <!-- 爬虫模式进入向导后隐藏底部「开始导入」：入口只保留向导第③步的两个按钮，避免双入口混淆 -->
       <el-button
         v-if="!(mode === 'crawler' && wizardStep >= 1)"
@@ -316,12 +325,43 @@
       </el-button>
     </template>
   </el-dialog>
+
+  <!-- 最小化后的悬浮进度卡：固定右下角，不挡任何操作；点击展开回到弹窗 -->
+  <teleport to="body">
+    <div v-if="minimized" class="mini-widget" @click="expand">
+      <div class="mini-head">
+        <span class="mini-title">爬虫导入·后台进行中</span>
+        <span class="mini-batch">{{ batchId }}</span>
+      </div>
+      <div class="mini-stage">
+        <el-tag size="small" :type="jobStage === 'done' ? 'success' : (jobStage === 'failed' ? 'danger' : 'warning')" effect="plain">
+          {{ jobStage === 'queued' ? '排队中' : (jobStage === 'running' ? (jobDetail || '导入中') : (jobStage === 'failed' ? '导入失败' : '数据导入完成')) }}
+        </el-tag>
+        <el-tag v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)" size="small" type="success" effect="plain">
+          已入库 {{ batchProgress.inserted }}<template v-if="batchProgress.failed">·失败 {{ batchProgress.failed }}</template>
+        </el-tag>
+      </div>
+      <div v-if="batchProgress && batchProgress.total" class="mini-bars">
+        <div class="mini-line">
+          <span class="mini-lab">图片</span>
+          <el-progress class="mini-bar" :percentage="pctOf(batchProgress.ok_img, batchProgress.total_img)" :stroke-width="6" :show-text="false" />
+          <span class="mini-num">{{ batchProgress.ok_img }}/{{ batchProgress.total_img }}</span>
+        </div>
+        <div class="mini-line">
+          <span class="mini-lab">PDF</span>
+          <el-progress class="mini-bar" :percentage="pctOf(batchProgress.ok_pdf, batchProgress.total_pdf)" :stroke-width="6" :show-text="false" />
+          <span class="mini-num">{{ batchProgress.ok_pdf }}/{{ batchProgress.total_pdf }}</span>
+        </div>
+      </div>
+      <div class="mini-foot">点击展开详情</div>
+    </div>
+  </teleport>
 </template>
 
 <script setup>
 import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
-import { FolderOpened, Download, Document, Loading } from '@element-plus/icons-vue'
+import { FolderOpened, Download, Document, Loading, Minus } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const emit = defineEmits(['success', 'closed'])
@@ -372,6 +412,46 @@ const jobDetail = ref('')
 const jobError = ref('')
 const jobDoneHandled = ref(false)
 const resFailTipShown = ref(false)   // 资源失败补齐提示只弹一次
+// 最小化状态：弹窗收成右下角悬浮卡，后台作业/轮询继续，不挡其他操作
+const minimized = ref(false)
+
+/**
+ * minimize：收起弹窗为悬浮卡。
+ * ⚠ 不走 visible=false 的 reset：@closed 里按 minimized 分流，状态与轮询全部保留
+ */
+function minimize() {
+  minimized.value = true
+  visible.value = false
+}
+
+/** expand：从悬浮卡展开回弹窗 */
+function expand() {
+  minimized.value = false
+  visible.value = true
+}
+
+/**
+ * closeOrMinimize：点「关闭」时——后台还有活（作业未完/资源在下载）就转最小化，
+ * 真正空闲才彻底关闭（关闭=销毁状态）
+ */
+function closeOrMinimize() {
+  // 后台有活 = 作业在排队/执行中，或资源还有未下载完的 → 转最小化（不销毁状态）
+  const busy = jobRunning.value || (batchId.value !== '' && (batchProgress.value?.pending ?? 0) > 0)
+  if (mode.value === 'crawler' && batchId.value && busy) {
+    ElMessage.info('导入转后台继续执行，右下角悬浮卡可随时查看进度')
+    minimize()
+    return
+  }
+  visible.value = false
+}
+
+/** 弹窗关闭回调：最小化不销毁状态（悬浮卡还在用），真关闭才 reset */
+function onDialogClosed() {
+  if (minimized.value) {
+    return
+  }
+  reset()
+}
 // 作业排队/执行中：主按钮禁用，防止重复提交
 const jobRunning = computed(() => jobStage.value === 'queued' || jobStage.value === 'running')
 
@@ -475,6 +555,7 @@ function reset() {
   jobError.value = ''
   jobDoneHandled.value = false
   resFailTipShown.value = false
+  minimized.value = false
   stopPolling()
   log.value = []
   summary.value = null
@@ -940,6 +1021,27 @@ defineExpose({ open })
 <style scoped>
 .mode-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .mode-label { font-size: 13.5px; color: #606266; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; padding-right: 20px; }
+.dlg-title { font-size: 16px; font-weight: 600; color: #303133; }
+.dlg-head-actions { margin-left: auto; }
+
+/* 最小化悬浮卡：右下角固定，不挡操作；层级高于页面低于新弹窗 */
+.mini-widget {
+  position: fixed; right: 16px; bottom: 16px; width: 270px;
+  background: #fff; border: 1px solid #e4e7ed; border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 10px 12px; cursor: pointer;
+  z-index: 2500;
+}
+.mini-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mini-title { font-size: 13px; font-weight: 600; color: #303133; }
+.mini-batch { font-size: 11px; color: #c0c4cc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-stage { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+.mini-bars { margin-top: 2px; }
+.mini-line { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.mini-lab { width: 34px; font-size: 12px; color: #909399; flex-shrink: 0; }
+.mini-bar { flex: 1; }
+.mini-num { width: 74px; text-align: right; font-size: 12px; color: #606266; flex-shrink: 0; }
+.mini-foot { margin-top: 6px; text-align: center; font-size: 11.5px; color: #a8abb2; }
 .tip { font-size: 12.5px; color: #303133; }
 .tip p { margin: 0 0 3px; line-height: 1.65; }
 .tip code { background: #f5f7fa; padding: 0 4px; border-radius: 3px; color: #c0392b; }
