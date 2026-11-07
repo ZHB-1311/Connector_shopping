@@ -258,14 +258,18 @@
       <span class="summary-total">共 {{ summary.total }} 行</span>
     </div>
 
-    <!-- 爬虫模式：后台资源下载进度 -->
+    <!-- 爬虫模式：后台作业 + 资源下载进度 -->
     <div v-if="mode === 'crawler' && batchId" class="batch-row">
-      <span class="res-label">资源下载进度（批次 {{ batchId }}）：</span>
-      <template v-if="batchProgress">
-        <el-tag type="success" effect="plain">已完成 {{ batchProgress.done_ok }}</el-tag>
+      <span class="res-label">后台进度（批次 {{ batchId }}）：</span>
+      <el-tag v-if="jobStage === 'queued'" type="warning" effect="plain">导入排队中（worker 每分钟消化）</el-tag>
+      <el-tag v-else-if="jobStage === 'running'" type="warning" effect="dark">{{ jobDetail || '导入中…' }}</el-tag>
+      <el-tag v-else-if="jobStage === 'done'" type="success" effect="plain">数据导入完成</el-tag>
+      <el-tag v-else-if="jobStage === 'failed'" type="danger" effect="dark">导入失败：{{ jobError }}</el-tag>
+      <template v-if="batchProgress && batchProgress.total">
+        <el-tag type="success" effect="plain">资源已完成 {{ batchProgress.done_ok }}</el-tag>
         <el-tag v-if="batchProgress.done_fail" type="danger" effect="plain">失败 {{ batchProgress.done_fail }}</el-tag>
         <el-tag :type="batchProgress.pending ? 'warning' : 'info'" effect="plain">
-          {{ batchProgress.pending ? '待下载 ' + batchProgress.pending : '全部完成' }}
+          {{ batchProgress.pending ? '待下载 ' + batchProgress.pending : '资源全部完成' }}
         </el-tag>
       </template>
       <el-button link type="primary" @click="pollProgress(true)">刷新进度</el-button>
@@ -291,7 +295,7 @@
       <el-button
         type="primary"
         :loading="importing || precheckLoading"
-        :disabled="!excelFile"
+        :disabled="!excelFile || jobRunning"
         @click="mainAction"
       >
         {{ mainActionLabel }}
@@ -347,6 +351,14 @@ const specChoices = ref({ items: [], values: [] })  // {items:[{cate_id,cate_nam
 const batchId = ref('')
 const batchProgress = ref(null)
 let pollTimer = null
+// 后台导入作业状态：queued→running→done/failed；提交请求只建作业立即返回，
+// 实际导入由服务器 cron worker 消化（php-fpm request_terminate_timeout ~102s 杀长请求，同步跑不可行）
+const jobStage = ref('')      // '' | queued | running | done | failed
+const jobDetail = ref('')
+const jobError = ref('')
+const jobDoneHandled = ref(false)
+// 作业排队/执行中：主按钮禁用，防止重复提交
+const jobRunning = computed(() => jobStage.value === 'queued' || jobStage.value === 'running')
 
 const progressPercent = ref(0)
 const progressMsg = ref('')
@@ -365,6 +377,7 @@ const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step)$/
 
 // 底部主按钮文案：标准模式「开始导入」；爬虫模式先预检后导入
 const mainActionLabel = computed(() => {
+  if (jobRunning.value) return '后台导入中…'
   if (importing.value) return '导入中…'
   if (mode.value === 'crawler' && wizardStep.value === 0) return '开始预检'
   return '开始导入'
@@ -442,6 +455,10 @@ function reset() {
   specChoices.value = { items: [], values: [] }
   batchId.value = ''
   batchProgress.value = null
+  jobStage.value = ''
+  jobDetail.value = ''
+  jobError.value = ''
+  jobDoneHandled.value = false
   stopPolling()
   log.value = []
   summary.value = null
@@ -563,6 +580,10 @@ async function onCrawlerFilePicked(e) {
   wizardStep.value = 0
   batchId.value = ''
   batchProgress.value = null
+  jobStage.value = ''
+  jobDetail.value = ''
+  jobError.value = ''
+  jobDoneHandled.value = false
   stopPolling()
   await runPrecheck()
 }
@@ -758,7 +779,7 @@ async function confirmImport() {
   }
 }
 
-/** 爬虫模式导入：按向导勾选执行（建商户→建分类→补规格→入库→资源队列） */
+/** 爬虫模式导入：提交后台作业（立即返回），进度由轮询驱动 */
 async function doCrawlerImport() {
   if (!excelFile.value || !precheck.value) {
     ElMessage.warning('请先选择文件并完成预检')
@@ -770,8 +791,8 @@ async function doCrawlerImport() {
   importing.value = true
   log.value = []
   summary.value = null
-  progressPercent.value = 30
-  progressMsg.value = '正在按预检结果导入（建商户/分类/规格 → 商品入库）…'
+  progressPercent.value = 10
+  progressMsg.value = '正在提交后台导入作业…'
   progressStatus.value = ''
   try {
     const fd = new FormData()
@@ -783,53 +804,72 @@ async function doCrawlerImport() {
     fd.append('cates', JSON.stringify(cateChoices.value.filter((c) => c.create && c.parent_id).map((c) => ({ path: c.path, create: 1 }))))
     fd.append('spec_items', JSON.stringify(specChoices.value.items.filter((i) => i.create).map((i) => ({ cate_id: i.cate_id, title: i.title, values: i.values || [], create: 1 }))))
     fd.append('spec_values', JSON.stringify(specChoices.value.values.filter((v) => v.create).map((v) => ({ cate_id: v.cate_id, title: v.title, value: v.value, create: 1 }))))
-    // 1 万行数据入库约 1-3 分钟，放宽到 30 分钟
-    const res = await request.post('/admin/goods/crawlerImport', fd, { timeout: 30 * 60 * 1000 })
-    log.value = Array.isArray(res?.log) ? res.log : []
-    summary.value = res?.summary || null
-    if (res?.batch && res.batch.total > 0) {
-      batchId.value = res.batch.batch
-      pollProgress(true)
-      startPolling()
-    }
-    progressPercent.value = 100
-    progressStatus.value = summary.value?.failed ? 'warning' : 'success'
-    progressMsg.value = '数据导入完成'
-    const s = summary.value || {}
-    ElMessage.success(
-      `导入完成：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}`
-    )
-    emit('success')
-    await nextTickScroll()
+    // 请求只建批次作业、存 Excel，秒级返回；实际导入由 cron worker 消化
+    const res = await request.post('/admin/goods/crawlerImport', fd, { timeout: 120000 })
+    batchId.value = res?.batch || ''
+    if (!batchId.value) throw new Error('未收到批次号')
+    jobStage.value = 'queued'
+    jobDoneHandled.value = false
+    progressPercent.value = 20
+    progressStatus.value = ''
+    progressMsg.value = '已提交后台导入（批次 ' + batchId.value + '），worker 每分钟消化，下方可看实时进度'
+    importing.value = false
+    ElMessage.success('已提交后台导入，可关闭本弹窗，导入继续在服务器执行')
+    pollProgress(false)
+    startPolling()
   } catch (e) {
     progressStatus.value = 'exception'
-    progressMsg.value = e?.message || '导入失败'
-  } finally {
+    progressMsg.value = e?.message || '提交导入失败'
     importing.value = false
   }
 }
 
-/** 拉取爬虫批次的后台下载进度（手动按钮 / 定时轮询共用） */
-async function pollProgress(showFailTip = false) {
+/** 拉取爬虫批次的后台进度（导入作业 stage + 资源下载计数 + 完成后的日志尾巴） */
+async function pollProgress(showTip = false) {
   if (!batchId.value) return
   try {
     const res = await request.get('/admin/goods/crawlerProgress', { params: { batch: batchId.value } })
     batchProgress.value = res || null
-    if (res && res.pending === 0) {
-      stopPolling()
-      if (showFailTip && res.done_fail > 0) {
-        ElMessage.warning(`资源下载完成，但有 ${res.done_fail} 个失败（多为外链失效），可重导（选「更新」）补`)
+    if (!res) return
+    jobStage.value = res.stage || jobStage.value || 'queued'
+    jobDetail.value = res.detail || jobDetail.value
+    if (res.stage === 'done' && !jobDoneHandled.value) {
+      // 作业完成：一次性装载日志与汇总（之后这轮轮询只服务资源下载计数）
+      jobDoneHandled.value = true
+      log.value = Array.isArray(res.log_tail) ? res.log_tail : []
+      summary.value = res.summary || null
+      progressPercent.value = 100
+      progressStatus.value = (res.summary?.failed || res.summary?.skipped) ? 'warning' : 'success'
+      progressMsg.value = '后台导入完成'
+      const s = res.summary || {}
+      ElMessage.success(
+        `后台导入完成：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}`
+      )
+      if (showTip && (s.failed || 0) > 0) {
+        ElMessage.warning(`有 ${s.failed} 行导入失败，详见下方日志`)
       }
+      emit('success')
+      await nextTickScroll()
+    }
+    if (res.stage === 'failed' && jobStage.value !== 'failed') {
+      jobError.value = res.error || '未知错误'
+      progressStatus.value = 'exception'
+      progressMsg.value = '后台导入失败：' + jobError.value
+      ElMessage.error('后台导入失败：' + jobError.value)
+    }
+    // 作业完成且资源队列也清零 → 停止轮询
+    if ((res.stage === 'done' || res.stage === 'failed') && (res.pending ?? 0) === 0) {
+      stopPolling()
     }
   } catch (e) {
-    batchProgress.value = null
+    // 单次轮询失败不打断（下一轮再取）
   }
 }
 
-/** 有待下载任务时每 15 秒自动轮询一次，弹窗关闭即停 */
+/** 有作业/资源待处理时定时轮询，弹窗关闭即停 */
 function startPolling() {
   stopPolling()
-  pollTimer = setInterval(() => pollProgress(false), 15000)
+  pollTimer = setInterval(() => pollProgress(false), 6000)
 }
 function stopPolling() {
   if (pollTimer) {

@@ -326,8 +326,10 @@ class Goods extends Base
     }
 
     /**
-     * 爬虫数据导入：按预检决定执行（建商户→建分类→补规格→商品入库→资源队列）
-     * 1 万行约 1-3 分钟，前端请求超时已单独放宽
+     * 爬虫数据导入（后台作业模式）：请求只负责收文件 + 建批次作业，立即返回批次号；
+     * 实际导入由 cron worker（crawler_resource_worker.php）消化，进度走 crawlerProgress 轮询。
+     * 原因：php-fpm 的 request_terminate_timeout(~102s) 会强杀长请求（AH01075/503），
+     * 1 万行同步导入在这台服务器不可行，必须后台跑。
      */
     public function crawlerImport(\app\admin\service\CrawlerImportService $service)
     {
@@ -346,14 +348,20 @@ class Goods extends Base
                 'spec_values'    => json_decode((string) input('post.spec_values', ''), true) ?: [],
             ];
 
-            $saveName = Filesystem::putFile('temp', $file);
-            $filePath = Filesystem::path($saveName);
-            $result = $service->import($filePath, $opt);
-            @unlink($filePath);
+            // 批次目录：Excel 原件 + job.json + progress.json / log.jsonl
+            $batchId = date('Ymd_His') . '_' . mt_rand(100, 999);
+            $dir = \app\admin\service\CrawlerImportService::batchDir($batchId);
+            if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+                return json(['code' => 500, 'msg' => '批次目录创建失败：' . $dir]);
+            }
+            $file->move($dir, 'source.xlsx');
 
-            return json(['code' => 200, 'msg' => '导入完成', 'data' => $result]);
+            @file_put_contents($dir . 'job.json', json_encode(['opt' => $opt, 'created_at' => now()], JSON_UNESCAPED_UNICODE), LOCK_EX);
+            \app\admin\service\CrawlerImportService::writeProgress($dir, ['stage' => 'queued', 'batch' => $batchId, 'updated_at' => now()]);
+
+            return json(['code' => 200, 'msg' => '已提交后台导入', 'data' => ['batch' => $batchId]]);
         } catch (\Throwable $e) {
-            return json(['code' => 500, 'msg' => '导入失败：' . $e->getMessage()]);
+            return json(['code' => 500, 'msg' => '提交导入失败：' . $e->getMessage()]);
         }
     }
 

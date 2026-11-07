@@ -23,12 +23,15 @@
 
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_WARNING & ~E_NOTICE);
 
+// 大文件导入（1 万行）解析+字典+批量写对内存要求高，CLI 放宽（默认 128M 会中途被杀）
+ini_set('memory_limit', '1024M');
+
 require __DIR__ . '/../../vendor/autoload.php';
 
 $app = new \think\App();
 $app->initialize();
 
-// 每轮最多处理多少个任务（每分钟跑一次：图片最多 200 张或 PDF 60 个的量级，避免单轮过久）
+// 每轮最多处理多少个资源任务（每分钟跑一次：图片最多 200 张或 PDF 60 个的量级，避免单轮过久）
 const MAX_TASKS_PER_RUN = 150;
 // 失败重试上限（满 3 次永久失败，不再重试）
 const MAX_RETRIES = 3;
@@ -43,17 +46,21 @@ if (!is_dir($rootDir)) {
 // 下载与回填复用导入服务里的同一套实现（路径/字段口径天然一致）
 $service = \app()->make(\app\admin\service\CrawlerImportService::class);
 
-// 只挑「还有积压」的批次目录，按批次时间正序（老批次先消化）
+// 只挑「有作业没跑完 或 还有资源积压」的批次目录，按批次时间正序（老批次先消化）
 $batches = [];
 foreach (glob($rootDir . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) as $dir) {
-    $tasksFile = $dir . DIRECTORY_SEPARATOR . 'tasks.jsonl';
-    if (!is_file($tasksFile)) {
+    $dir .= DIRECTORY_SEPARATOR;
+    $hasJob = is_file($dir . 'job.json');
+    $hasTasks = is_file($dir . 'tasks.jsonl');
+    if (!$hasJob && !$hasTasks) {
         continue;
     }
-    $progressFile = $dir . DIRECTORY_SEPARATOR . 'progress.json';
+    $progressFile = $dir . 'progress.json';
     $progress = is_file($progressFile) ? json_decode((string) @file_get_contents($progressFile), true) : null;
-    // progress 缺失/还有 pending 的批次才处理
-    if (!is_array($progress) || (int) ($progress['pending'] ?? 0) > 0) {
+    // 导入作业：未完成（queued/running/failed? failed 不重跑）才处理；资源：progress 缺失/还有 pending
+    $jobPending = $hasJob && (!is_array($progress) || !in_array(($progress['stage'] ?? ''), ['done', 'failed'], true));
+    $resPending = $hasTasks && (!is_array($progress) || (int) ($progress['pending'] ?? 0) > 0 || $jobPending);
+    if ($jobPending || $resPending) {
         $batches[] = $dir;
     }
 }
@@ -64,6 +71,11 @@ sort($batches);
 
 $processed = 0;
 foreach ($batches as $dir) {
+    // ① 导入作业优先：没跑完的 job 先消化（含进度写盘/日志落盘/防重入，见 runJob）
+    if (is_file($dir . 'job.json')) {
+        $service->runJob($dir);
+    }
+
     if ($processed >= MAX_TASKS_PER_RUN) {
         break;
     }

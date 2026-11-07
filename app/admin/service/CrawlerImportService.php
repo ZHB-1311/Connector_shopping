@@ -189,9 +189,10 @@ class CrawlerImportService
      * @param array  $opt      product_source/dup_action/download_pdf
      *                         sellers:[{brand,code,create}] cates:[{path,create}]
      *                         spec_items:[{cate_id,title}] spec_values:[{cate_id,title,value}]
+     * @param callable|null $onProgress (string $stage, string $detail, array $extra) 后台作业进度回调（runJob 传，同步调用不传）
      * @return array{log:array,summary:array,batch:array}
      */
-    public function import(string $filePath, array $opt): array
+    public function import(string $filePath, array $opt, ?callable $onProgress = null): array
     {
         // 1 万行的解析+入库+批量写超过默认 30s，放开执行时限并忽略客户端断开
         @set_time_limit(0);
@@ -206,18 +207,22 @@ class CrawlerImportService
         $parsed = $this->parseExcel($filePath);
         $rows = $parsed['rows'];
         $summary['total'] = count($rows);
+        $this->reportProgress($onProgress, 'running', '解析完成：' . count($rows) . ' 行 / ' . $parsed['sheet_count'] . ' 个 sheet', ['total_rows' => count($rows)]);
 
         // 品牌附加信息（公司名称/logo/网址/简介）先行从 Excel 行里提取，供建商户回填
         $this->prepareBrandInfo($rows);
 
         // ---- 1) 创建勾选的商户（brand_norm => seller_id，后面逐行用） ---- //
         $sellerIdByBrand = $this->createSellers($opt['sellers'] ?? [], $log);
+        $this->reportProgress($onProgress, 'running', '商户处理完成（新建 ' . count($sellerIdByBrand) . ' 个）');
 
         // ---- 2) 创建勾选的分类（path => cate_id）并登记来源映射 ---- //
         $cateIdByPath = $this->createCates($opt['cates'] ?? [], $log);
+        $this->reportProgress($onProgress, 'running', '分类处理完成（新建 ' . count($cateIdByPath) . ' 个）');
 
         // ---- 3) 补录勾选的规格项/值（补完重建字典，导入匹配就能命中） ---- //
         $this->backfillSpecs($opt['spec_items'] ?? [], $opt['spec_values'] ?? [], $log);
+        $this->reportProgress($onProgress, 'running', '规格补录完成');
 
         // ---- 4) 逐行解析 + 批量入库 ---- //
         $cateIndex = $this->cateIndex();
@@ -298,6 +303,7 @@ class CrawlerImportService
 
         // 新品分批插入（每批 500），随后按 SKU 回查 id 供规格/资源使用
         $idBySku = [];
+        $chunkTotal = count($toInsert);
         foreach (array_chunk($toInsert, 500) as $chunk) {
             try {
                 Db::name('goods')->insertAll(array_map(fn ($p) => $p['built']['row'], $chunk));
@@ -323,6 +329,9 @@ class CrawlerImportService
                     }
                 }
             }
+            $this->reportProgress($onProgress, 'running',
+                '商品入库 ' . min($summary['inserted'], $chunkTotal) . '/' . $chunkTotal,
+                ['inserted' => $summary['inserted'], 'failed' => $summary['failed']]);
         }
 
         // 规格勾选表批量写（新插入的商品）
@@ -365,6 +374,7 @@ class CrawlerImportService
 
         // ---- 5) 资源：图片小批量同步下载 / 大批量进队列；PDF 勾选才进队列 ---- //
         $batch = $this->dispatchResources($pending, $idBySku, $downloadPdf, $log);
+        $this->reportProgress($onProgress, 'running', '资源队列就绪（图片 ' . ($batch['queued_img'] + $batch['inline_img']) . ' 张 / PDF ' . $batch['queued_pdf'] . ' 个）');
 
         // 价格/分类数量动过 → 分类页缓存失效
         if (($summary['inserted'] + $summary['updated']) > 0 && function_exists('bumpCateCache')) {
@@ -372,6 +382,72 @@ class CrawlerImportService
         }
 
         return ['log' => $log, 'summary' => $summary, 'batch' => $batch];
+    }
+
+    /** reportProgress：后台作业进度回调（同步调用传 null 直接跳过） */
+    private function reportProgress(?callable $onProgress, string $stage, string $detail, array $extra = []): void
+    {
+        if ($onProgress) {
+            $onProgress($stage, $detail, $extra);
+        }
+    }
+
+    /**
+     * runJob：后台作业入口——worker 每轮对「有 job.json 且未完成」的批次目录调用一次。
+     * 导入期间通过 onProgress 把阶段/计数写进 progress.json，前端「刷新进度」实时可看；
+     * 成功后日志落 log.jsonl（进度接口带日志尾巴），失败记 stage=failed。
+     * 防重入：running 状态 10 分钟内不重跑（worker 被 SIGKILL 之类的极端情况除外）。
+     */
+    public function runJob(string $dir): void
+    {
+        $jobFile = $dir . 'job.json';
+        if (!is_file($jobFile)) {
+            return;
+        }
+        $progressFile = $dir . 'progress.json';
+        $progress = is_file($progressFile) ? (array) json_decode((string) @file_get_contents($progressFile), true) : [];
+        $stage = (string) ($progress['stage'] ?? 'queued');
+        if ($stage === 'done' || $stage === 'failed') {
+            return;
+        }
+        if ($stage === 'running' && (time() - ((int) (@filemtime($progressFile) ?: 0))) < 600) {
+            return;   // 正在跑（或刚崩 10 分钟内），本轮跳过
+        }
+
+        $job = json_decode((string) @file_get_contents($jobFile), true);
+        $opt = is_array($job['opt'] ?? null) ? $job['opt'] : [];
+        $file = $dir . 'source.xlsx';
+        if (!is_file($file)) {
+            self::writeProgress($dir, ['stage' => 'failed', 'error' => 'source.xlsx 不存在', 'updated_at' => now()]);
+            return;
+        }
+
+        self::writeProgress($dir, ['stage' => 'running', 'detail' => '开始导入', 'updated_at' => now()]);
+        try {
+            $res = $this->import($file, $opt, function (string $stage, string $detail, array $extra) use ($dir) {
+                self::writeProgress($dir, ['stage' => $stage, 'detail' => $detail, 'updated_at' => now()] + $extra);
+            });
+            // 逐行日志落盘（一行一条 JSON），进度接口取尾巴给前端
+            $lines = '';
+            foreach ($res['log'] as $l) {
+                $lines .= json_encode($l, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+            }
+            @file_put_contents($dir . 'log.jsonl', $lines, LOCK_EX);
+            self::writeProgress($dir, [
+                'stage'      => 'done',
+                'summary'    => $res['summary'],
+                'batch'      => $res['batch'],
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            self::writeProgress($dir, ['stage' => 'failed', 'error' => $e->getMessage(), 'updated_at' => now()]);
+        }
+    }
+
+    /** batchDir：批次目录（控制器与 worker 共用同一格式） */
+    public static function batchDir(string $batchId): string
+    {
+        return rtrim(app()->getRuntimePath(), '/\\') . DIRECTORY_SEPARATOR . 'crawler_import' . DIRECTORY_SEPARATOR . $batchId . DIRECTORY_SEPARATOR;
     }
 
     /* ==================================================== 建商户 / 建分类 / 补规格 ==== */
@@ -1519,7 +1595,7 @@ class CrawlerImportService
     /** queueDir：批次目录 runtime/crawler_import/<batchId>/（带尾分隔符） */
     private function queueDir(string $batchId): string
     {
-        return rtrim(app()->getRuntimePath(), '/\\') . DIRECTORY_SEPARATOR . 'crawler_import' . DIRECTORY_SEPARATOR . $batchId . DIRECTORY_SEPARATOR;
+        return self::batchDir($batchId);
     }
 
     /** writeProgress：写批次进度文件（worker 与进度接口共用同一格式） */
@@ -1528,15 +1604,29 @@ class CrawlerImportService
         @file_put_contents($dir . 'progress.json', json_encode($progress, JSON_UNESCAPED_UNICODE), LOCK_EX);
     }
 
-    /** readProgress：读批次进度（无文件返回 null） */
+    /** readProgress：读批次进度（无文件返回 null；附带 log.jsonl 尾部 60 行给前端展示） */
     public function readProgress(string $batchId): ?array
     {
-        $file = $this->queueDir($batchId) . 'progress.json';
+        $dir = $this->queueDir($batchId);
+        $file = $dir . 'progress.json';
         if (!is_file($file)) {
             return null;
         }
         $data = json_decode((string) @file_get_contents($file), true);
-        return is_array($data) ? $data : null;
+        if (!is_array($data)) {
+            return null;
+        }
+        $logFile = $dir . 'log.jsonl';
+        if (is_file($logFile)) {
+            $lines = @file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if ($lines) {
+                $data['log_tail'] = array_values(array_filter(array_map(
+                    fn ($l) => json_decode($l, true),
+                    array_slice($lines, -60)
+                )));
+            }
+        }
+        return $data;
     }
 
     /** fmtPrice：日志用价格显示（去尾零） */
