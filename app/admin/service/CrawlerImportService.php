@@ -1488,49 +1488,49 @@ class CrawlerImportService
     }
 
     /**
-     * downloadGoodsImage：下载图片到 /storage/product/<SKU>/img_1.<ext> 并回填 slider_image/logoimg/media
-     * 已存在的文件直接复用（重复导入/重试不重复下载）
+     * imageTarget：图片任务目标解析（本地落点/DB 路径/是否已存在）——下载与回填解耦，worker 并行用
      */
-    public function downloadGoodsImage(int $goodsId, string $sku, string $url): bool
+    public function imageTarget(string $sku, string $url): array
     {
         $ext = strtolower(pathinfo((string) parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
         if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'], true)) {
             $ext = 'jpg';
         }
-        $dir = $this->skuDir($sku);
-        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            return false;
-        }
-        $file = $dir . 'img_1.' . $ext;
-        if (!is_file($file) && !$this->httpDownload($url, $file, 12, 10 * 1024 * 1024)) {
-            return false;
-        }
-        $dbPath = '/storage/product/' . goods_safe_name($sku) . '/img_1.' . $ext;
+        $file = $this->skuDir($sku) . 'img_1.' . $ext;
+        return [
+            'file'   => $file,
+            'dbPath' => '/storage/product/' . goods_safe_name($sku) . '/img_1.' . $ext,
+            'exists' => is_file($file),
+        ];
+    }
+
+    /** applyImageFields：图片就位后的字段回填（slider_image + logoimg 水印缓存 + media 元数据） */
+    public function applyImageFields(int $goodsId, string $sku, string $dbPath): void
+    {
         $logoimg = \app\service\WatermarkService::cacheUrlFor($dbPath) ?: $dbPath;
-        $media = $this->mergeMedia($goodsId, ['type' => 'image', 'name' => basename($file), 'path' => ltrim($dbPath, '/'), 'main' => 1, 'sort' => 0]);
+        $media = $this->mergeMedia($goodsId, ['type' => 'image', 'name' => basename($dbPath), 'path' => ltrim($dbPath, '/'), 'main' => 1, 'sort' => 0]);
         Db::name('goods')->where('id', $goodsId)->update([
             'slider_image' => json_encode([$dbPath], JSON_UNESCAPED_SLASHES),
             'logoimg'      => $logoimg,
             'media'        => $media,
             'update_time'  => now(),
         ]);
-        return true;
     }
 
-    /**
-     * downloadGoodsPdf：下载 PDF 到 /storage/product/<SKU>/datasheet.pdf 并回填 epdf/ppdf/media（worker 调用）
-     */
-    public function downloadGoodsPdf(int $goodsId, string $sku, string $url): bool
+    /** pdfTarget：PDF 任务目标解析（datasheet.pdf 落点/DB 路径/是否已存在） */
+    public function pdfTarget(string $sku): array
     {
-        $dir = $this->skuDir($sku);
-        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            return false;
-        }
-        $file = $dir . 'datasheet.pdf';
-        if (!is_file($file) && !$this->httpDownload($url, $file, 45, 60 * 1024 * 1024)) {
-            return false;
-        }
-        $dbPath = '/storage/product/' . goods_safe_name($sku) . '/datasheet.pdf';
+        $file = $this->skuDir($sku) . 'datasheet.pdf';
+        return [
+            'file'   => $file,
+            'dbPath' => '/storage/product/' . goods_safe_name($sku) . '/datasheet.pdf',
+            'exists' => is_file($file),
+        ];
+    }
+
+    /** applyPdfFields：PDF 就位后的字段回填（epdf/ppdf 同值 + media 元数据） */
+    public function applyPdfFields(int $goodsId, string $sku, string $dbPath): void
+    {
         $media = $this->mergeMedia($goodsId, ['type' => 'pdf', 'name' => 'datasheet.pdf', 'path' => ltrim($dbPath, '/'), 'main' => 1, 'sort' => 1]);
         Db::name('goods')->where('id', $goodsId)->update([
             'epdf'        => $dbPath,
@@ -1538,6 +1538,37 @@ class CrawlerImportService
             'media'       => $media,
             'update_time' => now(),
         ]);
+    }
+
+    /**
+     * downloadGoodsImage：下载图片并回填字段（串行便捷入口；worker 并行走 imageTarget + downloadTo + applyImageFields）
+     */
+    public function downloadGoodsImage(int $goodsId, string $sku, string $url): bool
+    {
+        $target = $this->imageTarget($sku, $url);
+        if (!is_dir(dirname($target['file'])) && !@mkdir(dirname($target['file']), 0755, true) && !is_dir(dirname($target['file']))) {
+            return false;
+        }
+        if (!$target['exists'] && !$this->downloadTo($url, $target['file'], 12, 10 * 1024 * 1024)) {
+            return false;
+        }
+        $this->applyImageFields($goodsId, $sku, $target['dbPath']);
+        return true;
+    }
+
+    /**
+     * downloadGoodsPdf：下载 PDF 并回填字段（串行便捷入口；worker 并行走 pdfTarget + downloadTo + applyPdfFields）
+     */
+    public function downloadGoodsPdf(int $goodsId, string $sku, string $url): bool
+    {
+        $target = $this->pdfTarget($sku);
+        if (!is_dir(dirname($target['file'])) && !@mkdir(dirname($target['file']), 0755, true) && !is_dir(dirname($target['file']))) {
+            return false;
+        }
+        if (!$target['exists'] && !$this->downloadTo($url, $target['file'], 45, 60 * 1024 * 1024)) {
+            return false;
+        }
+        $this->applyPdfFields($goodsId, $sku, $target['dbPath']);
         return true;
     }
 
@@ -1549,9 +1580,9 @@ class CrawlerImportService
     }
 
     /**
-     * httpDownload：curl 拉取远端文件到本地；Referer 取资源自身的域名（通用爬虫来源，不绑特定站）
+     * downloadTo：curl 拉取远端文件到本地（带 UA/按资源域名动态 Referer）；公开供 worker 并行调用
      */
-    private function httpDownload(string $url, string $dest, int $timeout, int $maxBytes): bool
+    public function downloadTo(string $url, string $dest, int $timeout, int $maxBytes): bool
     {
         $fp = @fopen($dest, 'wb');
         if (!$fp) {
