@@ -21,6 +21,45 @@
       </div>
     </div>
 
+    <!-- B 数据专业：单行官网头（品牌条+导航合并一行；A/C 不走这里） -->
+    <div v-if="tpl === 'b'" class="shb-bar">
+      <div class="container shb-in">
+        <NuxtLink class="shb-left" :to="homeTo" :title="name">
+          <img v-if="logo" class="shb-logo" :src="logo" :alt="name">
+          <span v-else class="shb-logo shb-logo--ph">{{ (name || '?').slice(0, 1) }}</span>
+          <b class="shb-name">{{ name }}</b>
+          <i v-if="ys" class="shb-ys" :title="ys">{{ ys }}</i>
+        </NuxtLink>
+
+        <nav class="shb-nav">
+          <NuxtLink
+            v-for="m in menus"
+            :key="m.key"
+            class="shb-nav__item"
+            :class="{ 'is-on': active === m.key }"
+            :to="m.to"
+          >{{ m.label }}</NuxtLink>
+        </nav>
+
+        <div class="shb-acts">
+          <button class="sh-act sh-act--follow" :class="{ 'is-on': isFollow }" type="button" @click="onFollow">
+            <svg v-if="isFollow" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            {{ isFollow ? '已关注' : '关注店铺' }}
+            <em v-if="followNum" class="num">{{ followNum }}</em>
+          </button>
+          <a v-if="webUrl" class="sh-act sh-act--web" href="javascript:;" @click.prevent="openWeb">进入品牌官网 &gt;</a>
+          <form class="sh-srh" @submit.prevent="doSearch">
+            <input v-model="kw" type="text" placeholder="搜索本店型号、品名">
+            <button type="submit" aria-label="搜索">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- A/C：原三段式品牌条 + 导航（结构不动） -->
+    <template v-else>
     <!-- 品牌条：LOGO + 店名 + 动作区（关注 / 商家店铺 / 进入品牌官网）+ 店内搜索 -->
     <div class="sh-brand">
       <div class="container sh-brand__in">
@@ -66,6 +105,7 @@
         >{{ m.label }}</NuxtLink>
       </div>
     </nav>
+    </template>
   </header>
 </template>
 
@@ -228,6 +268,39 @@ async function onLogout() {
 .sh--b .sh-nav__item { padding: 12px 22px; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .3px; }
 .sh--b .sh-nav__item.is-on::after { right: 22px; left: 22px; }
 .sh--b .sh-act { border-radius: var(--r-xs); }
+
+/* ---------- B 专属单行官网头：logo+店名 左 / 导航中 / 关注+官网+搜索 右 ---------- */
+/* 深红主色与 StoreTplB 的 --tb-red 保持一致（本组件在 .tb 作用域之外，需自持一份） */
+.sh--b { --shb-red: #b02a26; --shb-red-dark: #8f221f; }
+.shb-bar { border-bottom: 1px solid var(--c-line); background: var(--c-card); }
+.shb-in { display: flex; align-items: center; gap: 16px; height: 64px; }
+.shb-left { display: flex; flex-shrink: 0; align-items: center; gap: 10px; min-width: 0; text-decoration: none; }
+.shb-logo { flex: 0 0 auto; width: 44px; height: 44px; object-fit: contain; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-card); }
+.shb-logo--ph { display: flex; align-items: center; justify-content: center; color: var(--shb-red); font-size: 20px; font-weight: 800; }
+.shb-name { overflow: hidden; max-width: 220px; color: var(--c-ink); font-size: 17px; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+.shb-ys { overflow: hidden; max-width: 200px; color: var(--c-label); font-size: 12px; font-style: normal; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.shb-nav { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.shb-nav::-webkit-scrollbar { display: none; }
+.shb-nav__item { position: relative; display: inline-flex; align-items: center; height: 64px; padding: 0 16px; color: var(--c-ink-2); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; text-decoration: none; transition: var(--ease); }
+.shb-nav__item:hover { color: var(--shb-red); }
+.shb-nav__item.is-on { color: var(--shb-red); }
+.shb-nav__item.is-on::after { position: absolute; right: 16px; bottom: 0; left: 16px; height: 2px; border-radius: 2px 2px 0 0; background: var(--shb-red); content: ''; }
+.shb-acts { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+/* B 的动作区换深红：官网按钮实心、搜索按钮、关注选中态 */
+.sh--b .sh-act--web { border-color: var(--shb-red); background: var(--shb-red); }
+.sh--b .sh-act--web:hover { border-color: var(--shb-red-dark); background: var(--shb-red-dark); color: #fff; }
+.sh--b .sh-srh button { background: var(--shb-red); }
+.sh--b .sh-act.is-on { border-color: var(--shb-red); background: rgba(176, 42, 38, .08); color: var(--shb-red); }
+.sh--b .sh-srh { width: 200px; }
+@media (max-width: 1100px) {
+  .sh--b .sh-srh { width: 150px; }
+  .shb-ys { display: none; }
+}
+@media (max-width: 1000px) {
+  .shb-in { flex-wrap: wrap; height: auto; padding: 10px 0; row-gap: 0; }
+  .shb-nav { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .shb-nav__item { height: 44px; }
+}
 
 /* C 电商陈列：暖色强调，动作区更活泼 */
 .sh--c .sh-brand { background: linear-gradient(90deg, var(--c-card) 0%, var(--c-accent-soft) 100%); }

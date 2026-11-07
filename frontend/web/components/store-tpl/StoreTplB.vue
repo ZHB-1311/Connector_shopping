@@ -3,12 +3,17 @@
 
     <!-- ===== 01 首屏横幅：spics 轮播（多张自动播放 + 圆点，悬停暂停）；一张图都没有时回落成文字首屏 ===== -->
     <section class="tb-hero">
-      <!-- 有横幅图：横向滑轨轮播 -->
+      <!-- 有横幅图：横向滑轨轮播 + 左侧文字覆盖（对齐参考图首屏） -->
       <div v-if="banners.length" class="tb-slider" @mouseenter="slideStop" @mouseleave="slidePlay">
         <div class="tb-slidetrack" :style="{ transform: `translateX(-${slideIdx * 100}%)` }">
           <div v-for="(b, i) in banners" :key="i" class="tb-slide">
             <img :src="b" :alt="`${name} 横幅 ${i + 1}`">
           </div>
+        </div>
+        <!-- 覆盖层：白色渐变遮罩保证文字可读，标题=主营一句话（没有就用店名）+ 描边按钮 -->
+        <div class="tb-hero__cover">
+          <h1 class="tb-hero__title">{{ heroTitle }}</h1>
+          <NuxtLink class="tb-btn--ghost" :to="catalogTo">查看全部型号</NuxtLink>
         </div>
         <!-- 圆点：多于一张图才显示，点按直接切到对应张 -->
         <div v-if="banners.length > 1" class="tb-dots">
@@ -31,22 +36,25 @@
       </div>
     </section>
 
-    <!-- ===== 02 产品分类：一级类目卡（最多 6 张，两行三列）；封面缺图显示灰色占位 ===== -->
+    <!-- ===== 02 产品展示：销量前 12 的商品卡（图 + 灰条商品名，不露价）；缺图显示灰色占位 ===== -->
     <section class="tb-sec">
       <div class="container">
-        <h2 class="tb-title">产品分类</h2>
-        <div class="tb-categrid">
-          <NuxtLink v-for="c in catalogCards" :key="c.id" class="tb-cate" :to="c.to">
-            <span class="tb-cate__img">
-              <img v-if="c.img" :src="c.img" :alt="c.name" loading="lazy">
+        <div class="tb-headrow">
+          <h2 class="tb-title">产品展示</h2>
+          <NuxtLink class="tb-more" :to="catalogTo">全部型号 &gt;</NuxtLink>
+        </div>
+        <div class="tb-prodgrid">
+          <NuxtLink v-for="g in productCards" :key="g.id" class="tb-prod" :to="`/goods/${g.id}`">
+            <span class="tb-prod__img">
+              <img v-if="g.img" :src="g.img" :alt="g.name" loading="lazy">
               <span v-else class="tb-ph">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><circle cx="9" cy="9.5" r="1.7" fill="currentColor" /><path d="m6 16.5 4-4 3 3 2.5-2.5 2.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </span>
             </span>
-            <span class="tb-cate__bar">{{ c.name }}</span>
+            <span class="tb-prod__bar" :title="g.name">{{ g.name }}</span>
           </NuxtLink>
         </div>
-        <p v-if="!catalogCards.length" class="tb-empty">该店铺还没有设置产品分类</p>
+        <p v-if="!productCards.length" class="tb-empty">该店铺暂无在售型号</p>
       </div>
     </section>
 
@@ -114,8 +122,10 @@ const props = defineProps<{ info: any; cate?: any[]; goods?: any[] }>()
 // ===== 基础字段 =====
 // name：店铺名，文字首屏标题与关于我们都用它
 const name = computed(() => String(props.info?.name || '').trim())
-// ys：主营一句话，文字首屏副标题用
+// ys：主营一句话，文字首屏副标题与横幅覆盖标题用
 const ys = computed(() => String(props.info?.ys || '').trim())
+// heroTitle：横幅覆盖的大标题——优先主营一句话，没有就用店名
+const heroTitle = computed(() => ys.value || name.value || '欢迎访问本店官网')
 // catalogTo：产品中心（店铺目录页）地址，首屏按钮与分类卡跳转都用它
 const catalogTo = computed(() => `/store/${props.info?.id}`)
 
@@ -173,42 +183,11 @@ onMounted(() => {
 // onUnmounted：卸载时停掉定时器
 onUnmounted(() => slideStop())
 
-// ===== 02 产品分类 =====
-// cateTree：店铺类目树（desc 接口 cate_list，节点带 id/name/count/children）
+// ===== 02 产品展示 =====
+// cateTree：店铺类目树（desc 接口 cate_list），主营类目数仍用它
 const cateTree = computed<any[]>(() => (Array.isArray(props.cate) ? props.cate : []))
-// goodsList：在售商品数组，用来给类目卡找封面图
+// goodsList：在售商品数组（后端按销量倒序返回），产品展示卡的数据源
 const goodsList = computed<any[]>(() => (Array.isArray(props.goods?.list) ? props.goods!.list : []))
-
-// goodsCateIds：取商品勾选的分类 id 数组；cate_ids 可能是数组也可能是 JSON 字符串，脏值给空数组
-function goodsCateIds(g: any): number[] {
-  // 已是数组就逐个转数字并过滤非法值
-  if (Array.isArray(g?.cate_ids)) return g.cate_ids.map((x: any) => Number(x)).filter(Number.isFinite)
-  // 字符串按 JSON 解析（历史存法）
-  if (typeof g?.cate_ids === 'string' && g.cate_ids) {
-    // 解析失败要兜底，不能让脏数据抛错
-    try {
-      // 解析结果
-      const arr = JSON.parse(g.cate_ids)
-      // 是数组才转数字返回，否则当没有分类
-      return Array.isArray(arr) ? arr.map((x: any) => Number(x)).filter(Number.isFinite) : []
-    } catch {
-      // 解析失败当没有分类
-      return []
-    }
-  }
-  // 其它类型一律当没有
-  return []
-}
-
-// collectIds：把类目节点连同所有子孙的 id 收进一个 Set（判断「商品属于该类目树」用）
-function collectIds(node: any, set = new Set<number>()): Set<number> {
-  // 当前节点 id 入集合
-  set.add(Number(node.id))
-  // 有子级就逐个递归收
-  if (Array.isArray(node.children)) for (const ch of node.children) collectIds(ch, set)
-  // 返回集合
-  return set
-}
 
 // firstImg：取商品首图，兼容数组与 JSON 字符串两种历史存法（与 A 模板同口径）
 function firstImg(g: any): string {
@@ -225,34 +204,16 @@ function firstImg(g: any): string {
   return arr.map((x: any) => String(x || '').trim()).filter(Boolean)[0] || ''
 }
 
-// cateCover：给类目卡找封面图——先按 cate_ids 归属匹配，再按类目名包含兜底；都没有返回空串（渲染占位）
-function cateCover(c: any): string {
-  // 该类目（含子孙）的 id 集合
-  const ids = collectIds(c)
-  // 第一个 cate_ids 命中该类目树的商品
-  const hit = goodsList.value.find((g: any) => goodsCateIds(g).some((x) => ids.has(x)))
-  // 命中就取它的首图
-  if (hit) return firstImg(hit)
-  // 兜底：旧数据 cate_ids 可能为空，按类目名在商品 cate_name 里包含匹配
-  const byName = goodsList.value.find((g: any) => String(g.cate_name || '').includes(String(c.name || '').trim()))
-  // 同样返回首图
-  if (byName) return firstImg(byName)
-  // 都没有 → 空串，模板渲染占位图
-  return ''
-}
-
-// catalogCards：产品分类卡数据，取前 6 个一级类目（两行三列，对齐参考图）
-const catalogCards = computed(() =>
-  // 截取前 6 个并映射成卡片形状
-  cateTree.value.slice(0, 6).map((c: any) => ({
-    // 类目 id，v-for 的 key 与跳转参数
-    id: Number(c.id),
-    // 类目名，卡片底部灰条文案
-    name: String(c.name || '').trim() || '未命名分类',
-    // 封面图，匹配不到为空串（显示占位）
-    img: cateCover(c),
-    // 跳转产品中心并带上类目过滤
-    to: `/store/${props.info?.id}?cid=${c.id}`
+// productCards：产品展示卡——按销量取前 12 个商品；缺图给空串（模板渲染占位）
+const productCards = computed(() =>
+  // 截取前 12 并映射成卡片形状
+  goodsList.value.slice(0, 12).map((g: any) => ({
+    // 商品 id，v-for 的 key 与跳转参数
+    id: Number(g.id),
+    // 商品名，灰条文案；名字缺失时回退料号
+    name: String(g.name || '').trim() || String(g.sku || '').trim() || '未命名商品',
+    // 主图，取不到为空串（显示占位）
+    img: firstImg(g)
   }))
 )
 
@@ -371,23 +332,32 @@ const stats = computed<{ value: string; label: string; plus?: boolean }[]>(() =>
 .tb-slidetrack { display: flex; transition: transform .6s ease; }
 .tb-slide { flex: 0 0 100%; aspect-ratio: 1920 / 480; max-height: 480px; }
 .tb-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tb-dots { position: absolute; right: 0; bottom: 14px; left: 0; display: flex; justify-content: center; gap: 8px; }
+.tb-dots { position: absolute; right: 0; bottom: 14px; left: 0; z-index: 2; display: flex; justify-content: center; gap: 8px; }
 .tb-dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .65); box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); cursor: pointer; transition: var(--ease); }
 .tb-dots button.is-on { background: var(--tb-red); }
+/* 横幅覆盖层：左向白色渐变遮罩保证文字可读，标题深红 + 描边按钮（对齐参考图首屏） */
+.tb-hero__cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 6%; background: linear-gradient(90deg, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, .55) 34%, rgba(255, 255, 255, 0) 62%); }
+.tb-hero__title { margin: 0; max-width: 46%; color: var(--tb-red-dark); font-size: 34px; font-weight: 800; line-height: 1.25; letter-spacing: -.5px; }
+.tb-btn--ghost { display: inline-flex; align-items: center; height: 42px; margin-top: 16px; padding: 0 26px; border: 1px solid var(--tb-red); border-radius: var(--r-xs); background: rgba(255, 255, 255, .9); color: var(--tb-red); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: var(--ease); }
+.tb-btn--ghost:hover { border-color: var(--tb-red); background: var(--tb-red); color: #fff; }
 .tb-hero__text { padding: 84px 0 80px; border-bottom: 1px solid var(--c-line); background: linear-gradient(180deg, #ffffff 0%, var(--c-bg) 100%); text-align: center; }
 .tb-hero__name { margin: 0; color: var(--c-ink); font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.5px; }
 .tb-hero__ys { max-width: 640px; margin: 12px auto 0; color: var(--c-muted); font-size: var(--fs-sm); }
 .tb-btn { display: inline-flex; align-items: center; height: 44px; margin-top: 26px; padding: 0 28px; border: 1px solid var(--tb-red); border-radius: var(--r-xs); background: var(--tb-red); color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; transition: var(--ease); }
 .tb-btn:hover { border-color: var(--tb-red-dark); background: var(--tb-red-dark); color: #fff; }
 
-/* ---------- 02 产品分类：两行三列卡片，图 + 灰条标签 ---------- */
-.tb-categrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.tb-cate { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--c-line); background: var(--c-card); text-decoration: none; transition: var(--ease); }
-.tb-cate:hover { transform: translateY(-2px); box-shadow: var(--sh-soft-hover); }
-.tb-cate__img { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--c-bg); }
-.tb-cate__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tb-cate__bar { display: flex; align-items: center; justify-content: center; height: 46px; background: var(--tb-bar); color: var(--c-ink-2); font-size: 14px; font-weight: 600; transition: var(--ease); }
-.tb-cate:hover .tb-cate__bar { color: var(--tb-red); }
+/* ---------- 02 产品展示：标题行（居中标题 + 右上「全部型号」）+ 商品卡三列网格 ---------- */
+.tb-headrow { position: relative; margin-bottom: 34px; }
+.tb-headrow .tb-title { margin-bottom: 0; }
+.tb-more { position: absolute; right: 0; bottom: 8px; color: var(--c-muted); font-size: var(--fs-xs); text-decoration: none; transition: var(--ease); }
+.tb-more:hover { color: var(--tb-red); }
+.tb-prodgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.tb-prod { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--c-line); background: var(--c-card); text-decoration: none; transition: var(--ease); }
+.tb-prod:hover { transform: translateY(-2px); box-shadow: var(--sh-soft-hover); }
+.tb-prod__img { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--c-bg); }
+.tb-prod__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tb-prod__bar { height: 46px; padding: 0 12px; overflow: hidden; background: var(--tb-bar); color: var(--c-ink-2); font-size: 14px; font-weight: 600; line-height: 46px; text-align: center; white-space: nowrap; text-overflow: ellipsis; transition: var(--ease); }
+.tb-prod:hover .tb-prod__bar { color: var(--tb-red); }
 
 /* ---------- 03 公司实景：横滚照片卡 + 底部红色细条 ---------- */
 .tb-gallery { position: relative; }
@@ -421,20 +391,25 @@ const stats = computed<{ value: string; label: string; plus?: boolean }[]>(() =>
   .container { padding: 0 14px; }
   .tb-sec { padding: 42px 0; }
   .tb-title { margin-bottom: 24px; font-size: 23px; }
-  .tb-categrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .tb-cate__bar { height: 40px; font-size: 13px; }
+  .tb-headrow { margin-bottom: 24px; }
+  .tb-headrow .tb-title { margin-bottom: 0; }
+  .tb-more { bottom: 5px; }
+  .tb-prodgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .tb-prod__bar { height: 40px; font-size: 13px; line-height: 40px; }
   .tb-photos { grid-auto-columns: calc((100% - 14px) / 2); gap: 14px; }
   .tb-arrow { display: none; }
   .tb-about { grid-template-columns: 1fr; gap: 22px; }
   .tb-stats { gap: 34px; }
   .tb-stat dd { font-size: 32px; }
   .tb-slide { aspect-ratio: 2 / 1; }
+  .tb-hero__title { font-size: 24px; }
   .tb-hero__text { padding: 56px 0; }
 }
 @media (max-width: 560px) {
-  .tb-categrid { gap: 12px; }
-  .tb-cate__bar { height: 36px; }
+  .tb-prodgrid { gap: 12px; }
+  .tb-prod__bar { height: 36px; line-height: 36px; }
   .tb-stats { flex-wrap: wrap; gap: 24px; }
   .tb-slide { aspect-ratio: 16 / 9; }
+  .tb-hero__title { font-size: 20px; }
 }
 </style>
