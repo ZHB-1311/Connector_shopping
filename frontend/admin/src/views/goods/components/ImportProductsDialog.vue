@@ -154,14 +154,12 @@
         <el-step title="③ 参数规格" />
       </el-steps>
 
-      <!-- 步骤 1：商户 -->
+      <!-- 步骤 1：商户（无缺失时只显示「全部匹配」，不出现新建说明与按钮） -->
       <div v-show="wizardStep === 1" class="wiz-body">
         <p class="wiz-tip">
-          共 {{ precheck.brands.matched + precheck.brands.missing.length }} 个品牌：
-          {{ precheck.brands.matched }} 个已匹配现有商户直接导入；
-          <b>未匹配 {{ precheck.brands.missing.length }} 个</b>，勾选即自动创建（简码可改）：
+          共 {{ precheck.brands.matched + precheck.brands.missing.length }} 个品牌：{{ precheck.brands.matched }} 个已匹配现有商户直接导入<template v-if="precheck.brands.missing.length">；<b>未匹配 {{ precheck.brands.missing.length }} 个</b>，勾选即自动创建（名称=品牌名、简码=缩写+序号可改）：</template><template v-else> ✓</template>
         </p>
-        <div v-if="!precheck.brands.missing.length" class="wiz-none">没有缺失商户，全部品牌都已匹配 ✓</div>
+        <div v-if="!precheck.brands.missing.length" class="wiz-none">没有缺失商户，无需新建 ✓</div>
         <div v-for="(s, i) in sellerChoices" :key="s.brand" class="wiz-line">
           <el-checkbox v-model="s.create">新建商户</el-checkbox>
           <span class="wiz-brand">{{ s.brand }}</span>
@@ -171,14 +169,12 @@
         </div>
       </div>
 
-      <!-- 步骤 2：分类 -->
+      <!-- 步骤 2：分类（无缺失时只显示「全部匹配」） -->
       <div v-show="wizardStep === 2" class="wiz-body">
         <p class="wiz-tip">
-          共 {{ precheck.cates.matched.length + precheck.cates.missing.length }} 个类目路径：
-          {{ precheck.cates.matched.length }} 个已匹配（{{ matchedCateNames }}）；
-          <b>未匹配 {{ precheck.cates.missing.length }} 个</b>，勾选即自动创建（挂到对应一级分类下，并写入来源映射下次直接命中）：
+          共 {{ precheck.cates.matched.length + precheck.cates.missing.length }} 个类目路径：{{ precheck.cates.matched.length }} 个已匹配（{{ matchedCateNames }}）<template v-if="precheck.cates.missing.length">；<b>未匹配 {{ precheck.cates.missing.length }} 个</b>，勾选即自动创建（挂到对应一级分类下，并写入来源映射下次直接命中）：</template><template v-else>，全部匹配 ✓</template>
         </p>
-        <div v-if="!precheck.cates.missing.length" class="wiz-none">没有缺失分类 ✓</div>
+        <div v-if="!precheck.cates.missing.length" class="wiz-none">没有缺失分类，无需新建 ✓</div>
         <div v-for="c in cateChoices" :key="c.path" class="wiz-line">
           <el-checkbox v-model="c.create" :disabled="!c.parent_id">
             {{ c.parent_id ? '新建分类' : '无法自动创建（一级分类不存在，请先在后台建）' }}
@@ -209,10 +205,10 @@
         <p class="wiz-none">不新建的项/值：参数仍写入商品参数（详情页可见），只是不进前台筛选。</p>
       </div>
 
-      <!-- 向导按钮 -->
+      <!-- 向导按钮：当前步有缺失才出现「不新建」分支，全部匹配时只有「下一步 / 开始导入」 -->
       <div class="wiz-actions">
-        <el-button :disabled="importing" @click="skipCreateAndNext">{{ wizardStep === 3 ? '不新建，开始导入' : '不新建，下一步' }}</el-button>
-        <el-button type="primary" :disabled="importing" @click="createAndNext">{{ wizardStep === 3 ? '新建勾选项，开始导入' : '新建勾选项，下一步' }}</el-button>
+        <el-button v-if="curStepHasMissing" :disabled="importing" @click="skipCreateAndNext">{{ wizardStep === 3 ? '不新建，开始导入' : '不新建，下一步' }}</el-button>
+        <el-button type="primary" :disabled="importing" @click="createAndNext">{{ createBtnLabel }}</el-button>
       </div>
     </div>
 
@@ -378,6 +374,21 @@ const mainActionLabel = computed(() => {
 const matchedCateNames = computed(() => {
   const list = (precheck.value?.cates?.matched || []).map((c) => `${c.cate_name}(${c.cate_id})`)
   return list.length ? list.slice(0, 3).join('、') + (list.length > 3 ? ' 等' : '') : '无'
+})
+
+// 当前向导步骤有没有「可新建的缺失项」：决定是否显示「不新建」按钮与新建文案
+const curStepHasMissing = computed(() => {
+  if (!precheck.value) return false
+  if (wizardStep.value === 1) return (precheck.value.brands?.missing || []).length > 0
+  if (wizardStep.value === 2) return (precheck.value.cates?.missing || []).length > 0
+  return specChoices.value.items.length > 0 || specChoices.value.values.length > 0
+})
+
+// 主按钮文案：全部匹配时去掉「新建勾选项」字样，避免「都匹配了还能新建」的误会
+const createBtnLabel = computed(() => {
+  const last = wizardStep.value >= 3
+  if (!curStepHasMissing.value) return last ? '开始导入' : '下一步'
+  return last ? '新建勾选项，开始导入' : '新建勾选项，下一步'
 })
 
 // 规格预检分组（步骤 3 展示用）：从可编辑勾选数据(specChoices)组装，勾选状态与展示同源，
