@@ -97,7 +97,7 @@ class ChatServer
                 // KEFU_LOGIN：后台工作台连上 socket 后调用。只认 sp_user 里 group_id=1（管理员分组）
                 // 且状态正常的账号（新站管理员统一存 sp_user，不再有 sp_admin_user 表）；
                 // 校验通过后以管理员 code 作为房间名加入，访客消息按该房间推送
-                $socket->on('KEFU_LOGIN', function ($msg) use ($socket, $io, $db, &$onlineKeFu) {
+                $socket->on('KEFU_LOGIN', function ($msg) use ($socket, $io, $db, &$onlineKeFu, &$serviceMap) {
                     $data = json_decode(urldecode($msg), true);
                     $id = intval($data['id'] ?? 0);
                     if ($id <= 0) {
@@ -127,6 +127,34 @@ class ChatServer
                     $socket->uid = $code;
                     $socket->seller_id = 'admin';
                     $socket->identity = 'KF';
+
+                    // 把「无客服在线期间」兜底给 system_kefu（kefu_id='0'）的访客改派给刚上线的客服：
+                    // 否则先于客服到来的访客永远进不了任何人的「当前会话」（2026-11-07 用户实测踩坑）
+                    $pending = $db->select('id,customer_id,service_log_id')
+                        ->from(env('database.prefix') . 'chat_now_service')
+                        ->where("kefu_id='0'")->query();
+
+                    foreach ($pending as $pv) {
+                        // 接待关系改派到本客服
+                        $db->update(env('database.prefix') . 'chat_now_service')->cols([
+                            'kefu_id' => (string)intval($adminInfo['id']),
+                        ])->where('id=' . intval($pv['id']))->query();
+
+                        // 服务日志同步改 kefu_code，保证「历史会话」也归到本客服名下
+                        if (intval($pv['service_log_id']) > 0) {
+                            $db->update(env('database.prefix') . 'chat_service_log')->cols([
+                                'kefu_code' => $code,
+                                'kefu_name' => (string)$adminInfo['name'],
+                            ])->where('id=' . intval($pv['service_log_id']))->query();
+                        }
+
+                        // 内存分配表同步，后续 C2S 按新客服投递
+                        $serviceMap[$pv['customer_id']] = $code;
+
+                        // 访客端头部实时换成真实客服；工作台立刻刷新列表（新会话出现）
+                        $io->to($pv['customer_id'])->emit('LOGIN_SUCCESS', $onlineKeFu['admin'][$code]);
+                        $io->to($code)->emit('CUSTOMER_IN', ['customer_id' => $pv['customer_id']]);
+                    }
 
                     $socket->emit('LOGIN_SUCCESS', $onlineKeFu['admin'][$code]);
                 });
