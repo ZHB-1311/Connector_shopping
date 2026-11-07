@@ -190,9 +190,10 @@ class CrawlerImportService
      *                         sellers:[{brand,code,create}] cates:[{path,create}]
      *                         spec_items:[{cate_id,title}] spec_values:[{cate_id,title,value}]
      * @param callable|null $onProgress (string $stage, string $detail, array $extra) 后台作业进度回调（runJob 传，同步调用不传）
+     * @param string|null $jobDir 后台作业目录：资源任务写进这里（与前端轮询的批次一致）；同步调用传 null 自建内层批次
      * @return array{log:array,summary:array,batch:array}
      */
-    public function import(string $filePath, array $opt, ?callable $onProgress = null): array
+    public function import(string $filePath, array $opt, ?callable $onProgress = null, ?string $jobDir = null): array
     {
         // 1 万行的解析+入库+批量写超过默认 30s，放开执行时限并忽略客户端断开
         @set_time_limit(0);
@@ -373,7 +374,7 @@ class CrawlerImportService
         }
 
         // ---- 5) 资源：图片小批量同步下载 / 大批量进队列；PDF 勾选才进队列 ---- //
-        $batch = $this->dispatchResources($pending, $idBySku, $downloadPdf, $log);
+        $batch = $this->dispatchResources($pending, $idBySku, $downloadPdf, $log, $jobDir);
         $this->reportProgress($onProgress, 'running', '资源队列就绪（图片 ' . ($batch['queued_img'] + $batch['inline_img']) . ' 张 / PDF ' . $batch['queued_pdf'] . ' 个）');
 
         // 价格/分类数量动过 → 分类页缓存失效
@@ -424,9 +425,10 @@ class CrawlerImportService
 
         self::writeProgress($dir, ['stage' => 'running', 'detail' => '开始导入', 'updated_at' => now()]);
         try {
+            // $dir 传给 import：资源任务写进同一作业目录，前端轮询作业批次号即可看到全部进度
             $res = $this->import($file, $opt, function (string $stage, string $detail, array $extra) use ($dir) {
                 self::writeProgress($dir, ['stage' => $stage, 'detail' => $detail, 'updated_at' => now()] + $extra);
-            });
+            }, $dir);
             // 逐行日志落盘（一行一条 JSON），进度接口取尾巴给前端
             $lines = '';
             foreach ($res['log'] as $l) {
@@ -1411,12 +1413,18 @@ class CrawlerImportService
     /**
      * dispatchResources：图片/PDF 分发——小批量图片同步下载，其余进后台队列
      *
+     * @param string|null $intoDir 后台作业目录（资源任务与进度写在这里，前端轮询作业批次号才看得到）；null=同步模式自建内层批次
      * @return array{batch:string,total:int,queued_img:int,queued_pdf:int,inline_img:int}
      */
-    private function dispatchResources(array $pending, array $idBySku, bool $downloadPdf, array &$log): array
+    private function dispatchResources(array $pending, array $idBySku, bool $downloadPdf, array &$log, ?string $intoDir = null): array
     {
-        $batchId = date('Ymd_His') . '_' . mt_rand(100, 999);
-        $dir = $this->queueDir($batchId);
+        if ($intoDir !== null) {
+            $dir = rtrim($intoDir, '/\\') . DIRECTORY_SEPARATOR;
+            $batchId = basename(rtrim($intoDir, '/\\'));
+        } else {
+            $batchId = date('Ymd_His') . '_' . mt_rand(100, 999);
+            $dir = $this->queueDir($batchId);
+        }
         $tasks = [];
         $inlineImg = 0;
         $inlineFail = 0;

@@ -254,7 +254,8 @@ do {
             $batches[] = $dir;   // 作业没跑完（资源队列可能随导入产生）
             continue;
         }
-        if ($hasTasks && (!is_array($progress) || (int) ($progress['pending'] ?? 0) > 0)) {
+        // ⚠ pending 字段缺失也要收（比如手工迁移进来的批次目录），只有明确 pending=0 才跳过
+        if ($hasTasks && (!is_array($progress) || !array_key_exists('pending', $progress) || (int) $progress['pending'] > 0)) {
             $batches[] = $dir;
         }
     }
