@@ -371,6 +371,7 @@ const jobStage = ref('')      // '' | queued | running | done | failed
 const jobDetail = ref('')
 const jobError = ref('')
 const jobDoneHandled = ref(false)
+const resFailTipShown = ref(false)   // 资源失败补齐提示只弹一次
 // 作业排队/执行中：主按钮禁用，防止重复提交
 const jobRunning = computed(() => jobStage.value === 'queued' || jobStage.value === 'running')
 
@@ -473,6 +474,7 @@ function reset() {
   jobDetail.value = ''
   jobError.value = ''
   jobDoneHandled.value = false
+  resFailTipShown.value = false
   stopPolling()
   log.value = []
   summary.value = null
@@ -886,9 +888,16 @@ async function pollProgress(showTip = false) {
       progressMsg.value = '后台导入失败：' + jobError.value
       ElMessage.error('后台导入失败：' + jobError.value)
     }
-    // 作业完成且资源队列也清零 → 停止轮询
+    // 资源全部消化完：有失败必须明说怎么补齐（重导选「更新」即补），不能只留一个数字
     if ((res.stage === 'done' || res.stage === 'failed') && (res.pending ?? 0) === 0) {
       stopPolling()
+      if ((res.done_fail || 0) > 0 && !resFailTipShown.value) {
+        resFailTipShown.value = true
+        ElMessage.warning(
+          `有 ${res.done_fail} 个文件下载失败（已自动重试多次，多为外链临时拦截或失效）——` +
+          `把这份 Excel 再导一次、库内已有型号选「更新」，即可自动补齐这些图片/PDF`
+        )
+      }
     }
   } catch (e) {
     // 单次轮询失败不打断（下一轮再取）
