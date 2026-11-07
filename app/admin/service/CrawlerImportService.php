@@ -214,7 +214,7 @@ class CrawlerImportService
         $this->prepareBrandInfo($rows);
 
         // ---- 1) 创建勾选的商户（brand_norm => seller_id，后面逐行用） ---- //
-        $sellerIdByBrand = $this->createSellers($opt['sellers'] ?? [], $log);
+        $sellerIdByBrand = $this->createSellers($opt['sellers'] ?? [], $productSource, $log);
         $this->reportProgress($onProgress, 'running', '商户处理完成（新建 ' . count($sellerIdByBrand) . ' 个）');
 
         // ---- 2) 创建勾选的分类（path => cate_id）并登记来源映射 ---- //
@@ -461,9 +461,10 @@ class CrawlerImportService
      * createSellers：创建勾选的缺失商户，返回 brand_norm => seller_id
      *
      * 复用 SellerService::addQSeller（默认值/登录账号/密码与后台「添加商户」完全同口径）；
+     * product_source 一并写入 sp_seller（数据来源可追溯，历史 Excel 导入的商户是 1）；
      * 名称已存在（-3）时视为成功；id 统一按名称反查（addQSeller 返回结构里 id 不是纯数字）
      */
-    private function createSellers(array $list, array &$log): array
+    private function createSellers(array $list, int $productSource, array &$log): array
     {
         $out = [];
         if (!$list) {
@@ -482,12 +483,13 @@ class CrawlerImportService
             }
             $info = $this->brandCompanyInfo($brand);
             $res = $service->addQSeller([
-                'code'      => $code,
-                'name'      => $brand,                 // 商户名称 = 品牌名（每品牌一店）
-                'fname'     => $info['company'],       // 副标题 = 公司名称
-                'shop_logo' => $info['logo'],          // 店铺logo = 公司logo（外链）
-                'web'       => $info['url'],           // 网址 = 品牌网址
-                'desc'      => $info['desc'],          // 店铺简介 = 品牌简介
+                'code'           => $code,
+                'name'           => $brand,                 // 商户名称 = 品牌名（每品牌一店）
+                'fname'          => $info['company'],       // 副标题 = 公司名称
+                'shop_logo'      => $info['logo'],          // 店铺logo = 公司logo（外链）
+                'web'            => $info['url'],           // 网址 = 品牌网址
+                'desc'           => $info['desc'],          // 店铺简介 = 品牌简介
+                'product_source' => $productSource,         // 数据来源（与商品的 Product_Source 同值，便于追溯）
             ]);
             if (in_array((int) $res['code'], [0, -3], true)) {
                 $sellerId = (int) Db::name('seller')->where('name', $brand)->order('id asc')->value('id');
