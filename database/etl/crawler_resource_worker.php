@@ -36,7 +36,7 @@ $app->initialize();
 
 const MAX_TASKS_PER_ROUND = 600;   // 每轮最多处理多少个任务（并行波次的总量额度）
 const PARALLEL = 12;               // curl_multi 并发路数（12 路 ≈ 提速 8-10 倍，对 CDN 友好）
-const MAX_RETRIES = 3;             // 单个任务失败重试上限（满 3 次永久失败）
+const MAX_RETRIES = 5;             // 单个任务失败重试上限（现在每次重试间隔 1 分钟=真退避，5 次足够跨过临时拦截）
 const LOOP_MAX_SECONDS = 720;      // 单次调用最长连续消化时间（12 分钟，之后退出等下次 cron）
 const LOOP_SLEEP = 5;              // 有积压时两轮之间的间歇秒数
 
@@ -181,9 +181,14 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
 
             foreach ($handles as $id => $h) {
                 $code = (int) curl_getinfo($h['ch'], CURLINFO_RESPONSE_CODE);
+                curl_multi_remove_handle($mh, $h['ch']);
+                curl_close($h['ch']);
+                // ⚠ 必须**先 fclose 再量大小**：小文件（<4KB）此时还整个躺在 stdio 缓冲区里，
+                //   先 filesize() 会读到 0 → 全部误判失败（13 张小缩略图反复失败的根因）
+                fclose($h['fp']);
+                clearstatcache(true, $h['dest']);   // 重试复用同一路径，清掉上一次的 stat 缓存
                 $ok = $code === 200 && @filesize($h['dest']) > 0;
-                // CDN 偶发回 200 + HTML 错误页（几百字节的文本）：按内容签名识别为失败，
-                // 否则假图会占住字段、真图永远不重下
+                // CDN 偶发回 200 + HTML 错误页：按内容签名识别为失败，否则假图会占住字段、真图永远不重下
                 if ($ok) {
                     $head = (string) @file_get_contents($h['dest'], false, null, 0, 1024);
                     $isImgTask = (($tasks[$id]['type'] ?? '') === 'img');
@@ -193,9 +198,6 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                         $ok = strpos($head, '%PDF-') !== false;   // PDF 必须有 %PDF- 头
                     }
                 }
-                curl_multi_remove_handle($mh, $h['ch']);
-                curl_close($h['ch']);
-                fclose($h['fp']);
                 if (!$ok) {
                     @unlink($h['dest']);
                 }
@@ -240,6 +242,10 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
         }
         @file_put_contents($stateFile, json_encode($retries, JSON_UNESCAPED_UNICODE), LOCK_EX);
         flush_counters($dir, $tasks, $doneFile);
+
+        // ⚠ 不影响网站性能：每波之间强制歇 0.3 秒——限制 MySQL 回填节奏与出网带宽占用，
+        //   12 路并发×0.3s 间歇仍比串行快一个数量级，但 CPU/DB 峰值被压平
+        usleep(300000);
     }
 
     if ($doneAppend !== '') {
@@ -351,8 +357,9 @@ do {
             $batches[] = $dir;   // 作业没跑完（资源队列可能随导入产生）
             continue;
         }
-        // ⚠ pending 字段缺失也要收（比如手工迁移进来的批次目录），只有明确 pending=0 才跳过
-        if ($hasTasks && (!is_array($progress) || !array_key_exists('pending', $progress) || (int) $progress['pending'] > 0)) {
+        // ⚠ 不信任 progress.json 里缓存的 pending（手工重置/中途改账会失真）：凡有 tasks.jsonl 就收集，
+        //   完成与否由 process_batch_resources 对照 done.jsonl 实判（没活时它秒退，成本可忽略）
+        if ($hasTasks) {
             $batches[] = $dir;
         }
     }

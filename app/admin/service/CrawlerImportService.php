@@ -1606,9 +1606,12 @@ class CrawlerImportService
                 return $maxBytes > 0 && $dlNow > $maxBytes ? 1 : 0;   // 超限中止下载
             },
         ]);
-        $ok = curl_exec($ch) && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) == 200 && @filesize($dest) > 0;
+        $ok = curl_exec($ch) && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) == 200;
         curl_close($ch);
+        // ⚠ 先 fclose 再量大小：小文件在 stdio 缓冲区里时 filesize() 读到 0 会误判失败（并行 worker 同款坑）
         fclose($fp);
+        clearstatcache(true, $dest);
+        $ok = $ok && @filesize($dest) > 0;
         if (!$ok) {
             @unlink($dest);
         }
