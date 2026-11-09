@@ -1,0 +1,33 @@
+// 服务端中间件：对每个页面请求签发一个动态 token，浏览器端写入 cookie（web_api_tk），
+// SSR 期间同一请求通过 event.context.apiToken 直接给页面内的 $fetch 用，避免首屏被自己挡。
+import { setCookie, getRequestIP } from 'h3'
+import { createHmac } from 'node:crypto'
+
+// 读服务端密钥（runtimeConfig，NUXT_WEB_API_TOKEN_SECRET 提供；不要放 public）
+function secret(): string {
+  // useRuntimeConfig 在服务端拿私有配置
+  // @ts-ignore - 运行时由 Nuxt 注入
+  const cfg = useRuntimeConfig()
+  return (cfg.webApiTokenSecret as string) || ''
+}
+
+// signToken：把 ip|exp|nounce 用 HMAC 签名，浏览器用真实 IP、SSR 用 'ssr' 标记
+function signToken(ip: string, exp: number): string {
+  const payload = Buffer.from(`${ip}|${exp}|${Math.random().toString(36).slice(2)}`).toString('base64url')
+  // 用与 PHP 相同的 hmac-sha256 生成签名，两端算法必须一致
+  const sig = createHmac('sha256', secret()).update(payload).digest('hex')
+  return `${payload}.${sig}`
+}
+
+// 定义中间件：每次请求都刷新 cookie，并给当前 SSR 请求挂上 token
+export default defineEventHandler((event) => {
+  // 取真实客户端 IP（站点在 Apache 反代后，xForwardedFor 才会拿到浏览器 IP）
+  const ip = getRequestIP(event, { xForwardedFor: true }) || 'ssr'
+  // 有效期 120 秒，与 PHP 端校验口径一致
+  const exp = Math.floor(Date.now() / 1000) + 120
+  const token = signToken(ip, exp)
+  // 写入 cookie 给浏览器后续客户端请求用（SameSite=Lax，同源即可）
+  setCookie(event, 'web_api_tk', token, { maxAge: 120, path: '/', sameSite: 'lax' })
+  // 同一 SSR 请求内，页面里的 $fetch 直接读这个，不用等 cookie
+  event.context.apiToken = token
+})

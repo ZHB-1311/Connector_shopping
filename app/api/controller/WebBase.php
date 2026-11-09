@@ -71,20 +71,59 @@ class WebBase extends BaseController
         return $v === null || $v === '' ? $default : $v;
     }
 
-    // antiScrape：公开接口的轻量反爬——校验 x-csrf-token 头（前端所有请求都带，PC=pc/小程序=miniapp）+ 挡常见脚本库默认 UA；
-    // 不校验 Referer/Accept：分类页 goods 接口在 Nuxt SSR 期间由 node 服务端发起，没有 Referer，硬校验会打死首屏
+    // antiScrape：用服务端签发的动态 token 代替写死的 pc；浏览器 token 绑定真实 IP+时效，
+    // SSR 用专属 'ssr' 标记（同源密钥签发，爬虫拿不到密钥无法伪造）。小程序 miniapp 直接放行（非浏览器来源）。
     private function antiScrape(): void
     {
-        // 头不存在或值不对直接拒；curl/python-requests 默认不带这个头，最廉价的爬虫一步挡掉
+        // 取头，兼容两种大小写写法
         $csrf = (string) (request()->header('x-csrf-token') ?: request()->header('X-CSRF-TOKEN') ?: '');
-        if (!in_array($csrf, ['pc', 'miniapp'], true)) {
-            exit(json_encode(['code' => 403, 'data' => [], 'msg' => 'forbidden'], JSON_UNESCAPED_UNICODE));
+        // 小程序端（H5/微信）仍走固定 miniapp，不动它的链路
+        if ($csrf === 'miniapp') {
+            return;
         }
-        // 空 UA 不挡（Nuxt SSR 的 undici 默认不发 User-Agent，挡了会打死首屏），只挡已知脚本库默认 UA；
-        // 浏览器不在名单里，正常访问不受影响
-        $ua = strtolower((string) request()->header('user-agent', ''));
-        if ($ua !== '' && preg_match('/python-requests|python-urllib|curl\/|wget|go-http-client|java\/|okhttp|scrapy|httpclient|libwww|node-fetch|axios\/[0-9]/', $ua)) {
+        // 不是合法签名 token 直接拒：curl 照抄 pc 这种固定串会在这里被挡
+        if (!$this->validApiToken($csrf)) {
             exit(json_encode(['code' => 403, 'data' => [], 'msg' => 'forbidden'], JSON_UNESCAPED_UNICODE));
         }
     }
+
+    // validApiToken：校验 token = base64(ip|exp|nounce).hmac；验签 + 未过期 + IP 匹配
+    private function validApiToken(string $token): bool
+    {
+        $parts = explode('.', $token, 2);
+        if (count($parts) !== 2) {
+            return false;
+        }
+        [$payload, $sig] = $parts;
+        $secret = (string) env('WEB_API_TOKEN_SECRET', '');
+        if ($secret === '') {
+            return false;
+        }
+        // 重算签名并与传入值做时序安全比较，防止伪造
+        $expect = hash_hmac('sha256', $payload, $secret);
+        if (!hash_equals($expect, $sig)) {
+            return false;
+        }
+        // 解出 payload：ip|exp|nounce
+        $raw = base64_decode(strtr($payload, '-_', '+/'), true);
+        if ($raw === false) {
+            return false;
+        }
+        $seg = explode('|', $raw);
+        if (count($seg) !== 3) {
+            return false;
+        }
+        [$ip, $exp] = $seg;
+        // 过期即作废（签发时给 120s），挡掉长期重放
+        if ((int) $exp < time()) {
+            return false;
+        }
+        // 浏览器 token 必须 IP 匹配；SSR 用 'ssr' 标记放行（其源 IP 是服务器自身，不等于浏览器 IP）
+        $clientIp = (string) request()->ip();
+        if ($ip !== 'ssr' && $ip !== $clientIp) {
+            return false;
+        }
+        return true;
+    }
+
 }
