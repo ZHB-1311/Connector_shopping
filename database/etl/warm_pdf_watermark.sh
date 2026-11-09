@@ -33,12 +33,12 @@ log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 # gs_watermark：打水印，失败时先无损重写修复（q/Q 不平衡的 PDF）再打
 gs_watermark() {
     local src="$1" out="$2"
-    "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+    timeout "${GS_TIMEOUT:-900}" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
         -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$src" >>"$LOG" 2>&1 && return 0
     local fix="$out.fix.$$.pdf"
-    "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
+    timeout "${GS_TIMEOUT:-900}" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
     if [ -s "$fix" ]; then
-        "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+        timeout "${GS_TIMEOUT:-900}" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
             -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$fix" >>"$LOG" 2>&1 && { rm -f "$fix"; return 0; }
     fi
     rm -f "$fix"; return 1

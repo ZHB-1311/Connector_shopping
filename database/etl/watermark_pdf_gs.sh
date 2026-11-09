@@ -38,13 +38,13 @@ log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 # 先用同一套 pdfwrite 无损重写一遍把 q/Q 配平，第二遍就能正常打水印（实测 PJ-307C 两遍法 OK）
 gs_watermark() {
     local src="$1" out="$2"
-    "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+    timeout 180 "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
         -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$src" >>"$LOG" 2>&1 && return 0
     # 第一遍失败 → 修复重建到临时文件，再对修复后的文件打水印
     local fix="$out.fix.$$.pdf"
-    "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
+    timeout 180 "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
     if [ -s "$fix" ]; then
-        "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+        timeout 180 "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
             -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$fix" >>"$LOG" 2>&1 && { rm -f "$fix"; return 0; }
     fi
     rm -f "$fix"
