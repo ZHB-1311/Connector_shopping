@@ -35,9 +35,9 @@ $app = new \think\App();
 $app->initialize();
 
 const MAX_TASKS_PER_ROUND = 1200;  // 每轮最多处理多少个任务（并行波次的总量额度，配合 48 路并发）
-const PARALLEL = 48;               // curl_multi 并发路数：实测 DigiKey CDN 24 路≈1 个/秒、48 路≈2 个/秒（按请求数限流，加并发直接提总量）
+const PARALLEL = 16;               // curl_multi 并发路数：48 路会抢带宽让单请求超时(慢站更明显)，16 路最稳
 const WAVE_MAX_SECONDS = 300;      // 单波下载墙钟上限：超过就强制收尾，避免一波卡死拖住整个队列（见下）
-const DEAD_HOST_THRESHOLD = 5;     // 同一域名连续失败多少次就熔断（后续任务直接判失败，不再白等超时）
+const DEAD_HOST_THRESHOLD = 20;    // 同一域名连败多少次才熔断（阈值设高，宁可慢也不误杀可下载的站）
 const MAX_RETRIES = 5;             // 单个任务失败重试上限（现在每次重试间隔 1 分钟=真退避，5 次足够跨过临时拦截）
 const LOOP_MAX_SECONDS = 720;      // 单次调用最长连续消化时间（12 分钟，之后退出等下次 cron）
 const LOOP_SLEEP = 5;              // 有积压时两轮之间的间歇秒数
@@ -208,8 +208,8 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 CURLOPT_FOLLOWLOCATION   => true,
                 CURLOPT_MAXREDIRS        => 3,
                 // PDF 大且 CDN 慢（实测 29MB 的 datasheet 约 350KB/s，需 ~85 秒），单连接超时放宽到 180 秒
-                CURLOPT_TIMEOUT          => $isImg ? 12 : 20,   // 连不通的站快速失败（Molex 等实测 30s 0 字节），别拖住整个队列
-                CURLOPT_CONNECTTIMEOUT   => 6,
+                CURLOPT_TIMEOUT          => $isImg ? 20 : 35,   // 慢站（Mouser 实测 6s/图）留足余量，真死链 35s 也就失败
+                CURLOPT_CONNECTTIMEOUT   => 10,
                 // ⚠ 卡死的真因就在这里：huaqiu CDN 会「连接还在、但一点数据都不再吐」，
                 //   这种半开连接不会触发 TIMEOUT（只是没数据），必须用低速阈值判死，否则 curl_multi 会一直等
                 CURLOPT_LOW_SPEED_LIMIT  => 1024,   // 低于 1KB/s 持续 30 秒即中断
