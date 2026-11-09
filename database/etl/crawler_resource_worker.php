@@ -34,9 +34,10 @@ require __DIR__ . '/../../vendor/autoload.php';
 $app = new \think\App();
 $app->initialize();
 
-const MAX_TASKS_PER_ROUND = 600;   // 每轮最多处理多少个任务（并行波次的总量额度）
-const PARALLEL = 24;               // curl_multi 并发路数（12→24：瓶颈是 CDN 单连接速度，加并发直接提总量；注意别太高以免被限速）
+const MAX_TASKS_PER_ROUND = 1200;  // 每轮最多处理多少个任务（并行波次的总量额度，配合 48 路并发）
+const PARALLEL = 48;               // curl_multi 并发路数：实测 DigiKey CDN 24 路≈1 个/秒、48 路≈2 个/秒（按请求数限流，加并发直接提总量）
 const WAVE_MAX_SECONDS = 300;      // 单波下载墙钟上限：超过就强制收尾，避免一波卡死拖住整个队列（见下）
+const DEAD_HOST_THRESHOLD = 5;     // 同一域名连续失败多少次就熔断（后续任务直接判失败，不再白等超时）
 const MAX_RETRIES = 5;             // 单个任务失败重试上限（现在每次重试间隔 1 分钟=真退避，5 次足够跨过临时拦截）
 const LOOP_MAX_SECONDS = 720;      // 单次调用最长连续消化时间（12 分钟，之后退出等下次 cron）
 const LOOP_SLEEP = 5;              // 有积压时两轮之间的间歇秒数
@@ -86,6 +87,7 @@ function file_looks_complete(string $file, bool $isImg): bool
  */
 function process_batch_resources(\app\admin\service\CrawlerImportService $service, string $dir, array &$deferred = []): bool
 {
+    $deadHosts = [];   // 主机 => 连败次数（本批内累计，达阈值后同域名任务直接判失败，不再白等超时）
     $tasksFile = $dir . 'tasks.jsonl';
     if (!is_file($tasksFile)) {
         return false;
@@ -166,6 +168,16 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 continue;
             }
 
+            // 主机熔断：本轮内某域名连续多次连不上（实测 molex.com 30s 0 字节），后续同域名任务直接判失败，
+            // 不再逐个白等超时——否则 394 个死链会拖住整个队列数小时
+            $host = (string) parse_url((string) $t['url'], PHP_URL_HOST);
+            if ($host !== '' && (int) ($deadHosts[$host] ?? 0) >= DEAD_HOST_THRESHOLD) {
+                $doneAppend .= json_encode(['id' => $id, 'ok' => false, 'final' => true,
+                    'msg' => '域名 ' . $host . ' 不可达（已熔断，需另行补传）'], JSON_UNESCAPED_UNICODE) . "\n";
+                $processed++;
+                continue;
+            }
+
             // 目标解析：图片按 URL 扩展名落 img_1.ext，PDF 固定 datasheet.pdf
             $isImg = ($t['type'] ?? '') === 'img';
             $target = $isImg ? $service->imageTarget((string) $t['sku'], (string) $t['url']) : $service->pdfTarget((string) $t['sku']);
@@ -196,8 +208,8 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 CURLOPT_FOLLOWLOCATION   => true,
                 CURLOPT_MAXREDIRS        => 3,
                 // PDF 大且 CDN 慢（实测 29MB 的 datasheet 约 350KB/s，需 ~85 秒），单连接超时放宽到 180 秒
-                CURLOPT_TIMEOUT          => $isImg ? 15 : 180,
-                CURLOPT_CONNECTTIMEOUT   => 8,
+                CURLOPT_TIMEOUT          => $isImg ? 12 : 20,   // 连不通的站快速失败（Molex 等实测 30s 0 字节），别拖住整个队列
+                CURLOPT_CONNECTTIMEOUT   => 6,
                 // ⚠ 卡死的真因就在这里：huaqiu CDN 会「连接还在、但一点数据都不再吐」，
                 //   这种半开连接不会触发 TIMEOUT（只是没数据），必须用低速阈值判死，否则 curl_multi 会一直等
                 CURLOPT_LOW_SPEED_LIMIT  => 1024,   // 低于 1KB/s 持续 30 秒即中断
@@ -283,6 +295,17 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
         curl_multi_close($mh);
 
         // ---- 字段回填（顺序执行，纯本地 UPDATE，很快）+ 结果记账 ---- //
+        // 统计每个域名的连败次数（供下一波熔断判断）
+        foreach ($wave as $id) {
+            if (!isset($instant[$id]) || $instant[$id] !== false) {
+                continue;
+            }
+            $h = (string) parse_url((string) $tasks[$id]['url'], PHP_URL_HOST);
+            if ($h !== '') {
+                $deadHosts[$h] = (int) ($deadHosts[$h] ?? 0) + 1;
+            }
+        }
+
         foreach ($instant as $id => $target) {
             $t = $tasks[$id];
             $ok = false;
