@@ -97,7 +97,7 @@
               <tr><td>库存</td><td><code>stock</code></td></tr>
               <tr><td>近期销量</td><td><code>sales</code></td></tr>
               <tr><td>最小起订</td><td><code>moq</code></td></tr>
-              <tr><td>包装方式</td><td><code>bzdw</code>（同时并入 attrs「包装/方式」）</td></tr>
+              <tr><td>包装方式</td><td><code>bzdw</code>（同时并入商品参数；规格项按分类模板自动匹配：可能叫「包装方式 / 封装方式 / 包装单位」等，值认不出统一归「编带」）</td></tr>
               <tr><td>包装规格</td><td><code>bzs</code>（提取数字，如 6000袋 → 6000）</td></tr>
               <tr><td>单价</td><td><code>price</code> 兜底（正常以梯度最大数量档为准）</td></tr>
               <tr><td>价格梯度</td><td><code>highest_price</code> = 数量最高一档价 × 0.95；<code>listprice</code> 留空由前台生成梯度</td></tr>
@@ -202,6 +202,20 @@
 
       <!-- 步骤 3：参数规格（从可编辑勾选数据渲染，全部带空值兜底防渲染崩溃） -->
       <div v-show="wizardStep === 3" class="wiz-body">
+        <!-- 包装方式单独高亮：按分类模板匹配项名（包装方式/封装方式/包装单位…），与下面通用列表互斥避免重复 -->
+        <div v-if="packItems.length || packValues.length" class="wiz-pack">
+          <p class="wiz-pack-head">包装方式（按分类自动匹配项名，值认不出统一归「编带」，单独列出便于核对）</p>
+          <div v-for="it in packItems" :key="'pi' + it.cate_id + it.title" class="wiz-line">
+            <el-checkbox v-model="it.create">新建规格项（连同缺失值）</el-checkbox>
+            <span class="wiz-brand">{{ it.title }}</span>
+            <span class="wiz-hint">缺 {{ (it.values || []).length }} 个值：{{ (it.values || []).slice(0, 3).join('、') }}{{ (it.values || []).length > 3 ? '…' : '' }}</span>
+          </div>
+          <div v-for="v in packValues" :key="'pv' + v.cate_id + v.title + v.value" class="wiz-line">
+            <el-checkbox v-model="v.create">补规格值</el-checkbox>
+            <span class="wiz-brand">{{ v.title }}</span>
+            <span class="wiz-hint">→ {{ v.value }}</span>
+          </div>
+        </div>
         <template v-for="g in specGroups" :key="g.cate_id">
           <p class="wiz-tip">
             分类 <b>{{ g.cate_name }}</b>：参数对匹配 <b>{{ g.matched }}/{{ g.total }}</b>
@@ -524,13 +538,21 @@ const specGroups = computed(() => {
     groups.push(gr)
   }
   for (const it of specChoices.value.items) {
-    if (byId[it.cate_id]) byId[it.cate_id].items.push(it)
+    if (byId[it.cate_id] && !isPackTitle(it.title)) byId[it.cate_id].items.push(it)
   }
   for (const v of specChoices.value.values) {
-    if (byId[v.cate_id]) byId[v.cate_id].values.push(v)
+    if (byId[v.cate_id] && !isPackTitle(v.title)) byId[v.cate_id].values.push(v)
   }
   return groups
 })
+
+// 是否包装类规格项标题（包装方式/封装方式/包装单位/包装/方式 等；不含 bzs 的「包装规格/包装数」）
+function isPackTitle(t) {
+  return /包装|封装|pack/i.test(t || '')
+}
+// 预检里把包装方式类条目单独抽出来高亮（与 specGroups 互斥，避免重复）
+const packItems = computed(() => specChoices.value.items.filter((i) => isPackTitle(i.title)))
+const packValues = computed(() => specChoices.value.values.filter((v) => isPackTitle(v.title)))
 
 function open() {
   visible.value = true
@@ -1096,6 +1118,10 @@ defineExpose({ open })
 .seller-source { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ebeef5; }
 .wiz-source-input { width: 120px; }
 .wiz-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+/* 包装方式单独高亮块：浅蓝底，与通用规格列表区分，便于运营一眼定位 */
+.wiz-pack { margin: 4px 0 10px; padding: 8px 10px; border: 1px solid #b3d8ff; border-radius: 6px; background: #ecf5ff; }
+.wiz-pack-head { font-size: 12.5px; font-weight: 600; color: #1f6feb; margin: 0 0 6px; line-height: 1.5; }
 
 .imp-progress { margin: 4px 0 0; }
 .progress-msg { margin: 6px 0 0; font-size: 12.5px; color: #606266; }
