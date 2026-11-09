@@ -286,6 +286,7 @@
         <el-tag v-else-if="jobStage === 'running'" type="warning" effect="dark">{{ jobDetail || '导入中…' }}</el-tag>
         <el-tag v-else-if="jobStage === 'done'" type="success" effect="plain">数据导入完成</el-tag>
         <el-tag v-else-if="jobStage === 'failed'" type="danger" effect="dark">导入失败：{{ jobError }}</el-tag>
+        <el-tag v-else-if="jobStage === 'cancelled'" type="info" effect="plain">已取消（后台任务已停止）</el-tag>
         <template v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)">
           <el-tag type="success" effect="plain">已入库 {{ batchProgress.inserted }}</el-tag>
           <el-tag v-if="batchProgress.failed" type="danger" effect="plain">失败 {{ batchProgress.failed }}</el-tag>
@@ -345,8 +346,8 @@
         <span class="mini-batch">{{ batchId }}</span>
       </div>
       <div class="mini-stage">
-        <el-tag size="small" :type="jobStage === 'done' ? 'success' : (jobStage === 'failed' ? 'danger' : 'warning')" effect="plain">
-          {{ jobStage === 'queued' ? '排队中' : (jobStage === 'running' ? (jobDetail || '导入中') : (jobStage === 'failed' ? '导入失败' : '数据导入完成')) }}
+        <el-tag size="small" :type="jobStage === 'done' ? 'success' : (jobStage === 'failed' ? 'danger' : (jobStage === 'cancelled' ? 'info' : 'warning'))" effect="plain">
+          {{ jobStage === 'queued' ? '排队中' : (jobStage === 'running' ? (jobDetail || '导入中') : (jobStage === 'failed' ? '导入失败' : (jobStage === 'cancelled' ? '已取消' : '数据导入完成'))) }}
         </el-tag>
         <el-tag v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)" size="small" type="success" effect="plain">
           已入库 {{ batchProgress.inserted }}<template v-if="batchProgress.failed">·失败 {{ batchProgress.failed }}</template>
@@ -986,7 +987,7 @@ async function pollProgress(showTip = false) {
       ElMessage.error('后台导入失败：' + jobError.value)
     }
     // 资源全部消化完：有失败必须明说怎么补齐（重导选「更新」即补），不能只留一个数字
-    if ((res.stage === 'done' || res.stage === 'failed') && (res.pending ?? 0) === 0) {
+    if (['done', 'failed', 'cancelled'].includes(res.stage) && (res.pending ?? 0) === 0) {
       stopPolling()
       if ((res.done_fail || 0) > 0 && !resFailTipShown.value) {
         resFailTipShown.value = true
