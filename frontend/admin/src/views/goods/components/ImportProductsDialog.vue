@@ -218,7 +218,11 @@
             <span class="wiz-hint">→ {{ v.value }}</span>
           </div>
         </template>
-        <p class="wiz-none">不新建的项/值：参数仍写入商品参数（详情页可见），只是不进前台筛选。</p>
+        <p class="wiz-none" v-if="!precheck.specs.length">
+          这份数据没有可用于参数预检的类目（{{ precheck.cates.missing.length }} 个类目都还没匹配到商城分类）。
+          先把第 ② 步的类目建好/匹配上，导入时参数仍会写入商品参数（详情页可见），只是不进前台筛选。
+        </p>
+        <p class="wiz-none" v-else>不新建的项/值：参数仍写入商品参数（详情页可见），只是不进前台筛选。</p>
       </div>
 
       <!-- 向导按钮：当前步有缺失才出现「不新建」分支；作业进行中禁用防重复提交 -->
