@@ -340,6 +340,9 @@ class Goods extends Base
             }
             $opt = [
                 'product_source' => (int) input('post.product_source', 1),
+                // 新建商户的 product_source：前端步骤①单独填；没填就跟随商品来源
+                'seller_product_source' => (int) (input('post.seller_product_source') !== '' && is_numeric(input('post.seller_product_source'))
+                    ? input('post.seller_product_source') : input('post.product_source', 1)),
                 'dup_action'     => input('post.dup_action', 'skip') === 'update' ? 'update' : 'skip',
                 'download_pdf'   => input('post.download_pdf', '1') === '1',
                 'sellers'        => json_decode((string) input('post.sellers', ''), true) ?: [],

@@ -176,6 +176,13 @@
           <el-input v-model="s.code" class="wiz-code" size="small" maxlength="20" :disabled="!s.create" />
           <span class="wiz-rows">{{ s.rows }} 行</span>
         </div>
+
+        <!-- 新建商户的数据来源（sp_seller.product_source）：只在这一步显示，商户来源可与商品来源不同 -->
+        <div v-if="sellerChoices.some((s) => s.create)" class="seller-source">
+          <span class="wiz-hint">新建商户的数据来源 <b>product_source</b>：</span>
+          <el-input v-model="sellerProductSource" class="wiz-source-input" size="small" placeholder="如 1 / 2 / 8" />
+          <span class="wiz-hint">（写入 sp_seller.product_source，便于追溯；商品本身用下方「是否为人工操作」那个值）</span>
+        </div>
       </div>
 
       <!-- 步骤 2：分类（无缺失时只显示「全部匹配」） -->
@@ -400,6 +407,8 @@ const precheckError = ref('')
 const precheck = ref(null)      // 后端预检结果
 const wizardStep = ref(0)       // 0=未开始 1=商户 2=分类 3=参数规格
 const sellerChoices = ref([])   // [{brand, abbr, code, rows, create}]
+// 新建商户的数据来源（sp_seller.product_source，独立于商品来源；默认跟随商品来源）
+const sellerProductSource = ref('')
 const cateChoices = ref([])     // [{path, leaf, parent_name, parent_id, rows, create}]
 const specChoices = ref({ items: [], values: [] })  // {items:[{cate_id,cate_name,title,values,create}], values:[{cate_id,cate_name,title,value,create}]}
 const batchId = ref('')
@@ -546,6 +555,7 @@ function reset() {
   precheck.value = null
   wizardStep.value = 0
   sellerChoices.value = []
+  sellerProductSource.value = ''
   cateChoices.value = []
   specChoices.value = { items: [], values: [] }
   batchId.value = ''
@@ -901,6 +911,8 @@ async function doCrawlerImport() {
     fd.append('cates', JSON.stringify(cateChoices.value.filter((c) => c.create && c.parent_id).map((c) => ({ path: c.path, create: 1 }))))
     fd.append('spec_items', JSON.stringify(specChoices.value.items.filter((i) => i.create).map((i) => ({ cate_id: i.cate_id, title: i.title, values: i.values || [], create: 1 }))))
     fd.append('spec_values', JSON.stringify(specChoices.value.values.filter((v) => v.create).map((v) => ({ cate_id: v.cate_id, title: v.title, value: v.value, create: 1 }))))
+    // 新建商户的数据来源：没填就用商品来源（后端空值即回落到 product_source）
+    fd.append('seller_product_source', String(sellerProductSource.value).trim())
     // 请求只建批次作业、存 Excel，秒级返回；实际导入由 cron worker 消化
     const res = await request.post('/admin/goods/crawlerImport', fd, { timeout: 120000 })
     batchId.value = res?.batch || ''
@@ -1076,6 +1088,8 @@ defineExpose({ open })
 .wiz-hint { font-size: 12px; color: #909399; }
 .wiz-rows { font-size: 12px; color: #c0c4cc; }
 .wiz-code { width: 130px; }
+.seller-source { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ebeef5; }
+.wiz-source-input { width: 120px; }
 .wiz-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 
 .imp-progress { margin: 4px 0 0; }

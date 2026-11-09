@@ -214,7 +214,9 @@ class CrawlerImportService
         $this->prepareBrandInfo($rows);
 
         // ---- 1) 创建勾选的商户（brand_norm => seller_id，后面逐行用） ---- //
-        $sellerIdByBrand = $this->createSellers($opt['sellers'] ?? [], $productSource, $log);
+        // 商户来源可与商品来源不同（弹窗步骤①单独填），没填时回落商品来源
+        $sellerSource = (int) ($opt['seller_product_source'] ?? 0);
+        $sellerIdByBrand = $this->createSellers($opt['sellers'] ?? [], $sellerSource > 0 ? $sellerSource : $productSource, $log);
         $this->reportProgress($onProgress, 'running', '商户处理完成（新建 ' . count($sellerIdByBrand) . ' 个）');
 
         // ---- 2) 创建勾选的分类（path => cate_id）并登记来源映射 ---- //
