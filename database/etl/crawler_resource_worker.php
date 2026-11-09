@@ -36,9 +36,46 @@ $app->initialize();
 
 const MAX_TASKS_PER_ROUND = 600;   // 每轮最多处理多少个任务（并行波次的总量额度）
 const PARALLEL = 12;               // curl_multi 并发路数（12 路 ≈ 提速 8-10 倍，对 CDN 友好）
+const WAVE_MAX_SECONDS = 300;      // 单波下载墙钟上限：超过就强制收尾，避免一波卡死拖住整个队列（见下）
 const MAX_RETRIES = 5;             // 单个任务失败重试上限（现在每次重试间隔 1 分钟=真退避，5 次足够跨过临时拦截）
 const LOOP_MAX_SECONDS = 720;      // 单次调用最长连续消化时间（12 分钟，之后退出等下次 cron）
 const LOOP_SLEEP = 5;              // 有积压时两轮之间的间歇秒数
+
+/**
+ * file_looks_complete：判断磁盘上的文件是否是「完整的下载结果」
+ *
+ * 用途有两个：① 复用已有文件前先验（半截文件不能当成功，否则截断 PDF 会被写进 epdf/ppdf）；
+ * ② 下载结束后验（CDN 会回 200 + HTML 错误页）。
+ * 图片看文件头魔数；PDF 除了 %PDF- 头，还要求尾部 2KB 内出现 %%EOF（截断的 PDF 没有它）。
+ * 判断保守：认不出就当不完整，重新下载（代价只是一次重下，比把坏文件入库安全）。
+ */
+function file_looks_complete(string $file, bool $isImg): bool
+{
+    clearstatcache(true, $file);
+    if (!is_file($file) || (int) @filesize($file) < 32) {
+        return false;
+    }
+    $fh = @fopen($file, 'rb');
+    if (!$fh) {
+        return false;
+    }
+    $head = (string) fread($fh, 16);
+    $size = (int) @filesize($file);
+    fseek($fh, max(0, $size - 2048));
+    $tail = (string) fread($fh, 2048);
+    fclose($fh);
+
+    if ($isImg) {
+        // JPEG / PNG / GIF / BMP / WEBP 的魔数；对不上（例如 HTML 错误页）就判失败
+        return strncmp($head, "\xFF\xD8", 2) === 0
+            || strncmp($head, "\x89PNG", 4) === 0
+            || strncmp($head, 'GIF8', 4) === 0
+            || strncmp($head, 'BM', 2) === 0
+            || (strncmp($head, 'RIFF', 4) === 0 && strpos($head, 'WEBP') !== false);
+    }
+    // PDF：头必须是 %PDF-，且文件尾有 %%EOF（半截文件一定缺这个结束标记）
+    return strncmp($head, '%PDF-', 5) === 0 && strpos($tail, '%%EOF') !== false;
+}
 
 /**
  * process_batch_resources：一个批次目录的资源任务，本轮按并行波次消化
@@ -129,11 +166,13 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 continue;
             }
 
-            // 目标解析：图片按 URL 扩展名落 img_1.ext，PDF 固定 datasheet.pdf；文件已存在直接复用
+            // 目标解析：图片按 URL 扩展名落 img_1.ext，PDF 固定 datasheet.pdf
             $isImg = ($t['type'] ?? '') === 'img';
             $target = $isImg ? $service->imageTarget((string) $t['sku'], (string) $t['url']) : $service->pdfTarget((string) $t['sku']);
-            if ($target['exists']) {
-                $instant[$id] = $target;   // 重复导入/重试：文件在，只回填字段
+            // ⚠ 不能只看「文件在不在」：上次卡死被杀会留下半截文件（实测 208896/81920 字节），
+            //   直接复用就会把截断的 PDF 当成功记进库。必须验内容签名，不完整就重新下
+            if ($target['exists'] && file_looks_complete($target['file'], $isImg)) {
+                $instant[$id] = $target;   // 重复导入/重试：文件完整，只回填字段
                 continue;
             }
             if (!is_dir(dirname($target['file'])) && !@mkdir(dirname($target['file']), 0755, true) && !is_dir(dirname($target['file']))) {
@@ -141,7 +180,9 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 continue;
             }
 
-            $fp = @fopen($target['file'], 'wb');
+            // 先写 .part，下载校验通过后再 rename 成正式文件名（半截文件永远不会被当成完整文件）
+            $part = $target['file'] . '.part';
+            $fp = @fopen($part, 'wb');
             if (!$fp) {
                 $instant[$id] = false;
                 continue;
@@ -154,9 +195,13 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 CURLOPT_FILE             => $fp,
                 CURLOPT_FOLLOWLOCATION   => true,
                 CURLOPT_MAXREDIRS        => 3,
-                // PDF 大且 CDN 慢，单连接超时放宽；图片 15 秒足够
-                CURLOPT_TIMEOUT          => $isImg ? 15 : 60,
+                // PDF 大且 CDN 慢（实测 29MB 的 datasheet 约 350KB/s，需 ~85 秒），单连接超时放宽到 180 秒
+                CURLOPT_TIMEOUT          => $isImg ? 15 : 180,
                 CURLOPT_CONNECTTIMEOUT   => 8,
+                // ⚠ 卡死的真因就在这里：huaqiu CDN 会「连接还在、但一点数据都不再吐」，
+                //   这种半开连接不会触发 TIMEOUT（只是没数据），必须用低速阈值判死，否则 curl_multi 会一直等
+                CURLOPT_LOW_SPEED_LIMIT  => 1024,   // 低于 1KB/s 持续 30 秒即中断
+                CURLOPT_LOW_SPEED_TIME   => 30,
                 CURLOPT_USERAGENT        => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
                 CURLOPT_REFERER          => $host !== '' ? 'https://' . $host . '/' : '',
                 CURLOPT_SSL_VERIFYPEER   => false,
@@ -167,39 +212,70 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 },
             ]);
             curl_multi_add_handle($mh, $ch);
-            $handles[$id] = ['ch' => $ch, 'fp' => $fp, 'dest' => $target['file'], 'target' => $target];
+            $handles[$id] = ['ch' => $ch, 'fp' => $fp, 'dest' => $target['file'], 'part' => $part, 'target' => $target, 'aborted' => false];
         }
 
         // ---- 执行本波并行下载 ---- //
         if ($handles) {
-            do {
+            // waveLoop：跑完一波并行下载，返回后 $handles 里带 aborted 标记的即「被强制收尾」的
+            $waveStart = time();
+            $finished = [];   // id => true（curl_multi_info_read 报过完成的）
+            while (true) {
                 $mstat = curl_multi_exec($mh, $active);
-                if ($active) {
-                    curl_multi_select($mh, 0.5);
+                // curl_multi_info_read：真正「哪几个传输结束了」的唯一可靠来源，
+                // 单靠 $active 归零判断不了卡死的连接（实测 active 会永远停在 1）
+                while (($msg = curl_multi_info_read($mh)) !== false) {
+                    foreach ($handles as $hid => $hh) {
+                        if ($hh['ch'] === $msg['handle']) {
+                            $finished[$hid] = true;
+                            break;
+                        }
+                    }
                 }
-            } while ($active && $mstat === CURLM_OK);
+                if (!$active) {
+                    break;   // 全部结束
+                }
+                $sel = curl_multi_select($mh, 0.5);
+                // ⚠ select 返回 -1 表示「没有可等待的 fd」，此时必须主动让出 CPU，
+                //   否则老版本 libcurl（本机 7.29）会变成每秒上千次的空转（实测 60 秒 12643 圈）
+                if ($sel === -1) {
+                    usleep(10000);
+                }
+                // 墙钟守卫：本波超过 WAVE_MAX_SECONDS 仍未结束 → 把未完成的句柄强制摘掉，
+                // 记失败让路给下次 cron，绝不允许一波卡死拖住整个队列（曾致队列冻结 5 分钟以上）
+                if (time() - $waveStart >= WAVE_MAX_SECONDS) {
+                    foreach ($handles as $hid => $hh) {
+                        if (!isset($finished[$hid]) && !$hh['aborted']) {
+                            $handles[$hid]['aborted'] = true;
+                            curl_multi_remove_handle($mh, $hh['ch']);
+                        }
+                    }
+                    break;
+                }
+                if ($mstat !== CURLM_OK) {
+                    break;   // multi 层报错（罕见），按完成情况收尾
+                }
+            }
 
             foreach ($handles as $id => $h) {
                 $code = (int) curl_getinfo($h['ch'], CURLINFO_RESPONSE_CODE);
-                curl_multi_remove_handle($mh, $h['ch']);
+                if (!$h['aborted']) {
+                    curl_multi_remove_handle($mh, $h['ch']);
+                }
                 curl_close($h['ch']);
                 // ⚠ 必须**先 fclose 再量大小**：小文件（<4KB）此时还整个躺在 stdio 缓冲区里，
                 //   先 filesize() 会读到 0 → 全部误判失败（13 张小缩略图反复失败的根因）
                 fclose($h['fp']);
-                clearstatcache(true, $h['dest']);   // 重试复用同一路径，清掉上一次的 stat 缓存
-                $ok = $code === 200 && @filesize($h['dest']) > 0;
-                // CDN 偶发回 200 + HTML 错误页：按内容签名识别为失败，否则假图会占住字段、真图永远不重下
+                clearstatcache(true, $h['part']);   // 重试复用同一路径，清掉上一次的 stat 缓存
+                $ok = !$h['aborted'] && $code === 200 && @filesize($h['part']) > 0;
+                // 内容签名校验（CDN 会回 200 + HTML 错误页；半截文件也不能要）
                 if ($ok) {
-                    $head = (string) @file_get_contents($h['dest'], false, null, 0, 1024);
-                    $isImgTask = (($tasks[$id]['type'] ?? '') === 'img');
-                    if ($isImgTask) {
-                        $ok = stripos(ltrim($head), '<') !== 0;   // 图片不该以 < 开头（HTML 错误页）
-                    } else {
-                        $ok = strpos($head, '%PDF-') !== false;   // PDF 必须有 %PDF- 头
-                    }
+                    $ok = file_looks_complete($h['part'], (($tasks[$id]['type'] ?? '') === 'img'));
                 }
-                if (!$ok) {
-                    @unlink($h['dest']);
+                if ($ok) {
+                    @rename($h['part'], $h['dest']);   // 校验通过才落到正式文件名
+                } else {
+                    @unlink($h['part']);              // 失败一律清掉半截文件
                 }
                 $instant[$id] = $ok ? $h['target'] : false;
             }
