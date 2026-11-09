@@ -35,7 +35,7 @@ $app = new \think\App();
 $app->initialize();
 
 const MAX_TASKS_PER_ROUND = 600;   // 每轮最多处理多少个任务（并行波次的总量额度）
-const PARALLEL = 12;               // curl_multi 并发路数（12 路 ≈ 提速 8-10 倍，对 CDN 友好）
+const PARALLEL = 24;               // curl_multi 并发路数（12→24：瓶颈是 CDN 单连接速度，加并发直接提总量；注意别太高以免被限速）
 const WAVE_MAX_SECONDS = 300;      // 单波下载墙钟上限：超过就强制收尾，避免一波卡死拖住整个队列（见下）
 const MAX_RETRIES = 5;             // 单个任务失败重试上限（现在每次重试间隔 1 分钟=真退避，5 次足够跨过临时拦截）
 const LOOP_MAX_SECONDS = 720;      // 单次调用最长连续消化时间（12 分钟，之后退出等下次 cron）
