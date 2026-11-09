@@ -37,12 +37,15 @@
               <p>商品是谁的、叫什么、归到哪个分类 —— 带 <i class="req">*</i> 的为必填</p>
             </header>
             <div class="ed-sec__bd">
-              <div class="ed-grid">
-                <el-form-item label="商品名称" prop="name"><el-input v-model="form.name" /></el-form-item>
-                <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" /></el-form-item>
+              <!-- 对齐旧后台「商品编辑」的字段排布：整行三个输入框在前，其余两列一组 -->
+              <div class="ed-old">
+                <el-form-item label="产品规格/名称" prop="name" class="is-full"><el-input v-model="form.name" /></el-form-item>
+                <el-form-item label="产品料号" prop="sku" class="is-full"><el-input v-model="form.sku" /></el-form-item>
+                <el-form-item label="原厂料号" class="is-full"><el-input v-model="form.osku" /></el-form-item>
+                <!-- 以下为旧后台没有、但本编辑器需要保留的字段，按同样式追加 -->
                 <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
                 <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
-                <el-form-item label="商品分类" prop="cate_path" class="span-2">
+                <el-form-item label="商品分类" prop="cate_path" class="is-full">
                   <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps" clearable
                     style="width:100%" />
                 </el-form-item>
@@ -53,23 +56,8 @@
                     <el-option label="台产品牌" :value="3" />
                   </el-select>
                 </el-form-item>
-                <el-form-item label="产品原料号"><el-input v-model="form.osku" /></el-form-item>
+                <el-form-item label="生产周期"><el-input v-model="form.spu" /></el-form-item>
               </div>
-              <el-form-item label="替代料号" prop="rsku" class="ed-item--wide">
-                <div class="ed-rsku">
-                  <div v-for="(r, i) in form.rskuRows" :key="i" class="ed-rsku__row" :class="{ 'is-hidden': r.hidden }">
-                    <el-checkbox v-model="r.hidden" size="small">{{ r.hidden ? '已隐藏' : '显示中' }}</el-checkbox>
-                    <el-input v-model="r.model" size="small" placeholder="请输入替代料号" />
-                    <el-button link type="danger" size="small" @click="form.rskuRows.splice(i, 1)">删除</el-button>
-                  </div>
-                  <div class="ed-rsku__foot">
-                    <el-button link type="primary" size="small" @click="form.rskuRows.push({ model: '', hidden: false })">
-                      + 添加型号
-                    </el-button>
-                    <span class="ed-tip">勾上「已隐藏」= 该料号前台不显示</span>
-                  </div>
-                </div>
-              </el-form-item>
             </div>
           </section>
 
@@ -82,100 +70,109 @@
             <div class="ed-sec__bd">
               <div class="ed-sub">
                 <div class="ed-sub__hd">价格</div>
-                <div class="ed-grid">
+                <div class="ed-old">
                   <el-form-item label="今日价格">
-                    <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
-                  </el-form-item>
-                  <el-form-item label="历史最高价">
-                    <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
-                  </el-form-item>
-                  <el-form-item label="批量价格上浮">
                     <div class="ed-inline">
-                      <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
-                      <el-tooltip placement="top-start" title="价格上浮说明"
-                        content="输入数值，如输入1.1，则商品批量价格会乘以1.1" trigger="hover">
+                      <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+                      <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
                         <span class="ed-help">?</span>
                       </el-tooltip>
                     </div>
                   </el-form-item>
+                  <el-form-item label="历史最高价">
+                    <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
+                  </el-form-item>
+                  <!-- 旧后台没有的字段：批量价格上浮，归在价格分组里 -->
+                  <el-form-item label="批量价格上浮" class="is-full">
+                    <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:220px" />
+                  </el-form-item>
                 </div>
               </div>
 
               <div class="ed-sub">
-                <div class="ed-sub__hd">批量价格阶梯</div>
+                <div class="ed-sub__hd">价格精度</div>
                 <div class="ed-ladder">
-                  <div class="ed-ladder__hd"><span>数量</span><span>价格</span><span /></div>
+                  <div class="ed-ladder__hd"><span>数量</span><span /><span>价格</span><span /></div>
                   <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
                     <el-input v-model="row.num" placeholder="请输入数量" />
+                    <span class="ed-ladder__x">×</span>
                     <el-input v-model="row.price" placeholder="请输入价格" />
                     <el-button link type="danger" size="small" @click="form.listprice.splice(i, 1)">删除</el-button>
                   </div>
-                  <div v-if="!form.listprice.length" class="ed-tip">还没有阶梯价，点「按售价/最高价重算」或「+ 新增一行」</div>
+                  <div v-if="!form.listprice.length" class="ed-tip">还没有阶梯价，点「按今日价/最高价重算」或「+ 新增一阶」</div>
                   <!-- 操作用一条分隔线压在下部，与上面的输入框视觉分开 -->
                   <div class="ed-ladder__ops">
-                    <el-button type="primary" plain size="small" @click="addPriceRow">+ 新增一行</el-button>
-                    <el-button size="small" @click="recalcListprice">按售价/最高价重算</el-button>
-                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
-                      <span class="ed-help">?</span>
-                    </el-tooltip>
+                    <el-button type="primary" plain size="small" @click="addPriceRow">+ 新增一阶</el-button>
+                    <el-button size="small" @click="recalcListprice">按今日价/最高价重算</el-button>
                   </div>
                 </div>
               </div>
 
-              <div class="ed-sub">
-                <div class="ed-sub__hd">库存与包装</div>
-                <div class="ed-grid">
-                  <el-form-item label="库存">
-                    <el-input-number v-model="form.stock" :controls="false" :min="0" />
-                  </el-form-item>
-                  <el-form-item label="最少起订量">
-                    <el-input-number v-model="form.moq" :controls="false" :min="0" />
-                  </el-form-item>
-                  <el-form-item label="生产起订量">
-                    <el-input-number v-model="form.scmoq" :controls="false" :min="0" />
-                  </el-form-item>
-                  <!-- row-start：钉在第 1 列，前面的格子已占满上一行，因此自动换到第二行 -->
-                  <el-form-item label="最小包装数量" class="row-start">
-                    <el-input-number v-model="form.bzs" :controls="false" :min="0" />
-                  </el-form-item>
-                  <el-form-item label="包装单位">
-                    <el-select v-model="form.bzdw" placeholder="请选择" clearable>
-                      <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
-                    </el-select>
-                  </el-form-item>
-                  <el-form-item label="材质"><el-input v-model="form.caizhi" /></el-form-item>
-                </div>
-              </div>
+              <div class="ed-old">
+                <!-- 字段顺序与旧后台一致；体积/浏览量为追加的剩余字段 -->
+                <el-form-item label="最小包装数">
+                  <el-input-number v-model="form.bzs" :controls="false" :min="0" />
+                </el-form-item>
+                <el-form-item label="包装方式">
+                  <el-select v-model="form.bzdw" placeholder="请选择" clearable>
+                    <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="产品库存">
+                  <el-input-number v-model="form.stock" :controls="false" :min="0" />
+                </el-form-item>
+                <el-form-item label="最小起订量">
+                  <el-input-number v-model="form.moq" :controls="false" :min="0" />
+                </el-form-item>
+                <el-form-item label="产能"><el-input v-model="form.cost_price" /></el-form-item>
+                <el-form-item label="生产起订量">
+                  <el-input-number v-model="form.scmoq" :controls="false" :min="0" />
+                </el-form-item>
+                <el-form-item label="配件材质"><el-input v-model="form.caizhi" /></el-form-item>
+                <el-form-item label="产品重量">
+                  <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" />
+                </el-form-item>
+                <el-form-item label="体积">
+                  <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" />
+                </el-form-item>
+                <el-form-item label="浏览量">
+                  <el-input-number v-model="form.views" :controls="false" :min="0" />
+                </el-form-item>
+                <el-form-item label="已出货数量">
+                  <el-input-number v-model="form.sales" :controls="false" :min="0" />
+                </el-form-item>
+                <el-form-item label="交期"><el-input v-model="form.original_price" /></el-form-item>
 
-              <div class="ed-sub">
-                <div class="ed-sub__hd">生产与物流参数</div>
-                <div class="ed-grid">
-                  <el-form-item label="交期"><el-input v-model="form.original_price" /></el-form-item>
-                  <el-form-item label="产量"><el-input v-model="form.cost_price" /></el-form-item>
-                  <el-form-item label="生产周期"><el-input v-model="form.spu" /></el-form-item>
-                  <!-- row-start：同上，让重量(kg) 从第二行开始排 -->
-                  <el-form-item label="重量(kg)" class="row-start">
-                    <el-input-number v-model="form.weight" :controls="false" :min="0" :precision="6" />
-                  </el-form-item>
-                  <el-form-item label="体积">
-                    <el-input-number v-model="form.volume" :controls="false" :min="0" :precision="2" />
-                  </el-form-item>
-                </div>
-              </div>
+                <el-form-item label="替代品牌料号" class="is-full">
+                  <div class="ed-rsku">
+                    <div v-for="(r, i) in form.rskuRows" :key="i" class="ed-rsku__row" :class="{ 'is-hidden': r.hidden }">
+                      <el-checkbox v-model="r.hidden" size="small">{{ r.hidden ? '已隐藏' : '显示中' }}</el-checkbox>
+                      <el-input v-model="r.model" size="small" placeholder="请输入替代料号" />
+                      <el-button link type="danger" size="small" @click="form.rskuRows.splice(i, 1)">删除</el-button>
+                    </div>
+                    <div class="ed-rsku__foot">
+                      <el-button link type="primary" size="small" @click="form.rskuRows.push({ model: '', hidden: false })">
+                        + 添加型号
+                      </el-button>
+                      <span class="ed-tip">勾上「已隐藏」= 该料号前台不显示</span>
+                    </div>
+                  </div>
+                </el-form-item>
 
-              <div class="ed-sub">
-                <div class="ed-sub__hd">
-                  统计
-                  <span class="ed-tip">销量/浏览量一般由系统累加，这里只做修正</span>
-                </div>
-                <div class="ed-grid">
-                  <el-form-item label="销量">
-                    <el-input-number v-model="form.sales" :controls="false" :min="0" />
-                  </el-form-item>
-                  <el-form-item label="浏览量">
-                    <el-input-number v-model="form.views" :controls="false" :min="0" />
-                  </el-form-item>
-                </div>
+                <el-form-item label="商品推荐" class="is-full">
+                  <div class="ed-switches">
+                    <el-checkbox :model-value="form.is_hot === 1" @change="(c) => (form.is_hot = c ? 1 : 2)">热卖</el-checkbox>
+                    <el-checkbox :model-value="form.is_recommend === 1" @change="(c) => (form.is_recommend = c ? 1 : 2)">推荐</el-checkbox>
+                    <el-checkbox :model-value="form.is_new === 1" @change="(c) => (form.is_new = c ? 1 : 2)">新品</el-checkbox>
+                    <el-checkbox :model-value="form.is_free === 1" @change="(c) => (form.is_free = c ? 1 : 0)">免费赠送</el-checkbox>
+                    <el-checkbox :model-value="form.is_discount === 1" @change="(c) => (form.is_discount = c ? 1 : 0)">促销打折</el-checkbox>
+                  </div>
+                </el-form-item>
+
+                <!-- 最后更新时间：仅编辑已有商品时展示，只读 -->
+                <el-form-item v-if="mode === 'edit'" label="最后更新时间" class="is-full">
+                  <span class="ed-old__time">{{ form.update_time || '—' }}</span>
+                </el-form-item>
               </div>
             </div>
           </section>
@@ -443,15 +440,6 @@
                   </el-select>
                 </el-form-item>
               </div>
-              <el-form-item label="商品推荐" class="ed-item--wide">
-                <div class="ed-switches">
-                  <el-switch v-model="form.is_hot" :active-value="1" :inactive-value="2" active-text="热门" />
-                  <el-switch v-model="form.is_recommend" :active-value="1" :inactive-value="2" active-text="推荐" />
-                  <el-switch v-model="form.is_new" :active-value="1" :inactive-value="2" active-text="新品" />
-                  <el-switch v-model="form.is_free" :active-value="1" :inactive-value="0" active-text="免运费" />
-                  <el-switch v-model="form.is_discount" :active-value="1" :inactive-value="0" active-text="参与折扣" />
-                </div>
-              </el-form-item>
             </div>
           </section>
         </div>
@@ -653,6 +641,7 @@ const form = reactive({
   seo_title: '', seo_keywords: '', seo_desc: '',
   is_hot: 2, is_recommend: 2, is_new: 2, is_free: 0, is_discount: 0, label_id: [],
   attr_tpl_id: '',
+  update_time: '',
   listprice: [], pin: []
 })
 
@@ -952,6 +941,8 @@ function fillForm(info) {
     is_new: Number(info.is_new ?? 2), is_free: Number(info.is_free || 0),
     is_discount: Number(info.is_discount || 0), label_id: parseLabelIds(info.user_label ?? info.label_id),
     attr_tpl_id: '',
+    // 最后更新时间仅用于界面展示，不参与提交
+    update_time: info.update_time || '',
     listprice: jsonParse(info.listprice, []),
     pin: jsonParse(info.pin, [])
   })
@@ -1301,6 +1292,17 @@ onBeforeUnmount(disconnectSections)
 }
 .ed-sub__ops { display: flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 400; }
 
+/* ============ 旧后台风格两列布局 ============ */
+/* ed-old：固定两列，is-full 占满整行；对齐旧后台「一行两个字段」的排布 */
+.ed-old { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; }
+.ed-old .is-full { grid-column: 1 / -1; }
+.ed-old :deep(.el-input),
+.ed-old :deep(.el-select),
+.ed-old :deep(.el-cascader),
+.ed-old :deep(.el-input-number) { width: 100%; }
+.ed-old :deep(.el-input-number) { max-width: 260px; }
+.ed-old__time { color: #606266; font-size: 13.5px; line-height: 32px; }
+
 /* ============ 自适应字段网格 ============ */
 /* 用 auto-fill 自适应：宽屏 3~4 列、窄屏 2 列，右边缘永远齐平（替换旧的 300px 定宽补丁） */
 .ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 20px; }
@@ -1340,8 +1342,10 @@ onBeforeUnmount(disconnectSections)
 /* ============ 阶梯价：批量价格与 PIN 阶梯用同一套视觉 ============ */
 .ed-ladder { max-width: 520px; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
-.ed-ladder__hd { grid-template-columns: 1fr 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
-.ed-ladder__row { grid-template-columns: 1fr 1fr 56px; margin-bottom: 6px; }
+.ed-ladder__hd { grid-template-columns: 1fr 20px 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
+.ed-ladder__row { grid-template-columns: 1fr 20px 1fr 56px; margin-bottom: 6px; }
+/* 阶梯价中间的「×」分隔符，对齐旧后台「数量 × 价格」的视觉 */
+.ed-ladder__x { text-align: center; color: #909399; }
 /* 阶梯操作条：用上边线和渐变把「改价」与「增删/重算」分开，按钮统一尺寸 */
 .ed-ladder__ops {
   display: flex; align-items: center; gap: 8px;
