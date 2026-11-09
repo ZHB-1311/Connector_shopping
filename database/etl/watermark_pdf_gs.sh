@@ -32,6 +32,25 @@ flock -n 9 || exit 0
 
 log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 
+# gs_watermark：把 <源 PDF> 打成水印版写到 <输出>，失败时自动「先修复再打水印」
+# 为什么需要两遍：部分 PDF 自身 q/Q 不平衡（gs 警告 "unbalanced q/Q operators"），
+# 直接注入 BeginPage 水印会崩在 /invalidaccess in --.beginpage--；
+# 先用同一套 pdfwrite 无损重写一遍把 q/Q 配平，第二遍就能正常打水印（实测 PJ-307C 两遍法 OK）
+gs_watermark() {
+    local src="$1" out="$2"
+    "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+        -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$src" >>"$LOG" 2>&1 && return 0
+    # 第一遍失败 → 修复重建到临时文件，再对修复后的文件打水印
+    local fix="$out.fix.$$.pdf"
+    "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
+    if [ -s "$fix" ]; then
+        "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+            -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$fix" >>"$LOG" 2>&1 && { rm -f "$fix"; return 0; }
+    fi
+    rm -f "$fix"
+    return 1
+}
+
 candidates=0; updated=0; failed=0
 while IFS= read -r -d '' cache; do
     [ "$updated" -ge "$MAX" ] && break
@@ -60,8 +79,7 @@ while IFS= read -r -d '' cache; do
     candidates=$((candidates + 1))
 
     tmp="$cache.gs.$$.pdf"
-    if "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
-            -sDEVICE=pdfwrite -sOutputFile="$tmp" -c "$PS" -f "$src" >>"$LOG" 2>&1; then
+    if gs_watermark "$src" "$tmp"; then
         if [ -s "$tmp" ]; then
             mv -f "$tmp" "$cache"
             chown www:www "$cache" 2>/dev/null
