@@ -27,6 +27,9 @@ class WebBase extends BaseController
                 session('home_user_id', $this->uid);
             }
         }
+
+        // 反爬校验：缺约定头/脚本 UA 直接 403（放在登录解析之后、游客也会过这道）
+        $this->antiScrape();
     }
 
     protected function mergeJsonBody(): void
@@ -66,5 +69,22 @@ class WebBase extends BaseController
     {
         $v = input('param.' . $key);
         return $v === null || $v === '' ? $default : $v;
+    }
+
+    // antiScrape：公开接口的轻量反爬——校验 x-csrf-token 头（前端所有请求都带，PC=pc/小程序=miniapp）+ 挡常见脚本库默认 UA；
+    // 不校验 Referer/Accept：分类页 goods 接口在 Nuxt SSR 期间由 node 服务端发起，没有 Referer，硬校验会打死首屏
+    private function antiScrape(): void
+    {
+        // 头不存在或值不对直接拒；curl/python-requests 默认不带这个头，最廉价的爬虫一步挡掉
+        $csrf = (string) (request()->header('x-csrf-token') ?: request()->header('X-CSRF-TOKEN') ?: '');
+        if (!in_array($csrf, ['pc', 'miniapp'], true)) {
+            exit(json_encode(['code' => 403, 'data' => [], 'msg' => 'forbidden'], JSON_UNESCAPED_UNICODE));
+        }
+        // 空 UA 不挡（Nuxt SSR 的 undici 默认不发 User-Agent，挡了会打死首屏），只挡已知脚本库默认 UA；
+        // 浏览器不在名单里，正常访问不受影响
+        $ua = strtolower((string) request()->header('user-agent', ''));
+        if ($ua !== '' && preg_match('/python-requests|python-urllib|curl\/|wget|go-http-client|java\/|okhttp|scrapy|httpclient|libwww|node-fetch|axios\/[0-9]/', $ua)) {
+            exit(json_encode(['code' => 403, 'data' => [], 'msg' => 'forbidden'], JSON_UNESCAPED_UNICODE));
+        }
     }
 }
