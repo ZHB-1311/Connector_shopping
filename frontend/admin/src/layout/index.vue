@@ -27,6 +27,9 @@
       <PageTabs />
       <el-main class="main"><router-view /></el-main>
     </el-container>
+
+    <!-- 全局产品导入弹窗：挂在布局层，切菜单不销毁（最小化后的后台进度与轮询一直保留） -->
+    <ImportProductsDialog v-model="importDialogVisible" @success="runImportRefresh" />
   </el-container>
 </template>
 
@@ -42,6 +45,9 @@ import SidebarItem from './SidebarItem.vue'
 import PageTabs from './PageTabs.vue'
 // 客服工作台未读角标：布局层负责轮询，侧边栏组件读共享状态
 import { startChatUnreadPoll, stopChatUnreadPoll } from '@/composables/useChatUnread'
+// 产品导入弹窗的全局开关（跨页面存活）
+import { importDialogVisible, runImportRefresh } from '@/composables/useImportDialog'
+import ImportProductsDialog from '@/views/goods/components/ImportProductsDialog.vue'
 
 const config = appConfig
 const userStore = useUserStore()

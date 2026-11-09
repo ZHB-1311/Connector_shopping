@@ -8,7 +8,7 @@
       </div>
       <div class="page-head__ops">
         <el-button type="primary" :icon="Plus" @click="openEditor()">添加商品</el-button>
-        <el-button :icon="Upload" @click="importVisible = true">产品导入</el-button>
+        <el-button :icon="Upload" @click="openImportDialog(load)">产品导入</el-button>
         <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
         <el-button :icon="Search" @click="skuVisible = true">SKU 查询</el-button>
       </div>
@@ -149,10 +149,17 @@
         <el-table-column v-if="!isRecycle" label="排序" width="150" align="center">
           <template #default="{ row }">
             <div class="sort-cell">
-              <el-input-number :model-value="Number(row.sord) || 0" size="small" :controls="false" :min="0"
-                style="width:58px" @change="(v) => saveSort(row, 'sord', v)" />
-              <el-input-number :model-value="Number(row.sort) || 0" size="small" :controls="false" :min="0"
-                style="width:58px" @change="(v) => saveSort(row, 'sort', v)" />
+              <!-- 只有正在编辑的格子才挂 el-input-number，其余行只是纯文本：一页最多只有 1~2 个输入框，
+                   避免原来两列常驻共 200 个数字输入框拖垮主线程 -->
+              <el-input-number v-if="editingSort === row.id + '-sord'" :model-value="Number(row.sord) || 0"
+                size="small" :controls="false" :min="0" style="width:58px" autofocus
+                @change="(v) => saveSort(row, 'sord', v)" @blur="editingSort = ''" />
+              <span v-else class="sort-num" @click="editingSort = row.id + '-sord'">{{ Number(row.sord) || 0 }}</span>
+
+              <el-input-number v-if="editingSort === row.id + '-sort'" :model-value="Number(row.sort) || 0"
+                size="small" :controls="false" :min="0" style="width:58px" autofocus
+                @change="(v) => saveSort(row, 'sort', v)" @blur="editingSort = ''" />
+              <span v-else class="sort-num" @click="editingSort = row.id + '-sort'">{{ Number(row.sort) || 0 }}</span>
             </div>
           </template>
         </el-table-column>
@@ -176,18 +183,8 @@
             </template>
             <template v-else>
               <el-button link type="primary" @click="openEditor(row)">编辑</el-button>
-              <el-dropdown trigger="click" @command="(c) => onRowCommand(c, row)">
-                <el-button link type="primary">更多<el-icon><ArrowDown /></el-icon></el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="detail">查看详情</el-dropdown-item>
-                    <el-dropdown-item command="wholesale">设置批发价</el-dropdown-item>
-                    <el-dropdown-item command="privilege">权限设置</el-dropdown-item>
-                    <el-dropdown-item command="clearance">加入清仓</el-dropdown-item>
-                    <el-dropdown-item command="del" divided>删除</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
+              <!-- 用单个共享弹层替代每行一个 el-dropdown（原来 100 行 = 100 个 popper 触发器），大幅减少组件实例 -->
+              <el-button link type="primary" @click="openMore(row)">更多</el-button>
             </template>
           </template>
         </el-table-column>
@@ -257,7 +254,15 @@
       </template>
     </el-dialog>
 
-    <ImportProductsDialog v-model="importVisible" @success="load" />
+    <el-dialog v-model="moreVisible" title="更多操作" width="320px" destroy-on-close>
+      <div class="more-list">
+        <el-button link type="primary" @click="onMoreCommand('detail')">查看详情</el-button>
+        <el-button link type="primary" @click="onMoreCommand('wholesale')">设置批发价</el-button>
+        <el-button link type="primary" @click="onMoreCommand('privilege')">权限设置</el-button>
+        <el-button link type="primary" @click="onMoreCommand('clearance')">加入清仓</el-button>
+        <el-button link type="danger" @click="onMoreCommand('del')">删除</el-button>
+      </div>
+    </el-dialog>
 
     <ExportProductsDialog v-model="exportVisible" :ids="exportIds" />
 
@@ -291,8 +296,9 @@ import SellerSelect from '@/components/SellerSelect.vue'
 import WholesaleDialog from './components/WholesaleDialog.vue'
 import LogDialog from './components/LogDialog.vue'
 import GoodsEditor from './components/GoodsEditor.vue'
-import ImportProductsDialog from './components/ImportProductsDialog.vue'
 import ExportProductsDialog from './components/ExportProductsDialog.vue'
+// 产品导入弹窗已提升到 layout 全局挂载（切菜单不销毁），这里只调用打开方法
+import { openImportDialog } from '@/composables/useImportDialog'
 
 const tabs = [
   { label: '销售中', type: 2, countKey: 'sellNum' },
@@ -317,6 +323,13 @@ const latestGlm = ref('')
 const cateTree = ref([])
 const selection = ref([])
 const tableRef = ref()
+// editingSort：记录当前点开编辑的排序格子，值是 `${row.id}-${字段名}`；空串表示没有格子处于编辑态。
+// 只有这一行的输入框才会挂载，其余行是纯文本，避免一页常驻上百个 el-input-number。
+const editingSort = ref('')
+// moreVisible：控制「更多操作」弹层显隐；一个弹层复用给所有行，替代原来每行一个 el-dropdown。
+const moreVisible = ref(false)
+// moreRow：当前点「更多」的那一行数据，弹层里的按钮都作用在它上面。
+const moreRow = ref(null)
 
 const filters = reactive({ name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0 })
 const dateRange = ref([])
@@ -361,7 +374,6 @@ const clearanceForm = reactive({
 
 const exportVisible = ref(false)
 const exportIds = ref('')
-const importVisible = ref(false)
 
 const isRecycle = computed(() => activeTab.value === 5)
 const isCheck = computed(() => activeTab.value === 6)
@@ -485,6 +497,26 @@ function toggleTimeSort() { setTimeSort(filters.sort === 1 ? 2 : 1) }
 
 function viewDetail(row) { current.value = row; detailVisible.value = true }
 function openEditor(row) { editorRow.value = row || null; editorVisible.value = true }
+
+// openMore：点某一行的「更多」时打开操作弹层；谁触发——操作列的「更多」按钮，效果——记住该行并弹出操作项。
+function openMore(row) {
+  // 先把当前行存起来，弹层里的按钮要靠它的 id 定位目标商品
+  moreRow.value = row
+  // 再打开弹层
+  moreVisible.value = true
+}
+
+// onMoreCommand：弹层里点某一项时执行对应动作；执行前先收起弹层，避免它盖住后面的确认框。
+function onMoreCommand(cmd) {
+  // 取出刚才记住的那一行
+  const row = moreRow.value
+  // 先把弹层收起
+  moreVisible.value = false
+  // 没有行就什么都不做（防御）
+  if (!row) return
+  // 复用原来的命令分发逻辑，行为和之前的「更多」下拉完全一致
+  onRowCommand(cmd, row)
+}
 
 function onRowCommand(cmd, row) {
   if (cmd === 'detail') viewDetail(row)
@@ -737,6 +769,8 @@ onMounted(async () => {
 .stock { font-size: 12.5px; color: #909399; }
 .stock.warn { color: #f56c6c; font-weight: 600; }
 .sort-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sort-num { cursor: pointer; padding: 0 6px; border-bottom: 1px dashed #dcdfe6; line-height: 22px; }
+.more-list { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .export-msg { margin-top: 10px; color: #606266; }
 .cl-goods { display: flex; flex-direction: column; line-height: 1.5; }
 .cl-goods__name { color: #303133; }
