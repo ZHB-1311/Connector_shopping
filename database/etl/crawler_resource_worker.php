@@ -191,7 +191,7 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
             $host = (string) parse_url($url, PHP_URL_HOST);
             $ch = curl_init();
             curl_setopt_array($ch, [
-                CURLOPT_URL              => $url,
+                CURLOPT_URL              => (strpos($url, '//') === 0 ? 'https:' . $url : $url),
                 CURLOPT_FILE             => $fp,
                 CURLOPT_FOLLOWLOCATION   => true,
                 CURLOPT_MAXREDIRS        => 3,

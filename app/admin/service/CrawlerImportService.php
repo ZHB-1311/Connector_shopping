@@ -1620,10 +1620,24 @@ class CrawlerImportService
     }
 
     /**
+     * absoluteUrl：把协议相对地址（//mm.digikey.com/xxx.pdf）补成 https 绝对地址。
+     * 爬虫常把 <img src="//host/path"> 原样导出，curl 遇到 // 开头会直接报 malformed url。
+     */
+    public function absoluteUrl(string $url): string
+    {
+        $url = trim($url);
+        if (strpos($url, '//') === 0) {
+            return 'https:' . $url;
+        }
+        return $url;
+    }
+
+    /**
      * downloadTo：curl 拉取远端文件到本地（带 UA/按资源域名动态 Referer）；公开供 worker 并行调用
      */
     public function downloadTo(string $url, string $dest, int $timeout, int $maxBytes): bool
     {
+        $url = $this->absoluteUrl($url);   // 协议相对地址统一补 https
         $fp = @fopen($dest, 'wb');
         if (!$fp) {
             return false;
@@ -1631,7 +1645,7 @@ class CrawlerImportService
         $host = (string) parse_url($url, PHP_URL_HOST);
         $ch = curl_init();
         curl_setopt_array($ch, [
-            CURLOPT_URL              => $url,
+            CURLOPT_URL              => $this->absoluteUrl($url),
             CURLOPT_FILE             => $fp,
             CURLOPT_FOLLOWLOCATION   => true,
             CURLOPT_MAXREDIRS        => 3,
