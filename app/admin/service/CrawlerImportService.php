@@ -38,6 +38,38 @@ class CrawlerImportService
         'xkb'     => 1540,
     ];
 
+    // 包装方式（bzdw）标准化映射：规范值只用后台下拉框已有项（编带/吸塑盘/袋装/管装/盒装/箱装/捆/卷/本），不新增
+    // 键为归一化后的原始写法（中英文），值为下拉框规范值；认不出的一律回退「编带」
+    const BZDW_NORM_MAP = [
+        // 编带（含英文卷装料常见写法；散装/裸装按运营口径也归编带）
+        '编带' => '编带', '带装' => '编带', '编带装' => '编带',
+        'reel' => '编带', 'tape' => '编带', 'tape & reel' => '编带', 'tape and reel' => '编带',
+        't&r' => '编带', 'cut tape' => '编带', 'ammo' => '编带', 'ammopack' => '编带',
+        '散装' => '编带', '裸装' => '编带', 'bulk' => '编带', 'loose' => '编带',
+        // 吸塑盘
+        '吸塑盘' => '吸塑盘', '吸塑' => '吸塑盘', '托盘' => '吸塑盘', '盘' => '吸塑盘',
+        '盘装' => '吸塑盘', '圆盘' => '吸塑盘', 'tray' => '吸塑盘',
+        // 袋装
+        '袋' => '袋装', '袋装' => '袋装', '塑料袋' => '袋装', 'bag' => '袋装', 'pouch' => '袋装',
+        // 管装
+        '管' => '管装', '管装' => '管装', 'tube' => '管装', 'stick' => '管装',
+        // 盒装
+        '盒' => '盒装', '盒装' => '盒装', '纸盒' => '盒装', 'box' => '盒装', 'case' => '盒装',
+        // 箱装
+        '箱' => '箱装', '箱装' => '箱装',
+        // 捆
+        '捆' => '捆', '束' => '捆',
+        // 卷
+        '卷' => '卷', '卷装' => '卷', '卷盘' => '卷',
+        // 本
+        '本' => '本', '本装' => '本',
+    ];
+
+    // 包装类规格项关键字：不同分类模板对包装项叫法不同（包装方式/封装方式/包装单位…），匹配时在模板里按这些词找对应项
+    const BZDW_ITEM_KEYWORDS = ['包装方式', '封装方式', '包装单位', '包装类型', '包装形式', '包装', '封装',
+        '包裝方式', '封裝方式', '包裝', '封裝',
+        'packaging', 'package type', 'packing', 'package', 'pack type', 'packagetypename'];
+
     // 图片同步下载的行数上限：小批量当场把图下好，运营立刻能看到；大批量一律走后台队列
     const INLINE_IMAGE_MAX_ROWS = 100;
 
@@ -60,7 +92,8 @@ class CrawlerImportService
         ['stock',        ['库存']],
         ['sales',        ['近期销量', '销量']],
         ['moq',          ['最小起订', '起订']],
-        ['bzdw',         ['包装方式']],
+        ['bzdw',         ['包装方式', '包装单位', '包装类型', '包装形式', '外包装',
+                          'packaging', 'package type', 'packing', 'package', 'pack type']],
         ['bzs',          ['包装规格', '包装数']],
         ['price',        ['单价']],
         ['ladder',       ['价格梯度', '梯度']],
@@ -885,6 +918,64 @@ class CrawlerImportService
         return mb_strtolower(trim((string) $s));
     }
 
+    // normBzdw：把爬虫里的包装方式原始值归一成下拉框规范值；整值命中映射表就用映射值，多字规范值再扫原文子串，都认不出统一回退「编带」
+    private function normBzdw(string $raw): string
+    {
+        $s = trim((string) $raw);                 // 去首尾空白，空值直接返回
+        if ($s === '') {
+            return '';
+        }
+        $key = $this->normText($s);               // 归一化后整值查表（忽略大小写/空白/括号）
+        if (isset(self::BZDW_NORM_MAP[$key])) {
+            return self::BZDW_NORM_MAP[$key];
+        }
+        foreach (self::BZDW_NORM_MAP as $canon) { // 只用 2 字以上规范值扫原文子串（单字的「本/卷/捆」太易误伤，只走整值匹配）
+            if (mb_strlen($canon) >= 2 && mb_stripos($s, $canon) !== false) {
+                return $canon;
+            }
+        }
+        return '编带';                            // 下拉框里对不上的统一回退编带，不新增任何值
+    }
+
+    // isPackItemName：判断一个规格项名是否属于「包装方式」类（模板里可能叫封装方式/包装单位…）
+    private function isPackItemName(string $title): bool
+    {
+        $t = $this->normText($title);             // 归一化项名再比对关键字
+        foreach (self::BZDW_ITEM_KEYWORDS as $kw) {
+            if (mb_stripos($t, $this->normText($kw)) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // findPackItem：在模板项集合里找第一个「包装方式」类项，找不到返回 null（名称优先用模板里的真实叫法）
+    private function findPackItem(array $items): ?array
+    {
+        foreach ($items as $item) {               // items 以归一化名称为键，值含 name 字段
+            if ($this->isPackItemName($item['name'] ?? '')) {
+                return $item;
+            }
+        }
+        return null;
+    }
+
+    // resolvePackItemName：解析某分类模板里包装项的真实名称，没有就退回通用名「包装/方式」
+    private function resolvePackItemName(int $cateId, ?array $specDict): string
+    {
+        if (!$specDict) {                         // 没传规格字典（如预检阶段）直接用通用名
+            return '包装/方式';
+        }
+        $tplIds = $specDict['tpls'][$cateId] ?? [];
+        foreach ($tplIds as $tplId) {             // 遍历该分类所用模板，取第一个包装项真实名称
+            $item = $this->findPackItem($specDict['items'][$tplId] ?? []);
+            if ($item) {
+                return $item['name'] ?? '包装/方式';
+            }
+        }
+        return '包装/方式';
+    }
+
     /** sellerNameIndex：全量商户 [归一化名称 => ['id'=>…,'name'=>…]]（id 升序，撞名取最早） */
     private function sellerNameIndex(): array
     {
@@ -1133,8 +1224,11 @@ class CrawlerImportService
     {
         $tKey = $this->normText($pair['item']);
         $vKey = $this->normText($pair['value']);
+        // 包装方式类参数：模板里项名可能是「包装方式/封装方式/包装单位」等，按关键字在模板里找对应项，而非死等「包装/方式」
+        $isPack = $this->isPackItemName($pair['item']);
         foreach ($tplIds as $tplId) {
-            $item = $dict['items'][$tplId][$tKey] ?? null;
+            $items = $dict['items'][$tplId] ?? [];
+            $item = $isPack ? $this->findPackItem($items) : ($items[$tKey] ?? null);
             if (!$item) {
                 continue;
             }
@@ -1146,12 +1240,17 @@ class CrawlerImportService
         return null;
     }
 
-    /** specItemExists：规格项在模板里是否存在（值是否存在不管） */
+    /** specItemExists：规格项在模板里是否存在（值是否存在不管）；包装类项按关键字在模板里找 */
     private function specItemExists(string $title, array $tplIds, array $dict): bool
     {
         $tKey = $this->normText($title);
+        $isPack = $this->isPackItemName($title);
         foreach ($tplIds as $tplId) {
-            if (isset($dict['items'][$tplId][$tKey])) {
+            $items = $dict['items'][$tplId] ?? [];
+            if (isset($items[$tKey])) {
+                return true;
+            }
+            if ($isPack && $this->findPackItem($items)) {   // 模板项叫「包装方式」但参数写「包装/方式」时也能识别为已存在
                 return true;
             }
         }
@@ -1216,8 +1315,9 @@ class CrawlerImportService
         foreach ($r['params'] as $p) {
             $pairs[] = ['item' => $p['item'], 'value' => $p['value']];
         }
+        // 包装方式：值先归一化成标准单位再去匹配模板（如「盒装」→「盒装」、英文「Tape & Reel」→「编带」），项名统一用通用名，真正按分类匹配在 matchSpecPair 里做
         if ($r['bzdw'] !== '') {
-            $pairs[] = ['item' => '包装/方式', 'value' => $r['bzdw']];
+            $pairs[] = ['item' => '包装/方式', 'value' => $this->normBzdw($r['bzdw'])];
         }
         $seen = [];
         $out = [];
@@ -1267,8 +1367,10 @@ class CrawlerImportService
         foreach ($p['params'] as $pa) {
             $attrs[] = ['name' => $pa['item'], 'value' => $pa['value']];
         }
+        // 包装方式：attrs 展示名用该分类模板里的真实项名（如「封装方式」），值用归一化后的下拉框规范值
         if ($p['bzdw'] !== '') {
-            $attrs[] = ['name' => '包装/方式', 'value' => $p['bzdw']];
+            $packName = $this->resolvePackItemName($cateId, $specDict);
+            $attrs[] = ['name' => $packName, 'value' => $this->normBzdw($p['bzdw'])];
         }
 
         // 替代料：|商品编号|替代型号…|（编号打头沿用历史惯例；rsku_hidden 只藏编号本身，替代型号照常展示）
@@ -1290,7 +1392,7 @@ class CrawlerImportService
             'stock'          => $p['stock'],
             'moq'            => $p['moq'],
             'bzs'            => $p['bzs'],
-            'bzdw'           => $p['bzdw'],
+            'bzdw'           => $this->normBzdw($p['bzdw']),
             'weight'         => $p['weight'],
             'sales'          => $p['sales'],
             'Product_Source' => $productSource,
@@ -1412,8 +1514,10 @@ class CrawlerImportService
         foreach ($p['params'] as $pa) {
             $attrs[] = ['name' => $pa['item'], 'value' => $pa['value']];
         }
+        // 包装方式：attrs 展示名用该分类模板里的真实项名（如「封装方式」），值用归一化后的下拉框规范值
         if ($p['bzdw'] !== '') {
-            $attrs[] = ['name' => '包装/方式', 'value' => $p['bzdw']];
+            $packName = $this->resolvePackItemName($cateId, $specDict);
+            $attrs[] = ['name' => $packName, 'value' => $this->normBzdw($p['bzdw'])];
         }
         $rskuParts = array_merge($p['cnum'] !== '' ? [$p['cnum']] : [], $p['replaces']);
 
@@ -1425,7 +1529,7 @@ class CrawlerImportService
             'stock'          => $p['stock'],
             'moq'            => $p['moq'],
             'bzs'            => $p['bzs'],
-            'bzdw'           => $p['bzdw'],
+            'bzdw'           => $this->normBzdw($p['bzdw']),
             'weight'         => $p['weight'],
             'sales'          => $p['sales'],
             'Product_Source' => $productSource,
