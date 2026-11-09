@@ -1561,12 +1561,17 @@ class CrawlerImportService
         ];
     }
 
-    /** applyPdfFields：PDF 就位后的字段回填（epdf/ppdf 同值 + media 元数据） */
+    /** applyPdfFields：PDF 就位后的字段回填（epdf 存水印缓存地址、ppdf 存原图 + media 元数据） */
     public function applyPdfFields(int $goodsId, string $sku, string $dbPath): void
     {
+        // ⚠ epdf 是「普通用户出口」，与 logoimg 同口径：直接存水印缓存地址
+        //   （/storage/watermark_image_cache/<子目录>/datasheet_watermark.pdf），
+        //   这样任何漏调 mapUrl() 的出口也不会把原图地址露出去；
+        //   缓存实体由 WatermarkService::serve() 按需生成，mapUrl() 对缓存地址幂等（只重算版本令牌）
+        $epdf = \app\service\WatermarkService::cacheUrlFor($dbPath) ?: $dbPath;
         $media = $this->mergeMedia($goodsId, ['type' => 'pdf', 'name' => 'datasheet.pdf', 'path' => ltrim($dbPath, '/'), 'main' => 1, 'sort' => 1]);
         Db::name('goods')->where('id', $goodsId)->update([
-            'epdf'        => $dbPath,
+            'epdf'        => $epdf,
             'ppdf'        => $dbPath,
             'media'       => $media,
             'update_time' => now(),
