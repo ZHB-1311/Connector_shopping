@@ -31,7 +31,8 @@ const props = defineProps({
   total: { type: Number, default: 0 },
   page: { type: Number, default: 1 },
   pageSize: { type: Number, default: 20 },
-  pageSizes: { type: Array, default: () => [10, 20, 50, 100] },
+  // pageSizes：可选每页条数；商品列表每行约 12 个组件，100 行会让主线程卡住，上限砍到 50
+  pageSizes: { type: Array, default: () => [10, 20, 50] },
   height: { type: String, default: 'calc(100vh - 230px)' },
   border: { type: Boolean, default: true },
   stripe: { type: Boolean, default: true },

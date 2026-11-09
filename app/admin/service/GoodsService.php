@@ -169,7 +169,15 @@ class GoodsService
             $od =  'update_time desc, sort desc,id desc';
         }
 
-        $goodsQuery = $goodsModel->where($where);
+        // $listField：列表页真正要用到的列（显式列出，排除 content / attrs / skus /
+        // media / imglist / pin / rsku / beizhu 等大字段）。少 select 这些，100 行响应能从
+        // 几 MB 降到几十 KB，解决后台列表卡顿的主要来源。注意：这里只列 sp_goods 真实存在的列，
+        // cate_pid / cate_ids 实际在关联表上、本表没有，漏列不影响（原本就是空）。
+        $listField = 'id,seller_id,type,name,sub_name,sku,glm,cate_id,brand_id,slider_image,'
+            . 'price,highest_price,original_price,cost_price,postage,weight,moq,'
+            . 'stock,sales,is_show,status,is_del,is_open,isc,is_wholesale,isbrand,isxian,sort,sord,create_time,update_time';
+        // $goodsQuery：当前筛选条件下的查询构造器，下面的 count / paginate / 排序列都复用同一个
+        $goodsQuery = $goodsModel->field($listField)->where($where);
         if (!empty($cateId)) {
             // 分类成员判定：sp_goods.cate_ids JSON 数组（多值索引）
             $goodsQuery->whereRaw(cateMemberWhere($cateId));
