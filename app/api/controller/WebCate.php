@@ -59,9 +59,13 @@ class WebCate extends WebBase
      */
     public function goods(CateService $cateService)
     {
+        // 取分类 id，没传就是 0（全部商品）
         $cateId = intval($this->param('id', 0));
-        $limit = intval($this->param('limit', 60));
-        $page = intval($this->param('page', 1));
+        // 每页条数钳制在 1~100：防止爬虫传 limit=10000 一次拉光全库
+        $limit = min(max(intval($this->param('limit', 60)), 1), 100);
+        // 页码钳制在 1~500：防止无限翻页遍历
+        $page = min(max(intval($this->param('page', 1)), 1), 500);
+
 
         // 商品列表响应缓存（30min，商品增删改后版本号变化自动失效）；key 对参数排序，避免参数顺序影响命中。
         // 末尾 s/n 区分员工/游客，避免游客缓存里的水印图地址发给管理员。
@@ -220,7 +224,8 @@ class WebCate extends WebBase
     public function search(CateService $cateService)
     {
         $keywords = trim((string) $this->param('keywords', $this->param('keyword', '')));
-        $limit = intval($this->param('limit', 40));
+        // 每页条数钳制 1~100：正常前端最多 40，不受影响；防爬虫传超大 limit 一次拉光
+        $limit = min(max(intval($this->param('limit', 40)), 1), 100);
         $cid = intval($this->param('cid', 0));
         // 排序 / 标记筛选 / 库存 / 结果内搜索：与分类页 /api/webCate/goods 同一套参数口径
         $sortname = (string) $this->param('sortname', 'comprehensive');
