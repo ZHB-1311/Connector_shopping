@@ -427,11 +427,15 @@ class Goods extends Base
 
 
     /**
-     * 删除商品
+     * clearall：清空回收站 / 彻底删除指定商品（id='all' 或不传 = 整个回收站）
+     * 按 limit 分批删除，一次只删一批并返回 remaining，前端循环调用直到删完
      */
     public function clearall(GoodsService $goodsService)
     {
-        return json($goodsService->clearGoods(input('post.id')));
+        // 每批条数，缺省 200；上限在 service 里收口到 500
+        $limit = (int) input('post.limit', 200);
+        // 交给 service 执行本批删除并返回 ids/deleted/remaining
+        return json($goodsService->clearGoods(input('post.id'), $limit));
     }
 
     /**

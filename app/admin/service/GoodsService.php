@@ -1359,41 +1359,92 @@ class GoodsService
     }
 
     /**
-     * 清空回收站 / 彻底删除指定商品（id 为空或 'all' 时清空整个回收站）
+     * clearGoods：分批清空回收站 / 彻底删除指定商品（id 为空或 'all' 时清空整个回收站）
+     * 每次最多删 $limit 条，返回本批删掉的 id 与剩余数量；前端循环调用直到 remaining=0
+     * （原来一次 select 全表再逐条删，16000+ 条必超时/耗尽内存，表现为 500）
+     * 顺序刻意「先删库行、再删文件」：中途失败时没删的行仍留在回收站，重试可继续，
+     * 不会出现「库里有行、文件却已删」的半残状态
      */
-    public function clearGoods($id){
-
+    public function clearGoods($id, int $limit = 200): array
+    {
+        // 每批上限收口到 10~500，防止前端传 0 或超大值把参数搞坏
+        $limit = max(10, min(500, $limit));
+        // 规格值表模型：商品删掉后它的规格勾选也要清掉（前台筛选查这张表）
         $val = new GoodsRuleValue();
+        // 商品表模型
         $goodsModel = new GoodsModel();
-        $where[] = ['is_del','=',1];
+        // 回收站条件：is_del=1 即「已移入回收站」的商品
+        $where = [['is_del', '=', 1]];
 
-        // 传入具体 id 时只删这些；传 'all' 或不传则清空整个回收站
+        // 把传入 id 统一成字符串（可能是数组，也可能是逗号串）
         $idStr = is_array($id) ? implode(',', $id) : (string) $id;
+        // 传了具体 id 就只删这些；'all' 或不传 = 整个回收站
         if ($idStr !== '' && $idStr !== 'all') {
-            $ids = array_values(array_filter(array_map('intval', explode(',', $idStr))));
-            $where[] = ['id', 'in', $ids ?: [-1]];
+            // 逐个转整数并去重，防止非数字把 SQL 搞坏
+            $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $idStr)))));
+            // 一个合法 id 都没有时追加 in [-1]，让本批查询直接为空
+            $where[] = ['in', $ids ?: [-1]];
         }
 
-        $fg = $goodsModel->where($where)->select();
+        // 只取本批需要的字段 + 最多 $limit 条，按 id 升序保证循环稳定推进
+        $fg = $goodsModel->where($where)
+            ->field('id,sku,seller_id,slider_image,img3dlist,imglist,logoimg,epdf,ppdf,img2d,img3d,sgsimg,comimg,video_src')
+            ->order('id', 'asc')
+            ->limit($limit)
+            ->select()
+            ->toArray();
 
-        $res = dataReturn(0, '操作成功');
-        foreach ($fg as $k=> $v){
-            // 删除文件字段
+        // 本批实际删掉的商品 id，返回给前端累计进度
+        $doneIds = [];
+
+        foreach ($fg as $v) {
+            // 当前商品 id 转整数
+            $gid = (int) $v['id'];
+            // 先删商品行；这一步成功才算「本批删掉」
+            $res = $goodsModel->delById($gid);
+            // 模型返回非成功（code 不为 0）说明没删掉，跳过文件删除，留到下次重试
+            if (!is_array($res) || ($res['code'] ?? 0) !== 0) {
+                continue;
+            }
+            // 行已删，再清它的规格勾选，避免前台筛选挂悬空数据
+            $val->delByWhere(['goods_id' => $gid]);
+            // 该商品的历史日志一并清掉，避免列表出现悬空商品名
+            Db::name('seller_log')->where('goods_id', $gid)->delete();
+
+            // 删除数据库里各文件字段对应的物理文件
             $this->deleteGoodsFiles($v);
-            Db::name('seller_log')->where('goods_id', $v['id'])->delete();
-            $res = $goodsModel->delById($v['id']);
-            $val->delByWhere(['goods_id'=>$v['id']]);
+
+            // SKU 兼作资源目录名，空 SKU 说明没有资源目录可删
             $sku = (string) ($v['sku'] ?? '');
             if ($sku !== '') {
+                // 删除 /storage/product/<SKU>/ 与水印缓存里的同名目录
                 $this->deleteGoodsResourceDirs($sku);
+                // 留一条「彻底删除」痕迹（商品行已删，商品名留空，SKU 仍在）
+                add_seller_log((int) ($v['seller_id'] ?? 0), $gid, 16, '', $sku);
             }
+
+            // 记录本批删掉的 id
+            $doneIds[] = $gid;
         }
 
+        // 分类缓存里有商品数与列表，删完必须失效
         bumpCateCache();
 
-        $res['msg'] = '操作成功';
-        return $res;
+        // 本批处理完后回收站还剩多少行（前端据此决定是否继续）
+        $remaining = (int) $goodsModel->where($where)->count();
 
+        // 主动释放本请求的查询结果与 PDO 连接，避免长循环把内存留在 worker 里
+        try {
+            Db::connect()->close();
+        } catch (\Throwable $e) {
+            // 关闭失败不影响删除结果，忽略
+        }
+
+        return dataReturn(0, '操作成功', [
+            'ids'       => $doneIds,
+            'deleted'   => count($doneIds),
+            'remaining' => $remaining,
+        ]);
     }
 
     /**

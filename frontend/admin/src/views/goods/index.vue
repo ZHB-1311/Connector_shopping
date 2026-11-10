@@ -685,13 +685,57 @@ function openExport() {
   exportVisible.value = true
 }
 
+// clearAll：点「清空回收站」时触发；按批循环调接口直到删完（一次删 16000+ 条会 500 超时）
+// 已删的批次不会回滚，中断后再次点击可继续
 async function clearAll() {
+  // 先让用户确认，红色危险弹窗，避免误点
   try { await confirmBox('确定清空回收站？回收站内商品的数据与图片/资料文件夹都会一并删除，不可恢复', true) } catch (e) { return }
+  // 记录开始时的回收站总数，用于最后的成功提示
+  const totalStart = total.value || 0
+  // 累计本次已删条数
+  let deleted = 0
+  // 连续无进展次数，防止服务端异常时空转重试
+  let fails = 0
+  // 常驻进度提示，duration:0 表示不自动关闭，循环里手动改文字
+  const tip = ElMessage({ message: '正在清空回收站…', duration: 0, type: 'info' })
   try {
-    await request.post('/admin/goods/clearall', { id: 'all' })
-    ElMessage.success('回收站已清空')
+    // 死循环，由内部 break 或 throw 退出（删完 / 卡住 / 出错）
+    while (true) {
+      // 每批最多 200 条；单批给足 10 分钟（每批要删磁盘目录，比普通接口慢）
+      const res = await request.post('/admin/goods/clearall', { id: 'all', limit: 200 }, { timeout: 10 * 60 * 1000 })
+      // 后端没返回时用空对象兜底
+      const data = res || {}
+      // 本批删掉的数量：优先用 deleted，没有就数 ids 长度
+      const n = Number(data.deleted || (Array.isArray(data.ids) ? data.ids.length : 0))
+      // 累计已删
+      deleted += n
+      // 回收站剩余数量
+      const remain = Number(data.remaining ?? 0)
+      // 实时刷新进度文字
+      tip.message = `正在清空回收站… 已删 ${deleted}，剩余 ${remain}`
+      // 剩余为 0 说明清完了
+      if (remain <= 0) break
+      // 本批一条都没删却有剩余：说明卡住了（权限/文件锁），计数后决定是否放弃
+      if (n === 0) {
+        fails += 1
+        // 连续两批没进展就报错退出，不再无限循环
+        if (fails >= 2) throw new Error('有商品未能删除')
+      } else {
+        // 有进展就把失败计数清零
+        fails = 0
+      }
+    }
+    // 全部删完给成功提示
+    ElMessage.success(totalStart ? `回收站已清空（共 ${totalStart} 件）` : '回收站已清空')
+  } catch (e) {
+    // 任一批失败：不自动重试，告诉用户已删多少、可再次点击继续
+    ElMessage.warning(`清空中断：已删 ${deleted} 件，可再次点击「清空回收站」继续`)
+  } finally {
+    // 关掉常驻提示
+    tip.close()
+    // 无论成功失败都刷新列表和 tab 计数
     load()
-  } catch (e) {}
+  }
 }
 
 const skuVisible = ref(false)
