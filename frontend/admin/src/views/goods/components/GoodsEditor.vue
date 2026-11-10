@@ -1294,13 +1294,19 @@ onBeforeUnmount(disconnectSections)
 
 /* ============ 旧后台风格两列布局 ============ */
 /* ed-old：固定两列，is-full 占满整行；对齐旧后台「一行两个字段」的排布 */
-.ed-old { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; }
+/* ed-old：auto-fill 多列——宽屏一行能并排看到更多字段；输入框定宽，不撑满格子 */
+.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); column-gap: 24px; row-gap: 0; }
 .ed-old .is-full { grid-column: 1 / -1; }
+/* 普通字段输入框定宽，左对齐排布，一眼能扫到更多字段 */
 .ed-old :deep(.el-input),
 .ed-old :deep(.el-select),
-.ed-old :deep(.el-cascader),
-.ed-old :deep(.el-input-number) { width: 100%; }
-.ed-old :deep(.el-input-number) { max-width: 260px; }
+.ed-old :deep(.el-cascader) { width: 200px; }
+.ed-old :deep(.el-input-number) { width: 150px; }
+/* 整行字段（名称/料号/分类/替代料号等）输入框稍宽，但仍不撑满整行 */
+.ed-old .is-full :deep(.el-input),
+.ed-old .is-full :deep(.el-select),
+.ed-old .is-full :deep(.el-cascader) { width: 320px; }
+.ed-old .is-full :deep(.el-input-number) { width: 200px; }
 .ed-old__time { color: #606266; font-size: 13.5px; line-height: 32px; }
 
 /* ============ 自适应字段网格 ============ */
@@ -1321,8 +1327,8 @@ onBeforeUnmount(disconnectSections)
 .ed-item--wide { display: block; }
 .ed-item--wide :deep(.el-input),
 .ed-item--wide :deep(.el-textarea) { width: 100%; }
-.ed-inline { display: flex; align-items: center; gap: 6px; width: 100%; }
-.ed-inline :deep(.el-input-number) { flex: 1; min-width: 0; }
+.ed-inline { display: flex; align-items: center; gap: 6px; width: auto; }
+.ed-inline :deep(.el-input-number) { flex: none; width: 150px; }
 .ed-switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 
 /* ============ 基础信息：替代料号 ============ */

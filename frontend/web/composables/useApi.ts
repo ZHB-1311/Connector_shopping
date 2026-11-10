@@ -16,8 +16,19 @@ function base(): string {
   }
 }
 
+// authHeaders：构造每个请求都带的头；token 改成读动态签发的 cookie（客户端）或 SSR 上下文（服务端），
+// 不再用写死的 'pc'（那个常量等于公开，谁都能抄）
 function authHeaders(): Record<string, string> {
-  const headers: Record<string, string> = { 'x-csrf-token': 'pc' }
+  // 默认头先留空，下面按运行环境填真实 token
+  const headers: Record<string, string> = { 'x-csrf-token': '' }
+  // 服务端渲染：直接拿中间件挂在请求上的 token（SSR 的 $fetch 源 IP 是服务器，PHP 用 'ssr' 标记放行）
+  if (import.meta.server) {
+    const e = useRequestEvent()
+    headers['x-csrf-token'] = (e?.context?.apiToken as string) || ''
+  } else {
+    // 客户端：从浏览器 cookie 读（中间件每次页面加载都刷新过）
+    headers['x-csrf-token'] = readCookie('web_api_tk')
+  }
   try {
     const t = useCookie('token').value
     if (t) headers.Authorization = `Bearer ${t}`
@@ -26,6 +37,14 @@ function authHeaders(): Record<string, string> {
   }
   return headers
 }
+
+// readCookie：从 document.cookie 里按名取值（不加这个函数就自己写一段解析）
+function readCookie(name: string): string {
+  if (typeof document === 'undefined') return ''
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
+  return m ? decodeURIComponent(m[1]) : ''
+}
+
 
 export class ApiError extends Error {
   code: number
