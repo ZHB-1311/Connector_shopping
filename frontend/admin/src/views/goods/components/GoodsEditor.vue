@@ -892,8 +892,6 @@ async function open() {
     } else {
       fillForm({ is_show: 1, unit: 'PCS', shudi: 1 })
       form.gid = 0
-      // 新增商品：默认展示一行空 PIN（不显示空状态框）
-      if (!form.pin.length) addPin()
     }
   } catch (e) { /* ignore */ } finally {
     loading.value = false
