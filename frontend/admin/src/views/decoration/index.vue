@@ -52,7 +52,7 @@
         <el-form-item label="名称/描述" prop="name">
           <el-input v-model="form.name" placeholder="展示名称或备注，可空" />
         </el-form-item>
-        <el-form-item label="图片/Logo" prop="pic_url">
+        <el-form-item label="图片/Logo" prop="picList">
           <!-- ImageUploader 输出字符串数组，这里限制最多 1 张，绑定到 form.picList -->
           <ImageUploader v-model="form.picList" :limit="1" />
         </el-form-item>
@@ -88,6 +88,9 @@ import ImageUploader from '@/components/ImageUploader.vue'
 import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
+// pickList：通用列表解析工具，兼容 [..] / {data:[..]} / {list:{data:[..]}} 多种分页形态
+// （本页后端 paginate 直接返回分页对象，手写 res.data.list 取不到，必须用这个）
+import { pickList } from '@/utils/list'
 
 // posLabel：当前 Tab 的中文名，弹窗标题会带上，便于区分在给哪块新增
 const posLabel = computed(() => {
@@ -119,9 +122,13 @@ const formRef = ref()
 // form：弹窗表单数据，picList 专门给 ImageUploader 用（数组）
 const form = reactive({ id: 0, position: 1, sub_position: 2, name: '', picList: [], target_url: '', sort: 0, status: 1 })
 
-// formRules：仅 name/pic_url/sort 必填；pic_url 必填靠校验 picList 是否有值
+// formRules：名称/图片必填、排序必填；图片校验 picList（上传组件的数组），与后端 pic_url 必填对齐
 const formRules = computed(() => ({
+  // 名称不能为空，否则前台卡片标题是空的
   name: [{ required: true, message: '请填写名称/描述', trigger: 'blur' }],
+  // picList 为空数组即没有图片，提前拦住，免得提交后被后端打回
+  picList: [{ required: true, message: '请上传图片/Logo', trigger: 'change' }],
+  // 排序值允许 0，所以只要求字段存在
   sort: [{ required: true, message: '请填写排序值', trigger: 'blur' }]
 }))
 
@@ -141,10 +148,10 @@ async function load() {
     const body = { position: activePosition.value, page: 1, limit: 200 }
     // 有关键字才带上，避免空串误匹配
     if (keyword.value) body.name = keyword.value
-    // 列表接口走 POST，返回结构含 data.list
+    // 列表接口返回 { code, data:分页对象 }，拦截器已剥掉外层，这里用 pickList 统一取值
     const res = await request.post('/admin/decoration/index', body)
-    // 取 data.list，没有就兜底空数组
-    list.value = res?.data?.list || []
+    // pickList 能吃下分页对象里的 data 数组，取不到就兜底空数组
+    list.value = pickList(res)
   } catch (e) {
     // 出错清空，避免展示旧数据
     list.value = []
@@ -232,8 +239,8 @@ async function remove(row) {
 // toggleStatus：卡片上的启停开关，直接改这一条的 status
 async function toggleStatus(row, val) {
   try {
-    // 调编辑接口只更新 status 字段
-    await request.post('/admin/decoration/edit', { id: row.id, status: val })
+    // 编辑接口有必填校验（position/name/pic_url/sort），只发 id+status 会被拒，所以整行回传
+    await request.post('/admin/decoration/edit', { ...row, status: val })
     ElMessage.success(val ? '已启用' : '已停用')
   } catch (e) {
     // 失败把开关拨回原值

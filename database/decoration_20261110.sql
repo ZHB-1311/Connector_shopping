@@ -23,21 +23,26 @@ CREATE TABLE IF NOT EXISTS `sp_decoration` (
 
 -- +----------------------------------------------------------------------
 -- | 后台菜单：挂在「网站」分组下，与「网站轮播」同级（取其 pid）。
--- | 注意 menuTree 的取数条件是 status=1 且 is_menu=2。
+-- | 注意 menuTree 的取数条件是 status=1 且 is_menu=2；hidden=2 才是「可见」。
+-- | path 必须带前导斜杠：动态路由会剥掉它注册，但侧边栏是拿 path 直接 router.push，
+-- | 少了斜杠会变成相对当前路由跳转（跳到 /xxx/decoration/index）。
+-- | 幂等：已存在同 component 的节点就不再插，重复执行安全。
 -- +----------------------------------------------------------------------
 INSERT INTO `sp_admin_node`
   (`pid`, `name`, `auth`, `path`, `icon`, `component`, `hidden`, `is_menu`, `status`, `sort`)
 SELECT
-  pid,                                    -- 与「网站轮播」同父，即「网站」分组
+  p.pid,                                  -- 与「网站轮播」同父，即「网站」分组
   'Logo墙管理',
-  'admin/decoration/index',                -- 权限串(与路由一致即可)
-  'decoration/index',
+  'decoration/index',                      -- 权限串：与其它节点同口径（不带 admin/ 前缀），
+                                           -- 否则 resolveEndpoint 会拼成 /admin/admin/... 且角色鉴权 key 对不上
+  '/decoration/index',                    -- 侧边栏直接用它 push，必须有前导斜杠
   'Picture',                              -- 图标
   'decoration/index',                     -- 前端 customScreens 的 key
-  0,
+  2,                                      -- hidden=2 表示菜单可见
   2,                                      -- is_menu=2 才是菜单项
   1,
   50
-FROM `sp_admin_node`
-WHERE component = 'slider/index'
+FROM `sp_admin_node` p
+WHERE p.component = 'slider/index'
+  AND (SELECT COUNT(*) FROM (SELECT id FROM `sp_admin_node` WHERE component = 'decoration/index') t) = 0
 LIMIT 1;

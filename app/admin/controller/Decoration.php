@@ -5,7 +5,9 @@
 namespace app\admin\controller;
 
 use app\admin\service\DecorationService;
-use app\model\system\Decoration;
+// 模型必须起别名：本控制器类名也叫 Decoration，直接 use 同名类会触发
+// 「Cannot declare class app\admin\controller\Decoration because the name is already in use」
+use app\model\system\Decoration as DecorationModel;
 
 class Decoration extends Base
 {
@@ -40,9 +42,14 @@ class Decoration extends Base
     /**
      * 删除
      */
-    public function del(Decoration $model)
+    public function del(DecorationModel $model)
     {
-        return json($model->delById(input('param.id')));
+        // 先转 int 再判断：delById 形参是 int，缺 id 时 input 返回 null 会抛 TypeError→500
+        $id = (int) input('param.id');
+        if ($id <= 0) {
+            return json(dataReturn(-1, '缺少主键'));
+        }
+        return json($model->delById($id));
     }
 
     /**

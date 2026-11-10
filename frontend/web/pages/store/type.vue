@@ -24,8 +24,8 @@
               v-for="b in pg"
               :key="b.id"
               class="bt-hot__card"
-              :href="b.link"
-              target="_blank"
+              :href="b.link || 'javascript:;'"
+              :target="b.link ? '_blank' : undefined"
               rel="noopener noreferrer nofollow"
               :title="b.name"
             >
@@ -123,8 +123,17 @@ const { data: decoHot } = await useAsyncData('store-type-deco', async () => {
 const hotBrands = computed<any[]>(() => {
   const deco = decoHot.value?.list || []
   if (deco.length) {
-    // 把装修块字段映射成模板要的 {id,name,link,logo}
-    return deco.map((d: any) => ({ id: d.id, name: d.name, link: d.target_url, logo: d.pic_url }))
+    // 把装修块字段映射成模板要的 {id,name,link,logo}；链接去空格，空串由模板兜底成不可点
+    return deco.map((d: any) => ({
+      // 装修行 id，仅作 v-for key
+      id: d.id,
+      // 品牌名，用于 title/首字母兜底
+      name: d.name,
+      // 点击跳转链接，可能为空
+      link: String(d.target_url || '').trim(),
+      // logo 图地址，加载失败时模板显示首字母
+      logo: d.pic_url
+    }))
   }
   return data.value?.hot || []
 })

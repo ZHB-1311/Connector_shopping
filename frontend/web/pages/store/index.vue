@@ -47,7 +47,8 @@
             <div class="st-carousel__track" :style="{ transform: `translate3d(-${hotIdx * 100}%, 0, 0)` }">
               <div v-for="(page, pi) in hotPages" :key="pi" class="st-shops">
                 <!-- 热门店铺卡片只展示 logo 图（不显示公司名）；图挂了就整块隐藏，不留文字占位 -->
-                <NuxtLink v-for="vo in page" v-show="!imgFail[vo.k]" :key="vo.k" class="st-shop" :to="vo._link || `/store/${vo.id}`" :target="vo._deco ? '_blank' : undefined" :title="vo.title">
+                <!-- 装修块条目不一定有跳转链接：没有就不加 href（装饰 id 不是店铺 id，不能拼 /store/<id>） -->
+                <NuxtLink v-for="vo in page" v-show="!imgFail[vo.k]" :key="vo.k" class="st-shop" :to="vo._link || undefined" :target="vo._external ? '_blank' : undefined" :title="vo.title">
                   <span class="st-shop__logo">
                     <img :src="vo.shop_logo" :alt="vo.title" loading="lazy" @error="imgFail[vo.k] = true" />
                   </span>
@@ -269,9 +270,26 @@ const tseller = computed<any[]>(() => {
   const deco = decoShop.value?.list || []
   if (deco.length) {
     // 装修块点击走自定义链接(_link)，key 用 d 前缀避免和店铺 id 冲突
-    return deco.map((d: any) => ({
-      id: d.id, k: 'd' + d.id, shop_logo: d.pic_url, title: d.name, _link: d.target_url, _deco: true
-    }))
+    return deco.map((d: any) => {
+      // 去掉首尾空格，避免链接里混进空格导致点不开
+      const to = String(d.target_url || '').trim()
+      return {
+        // 装修行 id，仅作标识，不再当店铺 id 拼路由
+        id: d.id,
+        // k 加 d 前缀，和下方真实店铺的 s 前缀区分，防止 imgFail 互相串
+        k: 'd' + d.id,
+        // 卡片只认 shop_logo 字段
+        shop_logo: d.pic_url,
+        // 标题用于 title 提示
+        title: d.name,
+        // 没有链接就留空，模板会渲染成不带 href 的卡片
+        _link: to,
+        // 只有外链才新开窗口，站内链接保持同窗跳转
+        _external: /^https?:\/\//i.test(to),
+        // 标记来自装修块
+        _deco: true
+      }
+    })
   }
   return (data.value?.tseller || []).map((s: any) => ({
     ...s, k: 's' + s.id, title: shopName(s), _deco: false
