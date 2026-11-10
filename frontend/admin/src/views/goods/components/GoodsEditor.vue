@@ -1,7 +1,7 @@
 <template>
   <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" fullscreen
     class="goods-editor-dialog" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
-    <el-form ref="formRef" v-loading="loading" :model="form" label-width="120px" :rules="rules" class="ed-form"
+    <el-form ref="formRef" v-loading="loading" :model="form" label-width="92px" :rules="rules" class="ed-form"
       @submit.prevent>
       <!-- 摘要条：始终知道在编辑哪个商品；滚出第一屏后仍可见 -->
       <div class="ed-summary">
@@ -1275,36 +1275,40 @@ onBeforeUnmount(disconnectSections)
 .ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
 
 /* ============ 分区卡片 ============ */
-.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 14px; }
-.ed-sec__hd { padding: 12px 16px 10px; border-bottom: 1px solid #f0f2f5; }
-.ed-sec__hd h3 { margin: 0; font-size: 15.5px; font-weight: 600; color: #1f2d3d; }
-.ed-sec__hd p { margin: 4px 0 0; font-size: 12.5px; color: #909399; line-height: 1.5; }
+.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 8px; }
+.ed-sec__hd { padding: 8px 12px 6px; border-bottom: 1px solid #f0f2f5; }
+.ed-sec__hd h3 { margin: 0; font-size: 14px; font-weight: 600; color: #1f2d3d; }
+.ed-sec__hd p { margin: 2px 0 0; font-size: 12px; color: #909399; line-height: 1.4; }
 .ed-sec__hd .req { color: var(--el-color-danger); font-style: normal; }
-.ed-sec__bd { padding: 14px 16px 4px; }
+.ed-sec__bd { padding: 8px 12px 2px; }
 .ed-sec__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 
 /* 卡片内小节：价格/库存/阶梯等分组，用左侧竖线区分，不套盒子避免边框叠边框 */
-.ed-sub { margin-bottom: 16px; }
+.ed-sub { margin-bottom: 10px; }
 .ed-sub__hd {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-bottom: 10px; padding-left: 8px; border-left: 3px solid var(--el-color-primary);
-  font-size: 13.5px; font-weight: 600; color: #409eff; line-height: 18px;
+  margin-bottom: 6px; padding-left: 8px; border-left: 3px solid var(--el-color-primary);
+  font-size: 13px; font-weight: 600; color: #409eff; line-height: 16px;
 }
 .ed-sub__ops { display: flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 400; }
 
 /* ============ 旧后台风格两列布局 ============ */
-/* ed-old：标签在上、输入框在下并撑满列宽；auto-fill 多列铺满整行（无右侧空白），最大化每屏可见字段数 */
-.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 16px; row-gap: 0; align-items: start; }
+/* ed-old：标签在左(小字)、输入框吃满整列；auto-fill 多列铺满整行，间距压到最小，密到极致 */
+.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 12px; row-gap: 0; align-items: start; }
 .ed-old .is-full { grid-column: 1 / -1; }
-/* 每个字段：标签在上、控件在下，控件撑满列宽，避免「标签左 + 定宽框」造成的右侧留白 */
-.ed-old :deep(.el-form-item) { display: flex; flex-direction: column; align-items: stretch; margin-bottom: 6px; min-width: 0; }
-.ed-old :deep(.el-form-item__label) { text-align: left; justify-content: flex-start; line-height: 1.3; padding: 0 0 4px; }
-.ed-old :deep(.el-form-item__content) { line-height: normal; }
+/* 标签在左、单行不换行，控件撑满剩余列宽，不浪费一点横向空间 */
+.ed-old :deep(.el-form-item) { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 3px; min-width: 0; }
+.ed-old :deep(.el-form-item__label) { flex: none; width: 92px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-old :deep(.el-form-item__content) { flex: 1; min-width: 0; line-height: 28px; }
 .ed-old :deep(.el-input),
 .ed-old :deep(.el-select),
 .ed-old :deep(.el-cascader),
 .ed-old :deep(.el-input-number) { width: 100%; }
-.ed-old__time { color: #606266; font-size: 13.5px; line-height: 32px; }
+/* 控件高度压到 28px，进一步压缩竖向占用 */
+.ed-old :deep(.el-input__wrapper),
+.ed-old :deep(.el-select__wrapper) { min-height: 28px; }
+.ed-old :deep(.el-input-number .el-input__wrapper) { padding-left: 6px; padding-right: 6px; }
+.ed-old__time { color: #606266; font-size: 12.5px; line-height: 28px; }
 
 /* ============ 自适应字段网格 ============ */
 /* 用 auto-fill 自适应：宽屏 3~4 列、窄屏 2 列，右边缘永远齐平（替换旧的 300px 定宽补丁） */
