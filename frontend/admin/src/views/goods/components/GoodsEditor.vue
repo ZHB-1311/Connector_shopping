@@ -69,27 +69,6 @@
             </header>
             <div class="ed-sec__bd">
               <div class="ed-sub">
-                <div class="ed-sub__hd">价格</div>
-                <div class="ed-old ed-old--3">
-                  <el-form-item label="今日价格">
-                    <div class="ed-inline">
-                      <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
-                      <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
-                        <span class="ed-help">?</span>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                  <el-form-item label="历史最高价">
-                    <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
-                  </el-form-item>
-                  <!-- 旧后台没有的字段：批量价格上浮，归在价格分组里 -->
-                  <el-form-item label="批量价格上浮">
-                    <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
-                  </el-form-item>
-                </div>
-              </div>
-
-              <div class="ed-sub">
                 <div class="ed-sub__hd">价格精度</div>
                 <div class="ed-ladder">
                   <div class="ed-ladder__hd"><span>数量</span><span /><span>价格</span><span /></div>
@@ -109,6 +88,21 @@
               </div>
 
               <div class="ed-old">
+                <!-- 价格三件套并入统一网格，铺满整行、减少滚动行数 -->
+                <el-form-item label="今日价格">
+                  <div class="ed-inline">
+                    <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
+                      <span class="ed-help">?</span>
+                    </el-tooltip>
+                  </div>
+                </el-form-item>
+                <el-form-item label="历史最高价">
+                  <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
+                </el-form-item>
+                <el-form-item label="批量价格上浮">
+                  <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
+                </el-form-item>
                 <!-- 字段顺序与旧后台一致；体积/浏览量为追加的剩余字段 -->
                 <el-form-item label="最小包装数">
                   <el-input-number v-model="form.bzs" :controls="false" :min="0" />
@@ -1294,12 +1288,10 @@ onBeforeUnmount(disconnectSections)
 
 /* ============ 旧后台风格两列布局 ============ */
 /* ed-old：标签在左(小字)、输入框吃满整列；auto-fill 多列铺满整行，间距压到最小，密到极致 */
-.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 12px; row-gap: 0; align-items: start; }
+.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); column-gap: 10px; row-gap: 0; align-items: start; }
 .ed-old .is-full { grid-column: 1 / -1; }
 /* span-2：跨两列，给名称/料号/分类这类需要更长输入框的字段 */
 .ed-old .span-2 { grid-column: span 2; }
-/* ed-old--3：价格行固定三列均分整行宽度，不留右侧空白 */
-.ed-old--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 标签在左、单行不换行，控件撑满剩余列宽，不浪费一点横向空间 */
 .ed-old :deep(.el-form-item) { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 3px; min-width: 0; }
 .ed-old :deep(.el-form-item__label) { flex: none; width: 92px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
