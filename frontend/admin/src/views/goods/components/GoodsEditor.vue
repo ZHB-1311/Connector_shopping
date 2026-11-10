@@ -931,12 +931,24 @@ const primaryCatePath = computed(() => {
   return paths.length ? paths[paths.length - 1].map(Number) : []
 })
 
-// tplByCid：cid（类目 id）→ 规格模板 id：接口的 rule 是全量模板，带 cid；当前 1:1（227 模板 / 227 个 cid）
+// tplByCid：cid（类目 id）→ 规格模板 id。注意 goods_rule_tpl.cid 可能是单值数字，
+// 也可能是 JSON 数组字符串（模板挂多个分类）——JSON 字符串直接 Number() 会得 NaN，
+// 导致二级分类模板匹配不上而错误回退到一级模板（规格值又多又慢）
 const tplByCid = computed(() => {
   const m = new Map()
   for (const r of base.rule || []) {
-    const cid = Number(r.cid ?? 0)
-    if (cid) m.set(cid, Number(r.id))
+    const raw = r.cid
+    let cids = []
+    if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+      try { cids = JSON.parse(raw) } catch { cids = [] }
+    } else {
+      const n = Number(raw)
+      if (n) cids = [n]
+    }
+    for (const c of cids) {
+      const cid = Number(c)
+      if (cid) m.set(cid, Number(r.id))
+    }
   }
   return m
 })
