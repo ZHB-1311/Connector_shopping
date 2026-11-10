@@ -6,13 +6,6 @@
         <h1 class="bt-head__title">连接器黄页</h1>
         <p class="bt-head__sub">汇聚全球优质连接器原厂品牌授权 · 优品现货 · 一站直采</p>
       </div>
-      <div class="bt-head__search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-        <input v-model="keyword" type="text" placeholder="搜索品牌名称 / 英文名" />
-        <button v-if="keyword" type="button" aria-label="清空" @click="keyword = ''">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-        </button>
-      </div>
       <!-- 页头统计：对齐品牌专区 .st-hero__stats 的三列数字，数据来自 /api/webHotBrand/index -->
       <ul class="bt-head__stats">
         <li><b class="num">{{ hotBrands.length }}</b><span>热门推荐</span></li>
@@ -53,17 +46,26 @@
       </div>
     </section>
 
-    <!-- 字母导航（只列有数据的字母；表里还没数据时整条隐藏，避免留一条空导航） -->
-    <nav v-if="letters.length" class="bt-letters" aria-label="品牌首字母">
-      <a
-        v-for="l in letters"
-        :key="l"
-        href="javascript:;"
-        class="bt-letters__item"
-        :class="{ 'is-on': activeLetter === l, 'is-off': !(alist[l] && alist[l].length) }"
-        @click="jump(l)"
-      >{{ l }}</a>
-    </nav>
+    <!-- 字母导航 + 搜索：同一行，搜索框贴右；v-if 只挂在 nav 上，字母没数据时搜索框仍可用 -->
+    <div class="bt-bar">
+      <nav v-if="letters.length" class="bt-letters" aria-label="品牌首字母">
+        <a
+          v-for="l in letters"
+          :key="l"
+          href="javascript:;"
+          class="bt-letters__item"
+          :class="{ 'is-on': activeLetter === l, 'is-off': !(alist[l] && alist[l].length) }"
+          @click="jump(l)"
+        >{{ l }}</a>
+      </nav>
+      <div class="bt-head__search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+        <input v-model="keyword" type="text" placeholder="搜索品牌名称 / 英文名" />
+        <button v-if="keyword" type="button" aria-label="清空" @click="keyword = ''">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+    </div>
 
     <!-- 品牌分区 -->
     <section v-for="l in visibleLetters" :id="`bt-${l}`" :key="l" class="bt-sec" :style="{ '--lc': letterColor(l) }">
@@ -262,8 +264,9 @@ watch(keyword, (v) => {
   position: relative;
   display: flex;
   align-items: center;
-  width: 320px;
-  height: 42px;
+  flex: 0 0 232px;
+  width: 232px;
+  height: 36px;
   padding: 0 12px;
   border: 1.5px solid var(--c-line);
   border-radius: var(--r-pill);
@@ -405,20 +408,29 @@ watch(keyword, (v) => {
   background: var(--c-accent);
 }
 
-/* 字母导航 */
-.bt-letters {
+/* 字母导航 + 搜索外壳：独占一行；吸顶、白底、阴影从 .bt-letters 移到这里，
+   否则内层 nav 吸顶时会脱离外壳背景，滚动中搜索框与白底错位 */
+.bt-bar {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
   margin-bottom: 18px;
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
   backdrop-filter: saturate(1.6) blur(10px);
+}
+/* 字母排布：吃满剩余宽度；容器不够宽时字母自动换行，不会挤扁右侧搜索框 */
+.bt-letters {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .bt-letters__item {
   display: inline-flex;
@@ -543,7 +555,12 @@ watch(keyword, (v) => {
 }
 
 @media (max-width: 760px) {
+  /* 窄屏：搜索框掉到字母条下一行、占满整宽 */
+  .bt-bar {
+    flex-wrap: wrap;
+  }
   .bt-head__search {
+    flex: 1 1 100%;
     width: 100%;
   }
   /* 窄屏：统计条单独占一行，三项均分，避免和标题/搜索框挤在一起 */
