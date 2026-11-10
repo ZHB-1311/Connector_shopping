@@ -229,7 +229,6 @@
                   </div>
                 </div>
               </div>
-              <el-empty v-else description="还没有 PIN 位（可选）" :image-size="56" />
 
               <!-- 轮播图 ↔ PIN 绑定：把每张轮播图指给某个 PIN，前台点 PIN 时切图 -->
               <div v-if="form.pin.length && form.slider_image.length" class="ed-sub">
@@ -342,7 +341,7 @@
                     <el-radio :value="2">下架</el-radio>
                   </el-radio-group>
                 </el-form-item>
-                <el-form-item label="客户标签" class="span-2">
+                <el-form-item label="客户标签">
                   <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
                     <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
                   </el-select>
@@ -550,7 +549,7 @@ const form = reactive({
   is_hot: 2, is_recommend: 2, is_new: 2, is_free: 0, is_discount: 0, label_id: [],
   attr_tpl_id: '',
   update_time: '',
-  listprice: [], pin: []
+  listprice: [], pin: [blankPin()]
 })
 
 const rules = {
