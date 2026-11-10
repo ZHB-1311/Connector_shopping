@@ -28,6 +28,10 @@ export default defineNuxtConfig({
     '/user/apply': { redirect: { to: '/apply', statusCode: 301 } }
   },
   runtimeConfig: {
+    // 反爬 token 签名密钥：必须与后端 PHP .env 的 WEB_API_TOKEN_SECRET 完全一致。
+    // 这个键必须在 runtimeConfig 里显式声明，否则 Nitro 不会注入 NUXT_WEB_API_TOKEN_SECRET，
+    // 中间件会用空串签名 → 所有 /api 请求被 PHP 判 403（首页因此全空白）。
+    webApiTokenSecret: process.env.NUXT_WEB_API_TOKEN_SECRET || '',
     public: {
       // 生产同源；如需指向独立域名可覆盖
       apiBase: process.env.NUXT_PUBLIC_API_BASE || ''
