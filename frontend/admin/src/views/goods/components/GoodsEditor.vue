@@ -3,45 +3,16 @@
     class="goods-editor-dialog" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
     <el-form ref="formRef" v-loading="loading" :model="form" label-width="92px" :rules="rules" class="ed-form"
       @submit.prevent>
-      <!-- 摘要条：始终知道在编辑哪个商品；滚出第一屏后仍可见 -->
-      <div class="ed-summary">
-        <span class="ed-summary__name" :title="form.name">{{ form.name || '未命名商品' }}</span>
-        <span class="ed-summary__sku">{{ form.sku || '未填料号' }}</span>
-        <el-tag size="small" :type="Number(form.is_show) === 1 ? 'success' : 'info'" effect="plain">
-          {{ Number(form.is_show) === 1 ? '上架' : '下架' }}
-        </el-tag>
-        <span class="ed-summary__cate">{{ catePathText }}</span>
-        <!-- 导航收起后的唯一展开入口：导航整条隐藏了，必须留这个按钮否则收起来就回不去 -->
-        <button v-if="navCollapsed" type="button" class="ed-summary__navbtn" title="展开分区导航"
-          @click="navCollapsed = false">☰ 展开导航</button>
-      </div>
-
       <div class="ed-layout">
-        <!-- 左锚点导航：点击平滑滚动到对应分区，滚动时高亮跟随 -->
-        <!-- 收起时不渲染（v-show 会留占位），右侧内容区自动占满全宽 -->
-        <nav v-show="!navCollapsed" class="ed-nav">
-          <!-- 收起开关：点一下把 navCollapsed 置真，整条导航隐藏、内容区变全宽 -->
-          <button type="button" class="ed-nav__toggle" title="收起导航" @click="navCollapsed = true">«</button>
-          <button v-for="s in SECTIONS" :key="s.key" type="button" class="ed-nav__item"
-            :class="{ active: activeSection === s.key }" :title="s.label" @click="scrollToSection(s.key)">
-            <span class="ed-nav__txt">{{ s.label }}</span>
-            <span v-if="sectionBadge(s.key)" class="ed-nav__badge">{{ sectionBadge(s.key) }}</span>
-          </button>
-        </nav>
-
         <div ref="bodyRef" class="ed-body">
           <!-- ① 基本信息 -->
           <section :ref="(el) => setSection('base', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>基本信息</h3>
-              <p>商品是谁的、叫什么、归到哪个分类 —— 带 <i class="req">*</i> 的为必填</p>
-            </header>
             <div class="ed-sec__bd">
               <!-- 对齐旧后台「商品编辑」的字段排布：整行三个输入框在前，其余两列一组 -->
               <div class="ed-old">
                 <el-form-item label="产品规格/名称" prop="name" class="span-2"><el-input v-model="form.name" /></el-form-item>
                 <el-form-item label="产品料号" prop="sku" class="span-2"><el-input v-model="form.sku" /></el-form-item>
-                <el-form-item label="原厂料号"><el-input v-model="form.osku" /></el-form-item>
+                <el-form-item label="原厂料号" class="span-2"><el-input v-model="form.osku" /></el-form-item>
                 <!-- 以下为旧后台没有、但本编辑器需要保留的字段，按同样式追加 -->
                 <el-form-item label="盖楼码" class="span-2"><el-input v-model="form.glm" /></el-form-item>
                 <el-form-item label="所属供应商" class="span-2"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
@@ -49,7 +20,7 @@
                   <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps" clearable
                     style="width:100%" />
                 </el-form-item>
-                <el-form-item label="品牌属地">
+                <el-form-item label="品牌属地" class="span-2">
                   <el-select v-model="form.shudi">
                     <el-option label="进口品牌" :value="1" />
                     <el-option label="国产品牌" :value="2" />
@@ -63,13 +34,12 @@
 
           <!-- ② 价格与库存：价格 / 阶梯 / 库存 / 包装 / 生产 / 统计，按语义分成小卡 -->
           <section :ref="(el) => setSection('price', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>价格与库存</h3>
-              <p>阶梯价改「今日价格 / 历史最高价」后四档自动重算</p>
-            </header>
             <div class="ed-sec__bd">
-              <div class="ed-sub">
-                <div class="ed-sub__hd">价格精度</div>
+              <div class="ed-duo">
+                <!-- 左半：价格精度阶梯；右半：图片附件 -->
+                <div class="ed-duo__left">
+                  <div class="ed-sub">
+                    <div class="ed-sub__hd">价格精度</div>
                 <div class="ed-ladder">
                   <div class="ed-ladder__hd"><span>数量</span><span /><span>价格</span><span /></div>
                   <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
@@ -83,6 +53,49 @@
                   <div class="ed-ladder__ops">
                     <el-button type="primary" plain size="small" @click="addPriceRow">+ 新增一阶</el-button>
                     <el-button size="small" @click="recalcListprice">按今日价/最高价重算</el-button>
+                  </div>
+                </div>
+                  </div>
+                </div>
+
+                <!-- 右半：图片附件 -->
+                <div class="ed-duo__right">
+                  <div class="ed-sub">
+                    <div class="ed-sub__hd">图片附件</div>
+                    <div class="ed-media">
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">轮播图<span class="ed-media__hint">用户端主图，第一张作列表图</span></div>
+                        <ImageUploader v-model="form.slider_image" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">3D图集<span class="ed-media__hint">可拖拽排序</span></div>
+                        <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" sortable />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">2D图</div>
+                        <FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">3D图</div>
+                        <FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">完整SGS图</div>
+                        <FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">完整承诺书</div>
+                        <FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">PDF产品图</div>
+                        <FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">商品视频</div>
+                        <el-input v-model="form.video_src" placeholder="视频地址" />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -107,7 +120,7 @@
                 <el-form-item label="最小包装数">
                   <el-input-number v-model="form.bzs" :controls="false" :min="0" />
                 </el-form-item>
-                <el-form-item label="包装方式">
+                <el-form-item label="包装方式" class="span-2">
                   <el-select v-model="form.bzdw" placeholder="请选择" clearable>
                     <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
                   </el-select>
@@ -173,10 +186,6 @@
 
           <!-- ③ PIN 位：多PIN卡片 + 轮播图绑定（绑定是 PIN 的附属信息，不在图片区） -->
           <section :ref="(el) => setSection('pin', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>PIN 位管理</h3>
-              <p>同一商品的不同脚位/规格，各自有料号与阶梯价；不设 PIN 位就用上面的商品级阶梯价</p>
-            </header>
             <div class="ed-sec__bd">
               <div class="ed-sec__bar">
                 <el-button icon="Plus" @click="addPin">添加PIN</el-button>
@@ -236,55 +245,8 @@
             </div>
           </section>
 
-          <!-- ④ 图片与附件：2 列等高卡片 -->
-          <section :ref="(el) => setSection('media', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>图片与附件</h3>
-              <p>用户端展示图与资料下载文件</p>
-            </header>
-            <div class="ed-sec__bd">
-              <div class="ed-media">
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">轮播图<span class="ed-media__hint">用户端主图，第一张作列表图</span></div>
-                  <ImageUploader v-model="form.slider_image" />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">3D图集<span class="ed-media__hint">可拖拽排序</span></div>
-                  <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" sortable />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">2D图</div>
-                  <FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">3D图</div>
-                  <FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">完整SGS图</div>
-                  <FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">完整承诺书</div>
-                  <FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">PDF产品图</div>
-                  <FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" />
-                </div>
-                <div class="ed-media__card">
-                  <div class="ed-media__hd">商品视频</div>
-                  <el-input v-model="form.video_src" placeholder="视频地址" />
-                </div>
-              </div>
-            </div>
-          </section>
-
           <!-- ⑤ 规格与参数：规格是唯一真源，参数是它的投影，挨着放 -->
           <section :ref="(el) => setSection('spec', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>规格与参数</h3>
-            </header>
             <div class="ed-sec__bd">
               <div class="ed-sub">
                 <!-- 没有规格模板时给引导，不渲染空表格 -->
@@ -370,10 +332,6 @@
 
           <!-- ⑥ 内容与 SEO -->
           <section :ref="(el) => setSection('content', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>内容与 SEO</h3>
-              <p>商品详情正文与搜索引擎优化信息</p>
-            </header>
             <div class="ed-sec__bd">
               <el-form-item label="商品详情" class="ed-item--wide">
                 <el-input v-model="form.content" type="textarea" :rows="16" placeholder="支持 HTML 内容" />
@@ -390,10 +348,6 @@
 
           <!-- ⑦ 邮费与配送 -->
           <section :ref="(el) => setSection('ship', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>邮费与配送</h3>
-              <p>包邮或自定义邮费 + 可选运费模板</p>
-            </header>
             <div class="ed-sec__bd">
               <div class="ed-grid">
                 <el-form-item label="邮费设置">
@@ -416,10 +370,6 @@
 
           <!-- ⑧ 推荐与标签 -->
           <section :ref="(el) => setSection('promo', el)" class="ed-sec">
-            <header class="ed-sec__hd">
-              <h3>推荐与标签</h3>
-              <p>上架状态、首页推荐位与客户标签</p>
-            </header>
             <div class="ed-sec__bd">
               <div class="ed-grid">
                 <el-form-item label="是否上架" prop="is_show">
@@ -1343,7 +1293,10 @@ onBeforeUnmount(disconnectSections)
   border: 1px solid #c0c4cc; color: #909399; font-size: 12.5px; line-height: 14px; text-align: center; cursor: help; flex: none; }
 
 /* ============ 阶梯价：批量价格与 PIN 阶梯用同一套视觉 ============ */
-.ed-ladder { max-width: 680px; }
+/* ed-duo：价格精度与图片附件各占一半 */
+.ed-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ed-duo .ed-media { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ed-ladder { max-width: none; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
 .ed-ladder__hd { grid-template-columns: 1fr 20px 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
 .ed-ladder__row { grid-template-columns: 1fr 20px 1fr 56px; margin-bottom: 6px; }
