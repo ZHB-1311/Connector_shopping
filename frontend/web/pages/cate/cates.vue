@@ -13,9 +13,9 @@
           <b class="num">{{ fmt(total) }}</b>
           <span>个连接器</span>
         </NuxtLink>
-        <form class="ct-search" @submit.prevent>
+        <form class="ct-search" @submit.prevent="jumpToHit">
           <svg class="ct-search__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
-          <input v-model="search" type="text" maxlength="50" placeholder="搜索分类 / 料号" />
+          <input v-model="search" type="text" maxlength="50" placeholder="搜索一级 / 二级分类 / 料号" />
           <button v-if="search" class="ct-search__clear" type="button" aria-label="清空" @click="search = ''">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           </button>
@@ -69,7 +69,7 @@
             :id="`k100${c.id}`"
             :key="c.id"
             class="ct-card"
-            :class="{ 'is-active': activeId === c.id }"
+            :class="{ 'is-active': activeId === c.id, 'is-hit': hitCateId === c.id }"
             :data-id="c.id"
           >
             <header class="ct-card__head">
@@ -81,7 +81,9 @@
               <NuxtLink
                 v-for="s in c.children"
                 :key="s.id"
+                :id="`k200${s.id}`"
                 class="ct-pill"
+                :class="{ 'is-hit': hitSubIds.has(s.id) }"
                 :to="`/cate/${s.id}`"
                 :title="s.name"
               >
@@ -160,6 +162,104 @@ const sideAll = computed(() => {
 })
 /* sideCates：左侧列表直接展示全部分类（已去掉折叠按钮，默认全部展开） */
 const sideCates = computed(() => sideAll.value)
+
+/* ---------- 搜索命中：二级分类高亮 + 滑动定位 ---------- */
+// hitSubIds：本次搜索命中的二级分类 id 集合；模板里用它给胶囊加蓝色描边，让用户一眼看到是哪个二级分类命中
+const hitSubIds = computed<Set<number>>(() => {
+  // 关键词统一转小写去空格，和 filteredCates 保持同一口径，避免大小写不一致导致漏命中
+  const kw = search.value.trim().toLowerCase()
+  // 先准备空的 id 集合，没有命中时模板里 has() 一律为 false
+  const ids = new Set<number>()
+  // 没有关键词说明没在搜索，直接返回空集合
+  if (!kw) return ids
+  // 只遍历过滤后的卡片，保证遍历顺序和屏幕上看到的顺序一致
+  for (const c of filteredCates.value) {
+    // 逐个比对二级分类名，命中就记下它的 id
+    for (const s of c.children || []) {
+      // 二级分类名包含关键词即算命中（与原有过滤逻辑同规则）
+      if (String(s.name || '').toLowerCase().includes(kw)) ids.add(Number(s.id))
+    }
+  }
+  // 返回全部命中的二级分类 id 集合
+  return ids
+})
+
+// firstHit：按页面从上到下的顺序找出第一个命中项，决定「滑动定位」滚到哪里；subId 为 0 表示命中的是一级分类名
+const firstHit = computed<{ cateId: number; subId: number } | null>(() => {
+  // 同样统一小写去空格
+  const kw = search.value.trim().toLowerCase()
+  // 没关键词就没有命中项，直接退出
+  if (!kw) return null
+  // 按显示顺序遍历卡片
+  for (const c of filteredCates.value) {
+    // 一级分类名命中：滚到整张卡片（subId 置 0 标记「命中的是一级」）
+    if (String(c.name || '').toLowerCase().includes(kw)) return { cateId: Number(c.id), subId: 0 }
+    // 再找这张卡片里第一个命中的二级分类
+    const sub = (c.children || []).find((s: any) => String(s.name || '').toLowerCase().includes(kw))
+    // 有命中的二级分类就滚到该胶囊
+    if (sub) return { cateId: Number(c.id), subId: Number(sub.id) }
+  }
+  // 全部没命中
+  return null
+})
+
+// hitCateId：需要常亮蓝框的卡片 id，就是第一个命中所在的卡片，其他卡片不加框避免满屏蓝
+const hitCateId = computed(() => firstHit.value?.cateId || 0)
+
+// scrollToEl：把指定 id 的元素平滑滚进视野，顶部留 96px 给粘性导航条，否则标题会被条子挡住
+function scrollToEl(id: string) {
+  // 服务端没有 DOM，直接返回
+  if (!import.meta.client) return
+  // 元素可能还没渲染出来（比如搜索瞬间列表正在更新），取不到就不滚
+  const el = document.getElementById(id)
+  // 没找到目标锚点直接退出，避免报错
+  if (!el) return
+  // 用「元素距文档顶部的位置 - 96」作为滚动目标，smooth 让滑动过程可见
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 96, behavior: 'smooth' })
+}
+
+// jumpToHit：滚到第一个命中项（二级优先定位胶囊，否则定位卡片）并把左侧树高亮同步过去；回车提交与搜索防抖都会调它
+function jumpToHit() {
+  // 取当前第一个命中项
+  const h = firstHit.value
+  // 没命中就什么都不做，保持用户当前滚动位置
+  if (!h) return
+  // 有 subId 说明命中二级分类，定位胶囊锚点；否则定位卡片锚点
+  scrollToEl(h.subId ? `k200${h.subId}` : `k100${h.cateId}`)
+  // 左侧类目抽屉同步高亮到这张卡片对应的一级分类
+  activeId.value = h.cateId
+}
+
+// 搜索停顿 300ms 后再定位：边打字边滚会一直抖动，体验很差
+let hitTimer: ReturnType<typeof setTimeout> | null = null
+watch(search, () => {
+  // 先把上一次等待中的定时器清掉，保证只有最后一次输入生效
+  if (hitTimer) clearTimeout(hitTimer)
+  // 重新计时，300ms 内没有再输入才真正执行定位
+  hitTimer = setTimeout(() => {
+    // 置空，避免组件卸载后残留
+    hitTimer = null
+    // 执行滑动定位
+    jumpToHit()
+  }, 300)
+})
+
+// resetAll：清空本页所有筛选与定位状态并滚回顶部；由导航「产品目录」派发的 cates:reset 事件触发
+function resetAll() {
+  // 清空右上角搜索框
+  search.value = ''
+  // 清空左侧抽屉的搜索框
+  sideKw.value = ''
+  // 清掉左侧高亮
+  activeId.value = 0
+  // 滚回页面顶部（服务端没有 window，判断一下）
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 页面挂载后监听导航派发的重置事件
+onMounted(() => window.addEventListener('cates:reset', resetAll))
+// 离开页面时移除，避免重复注册（Nuxt 页面切换会复用组件实例）
+onBeforeUnmount(() => window.removeEventListener('cates:reset', resetAll))
 
 /* ---------- 线性图标 ---------- */
 const ICONS = {
@@ -596,6 +696,11 @@ function fmt(n: any) {
   border-color: var(--c-accent);
   box-shadow: 0 0 0 1px var(--c-accent-soft), var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
 }
+/* 搜索命中的卡片：蓝色描边 + 4px 淡蓝光晕；比 .is-active 更明显，命中后一直亮着 */
+.ct-card.is-hit {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 4px rgba(10, 111, 214, 0.14), var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
+}
 .ct-card__head {
   display: flex;
   align-items: center;
@@ -667,6 +772,23 @@ function fmt(n: any) {
   transform: translateY(-1px);
 }
 .ct-pill:hover .ct-pill__cnt {
+  color: rgba(255, 255, 255, 0.82);
+}
+/* 搜索命中的二级分类胶囊：用 inset 阴影画蓝边，不占盒模型所以不会引起 1px 抖动 */
+.ct-pill.is-hit {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  box-shadow: inset 0 0 0 1px var(--c-accent), 0 0 0 3px rgba(10, 111, 214, 0.12);
+}
+.ct-pill.is-hit .ct-pill__cnt {
+  color: var(--c-accent);
+}
+/* 命中项也要保留 hover 反馈：悬停时仍变成实心蓝底白字 */
+.ct-pill.is-hit:hover {
+  background: var(--c-accent);
+  color: #fff;
+}
+.ct-pill.is-hit:hover .ct-pill__cnt {
   color: rgba(255, 255, 255, 0.82);
 }
 .ct-card__empty {

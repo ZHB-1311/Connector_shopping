@@ -179,13 +179,13 @@
       <div class="container hd__navinner">
         <ul class="hd-nav">
           <li>
-            <NuxtLink class="hd-cats" to="/cate/cates">
+            <NuxtLink class="hd-cats" to="/cate/cates" @click="notifyCatesReset">
               <svg class="hd-cats__burger" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
               <span>全部产品分类</span>
             </NuxtLink>
           </li>
           <li v-for="n in navItems" :key="n.to">
-            <NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive(n) }" :to="n.to">
+            <NuxtLink class="hd-nav__link" :class="{ 'is-active': isActive(n) }" :to="n.to" @click="notifyCatesReset">
               <template v-if="n.hot">
                 <svg class="hd-nav__flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c3.9 0 6.5-2.6 6.5-6.2 0-2.5-1.4-4.4-2.6-5.9-1.1-1.4-2.1-2.6-2.1-4.3 0-.9.3-1.7.8-2.4-3.1.7-5.6 3-5.6 6 0 1.2.3 2.1.8 2.9-1 .2-2-.5-2.6-1.4-.7 1.1-1.1 2.4-1.1 3.8C5.9 19.1 8.3 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
                 <em class="hd-nav__hot">{{ n.label }}</em>
@@ -320,6 +320,16 @@ const activeTo = computed(() => {
 // isActive：只给 activeTo 对应的那一项加高亮，其余同级菜单不再连带点亮
 function isActive(n: { to: string }) {
   return n.to === activeTo.value
+}
+
+// notifyCatesReset：点导航「产品目录 / 全部产品分类」时派发重置事件；只在已站在分类索引页时派发，从别的页面点进来新页面本来就是空筛选
+function notifyCatesReset() {
+  // 服务端没有 window，且服务端也不会有点击事件，直接返回
+  if (!import.meta.client) return
+  // 当前不在分类索引页就不需要通知，新打开的页面默认就是无筛选状态
+  if (route.path !== '/cate/cates') return
+  // 派发自定义事件，cates.vue 里监听后会清空搜索词与定位状态
+  window.dispatchEvent(new CustomEvent('cates:reset'))
 }
 
 /* 登录/注册后回跳到「登录前所在的页面」 */
