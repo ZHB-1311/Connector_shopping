@@ -1353,6 +1353,18 @@ onBeforeUnmount(disconnectSections)
   font-size: 13.5px; font-weight: 600; color: #303133; }
 .ed-media__hint { font-weight: 400; font-size: 12.5px; color: #909399; }
 
+/* ed-duo 内媒体卡片压紧，右栏总高与左栏（价格精度+字段信息）对齐 */
+.ed-duo .ed-media { gap: 8px; }
+.ed-duo .ed-media__card { min-height: 0; padding: 6px 10px; }
+.ed-duo .ed-media__hd { margin-bottom: 4px; font-size: 12.5px; }
+.ed-duo .ed-media__hint { font-size: 11.5px; }
+.ed-duo .ed-media__card :deep(.el-upload--picture-card),
+.ed-duo .ed-media__card :deep(.el-upload-dragger) { width: 100%; height: 56px; }
+.ed-duo .ed-media__card :deep(.el-icon--upload) { font-size: 22px; margin-bottom: 0; }
+.ed-duo .ed-media__card :deep(.el-upload-dragger .el-upload__text),
+.ed-duo .ed-media__card :deep(.el-upload__text) { font-size: 11px; margin-top: 0; line-height: 1.4; }
+.ed-duo .ed-media__card :deep(.el-icon.upload-icon) { display: none; }
+
 /* ============ 规格 ============ */
 /* 规格矩阵工具栏：规格名过滤 + 只看已选（一级模板聚合后项很多时用） */
 .ed-spec-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
