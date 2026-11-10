@@ -1312,7 +1312,7 @@ onBeforeUnmount(disconnectSections)
 .ed-ladder-side { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ed-ladder-side :deep(.el-form-item) { margin-bottom: 6px; }
 /* 商品详情文本框高度与右侧图片附件列底边齐平 */
-.ed-detail :deep(.el-textarea__inner) { min-height: 120px !important; height: 120px; }
+.ed-detail :deep(.el-textarea__inner) { min-height: 100px !important; height: 100px; }
 .ed-ladder { max-width: none; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
 .ed-ladder__hd { grid-template-columns: 1fr 20px 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
