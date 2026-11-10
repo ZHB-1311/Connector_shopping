@@ -309,43 +309,45 @@
             </div>
           </section>
 
-          <!-- ⑦ 邮费与配送 -->
-          <section :ref="(el) => setSection('ship', el)" class="ed-sec">
-            <div class="ed-sec__bd">
-              <div class="ed-grid">
-                <el-form-item label="邮费设置">
-                  <el-radio-group v-model="form.freight">
-                    <el-radio :value="0">包邮</el-radio>
-                    <el-radio :value="1">自定义</el-radio>
-                  </el-radio-group>
-                </el-form-item>
-                <el-form-item v-if="Number(form.freight) === 1" label="邮费">
-                  <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
-                </el-form-item>
-                <el-form-item label="运费模板">
-                  <el-select v-model="form.shipping_tpl_id" clearable>
-                    <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
-                  </el-select>
-                </el-form-item>
-              </div>
-            </div>
-          </section>
-
-          <!-- ⑧ 推荐与标签 -->
+          <!-- ⑦ 上架与邮费：左=上架/标签，右=邮费设置 -->
           <section :ref="(el) => setSection('promo', el)" class="ed-sec">
             <div class="ed-sec__bd">
-              <div class="ed-grid">
-                <el-form-item label="是否上架" prop="is_show">
-                  <el-radio-group v-model="form.is_show">
-                    <el-radio :value="1">上架</el-radio>
-                    <el-radio :value="2">下架</el-radio>
-                  </el-radio-group>
-                </el-form-item>
-                <el-form-item label="客户标签">
-                  <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
-                    <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
-                  </el-select>
-                </el-form-item>
+              <div class="ed-duo">
+                <div class="ed-duo__left">
+                  <div class="ed-sub">
+                    <div class="ed-sub__hd">上架设置</div>
+                    <el-form-item label="是否上架" prop="is_show">
+                      <el-radio-group v-model="form.is_show">
+                        <el-radio :value="1">上架</el-radio>
+                        <el-radio :value="2">下架</el-radio>
+                      </el-radio-group>
+                    </el-form-item>
+                    <el-form-item label="客户标签">
+                      <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
+                        <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
+                      </el-select>
+                    </el-form-item>
+                  </div>
+                </div>
+                <div class="ed-duo__right">
+                  <div class="ed-sub">
+                    <div class="ed-sub__hd">邮费设置</div>
+                    <el-form-item label="邮费设置">
+                      <el-radio-group v-model="form.freight">
+                        <el-radio :value="0">包邮</el-radio>
+                        <el-radio :value="1">自定义</el-radio>
+                      </el-radio-group>
+                    </el-form-item>
+                    <el-form-item v-if="Number(form.freight) === 1" label="邮费">
+                      <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
+                    </el-form-item>
+                    <el-form-item label="运费模板">
+                      <el-select v-model="form.shipping_tpl_id" clearable>
+                        <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
+                      </el-select>
+                    </el-form-item>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1182,7 +1184,7 @@ onBeforeUnmount(disconnectSections)
 .ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
 
 /* ============ 分区卡片 ============ */
-.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 8px; }
+.ed-sec { margin-bottom: 10px; }
 .ed-sec__hd { padding: 8px 12px 6px; border-bottom: 1px solid #f0f2f5; }
 .ed-sec__hd h3 { margin: 0; font-size: 14px; font-weight: 600; color: #1f2d3d; }
 .ed-sec__hd p { margin: 2px 0 0; font-size: 12px; color: #909399; line-height: 1.4; }
