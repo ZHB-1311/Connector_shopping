@@ -263,10 +263,6 @@
           <section :ref="(el) => setSection('spec', el)" class="ed-sec">
             <div class="ed-sec__bd">
               <div class="ed-sub">
-                <!-- 没有规格模板时给引导，不渲染空表格 -->
-                <div v-if="!specGroups.length" class="ed-spec-empty">
-                  {{ form.cate_path.length ? '当前分类没有规格模板（或模板无规格项）；已选规格值保存时会原样保留。' : '先选上面的「商品分类」，规格模板会按分类自动匹配。' }}
-                </div>
                 <!-- 规格名 → 规格值 复选框矩阵：勾选即商品的「已选规格值」（只有一份，来自子分类模板） -->
                 <div v-for="grp in specGroups" :key="grp.key" class="ed-spec-grp" :class="`is-${grp.key}`">
                   <div class="ed-spec-grp__hd">
@@ -297,49 +293,6 @@
                     </el-table-column>
                   </el-table>
                 </div>
-
-                <el-form-item label="已选规格值" class="ed-item--wide">
-                  <div class="ed-picked">
-                    <el-tag v-for="r in visibleSelected" :key="r.id" closable size="small"
-                      :type="isForeignPick(r.id) ? 'warning' : ''"
-                      :title="isForeignPick(r.id) ? '不属于当前规格分类，建议点 × 移除' : ''"
-                      class="ed-picked__tag" @close="removePick(r.id)">{{ r.name || ('#' + r.id) }}</el-tag>
-                    <span v-if="!visibleSelected.length" class="ed-tip">未选择</span>
-                    <div v-if="foreignPicks.length" class="ed-tip is-warn">
-                      橙色 {{ foreignPicks.length }} 个不属于当前规格分类（规格分类改过或历史挂错树），建议点 × 移除后再保存
-                    </div>
-                  </div>
-                </el-form-item>
-              </div>
-
-              <div class="ed-sub">
-                <div class="ed-sub__hd">
-                  参数信息
-                  <span class="ed-tip">由上方「规格」勾选派生，只读</span>
-                </div>
-                <el-table v-if="derivedRows.length" :data="derivedRows" size="small" border style="width:100%">
-                  <el-table-column prop="name" label="参数" width="220" />
-                  <el-table-column prop="value" label="参数值" />
-                </el-table>
-                <div v-else class="ed-spec-empty">勾选上方「规格」后，这里会自动生成参数</div>
-                <div class="ed-tip">
-                  品牌、品牌归属地、包装方式由上方对应字段自动生成，无需在参数里填写
-                </div>
-              </div>
-
-              <div class="ed-sub">
-                <div class="ed-sub__hd">
-                  附加参数
-                  <span class="ed-tip">只有规格里没有的参数才在这里补</span>
-                </div>
-                <div class="ed-attr">
-                  <div v-for="(row, i) in attrRows" :key="i" class="ed-attr__row">
-                    <el-input v-model="row.name" placeholder="参数名（规格里没有的）" />
-                    <el-input v-model="row.value" placeholder="参数值" />
-                    <el-button link type="danger" @click="attrRows.splice(i, 1)">删除</el-button>
-                  </div>
-                  <el-button link type="primary" @click="attrRows.push({ name: '', value: '' })">+ 添加附加参数</el-button>
-                </div>
               </div>
             </div>
           </section>
@@ -350,10 +303,10 @@
               <div class="ed-grid">
                 <el-form-item label="SEO标题"><el-input v-model="form.seo_title" /></el-form-item>
                 <el-form-item label="SEO关键词"><el-input v-model="form.seo_keywords" /></el-form-item>
+                <el-form-item label="SEO描述">
+                  <el-input v-model="form.seo_desc" type="textarea" :rows="1" />
+                </el-form-item>
               </div>
-              <el-form-item label="SEO描述" class="ed-item--wide">
-                <el-input v-model="form.seo_desc" type="textarea" :rows="3" />
-              </el-form-item>
             </div>
           </section>
 
