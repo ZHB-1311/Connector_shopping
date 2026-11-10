@@ -40,7 +40,9 @@
                 <div class="ed-duo__left">
                   <div class="ed-sub">
                     <div class="ed-sub__hd">价格精度</div>
-                <div class="ed-ladder">
+                    <!-- 左：阶梯价；右：参考价三件套 -->
+                    <div class="ed-ladder-duo">
+                      <div class="ed-ladder">
                   <div class="ed-ladder__hd"><span>数量</span><span /><span>价格</span><span /></div>
                   <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
                     <el-input v-model="row.num" placeholder="请输入数量" />
@@ -55,32 +57,36 @@
                     <el-button size="small" @click="recalcListprice">按今日价/最高价重算</el-button>
                   </div>
                 </div>
+
+                      <!-- 右：今日价/最高价/批量上浮，参考价紧挨阶梯价 -->
+                      <div class="ed-ladder-side">
+                        <el-form-item label="今日价格">
+                          <div class="ed-inline">
+                            <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+                            <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
+                              <span class="ed-help">?</span>
+                            </el-tooltip>
+                          </div>
+                        </el-form-item>
+                        <el-form-item label="历史最高价">
+                          <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
+                        </el-form-item>
+                        <el-form-item label="批量价格上浮">
+                          <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
+                        </el-form-item>
+                      </div>
+                    </div>
                   </div>
 
                   <!-- 左下：字段信息（价格三件套+库存包装等全部单行字段） -->
                   <div class="ed-sub">
                     <div class="ed-sub__hd">字段信息</div>
                     <div class="ed-old">
-                <!-- 价格三件套并入统一网格，铺满整行、减少滚动行数 -->
-                <el-form-item label="今日价格">
-                  <div class="ed-inline">
-                    <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
-                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
-                      <span class="ed-help">?</span>
-                    </el-tooltip>
-                  </div>
-                </el-form-item>
-                <el-form-item label="历史最高价">
-                  <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
-                </el-form-item>
-                <el-form-item label="批量价格上浮">
-                  <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
-                </el-form-item>
                 <!-- 字段顺序与旧后台一致；体积/浏览量为追加的剩余字段 -->
                 <el-form-item label="最小包装数">
                   <el-input-number v-model="form.bzs" :controls="false" :min="0" />
                 </el-form-item>
-                <el-form-item label="包装方式" class="span-2">
+                <el-form-item label="包装方式">
                   <el-select v-model="form.bzdw" placeholder="请选择" clearable>
                     <el-option v-for="u in PACK_UNITS" :key="u" :label="u" :value="u" />
                   </el-select>
@@ -1300,6 +1306,10 @@ onBeforeUnmount(disconnectSections)
 /* ed-duo：价格精度与图片附件各占一半 */
 .ed-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ed-duo .ed-media { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* 价格精度内部：左阶梯价、右参考价三件套 */
+.ed-ladder-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.ed-ladder-side { display: flex; flex-direction: column; }
+.ed-ladder-side :deep(.el-form-item) { margin-bottom: 6px; }
 .ed-ladder { max-width: none; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
 .ed-ladder__hd { grid-template-columns: 1fr 20px 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
