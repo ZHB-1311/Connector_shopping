@@ -56,51 +56,11 @@
                   </div>
                 </div>
                   </div>
-                </div>
 
-                <!-- 右半：图片附件 -->
-                <div class="ed-duo__right">
+                  <!-- 左下：字段信息（价格三件套+库存包装等全部单行字段） -->
                   <div class="ed-sub">
-                    <div class="ed-sub__hd">图片附件</div>
-                    <div class="ed-media">
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">轮播图<span class="ed-media__hint">用户端主图，第一张作列表图</span></div>
-                        <ImageUploader v-model="form.slider_image" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">3D图集<span class="ed-media__hint">可拖拽排序</span></div>
-                        <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" sortable />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">2D图</div>
-                        <FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">3D图</div>
-                        <FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">完整SGS图</div>
-                        <FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">完整承诺书</div>
-                        <FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">PDF产品图</div>
-                        <FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">商品视频</div>
-                        <el-input v-model="form.video_src" placeholder="视频地址" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ed-old">
+                    <div class="ed-sub__hd">字段信息</div>
+                    <div class="ed-old">
                 <!-- 价格三件套并入统一网格，铺满整行、减少滚动行数 -->
                 <el-form-item label="今日价格">
                   <div class="ed-inline">
@@ -180,6 +140,50 @@
                 <el-form-item v-if="mode === 'edit'" label="最后更新时间" class="is-full">
                   <span class="ed-old__time">{{ form.update_time || '—' }}</span>
                 </el-form-item>
+                  </div>
+                </div>
+              </div>
+
+                <!-- 右半：图片附件 -->
+                <div class="ed-duo__right">
+                  <div class="ed-sub">
+                    <div class="ed-sub__hd">图片附件</div>
+                    <div class="ed-media">
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">轮播图<span class="ed-media__hint">用户端主图，第一张作列表图</span></div>
+                        <ImageUploader v-model="form.slider_image" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">3D图集<span class="ed-media__hint">可拖拽排序</span></div>
+                        <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" sortable />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">2D图</div>
+                        <FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">3D图</div>
+                        <FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">完整SGS图</div>
+                        <FileUploader v-model="form.sgsimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">完整承诺书</div>
+                        <FileUploader v-model="form.comimg" :accept="ATTACH_ACCEPT" tip="上传文件" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">PDF产品图</div>
+                        <FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">商品视频</div>
+                        <el-input v-model="form.video_src" placeholder="视频地址" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
