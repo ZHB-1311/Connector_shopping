@@ -1382,8 +1382,8 @@ class GoodsService
         if ($idStr !== '' && $idStr !== 'all') {
             // 逐个转整数并去重，防止非数字把 SQL 搞坏
             $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $idStr)))));
-            // 一个合法 id 都没有时追加 in [-1]，让本批查询直接为空
-            $where[] = ['in', $ids ?: [-1]];
+            // 一个合法 id 都没有时追加 in [-1]，让本批查询直接为空（TP8 要求三参写法，裸数组会报「查询表达式错误」）
+            $where[] = ['id', 'in', $ids ?: [-1]];
         }
 
         // 只取本批需要的字段 + 最多 $limit 条，按 id 升序保证循环稳定推进
