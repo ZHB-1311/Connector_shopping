@@ -44,7 +44,7 @@
                 <el-form-item label="原厂料号"><el-input v-model="form.osku" /></el-form-item>
                 <!-- 以下为旧后台没有、但本编辑器需要保留的字段，按同样式追加 -->
                 <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
-                <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:200px" /></el-form-item>
+                <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
                 <el-form-item label="商品分类" prop="cate_path" class="is-full">
                   <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps" clearable
                     style="width:100%" />
@@ -84,7 +84,7 @@
                   </el-form-item>
                   <!-- 旧后台没有的字段：批量价格上浮，归在价格分组里 -->
                   <el-form-item label="批量价格上浮">
-                    <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:150px" />
+                    <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
                   </el-form-item>
                 </div>
               </div>
@@ -1293,20 +1293,17 @@ onBeforeUnmount(disconnectSections)
 .ed-sub__ops { display: flex; align-items: center; gap: 4px; margin-left: auto; font-weight: 400; }
 
 /* ============ 旧后台风格两列布局 ============ */
-/* ed-old：固定两列，is-full 占满整行；对齐旧后台「一行两个字段」的排布 */
-/* ed-old：auto-fill 多列——宽屏一行能并排看到更多字段；输入框定宽，不撑满格子 */
-.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 20px; row-gap: 0; }
+/* ed-old：标签在上、输入框在下并撑满列宽；auto-fill 多列铺满整行（无右侧空白），最大化每屏可见字段数 */
+.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 16px; row-gap: 0; align-items: start; }
 .ed-old .is-full { grid-column: 1 / -1; }
-/* 普通字段输入框定宽，左对齐排布，一眼能扫到更多字段 */
+/* 每个字段：标签在上、控件在下，控件撑满列宽，避免「标签左 + 定宽框」造成的右侧留白 */
+.ed-old :deep(.el-form-item) { display: flex; flex-direction: column; align-items: stretch; margin-bottom: 6px; min-width: 0; }
+.ed-old :deep(.el-form-item__label) { text-align: left; justify-content: flex-start; line-height: 1.3; padding: 0 0 4px; }
+.ed-old :deep(.el-form-item__content) { line-height: normal; }
 .ed-old :deep(.el-input),
 .ed-old :deep(.el-select),
-.ed-old :deep(.el-cascader) { width: 200px; }
-.ed-old :deep(.el-input-number) { width: 150px; }
-/* 整行字段（名称/料号/分类/替代料号等）输入框稍宽，但仍不撑满整行 */
-.ed-old .is-full :deep(.el-input),
-.ed-old .is-full :deep(.el-select),
-.ed-old .is-full :deep(.el-cascader) { width: 320px; }
-.ed-old .is-full :deep(.el-input-number) { width: 200px; }
+.ed-old :deep(.el-cascader),
+.ed-old :deep(.el-input-number) { width: 100%; }
 .ed-old__time { color: #606266; font-size: 13.5px; line-height: 32px; }
 
 /* ============ 自适应字段网格 ============ */
@@ -1327,8 +1324,8 @@ onBeforeUnmount(disconnectSections)
 .ed-item--wide { display: block; }
 .ed-item--wide :deep(.el-input),
 .ed-item--wide :deep(.el-textarea) { width: 100%; }
-.ed-inline { display: flex; align-items: center; gap: 6px; width: auto; }
-.ed-inline :deep(.el-input-number) { flex: none; width: 150px; }
+.ed-inline { display: flex; align-items: center; gap: 6px; width: 100%; }
+.ed-inline :deep(.el-input-number) { flex: 1; min-width: 0; }
 .ed-switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 
 /* ============ 基础信息：替代料号 ============ */
