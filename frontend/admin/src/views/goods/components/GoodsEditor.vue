@@ -316,35 +316,39 @@
                 <div class="ed-duo__left">
                   <div class="ed-sub">
                     <div class="ed-sub__hd">上架设置</div>
-                    <el-form-item label="是否上架" prop="is_show">
-                      <el-radio-group v-model="form.is_show">
-                        <el-radio :value="1">上架</el-radio>
-                        <el-radio :value="2">下架</el-radio>
-                      </el-radio-group>
-                    </el-form-item>
-                    <el-form-item label="客户标签">
-                      <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:200px">
-                        <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
-                      </el-select>
-                    </el-form-item>
+                    <div class="ed-row">
+                      <el-form-item label="是否上架" prop="is_show">
+                        <el-radio-group v-model="form.is_show">
+                          <el-radio :value="1">上架</el-radio>
+                          <el-radio :value="2">下架</el-radio>
+                        </el-radio-group>
+                      </el-form-item>
+                      <el-form-item label="客户标签">
+                        <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:200px">
+                          <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
+                        </el-select>
+                      </el-form-item>
+                    </div>
                   </div>
                 </div>
                 <div class="ed-duo__right">
                   <div class="ed-sub">
                     <div class="ed-sub__hd">邮费设置</div>
-                    <el-form-item label="邮费设置">
-                      <el-radio-group v-model="form.freight">
-                        <el-radio :value="0">包邮</el-radio>
-                        <el-radio :value="1">自定义</el-radio>
-                      </el-radio-group>
-                    </el-form-item>
+                    <div class="ed-row">
+                      <el-form-item label="邮费设置">
+                        <el-radio-group v-model="form.freight">
+                          <el-radio :value="0">包邮</el-radio>
+                          <el-radio :value="1">自定义</el-radio>
+                        </el-radio-group>
+                      </el-form-item>
+                      <el-form-item label="运费模板">
+                        <el-select v-model="form.shipping_tpl_id" clearable style="width:200px">
+                          <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
+                        </el-select>
+                      </el-form-item>
+                    </div>
                     <el-form-item v-if="Number(form.freight) === 1" label="邮费">
                       <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
-                    </el-form-item>
-                    <el-form-item label="运费模板">
-                      <el-select v-model="form.shipping_tpl_id" clearable style="width:200px">
-                        <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
-                      </el-select>
                     </el-form-item>
                   </div>
                 </div>
@@ -1266,6 +1270,9 @@ onBeforeUnmount(disconnectSections)
 /* 参考价三件套：沿用字段信息同款列宽（158px 自适应），输入框宽度与产品库存等一致 */
 .ed-ladder-side { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); column-gap: 8px; }
 .ed-ladder-side :deep(.el-form-item) { grid-column: 1; margin-bottom: 6px; }
+/* 上架/邮费半栏：两个字段并排同一行 */
+.ed-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.ed-row :deep(.el-form-item) { margin-bottom: 0; }
 /* 商品详情文本框高度与右侧图片附件列底边齐平 */
 .ed-detail :deep(.el-textarea__inner) { min-height: 100px !important; height: 100px; }
 .ed-ladder { max-width: none; }
