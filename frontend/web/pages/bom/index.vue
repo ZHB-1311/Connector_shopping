@@ -352,7 +352,8 @@ async function onFile(e: Event) {
   try {
     const fd = new FormData()
     fd.append('file', f)
-    const res: any = await $fetch('/api/webBom/upload', { method: 'POST', body: fd, headers: { 'x-csrf-token': 'pc' } })
+    // 复用 useApi 的动态反爬 token（浏览器取 cookie、SSR 取上下文），不要写死 'pc'
+    const res: any = await $fetch('/api/webBom/upload', { method: 'POST', body: fd, headers: csrfHeaders() })
     if (res?.code === 0) {
       uploadMsg.value = '上传成功，正在解析...'
       const bh = res?.data?.bh

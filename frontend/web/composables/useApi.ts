@@ -64,6 +64,12 @@ export function unwrap<T = any>(res: any): T {
   return res as T
 }
 
+// csrfHeaders：给不走 apiGet/apiPost 的请求（如 FormData 文件上传）复用同一套反爬 token 与登录头；
+// 不要再手写 'pc' —— 那可是公开常量，等于把反爬白送给爬虫
+export function csrfHeaders(): Record<string, string> {
+  return authHeaders()
+}
+
 export async function apiGet<T = any>(url: string, params?: Record<string, any>): Promise<T> {
   return unwrap<T>(await $fetch(base() + url, { params, headers: authHeaders() }))
 }
