@@ -1404,7 +1404,7 @@ onBeforeUnmount(disconnectSections)
   display: flex; flex-direction: column; height: 100vh; margin: 0;
 }
 .goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 6px 16px 4px; border-bottom: 1px solid #ebeef5; }
-.goods-editor-dialog .el-dialog__title { font-size: 14px; }
+.goods-editor-dialog .el-dialog__title { font-size: 18px; font-weight: 600; }
 .goods-editor-dialog .el-dialog__headerbtn { top: 4px; }
 .goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 8px 16px; overflow: hidden; }
 .goods-editor-dialog .el-dialog__footer { flex: none; padding: 8px 16px; border-top: 1px solid #ebeef5; }
