@@ -39,13 +39,13 @@
             <div class="ed-sec__bd">
               <!-- 对齐旧后台「商品编辑」的字段排布：整行三个输入框在前，其余两列一组 -->
               <div class="ed-old">
-                <el-form-item label="产品规格/名称" prop="name"><el-input v-model="form.name" /></el-form-item>
-                <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" /></el-form-item>
+                <el-form-item label="产品规格/名称" prop="name" class="span-2"><el-input v-model="form.name" /></el-form-item>
+                <el-form-item label="产品料号" prop="sku" class="span-2"><el-input v-model="form.sku" /></el-form-item>
                 <el-form-item label="原厂料号"><el-input v-model="form.osku" /></el-form-item>
                 <!-- 以下为旧后台没有、但本编辑器需要保留的字段，按同样式追加 -->
-                <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
-                <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
-                <el-form-item label="商品分类" prop="cate_path" class="is-full">
+                <el-form-item label="盖楼码" class="span-2"><el-input v-model="form.glm" /></el-form-item>
+                <el-form-item label="所属供应商" class="span-2"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
+                <el-form-item label="商品分类" prop="cate_path" class="span-2">
                   <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps" clearable
                     style="width:100%" />
                 </el-form-item>
@@ -70,7 +70,7 @@
             <div class="ed-sec__bd">
               <div class="ed-sub">
                 <div class="ed-sub__hd">价格</div>
-                <div class="ed-old">
+                <div class="ed-old ed-old--3">
                   <el-form-item label="今日价格">
                     <div class="ed-inline">
                       <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
@@ -1296,6 +1296,10 @@ onBeforeUnmount(disconnectSections)
 /* ed-old：标签在左(小字)、输入框吃满整列；auto-fill 多列铺满整行，间距压到最小，密到极致 */
 .ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 12px; row-gap: 0; align-items: start; }
 .ed-old .is-full { grid-column: 1 / -1; }
+/* span-2：跨两列，给名称/料号/分类这类需要更长输入框的字段 */
+.ed-old .span-2 { grid-column: span 2; }
+/* ed-old--3：价格行固定三列均分整行宽度，不留右侧空白 */
+.ed-old--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 标签在左、单行不换行，控件撑满剩余列宽，不浪费一点横向空间 */
 .ed-old :deep(.el-form-item) { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 3px; min-width: 0; }
 .ed-old :deep(.el-form-item__label) { flex: none; width: 92px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1347,7 +1351,7 @@ onBeforeUnmount(disconnectSections)
   border: 1px solid #c0c4cc; color: #909399; font-size: 12.5px; line-height: 14px; text-align: center; cursor: help; flex: none; }
 
 /* ============ 阶梯价：批量价格与 PIN 阶梯用同一套视觉 ============ */
-.ed-ladder { max-width: 520px; }
+.ed-ladder { max-width: 680px; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
 .ed-ladder__hd { grid-template-columns: 1fr 20px 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
 .ed-ladder__row { grid-template-columns: 1fr 20px 1fr 56px; margin-bottom: 6px; }
