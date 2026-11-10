@@ -1288,14 +1288,13 @@ onBeforeUnmount(disconnectSections)
 
 /* ============ 旧后台风格两列布局 ============ */
 /* ed-old：标签在左(小字)、输入框吃满整列；auto-fill 多列铺满整行，间距压到最小，密到极致 */
-.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); column-gap: 8px; row-gap: 0; align-items: start; }
+.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); column-gap: 10px; row-gap: 0; align-items: start; }
 .ed-old .is-full { grid-column: 1 / -1; }
 /* span-2：跨两列，给名称/料号/分类这类需要更长输入框的字段 */
 .ed-old .span-2 { grid-column: span 2; }
 /* 标签在左、单行不换行，控件撑满剩余列宽，不浪费一点横向空间 */
-.ed-old :deep(.el-form-item) { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 2px; min-width: 0; }
-/* 标签不截断：去掉省略号，过长自动换行完整显示，内容绝不省略 */
-.ed-old :deep(.el-form-item__label) { flex: none; width: 90px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 12px; white-space: normal; overflow: visible; word-break: break-all; }
+.ed-old :deep(.el-form-item) { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 3px; min-width: 0; }
+.ed-old :deep(.el-form-item__label) { flex: none; width: 92px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-old :deep(.el-form-item__content) { flex: 1; min-width: 0; line-height: 28px; }
 .ed-old :deep(.el-input),
 .ed-old :deep(.el-select),
