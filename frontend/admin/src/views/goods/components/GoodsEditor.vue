@@ -10,7 +10,7 @@
             <div class="ed-sec__bd">
               <!-- 对齐旧后台「商品编辑」的字段排布：整行三个输入框在前，其余两列一组 -->
               <div class="ed-old">
-                <el-form-item label="产品规格/名称" prop="name" class="span-2"><el-input v-model="form.name" /></el-form-item>
+                <el-form-item label="产品名称" prop="name" class="span-2"><el-input v-model="form.name" /></el-form-item>
                 <el-form-item label="产品料号" prop="sku" class="span-2"><el-input v-model="form.sku" /></el-form-item>
                 <el-form-item label="原厂料号" class="span-2"><el-input v-model="form.osku" /></el-form-item>
                 <!-- 以下为旧后台没有、但本编辑器需要保留的字段，按同样式追加 -->
@@ -1190,16 +1190,16 @@ onBeforeUnmount(disconnectSections)
 .ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
 
 /* ============ 分区卡片 ============ */
-.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 8px; }
+.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 6px; }
 .ed-sec__hd { padding: 8px 12px 6px; border-bottom: 1px solid #f0f2f5; }
 .ed-sec__hd h3 { margin: 0; font-size: 14px; font-weight: 600; color: #1f2d3d; }
 .ed-sec__hd p { margin: 2px 0 0; font-size: 12px; color: #909399; line-height: 1.4; }
 .ed-sec__hd .req { color: var(--el-color-danger); font-style: normal; }
-.ed-sec__bd { padding: 8px 12px 2px; }
+.ed-sec__bd { padding: 6px 12px 2px; }
 .ed-sec__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 
 /* 卡片内小节：价格/库存/阶梯等分组，用左侧竖线区分，不套盒子避免边框叠边框 */
-.ed-sub { margin-bottom: 10px; }
+.ed-sub { margin-bottom: 6px; }
 .ed-sub__hd {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   margin-bottom: 6px; padding-left: 8px; border-left: 3px solid var(--el-color-primary);
@@ -1403,9 +1403,11 @@ onBeforeUnmount(disconnectSections)
 .goods-editor-dialog.el-dialog.is-fullscreen {
   display: flex; flex-direction: column; height: 100vh; margin: 0;
 }
-.goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 14px 16px 10px; border-bottom: 1px solid #ebeef5; }
-.goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 12px 16px; overflow: hidden; }
-.goods-editor-dialog .el-dialog__footer { flex: none; padding: 10px 16px; border-top: 1px solid #ebeef5; }
+.goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 6px 16px 4px; border-bottom: 1px solid #ebeef5; }
+.goods-editor-dialog .el-dialog__title { font-size: 14px; }
+.goods-editor-dialog .el-dialog__headerbtn { top: 4px; }
+.goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 8px 16px; overflow: hidden; }
+.goods-editor-dialog .el-dialog__footer { flex: none; padding: 8px 16px; border-top: 1px solid #ebeef5; }
 .goods-editor-dialog .ed-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .goods-editor-dialog .ed-footer__hint { font-size: 12.5px; color: #909399; }
 .goods-editor-dialog .ed-footer__ops { display: flex; gap: 8px; }
