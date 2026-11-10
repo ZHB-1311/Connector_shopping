@@ -53,14 +53,14 @@
                     <el-button type="primary" plain size="small" @click="addPriceRow">+ 新增一阶</el-button>
                     <el-button size="small" @click="recalcListprice">按今日价/最高价重算</el-button>
                   </div>
-                </div>
+                    </div>
                   </div>
 
-                  <!-- 左下：字段信息（价格三件套与库存包装同一网格，列位上下对齐） -->
+                  <!-- 左下：字段信息（价格三件套与产品库存同一网格，列位自动对齐） -->
                   <div class="ed-sub">
                     <div class="ed-sub__hd">字段信息</div>
                     <div class="ed-old">
-                <!-- 价格三件套放网格首行，列宽与下方产品库存等完全一致 -->
+                <!-- 价格三件套放网格最前，与下方产品库存等列位对齐 -->
                 <el-form-item label="今日价格">
                   <div class="ed-inline">
                     <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
@@ -303,7 +303,7 @@
             </div>
           </section>
 
-          <!-- ⑦ 上架与邮费：与 SEO 行同一网格，输入框同尺寸；客户标签与运费模板同行 -->
+          <!-- ⑦ 上架与邮费：左=上架/标签，右=邮费设置 -->
           <section :ref="(el) => setSection('promo', el)" class="ed-sec">
             <div class="ed-sec__bd">
               <div class="ed-grid">
@@ -313,24 +313,26 @@
                     <el-radio :value="2">下架</el-radio>
                   </el-radio-group>
                 </el-form-item>
+                <el-form-item label="邮费设置">
+                  <div class="ed-inline">
+                    <el-radio-group v-model="form.freight">
+                      <el-radio :value="0">包邮</el-radio>
+                      <el-radio :value="1">自定义</el-radio>
+                    </el-radio-group>
+                    <!-- 自定义邮费的金额内联在单选后，保证右列只有两行、与左侧对齐 -->
+                    <el-input-number v-if="Number(form.freight) === 1" v-model="form.postage"
+                      :controls="false" :min="0" :precision="2" style="width:140px" />
+                  </div>
+                </el-form-item>
                 <el-form-item label="客户标签">
                   <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
                     <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
                   </el-select>
                 </el-form-item>
-                <el-form-item label="邮费设置">
-                  <el-radio-group v-model="form.freight">
-                    <el-radio :value="0">包邮</el-radio>
-                    <el-radio :value="1">自定义</el-radio>
-                  </el-radio-group>
-                </el-form-item>
                 <el-form-item label="运费模板">
                   <el-select v-model="form.shipping_tpl_id" clearable>
                     <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
                   </el-select>
-                </el-form-item>
-                <el-form-item v-if="Number(form.freight) === 1" label="邮费">
-                  <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
                 </el-form-item>
               </div>
             </div>
@@ -1245,13 +1247,9 @@ onBeforeUnmount(disconnectSections)
 /* ed-duo：价格精度与图片附件各占一半 */
 .ed-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ed-duo .ed-media { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-/* 价格精度内部：左阶梯价、右参考价三件套 */
-.ed-ladder-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.ed-ladder-side { display: grid; grid-template-columns: minmax(0, 1fr); }
-.ed-ladder-side :deep(.el-form-item) { margin-bottom: 6px; }
 /* 商品详情文本框高度与右侧图片附件列底边齐平 */
 .ed-detail :deep(.el-textarea__inner) { min-height: 100px !important; height: 100px; }
-.ed-ladder { max-width: none; }
+.ed-ladder { max-width: 640px; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
 .ed-ladder__hd { grid-template-columns: 1fr 20px 1fr; font-size: 12.5px; color: #909399; margin-bottom: 4px; }
 .ed-ladder__row { grid-template-columns: 1fr 20px 1fr 56px; margin-bottom: 6px; }
