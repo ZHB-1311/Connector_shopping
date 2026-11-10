@@ -13,6 +13,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>
       </div>
+      <!-- 页头统计：对齐品牌专区 .st-hero__stats 的三列数字，数据来自 /api/webHotBrand/index -->
+      <ul class="bt-head__stats">
+        <li><b class="num">{{ hotBrands.length }}</b><span>热门推荐</span></li>
+        <li><b class="num">{{ letters.length }}</b><span>品牌分组</span></li>
+        <li><b class="num">{{ totalNum }}</b><span>收录品牌</span></li>
+      </ul>
     </header>
 
     <!-- 热门品牌：自动轮播，每页 30 个纯 logo；底部圆点只指示当前页（点一下也能跳页） -->
@@ -106,6 +112,19 @@ const alist = computed<Record<string, any[]>>(() => data.value?.alist || {})
 // 热门推荐：直接取接口的 hot（后端只给有 logo 的品牌，已 limit 90 = 3 页）
 const hotBrands = computed<any[]>(() => data.value?.hot || [])
 
+// totalNum：页头「收录品牌」总数——优先取接口 total，旧接口没该字段时按字母分组累加兜底
+const totalNum = computed<number>(() => {
+  // 把接口总数转成数字，接口异常或字段缺失时按 0 处理，避免模板显示 undefined
+  const t = Number(data.value?.total || 0)
+  // 大于 0 说明是新接口，直接返回，不必再遍历全量品牌分组数据
+  if (t > 0) {
+    // 后端统计值原样交给模板展示，导入新品牌后会自动变化
+    return t
+  }
+  // 兜底：遍历 alist 的每个字母分组，把各组条数累加成总数
+  return Object.values(alist.value).reduce((n, arr) => n + (arr as any[]).length, 0)
+})
+
 // —— 热门轮播：每页 30 个 ——
 const HOT_PER_PAGE = 30
 const hotPage = ref(0)
@@ -196,6 +215,36 @@ watch(keyword, (v) => {
   gap: 20px;
   flex-wrap: wrap;
   padding: 6px 2px 20px;
+}
+/* 页头统计数字：沿用品牌专区的三列排版，但本页是浅底，数字改主色、分隔线用浅灰 */
+.bt-head__stats {
+  display: flex;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bt-head__stats li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 18px;
+  border-left: 1px solid var(--c-line);
+}
+.bt-head__stats li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.bt-head__stats b {
+  color: var(--c-accent);
+  font-family: var(--font-mono);
+  font-size: 24.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.bt-head__stats span {
+  color: var(--c-label);
+  font-size: 12.5px;
 }
 .bt-head__title {
   margin: 0;
@@ -496,6 +545,14 @@ watch(keyword, (v) => {
 @media (max-width: 760px) {
   .bt-head__search {
     width: 100%;
+  }
+  /* 窄屏：统计条单独占一行，三项均分，避免和标题/搜索框挤在一起 */
+  .bt-head__stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .bt-head__stats li {
+    padding: 0 12px;
   }
   .bt-head__title {
     font-size: 22.5px;
