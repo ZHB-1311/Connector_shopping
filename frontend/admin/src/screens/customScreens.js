@@ -37,6 +37,7 @@ export const customScreens = {
   'partner/index': () => import('@/views/partner/index.vue'),
   'adv/index': () => import('@/views/adv/index.vue'),
   'slider/index': () => import('@/views/slider/index.vue'),
+  'decoration/index': () => import('@/views/decoration/index.vue'),
   'links/index': () => import('@/views/links/index.vue'),
   'goodsAdv/index': () => import('@/views/goodsAdv/index.vue'),
   'search/index': () => import('@/views/search/index.vue'),

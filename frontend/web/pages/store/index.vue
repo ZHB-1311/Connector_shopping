@@ -47,9 +47,9 @@
             <div class="st-carousel__track" :style="{ transform: `translate3d(-${hotIdx * 100}%, 0, 0)` }">
               <div v-for="(page, pi) in hotPages" :key="pi" class="st-shops">
                 <!-- 热门店铺卡片只展示 logo 图（不显示公司名）；图挂了就整块隐藏，不留文字占位 -->
-                <NuxtLink v-for="vo in page" v-show="!imgFail[`s${vo.id}`]" :key="vo.id" class="st-shop" :to="`/store/${vo.id}`" :title="shopName(vo)">
+                <NuxtLink v-for="vo in page" v-show="!imgFail[vo.k]" :key="vo.k" class="st-shop" :to="vo._link || `/store/${vo.id}`" :target="vo._deco ? '_blank' : undefined" :title="vo.title">
                   <span class="st-shop__logo">
-                    <img :src="vo.shop_logo" :alt="shopName(vo)" loading="lazy" @error="imgFail[`s${vo.id}`] = true" />
+                    <img :src="vo.shop_logo" :alt="vo.title" loading="lazy" @error="imgFail[vo.k] = true" />
                   </span>
                 </NuxtLink>
               </div>
@@ -256,7 +256,27 @@ const { data } = await useAsyncData(
   { watch: [cidsKey, typesKey] }
 )
 
-const tseller = computed<any[]>(() => data.value?.tseller || [])
+// 装修块后台数据（position=1=热门店铺）：优先覆盖，没有回退接口 tseller(真实店铺)
+const { data: decoShop } = await useAsyncData('store-index-deco', async () => {
+  try {
+    return await apiGet<any>('/api/webDecoration/index?position=1')
+  } catch {
+    return { list: [] }
+  }
+})
+// 热门店铺：优先后台装修块；为空则回退真实店铺，并把展示名/shop_logo/点击链接统一成卡片要的字段
+const tseller = computed<any[]>(() => {
+  const deco = decoShop.value?.list || []
+  if (deco.length) {
+    // 装修块点击走自定义链接(_link)，key 用 d 前缀避免和店铺 id 冲突
+    return deco.map((d: any) => ({
+      id: d.id, k: 'd' + d.id, shop_logo: d.pic_url, title: d.name, _link: d.target_url, _deco: true
+    }))
+  }
+  return (data.value?.tseller || []).map((s: any) => ({
+    ...s, k: 's' + s.id, title: shopName(s), _deco: false
+  }))
+})
 
 /* HOT_PAGE_SIZE：热门店铺轮播每页展示数量（桌面 6 列 × 3 行 = 18）；后端固定下发 54 家 → 正好 3 页 */
 const HOT_PAGE_SIZE = 18

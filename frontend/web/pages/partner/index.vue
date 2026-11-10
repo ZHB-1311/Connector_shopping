@@ -60,9 +60,25 @@ const tabs = [
 const activeType = ref(Number(route.query.type) === 2 ? 2 : 1)
 // logo 加载失败时降级显示品牌名，避免卡片空着
 const fail = ref<Record<number, boolean>>({})
-const list = computed<any[]>(() =>
-  activeType.value === 2 ? data.value?.partner || [] : data.value?.hot || []
-)
+// 装修块后台数据（position=3=品牌专区「热门品牌」页签）：优先覆盖，没有回退接口 hot
+const { data: decoBrand } = await useAsyncData('partner-deco', async () => {
+  try {
+    return await apiGet<any>('/api/webDecoration/index?position=3')
+  } catch {
+    return { list: [] }
+  }
+})
+const list = computed<any[]>(() => {
+  // 「合作伙伴」页签始终用原接口数据，不参与装修块覆盖
+  if (activeType.value === 2) return data.value?.partner || []
+  // 「热门品牌」页签优先用后台装修块
+  const deco = decoBrand.value?.list || []
+  if (deco.length) {
+    // 映射成模板要的 {id,name,pic,url}
+    return deco.map((d: any) => ({ id: d.id, name: d.name, pic: d.pic_url, url: d.target_url }))
+  }
+  return data.value?.hot || []
+})
 </script>
 
 <style scoped>

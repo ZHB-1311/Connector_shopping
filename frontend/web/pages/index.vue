@@ -659,6 +659,15 @@ const { data: partnerData } = await useAsyncData('home-partner', async () => {
   }
 })
 
+// 首页轮播的装修块后台数据（position=4, sub_position=2=PC）：优先覆盖，没有回退旧 sp_website_block(slider)
+const { data: decoBanner } = await useAsyncData('home-deco-banner', async () => {
+  try {
+    return await apiGet<any>('/api/webDecoration/index?position=4&sub_position=2')
+  } catch {
+    return { list: [] }
+  }
+})
+
 
 /* ---------- 左侧分类导航 ---------- */
 const cateAll = computed(() =>
@@ -818,6 +827,21 @@ function resolveImg(u: string): string {
   return s.startsWith('/') ? s : '/' + s
 }
 const bannerSlides = computed<any[]>(() => {
+  // 优先用后台「Logo墙管理」里首页轮播(position=4)的数据
+  const deco = (decoBanner.value?.list || []).filter((f: any) => String(f?.pic_url || '').trim())
+  if (deco.length) {
+    return deco.map((f: any) => {
+      const to = String(f.target_url || '').trim() || '/'
+      return {
+        kind: 'image',
+        img: resolveImg(f.pic_url),
+        title: String(f.name || '').trim(),
+        to,
+        external: /^https?:\/\//i.test(to)
+      }
+    })
+  }
+  // 否则回退旧的 sp_website_block(slider, position=2) 数据
   const list = (data.value?.flash || []).filter((f: any) => String(f?.pic_url || '').trim())
   if (list.length) {
     return list.map((f: any) => {

@@ -111,8 +111,23 @@ const { data, pending } = await useAsyncData('store-type', async () => {
 const loading = computed(() => pending.value)
 const letters = computed<string[]>(() => data.value?.letters || [])
 const alist = computed<Record<string, any[]>>(() => data.value?.alist || {})
-// 热门推荐：直接取接口的 hot（后端只给有 logo 的品牌，已 limit 90 = 3 页）
-const hotBrands = computed<any[]>(() => data.value?.hot || [])
+// 装修块后台数据（position=2=热门推荐）：优先用它覆盖，没有再回退接口 hot
+const { data: decoHot } = await useAsyncData('store-type-deco', async () => {
+  try {
+    return await apiGet<any>('/api/webDecoration/index?position=2')
+  } catch {
+    return { list: [] }
+  }
+})
+// 热门推荐：优先后台「Logo墙管理」的 position=2 数据；为空才回退 /api/webHotBrand 的 hot
+const hotBrands = computed<any[]>(() => {
+  const deco = decoHot.value?.list || []
+  if (deco.length) {
+    // 把装修块字段映射成模板要的 {id,name,link,logo}
+    return deco.map((d: any) => ({ id: d.id, name: d.name, link: d.target_url, logo: d.pic_url }))
+  }
+  return data.value?.hot || []
+})
 
 // totalNum：页头「收录品牌」总数——优先取接口 total，旧接口没该字段时按字母分组累加兜底
 const totalNum = computed<number>(() => {

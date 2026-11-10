@@ -1,0 +1,290 @@
+<template>
+  <el-card shadow="never" class="deco">
+    <!-- 顶部四个展示位切换：点击即切换后台数据分类（position） -->
+    <el-tabs v-model="activePosition" class="deco-tabs" @tab-change="onTabChange">
+      <el-tab-pane :name="1" label="热门店铺" />
+      <el-tab-pane :name="2" label="热门推荐" />
+      <el-tab-pane :name="3" label="品牌专区" />
+      <el-tab-pane :name="4" label="首页轮播图" />
+    </el-tabs>
+
+    <!-- 工具条：搜索 + 刷新 + 新增 -->
+    <div class="bar">
+      <el-input v-model="keyword" placeholder="按名称搜索" clearable style="width:220px"
+        @keyup.enter="reload" @clear="reload" />
+      <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
+      <el-button :icon="Refresh" @click="reload">刷新</el-button>
+      <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
+    </div>
+
+    <!-- 卡片网格：每个展示位下的 logo/图片以卡片预览，支持拖动排序 -->
+    <div v-loading="loading" class="grid">
+      <div
+        v-for="(row, i) in list"
+        :key="row.id"
+        class="card"
+        draggable="true"
+        @dragstart="onDragStart(i)"
+        @dragover.prevent
+        @drop="onDrop(i)"
+      >
+        <span class="grip" title="拖动排序">⠿</span>
+        <!-- 图片预览；没图时给占位，避免卡片塌陷 -->
+        <el-image v-if="row.pic_url" :src="row.pic_url" fit="contain" class="thumb"
+          :preview-src-list="[row.pic_url]" preview-teleported />
+        <div v-else class="thumb thumb--empty">无图</div>
+        <div class="name" :title="row.name">{{ row.name || '(未命名)' }}</div>
+        <!-- 卡片底部操作：启停开关 + 编辑 + 删除 -->
+        <div class="ops">
+          <el-switch v-model="row.status" :active-value="1" :inactive-value="0"
+            @change="(v) => toggleStatus(row, v)" />
+          <el-button link type="primary" @click="openForm(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </div>
+      </div>
+      <div v-if="!loading && !list.length" class="empty">暂无数据，点击「新增」添加</div>
+    </div>
+
+    <!-- 新增/编辑弹窗：图片用 ImageUploader 上传，比轮播页的纯 URL 输入框更友好 -->
+    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · ' + posLabel"
+      width="560px" destroy-on-close>
+      <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
+        <el-form-item label="名称/描述" prop="name">
+          <el-input v-model="form.name" placeholder="展示名称或备注，可空" />
+        </el-form-item>
+        <el-form-item label="图片/Logo" prop="pic_url">
+          <!-- ImageUploader 输出字符串数组，这里限制最多 1 张，绑定到 form.picList -->
+          <ImageUploader v-model="form.picList" :limit="1" />
+        </el-form-item>
+        <el-form-item label="跳转链接">
+          <el-input v-model="form.target_url" placeholder="点击卡片跳转的 URL，可空" />
+        </el-form-item>
+        <el-form-item v-if="form.position === 4" label="端">
+          <el-select v-model="form.sub_position" style="width:100%">
+            <el-option label="小程序" :value="1" />
+            <el-option label="PC" :value="2" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="排序值" prop="sort">
+          <el-input-number v-model="form.sort" :controls="false" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
+  </el-card>
+</template>
+
+<script setup>
+// Plus/Search/Refresh：ElementPlus 图标，用于按钮
+import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+// ImageUploader：通用图片上传组件，v-model 绑定 URL 数组
+import ImageUploader from '@/components/ImageUploader.vue'
+import { ref, reactive, computed, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request'
+
+// posLabel：当前 Tab 的中文名，弹窗标题会带上，便于区分在给哪块新增
+const posLabel = computed(() => {
+  // 用映射表把 position 数字转成中文名
+  const map = { 1: '热门店铺', 2: '热门推荐', 3: '品牌专区', 4: '首页轮播图' }
+  // 返回当前展示位的中文名，找不到就回退数字
+  return map[activePosition.value] || String(activePosition.value)
+})
+
+// activePosition：当前选中的展示位（1/2/3/4），切 Tab 即切它
+const activePosition = ref(1)
+// list：当前展示位下的卡片数据
+const list = ref([])
+// loading：网格加载态
+const loading = ref(false)
+// keyword：名称搜索关键字
+const keyword = ref('')
+// dragFrom：拖拽开始时记录的源下标，drop 时据此重排
+const dragFrom = ref(-1)
+
+// dialogVisible：弹窗显隐
+const dialogVisible = ref(false)
+// editing：是否为编辑态（控制标题与提交接口）
+const editing = ref(false)
+// saving：保存按钮 loading
+const saving = ref(false)
+// formRef：表单实例，用于校验
+const formRef = ref()
+// form：弹窗表单数据，picList 专门给 ImageUploader 用（数组）
+const form = reactive({ id: 0, position: 1, sub_position: 2, name: '', picList: [], target_url: '', sort: 0, status: 1 })
+
+// formRules：仅 name/pic_url/sort 必填；pic_url 必填靠校验 picList 是否有值
+const formRules = computed(() => ({
+  name: [{ required: true, message: '请填写名称/描述', trigger: 'blur' }],
+  sort: [{ required: true, message: '请填写排序值', trigger: 'blur' }]
+}))
+
+// onTabChange：点 Tab 切换展示位后立即重载列表
+function onTabChange(name) {
+  // el-tabs 的 name 可能是字符串，统一转数字
+  activePosition.value = Number(name)
+  reload()
+}
+
+// load：拉取当前展示位数据（不分页，卡片墙全量展示，最多 200 条）
+async function load() {
+  // 打开加载态
+  loading.value = true
+  try {
+    // 请求体带 position / name / 分页参数
+    const body = { position: activePosition.value, page: 1, limit: 200 }
+    // 有关键字才带上，避免空串误匹配
+    if (keyword.value) body.name = keyword.value
+    // 列表接口走 POST，返回结构含 data.list
+    const res = await request.post('/admin/decoration/index', body)
+    // 取 data.list，没有就兜底空数组
+    list.value = res?.data?.list || []
+  } catch (e) {
+    // 出错清空，避免展示旧数据
+    list.value = []
+  } finally {
+    // 无论成败都关掉加载态
+    loading.value = false
+  }
+}
+
+// reload：切 Tab/查询/刷新时回到第一页并重新拉取
+function reload() {
+  load()
+}
+
+// openForm：打开新增/编辑弹窗，row 为空即新增
+function openForm(row) {
+  // 标记是否编辑态
+  editing.value = !!row
+  // 先清空旧值，避免响应式残留
+  Object.assign(form, { id: 0, position: activePosition.value, sub_position: 2, name: '', picList: [], target_url: '', sort: 0, status: 1 })
+  // 编辑时把行数据填回表单，图片拆成数组给上传组件
+  if (row) {
+    form.id = row.id
+    form.position = row.position
+    form.sub_position = row.sub_position ?? 2
+    form.name = row.name || ''
+    form.picList = row.pic_url ? [row.pic_url] : []
+    form.target_url = row.target_url || ''
+    form.sort = row.sort ?? 0
+    form.status = row.status ?? 1
+  }
+  // 弹出弹窗
+  dialogVisible.value = true
+}
+
+// save：提交新增/编辑
+async function save() {
+  // 先跑表单校验，没过就停
+  try { await formRef.value?.validate() } catch (e) { return }
+  // 把图片数组转成字符串（只取第一张）
+  const picUrl = Array.isArray(form.picList) && form.picList[0] ? form.picList[0] : ''
+  // 组装提交体
+  const payload = {
+    position: form.position,
+    sub_position: form.position === 4 ? form.sub_position : 2,
+    name: form.name,
+    pic_url: picUrl,
+    target_url: form.target_url,
+    sort: Number(form.sort || 0),
+    status: form.status
+  }
+  // 编辑时带上主键
+  if (editing.value) payload.id = form.id
+  // 新增加编辑接口分开
+  const url = editing.value ? '/admin/decoration/edit' : '/admin/decoration/add'
+  saving.value = true
+  try {
+    // 提交并提示
+    await request.post(url, payload)
+    ElMessage.success(editing.value ? '保存成功' : '新增成功')
+    // 关弹窗并刷新列表
+    dialogVisible.value = false
+    load()
+  } catch (e) { /* 拦截器已提示 */ } finally {
+    saving.value = false
+  }
+}
+
+// remove：删除一条，带二次确认
+async function remove(row) {
+  // 没 id 直接返回
+  if (row?.id === undefined) return
+  try {
+    // 弹确认框，取消就中断
+    await ElMessageBox.confirm('确定删除该条？', '提示', { type: 'warning' })
+  } catch (e) { return }
+  try {
+    // 删除走 GET ?id=..
+    await request.get('/admin/decoration/del', { params: { id: row.id } })
+    ElMessage.success('删除成功')
+    load()
+  } catch (e) { /* ignore */ }
+}
+
+// toggleStatus：卡片上的启停开关，直接改这一条的 status
+async function toggleStatus(row, val) {
+  try {
+    // 调编辑接口只更新 status 字段
+    await request.post('/admin/decoration/edit', { id: row.id, status: val })
+    ElMessage.success(val ? '已启用' : '已停用')
+  } catch (e) {
+    // 失败把开关拨回原值
+    row.status = val ? 0 : 1
+  }
+}
+
+// onDragStart：记录被拖卡片的下标
+function onDragStart(i) {
+  dragFrom.value = i
+}
+
+// onDrop：拖到目标位置时，把源卡片插入到目标位置并保存新顺序
+async function onDrop(i) {
+  // 没有起点或丢到原地就忽略
+  if (dragFrom.value < 0 || dragFrom.value === i) return
+  // 复制一份数组做移动
+  const next = list.value.slice()
+  // 先取出源元素，再 splice 到目标位置
+  const [moved] = next.splice(dragFrom.value, 1)
+  next.splice(i, 0, moved)
+  // 乐观更新界面
+  list.value = next
+  dragFrom.value = -1
+  // 把新顺序的 id 数组发给后端保存
+  const ids = next.map((r) => r.id)
+  try {
+    await request.post('/admin/decoration/saveSort', { ids })
+    ElMessage.success('排序已保存')
+  } catch (e) {
+    // 失败回滚重新拉取
+    load()
+  }
+}
+
+// 首次进入拉一次
+load()
+</script>
+
+<style scoped>
+.deco { min-height: calc(100vh - 120px); }
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.card { position: relative; border: 1px solid #ebeef5; border-radius: 10px; padding: 10px;
+  background: #fff; display: flex; flex-direction: column; gap: 8px; cursor: grab; }
+.card:active { cursor: grabbing; }
+.grip { position: absolute; top: 6px; right: 8px; color: #c0c4cc; font-size: 16px; user-select: none; }
+.thumb { width: 100%; height: 90px; border-radius: 6px; background: #f5f7fa; }
+.thumb--empty { display: flex; align-items: center; justify-content: center; color: #c0c4cc; font-size: 12px; }
+.name { font-size: 13px; color: #303133; text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ops { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+.empty { grid-column: 1 / -1; text-align: center; color: #909399; padding: 40px 0; }
+</style>
