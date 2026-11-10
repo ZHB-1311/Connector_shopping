@@ -1133,6 +1133,8 @@ onBeforeUnmount(disconnectSections)
 <style scoped>
 /* ============ 布局骨架：左导航 + 右分区滚动 ============ */
 .ed-form { display: flex; flex-direction: column; height: 100%; }
+/* 基本信息/SEO 等常规标签统一 14px 加大字号（不破坏布局，仅字号） */
+.ed-form :deep(.el-form-item__label) { font-size: 14px; }
 .ed-layout { display: flex; align-items: flex-start; gap: 16px; flex: 1; min-height: 0; }
 
 /* 摘要条：滚出第一屏后仍能看到在编辑哪个商品 */
@@ -1213,7 +1215,7 @@ onBeforeUnmount(disconnectSections)
 .ed-old .span-2 { grid-column: span 2; }
 /* 标签在左、单行不换行，控件撑满剩余列宽，不浪费一点横向空间 */
 .ed-old :deep(.el-form-item) { display: flex; flex-direction: row; align-items: flex-start; margin-bottom: 3px; min-width: 0; }
-.ed-old :deep(.el-form-item__label) { flex: none; width: 92px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-old :deep(.el-form-item__label) { flex: none; width: 92px; text-align: right; justify-content: flex-end; line-height: 28px; padding: 0 8px 0 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-old :deep(.el-form-item__content) { flex: 1; min-width: 0; line-height: 28px; }
 .ed-old :deep(.el-input),
 .ed-old :deep(.el-select),
@@ -1331,7 +1333,7 @@ onBeforeUnmount(disconnectSections)
 /* ed-duo 内媒体卡片压紧，右栏总高与左栏（价格精度+字段信息）对齐 */
 .ed-duo .ed-media { gap: 8px; }
 .ed-duo .ed-media__card { min-height: 0; padding: 6px 10px; }
-.ed-duo .ed-media__hd { margin-bottom: 4px; font-size: 12.5px; }
+.ed-duo .ed-media__hd { margin-bottom: 4px; font-size: 14px; }
 .ed-duo .ed-media__hint { font-size: 11.5px; }
 .ed-duo .ed-media__card :deep(.el-upload--picture-card),
 .ed-duo .ed-media__card :deep(.el-upload-dragger) { width: 100%; height: 56px; }
