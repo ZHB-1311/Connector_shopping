@@ -40,9 +40,7 @@
                 <div class="ed-duo__left">
                   <div class="ed-sub">
                     <div class="ed-sub__hd">价格精度</div>
-                    <!-- 左：阶梯价；右：参考价三件套 -->
-                    <div class="ed-ladder-duo">
-                      <div class="ed-ladder">
+                    <div class="ed-ladder">
                   <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
                     <el-input v-model="row.num" placeholder="请输入数量" />
                     <span class="ed-ladder__x">×</span>
@@ -56,31 +54,27 @@
                     <el-button size="small" @click="recalcListprice">按今日价/最高价重算</el-button>
                   </div>
                 </div>
-
-                      <!-- 右：今日价/最高价/批量上浮，与阶梯价首行平行，样式同字段信息 -->
-                      <div class="ed-ladder-side ed-old">
-                        <el-form-item label="今日价格">
-                          <div class="ed-inline">
-                            <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
-                            <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
-                              <span class="ed-help">?</span>
-                            </el-tooltip>
-                          </div>
-                        </el-form-item>
-                        <el-form-item label="历史最高价">
-                          <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
-                        </el-form-item>
-                        <el-form-item label="批量价格上浮">
-                          <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
-                        </el-form-item>
-                      </div>
-                    </div>
                   </div>
 
-                  <!-- 左下：字段信息（价格三件套+库存包装等全部单行字段） -->
+                  <!-- 左下：字段信息（价格三件套与库存包装同一网格，列位上下对齐） -->
                   <div class="ed-sub">
                     <div class="ed-sub__hd">字段信息</div>
                     <div class="ed-old">
+                <!-- 价格三件套放网格首行，列宽与下方产品库存等完全一致 -->
+                <el-form-item label="今日价格">
+                  <div class="ed-inline">
+                    <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+                    <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
+                      <span class="ed-help">?</span>
+                    </el-tooltip>
+                  </div>
+                </el-form-item>
+                <el-form-item label="历史最高价">
+                  <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
+                </el-form-item>
+                <el-form-item label="批量价格上浮">
+                  <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:100%" />
+                </el-form-item>
                 <!-- 字段顺序与旧后台一致；体积/浏览量为追加的剩余字段 -->
                 <el-form-item label="最小包装数">
                   <el-input-number v-model="form.bzs" :controls="false" :min="0" />
@@ -309,45 +303,35 @@
             </div>
           </section>
 
-          <!-- ⑦ 上架与邮费：左=上架/标签，右=邮费设置 -->
+          <!-- ⑦ 上架与邮费：与 SEO 行同一网格，输入框同尺寸；客户标签与运费模板同行 -->
           <section :ref="(el) => setSection('promo', el)" class="ed-sec">
             <div class="ed-sec__bd">
-              <div class="ed-duo">
-                <div class="ed-duo__left">
-                  <div class="ed-sub">
-                    <div class="ed-sub__hd">上架设置</div>
-                    <el-form-item label="是否上架" prop="is_show">
-                      <el-radio-group v-model="form.is_show">
-                        <el-radio :value="1">上架</el-radio>
-                        <el-radio :value="2">下架</el-radio>
-                      </el-radio-group>
-                    </el-form-item>
-                    <el-form-item label="客户标签">
-                      <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
-                        <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
-                      </el-select>
-                    </el-form-item>
-                  </div>
-                </div>
-                <div class="ed-duo__right">
-                  <div class="ed-sub">
-                    <div class="ed-sub__hd">邮费设置</div>
-                    <el-form-item label="邮费设置">
-                      <el-radio-group v-model="form.freight">
-                        <el-radio :value="0">包邮</el-radio>
-                        <el-radio :value="1">自定义</el-radio>
-                      </el-radio-group>
-                    </el-form-item>
-                    <el-form-item v-if="Number(form.freight) === 1" label="邮费">
-                      <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
-                    </el-form-item>
-                    <el-form-item label="运费模板">
-                      <el-select v-model="form.shipping_tpl_id" clearable>
-                        <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
-                      </el-select>
-                    </el-form-item>
-                  </div>
-                </div>
+              <div class="ed-grid">
+                <el-form-item label="是否上架" prop="is_show">
+                  <el-radio-group v-model="form.is_show">
+                    <el-radio :value="1">上架</el-radio>
+                    <el-radio :value="2">下架</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+                <el-form-item label="客户标签">
+                  <el-select v-model="form.label_id" multiple clearable placeholder="请选择" style="width:100%">
+                    <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="邮费设置">
+                  <el-radio-group v-model="form.freight">
+                    <el-radio :value="0">包邮</el-radio>
+                    <el-radio :value="1">自定义</el-radio>
+                  </el-radio-group>
+                </el-form-item>
+                <el-form-item label="运费模板">
+                  <el-select v-model="form.shipping_tpl_id" clearable>
+                    <el-option v-for="t in base.tpl" :key="t.id" :label="t.name" :value="t.id" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item v-if="Number(form.freight) === 1" label="邮费">
+                  <el-input-number v-model="form.postage" :controls="false" :min="0" :precision="2" />
+                </el-form-item>
               </div>
             </div>
           </section>
