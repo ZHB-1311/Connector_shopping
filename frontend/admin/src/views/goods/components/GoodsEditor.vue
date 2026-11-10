@@ -43,7 +43,6 @@
                     <!-- 左：阶梯价；右：参考价三件套 -->
                     <div class="ed-ladder-duo">
                       <div class="ed-ladder">
-                  <div class="ed-ladder__hd"><span>数量</span><span /><span>价格</span><span /></div>
                   <div v-for="(row, i) in form.listprice" :key="i" class="ed-ladder__row">
                     <el-input v-model="row.num" placeholder="请输入数量" />
                     <span class="ed-ladder__x">×</span>
@@ -58,8 +57,8 @@
                   </div>
                 </div>
 
-                      <!-- 右：今日价/最高价/批量上浮，参考价紧挨阶梯价 -->
-                      <div class="ed-ladder-side">
+                      <!-- 右：今日价/最高价/批量上浮，与阶梯价首行平行，样式同字段信息 -->
+                      <div class="ed-ladder-side ed-old">
                         <el-form-item label="今日价格">
                           <div class="ed-inline">
                             <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
@@ -140,6 +139,11 @@
                     <el-checkbox :model-value="form.is_free === 1" @change="(c) => (form.is_free = c ? 1 : 0)">免费赠送</el-checkbox>
                     <el-checkbox :model-value="form.is_discount === 1" @change="(c) => (form.is_discount = c ? 1 : 0)">促销打折</el-checkbox>
                   </div>
+                </el-form-item>
+
+                <!-- 商品详情：紧跟商品推荐 -->
+                <el-form-item label="商品详情" class="is-full">
+                  <el-input v-model="form.content" type="textarea" :rows="16" placeholder="支持 HTML 内容" />
                 </el-form-item>
 
                 <!-- 最后更新时间：仅编辑已有商品时展示，只读 -->
@@ -343,9 +347,6 @@
           <!-- ⑥ 内容与 SEO -->
           <section :ref="(el) => setSection('content', el)" class="ed-sec">
             <div class="ed-sec__bd">
-              <el-form-item label="商品详情" class="ed-item--wide">
-                <el-input v-model="form.content" type="textarea" :rows="16" placeholder="支持 HTML 内容" />
-              </el-form-item>
               <div class="ed-grid">
                 <el-form-item label="SEO标题"><el-input v-model="form.seo_title" /></el-form-item>
                 <el-form-item label="SEO关键词"><el-input v-model="form.seo_keywords" /></el-form-item>
@@ -1308,7 +1309,7 @@ onBeforeUnmount(disconnectSections)
 .ed-duo .ed-media { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 /* 价格精度内部：左阶梯价、右参考价三件套 */
 .ed-ladder-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-.ed-ladder-side { display: flex; flex-direction: column; }
+.ed-ladder-side { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ed-ladder-side :deep(.el-form-item) { margin-bottom: 6px; }
 .ed-ladder { max-width: none; }
 .ed-ladder__hd, .ed-ladder__row { display: grid; gap: 8px; align-items: center; }
