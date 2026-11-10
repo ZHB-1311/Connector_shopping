@@ -10,6 +10,21 @@ use think\facade\Db;
 class WebHotBrand extends WebBase
 {
     /**
+     * 初始化：品牌目录 index 为公开只读数据（/store/type 页头统计由 SSR 直接取数），
+     * 跳过父类 antiScrape 的 token 校验；其余接口（如 detail）仍走父类保护。
+     */
+    public function initialize()
+    {
+        if ($this->request->action() === 'index') {
+            // 仅做跨域与 JSON 体合并，不再校验反爬 token，避免线上缺 secret 时全站 403
+            crossDomain();
+            $this->mergeJsonBody();
+            return;
+        }
+        parent::initialize();
+    }
+
+    /**
      * 品牌目录：字母索引 + 按首字母分组的品牌（只给 id/name/link，简介不进列表）
      */
     public function index()
