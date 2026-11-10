@@ -549,7 +549,7 @@ const form = reactive({
   is_hot: 2, is_recommend: 2, is_new: 2, is_free: 0, is_discount: 0, label_id: [],
   attr_tpl_id: '',
   update_time: '',
-  listprice: [], pin: [blankPin()]
+  listprice: [], pin: []
 })
 
 const rules = {
@@ -892,6 +892,8 @@ async function open() {
     } else {
       fillForm({ is_show: 1, unit: 'PCS', shudi: 1 })
       form.gid = 0
+      // 新增商品：默认展示一行空 PIN（不显示空状态框）
+      if (!form.pin.length) addPin()
     }
   } catch (e) { /* ignore */ } finally {
     loading.value = false
