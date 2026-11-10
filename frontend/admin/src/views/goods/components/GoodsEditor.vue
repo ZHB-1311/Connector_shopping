@@ -1,7 +1,7 @@
 <template>
   <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" fullscreen
     class="goods-editor-dialog" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
-    <el-form ref="formRef" v-loading="loading" :model="form" label-width="110px" :rules="rules" class="ed-form"
+    <el-form ref="formRef" v-loading="loading" :model="form" label-width="120px" :rules="rules" class="ed-form"
       @submit.prevent>
       <!-- 摘要条：始终知道在编辑哪个商品；滚出第一屏后仍可见 -->
       <div class="ed-summary">
@@ -39,12 +39,12 @@
             <div class="ed-sec__bd">
               <!-- 对齐旧后台「商品编辑」的字段排布：整行三个输入框在前，其余两列一组 -->
               <div class="ed-old">
-                <el-form-item label="产品规格/名称" prop="name" class="is-full"><el-input v-model="form.name" /></el-form-item>
-                <el-form-item label="产品料号" prop="sku" class="is-full"><el-input v-model="form.sku" /></el-form-item>
-                <el-form-item label="原厂料号" class="is-full"><el-input v-model="form.osku" /></el-form-item>
+                <el-form-item label="产品规格/名称" prop="name"><el-input v-model="form.name" /></el-form-item>
+                <el-form-item label="产品料号" prop="sku"><el-input v-model="form.sku" /></el-form-item>
+                <el-form-item label="原厂料号"><el-input v-model="form.osku" /></el-form-item>
                 <!-- 以下为旧后台没有、但本编辑器需要保留的字段，按同样式追加 -->
                 <el-form-item label="盖楼码"><el-input v-model="form.glm" /></el-form-item>
-                <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:100%" /></el-form-item>
+                <el-form-item label="所属供应商"><SellerSelect v-model="form.seller_id" style="width:200px" /></el-form-item>
                 <el-form-item label="商品分类" prop="cate_path" class="is-full">
                   <el-cascader v-model="form.cate_path" :options="base.cate" :props="cascaderProps" clearable
                     style="width:100%" />
@@ -83,8 +83,8 @@
                     <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
                   </el-form-item>
                   <!-- 旧后台没有的字段：批量价格上浮，归在价格分组里 -->
-                  <el-form-item label="批量价格上浮" class="is-full">
-                    <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:220px" />
+                  <el-form-item label="批量价格上浮">
+                    <el-input-number v-model="form.zhekou" :controls="false" :precision="2" style="width:150px" />
                   </el-form-item>
                 </div>
               </div>
@@ -1295,7 +1295,7 @@ onBeforeUnmount(disconnectSections)
 /* ============ 旧后台风格两列布局 ============ */
 /* ed-old：固定两列，is-full 占满整行；对齐旧后台「一行两个字段」的排布 */
 /* ed-old：auto-fill 多列——宽屏一行能并排看到更多字段；输入框定宽，不撑满格子 */
-.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); column-gap: 24px; row-gap: 0; }
+.ed-old { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 20px; row-gap: 0; }
 .ed-old .is-full { grid-column: 1 / -1; }
 /* 普通字段输入框定宽，左对齐排布，一眼能扫到更多字段 */
 .ed-old :deep(.el-input),
