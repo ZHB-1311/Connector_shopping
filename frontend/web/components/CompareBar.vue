@@ -13,15 +13,14 @@
           <template v-if="slot">
             <span class="cmp-bar__no">{{ i + 1 }}</span>
             <div class="cmp-bar__info">
-              <div class="cmp-bar__row">
-                <NuxtLink class="cmp-bar__name" :to="`/goods/${slot.id}`" target="_blank" :title="slot.name">{{ slot.name }}</NuxtLink>
-                <a class="cmp-bar__cancel" href="javascript:;" @click.prevent="onRemove(slot.id)">取消</a>
-              </div>
+              <NuxtLink class="cmp-bar__name" :to="`/goods/${slot.id}`" target="_blank" :title="slot.name">{{ slot.name }}</NuxtLink>
               <span class="cmp-bar__brand" :title="slot.brand">{{ slot.brand || '-' }}</span>
             </div>
+            <a class="cmp-bar__cancel" href="javascript:;" @click.prevent="onRemove(slot.id)">取消</a>
           </template>
           <template v-else>
             <span class="cmp-bar__no cmp-bar__no--dim">{{ i + 1 }}</span>
+            <span class="cmp-bar__hint">您还可以继续添加</span>
           </template>
         </div>
       </div>
@@ -120,22 +119,22 @@ function openCompare() {
   background: #f2f3f5;
   color: #333;
 }
-/* 格子区：固定 8 格、两行四列，加大列间隙让各型号分开 */
+/* 格子区：固定 8 格、两行四列，格子之间浅灰分隔 */
 .cmp-bar__slots {
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 30px;
+  gap: 6px 10px;
 }
 .cmp-bar__slot {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 4px 2px;
+  padding: 7px 8px;
   border-radius: 8px;
-  background: transparent;
+  background: #f6f7f9;
   min-width: 0;
 }
 .cmp-bar__no {
@@ -159,14 +158,7 @@ function openCompare() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-/* 型号行：型号左、取消右，同一行对齐 */
-.cmp-bar__row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 1px;
 }
 .cmp-bar__name {
   overflow: hidden;
@@ -191,13 +183,21 @@ function openCompare() {
 }
 .cmp-bar__cancel {
   flex: 0 0 auto;
-  margin-left: auto;
-  color: var(--c-price, #e0342c);
+  color: #8a94a3;
   font-size: 12px;
   text-decoration: none;
 }
 .cmp-bar__cancel:hover {
-  text-decoration: underline;
+  color: var(--c-price, #e0342c);
+}
+/* 空格子：浅底灰字 */
+.cmp-bar__slot.is-empty {
+  background: #fafbfc;
+  border: 1px dashed #e3e6eb;
+}
+.cmp-bar__hint {
+  color: #9aa3af;
+  font-size: 12.5px;
 }
 /* 右侧操作区：开始对比主按钮 + 清空链接 */
 .cmp-bar__acts {
