@@ -103,7 +103,7 @@ watch(
   display: flex;
   align-items: flex-end;
   gap: 14px;
-  width: min(1120px, calc(100vw - 24px));
+  width: min(1200px, calc(100vw - 24px));
   padding: 14px 16px 14px 10px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md, 10px);

@@ -23,8 +23,8 @@ const COMPARE_STORAGE_KEY = 'gd-compare-list'
 export function useCompare() {
   const list = useState<CompareItem[]>('gd-compare', () => [])
   if (import.meta.client) {
-    // 首次（状态为空且没存过）时从 sessionStorage 恢复；JSON 解析失败按空处理
-    if (!list.value.length && !sessionStorage.getItem(COMPARE_STORAGE_KEY)) {
+    // 列表为空时从 sessionStorage 恢复已选商品；JSON 解析失败按空处理
+    if (!list.value.length) {
       try {
         const saved = JSON.parse(sessionStorage.getItem(COMPARE_STORAGE_KEY) || '[]')
         if (Array.isArray(saved)) list.value.push(...saved)
