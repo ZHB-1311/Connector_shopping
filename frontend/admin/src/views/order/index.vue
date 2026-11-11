@@ -36,10 +36,8 @@
 
         <!-- 更多筛选：折叠时完全隐藏，减少首屏噪音 -->
         <div v-show="showMore" class="filter-row more">
-          <el-select v-model="query.seller_id" class="f-seller" placeholder="商户" filterable clearable remote
-            :remote-method="searchSeller" :loading="sellerLoading" @change="reload">
-            <el-option v-for="s in sellerOptions" :key="s.id" :label="s.name" :value="String(s.id)" />
-          </el-select>
+          <!-- 商户下拉：复用 SellerSelect（内部走 /admin/seller/list，名称与简码可搜，自带清空） -->
+          <SellerSelect v-model="filtersSeller" class="f-seller" />
           <el-input v-model="query.user_id" class="f-small" placeholder="用户ID" clearable @keyup.enter="reload" @clear="reload" />
           <el-select v-model="query.pay_status" class="f-small" placeholder="支付状态" clearable @change="reload">
             <el-option v-for="(t, k) in PAY_STATUS" :key="k" :label="t" :value="k" />
@@ -289,6 +287,7 @@ import {
 } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import DataTable from '@/components/DataTable.vue'
+import SellerSelect from '@/components/SellerSelect.vue'
 
 // ORDER_STATUS：订单状态字典，key 为数据库 status 数字，与 config/order.php 一致
 const ORDER_STATUS = { 1: '待确认', 2: '待支付', 3: '待发货', 4: '待收货', 5: '部分发货', 6: '交易完成', 7: '已取消', 8: '已关闭', 9: '库存不足' }
@@ -339,9 +338,16 @@ const summary = ref(null)
 // exporting：导出进行中
 const exporting = ref(false)
 
-// 商户远程搜索
-const sellerOptions = ref([])
-const sellerLoading = ref(false)
+// 商户筛选：SellerSelect 把选中值写回这里（它用的是数字 id，与 query.seller_id 用 String 存需转换）
+const filtersSeller = computed({
+  // 读取：接口要字符串，组件能接受字符串
+  get: () => query.seller_id,
+  // 写入：清空时给 ''，选中时统一转字符串，与 buildQuery 的口径一致
+  set: (v) => {
+    query.seller_id = v == null ? '' : String(v)
+    reload()
+  }
+})
 
 // 详情抽屉
 const detailVisible = ref(false)
@@ -610,19 +616,7 @@ function resetQuery() {
   reload()
 }
 
-// searchSeller：远程搜索商户，供「商户」下拉使用（只查真实商户）
-async function searchSeller(kw) {
-  sellerLoading.value = true
-  try {
-    const res = await request.get('/admin/seller/getAllSeller', { params: { name: kw || '' } })
-    const arr = Array.isArray(res) ? res : (res?.list || res?.data || [])
-    sellerOptions.value = arr.slice(0, 50).map((s) => ({ id: s.id, name: `${s.name}（${s.code || s.id}）` }))
-  } catch (e) {
-    sellerOptions.value = []
-  } finally {
-    sellerLoading.value = false
-  }
-}
+
 
 // goodsSummary：列表商品摘要：首个商品名 + 「等N种」
 function goodsSummary(row) {
@@ -895,7 +889,6 @@ async function doExport(ids) {
 // onMounted：首次进入同时拉列表与统计，并预载商户下拉
 onMounted(() => {
   refreshAll()
-  searchSeller('')
 })
 </script>
 
@@ -919,6 +912,8 @@ onMounted(() => {
 .f-range { width: 240px; }
 .f-source { width: 120px; }
 .f-seller { width: 230px; }
+/* SellerSelect 内部写死了内联 width:180px，这里用 :deep 覆盖成与筛选栏一致的宽度 */
+.f-seller :deep(.el-select) { width: 100% !important; }
 .f-small { width: 120px; }
 .f-check { margin-left: 4px; }
 .f-toggle { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
