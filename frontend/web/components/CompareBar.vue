@@ -82,14 +82,6 @@ function openCompare() {
   }
   showDialog.value = true
 }
-
-// 加入新商品时若之前被 ✕ 收起，自动重新弹出对比栏
-watch(
-  () => list.value.length,
-  (n: number, o: number) => {
-    if (Number(n) > Number(o || 0)) visible.value = true
-  }
-)
 </script>
 
 <style scoped>
