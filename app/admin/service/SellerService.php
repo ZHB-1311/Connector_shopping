@@ -124,7 +124,8 @@ public function getSellerList(array $param): array
 
     // 其他代码保持不变...
     
-    $desc = $param['sort_order']??'desc';
+    // 排序方向默认升序；前端 sortByCode 首次点也给 asc，两边口径一致
+    $desc = $param['sort_order'] ?? 'asc';
 
     // 三个列表分支共用的基础查询；「仅真实商户」需要 IS NULL 兜底，where 数组表达不了，
     // 所以额外走 whereRaw。
@@ -134,28 +135,26 @@ public function getSellerList(array $param): array
         return $onlyReal ? $query->whereRaw('IFNULL(is_xn, 0) = 0') : $query;
     };
 
-    if($type == 1){
-        $list = $baseQuery()
-            ->orderRaw('SUBSTRING(code, 1, 1) ' . $desc)
-            // 同首字母内按末尾数字的数值排（MFD1 → MH2 → … → MH9 → MH10），否则会退回 id 序
-            ->orderRaw('CAST(REGEXP_SUBSTR(code, \'[0-9]+$\') AS UNSIGNED) ' . $desc)
-            ->order('id ' . $desc)
-            ->paginate($param['limit']);
-    } else if($type == 2){
-        $list = $baseQuery()
-            ->order('update_time '.$desc)
-            ->paginate($param['limit']);
+    // limit 兜底：接口被不带 limit 调用时 paginate() 收到 null 会 TypeError → 500
+    $limit = intval($param['limit'] ?? 20);
+    // codeOrder：按「前缀(字母部分) + 末尾数字」两级排序
+    // 前缀 = code 去掉末尾数字；末尾数字必须按数值排（A9 → A10 → A13），
+    // 整体按 code 字符串比会让 A10 排在 A9 前面、且 AI1 与 AIRBORN1 的前后关系取决于字典序
+    $codeOrder = function ($query) use ($desc) {
+        return $query
+            ->orderRaw('REGEXP_REPLACE(code, \'[0-9]+$\', \'\') ' . $desc)
+            ->orderRaw('CAST(REGEXP_SUBSTR(code, \'[0-9]+$\') AS UNSIGNED) ' . $desc);
+    };
+
+    if ($type == 1 || $type == 3 || !empty($param['code_letter'])) {
+        // 按简码排序 / 点字母筛选：同一套顺序，不再用 order('code desc') 的字符串比较
+        $list = $codeOrder($baseQuery())->order('id ' . $desc)->paginate($limit);
+    } elseif ($type == 2) {
+        // 按更新时间
+        $list = $baseQuery()->order('update_time ' . $desc)->order('id ' . $desc)->paginate($limit);
     } else {
-        // 如果是字母筛选（type=3），按 code 排序
-        if($type == 3 || !empty($param['code_letter'])){
-            $list = $baseQuery()
-                ->order('code desc')
-                ->paginate($param['limit']);
-        } else {
-            $list = $baseQuery()
-                ->order('id desc')
-                ->paginate($param['limit']);
-        }
+        // 默认：按入驻时间倒序（最新入驻在前），时间相同再按 id 兜底保证分页稳定
+        $list = $baseQuery()->order('create_time desc')->order('id desc')->paginate($limit);
     }
 
     // 四个状态按钮是全局分类计数，不受首字母筛选影响（否则点某个字母后「全部」跟着变小）。
