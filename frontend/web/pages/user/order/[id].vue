@@ -21,6 +21,10 @@
       </div>
     </section>
 
+    <!-- ==================== 主体两栏：左（进度/商品）+ 右（收货/订单/金额） ==================== -->
+    <div class="odt-grid">
+      <div class="odt-main">
+
     <!-- ==================== 进度条 ==================== -->
     <section class="odt-card">
       <header class="odt-card__hd">
@@ -100,9 +104,10 @@
       </ul>
       <p v-else class="odt-empty">该订单暂无商品明细</p>
     </section>
+      </div>
 
+      <aside class="odt-side">
     <!-- ==================== 收货信息 / 订单信息 ==================== -->
-    <section class="odt-cols">
       <div class="odt-card">
         <header class="odt-card__hd">
           <h2 class="odt-card__ttl">收货信息</h2>
@@ -154,7 +159,30 @@
           </div>
         </dl>
       </div>
-    </section>
+
+      <!-- ==================== 金额 ==================== -->
+      <section class="odt-card odt-amount">
+        <dl class="odt-amount__list">
+          <div class="odt-amount__row">
+            <dt>商品总价</dt>
+            <dd class="num">¥{{ money(order.order_price) }}</dd>
+          </div>
+          <div v-if="Number(order.pay_postage) > 0" class="odt-amount__row">
+            <dt>运费</dt>
+            <dd class="num">¥{{ money(order.pay_postage) }}</dd>
+          </div>
+          <div v-if="discountTotal > 0" class="odt-amount__row">
+            <dt>优惠合计</dt>
+            <dd class="num is-cut">-¥{{ money(discountTotal) }}</dd>
+          </div>
+          <div class="odt-amount__row is-pay">
+            <dt>实付金额</dt>
+            <dd class="num">¥{{ money(order.pay_price) }}</dd>
+          </div>
+        </dl>
+      </section>
+      </aside>
+    </div>
 
     <!-- ==================== 退款记录 ==================== -->
     <section v-if="refunds.length" class="odt-card">
@@ -169,28 +197,6 @@
           <NuxtLink class="odt-link" :to="`/user/refund/${r.id}`">查看详情</NuxtLink>
         </li>
       </ul>
-    </section>
-
-    <!-- ==================== 金额 ==================== -->
-    <section class="odt-card odt-amount">
-      <dl class="odt-amount__list">
-        <div class="odt-amount__row">
-          <dt>商品总价</dt>
-          <dd class="num">¥{{ money(order.order_price) }}</dd>
-        </div>
-        <div v-if="Number(order.pay_postage) > 0" class="odt-amount__row">
-          <dt>运费</dt>
-          <dd class="num">¥{{ money(order.pay_postage) }}</dd>
-        </div>
-        <div v-if="discountTotal > 0" class="odt-amount__row">
-          <dt>优惠合计</dt>
-          <dd class="num is-cut">-¥{{ money(discountTotal) }}</dd>
-        </div>
-        <div class="odt-amount__row is-pay">
-          <dt>实付金额</dt>
-          <dd class="num">¥{{ money(order.pay_price) }}</dd>
-        </div>
-      </dl>
     </section>
 
     <!-- ==================== 底部操作 ==================== -->
@@ -540,7 +546,30 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
 .odt {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+  /* 声明容器查询：两栏拆分按内容区实际宽度决定，而不是视口宽度（会员中心有左侧菜单占位） */
+  container-type: inline-size;
+}
+
+/* ==================== 主体两栏 ==================== */
+.odt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.odt-main,
+.odt-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* 内容区 ≥ 900px 才拆两栏：左主列自适应，右窄栏固定 272px 放收货/订单/金额 */
+@container (min-width: 900px) {
+  .odt-grid {
+    grid-template-columns: minmax(0, 1fr) 272px;
+  }
 }
 
 /* ==================== 状态头卡 ==================== */
@@ -550,7 +579,7 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 20px 22px;
+  padding: 14px 16px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
@@ -619,7 +648,7 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
 
 /* ==================== 卡片 ==================== */
 .odt-card {
-  padding: 18px 22px;
+  padding: 14px 16px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
@@ -630,7 +659,7 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .odt-card__ttl {
   position: relative;
@@ -670,23 +699,23 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 5px;
   padding-right: 10px;
 }
 .odt-step__dot {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border: 2px solid var(--c-line);
   border-radius: 50%;
   background: var(--c-card);
   color: #fff;
 }
 .odt-step__dot svg {
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
 }
 .odt-step.is-done .odt-step__dot {
   border-color: var(--c-accent);
@@ -711,9 +740,9 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
 }
 .odt-step__line {
   position: absolute;
-  left: 26px;
+  left: 22px;
   right: 4px;
-  top: 10px;
+  top: 8px;
   height: 2px;
   background: var(--c-line);
 }
@@ -752,8 +781,8 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px dashed var(--c-line);
   font-size: var(--fs-xs);
   color: var(--c-ink-2);
@@ -789,10 +818,10 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
 }
 .odt-goods__item {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) 88px 74px 100px;
+  grid-template-columns: 64px minmax(0, 1fr) 72px 56px 90px;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0;
+  gap: 12px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--c-line-2);
 }
 .odt-goods__item:last-child {
@@ -803,8 +832,8 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 92px;
-  height: 92px;
+  width: 64px;
+  height: 64px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #f7f9fc;
@@ -867,20 +896,15 @@ useHead(() => ({ title: `订单详情 ${order.value?.order_no || ''} - 电子元
   font-weight: 700;
 }
 
-/* ==================== 两栏信息 ==================== */
-.odt-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 14px;
-}
+/* ==================== 信息列表 ==================== */
 .odt-info {
   margin: 0;
 }
 .odt-info__row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 12px;
-  padding: 9px 0;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
   border-bottom: 1px dashed var(--c-line-2);
   font-size: var(--fs-xs);
 }
