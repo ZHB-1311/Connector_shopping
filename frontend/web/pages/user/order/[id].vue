@@ -1,6 +1,7 @@
 <template>
   <!-- 主容器：无数据时不渲染，避免闪烁 -->
-  <div v-if="order" class="odt">
+  <!-- content_detail 是用户中心内容列宽度规则(970px)，加上它主列才不会被 flex 收缩成竖条 -->
+  <div v-if="order" class="odt content_detail">
     <!-- ==================== 状态头卡 ==================== -->
     <section class="odt-head" :class="`is-${tone}`">
       <div class="odt-head__main">
