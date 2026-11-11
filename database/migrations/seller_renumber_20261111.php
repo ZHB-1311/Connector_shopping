@@ -37,55 +37,45 @@ const BACKUP_DIR = '/www/wwwroot/backups/new.dzyjzj.com/database/rollback';
 $mode = $argv[1] ?? 'dry';
 $stamp = date('Ymd_His');
 
-// buildPlan：算出每个待改商户的旧简码 → 新简码；前缀 = 去掉末尾数字的部分，同前缀内按 id 顺序接号
-// 编号起点取「存量同前缀最大号 + 1」，保证不与老商户撞号（老商户的号不参与重排）
+// buildPlan：算出待改商户的旧简码 → 新简码
+// 规则：简码 = 公司名缩写 + 全库共享流水号（沿用老商户的编号体系）。
+//   流水号从「老商户已用的最大号 + 1」开始，按入驻时间先后逐一分配，一家一个号、连续不重复。
+//   实测老商户把 1..82 占满了，所以新商户从 83 起连续编到 83+263=346。
+//   不按前缀各自从 1 数——那会让每个新前缀的第一家都变成 xxx1，全库多出上百个 1 号。
 function buildPlan(): array
 {
-    // 存量商户（截止分界点之前）按前缀记最大号
-    $oldRows = Db::query(
-        "SELECT REGEXP_REPLACE(code, '[0-9]+$', '') AS pfx,
-                MAX(CAST(REGEXP_SUBSTR(code, '[0-9]+$') AS UNSIGNED)) AS mx
+    // 老商户已用的最大流水号：新号从这里往后接，保证不撞号
+    $oldMaxRow = Db::query(
+        "SELECT MAX(CAST(REGEXP_SUBSTR(code, '[0-9]+$') AS UNSIGNED)) AS mx
          FROM sp_seller
-         WHERE create_time < ? AND code REGEXP '[0-9]+$'
-         GROUP BY pfx",
+         WHERE create_time < ? AND code REGEXP '[0-9]+$'",
         [CUTOFF]
     );
-    // 整理成 pfx => 最大号
-    $oldMax = [];
-    foreach ($oldRows as $r) {
-        // 前缀为空（纯数字简码）的跳过，避免拼出纯数字新号
-        if ($r['pfx'] === '' || $r['pfx'] === null) {
-            continue;
-        }
-        $oldMax[$r['pfx']] = (int) $r['mx'];
-    }
+    // 老商户没有任何带号的简码时从 1 起
+    $cursor = (int) ($oldMaxRow[0]['mx'] ?? 0);
 
-    // 待改商户：分界点之后创建、且简码以数字结尾的
+    // 待改商户：分界点之后创建、且简码以数字结尾的；按入驻时间先后排序
+    // 时间相同的按 id 排，保证每次跑出来的顺序一致（幂等）
     $newRows = Db::query(
         "SELECT id, code, name, create_time
          FROM sp_seller
          WHERE create_time >= ? AND code REGEXP '[0-9]+$'
-         ORDER BY id ASC",
+         ORDER BY create_time ASC, id ASC",
         [CUTOFF]
     );
 
-    // 按前缀分组，组内按 id 升序，决定谁拿 1、谁拿 2
-    $counter = [];
     $plan = [];
     foreach ($newRows as $r) {
-        // 前缀 = 去掉末尾数字
+        // 前缀 = 公司名缩写（去掉末尾数字），保留原简码的可读性
         $pfx = preg_replace('/[0-9]+$/', '', (string) $r['code']);
-        // 前缀为空说明是纯数字简码，无法推断缩写，跳过并在结果里提示
+        // 前缀为空说明是纯数字简码，无法推断缩写，跳过
         if ($pfx === '') {
             continue;
         }
-        // 该前缀第一次出现时，起点定为「存量最大号」，之后每遇到一个 +1
-        if (!isset($counter[$pfx])) {
-            $counter[$pfx] = $oldMax[$pfx] ?? 0;
-        }
-        $counter[$pfx]++;
-        // 新简码 = 前缀 + 序号
-        $newCode = $pfx . $counter[$pfx];
+        // 流水号 +1 后分配给这一家，下一条会用下一个号
+        $cursor++;
+        // 新简码 = 前缀 + 共享流水号（如 YTCO + 350 = YTCO350）
+        $newCode = $pfx . $cursor;
         $plan[] = [
             'id' => (int) $r['id'],
             'name' => $r['name'],
@@ -138,29 +128,43 @@ function checkPlan(array $plan): array
     return $errors;
 }
 
-// printPlan：把计划按前缀分组打印，供人工核对（每组只打首尾，超过 5 条折叠中间）
+// printPlan：按入驻时间顺序打印前 15 条 + 末 3 条，供人工核对连号是否成立
+// 现在号是「全库共享流水号」，逐条看比分组看更能确认 83,84,85… 连不连
 function printPlan(array $plan): void
 {
-    // 按前缀归组，保持 id 顺序
-    $groups = [];
+    echo str_pad('入驻时间', 21) . str_pad('旧简码', 16) . str_pad('新简码', 16) . "商户名\n";
+    echo str_repeat('-', 90) . "\n";
+    // 头 15 条
+    foreach (array_slice($plan, 0, 15) as $p) {
+        printf("%-21s%-16s%-16s%s\n", $p['create_time'], $p['old_code'], $p['new_code'], mb_substr((string) $p['name'], 0, 24));
+    }
+    // 中间省略提示
+    if (count($plan) > 18) {
+        echo '  … 省略 ' . (count($plan) - 18) . " 条 …\n";
+    }
+    // 末 3 条
+    foreach (array_slice($plan, -3) as $p) {
+        printf("%-21s%-16s%-16s%s\n", $p['create_time'], $p['old_code'], $p['new_code'], mb_substr((string) $p['name'], 0, 24));
+    }
+    echo str_repeat('-', 90) . "\n";
+    // 号段连续性：直接取每个新简码末尾的数字，跨度应等于条数（说明一个号一家、无重复无跳号）
+    // preg_replace 把所有非数字去掉会连前缀里的数字都吃掉，所以用正则抓末尾数字
+    $nums = [];
     foreach ($plan as $p) {
-        $pfx = preg_replace('/[0-9]+$/', '', $p['new_code']);
-        $groups[$pfx][] = $p;
+        if (preg_match('/([0-9]+)$/', $p['new_code'], $m)) {
+            $nums[] = (int) $m[1];
+        }
     }
-    ksort($groups);
-
-    echo str_pad('前缀', 14) . str_pad('数量', 6) . str_pad('旧简码', 16) . "新简码\n";
-    echo str_repeat('-', 70) . "\n";
-    foreach ($groups as $pfx => $items) {
-        // 该组第一个和最后一个，展示号的连续区间
-        $first = $items[0];
-        $last = end($items);
-        $range = $first['new_code'] === $last['new_code']
-            ? $first['new_code']
-            : $first['new_code'] . ' … ' . $last['new_code'];
-        echo str_pad($pfx, 14) . str_pad((string) count($items), 6) . str_pad($first['old_code'], 16) . $range . "\n";
+    if ($nums) {
+        $min = min($nums);
+        $max = max($nums);
+        echo '号段：' . $min . ' … ' . $max
+            . '（共 ' . count($nums) . ' 个号，跨度 ' . ($max - $min + 1) . "）\n";
+        // 跨度等于条数 => 完全连续；不等则有跳号或重复，打印出来提醒
+        if (($max - $min + 1) !== count($nums) || count(array_unique($nums)) !== count($nums)) {
+            echo "⚠ 号段不连续或有重复，请检查\n";
+        }
     }
-    echo str_repeat('-', 70) . "\n";
     echo '合计 ' . count($plan) . " 条\n";
 }
 

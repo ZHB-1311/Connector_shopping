@@ -137,13 +137,15 @@ public function getSellerList(array $param): array
 
     // limit 兜底：接口被不带 limit 调用时 paginate() 收到 null 会 TypeError → 500
     $limit = intval($param['limit'] ?? 20);
-    // codeOrder：按「前缀(字母部分) + 末尾数字」两级排序
-    // 前缀 = code 去掉末尾数字；末尾数字必须按数值排（A9 → A10 → A13），
-    // 整体按 code 字符串比会让 A10 排在 A9 前面、且 AI1 与 AIRBORN1 的前后关系取决于字典序
+    // codeOrder：按「末尾数字 + 前缀字母」排序，让号从 1、2、3… 往上走
+    // 先按数字：1 → 2 → 3 … → 347（纯数值比较，A9 在 A10 前面）
+    // 再按前缀：同号的（如 1 号有 32 家）按公司缩写字母序排，保证分页结果稳定
+    // 两条排序必须拼进同一个 orderRaw：拆成两次调用时 TP 的后者会覆盖前者，只剩一条生效
     $codeOrder = function ($query) use ($desc) {
-        return $query
-            ->orderRaw('REGEXP_REPLACE(code, \'[0-9]+$\', \'\') ' . $desc)
-            ->orderRaw('CAST(REGEXP_SUBSTR(code, \'[0-9]+$\') AS UNSIGNED) ' . $desc);
+        return $query->orderRaw(
+            'CAST(REGEXP_SUBSTR(code, \'[0-9]+$\') AS UNSIGNED) ' . $desc
+            . ', REGEXP_REPLACE(code, \'[0-9]+$\', \'\') ' . $desc
+        );
     };
 
     if ($type == 1 || $type == 3 || !empty($param['code_letter'])) {
