@@ -10,7 +10,7 @@
       <ul class="bt-head__stats">
         <li><b class="num">{{ hotBrands.length }}</b><span>热门推荐</span></li>
         <li><b class="num">{{ letters.length }}</b><span>品牌分组</span></li>
-        <li><b class="num">{{ totalNum }}</b><span>收录品牌</span></li>
+        <li><b class="num">{{ totalNum }}</b><span>入住品牌</span></li>
       </ul>
     </header>
 

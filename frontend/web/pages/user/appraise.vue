@@ -119,12 +119,15 @@ const scores = [
 
 const info = ref<any>({})
 try {
+  // 拉订单详情；订单商品明细在 d.order.detail 数组里（每项含 id/goods_id/goods_name/logo/price/rule/cart_num）
   const d: any = await apiGet('/api/userOrder/detail', { id: form.order_id })
-  const goods = d?.goodsInfo || []
+  // 用明细数组匹配目标子项：g.id 是订单明细 id，与路由 order_detail_id 对应
+  const goods = d?.order?.detail || []
   info.value = goods.find((g: any) => Number(g.id) === form.order_detail_id) || goods[0] || {}
 } catch {
   info.value = {}
 }
+
 const goodsImg = computed(() => firstImage(info.value.logo || info.value.slider_image || info.value.image))
 
 async function submit() {

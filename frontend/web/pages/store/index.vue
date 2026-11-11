@@ -21,7 +21,7 @@
         <ul class="st-hero__stats">
           <li><b class="num">{{ tseller.length }}</b><span>热门店铺</span></li>
           <li><b class="num">{{ nseller.length }}</b><span>最新入驻</span></li>
-          <li><b class="num">{{ totalNum }}</b><span>收录店铺</span></li>
+          <li><b class="num">{{ totalNum }}</b><span>入住品牌</span></li>
         </ul>
       </header>
 
