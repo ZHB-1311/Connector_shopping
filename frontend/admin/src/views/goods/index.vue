@@ -57,7 +57,7 @@
           <label>商品分类</label>
           <el-tree-select v-model="filters.cate_id" :data="cateTree" node-key="id"
             :props="{ label: 'name', children: 'children' }" check-strictly clearable filterable
-            :filter-node-method="filterCateNode" default-expand-all
+            :filter-node-method="filterCateNode"
             placeholder="全部分类" style="width:100%" />
         </div>
         <div class="field">
