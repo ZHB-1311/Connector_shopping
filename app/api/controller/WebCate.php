@@ -61,8 +61,8 @@ class WebCate extends WebBase
     {
         // 取分类 id，没传就是 0（全部商品）
         $cateId = intval($this->param('id', 0));
-        // 每页条数钳制在 1~128：与前台分页选项 72/102/128 对齐，防爬虫拉光全库
-        $limit = min(max(intval($this->param('limit', 60)), 1), 128);
+        // 每页条数钳制在 1~126：与前台分页选项 72/102/126 对齐，防爬虫拉光全库
+        $limit = min(max(intval($this->param('limit', 60)), 1), 126);
         // 页码钳制在 1~500：防止无限翻页遍历
         $page = min(max(intval($this->param('page', 1)), 1), 500);
 
@@ -224,8 +224,8 @@ class WebCate extends WebBase
     public function search(CateService $cateService)
     {
         $keywords = trim((string) $this->param('keywords', $this->param('keyword', '')));
-        // 每页条数钳制 1~128：与前台分页选项 72/102/128 对齐，防爬虫拉光全库
-        $limit = min(max(intval($this->param('limit', 40)), 1), 128);
+        // 每页条数钳制 1~126：与前台分页选项 72/102/126 对齐，防爬虫拉光全库
+        $limit = min(max(intval($this->param('limit', 40)), 1), 126);
         $cid = intval($this->param('cid', 0));
         // 排序 / 标记筛选 / 库存 / 结果内搜索：与分类页 /api/webCate/goods 同一套参数口径
         $sortname = (string) $this->param('sortname', 'comprehensive');

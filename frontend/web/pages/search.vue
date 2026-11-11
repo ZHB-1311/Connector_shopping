@@ -290,8 +290,8 @@ const nuxtApp = useNuxtApp()
 const keyword = computed(() => String(route.query.keyword || route.query.keywords || '').trim())
 const cid = computed(() => Number(route.query.cid || 0))
 const page = computed(() => Number(route.query.page || 1))
-/* 每页条数：URL 的 limit 只接受 72/102/128，缺省 72（与分类页口径一致） */
-const PAGE_SIZES = [72, 102, 128]
+/* 每页条数：URL 的 limit 只接受 72/102/126，缺省 72（与分类页口径一致） */
+const PAGE_SIZES = [72, 102, 126]
 const pageSize = computed(() => {
   const n = Number(route.query.limit || 0)
   return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]
