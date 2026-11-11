@@ -286,6 +286,8 @@ import {
   Search, Refresh, Download, Delete, Van, CircleCheck, ArrowUp, ArrowDown
 } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+// 发货后立即刷新侧边栏「订单管理」的待发货角标
+import { refreshOrderBadge } from '@/composables/useOrderBadge'
 import DataTable from '@/components/DataTable.vue'
 import SellerSelect from '@/components/SellerSelect.vue'
 
@@ -755,6 +757,8 @@ async function submitExpress() {
     }
     tableRef.value?.clearSelection()
     refreshAll()
+    // 发货会减少待发货单数，让侧边栏角标立即跟上
+    refreshOrderBadge()
   } catch (e) {
     // request 已统一提示错误
   } finally {

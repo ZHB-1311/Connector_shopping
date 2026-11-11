@@ -45,6 +45,8 @@ import SidebarItem from './SidebarItem.vue'
 import PageTabs from './PageTabs.vue'
 // 客服工作台未读角标：布局层负责轮询，侧边栏组件读共享状态
 import { startChatUnreadPoll, stopChatUnreadPoll } from '@/composables/useChatUnread'
+// 订单管理待发货角标：同样由布局层轮询
+import { startOrderBadgePoll, stopOrderBadgePoll } from '@/composables/useOrderBadge'
 // 产品导入弹窗的全局开关（跨页面存活）
 import { importDialogVisible, runImportRefresh } from '@/composables/useImportDialog'
 import ImportProductsDialog from '@/views/goods/components/ImportProductsDialog.vue'
@@ -70,13 +72,20 @@ async function onCommand(cmd) {
     // 退出时清掉页签，避免下次登录沿用上一个账号打开的页面
     localStorage.removeItem('admin_tabs')
     stopChatUnreadPoll()
+    stopOrderBadgePoll()
     router.replace('/login')
   }
 }
 
-// 进入布局即开始轮询客服未读（20 秒一轮），退出登录时停止
-onMounted(startChatUnreadPoll)
-onBeforeUnmount(stopChatUnreadPoll)
+// 进入布局即开始轮询客服未读（20 秒一轮）与待发货单数（60 秒一轮），退出登录时停止
+onMounted(() => {
+  startChatUnreadPoll()
+  startOrderBadgePoll()
+})
+onBeforeUnmount(() => {
+  stopChatUnreadPoll()
+  stopOrderBadgePoll()
+})
 </script>
 
 <style scoped>

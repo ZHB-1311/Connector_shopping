@@ -21,17 +21,28 @@ import { computed } from 'vue'
 import { resolveIcon } from '@/utils/icon'
 // 客服工作台未读总数（布局层轮询维护）
 import { useChatUnread } from '@/composables/useChatUnread'
+// 待发货订单数（布局层轮询维护）
+import { useOrderBadge } from '@/composables/useOrderBadge'
 
 const props = defineProps({ item: { type: Object, required: true } })
 const icon = computed(() => resolveIcon(props.item.icon))
 // 客服工作台的固定路由（菜单节点 path）
 const CHAT_PATH = '/chat/index'
+// 订单管理菜单的固定路由（后端菜单 path 可能带或不带首斜杠，归一后再比）
+const ORDER_PATH = 'order/indexes'
 const { total } = useChatUnread()
+const { pending } = useOrderBadge()
 
-// leafBadge：当前叶子是客服工作台时，角标=未读总数
+// normalizePath：去掉首斜杠，统一 path 比较口径
+function normalizePath(p) {
+  return String(p || '').replace(/^\//, '')
+}
+
+// leafBadge：叶子菜单角标——客服工作台=未读总数，订单管理=待发货单数
 const leafBadge = computed(() => {
-  if (props.item.path !== CHAT_PATH || total.value <= 0) return 0
-  return total.value
+  if (props.item.path === CHAT_PATH && total.value > 0) return total.value
+  if (normalizePath(props.item.path) === ORDER_PATH && pending.value > 0) return pending.value
+  return 0
 })
 
 // groupBadge：分组（如「首页」）的子项里有客服工作台时，同样显示总数
