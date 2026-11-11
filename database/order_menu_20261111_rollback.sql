@@ -9,6 +9,9 @@ SET NAMES utf8mb4;
 START TRANSACTION;
 
 DELETE FROM `sp_admin_node`
-WHERE id IN (87,88,89,90,91,92,93,94,97);
+WHERE id IN (87,88);
+
+-- 注：子操作节点 id 89~94、97 以及退款详情 id=96 为线上原有节点（探查时已存在），
+--     本次仅新增 87、88，故回滚只删这两个，不动既有节点。
 
 COMMIT;

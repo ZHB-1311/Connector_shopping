@@ -22,21 +22,20 @@ INSERT IGNORE INTO `sp_admin_node`
 VALUES
   -- 父：订单分组（侧边栏一级）
   (87, 0,  'system', '订单',        '/order',       'el-icon-WalletFilled', '',            '',               2, 2, 98, 1, NOW(), NULL),
-  -- 订单管理（定制页，component=order/index 命中 customScreens）
-  (88, 87, 'system', '订单管理',     '/order/index', 'el-icon-WalletFilled', 'order/index', 'order/index',    2, 2, 99, 1, NOW(), NULL),
-  -- 以下为 hidden=1 的子操作节点（仅权限/接口声明，侧边栏不显示，避免 utils/menu.js 把容器过滤掉）
-  (89, 88, 'system', '订单发货',     NULL,           NULL,                  'order/express',    '',            1, 1, 0,  1, NOW(), NULL),
-  (90, 88, 'system', '订单详情',     NULL,           NULL,                  'order/detail',     '',            1, 1, 0,  1, NOW(), NULL),
-  (91, 88, 'system', '订单记录',     NULL,           NULL,                  'order/log',        '',            1, 1, 0,  1, NOW(), NULL),
-  (92, 88, 'system', '删除订单',     NULL,           NULL,                  'order/del',        '',            1, 1, 0,  1, NOW(), NULL),
-  (93, 88, 'system', '订单物流',     NULL,           NULL,                  'order/showExpress','',            1, 1, 0,  1, NOW(), NULL),
-  (94, 88, 'system', '订单导出',     NULL,           NULL,                  'order/export',     '',            1, 1, 0,  1, NOW(), NULL),
-  (97, 88, 'system', '完成订单',     NULL,           NULL,                  'order/complete',   '',            1, 1, 0,  1, NOW(), NULL);
+  -- 订单管理（定制页，component=order/index 命中 frontend/admin/src/screens/customScreens.js）
+  (88, 87, 'system', '订单管理',     '/order/index', 'el-icon-WalletFilled', 'order/index', 'order/index',    2, 2, 99, 1, NOW(), NULL);
 
--- 校验：应返回刚插入的 9 个订单节点；若 id=87 未出现，说明该 id 被占用，请立即 ROLLBACK 并联系我
+-- 说明（依据 order_menu_20261111_check.sql 线上探查结果）：
+--   子操作节点 id 89~94、97（auth=order/express、order/detail、order/log、order/del、
+--   order/showExpress、order/export、order/complete）已存在于表中且 pid=88，本 INSERT IGNORE 会跳过；
+--   补回 88 后它们自动挂到「订单管理」下成为 hidden 操作节点，无需重复插入。
+--   退款详情节点 id=96（auth=refund/detail，pid=95）亦已存在，但其父「售后订单」id=95 缺失，
+--   本次不处理退款模块，如需一并修复请另提。
+
+-- 校验：应返回刚插入的 2 个节点（87 订单分组、88 订单管理）；若 id=87/88 未出现说明被占用，请立即 ROLLBACK 并联系我
 SELECT id, pid, name, path, component, is_menu, hidden, status
 FROM sp_admin_node
-WHERE id IN (87,88,89,90,91,92,93,94,97)
+WHERE id IN (87,88)
 ORDER BY id;
 
 COMMIT;
