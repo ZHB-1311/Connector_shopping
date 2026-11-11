@@ -291,7 +291,7 @@ const keyword = computed(() => String(route.query.keyword || route.query.keyword
 const cid = computed(() => Number(route.query.cid || 0))
 const page = computed(() => Number(route.query.page || 1))
 /* 每页条数：URL 的 limit 只接受 72/108/120，缺省 72（与分类页口径一致） */
-const PAGE_SIZES = [72, 108, 120]
+const PAGE_SIZES = [72, 102, 128]
 const pageSize = computed(() => {
   const n = Number(route.query.limit || 0)
   return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]
