@@ -25,10 +25,11 @@ class Message extends Base
     }
 
     /**
-     * 获取消息列表
+     * 获取消息列表（前台 useCrudPage 的 listUrl 是 /admin/message/index，
+     * 必须叫 index 才能被默认路由命中；原先叫 list() 导致列表接口 404）
      * @return Response
      */
-    public function list()
+    public function index()
     {
         $params = Request::only(['title', 'message_type', 'page', 'limit']);
         $result = $this->service->getMessageList($params);
@@ -52,7 +53,7 @@ class Message extends Base
      */
     public function send()
     {
-        $data = Request::only(['title', 'content', 'message_type', 'user_id']);
+        $data = Request::only(['title', 'content', 'message_type', 'user_id', 'priority', 'expire_time']);
         $result = $this->service->sendMessage($data);
         return json($result);
     }
@@ -63,7 +64,7 @@ class Message extends Base
      */
     public function edit()
     {
-        $data = Request::only(['id', 'title', 'content', 'message_type', 'user_id']);
+        $data = Request::only(['id', 'title', 'content', 'message_type', 'user_id', 'priority', 'expire_time']);
         $result = $this->service->editMessage($data);
         return json($result);
     }
@@ -74,7 +75,7 @@ class Message extends Base
      */
     public function add()
     {
-        $data = Request::only(['title', 'content', 'message_type', 'user_id']);
+        $data = Request::only(['title', 'content', 'message_type', 'user_id', 'priority', 'expire_time']);
         $result = $this->service->sendMessage($data);
         return json($result);
     }

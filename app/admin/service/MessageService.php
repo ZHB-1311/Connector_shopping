@@ -90,17 +90,26 @@ class  MessageService
             // 验证数据
             $this->validateMessageData($data);
 
-            // 处理接收用户
-            $userIds = $data['user_id'] ?? [];
+            // 归一化接收用户：0/空=广播；单个数字包成数组；数组则逐一取正整数
+            // （原先直接把 user_id 当数组遍历，单发具体 id 时会报 Warning 导致 500）
+            $raw = $data['user_id'] ?? 0;
+            if (is_array($raw)) {
+                $userIds = array_filter(array_map('intval', $raw), fn($x) => $x > 0);
+            } else {
+                $uid = (int)$raw;
+                $userIds = $uid > 0 ? [$uid] : [];
+            }
             $isBroadcast = empty($userIds);
 
-            // 创建消息
+            // 创建消息（补上优先级与过期时间，表单里能填但原先没写入）
             $messageData = [
                 'title' => $data['title'],
                 'content' => $data['content'],
                 'message_type' => $data['message_type'],
                 'sender_id' => request()->userId ?? 0, // 从请求中获取发送者ID
                 'sender_name' => request()->userName ?? '系统',
+                'priority' => (int)($data['priority'] ?? 1),
+                'expire_time' => empty($data['expire_time']) ? null : $data['expire_time'],
                 'is_broadcast' => $isBroadcast ? 1 : 0
             ];
 
@@ -120,6 +129,8 @@ class  MessageService
                         'message_type' => $messageData['message_type'],
                         'sender_id' => $messageData['sender_id'],
                         'sender_name' => $messageData['sender_name'],
+                        'priority' => $messageData['priority'],
+                        'expire_time' => $messageData['expire_time'],
                         'user_id' => $userId,
                         'original_id' => $message->id,
                         'is_broadcast' => 0
@@ -165,11 +176,13 @@ class  MessageService
                 return ['code' => 404, 'msg' => '消息不存在'];
             }
 
-            // 更新消息
+            // 更新消息（补上优先级与过期时间）
             $message->save([
                 'title' => $data['title'],
                 'content' => $data['content'],
-                'message_type' => $data['message_type']
+                'message_type' => $data['message_type'],
+                'priority' => (int)($data['priority'] ?? 1),
+                'expire_time' => empty($data['expire_time']) ? null : $data['expire_time']
             ]);
 
             Db::commit();
