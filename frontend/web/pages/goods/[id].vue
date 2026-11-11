@@ -85,6 +85,9 @@
     </div>
   </Transition>
 
+  <!-- 底部对比栏 + 对比表弹窗：楼层里的「对比」按钮往这里的状态写数据 -->
+  <CompareBar @toast="showToast" />
+
   <!-- 站内轻提示 -->
   <Teleport to="body">
     <Transition name="gd-toast">

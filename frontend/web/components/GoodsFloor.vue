@@ -61,11 +61,12 @@
                         <button
                           type="button"
                           style="float: left"
-                          title="替代品叠层"
+                          title="加入对比栏，与其它商品对比参数"
                           class="btn btn-primary bjdbnt replace-bnt"
-                          @click="showReplaceTip"
+                          :class="{ 'is-on': inCompareList }"
+                          @click="toggleCompare"
                         >
-                          <i class="fas fa-deaf"></i> 替代品叠层
+                          <i class="fas fa-columns"></i> 对比
                         </button>
                       </div>
                     </div>
@@ -881,6 +882,7 @@
 
 <script setup lang="ts">
 import { apiPost, firstImage, imageList, money } from '~/composables/useApi'
+import { addCompare, inCompare } from '~/composables/useCompare'
 
 /**
  * 盖楼单层商品块：把原商品详情页里「一件商品」的完整展示与交互抽成组件，
@@ -1585,8 +1587,44 @@ async function collect() {
   }
 }
 
-function showReplaceTip() {
-  if (import.meta.client) alert('替代品叠层功能正在完善，可在“替代型号”页面查询替代料')
+// inCompareList：当前楼层商品是否已在对比栏（控制「对比」按钮高亮）
+const inCompareList = computed(() => inCompare(Number(id.value)))
+
+// toggleCompare：点「对比」按钮把当前楼层商品加入底部对比栏；
+// 已在栏里则提示「对比栏商品已存在」，满了提示先移除，成功提示已加入
+function toggleCompare() {
+  if (inCompareList.value) {
+    showToast('对比栏商品已存在')
+    return
+  }
+  // 从楼层 detail 抽一份快照：名称/料号/品牌/图/手册/类目/封装/描述/参数，后续详情变动不影响已加入项
+  const d: any = props.detail || {}
+  // 描述：把详情 HTML 去标签、压空白后截 120 字，够对比表展示又不至于太长
+  const desc = String(d.content || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120)
+  // 类目：取面包屑路径的最后一个（叶子分类）名称
+  const cate = Array.isArray(d.catePath) && d.catePath.length ? d.catePath[d.catePath.length - 1]?.name || '' : ''
+  // 组装快照并尝试入栏
+  const res = addCompare({
+    id: Number(id.value),
+    name: String(d.name || ''),
+    sku: String(skuEff.value || d.sku || ''),
+    sellerId: Number(d.seller_id || 0),
+    brand: String(d.sellername || d.bname || ''),
+    image: mainImg.value || firstImage(d.slider_image) || firstImage(d.logoimg) || '',
+    pdf: dataSheetUrl.value || '',
+    cate,
+    pack: packaging.value === '--' ? '' : String(packaging.value),
+    desc,
+    attrs: (attrs.value || []).map((a: any) => ({ name: String(a?.name ?? ''), value: String(a?.value ?? '') }))
+  })
+  // 按返回值给对应提示
+  if (res === 'exists') showToast('对比栏商品已存在')
+  else if (res === 'full') showToast('对比栏已满（最多 8 个），请先移除后再添加')
+  else showToast('已加入对比栏')
 }
 
 function validateQty(): boolean {
@@ -1996,7 +2034,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailSpec :deep(img) {
   max-width: 100%;
 }
-/* 收藏 / 替代品叠层 / 加入信息单 / 加入海报：统一小描边按钮，图标颜色随按钮（含 hover） */
+/* 收藏 / 对比 / 加入信息单 / 加入海报：统一小描边按钮，图标颜色随按钮（含 hover） */
 .left-bnt :deep(.btn.bjdbnt),
 .viewbnt :deep(.btn.bjdbnt) {
   display: inline-block;
@@ -2012,6 +2050,13 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   font-size: 14.5px;
   text-decoration: none;
   box-sizing: border-box;
+}
+/* 「对比」按钮已加入对比栏时高亮为主题蓝（与收藏激活态同款提权写法） */
+.left-bnt :deep(.btn.bjdbnt.replace-bnt.is-on),
+.left-bnt .btn.bjdbnt.replace-bnt.is-on {
+  background: var(--c-accent) !important;
+  border-color: var(--c-accent) !important;
+  color: #fff !important;
 }
 .left-bnt :deep(.btn.bjdbnt i),
 .viewbnt :deep(.btn.bjdbnt i) {
