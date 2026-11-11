@@ -1,7 +1,7 @@
 <template>
   <!-- 对比表弹窗：遮罩层 + 居中容器，表格横向滚动（列数随对比商品数变化） -->
   <Teleport to="body">
-    <div v-if="isClient && show" class="cmp-mask" @click.self="close">
+    <div v-if="show" class="cmp-mask" @click.self="close">
       <div class="cmp-dialog">
         <div class="cmp-dialog__head">
           <span class="cmp-dialog__title">商品对比</span>
