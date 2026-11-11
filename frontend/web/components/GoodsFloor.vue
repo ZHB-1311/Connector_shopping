@@ -882,7 +882,7 @@
 
 <script setup lang="ts">
 import { apiPost, firstImage, imageList, money } from '~/composables/useApi'
-import { addCompare, inCompare } from '~/composables/useCompare'
+import { addCompare, inCompare, useCompareVisible } from '~/composables/useCompare'
 
 /**
  * 盖楼单层商品块：把原商品详情页里「一件商品」的完整展示与交互抽成组件，
@@ -1621,7 +1621,8 @@ function toggleCompare() {
     desc,
     attrs: (attrs.value || []).map((a: any) => ({ name: String(a?.name ?? ''), value: String(a?.value ?? '') }))
   })
-  // 按返回值给对应提示
+  // 按返回值给对应提示；只要用户点了「对比」就展开对比栏（即便已存在，也方便重新唤出）
+  useCompareVisible().value = true
   if (res === 'exists') showToast('对比栏商品已存在')
   else if (res === 'full') showToast('对比栏已满（最多 8 个），请先移除后再添加')
   else showToast('已加入对比栏')

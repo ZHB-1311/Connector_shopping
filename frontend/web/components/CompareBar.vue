@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 // useApi 里没用到，这里仅引入项目既有的自动导入习惯；本组件只依赖 useCompare 状态
-import { useCompare, removeCompare, clearCompare, COMPARE_MAX } from '~/composables/useCompare'
+import { useCompare, removeCompare, clearCompare, COMPARE_MAX, useCompareVisible } from '~/composables/useCompare'
 import type { CompareItem } from '~/composables/useCompare'
 
 const emit = defineEmits<{
@@ -50,8 +50,8 @@ const isClient = ref(false)
 onMounted(() => {
   isClient.value = true
 })
-// visible：对比栏显示开关；✕ 收起后不丢数据，下次加入商品自动再弹出来
-const visible = useState('gd-compare-bar-visible', () => true)
+// visible：对比栏显示开关（来自共享状态，默认收起，不放默认展开）
+const visible = useCompareVisible()
 // showDialog：是否打开对比表弹窗
 const showDialog = ref(false)
 

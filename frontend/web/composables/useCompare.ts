@@ -71,3 +71,9 @@ export function clearCompare() {
 export function inCompare(id: number): boolean {
   return useCompare().value.some((i) => Number(i.id) === Number(id))
 }
+
+// useCompareVisible：对比栏展开/收起开关（默认 false = 收起，不放默认展开）
+// 数据仍在 sessionStorage 里保留，只有用户点「对比」才把它展开
+export function useCompareVisible() {
+  return useState<boolean>('gd-compare-bar-visible', () => false)
+}
