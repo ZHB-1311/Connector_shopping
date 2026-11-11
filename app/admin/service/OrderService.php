@@ -515,7 +515,18 @@ class OrderService
     public function showDetail(int $orderId): array
     {
         $orderModel = new Order();
-        $info = $orderModel->with(['user'])->where('id', $orderId)->find()->toArray();
+        $orderEntity = $orderModel->with(['user'])->where('id', $orderId)->find();
+        if (empty($orderEntity)) {
+            return dataReturn(-1, '订单不存在');
+        }
+        // ⚠ toArray() 只输出真实列，不带 getDetailAttr/getAddressAttr 访问器的产物：
+        // 直接取 toArray() 会得到原始 details/address 字符串，前端 detail.info.detail 取到 undefined。
+        // 这里先取访问器结果（OrderItem 数组），再补进数组。
+        $detailItems = $orderEntity->detail;
+        $info = $orderEntity->toArray();
+        $info['detail'] = $detailItems;
+        // 地址同理，供前端直接读 info.address.xxx
+        $info['address'] = $orderEntity->address;
 
 
 
@@ -527,18 +538,28 @@ class OrderService
         ];
         $refundAmount = 0;
  $goodsModel = new Goods();
-foreach ($info['detail'] as $key => $vo) {
-    $goodsInfo = $goodsModel->findOne(['id' => $vo['goods_id']]);
-    // 将商品所有字段添加到详情中
-    $vo['sku'] = $goodsInfo['data']['sku']; // 完整的SKU数据
-    $info['detail'][$key] = $vo->toArray();
+// 先把 OrderItem 对象统一转成数组：后面既要读 goods_id 又要回写 sku，混用对象/数组容易踩坑
+$detailRows = array_map(function ($vo) {
+    return is_object($vo) ? $vo->toArray() : (array)$vo;
+}, $info['detail']);
+// 一次查出本单所有商品 id 的 sku，避免逐件 findOne（原实现每件一次查询，且商品不存在时取 ['data']['sku'] 会报错）
+$detailGoodsIds = array_values(array_unique(array_filter(array_map(function ($vo) {
+    return intval($vo['goods_id'] ?? 0);
+}, $detailRows))));
+$detailSkuMap = empty($detailGoodsIds) ? [] : $goodsModel->whereIn('id', $detailGoodsIds)->column('sku', 'id');
+foreach ($detailRows as $key => $vo) {
+    // 料号查不到时给空串，前端显示 '-'
+    $vo['sku'] = $detailSkuMap[intval($vo['goods_id'] ?? 0)] ?? '';
+    $detailRows[$key] = $vo;
 
     if ($vo['refunded_price'] > 0) {
-        $refundMap['goods'][] = $vo->toArray();
+        $refundMap['goods'][] = $vo;
         $refundMap['price'] = $refundAmount += $vo['refunded_price'];
         $refundMap['num'] += $vo['refunded_num'];
     }
 }
+// 回写到 info 里，前端从 detail.info.detail 取明细
+$info['detail'] = $detailRows;
 
         $orderExpressModel = new OrderExpress();
         $expressInfo = $orderExpressModel->findOne([
@@ -853,8 +874,10 @@ foreach ($info['detail'] as $key => $vo) {
 
         // 只看有进行中退款申请（status=1 待审批）的订单，售后人员专用筛选
         if (!empty($param['refunding'])) {
-            // 子查询按 order_id 走 idx_user_ordere 索引
-            $where[] = ['id', 'in', Db::name('order_refund')->where('status', 1)->field('order_id')];
+            // 子查询必须用闭包传入，直接传 Query 对象会报「could not be converted to string」
+            $where[] = ['id', 'in', function ($query) {
+                $query->name('order_refund')->where('status', 1)->field('order_id');
+            }];
         }
 
         // 关键词：一次兼容订单号前缀 / 收货人姓名 / 收货手机号，客服只记得住其中一个
@@ -869,7 +892,12 @@ foreach ($info['detail'] as $key => $vo) {
             // 绑定参数而非字符串拼接，防止 SQL 注入
             $sql = "(`order_no` LIKE :kw_no OR JSON_UNQUOTE(JSON_EXTRACT(`address`, '$.user_name')) LIKE :kw_name"
                 . " OR JSON_UNQUOTE(JSON_EXTRACT(`address`, '$.phone')) LIKE :kw_phone)";
-            $where[] = Db::raw($sql, ['kw_no' => $prefix, 'kw_name' => $like, 'kw_phone' => $like]);
+            // ⚠ TP8 的数组 where 不认识 exp/raw 形式（直接塞 Raw 会被整条丢弃，
+            // ['id','exp',...] 会抛 where express error）。闭包是数组写法原生支持的，
+            // 用闭包 + whereRaw 承载这一条，调用方 where($where) 时会被正确展开。
+            $where[] = function ($query) use ($sql, $prefix, $like) {
+                $query->whereRaw($sql, ['kw_no' => $prefix, 'kw_name' => $like, 'kw_phone' => $like]);
+            };
         }
 
         return $where;
