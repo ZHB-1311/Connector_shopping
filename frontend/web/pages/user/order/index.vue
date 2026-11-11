@@ -245,8 +245,9 @@ async function express(o: any) {
     alert(e?.message || '获取物流失败')
   }
 }
+// goRefund：点「申请退款」时带上订单 id 与明细 id 跳到「退款申请」页（原先误把订单 id 当成退款 id 跳详情页，查不到数据）
 function goRefund(o: any, g: any) {
-  navigateTo(`/user/refund/${o.id}?order_detail_id=${g.id}`)
+  navigateTo(`/user/refund/apply?order_id=${o.id}&order_detail_id=${g.id}`)
 }
 function appraise(o: any, g: any) {
   navigateTo(`/user/appraise?order_id=${o.id}&order_detail_id=${g.id}`)

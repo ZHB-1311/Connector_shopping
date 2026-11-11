@@ -56,9 +56,10 @@
           <div class="uc-field">
             <label class="uc-field__label">支付方式</label>
             <div class="uc-field__body">
+              <!-- 支付方式：值必须是后端 PayProvider 认的字符串，传数字会导致策略为 null 报 500 -->
               <div class="uc-radios">
-                <label><input v-model.number="payWay" type="radio" :value="1" />微信支付</label>
-                <label><input v-model.number="payWay" type="radio" :value="2" />支付宝</label>
+                <label><input v-model="payWay" type="radio" value="wechat_pay" />微信支付</label>
+                <label><input v-model="payWay" type="radio" value="alipay" />支付宝</label>
               </div>
             </div>
           </div>
@@ -136,7 +137,8 @@ const lastPage = ref(1)
 const total = reactive({ balance: 0, rechargeAmount: 0, spendAmount: 0 })
 const showRecharge = ref(false)
 const amount = ref(100)
-const payWay = ref(1)
+// payWay：当前选中的支付方式，值与下单页一致（wechat_pay/alipay），不能传数字
+const payWay = ref('wechat_pay')
 const quickAmounts = [100, 500, 1000, 5000]
 const typeTabs = [
   { label: '全部', value: 0 },
@@ -163,14 +165,29 @@ async function load() {
 function setType(v: number) {
   router.push({ query: { type: v || undefined, page: undefined } })
 }
+// recharge：提交充值单；成功后按返回类型引导支付——URL 直接跳转，二维码弹提示扫码
 async function recharge() {
+  // 金额必须大于 0，否则拦截
   if (amount.value <= 0) return alert('请输入正确的充值金额')
   try {
-    await apiPost('/api/balance/recharge', { amount: amount.value, pay_way: payWay.value })
-    alert('充值订单已创建，请完成支付')
+    // 创建充值订单，接口返回支付所需数据（与下单接口同一套支付通道）
+    const res = await apiPost('/api/balance/recharge', { amount: amount.value, pay_way: payWay.value })
+    // 支付宝 PC 返回跳转 URL 字符串，直接整页跳去支付页
+    if (typeof res === 'string' && /^https?:\/\//.test(res)) {
+      window.location.href = res
+      return
+    }
+    // 微信 PC 返回 code_url/qr_code，目前全站都是 alert 提示扫码（与下单页一致）
+    if (res?.qr_code || res?.code_url) {
+      alert('充值订单已创建，请用微信扫码完成支付')
+    } else {
+      alert('充值订单已创建，请完成支付')
+    }
+    // 收起充值表单并刷新余额/明细
     showRecharge.value = false
     await load()
   } catch (e: any) {
+    // 后端报错时把原因提示出来
     alert(e?.message || '充值失败')
   }
 }
