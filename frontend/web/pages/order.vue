@@ -119,7 +119,7 @@
               <button
                 v-if="payWayMap.wechat_pay == 1"
                 type="button"
-                class="od-pay__item pay_way"
+                class="od-pay__item"
                 :class="{ 'is-on': payWay === 'wechat_pay' }"
                 data-way="wechat_pay"
                 @click="payWay = 'wechat_pay'"
@@ -137,7 +137,7 @@
               <button
                 v-if="payWayMap.alipay == 1"
                 type="button"
-                class="od-pay__item pay_way"
+                class="od-pay__item"
                 :class="{ 'is-on': payWay === 'alipay' }"
                 data-way="alipay"
                 @click="payWay = 'alipay'"
@@ -155,7 +155,7 @@
               <button
                 v-if="payWayMap.balance_pay == 1"
                 type="button"
-                class="od-pay__item pay_way"
+                class="od-pay__item"
                 :class="{ 'is-on': payWay === 'balance' }"
                 data-way="balance"
                 @click="payWay = 'balance'"

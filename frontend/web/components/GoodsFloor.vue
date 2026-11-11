@@ -3229,12 +3229,14 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   color: var(--c-hot);
   font-weight: 700;
 }
-/* 加入信息单 / 加入海报（nowrap+margin-right:0+padding 收窄：窄栏下「加入信息单」不再折行，间距统一交给 gap） */
+/* 加入信息单 / 加入海报（nowrap+margin-right:0+padding 收窄：窄栏下「加入信息单」不再折行，间距统一交给 gap）；
+   padding-left:0 用于抵消主题 goods.css 的 .viewbnt{padding-left:20px}，否则整排按钮比上方「加入购物车/立即购买」右移 20px 不对齐 */
 .detailSide .viewbnt {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-top: 12px;
+  padding-left: 0;
 }
 .detailSide .viewbnt .btn {
   display: inline-flex;
