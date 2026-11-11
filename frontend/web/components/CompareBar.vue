@@ -120,20 +120,20 @@ function openCompare() {
   background: #f2f3f5;
   color: #333;
 }
-/* 格子区：固定 8 格、两行四列，格子之间浅灰分隔 */
+/* 格子区：固定 8 格、两行四列，加大列间隙让各型号分开 */
 .cmp-bar__slots {
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px 10px;
+  gap: 10px 30px;
 }
 .cmp-bar__slot {
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 4px 6px;
+  padding: 4px 2px;
   border-radius: 8px;
   background: transparent;
   min-width: 0;
