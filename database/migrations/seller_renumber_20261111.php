@@ -38,21 +38,28 @@ $mode = $argv[1] ?? 'dry';
 $stamp = date('Ymd_His');
 
 // buildPlan：算出待改商户的旧简码 → 新简码
-// 规则：简码 = 公司名缩写 + 全库共享流水号（沿用老商户的编号体系）。
-//   流水号从「老商户已用的最大号 + 1」开始，按入驻时间先后逐一分配，一家一个号、连续不重复。
-//   实测老商户把 1..82 占满了，所以新商户从 83 起连续编到 83+263=346。
-//   不按前缀各自从 1 数——那会让每个新前缀的第一家都变成 xxx1，全库多出上百个 1 号。
+// 规则：按「首字母」各自编号——同一个首字母下的商户，号从该字母老商户的最大号 +1 起，依次接号。
+//   例：A 开头老商户最大 A22 → 新商户 A23、A24 … A57（35 家连续）
+//       Y 开头老商户最大 Y71 → 新商户 Y72、Y73、Y74
+//   简码 = 公司缩写 + 该字母下的新号（保留缩写，只换数字部分）。
+//   为什么按首字母而不是全库：老数据的号本来就是各字母各自计数的（AC1/APK1/BXJ1 都是各家 1 号），
+//   全库唯一号会让不同字母间的号互相挤，按字母分段才和老数据一致。
 function buildPlan(): array
 {
-    // 老商户已用的最大流水号：新号从这里往后接，保证不撞号
-    $oldMaxRow = Db::query(
-        "SELECT MAX(CAST(REGEXP_SUBSTR(code, '[0-9]+$') AS UNSIGNED)) AS mx
+    // 各首字母下，老商户已用的最大号：新号从各自的 max+1 起，保证不撞号
+    $oldRows = Db::query(
+        "SELECT UPPER(LEFT(code, 1)) AS L,
+                MAX(CAST(REGEXP_SUBSTR(code, '[0-9]+$') AS UNSIGNED)) AS mx
          FROM sp_seller
-         WHERE create_time < ? AND code REGEXP '[0-9]+$'",
+         WHERE create_time < ? AND code REGEXP '[0-9]+$'
+         GROUP BY UPPER(LEFT(code, 1))",
         [CUTOFF]
     );
-    // 老商户没有任何带号的简码时从 1 起
-    $cursor = (int) ($oldMaxRow[0]['mx'] ?? 0);
+    // 整理成 首字母 => 最大号，没记录过的字母从 0 起
+    $oldMax = [];
+    foreach ($oldRows as $r) {
+        $oldMax[$r['L']] = (int) $r['mx'];
+    }
 
     // 待改商户：分界点之后创建、且简码以数字结尾的；按入驻时间先后排序
     // 时间相同的按 id 排，保证每次跑出来的顺序一致（幂等）
@@ -64,6 +71,8 @@ function buildPlan(): array
         [CUTOFF]
     );
 
+    // 每个首字母一个独立计数器，互不影响
+    $cursor = [];
     $plan = [];
     foreach ($newRows as $r) {
         // 前缀 = 公司名缩写（去掉末尾数字），保留原简码的可读性
@@ -72,10 +81,15 @@ function buildPlan(): array
         if ($pfx === '') {
             continue;
         }
-        // 流水号 +1 后分配给这一家，下一条会用下一个号
-        $cursor++;
-        // 新简码 = 前缀 + 共享流水号（如 YTCO + 350 = YTCO350）
-        $newCode = $pfx . $cursor;
+        // 首字母（大写）：决定这家归到哪个号段
+        $L = mb_strtoupper(mb_substr($pfx, 0, 1, 'UTF-8'), 'UTF-8');
+        // 该字母第一次出现时，从老商户最大号起算；之后每遇到一家 +1
+        if (!isset($cursor[$L])) {
+            $cursor[$L] = $oldMax[$L] ?? 0;
+        }
+        $cursor[$L]++;
+        // 新简码 = 公司缩写 + 该字母下的新号（如 KRCONN + 32 = KRCONN32）
+        $newCode = $pfx . $cursor[$L];
         $plan[] = [
             'id' => (int) $r['id'],
             'name' => $r['name'],
@@ -128,43 +142,32 @@ function checkPlan(array $plan): array
     return $errors;
 }
 
-// printPlan：按入驻时间顺序打印前 15 条 + 末 3 条，供人工核对连号是否成立
-// 现在号是「全库共享流水号」，逐条看比分组看更能确认 83,84,85… 连不连
+// printPlan：按首字母分组打印，每组只显示首尾两条，供人工核对每个字母内是否连号
+// 现在号是按字母各自计数的，分组看才知道每个字母的号段对不对
 function printPlan(array $plan): void
 {
-    echo str_pad('入驻时间', 21) . str_pad('旧简码', 16) . str_pad('新简码', 16) . "商户名\n";
-    echo str_repeat('-', 90) . "\n";
-    // 头 15 条
-    foreach (array_slice($plan, 0, 15) as $p) {
-        printf("%-21s%-16s%-16s%s\n", $p['create_time'], $p['old_code'], $p['new_code'], mb_substr((string) $p['name'], 0, 24));
-    }
-    // 中间省略提示
-    if (count($plan) > 18) {
-        echo '  … 省略 ' . (count($plan) - 18) . " 条 …\n";
-    }
-    // 末 3 条
-    foreach (array_slice($plan, -3) as $p) {
-        printf("%-21s%-16s%-16s%s\n", $p['create_time'], $p['old_code'], $p['new_code'], mb_substr((string) $p['name'], 0, 24));
-    }
-    echo str_repeat('-', 90) . "\n";
-    // 号段连续性：直接取每个新简码末尾的数字，跨度应等于条数（说明一个号一家、无重复无跳号）
-    // preg_replace 把所有非数字去掉会连前缀里的数字都吃掉，所以用正则抓末尾数字
-    $nums = [];
+    // 按首字母归组（用新简码的首字母）
+    $groups = [];
     foreach ($plan as $p) {
-        if (preg_match('/([0-9]+)$/', $p['new_code'], $m)) {
-            $nums[] = (int) $m[1];
-        }
+        $L = mb_strtoupper(mb_substr($p['new_code'], 0, 1, 'UTF-8'), 'UTF-8');
+        $groups[$L][] = $p;
     }
-    if ($nums) {
-        $min = min($nums);
-        $max = max($nums);
-        echo '号段：' . $min . ' … ' . $max
-            . '（共 ' . count($nums) . ' 个号，跨度 ' . ($max - $min + 1) . "）\n";
-        // 跨度等于条数 => 完全连续；不等则有跳号或重复，打印出来提醒
-        if (($max - $min + 1) !== count($nums) || count(array_unique($nums)) !== count($nums)) {
-            echo "⚠ 号段不连续或有重复，请检查\n";
-        }
+    ksort($groups);
+
+    echo str_pad('字母', 6) . str_pad('数量', 6) . str_pad('旧简码', 18) . str_pad('新简码', 18) . "号段\n";
+    echo str_repeat('-', 80) . "\n";
+    // 每个字母一行：数量 + 首条旧/新简码 + 号段范围
+    foreach ($groups as $L => $items) {
+        $first = $items[0];
+        $last = end($items);
+        // 取首尾新简码末尾的数字，展示该字母的号段
+        preg_match('/([0-9]+)$/', $first['new_code'], $m1);
+        preg_match('/([0-9]+)$/', $last['new_code'], $m2);
+        echo str_pad($L, 6) . str_pad((string) count($items), 6)
+            . str_pad($first['old_code'], 18) . str_pad($first['new_code'], 18)
+            . $m1[1] . ' … ' . $m2[1] . "\n";
     }
+    echo str_repeat('-', 80) . "\n";
     echo '合计 ' . count($plan) . " 条\n";
 }
 
