@@ -1593,6 +1593,8 @@ const inCompareList = computed(() => inCompare(Number(id.value)))
 // toggleCompare：点「对比」按钮把当前楼层商品加入底部对比栏；
 // 已在栏里则提示「对比栏商品已存在」，满了提示先移除，成功提示已加入
 function toggleCompare() {
+  // 只要点了「对比」就先展开对比栏（包括已存在提前返回的情况，保证能重新唤出）
+  useCompareVisible().value = true
   if (inCompareList.value) {
     showToast('对比栏商品已存在')
     return
