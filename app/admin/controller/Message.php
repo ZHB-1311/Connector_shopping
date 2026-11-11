@@ -12,6 +12,7 @@
 namespace app\admin\controller;
 
 use app\admin\service\MessageService;
+use think\App;
 use think\facade\Request;
 use think\Response;
 
@@ -19,8 +20,12 @@ class Message extends Base
 {
     protected $service;
 
-    public function __construct(MessageService $service)
+    // 必须调用父类构造：app\BaseController::__construct 里会触发 initialize()，
+    // 而 initialize() 才执行 checkAuth() 鉴权。原先没调用 parent 导致整个消息模块
+    // 后台接口完全不鉴权（任意人可匿名读取全部用户消息）。
+    public function __construct(App $app, MessageService $service)
     {
+        parent::__construct($app);
         $this->service = $service;
     }
 
