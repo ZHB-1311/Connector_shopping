@@ -1537,6 +1537,25 @@ function setJWT($data, $config = '')
 }
 
 /**
+ * 当前后台操作人
+ * 后台走 JWT 无 PHP 会话，历史代码用 session('admin_id') 取操作人恒为空；
+ * Base::checkAuth 会把 JWT 身份写到 request 上下文，这里优先取上下文，
+ * 再回退旧 session 写法（兼容任何仍然写 session 的老链路）。
+ * @return array ['id' => int, 'name' => string]
+ */
+function admin_operator(): array
+{
+    // request() 在 CLI/脚本场景可能拿不到上下文属性，全部用默认值兜底
+    $request = request();
+
+    // 上下文里没有时返回 0 / 空串，写库不会因 null 触发严格模式报错
+    return [
+        'id' => intval($request->adminUserId ?? session('admin_id') ?? 0),
+        'name' => (string)($request->adminUserName ?? session('admin_name') ?? ''),
+    ];
+}
+
+/**
  * 获取token中的信息
  * @param $token
  * @param $config

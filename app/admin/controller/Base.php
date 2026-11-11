@@ -34,6 +34,13 @@ class Base extends BaseController
             exit(json_encode(dataReturn(401, '登录过期')));
         }
 
+        // 后台没有 PHP 会话（鉴权全靠 JWT），但很多 service 仍用 session('admin_id')
+        // 写操作人，导致状态记录里操作人恒为空。这里把 JWT 身份落到 request 上下文，
+        // service 侧统一用 admin_operator() 取，兼容旧 session 写法且不需要登录时改签名。
+        $request = request();
+        $request->adminUserId = intval($userInfo['id'] ?? 0);
+        $request->adminUserName = (string)($userInfo['nickname'] ?? $userInfo['code'] ?? '');
+
         $controller = lcfirst(request()->controller());
         $action = request()->action();
         $routePath = $controller . '/' . $action;

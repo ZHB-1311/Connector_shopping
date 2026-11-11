@@ -56,7 +56,8 @@
         <div class="field">
           <label>商品分类</label>
           <el-tree-select v-model="filters.cate_id" :data="cateTree" node-key="id"
-            :props="{ label: 'name', children: 'children' }" check-strictly clearable
+            :props="{ label: 'name', children: 'children' }" check-strictly clearable filterable
+            :filter-node-method="filterCateNode" default-expand-all
             placeholder="全部分类" style="width:100%" />
         </div>
         <div class="field">
@@ -396,6 +397,19 @@ function findCate(nodes, id) {
 
 function countOf(t) {
   return Number(goodsNum.value?.[t.countKey] || 0)
+}
+
+// filterCateNode：搜索过滤树节点，名称包含关键词，或任一子节点命中
+function filterCateNode(value, data) {
+  // 值为空时全部显示，避免清空输入后树消失
+  if (!value) return true
+  // 关键词统一转小写，与节点名称逐个比较
+  const kw = String(value).toLowerCase()
+  const name = String(data?.name || '').toLowerCase()
+  // 当前节点直接命中就直接显示，不必看子节点
+  if (name.includes(kw)) return true
+  // 当前节点未命中但子节点有命中，父节点也要保留，否则子命中项无法展示
+  return (data?.children || []).some((child) => filterCateNode(value, child))
 }
 
 function firstImg(row) { const a = imgList(row); return a.length ? a[0] : '' }

@@ -72,13 +72,10 @@ class Order extends Base
     /**
      * 删除订单
      */
-    public function del(\app\model\order\Order $orderModel)
+    public function del(OrderService $orderService)
     {
-        $orderModel->where('id', input('param.id'))->update([
-            'is_del' => 2
-        ]);
-
-        return jsonReturn(0, '删除成功');
+        // 支持单个 id 与批量 ids（逗号串/数组），状态校验统一放在 service
+        return json($orderService->delOrder(input('param.id'), input('param.ids')));
     }
 
 
@@ -101,6 +98,22 @@ class Order extends Base
         $orderParam[0] = Db::name('order')->where('pid', '=', 0)->where('status', 3)->where('is_del', 1)->count();
         $orderParam[5] = Db::name('order')->where('is_del', 2)->count();
         return jsonReturn(0, 'success', $orderParam);
+    }
+
+    /**
+     * 订单概览统计（KPI 卡 + 状态页签徽标）
+     */
+    public function summary(OrderService $orderService)
+    {
+        return json($orderService->getSummary(input('param.')));
+    }
+
+    /**
+     * 批量发货
+     */
+    public function batchExpress(OrderService $orderService)
+    {
+        return json($orderService->batchExpress(input('post.')));
     }
 
     /**
