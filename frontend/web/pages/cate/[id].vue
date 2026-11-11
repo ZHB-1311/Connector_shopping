@@ -599,7 +599,7 @@ function removeBrand(v: any) {
 const selectedBrands = computed(() => (brandItem.value?.values || []).filter((v: any) => isSellerOn(v)))
 
 const page = computed(() => Number(route.query.page || 1))
-/* 每页条数：URL 的 limit 只接受 72/108/120，缺省 72 */
+/* 每页条数：URL 的 limit 只接受 72/102/128，缺省 72（其它值一律按 72） */
 const PAGE_SIZES = [72, 102, 128]
 const pageSize = computed(() => {
   const n = Number(route.query.limit || 0)

@@ -10,7 +10,8 @@
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
+    <!-- row-key 必须写：编辑时 openForm(row) 拿到的行要回填 priority/expire_time，缺 row-key 的代理行会读成 undefined，保存时被覆盖成默认值 -->
+    <el-table v-loading="loading" :data="list" row-key="id" border stripe height="calc(100vh - 230px)">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="user_id" label="用户ID" width="90" />
       <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
@@ -93,7 +94,8 @@ const fields = [
   { key: 'content', label: '内容', type: 'text', required: true, default: '' },
   { key: 'message_type', label: '类型', type: 'text', required: true, default: 'system' },
   { key: 'priority', label: '优先级', type: 'number', required: true, default: 1 },
-  { key: 'expire_time', label: '过期时间', type: 'text', required: true, default: '' }
+  // 过期时间非必填：不填表示永不过期（后端 empty 时写 NULL）
+  { key: 'expire_time', label: '过期时间', type: 'text', required: false, default: '' }
 ]
 
 const {
