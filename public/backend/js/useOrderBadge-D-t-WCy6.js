@@ -1,1 +1,0 @@
-import{s as a,f as s}from"./index-D6Siqg2v.js";const t=s(0);let r=null;async function n(){try{const e=await a.post("/admin/order/summary",{});t.value=Number((e==null?void 0:e.unDelivery)||0)}catch{}}function o(){r||(n(),r=setInterval(n,6e4))}function u(){r&&(clearInterval(r),r=null)}function i(){return{pending:t}}export{u as a,n as r,o as s,i as u};

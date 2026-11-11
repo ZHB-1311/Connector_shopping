@@ -29,7 +29,7 @@ const icon = computed(() => resolveIcon(props.item.icon))
 // 客服工作台的固定路由（菜单节点 path）
 const CHAT_PATH = '/chat/index'
 // 订单管理菜单的固定路由（后端菜单 path 可能带或不带首斜杠，归一后再比）
-const ORDER_PATH = 'order/indexes'
+const ORDER_PATH = 'order/index'
 const { total } = useChatUnread()
 const { pending } = useOrderBadge()
 
@@ -45,12 +45,20 @@ const leafBadge = computed(() => {
   return 0
 })
 
-// groupBadge：分组（如「首页」）的子项里有客服工作台时，同样显示总数
+// groupBadge：一级分组的角标——子项里有客服工作台则显示未读总数，
+// 有订单管理则显示待发货单数（两者都挂在同一分组时求和，如「首页」不会同时包含订单）
 const groupBadge = computed(() => {
   const children = props.item.children || []
+  // 分组里包含客服工作台
   const hasChat = children.some((c) => c.path === CHAT_PATH)
-  if (!hasChat || total.value <= 0) return 0
-  return total.value
+  // 分组里包含订单管理（path 归一后比较，「订单」一级菜单的 path 是 /order、子项是 /order/index）
+  const hasOrder = children.some((c) => normalizePath(c.path) === ORDER_PATH)
+  // 各算各的，未读与待发货应互不遮盖
+  const chatPart = hasChat ? total.value : 0
+  const orderPart = hasOrder ? pending.value : 0
+  // 两者都无则不出角标
+  if (chatPart <= 0 && orderPart <= 0) return 0
+  return chatPart + orderPart
 })
 </script>
 
