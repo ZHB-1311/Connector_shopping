@@ -16,9 +16,30 @@ export interface CompareItem {
 // COMPARE_MAX：对比栏最多放 8 个商品（底部两行四列的格子数）
 export const COMPARE_MAX = 8
 
-// useCompare：全局对比栏状态（useState 跨组件共享，页面内所有楼层与底部栏读写同一份数组）
+const COMPARE_STORAGE_KEY = 'gd-compare-list'
+
+// useCompare：全局对比栏状态（useState 跨组件共享 + sessionStorage 持久化）
+// 整页刷新或新开商品详情页时从 sessionStorage 恢复，已选商品不丢、底部栏直接展示
 export function useCompare() {
-  return useState<CompareItem[]>('gd-compare', () => [])
+  const list = useState<CompareItem[]>('gd-compare', () => [])
+  if (import.meta.client) {
+    // 首次（状态为空且没存过）时从 sessionStorage 恢复；JSON 解析失败按空处理
+    if (!list.value.length && !sessionStorage.getItem(COMPARE_STORAGE_KEY)) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(COMPARE_STORAGE_KEY) || '[]')
+        if (Array.isArray(saved)) list.value.push(...saved)
+      } catch {
+        /* 存的是脏数据就当没存过 */
+      }
+    }
+    // 任何增删都写回 sessionStorage，保证跳页/刷新后还在
+    watch(
+      list,
+      (v) => sessionStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(v)),
+      { deep: true }
+    )
+  }
+  return list
 }
 
 // addCompare：向对比栏追加一个商品；已存在返回 'exists'（不重复加），满了返回 'full'，成功返回 'added'

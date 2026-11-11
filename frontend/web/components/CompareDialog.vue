@@ -193,11 +193,11 @@ onUnmounted(() => {
   word-break: break-word;
 }
 .cmp-table__label {
-  width: 110px;
+  width: 130px;
   background: #f8f9fb;
   color: #5b6673 !important;
   font-weight: 600;
-  white-space: nowrap;
+  word-break: break-all;
 }
 .cmp-table__col {
   background: #fff;
