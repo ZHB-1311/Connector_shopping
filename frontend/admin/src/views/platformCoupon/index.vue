@@ -10,30 +10,39 @@
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
+    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 250px)">
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="优惠券名" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="type" label="类型" width="100">
+      <el-table-column prop="name" label="券名" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="type" label="类型" width="90">
         <template #default="{ row }">{{ typeLabel(row.type) }}</template>
       </el-table-column>
-      <el-table-column prop="face_value" label="面值" width="100">
-        <template #default="{ row }">¥{{ row.face_value || 0 }}</template>
+      <el-table-column label="面额/折扣" width="120">
+        <template #default="{ row }">
+          <span v-if="row.type == 2">{{ (Number(row.discount) * 10).toFixed(1) }}折</span>
+          <span v-else>¥{{ row.amount }}</span>
+        </template>
       </el-table-column>
-      <el-table-column prop="min_price" label="门槛" width="100">
-        <template #default="{ row }">¥{{ row.min_price || 0 }}</template>
+      <el-table-column label="门槛" width="110">
+        <template #default="{ row }">{{ row.is_threshold == 1 ? '满¥' + row.threshold_amount : '无门槛' }}</template>
       </el-table-column>
-      <el-table-column prop="total" label="发放总量" width="100" />
-      <el-table-column prop="receive" label="已领取" width="100" />
-      <el-table-column prop="start_time" label="开始时间" width="170" />
-      <el-table-column prop="end_time" label="结束时间" width="170" />
+      <el-table-column label="总量/已领/已用" width="130">
+        <template #default="{ row }">{{ row.total_num }}/{{ row.received_num }}/{{ row.used_num }}</template>
+      </el-table-column>
+      <el-table-column label="有效期" min-width="190">
+        <template #default="{ row }">
+          <span v-if="row.validity_type == 1">{{ row.start_time }} ~ {{ row.end_time }}</span>
+          <span v-else>领后 {{ row.receive_useful_day }} 天</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="100" fixed="right">
+      <el-table-column label="操作" width="140" fixed="right">
         <template #default="{ row }">
-          <el-button link type="warning" @click="close(row)">关闭</el-button>
+          <el-button link type="primary" @click="onEdit(row)">编辑</el-button>
+          <el-button link type="warning" @click="close(row)">作废</el-button>
         </template>
       </el-table-column>
       <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
@@ -41,24 +50,63 @@
     <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
-    <el-dialog v-model="dialogVisible" title="新增 · 平台优惠券" width="520px" destroy-on-close>
-      <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
-        <el-form-item label="优惠券名" prop="name"><el-input v-model="form.name" /></el-form-item>
+    <el-dialog v-model="dialogVisible" :title="editing ? '编辑 · 平台优惠券' : '新增 · 平台优惠券'" width="560px" destroy-on-close>
+      <el-form ref="formRef" :model="form" label-width="120px" :rules="formRules">
+        <el-form-item label="券名" prop="name"><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="类型" prop="type">
           <el-select v-model="form.type" style="width:100%">
             <el-option label="满减" :value="1" />
             <el-option label="折扣" :value="2" />
-            <el-option label="立减" :value="3" />
           </el-select>
         </el-form-item>
-        <el-form-item label="面值" prop="face_value"><el-input-number v-model="form.face_value" :controls="false" :precision="2" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item label="使用门槛" prop="min_price"><el-input-number v-model="form.min_price" :controls="false" :precision="2" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item label="发放总量" prop="total"><el-input-number v-model="form.total" :controls="false" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item label="开始时间" prop="start_time">
-          <el-date-picker v-model="form.start_time" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%" />
+        <el-form-item v-if="form.type == 1" label="面额(元)" prop="amount">
+          <el-input-number v-model="form.amount" :controls="false" :precision="2" :min="0" style="width:100%" />
         </el-form-item>
-        <el-form-item label="结束时间" prop="end_time">
-          <el-date-picker v-model="form.end_time" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%" />
+        <el-form-item v-if="form.type == 2" label="折扣(折)">
+          <el-input-number v-model="form.discount" :controls="false" :precision="1" :min="0" :max="10" style="width:100%" />
+          <div class="hint">9 表示 9 折（存储 0.9）</div>
+        </el-form-item>
+        <el-form-item v-if="form.type == 2" label="优惠封顶(元)">
+          <el-input-number v-model="form.max_discount_amount" :controls="false" :precision="2" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="有门槛">
+          <el-select v-model="form.is_threshold" style="width:100%">
+            <el-option label="有门槛" :value="1" />
+            <el-option label="无门槛" :value="2" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="form.is_threshold == 1" label="门槛金额(元)">
+          <el-input-number v-model="form.threshold_amount" :controls="false" :precision="2" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="限量">
+          <el-select v-model="form.is_limit_num" style="width:100%">
+            <el-option label="限量" :value="1" />
+            <el-option label="不限量" :value="2" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="form.is_limit_num == 1" label="发放总量">
+          <el-input-number v-model="form.total_num" :controls="false" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="每人限领">
+          <el-input-number v-model="form.max_receive_num" :controls="false" :min="1" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="有效期类型">
+          <el-select v-model="form.validity_type" style="width:100%">
+            <el-option label="固定区间" :value="1" />
+            <el-option label="领后N天" :value="2" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="form.validity_type == 1" label="起止时间">
+          <el-date-picker v-model="form.datetime_range" type="datetimerange" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%" />
+        </el-form-item>
+        <el-form-item v-if="form.validity_type == 2" label="领后有效天数">
+          <el-input-number v-model="form.receive_useful_day" :controls="false" :min="1" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="商家承担比例(%)">
+          <el-input-number v-model="form.share_percent" :controls="false" :min="0" :max="100" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="说明">
+          <el-input v-model="form.description" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -70,50 +118,84 @@
 </template>
 
 <script setup>
+// 引入 Element Plus 的消息提示与确认弹窗
 import { ElMessage, ElMessageBox } from 'element-plus'
+// 引入页面用到的图标
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+// 引入通用列表/增改 composable（负责拉列表、分页、弹窗、保存、删除）
 import { useCrudPage } from '@/composables/useCrudPage'
+// 引入封装好的请求工具
 import request from '@/utils/request'
 
+// fields：声明表单字段，useCrudPage 用它生成默认值、校验规则、提交字段
+// 注意 use_type 固定全场(1)，不在此列出，由后端强制写入，前端无法改归属
 const fields = [
-  { key: 'name', label: '优惠券名', type: 'text', required: true },
+  { key: 'name', label: '券名', type: 'text', required: true },
   { key: 'type', label: '类型', type: 'select', required: true, default: 1 },
-  { key: 'face_value', label: '面值', type: 'number', required: true },
-  { key: 'min_price', label: '使用门槛', type: 'number', default: 0 },
-  { key: 'total', label: '发放总量', type: 'number', required: true, default: 100 },
-  { key: 'start_time', label: '开始时间', type: 'datetime', required: true },
-  { key: 'end_time', label: '结束时间', type: 'datetime', required: true }
+  { key: 'amount', label: '面额', type: 'number', default: 0 },
+  { key: 'discount', label: '折扣', type: 'number', default: 0 },
+  { key: 'max_discount_amount', label: '优惠封顶', type: 'number', default: 0 },
+  { key: 'is_threshold', label: '有门槛', type: 'select', default: 2 },
+  { key: 'threshold_amount', label: '门槛金额', type: 'number', default: 0 },
+  { key: 'is_limit_num', label: '限量', type: 'select', default: 2 },
+  { key: 'total_num', label: '发放总量', type: 'number', default: 0 },
+  { key: 'max_receive_num', label: '每人限领', type: 'number', default: 1 },
+  { key: 'validity_type', label: '有效期类型', type: 'select', default: 1 },
+  { key: 'datetime_range', label: '起止时间', type: 'daterange' },
+  { key: 'receive_useful_day', label: '领后天数', type: 'number', default: 0 },
+  { key: 'share_percent', label: '商家承担比例', type: 'number', default: 100 },
+  { key: 'description', label: '说明', type: 'text' },
+  { key: 'sort', label: '排序', type: 'number', default: 0 },
 ]
 
+// 解构 composable 返回的状态与方法（editing 区分新增/编辑，save 自动选 add/edit 接口）
 const {
   list, loading, total, page, pageSize, keyword,
-  dialogVisible, saving, form, formRef, formRules,
+  dialogVisible, editing, saving, form, formRef, formRules,
   load, reload, openForm, save
 } = useCrudPage({
   listUrl: '/addons/coupon/admin.platform/index',
   addUrl: '/addons/coupon/admin.platform/add',
+  editUrl: '/addons/coupon/admin.platform/edit',
   delUrl: '/addons/coupon/admin.platform/close',
   delMethod: 'query',
   searchKey: 'name',
   formFields: fields
 })
 
-const typeMap = { 1: '满减', 2: '折扣', 3: '立减' }
+// typeMap：1满减 2折扣，用于列表类型列展示
+const typeMap = { 1: '满减', 2: '折扣' }
 const typeLabel = (t) => typeMap[t] || '-'
-const statusMap = { 1: '进行中', 2: '未开始', 3: '已结束' }
-const statusLabel = (s) => statusMap[s] || '-'
-const statusTag = (s) => (s === 1 ? 'success' : 'info')
 
+// statusMap：sp_coupon.status 含义
+const statusMap = { 1: '进行中', 2: '停用', 3: '过期', 4: '已领完' }
+// statusTag：把状态映射成 el-tag 的颜色
+const statusTag = (s) => ({ 1: 'success', 2: 'info', 3: 'warning', 4: 'danger' }[s] || 'info')
+const statusLabel = (s) => statusMap[s] || '-'
+
+// onEdit：点「编辑」打开弹窗，并把后端小数折扣换算回「折」、把起止时间拼回日期区间供回显
+function onEdit(row) {
+  // 先把列表行数据填进表单（openForm 同步执行，结束后 form 已含行数据）
+  openForm(row)
+  // 后端 discount 存的是 0.9，界面要显示 9 折 → 乘以 10
+  form.discount = Number(row.discount) * 10
+  // 固定区间券：把 start_time/end_time 拼成 [起,止] 给日期区间选择器回显
+  if (row.validity_type == 1) {
+    form.datetime_range = [row.start_time, row.end_time]
+  }
+}
+
+// close：作废优惠券，走 close 接口（GET ?id=）
 async function close(row) {
   if (row?.id === undefined) return
   try {
-    await ElMessageBox.confirm('确定关闭该优惠券？', '提示', { type: 'warning' })
+    await ElMessageBox.confirm('确定作废该优惠券？', '提示', { type: 'warning' })
   } catch (e) { return }
   try {
     await request.get('/addons/coupon/admin.platform/close', { params: { id: row.id } })
-    ElMessage.success('关闭成功')
+    ElMessage.success('作废成功')
     load()
-  } catch (e) { /* ignore */ }
+  } catch (e) { /* 拦截器已提示 */ }
 }
 </script>
 
@@ -122,4 +204,5 @@ async function close(row) {
 .title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
+.hint { font-size: 12px; color: #999; line-height: 1.4; margin-top: 4px; }
 </style>

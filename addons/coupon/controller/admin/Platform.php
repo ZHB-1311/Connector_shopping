@@ -48,4 +48,22 @@ class Platform extends PluginBaseController
         $platformService = new CouponPlatformService();
         return json($platformService->closeCoupon(input('param.id')));
     }
+
+     /**
+     * 平台券详情
+     */
+    public function detail()
+    {
+        $platformService = new CouponPlatformService();
+        return json($platformService->detail(input('param.id')));
+    }
+
+    /**
+     * 编辑平台券
+     */
+    public function edit()
+    {
+        $platformService = new CouponPlatformService();
+        return json($platformService->editCoupon(input('post.')));
+    }
 }

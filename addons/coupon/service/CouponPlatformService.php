@@ -75,13 +75,14 @@ class CouponPlatformService
         }
 
         if ($param['type'] == 1) {
-            if (empty($param['amount'])) {
+            if (empty($param['amount']) || $param['amount'] <= 0) {
                 return dataReturn(-2, '优惠券面额需要大于0');
             }
         } else {
-            if (empty($param['discount'])) {
-                return dataReturn(-3, '优惠折扣需要大于0');
+            if (empty($param['discount']) || $param['discount'] <= 0 || $param['discount'] > 10) {
+                return dataReturn(-3, '折扣需为 0<折≤10（如 9 表示 9 折）');
             }
+            $param['discount'] = round($param['discount'] / 10, 2);
         }
 
         if ($param['is_limit_num'] == 1 && empty($param['total_num'])) {
@@ -111,6 +112,9 @@ class CouponPlatformService
 
         $sellerType = $param['seller_type'];
         $param['coupon_type'] = 1;
+        $param['use_type'] = 1;
+        $param['is_limit_num'] = $param['is_limit_num'] ?? 2;
+        $param['is_threshold'] = $param['is_threshold'] ?? 2;
         unset($param['seller_type'], $param['datetime_range']);
 
         $res = $this->couponPlatformModel->insertOne($param);
@@ -142,6 +146,84 @@ class CouponPlatformService
             'update_time' => now()
         ], $id);
     }
+
+        /**
+     * 平台券详情（编辑回显用，前端直接用列表行也可，这里提供独立接口更稳）
+     */
+    public function detail($id): array
+    {
+        $info = $this->couponPlatformModel->find($id);
+        if (empty($info)) {
+            return dataReturn(-1, '优惠券不存在');
+        }
+        return dataReturn(0, 'success', $info);
+    }
+
+    /**
+     * 编辑平台券：只允许改业务字段，禁止改 coupon_type/seller_id/received_num；
+     * 已领完(status=4) 且调大总量时恢复为进行中(1)
+     */
+    public function editCoupon(array $param): array
+    {
+        $id = intval($param['id'] ?? 0);
+        if ($id <= 0) {
+            return dataReturn(-1, '缺少优惠券ID');
+        }
+        $info = $this->couponPlatformModel->find($id);
+        if (empty($info)) {
+            return dataReturn(-1, '优惠券不存在');
+        }
+
+        // 白名单：只允许这些键进入更新，杜绝改归属/领取计数
+        $allow = ['name', 'type', 'amount', 'discount', 'max_discount_amount', 'max_receive_num',
+            'is_limit_num', 'total_num', 'is_threshold', 'threshold_amount', 'validity_type',
+            'datetime_range', 'receive_useful_day', 'share_percent', 'description', 'sort'];
+        $data = [];
+        foreach ($allow as $k) {
+            if (isset($param[$k])) {
+                $data[$k] = $param[$k];
+            }
+        }
+
+        if (!empty($data['type']) && $data['type'] == 1) {
+            if (empty($data['amount']) || $data['amount'] <= 0) {
+                return dataReturn(-5, '满减券面额需大于0');
+            }
+        }
+        if (!empty($data['type']) && $data['type'] == 2) {
+            if (empty($data['discount']) || $data['discount'] <= 0 || $data['discount'] > 10) {
+                return dataReturn(-2, '折扣需为 0<折≤10');
+            }
+            $data['discount'] = round($data['discount'] / 10, 2);
+        }
+
+        if (isset($data['validity_type'])) {
+            if ($data['validity_type'] == 1) {
+                if (empty($data['datetime_range']) || !is_array($data['datetime_range']) || count($data['datetime_range']) < 2) {
+                    return dataReturn(-3, '请选择有效起止时间');
+                }
+                $data['start_time'] = $data['datetime_range'][0];
+                $data['end_time'] = $data['datetime_range'][1];
+                unset($data['datetime_range']);
+            } else {
+                if (empty($data['receive_useful_day'])) {
+                    return dataReturn(-4, '请填写领后有效天数');
+                }
+                unset($data['datetime_range']);
+            }
+        }
+
+        $data['use_type'] = 1; // 强制全场券
+        $data['update_time'] = now();
+
+        // 已领完且调大总量 → 恢复进行中
+        if ($info['status'] == 4 && isset($data['total_num']) && $data['total_num'] > $info['received_num']) {
+            $data['status'] = 1;
+        }
+
+        return $this->couponPlatformModel->updateById($data, $id);
+    }
+
 
     /**
      * 获取商户类型
