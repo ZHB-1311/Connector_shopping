@@ -40,6 +40,38 @@
         <p v-if="!times.length" class="sk-tabs__none">暂无秒杀场次</p>
       </nav>
 
+      <!-- ============ 领券中心：展示可领平台券，可直接领取 ============ -->
+      <section v-if="coupons.length" class="sk-cou">
+        <header class="sk-cou__hd">
+          <h2 class="sk-cou__ttl">领券中心</h2>
+          <span class="sk-cou__sub">先领券 · 再抢购更划算</span>
+          <NuxtLink class="sk-cou__more" to="/coupon">查看全部优惠券 &gt;</NuxtLink>
+        </header>
+        <div class="sk-cou__list">
+          <article v-for="c in coupons" :key="c.id" class="sk-cou__item">
+            <div class="sk-cou__val">
+              <template v-if="c.type == 1"><i>¥</i><b>{{ c.amount }}</b></template>
+              <template v-else><b>{{ discountText(c.discount) }}</b><i>折</i></template>
+            </div>
+            <div class="sk-cou__body">
+              <p class="sk-cou__name" :title="c.name">{{ c.name }}</p>
+              <p class="sk-cou__rule">{{ c.is_threshold == 1 ? '满' + c.threshold_amount + '元可用' : '无门槛' }}</p>
+              <p v-if="c.validity_type == 1" class="sk-cou__date">{{ c.start_time }} 至 {{ c.end_time }}</p>
+              <p v-else class="sk-cou__date">领取后 {{ c.receive_useful_day }} 天内有效</p>
+            </div>
+            <button
+              type="button"
+              class="sk-cou__btn"
+              :class="{ 'is-off': c.received == 1 }"
+              :disabled="c.received == 1 || receivingId === c.id"
+              @click="receiveCoupon(c)"
+            >
+              {{ c.received == 1 ? '已领取' : (receivingId === c.id ? '领取中' : '立即领取') }}
+            </button>
+          </article>
+        </div>
+      </section>
+
       <!-- ============ 商品列表 ============ -->
       <section class="sk-sec">
         <header class="sk-sec__hd">
@@ -96,6 +128,13 @@ useHead({ title: '限时秒杀 - 电子元器件之家' })
 
 const route = useRoute()
 const router = useRouter()
+
+// 取登录态：未登录点「立即领取」时跳登录页
+const { loggedIn } = useAuth()
+// 可领取的平台券列表（来自 /api/webCoupon/index，后端固定只返 coupon_type=1 的平台券）
+const coupons = ref<any[]>([])
+// 当前正在领取的券 id，用于按钮 loading 与防重复点击
+const receivingId = ref(0)
 
 const limit = 40
 
@@ -176,8 +215,60 @@ function goPage(p: number) {
   router.push({ query: { ...route.query, page: p } })
 }
 
+// discountText：把后端小数折扣(0.9)换算成「折」(9)展示，去掉末尾 .0
+function discountText(d: any) {
+  // 小数乘 10 还原成折，再转字符串
+  const s = String(Number(d || 0) * 10)
+  // 去掉 "9.0" 这种多余的小数位，保留 "9"
+  return s.replace(/\.0$/, '')
+}
+
+// loadCoupons：拉取可领平台券，供秒杀页领券区展示；失败时降级为空列表（区块自动隐藏）
+async function loadCoupons() {
+  try {
+    // 调领券中心接口，后端写死 coupon_type=1，只返回平台券
+    const d = await apiGet<any>('/api/webCoupon/index')
+    // 兼容两种返回：直接数组 或 { list: [...] }
+    coupons.value = Array.isArray(d) ? d : (d?.list || [])
+  } catch {
+    // 接口异常时不阻塞秒杀页，领券区隐藏即可
+    coupons.value = []
+  }
+}
+
+// receiveCoupon：点「立即领取」；未登录先跳登录，登录后调领取接口，成功后本张置灰
+async function receiveCoupon(c: any) {
+  // 未登录：带上当前页地址去登录，登录后回到本页
+  if (!loggedIn.value) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+  // 已有券在领取中则直接返回，避免连点重复请求
+  if (receivingId.value) return
+  // 标记当前券 id，按钮进入「领取中」
+  receivingId.value = c.id
+  try {
+    // 调领取接口，参数是券 id（与 /coupon 领券中心一致）
+    await apiPost('/addons/coupon/api.userCoupon/receive', { id: c.id })
+    // 领取成功后本地把该券标记为已领，按钮变「已领取」
+    c.received = 1
+  } catch (e: any) {
+    // 403 说明登录态失效，跳登录
+    if (e?.code === 403) {
+      await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+      return
+    }
+    // 其它错误（已达限领数/已抢完）用提示告知用户
+    alert(e?.message || '领取失败')
+  } finally {
+    // 无论成功失败都解除「领取中」状态
+    receivingId.value = 0
+  }
+}
+
 await loadTimes()
 await loadList()
+await loadCoupons()
 watch(page, loadList)
 </script>
 
@@ -534,6 +625,124 @@ watch(page, loadList)
 }
 .sk-pager {
   margin-top: 24px;
+}
+
+/* ---------- 领券中心 ---------- */
+.sk-cou {
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+}
+.sk-cou__hd {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.sk-cou__ttl {
+  margin: 0;
+  color: var(--c-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.sk-cou__sub {
+  color: var(--c-label);
+  font-size: 13px;
+}
+.sk-cou__more {
+  margin-left: auto;
+  color: var(--c-accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+.sk-cou__more:hover {
+  text-decoration: underline;
+}
+.sk-cou__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.sk-cou__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+.sk-cou__val {
+  display: flex;
+  align-items: baseline;
+  flex: 0 0 auto;
+  min-width: 62px;
+  color: var(--c-hot);
+}
+.sk-cou__val i {
+  font-size: 13px;
+  font-style: normal;
+}
+.sk-cou__val b {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+.sk-cou__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sk-cou__name {
+  margin: 0 0 4px;
+  overflow: hidden;
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sk-cou__rule,
+.sk-cou__date {
+  margin: 0;
+  color: var(--c-label);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sk-cou__btn {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--c-hot), #f97316);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--ease);
+}
+.sk-cou__btn:hover {
+  filter: brightness(1.06);
+}
+.sk-cou__btn.is-off,
+.sk-cou__btn:disabled {
+  background: var(--c-line-2);
+  color: var(--c-label);
+  cursor: default;
+  filter: none;
+}
+@media (max-width: 1100px) {
+  .sk-cou__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .sk-cou__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- 响应式 ---------- */
