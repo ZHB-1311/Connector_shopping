@@ -32,19 +32,36 @@ flock -n 9 || exit 0
 
 log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 
+# GS_TIMEOUT：单次 gs 调用超时秒数（原为 180s）；超时会被 SIGTERM 杀掉，gs 来不及删自己的临时文件
+GS_TIMEOUT="${GS_TIMEOUT:-60}"
+
+# gs 的中间临时文件默认落在 /tmp（根分区只有 50G，曾被 gs_* 撑爆导致 MySQL 无法建临时表 → 分类页 500）。
+# 这里把 TMPDIR 指到 runtime 下的独立目录（同一 /www 大分区，493G 可用），并每次运行前清掉超 30 分钟的残留。
+GS_TMP="$ROOT/runtime/gs_tmp"
+mkdir -p "$GS_TMP"
+find "$GS_TMP" -maxdepth 1 -name 'gs_*' -mmin +30 -delete 2>/dev/null
+export TMPDIR="$GS_TMP"
+
+# 根分区剩余不足 500MB 时直接退出本轮，避免再次把系统盘写满
+FREE_KB=$(df -Pk / | awk 'NR==2{print $4}')
+if [ "${FREE_KB:-0}" -lt 512000 ]; then
+    log "根分区可用不足 500MB（${FREE_KB}KB），跳过本轮"
+    exit 0
+fi
+
 # gs_watermark：把 <源 PDF> 打成水印版写到 <输出>，失败时自动「先修复再打水印」
 # 为什么需要两遍：部分 PDF 自身 q/Q 不平衡（gs 警告 "unbalanced q/Q operators"），
 # 直接注入 BeginPage 水印会崩在 /invalidaccess in --.beginpage--；
 # 先用同一套 pdfwrite 无损重写一遍把 q/Q 配平，第二遍就能正常打水印（实测 PJ-307C 两遍法 OK）
 gs_watermark() {
     local src="$1" out="$2"
-    timeout 180 "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
         -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$src" >>"$LOG" 2>&1 && return 0
     # 第一遍失败 → 修复重建到临时文件，再对修复后的文件打水印
     local fix="$out.fix.$$.pdf"
-    timeout 180 "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
+    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
     if [ -s "$fix" ]; then
-        timeout 180 "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+        timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
             -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$fix" >>"$LOG" 2>&1 && { rm -f "$fix"; return 0; }
     fi
     rm -f "$fix"
