@@ -193,11 +193,17 @@ onUnmounted(() => {
   word-break: break-word;
 }
 .cmp-table__label {
+  /* 首列（型号 / 属性名）固定：横向滚动时钉在左侧不跟着滚 */
+  position: sticky;
+  left: 0;
+  z-index: 2;
   width: 130px;
   background: #f8f9fb;
   color: #5b6673 !important;
   font-weight: 600;
   word-break: break-all;
+  /* 右侧一道分隔线，横向滚动时与数据列区分（collapse 下边框可能闪，用阴影兜底） */
+  box-shadow: 1px 0 0 #eceff3;
 }
 .cmp-table__col {
   background: #fff;
