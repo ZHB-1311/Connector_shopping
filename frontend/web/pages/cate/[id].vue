@@ -269,10 +269,7 @@
                 <p v-if="g.seller_code" class="ct-row__line" :title="g.seller_code">
                   <span class="ct-row__brandk">编码</span>{{ g.seller_code }}
                 </p>
-                <p v-if="packOf(g)" class="ct-row__line">
-                  <span class="ct-row__brandk">包装</span>{{ packOf(g) }}
-                </p>
-                <p v-if="catePathOf(g)" class="ct-row__line" :title="catePathOf(g)">
+                <p v-if="catePathOf(g)" class="ct-row__line ct-row__line--wide" :title="catePathOf(g)">
                   <span class="ct-row__brandk">类目</span>{{ catePathOf(g) }}
                 </p>
                 <p v-if="g.sub_name" class="ct-row__line" :title="g.sub_name">
@@ -2344,18 +2341,18 @@ watch(
 
 .ct-row {
   /* 固定行高：内容再多也只在格子里省略，不把行撑高 */
-  height: 164px;
+  height: 150px;
   box-sizing: border-box;
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
-  padding: 12px 16px;
+  padding: 10px 16px;
   overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 164px;
+  contain-intrinsic-size: 150px;
 }
 .ct-row:hover {
   background: var(--c-bg);
@@ -2374,15 +2371,17 @@ watch(
 
 /* 员工操作浮层：贴在图片左下角，横向排布，悬浮时出现；
    绝对定位 + 白底，不参与栅格，因此不会把行撑高（原来用 padding-bottom 让步进器错位） */
+/* 员工浮层：贴行右下角、横向排列（左 auto + 右 16px，宽度随内容向左生长）；
+   绝对定位不参与栅格，所以出现时不会改变 150px 行高 */
 .ct-row > .ct-staff {
   top: auto;
-  left: 16px;
-  right: auto;
-  bottom: 8px;
-  width: 104px;
-  flex-direction: column;
+  left: auto;
+  right: 16px;
+  bottom: 6px;
+  width: auto;
+  flex-direction: row;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 6px;
   padding: 6px;
   border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.94);
@@ -2390,7 +2389,7 @@ watch(
 }
 /* 员工浮层是绝对定位的，行高不再需要额外留白 */
 .ct-row.is-hasstaff {
-  padding-bottom: 12px;
+  padding-bottom: 10px;
 }
 
 /* ---- 图片：104px 方块，垂直居中于 140px 内容区 ---- */
@@ -2498,23 +2497,29 @@ watch(
   color: var(--c-label);
 }
 
-/* 副信息：品牌 / 编码 / 包装 / 类目 / 描述，紧凑单列（行高 16px，最多 4 行不溢出） */
+/* 副信息：品牌 / 编码 / 包装 / 类目，两列网格（2 行 × 2 列），把纵向高度压到原来的一半，
+   以便在 150px 行高里同时容下料号、名称、副信息和底部工具行 */
 .ct-row__meta2 {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 0;
   min-width: 0;
-  flex-direction: column;
-  gap: 0;
-  margin-top: 6px;
+  margin-top: 5px;
   overflow: hidden;
 }
 .ct-row__line {
   margin: 0;
   color: var(--c-ink-2);
   font-size: 12.5px;
-  line-height: 16px;
+  line-height: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* 类目是长文本，跨满两列，避免在半列宽里被截成一串省略号 */
+.ct-row__line--wide {
+  grid-column: 1 / -1;
 }
 .ct-row__brandk {
   display: inline-block;
@@ -2527,12 +2532,13 @@ watch(
 /* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：贴信息列底部、无边框文字链，低频操作不抢视线 */
 .ct-row__tools {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0 2px;
   min-width: 0;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 4px;
+  overflow: hidden;
 }
 .ct-tool {
   display: inline-flex;
@@ -2863,13 +2869,16 @@ watch(
     grid-template-columns: 84px minmax(0, 1fr);
     overflow: visible;
   }
+  /* 窄屏右栏变宽，两列网格会把「品牌 / 编码」拉得过开；改回单行自动换行 */
   .ct-row__meta2 {
-    flex-direction: row;
+    display: flex;
     flex-wrap: wrap;
     gap: 2px 16px;
   }
-  .ct-row__line {
+  .ct-row__line,
+  .ct-row__line--wide {
     flex: 0 1 auto;
+    grid-column: auto;
   }
   .ct-row__tools {
     margin-top: 4px;
@@ -2911,7 +2920,7 @@ watch(
     text-align: left;
   }
   .ct-row > .ct-staff {
-    left: 6px;
+    right: 6px;
     width: auto;
     flex-direction: row;
   }
