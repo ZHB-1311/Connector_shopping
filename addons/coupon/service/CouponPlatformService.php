@@ -63,6 +63,26 @@ class CouponPlatformService
     }
 
     /**
+     * 把前端传来的起止时间统一成 [起,止] 数组。
+     * 后台 axios 统一发 form-urlencoded，URLSearchParams 会把数组拍成 "起,止" 字符串，
+     * 所以这里必须兼容字符串形态，否则校验会误判「没选时间」。
+     */
+    protected function normalizeDatetimeRange($range): array
+    {
+        // 已经是数组且有两项，去空格后返回
+        if (is_array($range) && count($range) >= 2) {
+            return [trim((string)$range[0]), trim((string)$range[1])];
+        }
+        // 逗号串形态：按第一个逗号切开（日期时间格式本身不含逗号）
+        if (is_string($range) && strpos($range, ',') !== false) {
+            $parts = explode(',', $range, 2);
+            return [trim($parts[0]), trim($parts[1])];
+        }
+        // 其它（空/单个值）视为未填
+        return [];
+    }
+
+    /**
      * 添加优惠券
      * @param array $param
      * @return array
@@ -96,6 +116,7 @@ class CouponPlatformService
         }
 
         if ($param['validity_type'] == 1) {
+            $param['datetime_range'] = $this->normalizeDatetimeRange($param['datetime_range'] ?? '');
             if (empty($param['datetime_range'])) {
                 return dataReturn(-6, '有效期不能为空');
             } else {
@@ -201,7 +222,8 @@ class CouponPlatformService
 
         if (isset($data['validity_type'])) {
             if ($data['validity_type'] == 1) {
-                if (empty($data['datetime_range']) || !is_array($data['datetime_range']) || count($data['datetime_range']) < 2) {
+                $data['datetime_range'] = $this->normalizeDatetimeRange($data['datetime_range'] ?? '');
+                if (empty($data['datetime_range'])) {
                     return dataReturn(-3, '请选择有效起止时间');
                 }
                 $data['start_time'] = $data['datetime_range'][0];

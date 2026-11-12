@@ -123,7 +123,7 @@
 
 <script setup>
 // 引入 vue 的 ref/watch，用于起止时间的两个独立选择器
-import { ref, watch } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 // 引入 Element Plus 的消息提示与确认弹窗
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 引入页面用到的图标
@@ -172,14 +172,26 @@ const {
 // 起止时间：用两个独立「日期时间」选择器绑定字符串，避免 datetimerange 数组在某些环境点不开
 const startTime = ref('')
 const endTime = ref('')
-// 任一变化即同步成 [起,止] 数组写回 form.datetime_range，保证提交给后端的仍是长度2数组
+// syncDatetimeRange：把两个独立选择器的值同步到 form.datetime_range（只认字符串，空值/非字符串一律给空数组）
 watch([startTime, endTime], () => {
-  form.datetime_range = (startTime.value && endTime.value) ? [startTime.value, endTime.value] : []
+  // 两边都是非空字符串才拼成 [起,止]，否则给空数组让后端报「请选择有效起止时间」
+  const ok = typeof startTime.value === 'string' && startTime.value && typeof endTime.value === 'string' && endTime.value
+  // 写回响应式表单，save() 里按 formFields 取 form.datetime_range 提交
+  form.datetime_range = ok ? [startTime.value, endTime.value] : []
 })
-// 弹窗关闭时清空，避免下次新增残留上次编辑的时间
-watch(dialogVisible, (v) => {
-  if (!v) {
+// onDialogClosed：弹窗真正关闭后才清空时间，避免下次新增带上次残留。
+// 必须是 async + nextTick：onEdit 是「先 openForm 打开(触发此 watch)」再赋值(第 206-207 行)，
+// 若同步清空会排在赋值之前，把刚回显的时间又清掉（这就是编辑时日期框永远空的原因）
+watch(dialogVisible, async (v) => {
+  // 只有关闭时才需要清空
+  if (v) return
+  // 等本轮同步代码（含 onEdit 的赋值）跑完
+  await nextTick()
+  // 此时仍是关闭态才清，期间又被打开（连点编辑）就不清
+  if (!dialogVisible.value) {
+    // 清开始时间
     startTime.value = ''
+    // 清结束时间
     endTime.value = ''
   }
 })
