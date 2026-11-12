@@ -97,7 +97,11 @@
           </el-select>
         </el-form-item>
         <el-form-item v-if="form.validity_type == 1" label="起止时间">
-          <el-date-picker v-model="form.datetime_range" type="datetimerange" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%" />
+          <div style="display:flex;align-items:center;gap:8px;width:100%">
+            <el-date-picker v-model="startTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="开始时间" style="flex:1" />
+            <span style="color:#909399">至</span>
+            <el-date-picker v-model="endTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="结束时间" style="flex:1" />
+          </div>
         </el-form-item>
         <el-form-item v-if="form.validity_type == 2" label="领后有效天数">
           <el-input-number v-model="form.receive_useful_day" :controls="false" :min="1" style="width:100%" />
@@ -118,6 +122,8 @@
 </template>
 
 <script setup>
+// 引入 vue 的 ref/watch，用于起止时间的两个独立选择器
+import { ref, watch } from 'vue'
 // 引入 Element Plus 的消息提示与确认弹窗
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 引入页面用到的图标
@@ -163,6 +169,21 @@ const {
   formFields: fields
 })
 
+// 起止时间：用两个独立「日期时间」选择器绑定字符串，避免 datetimerange 数组在某些环境点不开
+const startTime = ref('')
+const endTime = ref('')
+// 任一变化即同步成 [起,止] 数组写回 form.datetime_range，保证提交给后端的仍是长度2数组
+watch([startTime, endTime], () => {
+  form.datetime_range = (startTime.value && endTime.value) ? [startTime.value, endTime.value] : []
+})
+// 弹窗关闭时清空，避免下次新增残留上次编辑的时间
+watch(dialogVisible, (v) => {
+  if (!v) {
+    startTime.value = ''
+    endTime.value = ''
+  }
+})
+
 // typeMap：1满减 2折扣，用于列表类型列展示
 const typeMap = { 1: '满减', 2: '折扣' }
 const typeLabel = (t) => typeMap[t] || '-'
@@ -180,8 +201,13 @@ function onEdit(row) {
   // 后端 discount 存的是 0.9，界面要显示 9 折 → 乘以 10
   form.discount = Number(row.discount) * 10
   // 固定区间券：把 start_time/end_time 拼成 [起,止] 给日期区间选择器回显
-  if (row.validity_type == 1) {
-    form.datetime_range = [row.start_time, row.end_time]
+  // 0000-00-00 这类无效日期会让日期面板解析失败，遇到时留空数组，让用户重新选择
+  if (row.validity_type == 1 && row.start_time && String(row.start_time).indexOf('0000') !== 0) {
+    startTime.value = row.start_time
+    endTime.value = row.end_time
+  } else {
+    startTime.value = ''
+    endTime.value = ''
   }
 }
 

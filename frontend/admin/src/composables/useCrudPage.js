@@ -69,6 +69,8 @@ export function useCrudPage(config) {
       if (f.default !== undefined) d[f.key] = f.default
       else if (f.type === 'switch') d[f.key] = f.inactiveValue ?? 0
       else if (f.type === 'number') d[f.key] = 0
+      // 日期区间选择器必须给数组，否则 el-date-picker(datetimerange) 点开时内部报错
+      else if (f.type === 'daterange') d[f.key] = []
       else d[f.key] = ''
     }
     return d
