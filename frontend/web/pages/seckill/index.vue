@@ -665,10 +665,11 @@ watch(page, loadList)
 .sk-cou__more:hover {
   text-decoration: underline;
 }
+/* sk-cou__list：领券中心栅格；列数决定券的物理尺寸（内部字号用 cqw 等比缩放），想更小就把 4 改成 5 */
 .sk-cou__list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 /* 单张券：直接用图片模板作背景，文字/按钮按比例叠加 */
 .sk-cou__item {
@@ -772,12 +773,20 @@ watch(page, loadList)
   color: #a86b4d;
   cursor: default;
 }
+/* 1100 以下退 3 列；卡片仍小于桌面端，不会比桌面还大 */
 @media (max-width: 1100px) {
+  .sk-cou__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* 760 以下两列 */
+@media (max-width: 760px) {
   .sk-cou__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 760px) {
+/* 480 以下才铺满一列 */
+@media (max-width: 480px) {
   .sk-cou__list {
     grid-template-columns: minmax(0, 1fr);
   }
