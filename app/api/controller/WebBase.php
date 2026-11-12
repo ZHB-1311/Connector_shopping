@@ -75,6 +75,10 @@ class WebBase extends BaseController
     // SSR 用专属 'ssr' 标记（同源密钥签发，爬虫拿不到密钥无法伪造）。小程序 miniapp 直接放行（非浏览器来源）。
     private function antiScrape(): void
     {
+        // 开发通道命中就直接返回，后面的 token 校验不再执行
+        if ($this->isDevBypass()) {
+            return;
+        }
         // 取头，兼容两种大小写写法
         $csrf = (string) (request()->header('x-csrf-token') ?: request()->header('X-CSRF-TOKEN') ?: '');
         // 小程序端（H5/微信）仍走固定 miniapp，不动它的链路
@@ -85,6 +89,33 @@ class WebBase extends BaseController
         if (!$this->validApiToken($csrf)) {
             exit(json_encode(['code' => 403, 'data' => [], 'msg' => 'forbidden'], JSON_UNESCAPED_UNICODE));
         }
+    }
+
+    // isDevBypass：开发者/agent 自测专用放行。默认关；在 .env 顶层配 DEV_API_BYPASS=1 才开启，
+    // 开启后仍要求「来源是本机回环」+「只读方法(GET/HEAD)」；
+    // 若再配 DEV_API_BYPASS_SECRET=xxx 则请求头 x-dev-token 必须等于它（想更严就配这一项）。
+    // 任一条件不满足都返回 false，流程照旧走正常 token 校验。
+    private function isDevBypass(): bool
+    {
+        // 开关：没配或配成 0 时通道关闭，线上默认就是这种情况
+        if ((string) env('DEV_API_BYPASS', '') !== '1') {
+            return false;
+        }
+        // 只放行读接口；加购/下单/改价等写接口必须走正常登录+token，避免误伤真实数据
+        if (!in_array(request()->method(), ['GET', 'HEAD'], true)) {
+            return false;
+        }
+        // 来源必须是本机回环：agent 在服务器上跑，或经 ssh -L 隧道进来都算
+        $ip = (string) request()->ip();
+        if ($ip !== '127.0.0.1' && $ip !== '::1') {
+            return false;
+        }
+        // 可选密钥：配了就强制校验，防本机其它进程借道
+        $secret = (string) env('DEV_API_BYPASS_SECRET', '');
+        if ($secret !== '' && !hash_equals($secret, (string) request()->header('x-dev-token', ''))) {
+            return false;
+        }
+        return true;
     }
 
     // validApiToken：校验 token = base64(ip|exp|nounce).hmac；验签 + 未过期 + IP 匹配
