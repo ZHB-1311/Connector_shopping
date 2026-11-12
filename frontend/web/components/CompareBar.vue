@@ -54,11 +54,12 @@ onMounted(() => {
 const visible = useCompareVisible()
 // route：当前商品详情路由；拿商品 id 参数，用于切商品时把对比栏收起
 const route = useRoute()
-// 切到另一个商品详情时把对比栏收起：避免“打开其他商品对比栏自动展开”
-// 不传 immediate，首次进入当前商品不强制收起，保留本页点「对比」后的展开状态
+// 每次进入/切换商品详情都把对比栏收起：传 immediate，组件重新挂载时立即收起，
+// 避免从别的商品带来的展开状态残留（不刷新就不消失）；本页点「对比」会再展开，互不影响
 watch(
   () => route.params.id,
-  () => { visible.value = false }
+  () => { visible.value = false },
+  { immediate: true }
 )
 // showDialog：是否打开对比表弹窗
 const showDialog = ref(false)
