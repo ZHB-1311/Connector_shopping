@@ -232,111 +232,38 @@
           <p>没有找到符合条件的商品</p>
         </div>
 
-        <!-- 列表视图（对齐立创：图片 / 信息+收藏+数据手册 / 参数 / 价格梯度 / 库存 / 数量 / 操作） -->
+        <!-- 列表视图：立创式信息密度，用 grid-template-areas 分区——
+             上带「图 + 料号/名称/工具 + 参数」，下带「品牌/编码/类目 | 价格梯 + 券 | 库存 | 数量 | 操作」，
+             左右两带同宽、视觉成行，避免右侧四列挤、中段留空 -->
         <div v-else-if="viewMode === 'table'" class="ct-list">
           <div class="ct-list__head">
+            <span class="ct-list__hc ct-list__hc--media"></span>
             <span class="ct-list__hc ct-list__hc--info">商品信息</span>
-            <span class="ct-list__hc">参数</span>
-            <span class="ct-list__hc">领券</span>
-            <span class="ct-list__hc">价格梯度</span>
+            <span class="ct-list__hc">价格</span>
             <span class="ct-list__hc">库存</span>
             <span class="ct-list__hc">购买数量</span>
             <span class="ct-list__hc ct-list__hc--acts">操作</span>
           </div>
-          <article v-for="g in list" :key="g.id" class="ct-row">
+          <article
+            v-for="g in list"
+            :key="g.id"
+            class="ct-row"
+            :class="{ 'is-hasstaff': isStaffRow }"
+          >
             <NuxtLink class="ct-row__media" :to="`/goods/${g.id}`">
               <img v-if="g._img" :src="g._img" :alt="g.sku" loading="lazy" decoding="async">
               <span v-else class="ct-noimg">暂无图片</span>
             </NuxtLink>
             <CardStaffActions :goods="g" />
 
-            <!-- ① 商品信息：料号（标题）→ 商品名（定长省略）→ 品牌（arrs 缺该项时才补，避免与参数列重复）→ 简码/包装 → 类目 -->
+            <!-- 料号 + 商品名 -->
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
               <p class="ct-row__name" :title="g.name">{{ g.name || '—' }}</p>
-              <p v-if="brandRowOf(g)" class="ct-row__brand" :title="brandRowOf(g)">
-                <span class="ct-row__brandk">品牌：</span>{{ brandRowOf(g) }}
-              </p>
-              <p class="ct-row__meta">
-                <span v-if="g.seller_code" class="ct-row__code" :title="g.seller_code">商品编码 {{ g.seller_code }}</span>
-                <span v-if="packOf(g)" class="ct-row__pack">{{ packOf(g) }}</span>
-              </p>
-              <p v-if="catePathOf(g)" class="ct-row__cate" :title="catePathOf(g)">类目 {{ catePathOf(g) }}</p>
             </div>
 
-            <!-- ② 参数：arrs 是「规格派生」的参数投影，最多显示 5 行；末尾补一行商品描述 -->
-            <ul class="ct-params">
-              <li v-for="(a, i) in (g.arrs || []).slice(0, 5)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
-                <em>{{ a.name }}</em>{{ a.value }}
-              </li>
-              <li v-if="g.sub_name" class="ct-params__row" :title="g.sub_name">
-                <em>描述</em>{{ g.sub_name }}
-              </li>
-              <li v-if="!(g.arrs || []).length && !g.sub_name" class="ct-params__na">—</li>
-            </ul>
-
-            <!-- ③-1 领券：参数与价格梯度之间的中间列，拉取可领券一键领取 -->
-            <div class="ct-row__coupon">
-              <template v-if="firstCoupon">
-                <span class="ct-cpn__amt">
-                  <b v-if="Number(firstCoupon.type) === 2">{{ Number(firstCoupon.discount) * 10 }}折</b>
-                  <b v-else>¥{{ firstCoupon.amount }}</b>
-                  <i v-if="Number(firstCoupon.is_threshold) === 1">满{{ firstCoupon.threshold_amount }}</i>
-                </span>
-                <button
-                  type="button"
-                  class="ct-cpn__btn"
-                  :disabled="couponBusy || Number(firstCoupon.received) === 1"
-                  @click="claimCoupon(firstCoupon)"
-                >{{ Number(firstCoupon.received) === 1 ? '已领' : '领券' }}</button>
-              </template>
-              <span v-else class="ct-params__na">—</span>
-            </div>
-
-            <!-- ③ 价格梯度（直接平铺，不再用悬浮提示） -->
-            <div class="ct-row__ladder">
-              <p class="ct-col-label">阶梯价</p>
-              <div v-for="(t, i) in (g.listprice || []).slice(0, 6)" :key="i" class="ct-lad" :class="{ 'is-first': i === 0 }">
-                <span class="ct-lad__q">{{ t.num }}</span>
-                <b class="ct-lad__p num">¥{{ t.price }}</b>
-              </div>
-              <p v-if="!(g.listprice || []).length" class="ct-params__na">面议</p>
-              <p v-if="g.clearance" class="ct-row__clr">
-                清仓 {{ g.clearance.discount_text }}
-                <s v-if="g.pricex_original">¥{{ g.pricex_original }}</s>
-              </p>
-            </div>
-
-            <!-- ④ 库存 + 包装规格 -->
-            <div class="ct-row__stock">
-              <p class="ct-col-label">库存</p>
-              <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
-              <span class="ct-row__stocknum num">现货 {{ g.stock ?? '--' }}</span>
-              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
-            </div>
-
-            <!-- ⑤ 购买数量：总额在上、步进器在下 -->
-            <div class="ct-row__qty">
-              <p class="ct-row__total">
-                <span>总额</span>
-                <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
-              </p>
-              <div class="ct-stepper">
-                <button type="button" aria-label="减少" @click="decQty(g)">−</button>
-                <input v-model.number="qty[g.id]" type="text">
-                <button type="button" aria-label="增加" @click="incQty(g)">+</button>
-              </div>
-            </div>
-
-            <!-- ⑥ 操作 -->
-            <div class="ct-row__acts">
-              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
-              <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
-              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ g.sales }}+</p>
-            </div>
-
-            <!-- ⑦ 行底操作条（对齐立创）：收藏 / 数据手册 / 复制料号 / 替代料 / 对比；占满整行 -->
-            <div class="ct-row__bar">
+            <!-- 工具行：原「行底操作条」上移进信息区，取消分割虚线（低频操作，弱化成文字链） -->
+            <div class="ct-row__tools">
               <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                 {{ collected[g.id] ? '已收藏' : '收藏' }}
@@ -353,7 +280,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 1h9a2 2 0 0 1 2 2v12h-2V3H9V1Zm-4 4h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v14h9V7H5Z"/></svg>
                 复制料号
               </button>
-              <!-- 替代料：原来是纯展示 span，现改成可点链接，跳该商品详情（返回会自动还原列表与滚动位置） -->
+              <!-- 替代料：跳该商品详情（返回会自动还原列表与滚动位置） -->
               <NuxtLink
                 v-if="Number(g.low) > 1"
                 class="ct-tool ct-row__alt"
@@ -368,6 +295,94 @@
                 :title="hydrated && rowInCompare(g.id) ? '已在对比栏，点击移除' : '加入对比栏'"
                 @click="toggleCompareRow(g)"
               >{{ hydrated && rowInCompare(g.id) ? '已对比' : '对比' }}</button>
+            </div>
+
+            <!-- 参数：最多 5 行；品牌已在下方「品牌：」行单独展示，这里不再重复，把行谱让给真正不同的参数 -->
+            <ul class="ct-params">
+              <li v-for="(a, i) in paramRows(g)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
+                <em>{{ a.name }}</em><span class="ct-params__val">{{ a.value }}</span>
+              </li>
+              <li v-if="!paramRows(g).length && !g.sub_name" class="ct-params__na">—</li>
+            </ul>
+
+            <!-- 副信息：品牌 / 商品编码 / 包装 / 类目 / 描述 -->
+            <div class="ct-row__meta2">
+              <p v-if="brandRowOf(g)" class="ct-row__line" :title="brandRowOf(g)">
+                <span class="ct-row__brandk">品牌</span>{{ brandRowOf(g) }}
+              </p>
+              <p v-if="g.seller_code" class="ct-row__line" :title="g.seller_code">
+                <span class="ct-row__brandk">编码</span>{{ g.seller_code }}
+              </p>
+              <p v-if="packOf(g)" class="ct-row__line">
+                <span class="ct-row__brandk">包装</span>{{ packOf(g) }}
+              </p>
+              <p v-if="catePathOf(g)" class="ct-row__line" :title="catePathOf(g)">
+                <span class="ct-row__brandk">类目</span>{{ catePathOf(g) }}
+              </p>
+              <p v-if="g.sub_name" class="ct-row__line" :title="g.sub_name">
+                <span class="ct-row__brandk">描述</span>{{ g.sub_name }}
+              </p>
+            </div>
+
+            <!-- 价格：当前单价（红）+ 阶梯价（除首档外灰色）；可领券以小胶囊挂在右上角，已领则完全不占位 -->
+            <div class="ct-row__price">
+              <p class="ct-col-label">价格</p>
+              <div class="ct-lad">
+                <span class="ct-lad__q">1+</span>
+                <b class="ct-lad__p num">{{ rowUnitText(g) }}</b>
+              </div>
+              <div v-for="(t, i) in ladderTail(g)" :key="i" class="ct-lad is-tail">
+                <span class="ct-lad__q">{{ t.num }}+</span>
+                <b class="ct-lad__p num">¥{{ t.price }}</b>
+              </div>
+              <p v-if="!ladderTail(g).length && !(g.listprice || []).length" class="ct-params__na">面议</p>
+              <p v-if="g.clearance" class="ct-row__clr">
+                清仓 {{ g.clearance.discount_text }}
+                <s v-if="g.pricex_original">¥{{ g.pricex_original }}</s>
+              </p>
+              <button
+                v-if="claimableCoupon"
+                type="button"
+                class="ct-cpn__btn"
+                :disabled="couponBusy"
+                :title="`满${claimableCoupon.threshold_amount || 0}可用，点击领取`"
+                @click="claimCoupon(claimableCoupon)"
+              >
+                <b v-if="Number(claimableCoupon.type) === 2">{{ Number(claimableCoupon.discount) * 10 }}折</b>
+                <b v-else>¥{{ claimableCoupon.amount }}</b>
+                券
+              </button>
+            </div>
+
+            <!-- 库存 + 包装规格：圆点着色直接跟数字（红/绿/橙），状态文案放 title 里，不再单占一行 -->
+            <div class="ct-row__stock">
+              <p class="ct-col-label">库存</p>
+              <span
+                class="ct-row__stocknum num"
+                :class="stockLevel(g)"
+                :title="stockText(g)"
+              ><i />{{ g.stock ?? '--' }}</span>
+              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
+            </div>
+
+            <!-- 购买数量：步进器在上、小计在下（先因后果）；小计不再用热红，只保留单价一处红 */
+            <div class="ct-row__qty">
+              <div class="ct-stepper">
+                <button type="button" aria-label="减少" @click="decQty(g)">−</button>
+                <input v-model.number="qty[g.id]" type="text">
+                <button type="button" aria-label="增加" @click="incQty(g)">+</button>
+              </div>
+              <p class="ct-row__total">
+                <span>小计</span>
+                <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
+              </p>
+            </div>
+
+            <!-- 操作：按钮与步进器同基线（上 34px 按钮行对齐步进器，下 34px 立即采购对齐小计） -->
+            <div class="ct-row__acts">
+              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
+              <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
+              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ g.sales }}+</p>
             </div>
           </article>
         </div>
@@ -761,12 +776,12 @@ function packOf(g: any): string {
   const bzdw = String(g?.bzdw || '').trim()
   return bzdw ? bzdw : ''
 }
-// brandRowOf：列表接口没有 brand_name，品牌只是 arrs 里的一个参数项。
-// 参数列已经会显示「品牌：xxx」，所以信息列不再重复；只有 arrs 里压根没这项时才返回品牌名补一行
+// brandRowOf：列表视图的「品牌」行取值——品牌在 arrs 里是一个参数项，这里直接从 arrs 的「品牌」项取，
+// 取不到再退回 brand_name / bname（参数列已把「品牌」排除，不会重复）
 function brandRowOf(g: any): string {
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
-  if (arrs.some((a: any) => String(a?.name || '').trim() === '品牌')) return ''
-  return String(g?.brand_name || g?.bname || '').trim()
+  const hit = arrs.find((a: any) => String(a?.name || '').trim() === '品牌')
+  return String(hit?.value || g?.brand_name || g?.bname || '').trim()
 }
 // tierNum：把阶梯档位号归一成数字——接口给的是 "10+" / "1,000+" 这类字符串，先去非数字再 parseInt
 function tierNum(t: any): number {
@@ -800,6 +815,33 @@ function rowTotalText(g: any): string {
   const t = rowTotalOf(g)
   return t > 0 ? `¥${t.toFixed(2)}` : '面议'
 }
+// rowUnitText：价格列首行「1+」对应的单价文案——取当前数量命中的阶梯价，全无价显示「面议」，
+// 让用户一眼看到「我买这个数量要多少钱」，而不是只看到一堆阶梯数字不知道哪个生效
+function rowUnitText(g: any): string {
+  const p = rowUnitPrice(g)
+  return p > 0 ? `¥${p}` : '面议'
+}
+// ladderTail：阶梯价里除第一档以外的部分（第一档已由 rowUnitText 以「当前单价」形式展示，避免同一数字出现两次）
+function ladderTail(g: any): any[] {
+  const list = Array.isArray(g?.listprice) ? g.listprice : []
+  return list.slice(1, 6)
+}
+// paramRows：参数列要显示的行——最多 5 行，且排除「品牌」（品牌已在下方副信息行单独展示，重复会挤掉真正有用的参数）
+function paramRows(g: any): any[] {
+  const arrs = Array.isArray(g?.arrs) ? g.arrs : []
+  return arrs
+    .filter((a: any) => String(a?.name || '').trim() !== '品牌')
+    .slice(0, 5)
+}
+// claimableCoupon：可领取的券——已领的券在列表里没有任何信息价值，直接不渲染，避免「已领」胶囊常驻制造噪音
+const claimableCoupon = computed(() => {
+  if (!coupons.value.length) return null
+  return coupons.value.find((c: any) => Number(c.received) !== 1) || null
+})
+// isStaffRow：当前登录人是否是员工/运维（group_id 1 管理员、2 运维）——员工行的图片下方会浮出
+// 「加入信息单 / 加入海报」，行底要预留高度，否则会压住「立即采购」按钮（与 CardStaffActions 同一判断口径）
+const { user } = useAuth()
+const isStaffRow = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 // copySku：点「复制料号」把 sku 写入剪贴板（HTTPS 用 Clipboard API，否则回退 textarea 选中复制），成功后 toast 提示。
 // 结果内搜索时 sku 可能带关键词高亮标签，先剥掉标签再复制，避免粘出 HTML
 async function copySku(g: any) {
@@ -1126,7 +1168,7 @@ async function loadCoupons() {
     coupons.value = []
   }
 }
-// firstCoupon：优先取第一张「未领取」的券，没有则取第一张（用于领券列展示）
+// firstCoupon：优先取第一张「未领取」的券，没有则取第一张（列表视图已改用 claimableCoupon 只取未领的）
 const firstCoupon = computed(() => {
   const list = coupons.value
   if (!list.length) return null
@@ -2264,65 +2306,94 @@ watch(
   line-height: 20px;
 }
 
-/* ===== 列表视图（对齐立创 list.szlcsc.com） ===== */
+/* ===== 列表视图（立创式密度，两带栅格） =====
+   栅格按「带」摆位：
+     上带 = 图 | 料号/名称    | 工具行 | 参数（跨两列）
+     下带 = 图 | 副信息       | 价格/券 | 库存 | 数量 | 操作
+   图片用 grid-row: 1/3 纵向贯穿，左右两带的底部基线一致 */
 .ct-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .ct-list__head,
 .ct-row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.3fr) 96px 118px 104px 112px 132px;
-  gap: 16px;
+  grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) 88px 96px 108px;
+  column-gap: 16px;
   position: relative;
 }
+/* 上带（信息/工具/参数）与下带（副信息/价格/库存/数量/操作）之间留 12px 呼吸位 */
+.ct-row { row-gap: 12px; }
 .ct-list__head {
-  align-items: center;
-  padding: 0 16px 8px;
+  align-items: end;
+  padding: 0 16px 10px;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.2px;
+  border-bottom: 1px solid var(--c-line);
 }
-.ct-list__hc--info {
-  grid-column: 1 / 3;
-}
+/* 表头文字与内容左边缘对齐：图列留空，其余列各自落在对应内容列
+   （参数从价格列起跨列展示，不再单独占表头，否则两行表头会撑高整段） */
+.ct-list__hc--info { grid-column: 2; }
+.ct-list__hc:nth-child(3) { grid-column: 4; }   /* 价格 */
+.ct-list__hc:nth-child(4) { grid-column: 5; }   /* 库存 */
+.ct-list__hc:nth-child(5) { grid-column: 6; }   /* 购买数量 */
 .ct-list__hc--acts {
+  grid-column: 7;
   text-align: center;
 }
+
 .ct-row {
+  grid-template-rows: auto auto;
   align-items: start;
-  padding: 14px 16px;
+  padding: 12px 16px 14px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 150px;
+  contain-intrinsic-size: 160px;
 }
 .ct-row:hover {
   background: var(--c-bg);
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
-/* 员工操作浮层：右边缘与操作列（加入购物车/立即采购）右边齐平，横排在「立即采购」下方 */
+
+/* ---- 分区摆位 ---- */
+.ct-row__media   { grid-area: 1 / 1 / 3 / 2; align-self: start; }
+.ct-row__info    { grid-area: 1 / 2 / 2 / 3; }
+.ct-row__tools   { grid-area: 1 / 3 / 2 / 4; }
+.ct-row__meta2   { grid-area: 2 / 2 / 3 / 3; justify-self: start; }
+.ct-row__price   { grid-area: 2 / 3 / 3 / 4; align-self: end; }
+.ct-row__stock   { grid-area: 2 / 4 / 3 / 5; align-self: end; }
+.ct-row__qty     { grid-area: 2 / 6 / 3 / 7; align-self: end; }
+.ct-row__acts    { grid-area: 2 / 7 / 3 / 8; align-self: end; }
+/* 第二行：上带右侧留给「工具行」（第 3 列），参数从第 4 列起、跨到操作列前 */
+.ct-params       { grid-area: 1 / 4 / 2 / 7; }
+/* 员工操作浮层：收进图片下方，不再横跨整行压住操作按钮 */
 .ct-row > .ct-staff {
   top: auto;
-  left: auto;                      /* 左边 auto，容器宽度收缩到两个按钮的内容宽 */
-  right: 16px;                     /* 与 .ct-row 右内边距一致 = 操作列右边缘 */
+  left: 16px;
+  right: auto;
   bottom: 10px;
-  justify-content: flex-end;       /* 两个按钮并排贴右，信息单在左、海报在右 */
+  width: 104px;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
 }
-/* 只有含员工浮层的行才在底部留横带，普通用户的行不会被撑高、也不会压住「立即采购」 */
-.ct-row:has(> .ct-staff) {
-  padding-bottom: 44px;
+.ct-row.is-hasstaff {
+  padding-bottom: 56px;
 }
+
+/* ---- 图片 ---- */
 .ct-row__media {
   position: relative;
   display: block;
-  width: 120px;
-  height: 120px;
+  width: 104px;
+  height: 104px;
   border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--c-bg);
@@ -2419,41 +2490,52 @@ watch(
   color: var(--c-label);
 }
 
-/* 行底操作条：收藏 / 数据手册 / 复制料号 / 替代料，占满整行 */
-.ct-row__bar {
-  grid-column: 1 / -1;
-  justify-self: start;
+/* 副信息行：品牌 / 编码 / 包装 / 类目 / 描述，每行「灰标签 + 值」，值单行省略 */
+.ct-row__meta2 {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.ct-row__line {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: 12.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ct-row__brandk {
+  display: inline-block;
+  min-width: 30px;
+  margin-right: 8px;
+  color: var(--c-label);
+  font-size: 12px;
+}
+
+/* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：无边框文字链，低频操作不抢视线 */
+.ct-row__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 18px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--c-line);
-}
-/* 员工浮层固定在右下角：有浮层时操作条右侧让位，避免压住「加入信息单/加入海报」 */
-
-
-/* 收藏 / 数据手册 */
-.ct-row__tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 2px 4px;
+  min-width: 0;
 }
 .ct-tool {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border: 1px solid var(--c-line);
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
   border-radius: var(--r-xs);
-  background: #fff;
+  background: transparent;
   color: var(--c-label);
   font-size: 12.5px;
-  line-height: 18px;
+  line-height: 20px;
   cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
 }
 .ct-tool:hover {
   border-color: var(--c-accent);
@@ -2485,29 +2567,39 @@ watch(
   color: var(--c-accent);
 }
 
-/* ② 参数 */
+/* 参数：名称列定宽（100px），值列占余下宽度并省略，保证同一列名的值纵向对齐 */
 .ct-params {
-  display: flex;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 10px;
+  row-gap: 3px;
   min-width: 0;
-  flex-direction: column;
-  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* 参数单行：名称灰、值深色，超出省略；不换行保证行高一致、与左上方料号块对齐 */
 .ct-params__row {
+  display: contents;
+}
+.ct-params__row em {
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-style: normal;
   line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ct-params__row em {
-  margin-right: 4px;
+.ct-params__val {
+  min-width: 0;
   color: var(--c-ink-2);
-  font-style: normal;
-  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ct-params__na {
   margin: 0;
@@ -2523,81 +2615,101 @@ watch(
   line-height: 1.4;
 }
 
-/* ③ 价格梯度 */
-.ct-row__ladder {
+/* ③ 价格列：首行当前单价（热红大号）+ 阶梯价余档（灰，弱化） */
+.ct-row__price {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  position: relative;
+  padding-right: 34px;   /* 给右上角「领券」小胶囊让位，避免压住数字 */
 }
 .ct-lad {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 8px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 18px;
+}
+/* 档位标签定宽：1+/100+/1000+/10000+ 左对齐成一列，价格数字随之纵向对齐 */
+.ct-lad__q {
+  flex: 0 0 44px;
+  color: var(--c-label);
+  font-size: 12px;
 }
 .ct-lad__p {
   color: var(--c-ink-2);
   font-weight: 600;
 }
-.ct-lad.is-first .ct-lad__p {
+/* 首行=当前生效单价：热红加粗、字号放大，全行唯一的强调色 */
+.ct-lad:not(.is-tail) .ct-lad__p {
   color: var(--c-hot);
+  /* 当前单价推到档位列右边界，与下方「100+ ¥1.487」的 ¥ 落在同一条竖线上 */
+  margin-left: auto;
+  font-size: 15.5px;
   font-weight: 700;
+  letter-spacing: -0.2px;
+}
+/* 余下阶梯档：弱化成灰，不跟主价抢注意力 */
+.ct-lad.is-tail .ct-lad__p {
+  color: var(--c-label);
+  font-weight: 500;
 }
 
-/* ④ 库存 */
+/* ④ 库存：状态小圆点并入数字行（「● 12737000」），不再单独占一行；包装规格另起一行弱化 */
 .ct-row__stock {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
 }
 .ct-row__stocknum {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--c-ink-2);
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 18px;
 }
+.ct-row__stocknum i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-line);
+  flex: 0 0 auto;
+}
+.ct-row__stocknum.is-in i { background: var(--c-green); }
+.ct-row__stocknum.is-low i { background: var(--c-warn); }
 .ct-row__packunit {
   color: var(--c-label);
-  font-size: 12.5px;
-}
-/* ⑤-1 领券列（参数与价格梯度之间）：展示一张可领券，点「领券」领取 */
-.ct-row__coupon {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-}
-.ct-cpn__amt {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  color: var(--c-hot);
-  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
   white-space: nowrap;
 }
-.ct-cpn__amt b {
-  font-size: 15px;
-}
-.ct-cpn__amt i {
-  color: var(--c-label);
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 500;
-}
+/* 领券：价格列右上角小胶囊，只在有「未领取」的券时出现；已领不渲染，不占位 */
 .ct-cpn__btn {
-  height: 26px;
-  padding: 0 12px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 20px;
+  padding: 0 7px;
   border: 1px solid var(--c-hot);
   border-radius: var(--r-pill);
   background: var(--c-hot-soft);
   color: var(--c-hot);
-  font-size: 12.5px;
+  font-size: 11.5px;
+  line-height: 1;
   cursor: pointer;
+  white-space: nowrap;
   transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-cpn__btn b {
+  font-weight: 700;
 }
 .ct-cpn__btn:hover:not(:disabled) {
   background: var(--c-hot);
@@ -2608,27 +2720,30 @@ watch(
   cursor: default;
 }
 
-/* ⑥ 操作 */
-.ct-row__acts {
+/* ⑤ 数量：步进器在上、小计在下；上沿 18px 对齐库存/价格的「数字行」（减去 col-label 的 20px 高），
+   下沿与「立即采购」按钮垂直中心对齐 */
+.ct-row__qty {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 6px;
 }
-/* 数量列：步进器 + 总额 */
+/* 小计：灰色标签 + 深色数字（不再是热红，避免与单价抢红） */
 .ct-row__total {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px;
-  margin: 8px 0 0;
-  font-size: 12.5px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
   white-space: nowrap;
 }
 .ct-row__total span {
   color: var(--c-label);
 }
 .ct-row__total b {
-  color: var(--c-hot);
+  color: var(--c-ink);
   font-size: 13.5px;
   font-weight: 700;
 }
@@ -2636,9 +2751,16 @@ watch(
   color: var(--c-label);
   font-weight: 500;
 }
-/* 已售：按钮下方小灰字 */
+/* ⑥ 操作：与数量列同一上沿，两个按钮与步进器/小计左右并排对齐 */
+.ct-row__acts {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+}
+/* 已售：跟着「立即采购」走，不单独占一行按钮高度 */
 .ct-row__sold {
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--c-label);
   font-size: 12px;
   line-height: 1.4;
@@ -2646,10 +2768,10 @@ watch(
 }
 .ct-row__acts .ct-btn {
   width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  font-size: 13.5px;
   opacity: 0.92;
-}
-.ct-row:hover .ct-row__acts .ct-btn {
-  opacity: 1;
 }
 .ct-row:hover .ct-row__acts .ct-btn {
   opacity: 1;
@@ -2678,31 +2800,84 @@ watch(
   .ct-list__head {
     display: none;
   }
+  /* 窄屏改用「图（左，跨行） | 内容（右，单列）」两栏 grid：
+     左图固定 88px 贯穿全部行，右侧各块按 grid-row 依次竖排，不依赖 flex 自动换行 */
   .ct-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto auto;
+    column-gap: 14px;
+    row-gap: 8px;
+    align-items: start;
+  }
+  .ct-row__media,
+  .ct-row__info,
+  .ct-row__tools,
+  .ct-params,
+  .ct-row__meta2,
+  .ct-row__price,
+  .ct-row__stock,
+  .ct-row__qty,
+  .ct-row__acts {
+    grid-column: 2;
   }
   .ct-row__media {
-    flex: 0 0 auto;
+    grid-area: 1 / 1 / 7 / 2;   /* 宽屏是 1/1/3/2，窄屏有 6 行，必须整段覆盖否则只跨两行 */
     width: 88px;
     height: 88px;
+    align-self: start;
   }
-  .ct-row__info {
-    flex: 1 1 260px;
+  .ct-row__info { grid-row: 1; }
+  .ct-row__tools { grid-row: 2; }
+  .ct-params { grid-row: 3; grid-template-columns: 84px minmax(0, 1fr); }
+  .ct-row__meta2 {
+    grid-row: 4;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 18px;
   }
-  .ct-params {
-    flex: 1 1 200px;
+  .ct-row__line {
+    flex: 0 1 auto;
   }
-  .ct-row__ladder {
-    flex: 0 0 120px;
+  .ct-row__price {
+    grid-row: 5;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    padding-right: 0;
   }
+  /* 窄屏价格横排：列名省略，行更短 */
+  .ct-row__price .ct-col-label {
+    display: none;
+  }
+  .ct-cpn__btn {
+    position: static;
+    align-self: center;
+  }
+  .ct-row__stock,
   .ct-row__qty {
     display: none;
   }
   .ct-row__acts {
+    grid-row: 6;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .ct-row__acts .ct-btn {
+    width: auto;
     flex: 0 0 auto;
+    padding: 0 18px;
+  }
+  .ct-row__sold {
+    width: auto;
+    text-align: left;
+  }
+  .ct-row > .ct-staff {
+    left: 6px;
+    width: auto;
     flex-direction: row;
   }
 }
