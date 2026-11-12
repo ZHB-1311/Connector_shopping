@@ -2273,7 +2273,7 @@ watch(
 .ct-list__head,
 .ct-row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1.35fr) minmax(0, 1fr) 96px 118px 104px 112px 132px;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.3fr) 96px 118px 104px 112px 132px;
   gap: 16px;
   position: relative;
 }
@@ -2422,6 +2422,7 @@ watch(
 /* 行底操作条：收藏 / 数据手册 / 复制料号 / 替代料，占满整行 */
 .ct-row__bar {
   grid-column: 1 / -1;
+  justify-self: start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2431,9 +2432,7 @@ watch(
   border-top: 1px dashed var(--c-line);
 }
 /* 员工浮层固定在右下角：有浮层时操作条右侧让位，避免压住「加入信息单/加入海报」 */
-.ct-row:has(> .ct-staff) .ct-row__bar {
-  padding-right: 210px;
-}
+
 
 /* 收藏 / 数据手册 */
 .ct-row__tools {

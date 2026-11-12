@@ -1174,7 +1174,7 @@ watch(() => route.fullPath, () => {
 .ct-list__head,
 .ct-row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1.35fr) minmax(0, 1fr) 96px 118px 104px 112px 132px;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.3fr) 96px 118px 104px 112px 132px;
   gap: 16px;
   position: relative;
 }
@@ -1477,6 +1477,7 @@ watch(() => route.fullPath, () => {
 /* ⑦ 行底操作条（收藏 / 数据手册 / 复制料号 / 替代料），占满整行 */
 .ct-row__bar {
   grid-column: 1 / -1;
+  justify-self: start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1485,9 +1486,7 @@ watch(() => route.fullPath, () => {
   padding-top: 8px;
   border-top: 1px dashed var(--c-line);
 }
-.ct-row:has(> .ct-staff) .ct-row__bar {
-  padding-right: 210px;
-}
+
 .ct-tool {
   display: inline-flex;
   align-items: center;
