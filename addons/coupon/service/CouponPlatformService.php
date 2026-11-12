@@ -39,9 +39,10 @@ class CouponPlatformService
      */
     public function getCouponList(array $param): array
     {
-        $limit = $param['limit'];
-        $status = $param['status'];
-        $name = $param['name'];
+        // 前端列表可能只传 page/limit：统一给默认值，避免 PHP8 未定义下标被 TP 转成 500
+        $limit = $param['limit'] ?? 10;
+        $status = $param['status'] ?? '';
+        $name = $param['name'] ?? '';
 
         $where[] = ['coupon_type', '=', 1];
         if (!empty($status)) {
@@ -52,9 +53,10 @@ class CouponPlatformService
             $where[] = ['name', 'like', '%' . $name . '%'];
         }
 
-        $list = $this->couponPlatformModel->with(['typeInfo'])->where($where)->order('id desc')->paginate($limit)->each(function ($item) {
-            $item->type_txt = $this->couponType[$item->type];
-            $item->status_txt = $this->couponStatus[$item->status];
+        // 平台券恒为全场券(use_type=1)，无需预加载 typeInfo（且线上库无 sp_coupon_use_type 表）
+        $list = $this->couponPlatformModel->where($where)->order('id desc')->paginate($limit)->each(function ($item) {
+            $item->type_txt = $this->couponType[$item->type] ?? '';
+            $item->status_txt = $this->couponStatus[$item->status] ?? '';
         });
 
         return dataReturn(0, 'success', $list);
