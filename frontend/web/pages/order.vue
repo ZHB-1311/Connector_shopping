@@ -187,6 +187,7 @@
                 <dt>商品件数</dt>
                 <dd class="num">{{ goodsNum }} 件</dd>
               </div>
+<!-- 改前：商品总价 → 运费 → 应付总额 -->
               <div class="od-sum__row">
                 <dt>商品总价</dt>
                 <dd class="num"><i>¥</i>{{ trial?.total_amount ?? subtotal }}</dd>
@@ -199,7 +200,59 @@
                 <dt>应付总额</dt>
                 <dd class="num"><i>¥</i><b id="goods-real-pay">{{ trial?.total_real_pay ?? subtotal }}</b></dd>
               </div>
-            </dl>
+
+<!-- 改后（新增选券行 + 抵扣行；应付总额保持用 trial.total_real_pay） -->
+              <div class="od-sum__row">
+                <dt>商品总价</dt>
+                <dd class="num"><i>¥</i>{{ trial?.total_amount ?? subtotal }}</dd>
+              </div>
+
+              <!-- 平台优惠券：点击展开可用券列表，选中后按 code 提交核销 -->
+              <div class="od-sum__row od-coupon" :class="{ 'is-on': showCoupons }"
+                   @click="trial?.platform_coupon_list?.length && (showCoupons = !showCoupons)">
+                <dt>平台优惠券</dt>
+                <dd class="num coupon-pick">
+                  <template v-if="selectedCoupon">
+                    -¥{{ trial?.platform_coupon_discount || 0 }}
+                    <span class="coupon-pick__switch">[更换]</span>
+                  </template>
+                  <template v-else-if="trial?.platform_coupon_list?.length">
+                    请选择<span class="coupon-pick__switch">[选择]</span>
+                  </template>
+                  <template v-else>无可用券</template>
+                </dd>
+              </div>
+              <!-- 选券面板：仅在有可用券且展开时显示 -->
+              <div v-if="showCoupons && trial?.platform_coupon_list?.length" class="od-coupon__panel">
+                <div v-for="c in trial.platform_coupon_list" :key="c.code"
+                     class="od-coupon__item" :class="{ on: selectedCoupon?.code === c.code }"
+                     @click="pickCoupon(c)">
+                  <div class="od-coupon__main">
+                    <b>{{ c.type == 1 ? '¥' + c.amount : (Number(c.discount) * 10).toString().replace(/\.0$/, '') + '折' }}</b>
+                    <span class="od-coupon__name">{{ c.name }}</span>
+                  </div>
+                  <div class="od-coupon__sub">
+                    {{ c.is_threshold == 1 ? '满¥' + c.threshold_amount + '可用' : '无门槛' }}
+                    · {{ c.validity_type == 1 ? c.start_time + '~' + c.end_time : '领后' + c.receive_useful_day + '天' }}
+                  </div>
+                </div>
+                <div class="od-coupon__clear" @click="pickCoupon(null)">不使用优惠券</div>
+              </div>
+
+              <div class="od-sum__row">
+                <dt>运费</dt>
+                <dd class="num"><i>¥</i>{{ trial?.total_postage ?? 0 }}</dd>
+              </div>
+              <!-- 优惠券抵扣金额：仅在有减免时展示 -->
+              <div class="od-sum__row is-cut" v-if="Number(trial?.platform_coupon_discount) > 0">
+                <dt>优惠券抵扣</dt>
+                <dd class="num">-¥{{ trial?.platform_coupon_discount }}</dd>
+              </div>
+              <div class="od-sum__row is-total">
+                <dt>应付总额</dt>
+                <dd class="num"><i>¥</i><b id="goods-real-pay">{{ trial?.total_real_pay ?? subtotal }}</b></dd>
+              </div>
+
 
             <div class="od-sum__addr">
               <span class="od-sum__addrk">寄送至</span>
@@ -239,6 +292,14 @@ const payWayMap = ref<Record<string, any>>({})
 /* 图片 404 时降级为占位图标，避免破图 + alt 文字撑乱卡片 */
 const imgFail = ref<Record<number, boolean>>({})
 
+// 选中的平台券 code：提交给后端，onPlatformDiscount 用它查领取记录核销
+const platformCoupon = ref<string>('')
+// 选中的券对象：仅用于页面展示名称/面额，不参与提交
+const selectedCoupon = ref<any>(null)
+// 选券面板是否展开
+const showCoupons = ref(false)
+
+
 const hasPayWay = computed(() =>
   ['wechat_pay', 'alipay', 'balance_pay'].some((k) => Number(payWayMap.value[k]) === 1)
 )
@@ -269,10 +330,14 @@ async function runTrial() {
       goods: items.value.map((g) => ({ goods_id: g.id, rule_id: g.rule_id, num: g.num, pinname: g.pinname || '' })),
       address_id: address.value?.id || 0,
       seller_coupon: [],
-      platform_coupon: '',
+      platform_coupon: platformCoupon.value,
       useIntegral: false
     })
     trial.value = d
+    if (platformCoupon.value && !(d.platform_coupon_list || []).some((x: any) => x.code === platformCoupon.value)) {
+      platformCoupon.value = ''
+      selectedCoupon.value = null
+    }
   } catch {
     /* ignore */
   }
@@ -282,6 +347,20 @@ function pickAddress(a: any) {
   address.value = a
   runTrial()
 }
+
+// 选中或取消平台券：把 code 存进状态，收起面板并重新试算，刷新减免与应付
+function pickCoupon(c: any) {
+  if (c) {
+    platformCoupon.value = c.code   // 存 code，后端按 code 核销
+    selectedCoupon.value = c
+  } else {
+    platformCoupon.value = ''       // 不使用优惠券
+    selectedCoupon.value = null
+  }
+  showCoupons.value = false
+  runTrial()
+}
+
 
 async function submit() {
   if (!address.value) return alert('请选择收货地址')
@@ -295,7 +374,7 @@ async function submit() {
       orderType: 1,
       cart_id: cartIds,
       seller_coupon: [],
-      platform_coupon: '',
+      platform_coupon: platformCoupon.value,
       remark: [],
       useIntegral: false
     })
@@ -995,4 +1074,20 @@ await runTrial()
     padding: 16px;
   }
 }
+
+/* 平台优惠券选择行：可点击高亮 */
+.od-coupon { cursor: pointer; }
+.od-coupon.is-on, .od-coupon:hover { background: var(--c-bg-soft); }
+.coupon-pick { color: var(--c-accent); font-weight: 600; }
+.coupon-pick__switch { font-weight: 400; color: var(--c-label); margin-left: 4px; }
+/* 选券面板：费用明细内的圆角卡片列表 */
+.od-coupon__panel { padding: 8px 12px; background: var(--c-bg-soft); border-radius: 8px; margin: 4px 0 8px; }
+.od-coupon__item { padding: 8px 10px; border: 1px solid var(--c-line); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
+.od-coupon__item.on { border-color: var(--c-accent); background: #fff; }
+.od-coupon__main { display: flex; align-items: baseline; gap: 8px; }
+.od-coupon__main b { color: var(--c-accent); font-size: 15px; }
+.od-coupon__name { color: var(--c-text); font-size: 13px; }
+.od-coupon__sub { margin-top: 2px; color: var(--c-label); font-size: 12px; }
+.od-coupon__clear { text-align: center; color: var(--c-label); font-size: 13px; padding: 6px; cursor: pointer; }
+
 </style>
