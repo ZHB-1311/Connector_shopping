@@ -144,6 +144,7 @@
           <div class="ct-list__head">
             <span class="ct-list__hc ct-list__hc--info">商品信息</span>
             <span class="ct-list__hc">参数</span>
+            <span class="ct-list__hc">领券</span>
             <span class="ct-list__hc">价格梯度</span>
             <span class="ct-list__hc">库存</span>
             <span class="ct-list__hc">购买数量</span>
@@ -180,8 +181,26 @@
               <li v-if="!(g.arrs || []).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
 
+            <!-- ③-1 领券：参数与价格梯度之间的中间列，拉取可领券一键领取 -->
+            <div class="ct-row__coupon">
+              <template v-if="firstCoupon">
+                <span class="ct-cpn__amt">
+                  <b>¥{{ firstCoupon.amount }}</b>
+                  <i v-if="Number(firstCoupon.is_threshold) === 1">满{{ firstCoupon.threshold_amount }}</i>
+                </span>
+                <button
+                  type="button"
+                  class="ct-cpn__btn"
+                  :disabled="couponBusy || Number(firstCoupon.received) === 1"
+                  @click="claimCoupon(firstCoupon)"
+                >{{ Number(firstCoupon.received) === 1 ? '已领' : '领券' }}</button>
+              </template>
+              <span v-else class="ct-params__na">—</span>
+            </div>
+
             <!-- ③ 价格梯度 + 清仓角标 -->
             <div class="ct-row__ladder">
+              <p class="ct-col-label">阶梯价</p>
               <div v-for="(t, i) in (g.listprice || []).slice(0, 6)" :key="i" class="ct-lad" :class="{ 'is-first': i === 0 }">
                 <span class="ct-lad__q">{{ t.num }}</span>
                 <b class="ct-lad__p num">¥{{ t.price }}</b>
@@ -195,22 +214,23 @@
 
             <!-- ④ 库存 + 包装规格 -->
             <div class="ct-row__stock">
+              <p class="ct-col-label">库存</p>
               <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
               <span class="ct-row__stocknum num">现货 {{ g.stock ?? '--' }}</span>
               <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
             </div>
 
-            <!-- ⑤ 购买数量 + 总额 -->
+            <!-- ⑤ 购买数量：总额在上、步进器在下 -->
             <div class="ct-row__qty">
+              <p class="ct-row__total">
+                <span>总额</span>
+                <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
+              </p>
               <div class="ct-stepper">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
                 <input v-model.number="qty[g.id]" type="text">
                 <button type="button" aria-label="增加" @click="incQty(g)">+</button>
               </div>
-              <p class="ct-row__total">
-                <span>总额</span>
-                <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
-              </p>
             </div>
 
             <!-- ⑥ 操作 -->
@@ -672,8 +692,46 @@ async function buyNow(g: any) {
   if (await addCart(g)) await navigateTo('/cart')
 }
 
+/* 领券：列表视图新增「领券」列，拉取可领券；点领券领取第一张未领的券 */
+const coupons = ref<any[]>([])
+const couponBusy = ref(false)
+// loadCoupons：拉取领券中心列表（GET /api/webCoupon/index），成功存入 coupons
+async function loadCoupons() {
+  try {
+    const d = await apiGet<any>('/api/webCoupon/index', {})
+    coupons.value = Array.isArray(d) ? d : (d?.list || [])
+  } catch {
+    coupons.value = []
+  }
+}
+// firstCoupon：优先取第一张「未领取」的券，没有则取第一张（用于领券列展示）
+const firstCoupon = computed(() => {
+  const list = coupons.value
+  if (!list.length) return null
+  return list.find((c: any) => Number(c.received) === 0) || list[0]
+})
+// claimCoupon：点「领券」调领取接口；未登录先跳登录页，领取后本地标记 received=1
+async function claimCoupon(c: any) {
+  if (!loggedIn.value) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+  if (couponBusy.value || Number(c.received) === 1) return
+  couponBusy.value = true
+  try {
+    await apiPost('/addons/coupon/api.userCoupon/receive', { id: c.id })
+    c.received = 1
+    toast('领取成功')
+  } catch (e: any) {
+    toast(e?.message || '领取失败', 'error')
+  } finally {
+    couponBusy.value = false
+  }
+}
+
 useHead(() => ({ title: keyword.value ? `${keyword.value} - 搜索结果` : '搜索' }))
 await load()
+loadCoupons()
 // 前进/后退或链接跳转带 search 参数时，把「在结果中搜索」输入框同步过来
 watch(() => route.fullPath, () => {
   resKeyword.value = String(route.query.search || '')
@@ -1115,7 +1173,7 @@ watch(() => route.fullPath, () => {
 .ct-list__head,
 .ct-row {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1.35fr) minmax(0, 1fr) 118px 104px 112px 132px;
+  grid-template-columns: 120px minmax(0, 1.35fr) minmax(0, 1fr) 96px 118px 104px 112px 132px;
   gap: 12px;
   position: relative;
 }
@@ -1163,8 +1221,8 @@ watch(() => route.fullPath, () => {
 .ct-row__media {
   position: relative;
   display: block;
-  width: 100px;
-  height: 100px;
+  width: 120px;
+  height: 120px;
   border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--c-bg);
@@ -1275,6 +1333,14 @@ watch(() => route.fullPath, () => {
   color: var(--c-label);
   font-size: 13px;
 }
+/* 行内字段名小标签（阶梯价 / 库存），让卡片自带列名，不依赖表头 */
+.ct-col-label {
+  margin: 0 0 4px;
+  color: var(--c-label);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 /* ③ 价格梯度 */
 .ct-row__ladder {
   display: flex;
@@ -1319,6 +1385,51 @@ watch(() => route.fullPath, () => {
 .ct-row__packunit {
   color: var(--c-label);
   font-size: 12.5px;
+}
+/* ⑤-1 领券列（参数与价格梯度之间）：展示一张可领券，点「领券」领取 */
+.ct-row__coupon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ct-cpn__amt {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--c-hot);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ct-cpn__amt b {
+  font-size: 15px;
+}
+.ct-cpn__amt i {
+  color: var(--c-label);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+}
+.ct-cpn__btn {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--c-hot);
+  border-radius: var(--r-pill);
+  background: var(--c-hot-soft);
+  color: var(--c-hot);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: var(--ease, all 0.2s ease-in-out);
+}
+.ct-cpn__btn:hover:not(:disabled) {
+  background: var(--c-hot);
+  color: #fff;
+}
+.ct-cpn__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 .ct-row__acts {
   display: flex;
@@ -1424,7 +1535,7 @@ watch(() => route.fullPath, () => {
 
 @media (max-width: 1200px) {
   .ct-row {
-    grid-template-columns: 80px minmax(0, 1fr) 118px 104px 112px 132px;
+    grid-template-columns: 96px minmax(0, 1fr) 90px 96px 110px 96px 104px 124px;
     row-gap: 10px;
   }
   /* 窄屏压成单列信息：图片跨两行，其余列照常 */
@@ -1432,8 +1543,8 @@ watch(() => route.fullPath, () => {
     display: none;
   }
   .ct-row__media {
-    width: 80px;
-    height: 80px;
+    width: 96px;
+    height: 96px;
   }
   .ct-row__bar {
     padding-right: 0;
