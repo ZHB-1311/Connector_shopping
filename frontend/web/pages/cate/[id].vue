@@ -1222,7 +1222,9 @@ function toggleCompareRow(g: any) {
     name: String(g.name || ''), // 商品名
     sku: String(g.sku || ''), // 料号
     sellerId: Number(g.seller_id || 0), // 供应商 id
-    brand: brandOf(g), // 品牌名（列表接口品牌在 arrs 或 sellername 上）
+    brand: brandOf(g), // 品牌名（列表接口品牌在 arrs 或 sellername 上；底部对比栏仍用它）
+    price: rowUnitText(g), // ①价格：直接复用价格列首行文案——有价「¥0.075」、整条梯度无价则「面议」
+    stock: Number(g.stock || 0), // ②库存：列表行的库存数字，接口缺字段时兜底 0，避免对比表出现 NaN
     image: g._img || '', // 主图
     pdf: String(g.epdf || ''), // 数据手册 PDF
     cate: catePathOf(g) || '', // 类目路径

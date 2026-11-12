@@ -1611,6 +1611,8 @@ function toggleCompare() {
     sku: String(skuEff.value || d.sku || ''),
     sellerId: Number(d.seller_id || 0),
     brand: String(d.sellername || d.bname || ''),
+    price: unitPrice.value > 0 ? `¥${money(unitPrice.value)}` : '面议', // ①价格：取当前数量命中的阶梯单价（与右侧面板同一套规则），无价为面议
+    stock: stock.value, // ②库存：复用本组件 stock 计算属性（detail.stock 转数字）
     image: mainImg.value || firstImage(d.slider_image) || firstImage(d.logoimg) || '',
     pdf: dataSheetUrl.value || '',
     cate,

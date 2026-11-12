@@ -21,11 +21,11 @@
               </tr>
             </thead>
             <tbody>
+              <!-- 价格行：放在原来「品牌」的位置，直接展示加入对比时的阶梯单价文案 -->
               <tr>
-                <th class="cmp-table__label">品牌</th>
+                <th class="cmp-table__label">价格</th>
                 <td v-for="g in list" :key="g.id">
-                  <NuxtLink v-if="g.sellerId" :to="`/store/${g.sellerId}`" target="_blank">{{ g.brand || '-' }}</NuxtLink>
-                  <template v-else>{{ g.brand || '-' }}</template>
+                  <span class="cmp-table__price">{{ g.price || '-' }}</span>
                 </td>
               </tr>
               <tr>
@@ -49,6 +49,14 @@
               <tr>
                 <th class="cmp-table__label">包装方式</th>
                 <td v-for="g in list" :key="g.id">{{ g.pack || '-' }}</td>
+              </tr>
+              <!-- 库存行：紧跟在包装方式下面（顺序约定：包装方式 → 库存 → 描述） -->
+              <tr>
+                <th class="cmp-table__label">库存</th>
+                <td v-for="g in list" :key="g.id">
+                  <span v-if="g.stock !== undefined && g.stock !== null">{{ g.stock }}</span>
+                  <span v-else class="cmp-table__dim">-</span>
+                </td>
               </tr>
               <tr>
                 <th class="cmp-table__label">描述</th>
@@ -258,6 +266,11 @@ onUnmounted(() => {
 .cmp-table__desc {
   color: #5b6673;
   line-height: 1.7;
+}
+/* .cmp-table__price：对比表价格文字，用站点价格红并加粗，和列表页价格列观感一致 */
+.cmp-table__price {
+  color: var(--c-price, #e0342c);
+  font-weight: 700;
 }
 .cmp-table__dim {
   color: #b0b7c0;
