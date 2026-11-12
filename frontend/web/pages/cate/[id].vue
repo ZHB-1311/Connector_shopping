@@ -314,7 +314,7 @@
               <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ g.sales }}+</p>
             </div>
 
-            <!-- ⑦ 行底操作条（对齐立创）：收藏 / 数据手册 / 复制料号 / 替代料数；占满整行 -->
+            <!-- ⑦ 行底操作条（对齐立创）：收藏 / 数据手册 / 复制料号 / 替代料 / 对比；占满整行 -->
             <div class="ct-row__bar">
               <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
@@ -332,11 +332,21 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 1h9a2 2 0 0 1 2 2v12h-2V3H9V1Zm-4 4h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v14h9V7H5Z"/></svg>
                 复制料号
               </button>
-              <span
+              <!-- 替代料：原来是纯展示 span，现改成可点链接，跳该商品详情（返回会自动还原列表与滚动位置） -->
+              <NuxtLink
                 v-if="Number(g.low) > 1"
                 class="ct-tool ct-row__alt"
-                :title="`同型号（盖楼码 ${g.glm || '—'}）共有 ${g.low} 个商品，可合并查看替代料`"
-              >替代料({{ Number(g.low) - 1 }})</span>
+                :to="`/goods/${g.id}`"
+                :title="`同型号（盖楼码 ${g.glm || '—'}）共有 ${g.low} 个商品，点击查看替代料详情`"
+              >替代料({{ Number(g.low) - 1 }})</NuxtLink>
+              <!-- 对比：加入/移出底部对比栏，已在栏里高亮 -->
+              <button
+                type="button"
+                class="ct-tool"
+                :class="{ 'is-on': inCompare(g.id) }"
+                :title="inCompare(g.id) ? '已在对比栏，点击移除' : '加入对比栏'"
+                @click="toggleCompareRow(g)"
+              >{{ inCompare(g.id) ? '已对比' : '对比' }}</button>
             </div>
           </article>
         </div>
@@ -408,10 +418,15 @@
       </li>
     </ul>
   </div>
+
+  <!-- 底部对比栏 + 对比表弹窗：列表行点「对比」往这里的状态写数据（Teleport 到 body，自动吸底） -->
+  <CompareBar @toast="toast" />
 </template>
 
 <script setup lang="ts">
 usePageCss('goods_cate', 'index')
+import { onBeforeUnmount, nextTick } from 'vue'
+import { addCompare, inCompare, removeCompare, useCompareVisible } from '~/composables/useCompare'
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => {
@@ -456,7 +471,13 @@ function toggleMergeAlts() {
 /* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
 const listRef = ref<HTMLElement | null>(null)
 
-const viewMode = ref<'grid' | 'table'>('grid')
+// viewMode：列表(table)/网格(grid)视图；按分类 id 存 sessionStorage，跳详情返回后仍是原视图
+const viewMode = ref<'grid' | 'table'>(
+  // 浏览器端读上次选的视图，没有就默认 grid；服务端始终 grid（避免水合不一致）
+  import.meta.client ? (sessionStorage.getItem('cate-view:' + id.value) as 'grid' | 'table') || 'grid' : 'grid'
+)
+// 视图一变就写回 sessionStorage，键按分类 id，互不影响
+watch(viewMode, (v) => { if (import.meta.client) sessionStorage.setItem('cate-view:' + id.value, v) })
 const zhedieOpen = ref(false)
 const toolboxOpen = ref(false)
 const box = ref('')
@@ -1059,6 +1080,59 @@ async function buyNow(g: any) {
   if (await addCart(g)) await navigateTo('/cart')
 }
 
+// 离开分类页时把当前滚动高度存进 sessionStorage，键用完整 URL，避免不同筛选/分页互相串
+function saveScroll() {
+  // 只在浏览器端执行，服务端没有 window
+  if (!import.meta.client) return
+  // 把纵向滚动距离转成字符串写进 sessionStorage，键带上完整路由（含筛选/分页）
+  sessionStorage.setItem('cate-scroll:' + route.fullPath, String(window.scrollY))
+}
+
+// 返回分类页且列表已渲染后，滚回离开前的位置
+function restoreScroll() {
+  // 只在浏览器端执行
+  if (!import.meta.client) return
+  // 读回之前存的滚动高度，没有就当 0
+  const y = Number(sessionStorage.getItem('cate-scroll:' + route.fullPath) || '0')
+  // 大于 0 才滚（首屏本来就在顶部）；等下一帧 DOM 画好再滚，定位才准
+  if (y > 0) nextTick(() => window.scrollTo(0, y))
+}
+
+// 组件被卸载（跳去详情页或其它页）时，自动存档滚动位置
+onBeforeUnmount(saveScroll)
+
+// toggleCompareRow：列表行点「对比」——不在栏里就加入并展开底部栏，已在栏里就移除
+function toggleCompareRow(g: any) {
+  // 先展开底部对比栏，保证加进去能立刻看到（共享开关，仅本页点才弹）
+  useCompareVisible().value = true
+  // 用行数据 g 现抽一份对比快照：名称/料号/供应商/品牌/图/手册/类目/封装/描述/参数
+  const item = {
+    id: Number(g.id), // 商品 id，转数字好和栏里已有项比对
+    name: String(g.name || ''), // 商品名
+    sku: String(g.sku || ''), // 料号
+    sellerId: Number(g.seller_id || 0), // 供应商 id
+    brand: brandOf(g), // 品牌名（列表接口品牌在 arrs 或 sellername 上）
+    image: g._img || '', // 主图
+    pdf: String(g.epdf || ''), // 数据手册 PDF
+    cate: catePathOf(g) || '', // 类目路径
+    pack: packOf(g), // 包装
+    desc: String(g.sub_name || ''), // 描述
+    // 参数投影：arrs 里每项取 name/value，正好是对比表要的列
+    attrs: (g.arrs || []).map((a: any) => ({ name: String(a?.name ?? ''), value: String(a?.value ?? '') }))
+  }
+  // 已经在对比栏：点一下就移出，并提示
+  if (inCompare(g.id)) {
+    removeCompare(g.id) // 按 id 从全局对比栏移除
+    toast('已移出对比栏') // 轻提示
+  } else {
+    // 不在栏里：尝试追加，按返回值给对应提示
+    const res = addCompare(item) // 追加，返回 added / exists / full
+    if (res === 'full') toast('对比栏已满（最多 8 个），请先移除后再添加', 'error') // 满了报错
+    else if (res === 'exists') toast('对比栏已存在该商品') // 已在（双保险，inCompare 已拦）
+    else toast('已加入对比栏') // 成功
+  }
+}
+
 // 同步 URL 上的 search 参数到输入框（刷新/分享链接带关键词时自动回填）
 resKeyword.value = String(route.query.search || '')
 
@@ -1069,6 +1143,8 @@ if (Object.keys(selectedAttrMap.value).length) {
 } else {
   await Promise.all([loadMeta(), loadGoods()])
 }
+// 列表渲染后还原跳详情前的滚动位置（与 onBeforeUnmount 的 saveScroll 配对）
+restoreScroll()
 
 // 只在分类 id 变化时重拉面板（品牌/产地规格/规格项），筛选/翻页只重拉列表，
 // 避免每次点筛选都重建整个筛选面板（数百节点）造成卡顿。
