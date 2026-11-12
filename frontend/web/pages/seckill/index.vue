@@ -48,26 +48,31 @@
           <NuxtLink class="sk-cou__more" to="/coupon">查看全部优惠券 &gt;</NuxtLink>
         </header>
         <div class="sk-cou__list">
-          <article v-for="c in coupons" :key="c.id" class="sk-cou__item">
-            <div class="sk-cou__val">
-              <template v-if="c.type == 1"><i>¥</i><b>{{ c.amount }}</b></template>
-              <template v-else><b>{{ discountText(c.discount) }}</b><i>折</i></template>
+          <article v-for="c in coupons" :key="c.id" class="sk-cou__item" :class="{ 'is-off': c.received == 1 }">
+            <!-- 左票根：竖排「优惠券」+ 大面额 -->
+            <div class="sk-cou__left">
+              <span class="sk-cou__tag">优惠券</span>
+              <div class="sk-cou__val">
+                <template v-if="c.type == 1"><b>{{ c.amount }}</b><i>元</i></template>
+                <template v-else><b>{{ discountText(c.discount) }}</b><i>折</i></template>
+              </div>
             </div>
-            <div class="sk-cou__body">
+            <!-- 右信息：券名 + 使用门槛 + 有效期 + 领取按钮 -->
+            <div class="sk-cou__right">
               <p class="sk-cou__name" :title="c.name">{{ c.name }}</p>
-              <p class="sk-cou__rule">{{ c.is_threshold == 1 ? '满' + c.threshold_amount + '元可用' : '无门槛' }}</p>
-              <p v-if="c.validity_type == 1" class="sk-cou__date">{{ c.start_time }} 至 {{ c.end_time }}</p>
-              <p v-else class="sk-cou__date">领取后 {{ c.receive_useful_day }} 天内有效</p>
+              <p class="sk-cou__rule">{{ c.is_threshold == 1 ? '满 ' + c.threshold_amount + ' 元使用' : '无门槛使用' }}</p>
+              <p v-if="c.validity_type == 1" class="sk-cou__date">({{ c.start_time }} - {{ c.end_time }})</p>
+              <p v-else class="sk-cou__date">(领取后 {{ c.receive_useful_day }} 天内有效)</p>
+              <button
+                type="button"
+                class="sk-cou__btn"
+                :class="{ 'is-off': c.received == 1 }"
+                :disabled="c.received == 1 || receivingId === c.id"
+                @click="receiveCoupon(c)"
+              >
+                {{ c.received == 1 ? '已领取' : (receivingId === c.id ? '领取中' : '点击领取') }}
+              </button>
             </div>
-            <button
-              type="button"
-              class="sk-cou__btn"
-              :class="{ 'is-off': c.received == 1 }"
-              :disabled="c.received == 1 || receivingId === c.id"
-              @click="receiveCoupon(c)"
-            >
-              {{ c.received == 1 ? '已领取' : (receivingId === c.id ? '领取中' : '立即领取') }}
-            </button>
           </article>
         </div>
       </section>
@@ -663,85 +668,148 @@ watch(page, loadList)
 }
 .sk-cou__list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
+/* 单张券：红色渐变底，左浅色票根 + 右信息区 */
 .sk-cou__item {
+  position: relative;
+  display: flex;
+  min-height: 122px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #d81f12 0%, #ea3a22 48%, #ff5a36 100%);
+  box-shadow: 0 6px 18px rgba(217, 45, 32, 0.22);
+}
+/* 左票根：米白渐变，含竖排文字与大面额 */
+.sk-cou__left {
+  position: relative;
+  flex: 0 0 54%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-sm);
-  background: var(--c-bg);
+  padding: 12px 10px 12px 16px;
+  background: linear-gradient(160deg, #fffaf0 0%, #fdeccd 100%);
 }
+/* 左票根右侧的撕口虚线 */
+.sk-cou__left::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 8px;
+  bottom: 8px;
+  border-right: 2px dashed rgba(201, 120, 40, 0.35);
+}
+/* 竖排「优惠券」 */
+.sk-cou__tag {
+  writing-mode: vertical-rl;
+  color: #d92b1f;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+/* 大面额 */
 .sk-cou__val {
   display: flex;
   align-items: baseline;
-  flex: 0 0 auto;
-  min-width: 62px;
-  color: var(--c-hot);
+  justify-content: center;
+  flex: 1 1 auto;
+  color: #d92b1f;
 }
 .sk-cou__val i {
-  font-size: 13px;
+  font-size: 15px;
   font-style: normal;
+  font-weight: 700;
 }
 .sk-cou__val b {
-  font-size: 24px;
+  font-size: 52px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.9;
+  font-family: var(--font-mono);
 }
-.sk-cou__body {
+/* 右信息区 */
+.sk-cou__right {
+  position: relative;
   flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   min-width: 0;
+  padding: 14px 14px 14px 8px;
+  color: #fff;
+  text-align: center;
 }
+/* 券名：小字半透明，放最上面 */
 .sk-cou__name {
-  margin: 0 0 4px;
+  max-width: 100%;
+  margin: 0;
   overflow: hidden;
-  color: var(--c-ink);
-  font-size: 13.5px;
-  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 11.5px;
+  line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.sk-cou__rule,
+.sk-cou__rule {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
 .sk-cou__date {
   margin: 0;
-  color: var(--c-label);
+  color: rgba(255, 246, 210, 0.92);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.3;
 }
+/* 领取按钮：米白胶囊、红字 */
 .sk-cou__btn {
-  flex: 0 0 auto;
-  height: 32px;
-  padding: 0 14px;
+  margin-top: 6px;
+  min-width: 108px;
+  height: 34px;
+  padding: 0 20px;
   border: 0;
-  border-radius: var(--r-pill);
-  background: linear-gradient(90deg, var(--c-hot), #f97316);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff6dd 0%, #ffe1a6 100%);
+  color: #d92b1f;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
   cursor: pointer;
+  box-shadow: 0 4px 10px rgba(120, 30, 10, 0.25);
   transition: var(--ease);
 }
 .sk-cou__btn:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.04);
+  transform: translateY(-1px);
 }
+/* 已领取 / 禁用：降饱和 */
 .sk-cou__btn.is-off,
 .sk-cou__btn:disabled {
-  background: var(--c-line-2);
-  color: var(--c-label);
+  background: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.85);
+  box-shadow: none;
   cursor: default;
-  filter: none;
+  transform: none;
+}
+/* 已领取整卡轻微降饱和 */
+.sk-cou__item.is-off {
+  filter: grayscale(0.35) brightness(0.98);
 }
 @media (max-width: 1100px) {
   .sk-cou__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
-  .sk-cou__list {
-    grid-template-columns: minmax(0, 1fr);
+  .sk-cou__val b {
+    font-size: 42px;
+  }
+  .sk-cou__rule {
+    font-size: 15px;
   }
 }
 
