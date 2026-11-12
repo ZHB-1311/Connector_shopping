@@ -279,7 +279,8 @@
             <div class="ct-row__coupon">
               <template v-if="firstCoupon">
                 <span class="ct-cpn__amt">
-                  <b>¥{{ firstCoupon.amount }}</b>
+                  <b v-if="Number(firstCoupon.type) === 2">{{ Number(firstCoupon.discount) * 10 }}折</b>
+                  <b v-else>¥{{ firstCoupon.amount }}</b>
                   <i v-if="Number(firstCoupon.is_threshold) === 1">满{{ firstCoupon.threshold_amount }}</i>
                 </span>
                 <button
