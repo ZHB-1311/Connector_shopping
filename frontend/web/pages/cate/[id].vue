@@ -2274,7 +2274,7 @@ watch(
 .ct-row {
   display: grid;
   grid-template-columns: 120px minmax(0, 1.35fr) minmax(0, 1fr) 96px 118px 104px 112px 132px;
-  gap: 12px;
+  gap: 16px;
   position: relative;
 }
 .ct-list__head {
