@@ -47,7 +47,7 @@
                 <td v-for="g in list" :key="g.id">{{ g.cate || '-' }}</td>
               </tr>
               <tr>
-                <th class="cmp-table__label">封装</th>
+                <th class="cmp-table__label">包装方式</th>
                 <td v-for="g in list" :key="g.id">{{ g.pack || '-' }}</td>
               </tr>
               <tr>

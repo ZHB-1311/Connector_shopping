@@ -302,32 +302,72 @@ function cateIcon(name: string): string {
 /* ---------- 滚动定位 + 滚动监听高亮 ---------- */
 const activeId = ref<number>(0)
 let spy: IntersectionObserver | null = null
+// spyLockUntil：点击定位后的「滚动锁」截止时间戳；锁住期间滚动监听不许改高亮，防止平滑滚动途中高亮被沿途卡片一路抢走
+let spyLockUntil = 0
+// inBand：当前落在观察带内的卡片集合；每次回调先维护它，高亮永远取「带内最靠上」的那张
+const inBand = new Set<Element>()
 
+// scrollTo：点左侧分类时立即高亮该项，并把右侧对应卡片平滑滚到粘性导航条下方（96px 是导航条高度）
 function scrollTo(id: number) {
+  // 先立即高亮点击项，不等滚动结束
   activeId.value = id
+  // 服务端没有 window，直接返回
   if (!import.meta.client) return
+  // 上锁 800ms：平滑滚动期间忽略滚动监听的高亮改写，到点自动解锁
+  spyLockUntil = Date.now() + 800
+  // 找右侧卡片锚点（id 规则在模板 :id="`k100${c.id}`" 处定义）
   const el = document.getElementById(`k100${id}`)
+  // 目标位置 = 卡片顶边距文档顶部的高度 - 96px，smooth 平滑滚动过去
   if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 96, behavior: 'smooth' })
 }
 
 onMounted(async () => {
+  // 老浏览器没有 IntersectionObserver 就放弃「滚动跟随高亮」，只保留点击高亮
   if (!('IntersectionObserver' in window)) return
   spy = new IntersectionObserver(
     (entries) => {
+      // 第一步：无论是否锁着都先维护带内集合——进带加入、出带移除，保证解锁后数据是新鲜的
       for (const e of entries) {
-        if (e.isIntersecting) activeId.value = Number((e.target as HTMLElement).dataset.id || 0)
+        // isIntersecting=true 表示这张卡与观察带（视口 96px~30% 高的横带）相交
+        if (e.isIntersecting) inBand.add(e.target)
+        // 出带就从集合删掉，避免已滚过的卡片残留
+        else inBand.delete(e.target)
       }
+      // 第二步：滚动锁生效中（点击定位后的 800ms 内）不改高亮，直接结束本次回调
+      if (Date.now() < spyLockUntil) return
+      // 第三步：从「当前带内所有卡片」实时量出最靠上的那张；不能只看本批回调，一次回调往往只带部分卡片
+      let topEl: Element | null = null
+      // 用 Infinity 起步，任何真实 top 都比它小
+      let topVal = Infinity
+      for (const el of inBand) {
+        // 现场量这张卡顶边距视口顶的距离，不能用缓存旧值（滚动后会失真）
+        const t = el.getBoundingClientRect().top
+        // 谁更靠上（top 更小）谁当候选
+        if (t < topVal) {
+          topVal = t
+          topEl = el
+        }
+      }
+      // 带内有卡片才更新高亮；全空（快速滚过空档）则维持上一次的高亮
+      if (topEl) activeId.value = Number((topEl as HTMLElement).dataset.id || 0)
     },
     { rootMargin: '-96px 0px -70% 0px', threshold: 0 }
   )
+  // 等卡片 DOM 渲染完再开始观察
   await nextTick()
   observeCards()
 })
 onBeforeUnmount(() => spy?.disconnect())
 
+// observeCards：把右侧全部卡片重新交给滚动监听；先清空带内集合，防止列表重渲染后残留旧节点
 function observeCards() {
+  // 服务端或监听器未初始化时直接返回
   if (!import.meta.client || !spy) return
+  // 停掉旧的观察（搜索过滤重渲染时 DOM 全是新节点）
   spy.disconnect()
+  // 清空带内集合，旧节点引用一并释放
+  inBand.clear()
+  // 重新观察当前所有带 data-id 的卡片
   document.querySelectorAll('.ct-card[data-id]').forEach((el) => spy!.observe(el))
 }
 watch(filteredCates, async () => {
