@@ -882,7 +882,7 @@
 
 <script setup lang="ts">
 import { apiPost, firstImage, imageList, money } from '~/composables/useApi'
-import { addCompare, inCompare, useCompareVisible } from '~/composables/useCompare'
+import { addCompare, updateCompare, inCompare, useCompareVisible } from '~/composables/useCompare'
 
 /**
  * 盖楼单层商品块：把原商品详情页里「一件商品」的完整展示与交互抽成组件，
@@ -1590,16 +1590,11 @@ async function collect() {
 // inCompareList：当前楼层商品是否已在对比栏（控制「对比」按钮高亮）
 const inCompareList = computed(() => inCompare(Number(id.value)))
 
-// toggleCompare：点「对比」按钮把当前楼层商品加入底部对比栏；
-// 已在栏里则提示「对比栏商品已存在」，满了提示先移除，成功提示已加入
+// toggleCompare：点「对比」把当前楼层商品加入底部对比栏；已在栏里就用最新资料刷新那一格
 function toggleCompare() {
-  // 只要点了「对比」就先展开对比栏（包括已存在提前返回的情况，保证能重新唤出）
+  // 只要点了「对比」就先展开对比栏，保证能重新唤出（加成功或已存在都展开）
   useCompareVisible().value = true
-  if (inCompareList.value) {
-    showToast('对比栏商品已存在')
-    return
-  }
-  // 从楼层 detail 抽一份快照：名称/料号/品牌/图/手册/类目/封装/描述/参数，后续详情变动不影响已加入项
+  // 从楼层 detail 抽一份最新快照：名称/料号/品牌/图/手册/类目/封装/描述/参数
   const d: any = props.detail || {}
   // 描述：把详情 HTML 去标签、压空白后截 120 字，够对比表展示又不至于太长
   const desc = String(d.content || '')
@@ -1609,8 +1604,8 @@ function toggleCompare() {
     .slice(0, 120)
   // 类目：取面包屑路径的最后一个（叶子分类）名称
   const cate = Array.isArray(d.catePath) && d.catePath.length ? d.catePath[d.catePath.length - 1]?.name || '' : ''
-  // 组装快照并尝试入栏
-  const res = addCompare({
+  // 组装快照对象，加入与刷新两条路共用这一份数据
+  const snapshot = {
     id: Number(id.value),
     name: String(d.name || ''),
     sku: String(skuEff.value || d.sku || ''),
@@ -1622,11 +1617,16 @@ function toggleCompare() {
     pack: packaging.value === '--' ? '' : String(packaging.value),
     desc,
     attrs: (attrs.value || []).map((a: any) => ({ name: String(a?.name ?? ''), value: String(a?.value ?? '') }))
-  })
-  // 按返回值给对应提示；只要用户点了「对比」就展开对比栏（即便已存在，也方便重新唤出）
-  useCompareVisible().value = true
-  if (res === 'exists') showToast('对比栏商品已存在')
-  else if (res === 'full') showToast('对比栏已满（最多 8 个），请先移除后再添加')
+  }
+  // 已在栏里：不重复占格，而是用最新快照覆盖旧值，封装/描述跟库里保持一致
+  if (inCompareList.value) {
+    updateCompare(snapshot)
+    showToast('对比栏商品已存在（资料已按最新刷新）')
+    return
+  }
+  // 不在栏里：尝试追加，并按返回值给对应提示
+  const res = addCompare(snapshot)
+  if (res === 'full') showToast('对比栏已满（最多 8 个），请先移除后再添加')
   else showToast('已加入对比栏')
 }
 

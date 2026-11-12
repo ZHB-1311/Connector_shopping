@@ -53,6 +53,18 @@ export function addCompare(item: CompareItem): 'added' | 'exists' | 'full' {
   return 'added'
 }
 
+// updateCompare：用最新数据就地覆盖对比栏里同一商品的快照（按 id 找位置）；商品不在栏里就什么都不做
+export function updateCompare(item: CompareItem) {
+  // 拿到全局对比列表，按 id 定位已存在的那个快照
+  const list = useCompare().value
+  // 用 Number 兜底：商品 id 可能是字符串也可能是数字，统一转数字再比，避免 2869 与 '2869' 判不中
+  const at = list.findIndex((i) => Number(i.id) === Number(item.id))
+  // 找不到说明它已被移出对比栏，直接返回，不新增、不报错
+  if (at < 0) return
+  // 整体替换该位置的快照，封装/描述/图片/参数等字段随之变成最新值
+  list[at] = item
+}
+
 // removeCompare：按 id 从对比栏移除一个商品（格子上「取消」与对比表头 ✕ 共用）
 export function removeCompare(id: number) {
   const list = useCompare().value
