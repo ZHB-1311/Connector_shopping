@@ -30,7 +30,7 @@
               </tr>
               <tr>
                 <th class="cmp-table__label">图片</th>
-                <td v-for="g in list" :key="g.id">
+                <td v-for="g in list" :key="g.id" class="cmp-table__imgcell">
                   <img v-if="g.image" class="cmp-table__img" :src="g.image" :alt="g.name" />
                   <span v-else class="cmp-table__dim">-</span>
                 </td>
@@ -235,13 +235,17 @@ onUnmounted(() => {
   background: #fdecec;
   color: var(--c-price, #e0342c);
 }
+/* 图片行单元格：去掉内边距，让图片顶到格边、铺满整格 */
+.cmp-table__imgcell {
+  padding: 0;
+}
 .cmp-table__img {
-  display: block;
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
-  border: 1px solid #eceff3;
-  border-radius: 6px;
+  display: block;           /* 去掉行内元素底部空隙 */
+  width: 100%;              /* 宽度撑满整列 */
+  aspect-ratio: 1 / 1;      /* 固定正方形，各商品图片等高、不会把表格行撑歪 */
+  object-fit: cover;        /* 铺满不留白，按比例裁切 */
+  border: 0;                /* 去掉缩略图边框/圆角，避免铺满时出现内框 */
+  border-radius: 0;
   background: #fff;
 }
 .cmp-table__pdf {
