@@ -84,18 +84,9 @@ export function inCompare(id: number): boolean {
   return useCompare().value.some((i) => Number(i.id) === Number(id))
 }
 
-const VIS_KEY = 'gd-compare-bar-visible'
-
-// useCompareVisible：对比栏展开/收起开关（默认收起，不自动展开）
-// 状态存 sessionStorage：点「对比」=展开、点 ✕=收起，刷新后保持用户上次的显式选择
+// useCompareVisible：对比栏展开/收起开关（默认收起）
+// 只靠 useState 跨组件共享、默认 false，不写 sessionStorage——
+// 这样刷新页面或切到另一个商品详情时，对比栏不会自动弹出（只有在本页点「对比」才展开）
 export function useCompareVisible() {
-  const visible = useState<boolean>('gd-compare-bar-visible', () => false)
-  if (import.meta.client) {
-    // 用 sessionStorage 里的值覆盖 SSR 带来的默认值（没存过视为收起）
-    const saved = sessionStorage.getItem(VIS_KEY)
-    if (saved !== null) visible.value = saved === '1'
-    // 之后任何变化都写回，刷新后不丢
-    watch(visible, (v) => sessionStorage.setItem(VIS_KEY, v ? '1' : '0'))
-  }
-  return visible
+  return useState<boolean>('gd-compare-bar-visible', () => false)
 }
