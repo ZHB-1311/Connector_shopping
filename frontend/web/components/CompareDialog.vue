@@ -21,11 +21,17 @@
               </tr>
             </thead>
             <tbody>
-              <!-- 价格行：放在原来「品牌」的位置，直接展示加入对比时的阶梯单价文案 -->
+              <!-- 价格行：放在原来「品牌」的位置，逐档展示完整价格梯度（1+/10+/100+…） -->
               <tr>
                 <th class="cmp-table__label">价格</th>
                 <td v-for="g in list" :key="g.id">
-                  <span class="cmp-table__price">{{ g.price || '-' }}</span>
+                  <ul v-if="g.ladder && g.ladder.length" class="cmp-table__ladder">
+                    <li v-for="(t, i) in g.ladder" :key="i">
+                      <span class="cmp-table__lq">{{ t.num }}+</span>
+                      <span class="cmp-table__lp">{{ t.price ? '¥' + t.price : '面议' }}</span>
+                    </li>
+                  </ul>
+                  <span v-else class="cmp-table__dim">-</span>
                 </td>
               </tr>
               <tr>
@@ -267,10 +273,27 @@ onUnmounted(() => {
   color: #5b6673;
   line-height: 1.7;
 }
-/* .cmp-table__price：对比表价格文字，用站点价格红并加粗，和列表页价格列观感一致 */
-.cmp-table__price {
+/* .cmp-table__ladder：对比表价格梯度列表，每档一行「1+  ¥0.075」 */
+.cmp-table__ladder {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cmp-table__ladder li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 0;
+}
+.cmp-table__lq {
+  color: #8a94a3;
+  white-space: nowrap;
+}
+.cmp-table__lp {
   color: var(--c-price, #e0342c);
   font-weight: 700;
+  white-space: nowrap;
 }
 .cmp-table__dim {
   color: #b0b7c0;

@@ -1611,7 +1611,7 @@ function toggleCompare() {
     sku: String(skuEff.value || d.sku || ''),
     sellerId: Number(d.seller_id || 0),
     brand: String(d.sellername || d.bname || ''),
-    price: unitPrice.value > 0 ? `¥${money(unitPrice.value)}` : '面议', // ①价格：取当前数量命中的阶梯单价（与右侧面板同一套规则），无价为面议
+    ladder: listpriceEff.value.map((p: any) => ({ num: String(p?.num ?? p?.number ?? '').replace(/\+/g, '').trim(), price: Number(p?.price) > 0 ? String(p.price) : '' })), // ①价格：取当前生效梯度（含 pin/兜底补价），对比表逐档展示；无价档存空串显示面议
     stock: stock.value, // ②库存：复用本组件 stock 计算属性（detail.stock 转数字）
     image: mainImg.value || firstImage(d.slider_image) || firstImage(d.logoimg) || '',
     pdf: dataSheetUrl.value || '',

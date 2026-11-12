@@ -771,6 +771,19 @@ function packOf(g: any): string {
   const bzdw = String(g?.bzdw || '').trim()
   return bzdw ? bzdw : ''
 }
+// compareLadderOf：把列表行的价格梯度压成对比表要的形状——[{num:'1',price:'0.075'},...]；
+// num 统一去掉尾部「+」（列表接口是「10」、详情接口可能是「10+」，展示时再拼回「+」），
+// price 为 0 或缺失时存空串，由对比表显示「面议」
+function compareLadderOf(g: any): Array<{ num: string; price: string }> {
+  // 列表接口的梯度数组，字段缺失时按空数组处理，避免 .map 报错
+  const list = Array.isArray(g?.listprice) ? g.listprice : []
+  // 逐档映射成 { num, price }；Number(t.price) > 0 才认为这一档有价
+  return list.map((t: any) => ({
+    num: String(t?.num ?? '').replace(/\+/g, '').trim(), // 档位号（去掉「+」，如「1,000+」→「1,000」）
+    price: Number(t?.price) > 0 ? String(t.price) : '' // 档价：有价保留原字符串，无价存空串
+  }))
+}
+
 // brandRowOf：列表视图的「品牌」行取值——品牌在 arrs 里是一个参数项，这里直接从 arrs 的「品牌」项取，
 // 取不到再退回 brand_name / bname（参数列已把「品牌」排除，不会重复）
 function brandRowOf(g: any): string {
@@ -1223,7 +1236,7 @@ function toggleCompareRow(g: any) {
     sku: String(g.sku || ''), // 料号
     sellerId: Number(g.seller_id || 0), // 供应商 id
     brand: brandOf(g), // 品牌名（列表接口品牌在 arrs 或 sellername 上；底部对比栏仍用它）
-    price: rowUnitText(g), // ①价格：直接复用价格列首行文案——有价「¥0.075」、整条梯度无价则「面议」
+    ladder: compareLadderOf(g), // ①价格：对比表「价格」行逐档展示完整梯度（1+/10+/100+…）
     stock: Number(g.stock || 0), // ②库存：列表行的库存数字，接口缺字段时兜底 0，避免对比表出现 NaN
     image: g._img || '', // 主图
     pdf: String(g.epdf || ''), // 数据手册 PDF
