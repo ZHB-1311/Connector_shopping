@@ -28,6 +28,13 @@ class WebBase extends BaseController
             }
         }
 
+        // 信任反代机（Apache 跑在同一台，REMOTE_ADDR 是 127.0.0.1），否则 request()->ip()
+        // 取到的是 127.0.0.1 而不是真实浏览器 IP；反爬 token 绑定了真实 IP，IP 不匹配
+        // 会导致所有「客户端跳转」发起的 API 请求 403（SSR 走 ssr 标记不受影响，
+        // 表现为：刷新页面有数据、点链接进分类页却空列表）。设为信任后 ip() 才会
+        // 从 X-Forwarded-For 解出真实浏览器 IP，与 token 里的 IP 对上。
+        request()->setProxyServerIp(['127.0.0.1']);
+
         // 反爬校验：缺约定头/脚本 UA 直接 403（放在登录解析之后、游客也会过这道）
         $this->antiScrape();
     }
