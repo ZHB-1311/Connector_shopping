@@ -232,13 +232,13 @@
           <p>没有找到符合条件的商品</p>
         </div>
 
-        <!-- 列表视图：立创式信息密度，用 grid-template-areas 分区——
-             上带「图 + 料号/名称/工具 + 参数」，下带「品牌/编码/类目 | 价格梯 + 券 | 库存 | 数量 | 操作」，
-             左右两带同宽、视觉成行，避免右侧四列挤、中段留空 -->
+        <!-- 列表视图：单行七列（图 / 料号·名称·副信息·工具 / 参数 / 价格 / 库存 / 数量 / 操作），
+             整行固定 164px 高，各列纵向铺满、底部按钮与步进器贴底对齐，行与行高度完全一致 -->
         <div v-else-if="viewMode === 'table'" class="ct-list">
           <div class="ct-list__head">
             <span class="ct-list__hc ct-list__hc--media"></span>
             <span class="ct-list__hc ct-list__hc--info">商品信息</span>
+            <span class="ct-list__hc">参数</span>
             <span class="ct-list__hc">价格</span>
             <span class="ct-list__hc">库存</span>
             <span class="ct-list__hc">购买数量</span>
@@ -256,48 +256,67 @@
             </NuxtLink>
             <CardStaffActions :goods="g" />
 
-            <!-- 料号 + 商品名 -->
+            <!-- ① 信息列：料号 → 商品名 → 副信息（品牌/编码/包装/类目）→（贴底）工具行 -->
             <div class="ct-row__info">
               <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
               <p class="ct-row__name" :title="g.name">{{ g.name || '—' }}</p>
+
+              <!-- 副信息：品牌 / 商品编码 / 包装 / 类目 / 描述 -->
+              <div class="ct-row__meta2">
+                <p v-if="brandRowOf(g)" class="ct-row__line" :title="brandRowOf(g)">
+                  <span class="ct-row__brandk">品牌</span>{{ brandRowOf(g) }}
+                </p>
+                <p v-if="g.seller_code" class="ct-row__line" :title="g.seller_code">
+                  <span class="ct-row__brandk">编码</span>{{ g.seller_code }}
+                </p>
+                <p v-if="packOf(g)" class="ct-row__line">
+                  <span class="ct-row__brandk">包装</span>{{ packOf(g) }}
+                </p>
+                <p v-if="catePathOf(g)" class="ct-row__line" :title="catePathOf(g)">
+                  <span class="ct-row__brandk">类目</span>{{ catePathOf(g) }}
+                </p>
+                <p v-if="g.sub_name" class="ct-row__line" :title="g.sub_name">
+                  <span class="ct-row__brandk">描述</span>{{ g.sub_name }}
+                </p>
+              </div>
+
+              <!-- 工具行（贴信息列底部）：收藏 / 数据手册 / 复制料号 / 替代料 / 对比，弱化为文字链 -->
+              <div class="ct-row__tools">
+                <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  {{ collected[g.id] ? '已收藏' : '收藏' }}
+                </button>
+                <a v-if="g.epdf" class="ct-tool" :href="g.epdf" target="_blank" rel="noopener" title="数据手册（PDF）">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
+                  数据手册
+                </a>
+                <button v-else type="button" class="ct-tool is-disabled" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
+                  数据手册
+                </button>
+                <button type="button" class="ct-tool" :disabled="!g.sku" @click="copySku(g)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 1h9a2 2 0 0 1 2 2v12h-2V3H9V1Zm-4 4h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v14h9V7H5Z"/></svg>
+                  复制料号
+                </button>
+                <!-- 替代料：跳该商品详情（返回会自动还原列表与滚动位置） -->
+                <NuxtLink
+                  v-if="Number(g.low) > 1"
+                  class="ct-tool ct-row__alt"
+                  :to="`/goods/${g.id}`"
+                  :title="`同型号（盖楼码 ${g.glm || '—'}）共有 ${g.low} 个商品，点击查看替代料详情`"
+                >替代料({{ Number(g.low) - 1 }})</NuxtLink>
+                <!-- 对比：加入/移出底部对比栏，已在栏里高亮 -->
+                <button
+                  type="button"
+                  class="ct-tool"
+                  :class="{ 'is-on': hydrated && rowInCompare(g.id) }"
+                  :title="hydrated && rowInCompare(g.id) ? '已在对比栏，点击移除' : '加入对比栏'"
+                  @click="toggleCompareRow(g)"
+                >{{ hydrated && rowInCompare(g.id) ? '已对比' : '对比' }}</button>
+              </div>
             </div>
 
-            <!-- 工具行：原「行底操作条」上移进信息区，取消分割虚线（低频操作，弱化成文字链） -->
-            <div class="ct-row__tools">
-              <button type="button" class="ct-tool" :class="{ 'is-on': !!collected[g.id] }" @click="collect(g)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                {{ collected[g.id] ? '已收藏' : '收藏' }}
-              </button>
-              <a v-if="g.epdf" class="ct-tool" :href="g.epdf" target="_blank" rel="noopener" title="数据手册（PDF）">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
-                数据手册
-              </a>
-              <button v-else type="button" class="ct-tool is-disabled" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5L13 3.5Z"/></svg>
-                数据手册
-              </button>
-              <button type="button" class="ct-tool" :disabled="!g.sku" @click="copySku(g)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 1h9a2 2 0 0 1 2 2v12h-2V3H9V1Zm-4 4h9a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v14h9V7H5Z"/></svg>
-                复制料号
-              </button>
-              <!-- 替代料：跳该商品详情（返回会自动还原列表与滚动位置） -->
-              <NuxtLink
-                v-if="Number(g.low) > 1"
-                class="ct-tool ct-row__alt"
-                :to="`/goods/${g.id}`"
-                :title="`同型号（盖楼码 ${g.glm || '—'}）共有 ${g.low} 个商品，点击查看替代料详情`"
-              >替代料({{ Number(g.low) - 1 }})</NuxtLink>
-              <!-- 对比：加入/移出底部对比栏，已在栏里高亮 -->
-              <button
-                type="button"
-                class="ct-tool"
-                :class="{ 'is-on': hydrated && rowInCompare(g.id) }"
-                :title="hydrated && rowInCompare(g.id) ? '已在对比栏，点击移除' : '加入对比栏'"
-                @click="toggleCompareRow(g)"
-              >{{ hydrated && rowInCompare(g.id) ? '已对比' : '对比' }}</button>
-            </div>
-
-            <!-- 参数：最多 5 行；品牌已在下方「品牌：」行单独展示，这里不再重复，把行谱让给真正不同的参数 -->
+            <!-- ② 参数：双列排布，最多 6 项（3 行 × 2 列），品牌已在副信息行展示故排除 -->
             <ul class="ct-params">
               <li v-for="(a, i) in paramRows(g)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
                 <em>{{ a.name }}</em><span class="ct-params__val">{{ a.value }}</span>
@@ -305,28 +324,8 @@
               <li v-if="!paramRows(g).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
 
-            <!-- 副信息：品牌 / 商品编码 / 包装 / 类目 / 描述 -->
-            <div class="ct-row__meta2">
-              <p v-if="brandRowOf(g)" class="ct-row__line" :title="brandRowOf(g)">
-                <span class="ct-row__brandk">品牌</span>{{ brandRowOf(g) }}
-              </p>
-              <p v-if="g.seller_code" class="ct-row__line" :title="g.seller_code">
-                <span class="ct-row__brandk">编码</span>{{ g.seller_code }}
-              </p>
-              <p v-if="packOf(g)" class="ct-row__line">
-                <span class="ct-row__brandk">包装</span>{{ packOf(g) }}
-              </p>
-              <p v-if="catePathOf(g)" class="ct-row__line" :title="catePathOf(g)">
-                <span class="ct-row__brandk">类目</span>{{ catePathOf(g) }}
-              </p>
-              <p v-if="g.sub_name" class="ct-row__line" :title="g.sub_name">
-                <span class="ct-row__brandk">描述</span>{{ g.sub_name }}
-              </p>
-            </div>
-
             <!-- 价格：当前单价（红）+ 阶梯价（除首档外灰色）；可领券以小胶囊挂在右上角，已领则完全不占位 -->
             <div class="ct-row__price">
-              <p class="ct-col-label">价格</p>
               <div class="ct-lad">
                 <span class="ct-lad__q">1+</span>
                 <b class="ct-lad__p num">{{ rowUnitText(g) }}</b>
@@ -356,7 +355,6 @@
 
             <!-- 库存 + 包装规格：圆点着色直接跟数字（红/绿/橙），状态文案放 title 里，不再单占一行 -->
             <div class="ct-row__stock">
-              <p class="ct-col-label">库存</p>
               <span
                 class="ct-row__stocknum num"
                 :class="stockLevel(g)"
@@ -821,17 +819,19 @@ function rowUnitText(g: any): string {
   const p = rowUnitPrice(g)
   return p > 0 ? `¥${p}` : '面议'
 }
-// ladderTail：阶梯价里除第一档以外的部分（第一档已由 rowUnitText 以「当前单价」形式展示，避免同一数字出现两次）
+// ladderTail：阶梯价里除第一档以外的部分（第一档已由 rowUnitText 以「当前单价」形式展示，避免同一数字出现两次）；
+// 只取 2 档——164px 固定行高的价格列能容纳「单价 + 2 档 + 券」，多了会被裁掉
 function ladderTail(g: any): any[] {
   const list = Array.isArray(g?.listprice) ? g.listprice : []
-  return list.slice(1, 6)
+  return list.slice(1, 3)
 }
-// paramRows：参数列要显示的行——最多 5 行，且排除「品牌」（品牌已在下方副信息行单独展示，重复会挤掉真正有用的参数）
+// paramRows：参数列要显示的行——排除「品牌」（已在信息列副信息行展示），最多 6 项；
+// 参数列是 3 行 × 2 列，6 项正好填满 164px 行高的内容区，多出来的不显示
 function paramRows(g: any): any[] {
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
   return arrs
     .filter((a: any) => String(a?.name || '').trim() !== '品牌')
-    .slice(0, 5)
+    .slice(0, 6)
 }
 // claimableCoupon：可领取的券——已领的券在列表里没有任何信息价值，直接不渲染，避免「已领」胶囊常驻制造噪音
 const claimableCoupon = computed(() => {
@@ -2306,55 +2306,56 @@ watch(
   line-height: 20px;
 }
 
-/* ===== 列表视图（立创式密度，两带栅格） =====
-   栅格按「带」摆位：
-     上带 = 图 | 料号/名称    | 工具行 | 参数（跨两列）
-     下带 = 图 | 副信息       | 价格/券 | 库存 | 数量 | 操作
-   图片用 grid-row: 1/3 纵向贯穿，左右两带的底部基线一致 */
+/* ===== 列表视图：固定 164px 行高的七列单行栅格 =====
+   图 104 | 料号/名称/副信息/工具 | 参数（双列）| 价格 | 库存 | 数量 | 操作
+   整行高度恒定（不随内容多少变化），各列纵向铺满、按钮/步进器贴底，行与行严格对齐 */
 .ct-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .ct-list__head,
 .ct-row {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) 88px 96px 108px;
+  grid-template-columns:
+    104px                 /* 图 */
+    minmax(0, 1fr)        /* 商品信息 */
+    minmax(0, 1.18fr)     /* 参数（双列） */
+    104px                 /* 价格 */
+    92px                  /* 库存 */
+    92px                  /* 数量 */
+    104px;                /* 操作 */
   column-gap: 16px;
   position: relative;
 }
-/* 上带（信息/工具/参数）与下带（副信息/价格/库存/数量/操作）之间留 12px 呼吸位 */
-.ct-row { row-gap: 12px; }
 .ct-list__head {
   align-items: end;
-  padding: 0 16px 10px;
+  padding: 0 16px 8px;
   color: var(--c-label);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.2px;
   border-bottom: 1px solid var(--c-line);
 }
-/* 表头文字与内容左边缘对齐：图列留空，其余列各自落在对应内容列
-   （参数从价格列起跨列展示，不再单独占表头，否则两行表头会撑高整段） */
-.ct-list__hc--info { grid-column: 2; }
-.ct-list__hc:nth-child(3) { grid-column: 4; }   /* 价格 */
-.ct-list__hc:nth-child(4) { grid-column: 5; }   /* 库存 */
-.ct-list__hc:nth-child(5) { grid-column: 6; }   /* 购买数量 */
+/* 表头按 DOM 顺序自然落位：图列留空，其余 6 列一一对应 */
 .ct-list__hc--acts {
-  grid-column: 7;
   text-align: center;
 }
 
 .ct-row {
-  grid-template-rows: auto auto;
-  align-items: start;
-  padding: 12px 16px 14px;
+  /* 固定行高：内容再多也只在格子里省略，不把行撑高 */
+  height: 164px;
+  box-sizing: border-box;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  padding: 12px 16px;
+  overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 160px;
+  contain-intrinsic-size: 164px;
 }
 .ct-row:hover {
   background: var(--c-bg);
@@ -2362,36 +2363,41 @@ watch(
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
 
-/* ---- 分区摆位 ---- */
-.ct-row__media   { grid-area: 1 / 1 / 3 / 2; align-self: start; }
-.ct-row__info    { grid-area: 1 / 2 / 2 / 3; }
-.ct-row__tools   { grid-area: 1 / 3 / 2 / 4; }
-.ct-row__meta2   { grid-area: 2 / 2 / 3 / 3; justify-self: start; }
-.ct-row__price   { grid-area: 2 / 3 / 3 / 4; align-self: end; }
-.ct-row__stock   { grid-area: 2 / 4 / 3 / 5; align-self: end; }
-.ct-row__qty     { grid-area: 2 / 6 / 3 / 7; align-self: end; }
-.ct-row__acts    { grid-area: 2 / 7 / 3 / 8; align-self: end; }
-/* 第二行：上带右侧留给「工具行」（第 3 列），参数从第 4 列起、跨到操作列前 */
-.ct-params       { grid-area: 1 / 4 / 2 / 7; }
-/* 员工操作浮层：收进图片下方，不再横跨整行压住操作按钮 */
+/* ---- 分区摆位（单行，各列纵向铺满） ---- */
+.ct-row__media   { grid-area: 1 / 1; }
+.ct-row__info    { grid-area: 1 / 2; }
+.ct-params       { grid-area: 1 / 3; }
+.ct-row__price   { grid-area: 1 / 4; }
+.ct-row__stock   { grid-area: 1 / 5; }
+.ct-row__qty     { grid-area: 1 / 6; }
+.ct-row__acts    { grid-area: 1 / 7; }
+
+/* 员工操作浮层：贴在图片左下角，横向排布，悬浮时出现；
+   绝对定位 + 白底，不参与栅格，因此不会把行撑高（原来用 padding-bottom 让步进器错位） */
 .ct-row > .ct-staff {
   top: auto;
   left: 16px;
   right: auto;
-  bottom: 10px;
+  bottom: 8px;
   width: 104px;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-xs);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.12);
 }
+/* 员工浮层是绝对定位的，行高不再需要额外留白 */
 .ct-row.is-hasstaff {
-  padding-bottom: 56px;
+  padding-bottom: 12px;
 }
 
-/* ---- 图片 ---- */
+/* ---- 图片：104px 方块，垂直居中于 140px 内容区 ---- */
 .ct-row__media {
   position: relative;
   display: block;
+  align-self: center;
   width: 104px;
   height: 104px;
   border-radius: var(--r-sm);
@@ -2408,17 +2414,19 @@ watch(
   transform: scale(1.05);
 }
 
-/* ① 商品信息 */
+/* ① 商品信息列：料号 → 商品名 → 副信息 →（贴底）工具行；超出部分裁掉，保证 164px 不被撑破 */
 .ct-row__info {
   display: flex;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
+  overflow: hidden;
 }
 .ct-row__title {
   color: var(--c-ink-2);
   font-size: 15.5px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -2429,10 +2437,10 @@ watch(
 }
 /* 商品名：固定一行 + 省略号 */
 .ct-row__name {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: var(--c-ink-2);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.45;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2490,37 +2498,41 @@ watch(
   color: var(--c-label);
 }
 
-/* 副信息行：品牌 / 编码 / 包装 / 类目 / 描述，每行「灰标签 + 值」，值单行省略 */
+/* 副信息：品牌 / 编码 / 包装 / 类目 / 描述，紧凑单列（行高 16px，最多 4 行不溢出） */
 .ct-row__meta2 {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
+  margin-top: 6px;
+  overflow: hidden;
 }
 .ct-row__line {
   margin: 0;
   color: var(--c-ink-2);
   font-size: 12.5px;
-  line-height: 18px;
+  line-height: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ct-row__brandk {
   display: inline-block;
-  min-width: 30px;
-  margin-right: 8px;
+  min-width: 28px;
+  margin-right: 6px;
   color: var(--c-label);
   font-size: 12px;
 }
 
-/* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：无边框文字链，低频操作不抢视线 */
+/* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：贴信息列底部、无边框文字链，低频操作不抢视线 */
 .ct-row__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: 0 2px;
   min-width: 0;
+  margin-top: auto;
+  padding-top: 6px;
 }
 .ct-tool {
   display: inline-flex;
@@ -2567,19 +2579,21 @@ watch(
   color: var(--c-accent);
 }
 
-/* 参数：名称列定宽（100px），值列占余下宽度并省略，保证同一列名的值纵向对齐 */
+/* 参数：双列排布（名称定宽 + 值省略），最多 6 项 = 3 行 × 2 列，正好填满 164px 行高的内容区 */
 .ct-params {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr) 64px minmax(0, 1fr);
   align-content: start;
-  column-gap: 10px;
-  row-gap: 3px;
+  column-gap: 8px;
+  row-gap: 2px;
   min-width: 0;
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
 }
-/* 参数单行：名称灰、值深色，超出省略；不换行保证行高一致、与左上方料号块对齐 */
+/* 参数单行：用 display:contents 让「名称」「值」两个子元素直接落进上面的 4 列网格 */
 .ct-params__row {
   display: contents;
 }
@@ -2587,7 +2601,7 @@ watch(
   color: var(--c-label);
   font-size: 12.5px;
   font-style: normal;
-  line-height: 18px;
+  line-height: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2596,7 +2610,7 @@ watch(
   min-width: 0;
   color: var(--c-ink-2);
   font-size: 12.5px;
-  line-height: 18px;
+  line-height: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2615,14 +2629,14 @@ watch(
   line-height: 1.4;
 }
 
-/* ③ 价格列：首行当前单价（热红大号）+ 阶梯价余档（灰，弱化） */
+/* ③ 价格列：列名 → 当前单价（热红）→ 余下阶梯（灰）→ 领券胶囊，全部纵向排布、顶对齐 */
 .ct-row__price {
   display: flex;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
-  gap: 1px;
-  position: relative;
-  padding-right: 34px;   /* 给右上角「领券」小胶囊让位，避免压住数字 */
+  gap: 0;
+  overflow: hidden;
 }
 .ct-lad {
   display: flex;
@@ -2633,9 +2647,9 @@ watch(
   font-size: 12.5px;
   line-height: 18px;
 }
-/* 档位标签定宽：1+/100+/1000+/10000+ 左对齐成一列，价格数字随之纵向对齐 */
+/* 档位标签定宽：1+/100+/1000+ 左对齐成一列，价格数字随之纵向对齐 */
 .ct-lad__q {
-  flex: 0 0 44px;
+  flex: 0 0 36px;
   color: var(--c-label);
   font-size: 12px;
 }
@@ -2643,11 +2657,9 @@ watch(
   color: var(--c-ink-2);
   font-weight: 600;
 }
-/* 首行=当前生效单价：热红加粗、字号放大，全行唯一的强调色 */
+/* 首行=当前生效单价：热红加粗、字号放大，全行唯一的强调色；左对齐与下方阶梯同轴 */
 .ct-lad:not(.is-tail) .ct-lad__p {
   color: var(--c-hot);
-  /* 当前单价推到档位列右边界，与下方「100+ ¥1.487」的 ¥ 落在同一条竖线上 */
-  margin-left: auto;
   font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.2px;
@@ -2658,11 +2670,13 @@ watch(
   font-weight: 500;
 }
 
-/* ④ 库存：状态小圆点并入数字行（「● 12737000」），不再单独占一行；包装规格另起一行弱化 */
+/* ④ 库存：列名 → 数值（圆点着色）→ 包装规格，顶对齐 */
 .ct-row__stock {
   display: flex;
+  min-height: 0;
   flex-direction: column;
   gap: 0;
+  overflow: hidden;
 }
 .ct-row__stocknum {
   display: inline-flex;
@@ -2688,15 +2702,14 @@ watch(
   line-height: 18px;
   white-space: nowrap;
 }
-/* 领券：价格列右上角小胶囊，只在有「未领取」的券时出现；已领不渲染，不占位 */
+/* 领券：价格列内联小胶囊（不再绝对定位压价），只在有「未领取」的券时出现 */
 .ct-cpn__btn {
-  position: absolute;
-  top: 0;
-  right: 0;
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 1px;
-  height: 20px;
+  height: 18px;
+  margin-top: 4px;
   padding: 0 7px;
   border: 1px solid var(--c-hot);
   border-radius: var(--r-pill);
@@ -2724,9 +2737,23 @@ watch(
    下沿与「立即采购」按钮垂直中心对齐 */
 .ct-row__qty {
   display: flex;
+  min-height: 0;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 4px;      /* 与操作列按钮间距一致，小计才能和「立即采购」逐行对齐 */
+  overflow: hidden;
+}
+/* 步进器高度与按钮一致（34px），宽度铺满 92px 窄列 */
+.ct-row__qty .ct-stepper {
+  width: 100%;
+  height: 34px;
+}
+.ct-row__qty .ct-stepper button {
+  width: 24px;
+}
+.ct-row__qty .ct-stepper input {
+  width: 100%;
+  min-width: 0;
 }
 /* 小计：灰色标签 + 深色数字（不再是热红，避免与单价抢红） */
 .ct-row__total {
@@ -2751,12 +2778,14 @@ watch(
   color: var(--c-label);
   font-weight: 500;
 }
-/* ⑥ 操作：与数量列同一上沿，两个按钮与步进器/小计左右并排对齐 */
+/* ⑥ 操作：顶对齐——第 1 个按钮与步进器同行、第 2 个与「小计」同行，四列自然成横线 */
 .ct-row__acts {
   display: flex;
+  min-height: 0;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 2px;
+  justify-content: flex-start;
+  gap: 4px;
+  overflow: hidden;
 }
 /* 已售：跟着「立即采购」走，不单独占一行按钮高度 */
 .ct-row__sold {
@@ -2800,71 +2829,76 @@ watch(
   .ct-list__head {
     display: none;
   }
-  /* 窄屏改用「图（左，跨行） | 内容（右，单列）」两栏 grid：
-     左图固定 88px 贯穿全部行，右侧各块按 grid-row 依次竖排，不依赖 flex 自动换行 */
+  /* 窄屏：图（左，贯穿）|「料号/名称/副信息/工具/参数/价格/操作」（右，单列竖排）。
+     行高放开为自适应——窄屏宽度不够，强行 164px 会把内容全裁掉 */
   .ct-row {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto auto;
+    grid-template-rows: repeat(6, auto);
     column-gap: 14px;
     row-gap: 8px;
     align-items: start;
+    height: auto;
+    overflow: visible;
   }
-  .ct-row__media,
+  /* 宽屏的 grid-area 摆位在窄屏全部作废，改为统一落在第 2 列 */
   .ct-row__info,
-  .ct-row__tools,
   .ct-params,
-  .ct-row__meta2,
   .ct-row__price,
   .ct-row__stock,
   .ct-row__qty,
   .ct-row__acts {
+    grid-area: auto;
     grid-column: 2;
   }
   .ct-row__media {
-    grid-area: 1 / 1 / 7 / 2;   /* 宽屏是 1/1/3/2，窄屏有 6 行，必须整段覆盖否则只跨两行 */
+    grid-area: 1 / 1 / 7 / 2;
     width: 88px;
     height: 88px;
     align-self: start;
   }
-  .ct-row__info { grid-row: 1; }
-  .ct-row__tools { grid-row: 2; }
-  .ct-params { grid-row: 3; grid-template-columns: 84px minmax(0, 1fr); }
+  .ct-row__info { grid-row: 1; overflow: visible; }
+  .ct-params {
+    grid-row: 2;
+    grid-template-columns: 84px minmax(0, 1fr);
+    overflow: visible;
+  }
   .ct-row__meta2 {
-    grid-row: 4;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 2px 18px;
+    gap: 2px 16px;
   }
   .ct-row__line {
     flex: 0 1 auto;
   }
+  .ct-row__tools {
+    margin-top: 4px;
+    padding-top: 0;
+  }
   .ct-row__price {
-    grid-row: 5;
+    grid-row: 3;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 10px;
-    padding-right: 0;
-  }
-  /* 窄屏价格横排：列名省略，行更短 */
-  .ct-row__price .ct-col-label {
-    display: none;
+    overflow: visible;
   }
   .ct-cpn__btn {
-    position: static;
     align-self: center;
+    margin-top: 0;
   }
   .ct-row__stock,
   .ct-row__qty {
     display: none;
   }
   .ct-row__acts {
-    grid-row: 6;
+    grid-row: 4;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-start;
     gap: 10px;
+    overflow: visible;
   }
   .ct-row__acts .ct-btn {
     width: auto;
@@ -2873,6 +2907,7 @@ watch(
   }
   .ct-row__sold {
     width: auto;
+    margin: 0;
     text-align: left;
   }
   .ct-row > .ct-staff {
