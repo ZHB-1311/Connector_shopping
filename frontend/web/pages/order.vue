@@ -187,21 +187,7 @@
                 <dt>商品件数</dt>
                 <dd class="num">{{ goodsNum }} 件</dd>
               </div>
-<!-- 改前：商品总价 → 运费 → 应付总额 -->
-              <div class="od-sum__row">
-                <dt>商品总价</dt>
-                <dd class="num"><i>¥</i>{{ trial?.total_amount ?? subtotal }}</dd>
-              </div>
-              <div class="od-sum__row">
-                <dt>运费</dt>
-                <dd class="num"><i>¥</i>{{ trial?.total_postage ?? 0 }}</dd>
-              </div>
-              <div class="od-sum__row is-total">
-                <dt>应付总额</dt>
-                <dd class="num"><i>¥</i><b id="goods-real-pay">{{ trial?.total_real_pay ?? subtotal }}</b></dd>
-              </div>
-
-<!-- 改后（新增选券行 + 抵扣行；应付总额保持用 trial.total_real_pay） -->
+              <!-- 商品总价 -->
               <div class="od-sum__row">
                 <dt>商品总价</dt>
                 <dd class="num"><i>¥</i>{{ trial?.total_amount ?? subtotal }}</dd>
@@ -252,6 +238,7 @@
                 <dt>应付总额</dt>
                 <dd class="num"><i>¥</i><b id="goods-real-pay">{{ trial?.total_real_pay ?? subtotal }}</b></dd>
               </div>
+            </dl>
 
 
             <div class="od-sum__addr">
