@@ -193,17 +193,19 @@ onUnmounted(() => {
   word-break: break-word;
 }
 .cmp-table__label {
-  /* 首列（型号 / 属性名）固定：横向滚动时钉在左侧不跟着滚 */
-  position: sticky;
-  left: 0;
-  z-index: 2;
   width: 130px;
   background: #f8f9fb;
   color: #5b6673 !important;
   font-weight: 600;
   word-break: break-all;
-  /* 右侧一道分隔线，横向滚动时与数据列区分（collapse 下边框可能闪，用阴影兜底） */
-  box-shadow: 1px 0 0 #eceff3;
+}
+/* 表头行固定：纵向滚动时「型号 / 商品名」这一行钉在容器顶部不跟着滚 */
+.cmp-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  /* collapse 下边框归表格所有、不随 sticky 单元格移动，用阴影补一条底边线 */
+  box-shadow: 0 1px 0 #eceff3;
 }
 .cmp-table__col {
   background: #fff;
