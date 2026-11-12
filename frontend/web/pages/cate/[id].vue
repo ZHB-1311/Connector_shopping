@@ -343,10 +343,10 @@
               <button
                 type="button"
                 class="ct-tool"
-                :class="{ 'is-on': inCompare(g.id) }"
-                :title="inCompare(g.id) ? '已在对比栏，点击移除' : '加入对比栏'"
+                :class="{ 'is-on': hydrated && rowInCompare(g.id) }"
+                :title="hydrated && rowInCompare(g.id) ? '已在对比栏，点击移除' : '加入对比栏'"
                 @click="toggleCompareRow(g)"
-              >{{ inCompare(g.id) ? '已对比' : '对比' }}</button>
+              >{{ hydrated && rowInCompare(g.id) ? '已对比' : '对比' }}</button>
             </div>
           </article>
         </div>
@@ -425,8 +425,8 @@
 
 <script setup lang="ts">
 usePageCss('goods_cate', 'index')
-import { onBeforeUnmount, nextTick } from 'vue'
-import { addCompare, inCompare, removeCompare, useCompareVisible } from '~/composables/useCompare'
+import { onBeforeUnmount, onMounted, nextTick } from 'vue'
+import { addCompare, removeCompare, useCompare, useCompareVisible } from '~/composables/useCompare'
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => {
@@ -471,13 +471,26 @@ function toggleMergeAlts() {
 /* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
 const listRef = ref<HTMLElement | null>(null)
 
-// viewMode：列表(table)/网格(grid)视图；按分类 id 存 sessionStorage，跳详情返回后仍是原视图
-const viewMode = ref<'grid' | 'table'>(
-  // 浏览器端读上次选的视图，没有就默认 grid；服务端始终 grid（避免水合不一致）
-  import.meta.client ? (sessionStorage.getItem('cate-view:' + id.value) as 'grid' | 'table') || 'grid' : 'grid'
-)
-// 视图一变就写回 sessionStorage，键按分类 id，互不影响
-watch(viewMode, (v) => { if (import.meta.client) sessionStorage.setItem('cate-view:' + id.value, v) })
+/* ===== 视图偏好：改用 cookie 持久化，保证 SSR 与客户端首帧一致 ===== */
+// 之前用 sessionStorage：服务端读不到、只能渲染 grid，客户端却读成 table，
+// 整块 v-if/v-else 的 DOM 结构对不上 → hydration 交错复用（图片撑爆、网格/列表元素混排）。
+// cookie 会随请求头到服务端，两端拿到同一个值，首帧结构完全一致；跳详情返回也仍保持列表视图。
+const viewCookie = useCookie<string>('cate-view', { maxAge: 60 * 60 * 24 * 30, path: '/' })
+const viewMode = ref<'grid' | 'table'>(viewCookie.value === 'table' ? 'table' : 'grid')
+// 视图一变就写回 cookie
+watch(viewMode, (v: 'grid' | 'table') => { viewCookie.value = v })
+
+/* ===== 对比栏状态：只在客户端挂载后参与渲染，避免 SSR/客户端首帧不一致 ===== */
+// compareList：setup 顶层只取一次全局状态（useCompare 内部会注册 watch，
+// 绝不能在模板渲染函数里反复调 inCompare，否则每行每次渲染都会新注册一个 watch）
+const compareList = useCompare()
+// hydrated：客户端挂载完成标记；挂载前一律按「未选中」渲染，文本/类名两端一致
+const hydrated = ref(false)
+onMounted(() => { hydrated.value = true })
+// rowInCompare：判断某行是否已在对比栏（纯读取，不注册监听）
+function rowInCompare(id: number): boolean {
+  return compareList.value.some((i) => Number(i.id) === Number(id))
+}
 const zhedieOpen = ref(false)
 const toolboxOpen = ref(false)
 const box = ref('')
@@ -1121,7 +1134,7 @@ function toggleCompareRow(g: any) {
     attrs: (g.arrs || []).map((a: any) => ({ name: String(a?.name ?? ''), value: String(a?.value ?? '') }))
   }
   // 已经在对比栏：点一下就移出，并提示
-  if (inCompare(g.id)) {
+  if (rowInCompare(g.id)) {
     removeCompare(g.id) // 按 id 从全局对比栏移除
     toast('已移出对比栏') // 轻提示
   } else {
