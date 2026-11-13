@@ -3,8 +3,8 @@
     <div class="bar">
       <span class="title">菜单管理</span>
       <div class="ops">
-        <!-- showDisabled 开关：勾上就让后端把 status=2（禁用）菜单也返回，方便恢复 -->
-        <el-checkbox v-model="showDisabled" @change="load" border size="small">显示已禁用</el-checkbox>
+        <!-- showDisabled 开关：勾上时后端只返回 status=2（禁用）菜单，单独成列便于查找恢复，不混进正常列表 -->
+        <el-checkbox v-model="showDisabled" @change="load" border size="small">仅看已禁用</el-checkbox>
         <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
         <el-button :icon="Refresh" @click="load">刷新</el-button>
       </div>
@@ -87,8 +87,8 @@ import { Plus, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const list = ref([])
-// showDisabled：是否把被禁用（status=2）的菜单也拉出来；默认 true 避免误禁用后找不到
-const showDisabled = ref(true)
+// showDisabled：是否只看被禁用（status=2）的菜单；默认 false 让列表只显示正常项，勾上才单独列出禁用项
+const showDisabled = ref(false)
 const loading = ref(false)
 const dialogVisible = ref(false)
 const editing = ref(false)
@@ -130,8 +130,8 @@ const flatNodes = computed(() => {
 async function load() {
   loading.value = true
   try {
-    // all=1 让后端把 status=2（禁用）的菜单也返回，配合「显示已禁用」开关
-    const res = await request.post('/admin/menu/index', { all: showDisabled.value ? 1 : 0 })
+    // showDisabled 勾上时只查 status=2（禁用），不混入正常列表，方便单独查找恢复
+    const res = await request.post('/admin/menu/index', { mode: showDisabled.value ? 'disabled' : 'normal' })
     // getMenuTree 直接返回树数组（dataReturn 的 data）
     list.value = Array.isArray(res) ? res : (res?.data || [])
   } catch (e) { list.value = [] } finally { loading.value = false }
