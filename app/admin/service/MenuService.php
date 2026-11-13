@@ -21,15 +21,46 @@ class MenuService
      * 获取菜单树
      * @return array
      */
-    // getMenuTree：取菜单树；mode=disabled 时只取 status=2（禁用）节点，单独成列便于查找恢复；
-    // 其余情况只取 status=1（正常），避免禁用项混在正常列表里难找
+    // getMenuTree：取菜单树；mode=disabled 时只取 status=2（禁用）节点并补齐其祖先链，
+    // 避免 makeTree 把找不到父级的禁用项当孤儿丢弃（之前勾选后无数据就是这原因）；
+    // 其余情况只取 status=1（正常），禁用项不与正常项混在同一列表
     public function getMenuTree(string $mode = 'normal'): array
     {
         $adminNodeModel = new AdminNode();
-        // disabled 只查被禁用的，normal 只查正常的，两者分离不混在一起
-        $where = $mode === 'disabled' ? ['status' => 2] : ['status' => 1];
-        $list = $adminNodeModel->getAllList($where, '*', 'sort desc')['data'];
 
+        if ($mode === 'disabled') {
+            // 先把全部禁用项取出来
+            $disabled = $adminNodeModel->getAllList(['status' => 2], '*', 'sort desc')['data']->toArray();
+            if (empty($disabled)) {
+                return dataReturn(0, 'success', []);
+            }
+            // 逐级向上补齐祖先：禁用项的父级本身是正常菜单（不在结果里），不取出来 makeTree 会丢孤儿节点
+            $ids = array_column($disabled, 'id');
+            $need = array_values(array_unique(array_filter(array_column($disabled, 'pid'), function ($p) use ($ids) {
+                return $p != 0 && !in_array($p, $ids, true);
+            })));
+            while (!empty($need)) {
+                $parents = $adminNodeModel->getAllList([['id', 'in', $need]], '*', 'sort desc')['data']->toArray();
+                if (empty($parents)) {
+                    break;
+                }
+                $next = [];
+                foreach ($parents as $p) {
+                    // 该父节点若还没收录，就加进结果；同时继续向上找它的父级
+                    if (!in_array($p['id'], $ids, true)) {
+                        $ids[] = $p['id'];
+                        $disabled[] = $p;
+                    }
+                    if ($p['pid'] != 0 && !in_array($p['pid'], $ids, true)) {
+                        $next[] = $p['pid'];
+                    }
+                }
+                $need = array_values(array_unique($next));
+            }
+            return dataReturn(0, 'success', makeTree($disabled));
+        }
+
+        $list = $adminNodeModel->getAllList(['status' => 1], '*', 'sort desc')['data'];
         return dataReturn(0, 'success', makeTree($list->toArray()));
     }
 
