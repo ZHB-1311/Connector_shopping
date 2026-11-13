@@ -187,11 +187,21 @@ class CouponPlatformService
         if ($info['status'] != 2) {
             return dataReturn(-1, '只能删除已作废的优惠券');
         }
-        // 级联删除关联表（平台券多为全场券，可能没有这两张子表数据，按 coupon_id 删是安全的）
-        (new CouponGoods())->where('coupon_id', $id)->delete();
-        (new CouponUseType())->where('coupon_id', $id)->delete();
+        // 级联删除关联表：平台券多为全场券，sp_coupon_goods / sp_coupon_use_type
+        // 在线上库可能不存在或为空表，用 try/catch 包住，避免缺表抛 PDOException 导致整页 500
+        try {
+            (new CouponGoods())->where('coupon_id', $id)->delete();
+        } catch (\Exception $e) {
+            // 表不存在等情况忽略，不影响主表删除
+        }
+        try {
+            (new CouponUseType())->where('coupon_id', $id)->delete();
+        } catch (\Exception $e) {
+            // 表不存在等情况忽略，不影响主表删除
+        }
         // 物理删除主表行
         return $this->couponPlatformModel->delById($id);
+
     }
 
         /**
