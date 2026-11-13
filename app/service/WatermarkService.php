@@ -30,7 +30,7 @@ class WatermarkService
     public const STORAGE_URL_PREFIX = '/storage';
 
     /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
-    public const WM_VERSION = '-w12';
+    public const WM_VERSION = '-w7';
 
     /**
      * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
@@ -47,6 +47,9 @@ class WatermarkService
 
     /** PDF 超过该字节数直接回退原文件（避免逐页重绘超时/爆内存） */
     private static $pdfMaxBytes = 20971520; // 20MB
+
+    /** ghostscript 可执行文件；存在则 PDF 优先走它（能读压缩交叉引用表/多数加密的 PDF） */
+    private static $gsBinary = '/usr/bin/gs';
 
     /**
      * 把原始 /storage 地址映射为水印缓存地址；非本站 storage 资源原样返回。
@@ -486,32 +489,69 @@ class WatermarkService
     }
 
     /**
-     * PDF 打水印：统一用 FPDI+TCPDF 把 fr_watermark.png 叠上去（与旧站同一张水印图）。
-     * 免费版 FPDI 解析不了的 PDF 由运行时回退（缓存原文件）标记，再由 root 定时任务
-     * database/etl/watermark_pdf_gs.sh（gs 修复 + PHP CLI 盖图）补成水印版。
+     * PDF 打水印：优先 ghostscript（能读压缩交叉引用表/多数加密的 PDF，覆盖 FPDI 免费版读不了的），
+     * ghostscript 不可用或失败时退回 FPDI+TCPDF（与后台 addPdfWatermark 一致）。
      */
     private static function pdfWatermark(string $sourceAbs, string $outputPath): void
     {
+        // 注：本站 php-fpm 的 disable_functions 禁掉了 exec 等进程函数、且 open_basedir 不含
+        // /usr/bin，所以这里正常走不到（function_exists('exec') 为 false）。无法同步用 gs 的
+        // PDF 由运行时回退（缓存原文件）标记，再由 root 定时任务 database/etl/watermark_pdf_gs.sh
+        // 用 ghostscript 补成水印版；若将来放开了 exec，此分支会自动生效。
+        if (function_exists('exec') && @is_executable(self::$gsBinary)) {
+            try {
+                self::pdfWatermarkByGs($sourceAbs, $outputPath);
+                if (is_file($outputPath) && filesize($outputPath) > 0) {
+                    return;
+                }
+                Log::warning('ghostscript 未产出文件，改用 FPDI');
+            } catch (\Throwable $e) {
+                Log::warning('ghostscript 水印失败，改用 FPDI: ' . $e->getMessage());
+                if (is_file($outputPath)) {
+                    @unlink($outputPath);
+                }
+            }
+        }
         self::pdfWatermarkByFpdi($sourceAbs, $outputPath);
     }
 
     /**
-     * 用 FPDI+TCPDF 把旧站的水印图（fr_watermark.png，源自 fr工程图水印.psd）逐页盖上去
-     *
-     * 不再用字体/角度/字号去"生成"水印——直接把图片叠上去，保证与旧站同款。
-     * 图片 1871x1323（A4 横向比例）RGBA、带 alpha，盖上去不会遮住图纸。
-     * 铺法：以页宽为基准等比缩放、纵向重复铺满（A4 横向正好一张 = 两行水印，与旧站一致）。
+     * 用 ghostscript 逐页叠加 45° 灰色文字水印（pdfwrite 保持矢量/清晰度）
+     */
+    private static function pdfWatermarkByGs(string $sourceAbs, string $outputPath): void
+    {
+        // BeginPage：每页左下起 45° 排一行灰色文字（重复 3 次以保证跨过整页对角线）
+        // BeginPage：每页 45° 平铺多行灰色水印（复刻旧站满幅效果）
+        $ps = '<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 30 scalefont setfont '
+            . '45 rotate '
+            . '-800 200 1000 { /yy exch def -1400 yy moveto '
+            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show '
+            . '} for grestore } bind >> setpagedevice';
+
+        $cmd = escapeshellarg(self::$gsBinary)
+            . ' -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None'
+            . ' -sDEVICE=pdfwrite'
+            . ' -sOutputFile=' . escapeshellarg($outputPath)
+            . ' -c ' . escapeshellarg($ps)
+            . ' -f ' . escapeshellarg($sourceAbs) . ' 2>&1';
+
+        $output = [];
+        $code = 0;
+        exec($cmd, $output, $code);
+
+        if ($code !== 0 || !is_file($outputPath) || filesize($outputPath) === 0) {
+            throw new \RuntimeException('ghostscript 退出码 ' . $code . '：' . implode(' | ', array_slice($output, -3)));
+        }
+    }
+
+    /**
+     * 用 FPDI+TCPDF 叠 45° 灰色水印（与后台 addPdfWatermark 同参数）
      */
     private static function pdfWatermarkByFpdi(string $sourceAbs, string $outputPath): void
     {
         $pdf = new Fpdi();
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
-
-        $overlay = self::overlayPath();
-        if (!is_file($overlay)) {
-            throw new \RuntimeException('水印图片缺失: ' . $overlay);
-        }
 
         $pageCount = $pdf->setSourceFile($sourceAbs);
 
@@ -523,21 +563,28 @@ class WatermarkService
             $pdf->AddPage($orientation, [$size['width'], $size['height']]);
             $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
 
-            // 以页宽为基准缩放水印图，纵向循环铺满整页（1871:1323 是原图比例）
-            $tileW = $size['width'];
-            $tileH = $tileW * 1323 / 1871;
-            for ($ty = 0; $ty < $size['height']; $ty += $tileH) {
-                $pdf->Image($overlay, 0, $ty, $tileW, $tileH, 'PNG', '', '', false, 300, '', false, false, 0);
+            // 用核心字体 helvetica：stsongstdlight（CID 字体）在浏览器 pdf.js 下字距会被解析错，字母被拉散
+            $pdf->SetFont('helvetica', 'B', 28);
+            $pdf->SetTextColor(200, 200, 200);
+            $pdf->SetAlpha(0.3);
+
+            $x = $size['width'] / 2;
+            $y = $size['height'] / 2;
+            $diag = (int) sqrt($size['width'] * $size['width'] + $size['height'] * $size['height']);
+
+            // 45° 平铺多行水印：绕页面中心旋转后，沿垂直方向每隔 130pt 画一行；
+            // 每行从「中心 - 对角线」起画，字符串按对角线长度补足重复次数，保证铺满不留缺口
+            $pdf->Rotate(45, $x, $y);
+            $unit = 'WWW.DZYJZJ.COM  ';
+            $unitW = $pdf->GetStringWidth($unit);
+            $str = str_repeat($unit, (int) ceil($diag * 2.4 / max($unitW, 1)));
+            for ($off = -$diag; $off <= $diag; $off += 130) {
+                $pdf->Text($x - $diag, $y + $off, $str);
             }
+            $pdf->Rotate(0);
         }
 
         $pdf->Output($outputPath, 'F');
-    }
-
-    /** 水印覆盖图（RGBA PNG）的绝对路径；随仓库放在 database/etl/watermark/ 下 */
-    private static function overlayPath(): string
-    {
-        return rtrim(app()->getRootPath(), '/' . '\\') . '/database/etl/watermark/fr_watermark.png';
     }
 
     private static function ensureDir(string $dir): void

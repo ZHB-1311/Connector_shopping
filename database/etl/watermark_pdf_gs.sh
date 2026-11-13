@@ -1,16 +1,12 @@
 #!/bin/bash
-# 补做 PDF 水印（root 定时任务）：ghostscript 修复 + PHP 盖 fr_watermark.png
+# 用 ghostscript 补做 PDF 水印（root 定时任务）
 #
 # 背景：new.dzyjzj.com 的 php-fpm 禁用了 exec 等进程函数、open_basedir 也不含 /usr/bin，
 # PHP 无法调用 ghostscript；而免费版 FPDI 读不了约 1/3 的存量 PDF（压缩交叉引用表/加密/xref
 # 损坏）。运行时策略是「FPDI 失败 → 把原文件复制进 watermark_image_cache（等于打上"待补"标记）」
-# 让用户先拿到文件；本脚本再把缓存里这些「与原文件逐字节相同」的 PDF 处理成水印版并覆盖。
+# 让用户先拿到文件；本脚本再把缓存里这些「与原文件逐字节相同」的 PDF 用 gs 重新合成水印版并覆盖。
 #
-# 处理方式（与运行时同一张水印图，不再画字）：
-#   1) ghostscript -sDEVICE=pdfwrite 把源 PDF 无损重写一遍（修好压缩 xref/损坏结构，FPDI 才能解析）
-#   2) 调 PHP CLI 脚本 stamp_pdf.php 用 FPDI+TCPDF 把 database/etl/watermark/fr_watermark.png 叠上去
-#
-# 幂等：产出必然与源文件逐字节不同，下次运行自动跳过。
+# 幂等：gs 结果与源文件必然不同，覆盖后下次运行自动跳过。
 # 手工执行：bash watermark_pdf_gs.sh [每次最大处理数，默认 40]
 set -u
 
@@ -22,10 +18,9 @@ LOCK=/tmp/watermark_pdf_gs.lock
 LOG="$ROOT/runtime/watermark_pdf_gs.log"
 MAX="${1:-40}"
 
-# 水印改为「叠旧站水印图」：图片在 database/etl/watermark/fr_watermark.png，
-# 由 PHP CLI 用 FPDI+TCPDF 盖上（与站点运行时同一套代码/同一张图）。
-PHP=/www/server/php/82/bin/php
-STAMP="$ROOT/database/etl/watermark/stamp_pdf.php"
+# 每页左下起 45° 灰色文字水印（与 FPDI/后台风格一致）
+# 每页 45° 平铺多行灰色水印（与 FPDI 分支同款参数：28pt / 行距 130）
+PS='<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 28 scalefont setfont 45 rotate -1100 130 1100 { /yy exch def -1100 yy moveto (WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show } for grestore } bind >> setpagedevice'
 
 [ -x "$GS" ] || exit 0
 [ -d "$CACHE" ] || exit 0
@@ -60,21 +55,15 @@ fi
 # 先用同一套 pdfwrite 无损重写一遍把 q/Q 配平，第二遍就能正常打水印（实测 PJ-307C 两遍法 OK）
 gs_watermark() {
     local src="$1" out="$2"
+    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+        -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$src" >>"$LOG" 2>&1 && return 0
+    # 第一遍失败 → 修复重建到临时文件，再对修复后的文件打水印
     local fix="$out.fix.$$.pdf"
-
-    # 第一步：ghostscript 无损重写，修好压缩 xref / 轻微损坏（否则免费版 FPDI 解析不了）
-    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite         -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
-    if [ ! -s "$fix" ]; then
-        rm -f "$fix"
-        return 1
+    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
+    if [ -s "$fix" ]; then
+        timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
+            -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$fix" >>"$LOG" 2>&1 && { rm -f "$fix"; return 0; }
     fi
-
-    # 第二步：PHP CLI 盖上 fr_watermark.png（与运行时同一张水印图）
-    if timeout "$GS_TIMEOUT" "$PHP" "$STAMP" "$fix" "$out" >>"$LOG" 2>&1 && [ -s "$out" ]; then
-        rm -f "$fix"
-        return 0
-    fi
-
     rm -f "$fix"
     return 1
 }
