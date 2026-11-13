@@ -59,6 +59,15 @@ class Platform extends PluginBaseController
     }
 
     /**
+     * 删除平台优惠券（仅已作废券可删，级联清理关联表）
+     */
+    public function delete()
+    {
+        $platformService = new CouponPlatformService();
+        return json($platformService->deleteCoupon(input('param.id')));
+    }
+
+    /**
      * 编辑平台券
      */
     public function edit()

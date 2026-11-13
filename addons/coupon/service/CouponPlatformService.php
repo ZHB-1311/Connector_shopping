@@ -11,6 +11,7 @@
 
 namespace addons\coupon\service;
 
+use addons\coupon\model\CouponGoods;
 use addons\coupon\model\CouponUseType;
 use addons\coupon\validate\CouponValidate;
 use app\model\marketing\Coupon;
@@ -168,6 +169,29 @@ class CouponPlatformService
             'status' => 2,
             'update_time' => now()
         ], $id);
+    }
+
+    /**
+     * 删除平台优惠券（仅已作废 status=2 的券可删，物理删除并级联清理关联表）
+     * @param int $id
+     * @return array
+     */
+    public function deleteCoupon(int $id): array
+    {
+        // 先查券是否存在，不存在直接返回错误，避免误删
+        $info = $this->couponPlatformModel->find($id);
+        if (empty($info)) {
+            return dataReturn(-1, '优惠券不存在');
+        }
+        // 只允许删除已作废的券，未作废的要先作废再删，降低误删风险
+        if ($info['status'] != 2) {
+            return dataReturn(-1, '只能删除已作废的优惠券');
+        }
+        // 级联删除关联表（平台券多为全场券，可能没有这两张子表数据，按 coupon_id 删是安全的）
+        (new CouponGoods())->where('coupon_id', $id)->delete();
+        (new CouponUseType())->where('coupon_id', $id)->delete();
+        // 物理删除主表行
+        return $this->couponPlatformModel->delById($id);
     }
 
         /**

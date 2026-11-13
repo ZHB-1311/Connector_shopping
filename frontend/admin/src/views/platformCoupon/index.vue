@@ -43,6 +43,7 @@
         <template #default="{ row }">
           <el-button link type="primary" @click="onEdit(row)">编辑</el-button>
           <el-button link type="warning" @click="close(row)">作废</el-button>
+          <el-button link type="danger" @click="del(row)">删除</el-button>
         </template>
       </el-table-column>
       <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
@@ -232,6 +233,19 @@ async function close(row) {
   try {
     await request.get('/addons/coupon/admin.platform/close', { params: { id: row.id } })
     ElMessage.success('作废成功')
+    load()
+  } catch (e) { /* 拦截器已提示 */ }
+}
+
+// del：删除优惠券，走 delete 接口（GET ?id=）；仅已作废的券后端才允许删
+async function del(row) {
+  if (row?.id === undefined) return
+  try {
+    await ElMessageBox.confirm('确定删除该优惠券？删除后不可恢复，仅已作废的券可删。', '提示', { type: 'warning' })
+  } catch (e) { return }
+  try {
+    await request.get('/addons/coupon/admin.platform/delete', { params: { id: row.id } })
+    ElMessage.success('删除成功')
     load()
   } catch (e) { /* 拦截器已提示 */ }
 }
