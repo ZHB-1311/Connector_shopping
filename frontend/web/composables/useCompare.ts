@@ -11,6 +11,12 @@ export interface CompareItem {
   pdf: string
   cate: string
   pack: string
+  // originalPrice：加入对比时从详情 sp_goods.original_price 取的原价，对比表「交期」行展示
+  originalPrice: string
+  // moq：加入对比时的最小起订量（sp_goods.moq），对比表「起订量」行展示
+  moq: string
+  // weight：加入对比时的商品毛重（sp_goods.weight），对比表「商品毛重」行展示
+  weight: string
   // ladder：加入对比那一刻的完整价格梯度（[{num:'1',price:'0.075'},...]），
   // 对比表「价格」行逐档展示；price 为空串表示该档面议
   ladder: Array<{ num: string; price: string }>

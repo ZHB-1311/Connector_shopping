@@ -56,6 +56,18 @@
                 <th class="cmp-table__label">包装方式</th>
                 <td v-for="g in list" :key="g.id">{{ g.pack || '-' }}</td>
               </tr>
+              <tr>
+                <th class="cmp-table__label">交期</th>
+                <td v-for="g in list" :key="g.id">{{ g.originalPrice || '-' }}</td>
+              </tr>
+              <tr>
+                <th class="cmp-table__label">起订量</th>
+                <td v-for="g in list" :key="g.id">{{ g.moq || '-' }}</td>
+              </tr>
+              <tr>
+                <th class="cmp-table__label">商品毛重</th>
+                <td v-for="g in list" :key="g.id">{{ g.weight || '-' }}</td>
+              </tr>
               <!-- 库存行：紧跟在包装方式下面（顺序约定：包装方式 → 库存 → 描述） -->
               <tr>
                 <th class="cmp-table__label">库存</th>

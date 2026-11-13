@@ -1617,6 +1617,9 @@ function toggleCompare() {
     pdf: dataSheetUrl.value || '',
     cate,
     pack: packaging.value === '--' ? '' : String(packaging.value),
+    originalPrice: String(d.original_price || ''), // 交期行数据：商品原价
+    moq: String(d.moq || ''), // 起订量行数据
+    weight: String(d.weight || ''), // 商品毛重行数据
     desc,
     attrs: (attrs.value || []).map((a: any) => ({ name: String(a?.name ?? ''), value: String(a?.value ?? '') }))
   }
