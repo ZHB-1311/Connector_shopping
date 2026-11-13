@@ -30,7 +30,7 @@ class WatermarkService
     public const STORAGE_URL_PREFIX = '/storage';
 
     /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
-    public const WM_VERSION = '-w7';
+    public const WM_VERSION = '-w8';
 
     /**
      * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
@@ -517,16 +517,22 @@ class WatermarkService
 
     /**
      * 用 ghostscript 逐页叠加 45° 灰色文字水印（pdfwrite 保持矢量/清晰度）
+     *
+     * 复刻旧站观感：整页只画一条斜线、60pt、文字重复 2 次（不是平铺多行）。
+     * PostScript 没有透明度——旧站是「RGB(200) + 30% 透明」压白底，等效灰度
+     * 255-(255-200)×0.3 ≈ 238（0.93），这里用 setgray 近似；字体只能用 Helvetica-Bold
+     * （gs 侧没有宋体），所以这条分支只能做到近似，基准是 FPDI 分支的逐像素复刻。
+     * 起点 (-418, -226) 与 60pt 都是从旧站 A4(842pt) 样本的内容流里量出来的（页面中心为原点、
+     * 45° 旋转坐标系），非 A4 页面按页高 /842 等比缩放，避免大图纸上水印跑出页面。
      */
     private static function pdfWatermarkByGs(string $sourceAbs, string $outputPath): void
     {
-        // BeginPage：每页左下起 45° 排一行灰色文字（重复 3 次以保证跨过整页对角线）
-        // BeginPage：每页 45° 平铺多行灰色水印（复刻旧站满幅效果）
-        $ps = '<< /BeginPage { gsave 0.8 setgray /Helvetica-Bold findfont 30 scalefont setfont '
-            . '45 rotate '
-            . '-800 200 1000 { /yy exch def -1400 yy moveto '
-            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show '
-            . '} for grestore } bind >> setpagedevice';
+        $ps = '<< /BeginPage { gsave 0.93 setgray '
+            . '/s currentpagedevice /PageSize get 1 get 842 div def '
+            . '/Helvetica-Bold findfont 60 s mul scalefont setfont '
+            . 'currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate '
+            . '45 rotate -418 s mul -226 s mul moveto '
+            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show grestore } bind >> setpagedevice';
 
         $cmd = escapeshellarg(self::$gsBinary)
             . ' -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None'
@@ -545,7 +551,12 @@ class WatermarkService
     }
 
     /**
-     * 用 FPDI+TCPDF 叠 45° 灰色水印（与后台 addPdfWatermark 同参数）
+     * 用 FPDI+TCPDF 叠 45° 灰色水印
+     *
+     * 逐字复刻旧站 app/admin/service/GoodsService.php::addPdfWatermark() 的参数：
+     * 60pt stsongstdlight 粗体 / 灰度 RGB(200) / 30% 透明 / 绕页面中心 45° /
+     * 整页只画一条斜线，文字重复 2 次。旧站成品 PDF 的流里能直接量到同一组值
+     * （0.784314 rg、GS1 ca=0.3、0.707107 旋转矩阵、[(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM)] TJ）。
      */
     private static function pdfWatermarkByFpdi(string $sourceAbs, string $outputPath): void
     {
@@ -563,24 +574,18 @@ class WatermarkService
             $pdf->AddPage($orientation, [$size['width'], $size['height']]);
             $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
 
-            // 用核心字体 helvetica：stsongstdlight（CID 字体）在浏览器 pdf.js 下字距会被解析错，字母被拉散
-            $pdf->SetFont('helvetica', 'B', 28);
+            // 这里刻意用 stsongstdlight（不是 helvetica）：旧站就是这个 CID 字体，
+            // 它在浏览器 pdf.js 里字距会被解析得比较散，旧站截图里那种「字母间空很大」正是该观感
+            $pdf->SetFont('stsongstdlight', 'B', 60);
             $pdf->SetTextColor(200, 200, 200);
             $pdf->SetAlpha(0.3);
 
             $x = $size['width'] / 2;
             $y = $size['height'] / 2;
-            $diag = (int) sqrt($size['width'] * $size['width'] + $size['height'] * $size['height']);
 
-            // 45° 平铺多行水印：绕页面中心旋转后，沿垂直方向每隔 130pt 画一行；
-            // 每行从「中心 - 对角线」起画，字符串按对角线长度补足重复次数，保证铺满不留缺口
+            // 绕页面中心旋转 45° 后，从 (0,$y) 起画一条斜线，整页只有这一条
             $pdf->Rotate(45, $x, $y);
-            $unit = 'WWW.DZYJZJ.COM  ';
-            $unitW = $pdf->GetStringWidth($unit);
-            $str = str_repeat($unit, (int) ceil($diag * 2.4 / max($unitW, 1)));
-            for ($off = -$diag; $off <= $diag; $off += 130) {
-                $pdf->Text($x - $diag, $y + $off, $str);
-            }
+            $pdf->Text(0, $y, 'WWW.DZYJZJ.COM  WWW.DZYJZJ.COM');
             $pdf->Rotate(0);
         }
 
