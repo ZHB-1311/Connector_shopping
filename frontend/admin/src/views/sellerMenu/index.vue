@@ -1,7 +1,6 @@
 <template>
   <el-card shadow="never">
     <div class="bar">
-      <span class="title">商户菜单</span>
       <div class="ops">
         <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
         <el-button :icon="Refresh" @click="load">刷新</el-button>

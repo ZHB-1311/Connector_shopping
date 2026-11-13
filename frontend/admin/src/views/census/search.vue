@@ -13,8 +13,6 @@
       <div class="sr-filters">
         <el-date-picker v-model="filters.time" type="daterange" value-format="YYYY-MM-DD" class="sr-date"
           range-separator="至" start-placeholder="开始" end-placeholder="结束" />
-        <el-input v-model="filters.user_id" placeholder="商户ID" clearable style="width:120px"
-          @keyup.enter="reload" @clear="reload" />
         <el-input v-model="filters.word" placeholder="搜索词（模糊）" clearable style="width:140px"
           @keyup.enter="reload" @clear="reload" />
         <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
@@ -58,15 +56,13 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const selection = ref([])
-const filters = reactive({ time: [], word: '', user_id: '' })
+const filters = reactive({ time: [], word: '' })
 
 // buildFilterParams：把时间与关键词整理成筛选参数，列表与导出共用
 function buildFilterParams() {
   const params = {}
   const word = String(filters.word || '').trim()
   if (word) params.word = word
-  const userId = String(filters.user_id || '').trim()
-  if (userId) params.user_id = userId
   if (Array.isArray(filters.time) && filters.time.length === 2 && filters.time[0] && filters.time[1]) {
   params.time = filters.time
   }
@@ -103,7 +99,6 @@ function reload() {
 function resetFilters() {
   filters.time = []
   filters.word = ''
-  filters.user_id = ''
   reload()
 }
 

@@ -28,14 +28,10 @@
           </el-select>
           <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
           <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
-          <el-button link type="primary" class="f-toggle" @click="showMore = !showMore">
-            {{ showMore ? '收起' : '更多筛选' }}
-            <el-icon><component :is="showMore ? ArrowUp : ArrowDown" /></el-icon>
-          </el-button>
         </div>
 
         <!-- 更多筛选：折叠时完全隐藏，减少首屏噪音 -->
-        <div v-show="showMore" class="filter-row more">
+        <div class="filter-row more">
           <!-- 商户下拉：复用 SellerSelect（内部走 /admin/seller/list，名称与简码可搜，自带清空） -->
           <SellerSelect v-model="filtersSeller" class="f-seller" />
           <el-input v-model="query.user_id" class="f-small" placeholder="用户ID" clearable @keyup.enter="reload" @clear="reload" />
@@ -283,7 +279,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  Search, Refresh, Download, Delete, Van, CircleCheck, ArrowUp, ArrowDown
+  Search, Refresh, Download, Delete, Van, CircleCheck
 } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 // 发货后立即刷新侧边栏「订单管理」的待发货角标

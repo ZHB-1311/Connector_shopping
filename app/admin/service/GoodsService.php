@@ -98,6 +98,11 @@ class GoodsService
             $where[] = ['isxian', '=', 1];
         }
 
+        // 按商品数据来源 Product_Source 筛选：0=商户自建 1=自营 2=立创 3=华秋；空=不限
+        if (isset($param['Product_Source']) && $param['Product_Source'] !== '') {
+            $where[] = ['Product_Source', '=', (int)$param['Product_Source']];
+        }
+
         // 添加时间范围筛选
         if (!empty($start_time) && !empty($end_time)) {
             // 如果提供了开始时间和结束时间
@@ -188,10 +193,12 @@ class GoodsService
         // 否则每翻一页、每切一次页签都要在 6.3 万行的覆盖索引上重数一遍（实测 ~110ms）。
         // 带筛选条件时不缓存（键会随关键词爆炸），照旧真查。
         $noFilter = empty($name) && empty($sku) && empty($glm) && empty($sellerName)
-            && empty($param['seller_id']) && empty($cateId) && empty($start_time) && empty($end_time);
+            && empty($param['seller_id']) && empty($cateId) && empty($start_time) && empty($end_time)
+            && empty($param['Product_Source']);
         if ($noFilter) {
             $totalKey = 'admin_goods_cnt_tab' . (int) $type . '_t' . (int) $goodsType
-                . '_b' . (int) $isbrand . '_x' . (int) $isxian . '_' . cateCacheVer();
+                . '_b' . (int) $isbrand . '_x' . (int) $isxian
+                . '_ps' . (int)($param['Product_Source'] ?? '') . '_' . cateCacheVer();
             $total = cache($totalKey);
             if (!is_int($total)) {
                 $total = (clone $goodsQuery)->count();
@@ -534,6 +541,7 @@ class GoodsService
             'price' =>  $param['price'] ?? 0,
             'highest_price' => $param['highest_price'] ?? 0,
             'isbrand' => $isbrand ?? 0,
+            'Product_Source' => (int)($param['Product_Source'] ?? 1), // 数据来源，默认自营
             'bzs' => $param['bzs'] ?? '',
             'moq' => $param['moq'] ?? '',
             'bzdw' => $param['bzdw'] ?? '',

@@ -46,12 +46,11 @@
           <SellerSelect v-model="filters.seller_id" />
         </div>
         <div class="field">
-          <label>商品类型</label>
-          <el-select v-model="goodsType" style="width:100%" @change="reload">
-            <el-option label="普通商品" value="normal" />
-            <el-option label="品牌商品" value="brand" />
-            <el-option label="线束商品" value="xian" />
-          </el-select>
+          <!-- 数据来源筛选：输入数字；0商户自建/1自营/2立创/3华秋；空=不限 -->
+          <label>数据来源</label>
+          <el-input v-model="filters.source" type="number" :min="0" :max="3"
+            placeholder="输入数字" clearable style="width:100%"
+            @keyup.enter="reload" @clear="reload" />
         </div>
         <div class="field">
           <label>商品分类</label>
@@ -332,17 +331,8 @@ const moreVisible = ref(false)
 // moreRow：当前点「更多」的那一行数据，弹层里的按钮都作用在它上面。
 const moreRow = ref(null)
 
-const filters = reactive({ name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0 })
+const filters = reactive({ name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0, source: '' })
 const dateRange = ref([])
-
-// 商品类型把两个后端标志位（isbrand 是否品牌 / isxian 是否线束）合并成一个可选项，
-// 否则列表写死 isbrand=0、isxian=0，品牌/线束商品在后台没有入口。
-const goodsType = ref('normal')
-const GOODS_TYPE_FLAGS = {
-  normal: { isbrand: 0, isxian: 0 },
-  brand: { isbrand: 1, isxian: 0 },
-  xian: { isbrand: 0, isxian: 1 }
-}
 
 const detailVisible = ref(false)
 const current = ref(null)
@@ -473,7 +463,8 @@ async function load() {
     const body = {
       page: page.value, limit: pageSize.value,
       tab_type: activeTab.value, type: 1,
-      ...(GOODS_TYPE_FLAGS[goodsType.value] || GOODS_TYPE_FLAGS.normal),
+      // 选了数据来源才下发 Product_Source，空=不限（后端按此列等值筛选）
+      ...(filters.source !== '' ? { Product_Source: Number(filters.source) } : {}),
       name: filters.name, sku: filters.sku, glm: filters.glm,
       seller_id: filters.seller_id ?? '', cate_id: filters.cate_id ?? '',
       start_time: dateRange.value?.[0] || '', end_time: dateRange.value?.[1] || '',
@@ -497,9 +488,8 @@ async function load() {
 
 function reload() { page.value = 1; load() }
 function reset() {
-  Object.assign(filters, { name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0 })
+  Object.assign(filters, { name: '', sku: '', glm: '', seller_id: '', cate_id: '', sort: 0, source: '' })
   dateRange.value = []
-  goodsType.value = 'normal'
   reload()
 }
 function onTabChange(type) { activeTab.value = type; page.value = 1; load() }

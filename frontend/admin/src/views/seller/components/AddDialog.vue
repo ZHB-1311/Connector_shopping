@@ -104,6 +104,13 @@
             <el-input v-model="form.password" placeholder="请输入密码" show-password />
           </el-form-item>
         </el-col>
+        <!-- 商户数据来源：写 sp_seller.product_source，默认自营(1) -->
+        <el-col :span="12">
+          <el-form-item label="数据来源">
+            <el-input v-model.number="form.product_source" type="number" :min="0" :max="3"
+              placeholder="输入数字" style="width: 100%" />
+          </el-form-item>
+        </el-col>
       </el-row>
     </el-form>
 
@@ -149,7 +156,8 @@ const form = reactive({
   phone: '',
   address: '',
   account: '',
-  password: ''
+  password: '',
+  product_source: 1
 })
 const rules = {
   code: [{ required: true, message: '请输入简码', trigger: 'blur' }],
@@ -161,7 +169,7 @@ const rules = {
 function reset() {
   Object.assign(form, {
     code: '', name: '', fname: '',type_id: '', open: '', is_con: '', is_xn: '', isT: '',
-    web: '', desc: '', contacts: '', phone: '', address: '', account: '', password: ''
+    web: '', desc: '', contacts: '', phone: '', address: '', account: '', password: '', product_source: 1
   })
   formRef.value?.clearValidate()
 }

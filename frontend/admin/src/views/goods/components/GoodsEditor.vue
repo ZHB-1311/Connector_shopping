@@ -328,6 +328,11 @@
                           <el-option v-for="l in base.label" :key="l.value" :label="l.name" :value="l.value" />
                         </el-select>
                       </el-form-item>
+                      <!-- 数据来源：写 sp_goods.Product_Source，默认自营(1) -->
+                      <el-form-item label="数据来源">
+                        <el-input v-model.number="form.Product_Source" type="number" :min="0" :max="3"
+                          placeholder="输入数字" style="width:200px" />
+                      </el-form-item>
                     </div>
                   </div>
                 </div>
@@ -546,7 +551,7 @@ const form = reactive({
   stock: 0, sales: 0, views: 0, moq: 0, scmoq: 0, weight: 0, volume: 0, zhekou: 1,
   bzs: 0, bzdw: '', caizhi: '',
   video_src: '', is_show: 1, seller_id: 0, rskuRows: [],
-  isbrand: 0, isxian: 0,
+  isbrand: 0, isxian: 0, Product_Source: 1,
   slider_image: [], img3dlist: [],
   logoimg: '', epdf: '', ppdf: '', img2d: '', img3d: '', sgsimg: '', comimg: '',
   gid: 0, content: '',
@@ -840,7 +845,7 @@ function fillForm(info) {
     bzs: Number(info.bzs || 0), bzdw: info.bzdw || '', caizhi: info.caizhi || '',
     video_src: info.video_src || '', is_show: Number(info.is_show || 2), seller_id: Number(info.seller_id || 0),
     rskuRows: parseRskuRows(info.rsku, info.rsku_hidden),
-    isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0),
+    isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0), Product_Source: Number(info.Product_Source ?? 1),
     slider_image: jsonParse(info.slider_image, []), img3dlist: jsonParse(info.img3dlist, []),
     // logoimg（用户端展示图）与 epdf（水印资料 PDF）均由后端自动生成，此处仅原样回传以免历史值被清空；
     // 资料 PDF 只保留可编辑的「PDF产品图」(ppdf) 一栏，epdf 由后端取 ppdf 合成水印
@@ -1091,7 +1096,7 @@ async function submit() {
         .map((r) => String(r.model || '').trim())
         .filter(Boolean)
         .join('\n'),
-      isbrand: form.isbrand, isxian: form.isxian,
+      isbrand: form.isbrand, isxian: form.isxian, Product_Source: form.Product_Source,
       slider_image: form.slider_image, img3dlist: form.img3dlist,
       // epdf 仍随表单回传：ppdf 有值时后端会用 ppdf 重新合成 epdf（水印）覆盖它；
       // ppdf 为空时回传的 epdf 会被后端双字段对齐回填到 ppdf，避免历史资料被清空
