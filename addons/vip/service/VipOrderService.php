@@ -189,7 +189,7 @@ class VipOrderService
                     'total_amount' => $cardInfo['price'],
                     'subject' => '购买会员卡',
                     'user_id' => $userInfo['id'],
-                    'return_url' => $config['h5_domain'] . '/#/pages/vip/index'
+                    'return_url' => rtrim($config['h5_domain'], '/') . '/vip'
                 ];
 
                 $platform = $param['platform'] ?? '';

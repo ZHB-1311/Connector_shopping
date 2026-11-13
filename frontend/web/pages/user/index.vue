@@ -20,6 +20,7 @@
 
           <div class="ud-hero__acts">
             <NuxtLink v-if="sellerId" class="ud-ghost" target="_blank" :to="`/store/${sellerId}`">店铺首页</NuxtLink>
+            <NuxtLink class="ud-ghost" :to="'/vip'">会员中心</NuxtLink>
             <a class="ud-ghost" target="_blank" href="/merchant/#/login">商户后台</a>
           </div>
         </div>
