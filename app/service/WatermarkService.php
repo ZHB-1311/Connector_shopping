@@ -30,7 +30,7 @@ class WatermarkService
     public const STORAGE_URL_PREFIX = '/storage';
 
     /** 水印算法版本：并入缓存地址的版本令牌，算法变更时改它即可让浏览器放弃旧缓存 */
-    public const WM_VERSION = '-w9';
+    public const WM_VERSION = '-w10';
 
     /**
      * shuiyin.png 图案自身的平铺晶格基向量（单位 px，由图案中水印单元位点测得）。
@@ -575,22 +575,23 @@ class WatermarkService
             $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
 
             // 用核心字体 helvetica（gs 侧也只有 Helvetica，两边才能长得一模一样）；
-            // 字母之间显式加空格，复刻旧站那种「字母拉得很开」的观感
-            $pdf->SetFont('helvetica', 'B', 60);
-            $pdf->SetTextColor(200, 200, 200);
+            // 参数来自旧站水印 PSD（fr工程图水印.psd，1871x1323 = A4 横向）：小写 www.dzyjzj.com、
+            // 非粗体 30pt、字距很开、RGB(194) + 24% 透明、斜向 18°、平行线间距约 120pt
+            $pdf->SetFont('helvetica', '', 30);
+            $pdf->SetTextColor(194, 194, 194);
             $pdf->SetAlpha(0.5);
 
             $x = $size['width'] / 2;
             $y = $size['height'] / 2;
             $diag = sqrt($size['width'] * $size['width'] + $size['height'] * $size['height']);
 
-            // 绕页面中心旋转 45° 后竖向平铺：每 190pt 一行，行起点从「中心 - 对角线」开始，
+            // 绕页面中心旋转 18° 后竖向平铺：每 120pt 一行，行起点从「中心 - 对角线」开始，
             // 字符串按对角线长度重复够次数，保证整页铺满、四角都盖到
-            $pdf->Rotate(45, $x, $y);
-            $unit = 'W W W . D Z Y J Z J . C O M   ';
+            $pdf->Rotate(18, $x, $y);
+            $unit = 'w w w . d z y j z j . c o m   ';
             $unitW = $pdf->GetStringWidth($unit);
-            $str = str_repeat($unit, (int) ceil($diag * 1.3 / max($unitW, 1)));
-            for ($off = -$diag; $off <= $diag; $off += 190) {
+            $str = str_repeat($unit, (int) ceil($diag * 1.4 / max($unitW, 1)));
+            for ($off = -$diag; $off <= $diag; $off += 120) {
                 $pdf->Text($x - $diag, $y + $off, $str);
             }
             $pdf->Rotate(0);

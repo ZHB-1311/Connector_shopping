@@ -18,10 +18,10 @@ LOCK=/tmp/watermark_pdf_gs.lock
 LOG="$ROOT/runtime/watermark_pdf_gs.log"
 MAX="${1:-40}"
 
-# 复刻旧站观感：60pt 字 + 行距 190pt 的 45° 平铺斜线（字母间留空格，复刻旧站「字母拉得开」的观感）。
-# PostScript 无透明度：旧站「RGB200 + 透明」压白底约 226 灰(0.89)，用 setgray 近似；
-# 字体只能 Helvetica-Bold（gs 侧无宋体）。字号与行距按页高 /842 缩放。
-PS='<< /BeginPage { gsave 0.89 setgray /s currentpagedevice /PageSize get 1 get 842 div def /Helvetica-Bold findfont 60 s mul scalefont setfont currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate 45 rotate -800 s mul 190 s mul 800 s mul { /yy exch def -1100 s mul yy moveto (W W W . D Z Y J Z J . C O M   W W W . D Z Y J Z J . C O M) show } for grestore } bind >> setpagedevice'
+# 复刻旧站观感（参数来自 fr工程图水印.psd）：小写 www.dzyjzj.com、30pt、18°、行距 120pt、压白底约 224 灰。
+# PostScript 无透明度：旧站「RGB194 + 24% 透明」压白底约 224 灰(0.94)，用 setgray 近似；
+# 字体用 Helvetica（gs 侧无宋体）。字号与行距按页高 /842 缩放。
+PS='<< /BeginPage { gsave 0.88 setgray /s currentpagedevice /PageSize get aload pop dup mul exch dup mul add sqrt 1030.8 div def /Helvetica findfont 30 s mul scalefont setfont currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate 18 rotate -1400 s mul 120 s mul 1400 s mul { /yy exch def -1400 s mul yy moveto (w w w . d z y j z j . c o m   w w w . d z y j z j . c o m   w w w . d z y j z j . c o m) show } for grestore } bind >> setpagedevice'
 
 [ -x "$GS" ] || exit 0
 [ -d "$CACHE" ] || exit 0
