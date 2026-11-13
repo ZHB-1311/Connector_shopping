@@ -18,9 +18,11 @@ class Menu extends Base
     /**
      * 菜单列表
      */
+    // index：菜单列表；管理页传 all=1 时连禁用项一起返回，方便恢复
     public function index(MenuService $menuService)
     {
-        return json($menuService->getMenuTree());
+        $all = input('post.all') ? true : false;
+        return json($menuService->getMenuTree($all));
     }
 
     /**

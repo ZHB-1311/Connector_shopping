@@ -3,12 +3,14 @@
     <div class="bar">
       <span class="title">菜单管理</span>
       <div class="ops">
+        <!-- showDisabled 开关：勾上就让后端把 status=2（禁用）菜单也返回，方便恢复 -->
+        <el-checkbox v-model="showDisabled" @change="load" border size="small">显示已禁用</el-checkbox>
         <el-button type="primary" :icon="Plus" @click="openForm()">新增</el-button>
         <el-button :icon="Refresh" @click="load">刷新</el-button>
       </div>
     </div>
     <el-table v-loading="loading" :data="list" border row-key="id"
-      :tree-props="{ children: 'children' }" default-expand-all height="calc(100vh - 230px)">
+      :tree-props="{ children: 'children' }" height="calc(100vh - 230px)">
       <el-table-column prop="name" label="菜单名" min-width="200" show-overflow-tooltip />
       <el-table-column prop="auth" label="权限" min-width="160" show-overflow-tooltip />
       <el-table-column prop="path" label="路径" min-width="160" show-overflow-tooltip />
@@ -85,6 +87,8 @@ import { Plus, Refresh } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const list = ref([])
+// showDisabled：是否把被禁用（status=2）的菜单也拉出来；默认 true 避免误禁用后找不到
+const showDisabled = ref(true)
 const loading = ref(false)
 const dialogVisible = ref(false)
 const editing = ref(false)
@@ -126,7 +130,8 @@ const flatNodes = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const res = await request.post('/admin/menu/index')
+    // all=1 让后端把 status=2（禁用）的菜单也返回，配合「显示已禁用」开关
+    const res = await request.post('/admin/menu/index', { all: showDisabled.value ? 1 : 0 })
     // getMenuTree 直接返回树数组（dataReturn 的 data）
     list.value = Array.isArray(res) ? res : (res?.data || [])
   } catch (e) { list.value = [] } finally { loading.value = false }

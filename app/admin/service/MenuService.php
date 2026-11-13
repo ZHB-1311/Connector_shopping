@@ -21,10 +21,14 @@ class MenuService
      * 获取菜单树
      * @return array
      */
-    public function getMenuTree(): array
+    // getMenuTree：取菜单树；默认只取 status=1（正常）节点；
+    // $all=true 时连同 status=2（禁用）一起返回，供「菜单管理」页恢复误禁用项
+    public function getMenuTree(bool $all = false): array
     {
         $adminNodeModel = new AdminNode();
-        $list = $adminNodeModel->getAllList(['status' => 1], '*', 'sort desc')['data'];
+        // 恢复场景要能看到被禁用的菜单，所以 $all 时不加 status 过滤
+        $where = $all ? [] : ['status' => 1];
+        $list = $adminNodeModel->getAllList($where, '*', 'sort desc')['data'];
 
         return dataReturn(0, 'success', makeTree($list->toArray()));
     }
