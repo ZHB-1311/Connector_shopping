@@ -1,12 +1,16 @@
 #!/bin/bash
-# 用 ghostscript 补做 PDF 水印（root 定时任务）
+# 补做 PDF 水印（root 定时任务）：ghostscript 修复 + PHP 盖 fr_watermark.png
 #
 # 背景：new.dzyjzj.com 的 php-fpm 禁用了 exec 等进程函数、open_basedir 也不含 /usr/bin，
 # PHP 无法调用 ghostscript；而免费版 FPDI 读不了约 1/3 的存量 PDF（压缩交叉引用表/加密/xref
 # 损坏）。运行时策略是「FPDI 失败 → 把原文件复制进 watermark_image_cache（等于打上"待补"标记）」
-# 让用户先拿到文件；本脚本再把缓存里这些「与原文件逐字节相同」的 PDF 用 gs 重新合成水印版并覆盖。
+# 让用户先拿到文件；本脚本再把缓存里这些「与原文件逐字节相同」的 PDF 处理成水印版并覆盖。
 #
-# 幂等：gs 结果与源文件必然不同，覆盖后下次运行自动跳过。
+# 处理方式（与运行时同一张水印图，不再画字）：
+#   1) ghostscript -sDEVICE=pdfwrite 把源 PDF 无损重写一遍（修好压缩 xref/损坏结构，FPDI 才能解析）
+#   2) 调 PHP CLI 脚本 stamp_pdf.php 用 FPDI+TCPDF 把 database/etl/watermark/fr_watermark.png 叠上去
+#
+# 幂等：产出必然与源文件逐字节不同，下次运行自动跳过。
 # 手工执行：bash watermark_pdf_gs.sh [每次最大处理数，默认 40]
 set -u
 
@@ -18,10 +22,10 @@ LOCK=/tmp/watermark_pdf_gs.lock
 LOG="$ROOT/runtime/watermark_pdf_gs.log"
 MAX="${1:-40}"
 
-# 复刻旧站观感（参数来自 fr工程图水印.psd）：小写 www.dzyjzj.com、30pt、18°、行距 120pt、压白底约 224 灰。
-# PostScript 无透明度：旧站「RGB194 + 24% 透明」压白底约 224 灰(0.94)，用 setgray 近似；
-# 字体用 Helvetica（gs 侧无宋体）。字号与行距按页高 /842 缩放。
-PS='<< /BeginPage { gsave 0.88 setgray /s currentpagedevice /PageSize get aload pop dup mul exch dup mul add sqrt 1030.8 div def /Helvetica findfont 30 s mul scalefont setfont currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate 18 rotate -1400 s mul 120 s mul 1400 s mul { /yy exch def -1400 s mul yy moveto (w w w . d z y j z j . c o m   w w w . d z y j z j . c o m   w w w . d z y j z j . c o m) show } for grestore } bind >> setpagedevice'
+# 水印改为「叠旧站水印图」：图片在 database/etl/watermark/fr_watermark.png，
+# 由 PHP CLI 用 FPDI+TCPDF 盖上（与站点运行时同一套代码/同一张图）。
+PHP=/www/server/php/82/bin/php
+STAMP="$ROOT/database/etl/watermark/stamp_pdf.php"
 
 [ -x "$GS" ] || exit 0
 [ -d "$CACHE" ] || exit 0
@@ -56,15 +60,21 @@ fi
 # 先用同一套 pdfwrite 无损重写一遍把 q/Q 配平，第二遍就能正常打水印（实测 PJ-307C 两遍法 OK）
 gs_watermark() {
     local src="$1" out="$2"
-    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
-        -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$src" >>"$LOG" 2>&1 && return 0
-    # 第一遍失败 → 修复重建到临时文件，再对修复后的文件打水印
     local fix="$out.fix.$$.pdf"
-    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
-    if [ -s "$fix" ]; then
-        timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None \
-            -sDEVICE=pdfwrite -sOutputFile="$out" -c "$PS" -f "$fix" >>"$LOG" 2>&1 && { rm -f "$fix"; return 0; }
+
+    # 第一步：ghostscript 无损重写，修好压缩 xref / 轻微损坏（否则免费版 FPDI 解析不了）
+    timeout "$GS_TIMEOUT" "$GS" -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite         -sOutputFile="$fix" -f "$src" >>"$LOG" 2>&1
+    if [ ! -s "$fix" ]; then
+        rm -f "$fix"
+        return 1
     fi
+
+    # 第二步：PHP CLI 盖上 fr_watermark.png（与运行时同一张水印图）
+    if timeout "$GS_TIMEOUT" "$PHP" "$STAMP" "$fix" "$out" >>"$LOG" 2>&1 && [ -s "$out" ]; then
+        rm -f "$fix"
+        return 0
+    fi
+
     rm -f "$fix"
     return 1
 }
