@@ -18,10 +18,10 @@ LOCK=/tmp/watermark_pdf_gs.lock
 LOG="$ROOT/runtime/watermark_pdf_gs.log"
 MAX="${1:-40}"
 
-# 复刻旧站观感：60pt 字 + 行距 150pt 的 45° 平铺斜线（行距/字号由旧站页面图量得：约 152pt / 60pt）。
+# 复刻旧站观感：60pt 字 + 行距 190pt 的 45° 平铺斜线（字母间留空格，复刻旧站「字母拉得开」的观感）。
 # PostScript 无透明度：旧站「RGB200 + 透明」压白底约 226 灰(0.89)，用 setgray 近似；
 # 字体只能 Helvetica-Bold（gs 侧无宋体）。字号与行距按页高 /842 缩放。
-PS='<< /BeginPage { gsave 0.89 setgray /s currentpagedevice /PageSize get 1 get 842 div def /Helvetica-Bold findfont 60 s mul scalefont setfont currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate 45 rotate -800 s mul 150 s mul 800 s mul { /yy exch def -1100 s mul yy moveto (W W W . D Z Y J Z J . C O M   W W W . D Z Y J Z J . C O M) show } for grestore } bind >> setpagedevice'
+PS='<< /BeginPage { gsave 0.89 setgray /s currentpagedevice /PageSize get 1 get 842 div def /Helvetica-Bold findfont 60 s mul scalefont setfont currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate 45 rotate -800 s mul 190 s mul 800 s mul { /yy exch def -1100 s mul yy moveto (W W W . D Z Y J Z J . C O M   W W W . D Z Y J Z J . C O M) show } for grestore } bind >> setpagedevice'
 
 [ -x "$GS" ] || exit 0
 [ -d "$CACHE" ] || exit 0

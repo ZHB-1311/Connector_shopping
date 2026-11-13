@@ -531,7 +531,7 @@ class WatermarkService
             . '/Helvetica-Bold findfont 60 s mul scalefont setfont '
             . 'currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate '
             . '45 rotate '
-            . '-800 s mul 150 s mul 800 s mul { /yy exch def -1100 s mul yy moveto '
+            . '-800 s mul 190 s mul 800 s mul { /yy exch def -1100 s mul yy moveto '
             . '(W W W . D Z Y J Z J . C O M   W W W . D Z Y J Z J . C O M) show } for '
             . 'grestore } bind >> setpagedevice';
 
@@ -584,13 +584,13 @@ class WatermarkService
             $y = $size['height'] / 2;
             $diag = sqrt($size['width'] * $size['width'] + $size['height'] * $size['height']);
 
-            // 绕页面中心旋转 45° 后竖向平铺：每 150pt 一行，行起点从「中心 - 对角线」开始，
+            // 绕页面中心旋转 45° 后竖向平铺：每 190pt 一行，行起点从「中心 - 对角线」开始，
             // 字符串按对角线长度重复够次数，保证整页铺满、四角都盖到
             $pdf->Rotate(45, $x, $y);
             $unit = 'W W W . D Z Y J Z J . C O M   ';
             $unitW = $pdf->GetStringWidth($unit);
             $str = str_repeat($unit, (int) ceil($diag * 1.3 / max($unitW, 1)));
-            for ($off = -$diag; $off <= $diag; $off += 150) {
+            for ($off = -$diag; $off <= $diag; $off += 190) {
                 $pdf->Text($x - $diag, $y + $off, $str);
             }
             $pdf->Rotate(0);
