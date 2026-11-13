@@ -674,6 +674,8 @@ watch(page, loadList)
 /* 单张券：直接用图片模板作背景，文字/按钮按比例叠加 */
 .sk-cou__item {
   position: relative;
+  width: 50%;          /* 限宽为格子一半，券整体（含背景）缩小 2 倍，cqw 随之等比减半 */
+  margin: 0 auto;      /* 在格子内水平居中，仍是一行 4 张 */
   aspect-ratio: 1080 / 420;
   border-radius: 10px;
   overflow: hidden;
