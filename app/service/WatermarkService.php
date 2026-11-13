@@ -516,23 +516,24 @@ class WatermarkService
     }
 
     /**
-     * 用 ghostscript 逐页叠加 45° 灰色文字水印（pdfwrite 保持矢量/清晰度）
+     * 用 ghostscript 逐页叠加 45° 平铺灰色文字水印（pdfwrite 保持矢量/清晰度）
      *
-     * 复刻旧站观感：整页只画一条斜线、60pt、文字重复 2 次（不是平铺多行）。
-     * PostScript 没有透明度——旧站是「RGB(200) + 30% 透明」压白底，等效灰度
-     * 255-(255-200)×0.3 ≈ 238（0.93），这里用 setgray 近似；字体只能用 Helvetica-Bold
-     * （gs 侧没有宋体），所以这条分支只能做到近似，基准是 FPDI 分支的逐像素复刻。
-     * 起点 (-418, -226) 与 60pt 都是从旧站 A4(842pt) 样本的内容流里量出来的（页面中心为原点、
-     * 45° 旋转坐标系），非 A4 页面按页高 /842 等比缩放，避免大图纸上水印跑出页面。
+     * 复刻旧站观感：60pt 字 + 行距 150pt 的平铺斜线（行距/字号是从旧站页面图上量得的：
+     * 垂直间距约 380px @2.5px/pt ≈ 152pt，字号 60pt）。
+     * PostScript 没有透明度——旧站是「RGB(200) + 透明」压白底后约 226 灰（0.89），
+     * 这里用 setgray 近似；字体只能用 Helvetica-Bold（gs 侧没有宋体），
+     * 所以这条分支只能做到近似，基准是 FPDI 分支的逐像素复刻。
      */
     private static function pdfWatermarkByGs(string $sourceAbs, string $outputPath): void
     {
-        $ps = '<< /BeginPage { gsave 0.93 setgray '
+        $ps = '<< /BeginPage { gsave 0.89 setgray '
             . '/s currentpagedevice /PageSize get 1 get 842 div def '
             . '/Helvetica-Bold findfont 60 s mul scalefont setfont '
             . 'currentpagedevice /PageSize get aload pop 2 div exch 2 div exch translate '
-            . '45 rotate -418 s mul -226 s mul moveto '
-            . '(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM) show grestore } bind >> setpagedevice';
+            . '45 rotate '
+            . '-800 s mul 150 s mul 800 s mul { /yy exch def -1100 s mul yy moveto '
+            . '(W W W . D Z Y J Z J . C O M   W W W . D Z Y J Z J . C O M) show } for '
+            . 'grestore } bind >> setpagedevice';
 
         $cmd = escapeshellarg(self::$gsBinary)
             . ' -q -dNOPAUSE -dBATCH -dSAFER -dAutoRotatePages=/None'
@@ -551,12 +552,11 @@ class WatermarkService
     }
 
     /**
-     * 用 FPDI+TCPDF 叠 45° 灰色水印
+     * 用 FPDI+TCPDF 叠 45° 平铺灰色水印
      *
-     * 逐字复刻旧站 app/admin/service/GoodsService.php::addPdfWatermark() 的参数：
-     * 60pt stsongstdlight 粗体 / 灰度 RGB(200) / 30% 透明 / 绕页面中心 45° /
-     * 整页只画一条斜线，文字重复 2 次。旧站成品 PDF 的流里能直接量到同一组值
-     * （0.784314 rg、GS1 ca=0.3、0.707107 旋转矩阵、[(WWW.DZYJZJ.COM  WWW.DZYJZJ.COM)] TJ）。
+     * 观感对齐旧站页面上的水印（满页平铺、不是单条斜线）：60pt stsongstdlight 粗体、
+     * 灰度 RGB(200)、行距 150pt、45° 平铺铺满整页。字号与行距是从旧站页面图量得的
+     * （垂直间距约 380px，图 2105px 宽对应 A4 横向 842pt ≈ 2.5px/pt → 约 152pt）。
      */
     private static function pdfWatermarkByFpdi(string $sourceAbs, string $outputPath): void
     {
@@ -574,18 +574,25 @@ class WatermarkService
             $pdf->AddPage($orientation, [$size['width'], $size['height']]);
             $pdf->useTemplate($templateId, 0, 0, $size['width'], $size['height'], true);
 
-            // 这里刻意用 stsongstdlight（不是 helvetica）：旧站就是这个 CID 字体，
-            // 它在浏览器 pdf.js 里字距会被解析得比较散，旧站截图里那种「字母间空很大」正是该观感
-            $pdf->SetFont('stsongstdlight', 'B', 60);
+            // 用核心字体 helvetica（gs 侧也只有 Helvetica，两边才能长得一模一样）；
+            // 字母之间显式加空格，复刻旧站那种「字母拉得很开」的观感
+            $pdf->SetFont('helvetica', 'B', 60);
             $pdf->SetTextColor(200, 200, 200);
-            $pdf->SetAlpha(0.3);
+            $pdf->SetAlpha(0.5);
 
             $x = $size['width'] / 2;
             $y = $size['height'] / 2;
+            $diag = sqrt($size['width'] * $size['width'] + $size['height'] * $size['height']);
 
-            // 绕页面中心旋转 45° 后，从 (0,$y) 起画一条斜线，整页只有这一条
+            // 绕页面中心旋转 45° 后竖向平铺：每 150pt 一行，行起点从「中心 - 对角线」开始，
+            // 字符串按对角线长度重复够次数，保证整页铺满、四角都盖到
             $pdf->Rotate(45, $x, $y);
-            $pdf->Text(0, $y, 'WWW.DZYJZJ.COM  WWW.DZYJZJ.COM');
+            $unit = 'W W W . D Z Y J Z J . C O M   ';
+            $unitW = $pdf->GetStringWidth($unit);
+            $str = str_repeat($unit, (int) ceil($diag * 1.3 / max($unitW, 1)));
+            for ($off = -$diag; $off <= $diag; $off += 150) {
+                $pdf->Text($x - $diag, $y + $off, $str);
+            }
             $pdf->Rotate(0);
         }
 
