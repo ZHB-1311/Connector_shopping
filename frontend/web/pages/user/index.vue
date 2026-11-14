@@ -13,8 +13,8 @@
               <h1 class="ud-hero__name">{{ nickname }}</h1>
               <div class="ud-hero__tags">
                 <span class="ud-tag ud-tag--vip">{{ levelText }}</span>
-                <!-- 已是会员时灰标(分组名)与橙标重复,只保留橙标 -->
-                <span v-if="levelText !== 'VIP会员'" class="ud-tag">{{ group }}</span>
+                <!-- 灰标(分组名)与橙标文案相同时不重复显示;分组有额外信息(admin 等)才展示 -->
+                <span v-if="group && group !== levelText" class="ud-tag">{{ group }}</span>
               </div>
             </div>
           </div>
