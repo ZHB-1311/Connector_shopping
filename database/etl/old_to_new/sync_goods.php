@@ -371,9 +371,12 @@ foreach ($new->query("SELECT * FROM sp_seller ORDER BY id")->fetchAll(PDO::FETCH
         $newLoose[$lk][] = (int)$s['id'];
     }
 }
-$newAccounts = [];
-foreach ($new->query("SELECT seller_id, account FROM sp_seller_user")->fetchAll(PDO::FETCH_ASSOC) as $u) {
-    $newAccounts[strtolower($u['account'])] = (int)$u['seller_id'];
+// 2026-11-06 起商户登录改用 sp_seller.login_account（唯一索引），sp_seller_user 已停用
+$newLoginAcc = [];
+foreach ($new->query("SELECT id, login_account FROM sp_seller")->fetchAll(PDO::FETCH_ASSOC) as $s) {
+    if ((string)$s['login_account'] !== '') {
+        $newLoginAcc[strtolower($s['login_account'])] = (int)$s['id'];
+    }
 }
 
 $needSellerIds = [];
@@ -433,14 +436,14 @@ foreach (array_keys($needSellerIds) as $sid) {
     $rename = null;
     $holder = $newByCode[strtolower($finalCode)] ?? null;              // 简码占用者（卖家）
     if ($holder === null) {
-        $holder = $newAccounts[strtolower($finalCode)] ?? null;        // 或账号占用者
+        $holder = $newLoginAcc[strtolower($finalCode)] ?? null;        // 或登录账号占用者
     }
     if ($holder !== null) {
         $ps = (int)($newSellers[$holder]['product_source'] ?? 0);
         if ($ps !== 1) {
             $suffix = 1;
             $to = $code . 'X' . $suffix;
-            while (isset($newByCode[strtolower($to)]) || isset($newAccounts[strtolower($to)])) {
+            while (isset($newByCode[strtolower($to)]) || isset($newLoginAcc[strtolower($to)])) {
                 $to = $code . 'X' . (++$suffix);
             }
             $rename = ['id' => $holder, 'from' => $newSellers[$holder]['code'], 'to' => $to];
@@ -450,7 +453,7 @@ foreach (array_keys($needSellerIds) as $sid) {
             // 占用者是自营 → 让旧站商户改名
             $suffix = 1;
             $finalCode = $code . 'N' . $suffix;
-            while (isset($newByCode[strtolower($finalCode)]) || isset($newAccounts[strtolower($finalCode)])) {
+            while (isset($newByCode[strtolower($finalCode)]) || isset($newLoginAcc[strtolower($finalCode)])) {
                 $finalCode = $code . 'N' . (++$suffix);
             }
         }
@@ -676,13 +679,16 @@ foreach ($createCates as $c) {
 // 5.2 商户
 $createdSeller = 0;
 $newSellerCols = cols($new, 'sp_seller');
-$newUserCols = cols($new, 'sp_seller_user');
 foreach ($createSellers as $c) {
     if (!empty($c['rename_existing'])) {
         $r = $c['rename_existing'];
         $oldCode = $newSellers[$r['id']]['code'];
-        $new->prepare("UPDATE sp_seller SET code = ? WHERE id = ?")->execute([$r['to'], $r['id']]);
-        rb("UPDATE sp_seller SET code = " . $new->quote($oldCode) . " WHERE id = {$r['id']};");
+        $oldLogin = $newSellers[$r['id']]['login_account'];
+        // 2026-11-06 起「简码即登录账号」，改简码必须同步改 login_account（密码不动）
+        $new->prepare("UPDATE sp_seller SET code = ?, login_account = ? WHERE id = ?")
+            ->execute([$r['to'], $r['to'], $r['id']]);
+        rb("UPDATE sp_seller SET code = " . $new->quote($oldCode)
+            . ", login_account = " . $new->quote($oldLogin) . " WHERE id = {$r['id']};");
         p("   简码改名 #{$r['id']} {$r['from']} → {$r['to']}");
     }
     $src = $c['row'];
@@ -699,43 +705,19 @@ foreach ($createSellers as $c) {
     $row['product_source'] = 1;
     $row['update_time'] = date('Y-m-d H:i:s');
     if (empty($row['create_time'])) $row['create_time'] = date('Y-m-d H:i:s');
-    // 简码以最终值为准
+    // 简码以最终值为准；登录账号=简码，初始密码=简码+'123'（2026-11-06 起的统一规则）
     $row['code'] = $c['code'] ?? $row['code'];
+    $row['login_account'] = $row['code'];
+    $row['password'] = makePassword($row['login_account'] . '123');
+    $row['salt'] = '';
 
     $newId = insertRow($new, 'sp_seller', $row);
     rb("DELETE FROM sp_seller WHERE id = {$newId};");
     $sellerMap[$c['old_id']] = $newId;
     $createdSeller++;
-    p("   商户 +{$newId} {$row['code']} {$row['name']}");
-
-    // 账号
-    $u = $old->prepare("SELECT * FROM sp_seller_user WHERE seller_id = ?");
-    $u->execute([$c['old_id']]);
-    $users = $u->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($users as $usr) {
-        $ur = [];
-        foreach (array_intersect(array_keys($usr), $newUserCols) as $k) {
-            if ($k === 'id' || $k === 'seller_id') continue;
-            $ur[$k] = $usr[$k];
-        }
-        $ur['seller_id'] = $newId;
-        if (empty($ur['account'])) $ur['account'] = $row['code'];
-        $uid = insertRow($new, 'sp_seller_user', $ur);
-        rb("DELETE FROM sp_seller_user WHERE id = {$uid};");
-        p("      账号 +{$uid} {$ur['account']}");
-    }
-    if (!$users) {
-        $ur = [
-            'seller_id' => $newId, 'code' => uniqid(), 'role_id' => 1, 'nickname' => $row['name'],
-            'account' => $row['code'], 'password' => '', 'salt' => uniqid(),
-            'status' => 1, 'is_super' => 1, 'online_status' => 2,
-            'create_time' => date('Y-m-d H:i:s'), 'update_time' => date('Y-m-d H:i:s'),
-        ];
-        $uid = insertRow($new, 'sp_seller_user', $ur);
-        rb("DELETE FROM sp_seller_user WHERE id = {$uid};");
-        p("      账号 +(新建) {$ur['account']}（旧站无账号，密码为空需重置）");
-    }
+    p("   商户 +{$newId} {$row['code']} {$row['name']}  （账号 {$row['login_account']}，初始密码 {$row['login_account']}123）");
 }
+// 说明：sp_seller_user 自 2026-11-06 起停用（仅存档不再读写），本批不再创建账号行。
 
 // 5.3 商品
 $createdGoods = 0;
@@ -817,7 +799,11 @@ foreach ($all as $g) {
     if (!$r) {
         continue;
     }
-    if ((int)$r['cate_id'] === $leaf && (int)$r['cate_pid'] === $top && $r['cate_ids'] === $cids) {
+    // cate_ids 是 JSON 列，MySQL 读回会规范化成带空格的 [587, 594]，
+    // 不能和 json_encode 的 [587,594] 做字符串比较——必须解码成数组比语义
+    $storedCids = json_decode((string)$r['cate_ids'], true);
+    $wantCids = array_values(array_unique(array_filter([$top, $leaf])));
+    if ((int)$r['cate_id'] === $leaf && (int)$r['cate_pid'] === $top && $storedCids === $wantCids) {
         continue;
     }
     rb("UPDATE sp_goods SET cate_id={$r['cate_id']}, cate_pid={$r['cate_pid']}, cate_ids="
