@@ -108,6 +108,26 @@
       </div>
     </section>
 
+    <!-- ==================== 我的会员记录:登录后显示最近的开通记录 ==================== -->
+    <section v-if="loggedIn" class="vip-orders">
+      <div class="container">
+        <header class="vip-orders__hd">
+          <h2 class="vip-orders__ttl">我的会员记录</h2>
+          <span class="vip-orders__cnt">{{ myOrders.length }} 条</span>
+        </header>
+        <div v-if="myOrders.length" class="vip-orders__list">
+          <!-- v-for 渲染开通记录:卡名/金额时长/时间/状态 -->
+          <div v-for="o in myOrders" :key="o.id" class="vip-order-row">
+            <span class="vip-order-row__name">{{ o.card_name || '会员套餐' }}</span>
+            <span class="vip-order-row__meta num">¥{{ money(o.price) }} · {{ o.duration || '-' }} 天</span>
+            <span class="vip-order-row__time num">{{ o.create_time }}</span>
+            <span class="vip-order-row__status" :class="{ 'is-paid': Number(o.status) === 2 }">{{ statusTextOf(o.status) }}</span>
+          </div>
+        </div>
+        <p v-else class="vip-orders__empty">暂无开通记录,选择上方套餐即可开通</p>
+      </div>
+    </section>
+
     <!-- ==================== 开通弹窗 ==================== -->
     <Teleport to="body">
       <div v-if="buying" class="vip-modal" @click.self="closeBuy">
@@ -233,6 +253,8 @@ const pollTimer = ref<ReturnType<typeof setInterval> | null>(null)
 const pollTicks = ref(0)
 // pollingOrderNo:正在轮询的会员订单号
 const pollingOrderNo = ref('')
+// myOrders:当前用户的会员开通记录(登录后展示)
+const myOrders = ref<any[]>([])
 
 // ==================== 派生值 ====================
 // cards:后台启用的会员套餐列表
@@ -312,9 +334,26 @@ function goPlans() {
   document.querySelector('#plans')?.scrollIntoView({ behavior: 'smooth' })
 }
 
-// 页面挂载:拉会员信息与支付配置(未登录也拉,接口已兼容游客)
+// loadMyOrders:拉取当前用户的会员开通记录;游客返回空列表不报错
+async function loadMyOrders() {
+  try {
+    // 会员开通记录接口(带登录态,服务端按 user_id 过滤)
+    const d: any = await apiGet<any>('/addons/vip/api.index/orderList')
+    myOrders.value = Array.isArray(d) ? d : (d?.list || [])
+  } catch {
+    myOrders.value = []
+  }
+}
+
+// statusTextOf:记录行状态文案(1 待支付 2 已支付 3 支付失败)
+function statusTextOf(s: any) {
+  const map: Record<number, string> = { 1: '待支付', 2: '已支付', 3: '支付失败' }
+  return map[Number(s)] || '-'
+}
+
+// 页面挂载:拉会员信息、支付配置与开通记录(未登录也拉,接口已兼容游客)
 onMounted(async () => {
-  await Promise.all([load(), loadPayConf()])
+  await Promise.all([load(), loadPayConf(), loadMyOrders()])
 })
 
 // ==================== 开通流程 ====================
@@ -369,6 +408,7 @@ async function submitBuy() {
       success.value = true
       successEndTime.value = ''
       await load()
+      await loadMyOrders()
       if (vipActive.value) successEndTime.value = endTime.value
       return
     }
@@ -425,6 +465,7 @@ function startPolling(orderNo: string) {
         success.value = true
         successEndTime.value = d.end_time || ''
         await load()
+        await loadMyOrders()
       }
     } catch {
       // 单次轮询失败(网络抖动)忽略,下一轮再试
@@ -777,6 +818,89 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
   border-radius: var(--r-lg);
   box-shadow: var(--sh-soft);
   text-align: center;
+}
+
+/* ==================== 我的会员记录 ==================== */
+.vip-orders {
+  margin-top: 26px;
+}
+.vip-orders__hd {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.vip-orders__ttl {
+  margin: 0;
+  color: var(--c-ink);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.vip-orders__cnt {
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+}
+.vip-orders__list {
+  max-width: 860px;
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+/* 记录行:名称 / 金额时长 / 时间 / 状态 */
+.vip-order-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--c-line);
+}
+.vip-order-row:last-child {
+  border-bottom: 0;
+}
+.vip-order-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--c-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vip-order-row__meta {
+  flex: 0 0 auto;
+  color: var(--c-price);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.vip-order-row__time {
+  flex: 0 0 auto;
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.vip-order-row__status {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+  font-size: 12px;
+}
+.vip-order-row__status.is-paid {
+  background: var(--c-green-soft);
+  color: var(--c-green);
+}
+.vip-orders__empty {
+  max-width: 860px;
+  margin: 0;
+  padding: 22px;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+  background: var(--c-card);
+  border: 1px dashed var(--c-line);
+  border-radius: var(--r-lg);
 }
 .vip-panel__ttl {
   margin: 0 0 8px;

@@ -123,10 +123,16 @@ try {
 const info = computed<any>(() => data.value?.userInfo || user.value || {})
 const nickname = computed(() => info.value.nickname || info.value.phone || '会员')
 const avatar = computed(() => info.value.avatar || '/statics/home/default/image/avatar.jpeg')
-const group = computed(() => data.value?.group || '普通会员')
+// group:分组名展示——后端现在会返回真实分组(VIP/用户/admin),「用户」在标签里展示成「普通用户」更直观
+const group = computed(() => {
+  const g = data.value?.group || ''
+  return g === '用户' ? '普通用户' : (g || '普通用户')
+})
+// levelText:橙标身份——有生效中的付费会员卡(svip),或分组已是 VIP(3) 即显示 VIP会员;
+// 旧等级字段 vip_level 已下线恒 0,不再作为判断依据
 const levelText = computed(() => {
-  const v = Number(info.value.vip_level || 0)
-  return v > 0 ? `VIP ${v}` : '普通用户'
+  if (info.value.svip || Number(info.value.group_id) === 3) return 'VIP会员'
+  return '普通用户'
 })
 const sellerId = computed(() => info.value.seller_id || 0)
 const pvlist = computed<any[]>(() => data.value?.pvlist || [])

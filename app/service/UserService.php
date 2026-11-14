@@ -213,7 +213,7 @@ class UserService
         $userModel = new User();
         $userInfo = $userModel->findOne([
             'id' => $userId
-        ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,is_agent')['data'];
+        ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,is_agent,group_id')['data'];
         if (empty($userInfo)) {
             return dataReturn(-11, '用户信息有误');
         }
@@ -287,7 +287,10 @@ class UserService
             $pvlist[$k]['create_time'] = formatDate($v['create_time']);
         }
 
-        $data = compact('userInfo', 'config', 'orderBar', 'userCollection', 'orderNum', 'version', 'pvlist');
+        // 用户分组名(VIP/用户/管理员):用户中心首页身份标签展示用;此前该字段一直没返回,前端标签只能落到兜底文案
+        $group = (string)UserGroup::where('id', $userInfo['group_id'] ?? 0)->value('name');
+
+        $data = compact('userInfo', 'config', 'orderBar', 'userCollection', 'orderNum', 'version', 'pvlist', 'group');
         return dataReturn(0, 'success', $data);
     }
 

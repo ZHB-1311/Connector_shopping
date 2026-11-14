@@ -319,6 +319,21 @@ class VipOrderService
     }
 
     /**
+     * getUserOrderList:当前用户的会员开通记录(带卡名/有效天数,倒序取 20 条),PC 会员页「我的会员记录」用
+     */
+    public function getUserOrderList(int $userId): array
+    {
+        // 未登录(uid=0)返回空列表,不报错
+        if ($userId <= 0) {
+            return dataReturn(0, 'success', []);
+        }
+
+        // with(card) 经 bind 映射出 card_name/duration 两个展示字段
+        $list = (new VipOrder())->where('user_id', $userId)->with(['card'])->order('id desc')->limit(20)->select();
+        return dataReturn(0, 'success', $list);
+    }
+
+    /**
      * checkOrderStatus:查询会员订单支付状态(PC 扫码支付后轮询用);已支付时顺带返回本次发放卡的到期时间
      */
     public function checkOrderStatus(string $orderNo): array

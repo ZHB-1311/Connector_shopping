@@ -65,4 +65,13 @@ class Index extends Base
         $vipOrderService = new VipOrderService();
         return json($vipOrderService->checkOrderStatus(input('param.order_no')));
     }
+
+    /**
+     * 我的会员开通记录(PC 会员页展示)
+     */
+    public function orderList()
+    {
+        $vipOrderService = new VipOrderService();
+        return json($vipOrderService->getUserOrderList((int)(getUserInfo()['id'] ?? 0)));
+    }
 }
