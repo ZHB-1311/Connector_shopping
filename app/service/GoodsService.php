@@ -421,7 +421,7 @@ class GoodsService
                 }
             }
 
-            // 盖楼：同一盖楼码(glm)下的全部商品按楼层排序（与 PC 站 hasGoodsId 一致：sord 越小楼层越高，1=1F）
+            // 盖楼：同一盖楼码(glm)下的全部在售商品按楼层排序——楼层读时计算：id 降序即后添加的=1F、先添加的顺延
             // 前端据此渲染 1F..NF 楼层导航与楼层角标；只有 1 层时前端不展示楼层信息。
             $floorList = [];
             $floorDetails = [];
@@ -431,7 +431,7 @@ class GoodsService
                     "SELECT g.id, g.name, g.sku, g.price
                      FROM sp_goods g
                      WHERE g.glm = :glm AND g.is_show = 1 AND g.is_del = 2
-                     ORDER BY (g.sord = 0) ASC, g.sord ASC, g.views DESC",
+                     ORDER BY g.id DESC",
                     ['glm' => $glm]
                 );
                 foreach ($floorRows as $i => $row) {
@@ -1049,10 +1049,11 @@ class GoodsService
      * @throws ModelNotFoundException
      */
     public function hasGoodsId($name,$id){
+        // 同盖楼码的全部商品 id，按楼层序返回：id 降序 = 后添加的楼层在前（1F），与列表页楼层口径一致
         $goodsid = Db::query(
             "SELECT g.id FROM sp_goods g
              WHERE g.glm = :glm
-             ORDER BY (g.sord = 0) ASC, g.sord ASC, g.views DESC",
+             ORDER BY g.id DESC",
             ['glm' => $name]
         );
 

@@ -128,12 +128,13 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="id" label="ID" width="84" />
         <el-table-column prop="seller_name" label="所属商户" width="140" show-overflow-tooltip />
         <el-table-column prop="cate" label="商品分类" width="150" show-overflow-tooltip>
           <template #default="{ row }">{{ row.cate || '未分类' }}</template>
         </el-table-column>
-        <el-table-column prop="glm" label="料号" width="120" show-overflow-tooltip />
+        <!-- 包装数/包装单位：bzs=最小包装数量，bzdw=包装单位（编带/管装等），读 sp_goods 同名列 -->
+        <el-table-column prop="bzs" label="包装数" width="90" align="right" />
+        <el-table-column prop="bzdw" label="包装单位" width="90" align="center" />
         <el-table-column label="价格" width="104" align="right">
           <template #default="{ row }">
             <div class="price num">￥{{ Number(row.price || 0).toFixed(3) }}</div>
@@ -146,19 +147,16 @@
             <div class="stock" :class="{ warn: Number(row.stock) < 10 }">库存 {{ row.stock ?? 0 }}</div>
           </template>
         </el-table-column>
-        <el-table-column v-if="!isRecycle" label="排序" width="150" align="center">
+        <el-table-column v-if="!isRecycle" label="排序" width="170" align="center">
           <template #default="{ row }">
             <div class="sort-cell">
-              <!-- 只有正在编辑的格子才挂 el-input-number，其余行只是纯文本：一页最多只有 1~2 个输入框，
-                   避免原来两列常驻共 200 个数字输入框拖垮主线程 -->
-              <el-input-number v-if="editingSort === row.id + '-sord'" :model-value="Number(row.sord) || 0"
-                size="small" :controls="false" :min="0" style="width:58px" autofocus
-                @change="(v) => saveSort(row, 'sord', v)" @blur="editingSort = ''" />
-              <span v-else class="sort-num" @click="editingSort = row.id + '-sord'">{{ Number(row.sord) || 0 }}</span>
-
+              <!-- 楼层号由后端读时计算（后添加=1F，先添加的顺延），无盖楼码/不在售=0，不允许编辑 -->
+              <span class="sort-floor" :title="row.floor > 0 ? '同盖楼码第 ' + row.floor + ' 楼' : '无盖楼码或不在售，无楼层'">{{ row.floor > 0 ? row.floor + 'F' : '0' }}</span>
+              <!-- 权重：只有正在编辑的格子才挂 el-input-number，其余行只是纯文本：一页最多只有 1 个输入框，
+                   避免原来常驻上百个数字输入框拖垮主线程 -->
               <el-input-number v-if="editingSort === row.id + '-sort'" :model-value="Number(row.sort) || 0"
                 size="small" :controls="false" :min="0" style="width:58px" autofocus
-                @change="(v) => saveSort(row, 'sort', v)" @blur="editingSort = ''" />
+                @change="(v) => saveSort(row, v)" @blur="editingSort = ''" />
               <span v-else class="sort-num" @click="editingSort = row.id + '-sort'">{{ Number(row.sort) || 0 }}</span>
             </div>
           </template>
@@ -323,7 +321,7 @@ const latestGlm = ref('')
 const cateTree = ref([])
 const selection = ref([])
 const tableRef = ref()
-// editingSort：记录当前点开编辑的排序格子，值是 `${row.id}-${字段名}`；空串表示没有格子处于编辑态。
+// editingSort：记录当前点开编辑的「权重」格子，值是 `${row.id}-sort`；空串表示没有格子处于编辑态。
 // 只有这一行的输入框才会挂载，其余行是纯文本，避免一页常驻上百个 el-input-number。
 const editingSort = ref('')
 // moreVisible：控制「更多操作」弹层显隐；一个弹层复用给所有行，替代原来每行一个 el-dropdown。
@@ -664,11 +662,15 @@ async function batchExposure() {
   } catch (e) {}
 }
 
-async function saveSort(row, field, value) {
-  const url = field === 'sort' ? '/admin/goods/cateSortUpdate' : '/admin/goods/cateSordUpdate'
+// saveSort：排序格子里改「权重」后触发（回车/失焦）；把新值写到 sp_goods.sort，楼层号不在这里改
+async function saveSort(row, value) {
+  // 发起保存请求，只更新这一行的 sort 字段
   try {
-    await request.post(url, { id: row.id, [field]: value })
-    row[field] = value
+    // POST 到后台的权重更新接口，后端原样落库
+    await request.post('/admin/goods/cateSortUpdate', { id: row.id, sort: value })
+    // 保存成功后把新值写回行数据，避免整页重新拉列表
+    row.sort = value
+    // 提示保存成功
     ElMessage.success('排序已更新')
   } catch (e) {}
 }
@@ -820,6 +822,8 @@ onMounted(async () => {
 .stock.warn { color: #f56c6c; font-weight: 600; }
 .sort-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .sort-num { cursor: pointer; padding: 0 6px; border-bottom: 1px dashed #dcdfe6; line-height: 22px; }
+/* sort-floor：楼层号样式——淡色小字，与可点击的权重数字区分开 */
+.sort-floor { color: #909399; font-size: 12.5px; padding: 0 6px; line-height: 22px; }
 .more-list { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .export-msg { margin-top: 10px; color: #606266; }
 .cl-goods { display: flex; flex-direction: column; line-height: 1.5; }

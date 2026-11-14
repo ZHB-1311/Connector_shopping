@@ -179,8 +179,8 @@ class GoodsService
         // 几 MB 降到几十 KB，解决后台列表卡顿的主要来源。注意：这里只列 sp_goods 真实存在的列，
         // cate_pid / cate_ids 实际在关联表上、本表没有，漏列不影响（原本就是空）。
         $listField = 'id,seller_id,type,name,sub_name,sku,glm,cate_id,brand_id,slider_image,'
-            . 'price,highest_price,original_price,cost_price,postage,weight,moq,'
-            . 'stock,sales,is_show,status,is_del,is_open,isc,is_wholesale,isbrand,isxian,sort,sord,create_time,update_time';
+            . 'price,highest_price,original_price,cost_price,postage,weight,moq,bzs,bzdw,'
+            . 'stock,sales,is_show,status,is_del,is_open,isc,is_wholesale,isbrand,isxian,sort,create_time,update_time';
         // $goodsQuery：当前筛选条件下的查询构造器，下面的 count / paginate / 排序列都复用同一个
         $goodsQuery = $goodsModel->field($listField)->where($where);
         if (!empty($cateId)) {
@@ -251,6 +251,34 @@ class GoodsService
             }
         }
 
+        // floorMap：楼层号读时计算——同盖楼码(glm)在售商品按 id 降序排名，后添加的=1楼、先添加的顺延；
+        // 口径与前台盖楼查询一致（is_show=1 且 is_del=2），下架/回收站商品无楼层=0。
+        // 不落库：批量导入、agent 数据库导入、运营新增等任何写入口都自动生效，无需人工初始值。
+        $floorMap = [];
+        $glmSet = [];
+        foreach ($items as $it) {
+            // 收集本页出现过的非空盖楼码，去重后一次查出全部楼层，避免逐行查询
+            $g = trim((string) $it->glm);
+            if ($g !== '') {
+                $glmSet[] = $g;
+            }
+        }
+        $glmSet = array_values(array_unique($glmSet));
+        if ($glmSet) {
+            // 按盖楼码个数生成同数量的 ? 占位符，走 idx_glm 索引，一页最多几十个码、毫秒级
+            $ph = implode(',', array_fill(0, count($glmSet), '?'));
+            // ROW_NUMBER 按 glm 分组、id 降序：组内最新的商品拿到 1
+            $floorRows = Db::query(
+                "SELECT id, ROW_NUMBER() OVER (PARTITION BY glm ORDER BY id DESC) AS fl
+                 FROM sp_goods WHERE glm IN ($ph) AND is_show = 1 AND is_del = 2",
+                $glmSet
+            );
+            foreach ($floorRows as $fr) {
+                // 以商品 id 为键存楼层号，下面循环里逐行回填
+                $floorMap[$fr['id']] = (int) $fr['fl'];
+            }
+        }
+
         foreach ($items as $item) {
             // 列表小图缩略地址：slider_image 是 JSON 数组字符串，取首图映射成 400px WebP 缩略图
             // （原图最大 7MB、一屏能拖 4.5MB+，直接出原图是后台列表「数据渲染卡顿」的主因）；
@@ -262,6 +290,9 @@ class GoodsService
             $item->thumb_img = \app\service\ThumbService::url($firstImg);
 
             $item->fl = isset($flSet[$item->id]) ? 1 : 0;
+
+            // 楼层号：同盖楼码内自动编号；无盖楼码或不在售=0（前端排序列展示用，只读）
+            $item->floor = $floorMap[$item->id] ?? 0;
 
             $cids = $relMap[$item->id] ?? [];
             $names = [];
