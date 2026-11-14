@@ -37,10 +37,34 @@ class HomeService
 
 
     /**
-     * 首页数据
+     * 首页数据（带 60 秒整包缓存：首页各模块数据低频变化，原实现 ~0.9s/次是首页 SSR 的最大头；
+     * 键带 cateCacheVer() 版本号，商品保存时 bumpCateCache() 会自动换键失效）
      * @return array
      */
     public function getHomeData(): array
+    {
+        // 缓存键：版本号联动分类缓存，商品/分类变动后自然失效
+        $ck = 'whome_index_v1_' . cateCacheVer();
+        // 命中缓存直接返回（文件缓存读取毫秒级；旧 PC 模板 app/index/controller/Index.php 同样受益）
+        $cached = cache($ck);
+        if (is_array($cached) && $cached) {
+            return $cached;
+        }
+        // 未命中：实时构建一次
+        $data = $this->buildHomeData();
+        // 写缓存失败不影响返回（异常时静默降级为每次实时计算，不阻断线上）
+        try {
+            cache($ck, $data, 60);
+        } catch (\Throwable $e) {
+        }
+        return $data;
+    }
+
+    /**
+     * 构建首页各模块数据（原 getHomeData 主体，改为私有方法供缓存壳调用）
+     * @return array
+     */
+    private function buildHomeData(): array
     {
 
 
