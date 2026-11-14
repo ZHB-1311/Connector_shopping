@@ -39,9 +39,6 @@ tar -cf - -C "$SRC" \
   --exclude='./public/sitemap' --exclude='./public/qrcode' --exclude='./public/update' \
   --exclude='./public/backend/seed_q.html' \
   --exclude='*.log' --exclude='__pycache__' --exclude='*.pyc' --exclude='*.bak*' \
-  --exclude='./_p1.py' --exclude='./_p4.py' --exclude='./_cate487.json' \
-  --exclude='./.storelist.json' --exclude='./.nopdf_target_local.tsv' \
-  --exclude='./real_paths.txt' --exclude='./t_chat.php' \
   --exclude='./public/f1.php' --exclude='./public/1.txt' \
   --exclude='./public/postage_error.txt' \
   --exclude='./public/1688.xls' --exclude='./public/1699.csv' \
