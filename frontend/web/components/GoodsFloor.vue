@@ -1388,6 +1388,7 @@ onUnmounted(() => {
     document.body.style.overflow = ''
     if (copyTimer) clearTimeout(copyTimer)
     if (toastTimer) clearTimeout(toastTimer)
+    if (pdfPrefetchTimer) clearTimeout(pdfPrefetchTimer)
   }
 })
 
@@ -1423,6 +1424,38 @@ const isPdf = computed(() => {
   const ext = String(props.detail?.ext || '').toLowerCase()
   return ext === 'pdf' || /\.pdf($|\?)/i.test(pdfUrl.value)
 })
+
+/* PDF 预取（整体思路）：详情页打开 3 秒后，后台静默请求一次工程图 PDF 地址——
+   服务端对从未被访问过的 PDF 要现场合成水印（实测约 5 秒）再慢速下发，
+   提前拉进浏览器 HTTP 缓存后，用户点「PDF工程图」页签几乎秒开；失败无副作用，点开时照常加载 */
+
+// pdfPrefetchTimer：预取用的定时器句柄；离开详情页时要清掉，避免已关闭的页面还在发请求
+let pdfPrefetchTimer: ReturnType<typeof setTimeout> | null = null
+// pdfPrefetched：已预取过的地址；地址没变就不重复下载（同一详情只预取一次）
+let pdfPrefetched = ''
+
+// schedulePdfPrefetch：pdfUrl 就绪或变化时（重新）安排 3 秒后的预取；
+// 服务端渲染阶段直接返回——fetch 和定时器只能跑在浏览器里
+function schedulePdfPrefetch() {
+  // 只在浏览器端执行，SSR 不跑
+  if (!import.meta.client) return
+  // pdfUrl 变化时先取消上一轮还没触发的定时器，避免拿旧地址预取
+  if (pdfPrefetchTimer) clearTimeout(pdfPrefetchTimer)
+  // 商品没配工程图 PDF 时什么都不做
+  if (!pdfUrl.value) return
+  // 延迟 3 秒再发：避开页面首屏（详情接口、主图冷合成）抢带宽的窗口
+  pdfPrefetchTimer = setTimeout(() => {
+    // 触发时再核对一次地址，防止定时期间详情已切换成别的商品
+    if (!pdfUrl.value || pdfUrl.value === pdfPrefetched) return
+    // 记录本次预取的地址，下次不再重复下载
+    pdfPrefetched = pdfUrl.value
+    // 静默预取：响应体不使用，浏览器会把它写进 HTTP 缓存；出错吞掉即可
+    fetch(pdfUrl.value).catch(() => {})
+  }, 3000)
+}
+
+// pdfUrl 一变（进入详情/切换商品）就重新安排预取；immediate 让首次进入详情也生效
+watch(pdfUrl, schedulePdfPrefetch, { immediate: true })
 
 const packaging = computed(() => {
   const d = props.detail || {}

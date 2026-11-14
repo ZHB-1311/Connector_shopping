@@ -3,7 +3,6 @@
 namespace app\service;
 
 use think\facade\Log;
-use think\Image;
 use TCPDF;
 use setasign\Fpdi\Tcpdf\Fpdi;
 
@@ -405,11 +404,16 @@ class WatermarkService
     }
 
     /**
-     * 给图片打水印：先把 shuiyin.png 按晶格铺满成「与图等大」的水印版，再交给 think-image 合成。
+     * 给图片打水印：在内存里完成「源图 + 平铺水印层」合成，按源图类型落盘。
      *
-     * 为什么不能直接 Image::water(shuiyin)：water() 默认把水印贴到右下角，
-     * 只有当原图恰为 935×650（= shuiyin.png 尺寸）时才刚好铺满整图；其它尺寸（如立创 1320×1320）
-     * 只会覆盖右下角一块。铺满后再贴，任意尺寸都得到与旧站一致的满幅平铺效果。
+     * 旧实现先把平铺水印层编码成全尺寸 PNG 落盘，再交给 think-image（water() 内部：
+     * 白底缓冲 → 复制源图区域 → 叠水印 → imagecopymerge(alpha=100) 合回），
+     * 大图上 PNG 编解码占掉一半以上耗时（实测 1.8MP 图 2.25s、11MP 图 10.8s）。
+     * 现改为 GD 内存内一次 imagecopymerge(...,100)：merge 对「源像素不透明」时
+     * 按 pct 混合（=100 即直接覆盖）、对「源像素带 alpha」时按标准 alpha 合成，
+     * 与 think-image water() 左上角定位 + alpha=100 的结果逐像素等效
+     * （JPEG 源不带 alpha，数学上完全一致），输出参数与 think-image save() 相同
+     * （JPEG q80 / PNG q8 / GIF / WebP），缓存文件外观不变、地址不变。
      */
     private static function watermarkImage(string $sourceAbs, string $outputPath): void
     {
@@ -419,29 +423,68 @@ class WatermarkService
         }
         $w = (int) $size[0];
         $h = (int) $size[1];
+        // 源图类型（jpeg/png/gif/webp）：输出格式跟随源图，与 think-image save() 的类型推断一致
+        $type = image_type_to_extension($size[2], false);
 
-        // 统一走「左上角对齐的晶格平铺」：旧站的水印图案以图片左上角为原点铺满，
-        // 若用 water() 默认贴右下角，小图（如 480×394）只能看到素材右下的一个窗口，
-        // 晶格原点相对图片错位，表现为「水印偏了」。buildTiledOverlay 从 (0,0) 起铺，
-        // 任意尺寸都与旧站图案对齐。
+        // 按类型创建源图 GD 资源；损坏图抛异常 → 上层回退为「缓存原文件」
+        $im = self::imageCreateFromType($type, $sourceAbs);
+
+        // 内存内构建与图等大的平铺水印层（不再经过 PNG 落盘/回读），一次合并到源图
         $overlay = self::buildTiledOverlay($w, $h);
         try {
-            Image::open($sourceAbs)->water($overlay)->save($outputPath);
+            imagecopymerge($im, $overlay, 0, 0, 0, 0, $w, $h, 100);
         } finally {
-            @unlink($overlay);
+            imagedestroy($overlay);
         }
+
+        // 按 think-image save() 同参数落盘：JPEG q80 / PNG q8 / GIF / WebP q80
+        switch ($type) {
+            case 'jpeg':
+                imageinterlace($im, true);
+                imagejpeg($im, $outputPath, 80);
+                break;
+            case 'png':
+                imagesavealpha($im, true);
+                imagepng($im, $outputPath, 8);
+                break;
+            case 'gif':
+                imagegif($im, $outputPath);
+                break;
+            default:
+                // webp 及其它 GD 支持的类型：think-image save() 的 else 分支即 image{type}()
+                imagewebp($im, $outputPath, 80);
+                break;
+        }
+        imagedestroy($im);
     }
 
     /**
-     * 生成与目标图等尺寸的「铺满水印」PNG 临时文件：在所有晶格点处平铺 shuiyin.png。
-     * 返回临时文件绝对路径（调用方负责 unlink）。
+     * 按源图类型创建 GD 资源；类型不受支持或图损坏时抛异常（上层回退为缓存原文件）。
+     * 与 think-image open() 的创建方式一致（imagecreatefrom{type}）。
+     */
+    private static function imageCreateFromType(string $type, string $sourceAbs)
+    {
+        $fun = 'imagecreatefrom' . $type;
+        if (!function_exists($fun)) {
+            throw new \RuntimeException('GD 不支持该图片类型: ' . $type);
+        }
+        $im = @$fun($sourceAbs);
+        if (!$im) {
+            throw new \RuntimeException('图片无法解码: ' . $sourceAbs);
+        }
+        return $im;
+    }
+
+    /**
+     * 生成与目标图等尺寸的「铺满水印」GD 资源：在所有晶格点处平铺 shuiyin.png。
+     * 返回 GD 资源（调用方负责 imagedestroy）。
      *
      * 关键：必须用「直接覆盖」（`imagealphablending=false`）而不是正常叠加。GD 的 over 混合
      * 会把每张瓦片的透明度累加到饱和（一张瓦片覆盖约 15 个晶格单元，叠十几张整幅就糊成一片）；
      * 直接覆盖则是后画的瓦片整体覆盖先画的，每像素最终只保留一张瓦片的内容 → 透明度回到素材
      * 原生强度（≈0.35），且覆盖均匀。瓦片顺序按 (m,n) 简单递增，实测分块覆盖率 8–13% 均匀。
      */
-    private static function buildTiledOverlay(int $w, int $h): string
+    private static function buildTiledOverlay(int $w, int $h)
     {
         $shuiyin = self::shuiyinPath();
         if (!is_file($shuiyin)) {
@@ -479,10 +522,9 @@ class WatermarkService
         }
         imagedestroy($wm);
 
-        $tmp = tempnam(sys_get_temp_dir(), 'wmov');   // 内容判定类型，无需 .png 后缀
-        imagepng($overlay, $tmp);
-        imagedestroy($overlay);
-        return $tmp;
+        // 直接返回 GD 资源（旧实现在这里 imagepng 落盘、由 think-image 再解码回读，
+        // 大图上 encode+decode 要多花 1 秒上下；内存内合并后这一步整个省掉）
+        return $overlay;
     }
 
     /**
