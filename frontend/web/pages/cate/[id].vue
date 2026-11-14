@@ -2383,7 +2383,7 @@ watch(
 .ct-row {
   display: grid;
   grid-template-columns:
-    104px                 /* 图 */
+    187px                 /* 图：横版框填满 150 行的内容区（高 130 × 470/326.73 ≈ 187） */
     minmax(0, 1fr)        /* 商品信息 */
     minmax(0, 1.18fr)     /* 参数（双列） */
     88px                  /* 优惠券 */
@@ -2462,16 +2462,15 @@ watch(
   padding-bottom: 10px;
 }
 
-/* ---- 图片：横版框（470:326.73 竞品同款比例），宽 104px 等比缩小 → 高自动 ≈72.3px，垂直居中于 150px 行。
-     白底 + 细边框；框改横版后方图用 cover 铺满（居中裁掉上下背景），配合 multiply 让图自带白底与容器融合——
-     用 contain 会在横框里左右留白、产品显得更小 */
+/* ---- 图片：横版框（470:326.73 竞品同款比例）放大到填满 150 行的内容区：宽 187 → 高自动 ≈130。
+     白底 + 细边框；方图用 cover 铺满横框（居中裁掉上下背景），配合 multiply 让图自带白底与容器融合 */
 .ct-row__media {
   position: relative;
   display: block;
   align-self: center;
   box-sizing: border-box;
-  width: 104px;
-  aspect-ratio: 470 / 326.73;    /* 框比例：470×326.73 等比缩小，宽定 104 → 高自动 ≈72.3 */
+  width: 187px;
+  aspect-ratio: 470 / 326.73;    /* 框比例：470×326.73，宽定 187 → 高自动 ≈130（正好填满内容区） */
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   overflow: hidden;

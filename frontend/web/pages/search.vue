@@ -1217,7 +1217,7 @@ watch(() => route.fullPath, () => {
 .ct-list__head,
 .ct-row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.3fr) 96px 118px 104px 112px 132px;
+  grid-template-columns: 187px minmax(0, 1fr) minmax(0, 1.3fr) 96px 118px 104px 112px 132px;
   gap: 16px;
   position: relative;
 }
@@ -1262,13 +1262,13 @@ watch(() => route.fullPath, () => {
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
-/* 横版框（470:326.73，与分类页同款比例）：宽 120px → 高自动 ≈83.5px；
+/* 横版框（470:326.73，与分类页同款比例）放大到与分类页一致：宽 187 → 高自动 ≈130；
    白底 + 细边框，方图用 cover 铺满横框（居中裁剪上下背景），multiply 让图自带白底与容器融合 */
 .ct-row__media {
   position: relative;
   display: block;
   box-sizing: border-box;
-  width: 120px;
+  width: 187px;
   aspect-ratio: 470 / 326.73;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
