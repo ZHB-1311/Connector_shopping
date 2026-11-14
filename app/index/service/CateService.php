@@ -2855,6 +2855,37 @@ private function calculateKeywordWeight($keywordLength)
 
     }
 
+    /**
+     * 全部产品页首屏：只取筛选面板数据（品牌/供应商/规格 facets/产地），不含商品列表。
+     * 新前台 /cate/0 的商品列表由前端单独请求 /api/webCate/goods，首屏接口对列表数据不消费；
+     * 原 getCateGoods(0,..) 会白跑一次「14 万行按盖楼码物化分组 + 全表 count」的大查询
+     * （冷缓存实测 ~9s），本方法与 getCateGoods 的面板部分同构，专供 WebCate::index id=0 使用。
+     * @param int $cateId 分类 id（0=全部产品）
+     * @return array dataReturn 结构
+     */
+    public function getCatePanel($cateId): array
+    {
+        $goodsModel = new Goods();
+        // 可领优惠券：与 getCateGoods 同口径，失败时静默降级为空
+        $cou = ['data' => []];
+        try {
+            $coupon = new CouponService();
+            $cou = $coupon->getCanReceiveList(['coupon_type' => 1]);
+        } catch (\Throwable $e) {
+            $cou = ['data' => []];
+        }
+        // 面板基础数据（panelBase 内部有 1h 版本缓存）
+        $panel = $this->panelBase((int) $cateId, $goodsModel, null);
+        return dataReturn(0, 'success', [
+            'arrlist' => $panel['arrlist'],
+            'gblist' => $panel['gblist'],
+            'gslist' => $panel['gslist'],
+            'cou' => $cou['data'],
+            'shudi' => $panel['shudi'],
+            'group_id' => $this->getAgroup(),
+        ]);
+    }
+
     public function getCateGoods($cateId, $limit, $orderBy, $search, $whe, $zhedie,$is_v=0)
     {
 
@@ -2881,7 +2912,9 @@ private function calculateKeywordWeight($keywordLength)
             $goodslist = $goodsModel->alias('goods')
                 // ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                 ->field('goods.*, goods.id as goods_id')
-                ->whereRaw('JSON_LENGTH(goods.cate_ids) > 0')
+                // 不再写 JSON_LENGTH(cate_ids)>0：该条件无法走索引，paginate 的 count 在 14 万行上
+                // 要 0.6s+；实测可见商品（is_show=1 且 is_del=2 且 is_open=0）中无任何分类的为 0 行，
+                // 删掉后结果集完全一致（2026-11-14 校验 141,153=141,153）
                 ->where($where)
                 ->order($orderBy)
                 // 合并态：全部产品页也按盖楼码分组，total/页数按组数算

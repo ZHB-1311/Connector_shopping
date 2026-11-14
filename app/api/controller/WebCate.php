@@ -44,8 +44,10 @@ class WebCate extends WebBase
             $data['supplylist'] = $res['supplylist'];
             $out = dataReturn(0, 'success', $data);
         } else {
-            // 全部商品
-            $out = $cateService->getCateGoods(0, $limit, 'goods.id desc', '', [], 1);
+            // 全部商品：新前台首屏只消费面板数据（品牌/供应商/规格 facets），商品列表由前端
+            // 单独请求 /api/webCate/goods。原 getCateGoods(0,..) 会白跑一次「14 万行按盖楼码
+            // 物化分组 + 全表 count」的大查询（冷缓存实测 ~9s），这里只取面板。
+            $out = $cateService->getCatePanel(0);
         }
 
         if (is_array($out)) {
