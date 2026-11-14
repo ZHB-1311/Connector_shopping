@@ -409,11 +409,12 @@ class WatermarkService
      * 旧实现先把平铺水印层编码成全尺寸 PNG 落盘，再交给 think-image（water() 内部：
      * 白底缓冲 → 复制源图区域 → 叠水印 → imagecopymerge(alpha=100) 合回），
      * 大图上 PNG 编解码占掉一半以上耗时（实测 1.8MP 图 2.25s、11MP 图 10.8s）。
-     * 现改为 GD 内存内一次 imagecopymerge(...,100)：merge 对「源像素不透明」时
-     * 按 pct 混合（=100 即直接覆盖）、对「源像素带 alpha」时按标准 alpha 合成，
-     * 与 think-image water() 左上角定位 + alpha=100 的结果逐像素等效
-     * （JPEG 源不带 alpha，数学上完全一致），输出参数与 think-image save() 相同
-     * （JPEG q80 / PNG q8 / GIF / WebP），缓存文件外观不变、地址不变。
+     * 现改为 GD 内存内「目标图开混合 + imagecopy」：imagecopy 在目标图
+     * imagealphablending=true 时按 overlay 的 alpha 做 src-over 合成，与 think-image
+     * water()（左上角定位、alpha=100）产物逐字节一致（1300×1300 实测 md5 相同、0 像素差）。
+     * ⚠ 不能用 imagecopymerge(...,100) 一步替代：它按 pct 混 RGB 通道、无视源 alpha，
+     * 透明底会把整图覆盖成白图（2026-11-14 线上事故，已回滚）。
+     * 输出参数与 think-image save() 相同（JPEG q80 / PNG q8 / GIF / WebP），缓存外观不变。
      */
     private static function watermarkImage(string $sourceAbs, string $outputPath): void
     {
@@ -429,10 +430,12 @@ class WatermarkService
         // 按类型创建源图 GD 资源；损坏图抛异常 → 上层回退为「缓存原文件」
         $im = self::imageCreateFromType($type, $sourceAbs);
 
-        // 内存内构建与图等大的平铺水印层（不再经过 PNG 落盘/回读），一次合并到源图
+        // 内存内构建与图等大的平铺水印层（不再经过 PNG 落盘/回读），一次合成到源图
         $overlay = self::buildTiledOverlay($w, $h);
         try {
-            imagecopymerge($im, $overlay, 0, 0, 0, 0, $w, $h, 100);
+            // 目标图打开像素混合，imagecopy 即按水印层 alpha 正常叠加（见方法注释，勿改 imagecopymerge）
+            imagealphablending($im, true);
+            imagecopy($im, $overlay, 0, 0, 0, 0, $w, $h);
         } finally {
             imagedestroy($overlay);
         }
