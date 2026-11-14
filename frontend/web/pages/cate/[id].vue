@@ -849,11 +849,17 @@ function rowUnitText(g: any): string {
   const p = rowUnitPrice(g)
   return p > 0 ? `¥${p}` : '面议'
 }
-// ladderTail：阶梯价里除第一档以外的部分（第一档已由 rowUnitText 以「当前单价」形式展示，避免同一数字出现两次）；
-// 只取 2 档——164px 固定行高的价格列能容纳「单价 + 2 档 + 券」，多了会被裁掉
+// ladderTail：首行红色当前档之外的灰色阶梯档，最多 2 档。
+// 首行档位现在跟随数量（rowTierLabel），灰档必须排除「当前生效档」本身，否则改数量后当前档会一红一灰重复出现；
+// 优先展示比当前档更大的数量档（更低价，引导加量采购），当前已是最大档时回退展示更小的档
 function ladderTail(g: any): any[] {
   const list = Array.isArray(g?.listprice) ? g.listprice : []
-  return list.slice(1, 3)
+  // 没有命中档（走接口价兜底）：退回旧的取法——跳过第一档取 2 档
+  const hit = rowUnitTier(g).idx
+  if (hit < 0) return list.slice(1, 3)
+  // 比当前档更大的所有档；当前已是最大档时改取更小的档
+  const upper = list.slice(hit + 1)
+  return (upper.length ? upper : list.slice(0, hit)).slice(0, 2)
 }
 // paramRows：参数列要显示的行——最多 6 项（3 行 × 2 列，正好填满 150px 行高的内容区）。
 // 三层过滤：① 排除「品牌」（已在信息列副信息行展示）；② 排除空值（空参数纯粹浪费坑位）；
