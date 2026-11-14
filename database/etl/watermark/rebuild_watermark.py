@@ -328,6 +328,51 @@ def cmd_extract():
     print(dst, 'saved, ink px:', int((ink > 0.07).sum()))
 
 
+# cmd_compose：把提取母版按「缩放 k + 画布居中 + 右下偏移」重新构图
+# 用法: python rebuild_watermark.py compose [k] [dx] [dy]  —— k 字体倍数, dx/dy 为 1871 画布系的偏移 px
+def cmd_compose():
+    k = float(sys.argv[2]) if len(sys.argv) > 2 else 1.35
+    dx = int(sys.argv[3]) if len(sys.argv) > 3 else 40
+    dy = int(sys.argv[4]) if len(sys.argv) > 4 else 35
+    m = np.array(Image.open(os.path.join(HERE, 'old_site_watermark_master.png')))
+    H, W = m.shape[:2]                      # 3508 x 2480
+    alpha = m[:, :, 3]
+
+    # 1. 裁出墨迹包围盒（alpha>40 滤掉边缘噪点）
+    ys, xs = np.where(alpha > 40)
+    x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    patch = m[y0:y1, x0:x1]
+    pw, ph = x1 - x0, y1 - y0
+    print(f'母版墨迹bbox: ({x0},{y0})-({x1},{y1})  {pw}x{ph}')
+
+    # 2. 按倍数放大字形（LANCZOS；RGB 已是统一墨色194，只有 alpha 在变）
+    nw, nh = int(round(pw * k)), int(round(ph * k))
+    patch_s = np.array(Image.fromarray(patch).resize((nw, nh), Image.LANCZOS))
+
+    # 3. 贴到新画布：中心对齐画布中心，再叠加右下偏移（1871 系参数 ×1.875 到母版系）
+    canvas = np.zeros((H, W, 4), np.uint8)
+    canvas[:, :, 0:3] = 194
+    ox = int(round((W - nw) / 2 + dx * W / 1871))
+    oy = int(round((H - nh) / 2 + dy * H / 1323))
+    sx0, sy0 = max(0, -ox), max(0, -oy)          # 源图被画布左边/上边裁掉的量
+    dx0, dy0 = max(0, ox), max(0, oy)            # 落到画布的起点（可为负→裁切）
+    cw = min(nw - sx0, W - dx0)
+    ch = min(nh - sy0, H - dy0)
+    canvas[dy0:dy0 + ch, dx0:dx0 + cw] = patch_s[sy0:sy0 + ch, sx0:sx0 + cw]
+    print(f'缩放后 {nw}x{nh}，画布起点 ({ox},{oy})（负=边缘裁切）')
+
+    # 4. 输出母版与工作版（fr_watermark.png 同名同比例，服务器可直接替换）
+    Image.fromarray(canvas, 'RGBA').save(os.path.join(HERE, 'old_site_watermark_master.png'))
+    tile = Image.fromarray(canvas, 'RGBA').resize((1871, 1323), Image.LANCZOS)
+    tile.save(os.path.join(HERE, 'fr_watermark.png'))
+
+    # 5. 白底样张（1123x794，与旧站工程图同几何）便于直接目检
+    bg = Image.new('RGB', (1123, 794), (255, 255, 255))
+    bg.paste(tile.resize((1123, 794), Image.LANCZOS), mask=tile.resize((1123, 794), Image.LANCZOS).split()[3])
+    bg.save(os.path.join(OUT, 'compose_demo.jpg'), quality=90)
+    print('old_site_watermark_master.png / fr_watermark.png / _mosaic/compose_demo.jpg saved')
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'download':
@@ -338,5 +383,7 @@ if __name__ == '__main__':
         cmd_patch()
     elif cmd == 'extract':
         cmd_extract()
+    elif cmd == 'compose':
+        cmd_compose()
     else:
         print(__doc__)
