@@ -14,6 +14,7 @@ namespace strategy\notify\impl;
 use addons\vip\model\VipCard;
 use addons\vip\model\VipCardUser;
 use addons\vip\model\VipOrder;
+use addons\vip\service\VipOrderService;
 use app\model\user\User;
 use strategy\notify\NotifyInterface;
 use think\facade\Db;
@@ -83,6 +84,9 @@ class VipNotifyImpl implements NotifyInterface
                 'status' => 1, // 生效中
                 'create_time' => now()
             ]);
+
+            // 开通会员:升级用户分组(仅注册分组 4 → 会员分组 3),与余额/0 元支付的 completeOrder 行为保持一致
+            VipOrderService::upgradeToMember((int)$userInfo['id']);
 
             Db::commit();
         } catch (\Exception $e) {

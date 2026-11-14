@@ -38,6 +38,12 @@ class VipOrderService
             $userInfo = getUserInfoInPlugin();
         }
 
+        // 游客兜底:未登录也允许浏览会员页,只出卡列表;会员状态/余额/累计节省等登录后才有真实值
+        $isGuest = empty($userInfo['id']);
+        if ($isGuest) {
+            $userInfo = ['id' => 0, 'name' => ''];
+        }
+
         // 可用的全部的会员卡列表
         $validCardList = (new VipCard())->getAllList(['status' => 1], '*', 'price asc')['data'];
         foreach ($validCardList as $key => $vo) {
@@ -53,15 +59,27 @@ class VipOrderService
                 'id' => $vo['id'],
                 'icon' => request()->domain() . '/static/images/card-icon.png',
                 'title' => $vo['title'],
-                'price' => $vo['price']
+                'price' => $vo['price'],
+                // 附带有效天数,PC 会员页要展示「有效期 X 天」与折算日均价;纯新增字段不影响 H5
+                'valid_day' => (int)$vo['valid_day']
             ];
         }
 
-        // 统一标注过期
+        // 统一标注过期:先取「本次刚过期」的持卡用户名单(必须在置失效之前拿,置完就查不到了),再批量置 2
         $vipUserCardModel = new VipCardUser();
+        $justExpiredUserIds = array_unique($vipUserCardModel->where([
+            ['status', '=', 1],
+            ['end_time', '<', now()]
+        ])->column('user_id'));
+
         $vipUserCardModel->updateByWhere(['status' => 2], [
             ['end_time', '<', now()]
         ]);
+
+        // 会员到期降级:刚过期的用户里,已是会员分组(3)且无任何生效卡的降回注册分组(4)
+        if (!empty($justExpiredUserIds)) {
+            $this->downgradeExpiredMembers($justExpiredUserIds);
+        }
 
         // vip信息
         $vipInfo = $vipUserCardModel->findOne([
@@ -72,7 +90,11 @@ class VipOrderService
         // 累计节省
         $totalSave = (new VipSaveLog())->where('user_id', $userInfo['id'])->sum('amount');
 
-        $userInfo['balance'] = (new User())->findOne(['id' => $userInfo['id']])['data']->balance;
+        // 游客没有用户行,查余额会在 null 上取属性报错,置 0 兜底
+        $userInfo['balance'] = 0;
+        if (!$isGuest) {
+            $userInfo['balance'] = (new User())->findOne(['id' => $userInfo['id']])['data']->balance;
+        }
 
         return dataReturn(0, 'success', compact('vipInfo', 'totalSave', 'payWay', 'cardList', 'equityInfo', 'userInfo'));
     }
@@ -114,6 +136,12 @@ class VipOrderService
                 $userInfo = getUserInfo();
             } else {
                 $userInfo = getFrontUserInfo();
+            }
+
+            // 下单必须登录:游客的会员接口已放行用于浏览,这里兜底拦截空用户下单
+            if (empty($userInfo['id'])) {
+                Db::rollback();
+                return dataReturn(-1, '请先登录后再开通会员');
             }
             $orderNo = makeOrderNo('C');
 
@@ -202,6 +230,11 @@ class VipOrderService
             return dataReturn(-10, $e->getMessage());
         }
 
+        // 微信 Native 等数组响应附带订单号(PC 扫码后轮询支付状态要用);收银台 URL 字符串与余额支付的空数组保持原样,避免影响 H5 端
+        if (is_array($res) && !empty($res)) {
+            $res['order_no'] = $orderNo;
+        }
+
         return dataReturn(0, '创建成功', $res);
     }
 
@@ -237,13 +270,85 @@ class VipOrderService
             'create_time' => now()
         ]);
 
-        // 付费会员：同步用户身份为 VIP 分组
-        (new User())->where('id', $userInfo['id'])->update([
-            'group_id' => 2,
-            'update_time' => now()
-        ]);
+        // 开通会员:升级用户分组(仅注册分组 4 → 会员分组 3)
+        self::upgradeToMember((int)$userInfo['id']);
 
         return dataReturn(0);
+    }
+
+    /**
+     * upgradeToMember:开通会员后升级用户分组,仅把「注册分组(4)」升到「会员分组(3)」;
+     * 幂等(已是 3 再执行无效果),管理员(1)/旧 VIP(2)等其它身份一律不动
+     */
+    public static function upgradeToMember(int $userId): void
+    {
+        (new User())->where([
+            ['id', '=', $userId],
+            ['group_id', '=', 4]
+        ])->update([
+            'group_id' => 3,
+            'update_time' => now()
+        ]);
+    }
+
+    /**
+     * downgradeExpiredMembers:会员到期降级,把「本次卡刚过期且已无任何生效卡」的会员分组用户降回注册分组;
+     * 传参必须来自本次刚过期的卡名单(getBaseInfo 扫描得出),从未买卡的老用户(分组 3 无卡)不在名单里,不会被误降
+     */
+    public function downgradeExpiredMembers(array $userIds): void
+    {
+        foreach ($userIds as $uid) {
+            // 还有一张生效卡(如先买季卡又买了年卡)则不降级
+            $hasActive = (new VipCardUser())->where([
+                ['user_id', '=', $uid],
+                ['status', '=', 1]
+            ])->count();
+            if ($hasActive > 0) {
+                continue;
+            }
+
+            // 只动会员分组(3),其它分组一律不碰
+            (new User())->where([
+                ['id', '=', $uid],
+                ['group_id', '=', 3]
+            ])->update([
+                'group_id' => 4,
+                'update_time' => now()
+            ]);
+        }
+    }
+
+    /**
+     * checkOrderStatus:查询会员订单支付状态(PC 扫码支付后轮询用);已支付时顺带返回本次发放卡的到期时间
+     */
+    public function checkOrderStatus(string $orderNo): array
+    {
+        // 未登录拿不到用户身份,直接拒绝
+        $userInfo = getUserInfo();
+        if (empty($userInfo)) {
+            return dataReturn(-1, '请先登录');
+        }
+
+        // 带登录态 user_id 一起查,防止越权探测他人订单
+        $orderInfo = (new VipOrder())->where([
+            ['order_no', '=', $orderNo],
+            ['user_id', '=', $userInfo['id']]
+        ])->find();
+
+        if (empty($orderInfo)) {
+            return dataReturn(-1, '订单不存在');
+        }
+
+        $endTime = '';
+        if ($orderInfo['status'] == 2) {
+            // 已支付:取本订单发出的会员卡到期时间
+            $endTime = (string)(new VipCardUser())->where('order_id', $orderInfo['id'])->value('end_time');
+        }
+
+        return dataReturn(0, 'success', [
+            'status' => $orderInfo['status'],
+            'end_time' => $endTime
+        ]);
     }
 
     /**

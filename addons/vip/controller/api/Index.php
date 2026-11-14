@@ -16,6 +16,21 @@ use app\api\controller\Base;
 class Index extends Base
 {
     /**
+     * 重写父类 initialize:放行游客访问会员接口(PC 会员页价格需未登录可见);
+     * 只做跨域与用户识别,不强制登录;下单/查单等动作内部再各自校验登录态
+     */
+    public function initialize()
+    {
+        crossDomain();
+
+        $this->user = getJWT(getHeaderToken());
+        // JWT → session 桥接,保持与父类一致的登录态识别
+        if (!empty($this->user['id'])) {
+            session('home_user_id', intval($this->user['id']));
+        }
+    }
+
+    /**
      * 会员基础信息
      */
     public function index()
@@ -40,5 +55,14 @@ class Index extends Base
     {
         $vipOrderService = new VipOrderService();
         return json($vipOrderService->createOrder(input('post.')));
+    }
+
+    /**
+     * 订单支付状态查询(PC 扫码支付后前端轮询)
+     */
+    public function checkOrderStatus()
+    {
+        $vipOrderService = new VipOrderService();
+        return json($vipOrderService->checkOrderStatus(input('param.order_no')));
     }
 }
