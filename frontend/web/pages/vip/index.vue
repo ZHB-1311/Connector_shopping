@@ -89,6 +89,8 @@
               <ul class="plan-card__meta">
                 <li>有效期 {{ c.valid_day || '-' }} 天</li>
                 <li>无限下载 PDF 工程图</li>
+                <!-- 券包权益:卡配置了赠送券才显示,条数由 give_coupon_ids 动态计算 -->
+                <li v-if="couponCount(c) > 0">开卡赠 {{ couponCount(c) }} 张优惠券</li>
                 <li>到期不自动扣费</li>
               </ul>
 
@@ -144,7 +146,7 @@
               <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </span>
             <p class="vip-done__ok">会员已开通</p>
-            <p class="vip-done__sub">有效期至 {{ successEndTime || endTime || '-' }}</p>
+            <p class="vip-done__sub">有效期至 {{ successEndTime || endTime || '-' }}{{ buying && couponCount(buying) > 0 ? ` · ${couponCount(buying)} 张优惠券已发放至账户` : '' }}</p>
             <button type="button" class="vip-done__btn" @click="closeBuy">完成</button>
           </div>
 
@@ -350,6 +352,11 @@ async function loadMyOrders() {
 function statusTextOf(s: any) {
   const map: Record<number, string> = { 1: '待支付', 2: '已支付', 3: '支付失败' }
   return map[Number(s)] || '-'
+}
+
+// couponCount:卡配置的券包张数(按 give_coupon_ids 逗号计数),0 表示不送券
+function couponCount(c: any) {
+  return String(c?.give_coupon_ids || '').split(',').filter(Boolean).length
 }
 
 // 页面挂载:拉会员信息、支付配置与开通记录(未登录也拉,接口已兼容游客)

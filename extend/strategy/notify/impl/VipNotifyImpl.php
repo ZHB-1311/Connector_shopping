@@ -88,6 +88,9 @@ class VipNotifyImpl implements NotifyInterface
             // 开通会员:升级用户分组(仅注册分组 4 → 会员分组 3),与余额/0 元支付的 completeOrder 行为保持一致
             VipOrderService::upgradeToMember((int)$userInfo['id']);
 
+            // 开卡送券包:按卡配置发放优惠券(平台赠送),失败不阻断开卡
+            (new VipOrderService())->grantCouponPackage((int)$userInfo['id'], (string)($cardInfo['give_coupon_ids'] ?? ''));
+
             Db::commit();
         } catch (\Exception $e) {
             Db::rollback();

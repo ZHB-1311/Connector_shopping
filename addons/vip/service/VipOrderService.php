@@ -61,7 +61,9 @@ class VipOrderService
                 'title' => $vo['title'],
                 'price' => $vo['price'],
                 // 附带有效天数,PC 会员页要展示「有效期 X 天」与折算日均价;纯新增字段不影响 H5
-                'valid_day' => (int)$vo['valid_day']
+                'valid_day' => (int)$vo['valid_day'],
+                // 开卡赠送的优惠券 id 串(逗号分隔),PC 会员页按它显示券包权益
+                'give_coupon_ids' => (string)$vo['give_coupon_ids']
             ];
         }
 
@@ -109,7 +111,7 @@ class VipOrderService
         $cardInfo = (new VipCard())->findOne([
             'id' => $param['card_id'],
             'status' => 1
-        ], 'id,price,valid_day,free_postage,discount,integral')['data'];
+        ], 'id,price,valid_day,free_postage,discount,integral,give_coupon_ids')['data'];
 
         return dataReturn(0, 'success', $cardInfo);
     }
@@ -273,7 +275,31 @@ class VipOrderService
         // 开通会员:升级用户分组(仅注册分组 4 → 会员分组 3)
         self::upgradeToMember((int)$userInfo['id']);
 
+        // 开卡送券包:按卡配置发放优惠券,失败不阻断开卡
+        $this->grantCouponPackage((int)$userInfo['id'], (string)($cardInfo['give_coupon_ids'] ?? ''));
+
         return dataReturn(0);
+    }
+
+    /**
+     * grantCouponPackage:开卡成功后发放该卡配置的优惠券包(give_coupon_ids 逗号分隔券 id);
+     * 逐张调 giftToUser(平台赠送),单张失败只记日志不回滚开卡——券问题不影响会员开通主链路
+     */
+    public function grantCouponPackage(int $userId, ?string $couponIds): void
+    {
+        // 未配置券包直接跳过
+        if (empty($couponIds)) {
+            return;
+        }
+
+        $couponIds = array_filter(array_map('intval', explode(',', $couponIds)));
+        foreach ($couponIds as $cid) {
+            $res = (new \addons\coupon\service\CouponReceiveService())->giftToUser((int)$cid, $userId);
+            if (($res['code'] ?? -1) != 0) {
+                // 记录失败原因便于排查;主事务不回滚
+                \think\facade\Log::error('会员开卡送券失败: user=' . $userId . ' coupon=' . $cid . ' res=' . json_encode($res, JSON_UNESCAPED_UNICODE));
+            }
+        }
     }
 
     /**

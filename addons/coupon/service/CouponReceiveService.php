@@ -13,6 +13,7 @@ namespace addons\coupon\service;
 
 use addons\coupon\model\Coupon;
 use addons\coupon\model\CouponReceiveLog;
+use app\model\user\User;
 use think\db\exception\DbException;
 use think\facade\Db;
 
@@ -23,6 +24,87 @@ class CouponReceiveService
         2 => '已使用',
         3 => '已过期'
     ];
+
+    /**
+     * giftToUser:平台直接赠送一张券给指定用户(开会员送券包等系统场景),不走登录态与个人限领;
+     * 入账逻辑与 userReceive 一致:券码 uniqid、有效期按券配置固化、received_num+1、限量领完置 4;
+     * $source 写领取记录来源列(3=平台赠送);券不存在/停用/发完返回负数,不抛异常,由调用方决定是否阻断主流程
+     */
+    public function giftToUser(int $couponId, int $userId, int $source = 3): array
+    {
+        Db::startTrans();
+        try {
+            $couponModel = new Coupon();
+
+            // 锁定读券,防止并发发放超发
+            $info = $couponModel->where('id', $couponId)->where('status', 1)->lock(true)->find();
+            if (empty($info)) {
+                Db::rollback();
+                return dataReturn(-1, '优惠券异常');
+            }
+
+            // 限量券已领完则置状态并拒绝发放
+            if ($info['is_limit_num'] == 1 && $info['received_num'] >= $info['total_num']) {
+                $couponModel->updateByWhere([
+                    'status' => 4, // 已领取完
+                    'update_time' => now()
+                ], ['id' => $info['id']]);
+
+                Db::rollback();
+                return dataReturn(-2, '优惠券已经领取完了');
+            }
+
+            $userInfo = (new User())->findOne(['id' => $userId], 'id,nickname,username')['data'];
+            if (empty($userInfo)) {
+                Db::rollback();
+                return dataReturn(-3, '用户信息异常');
+            }
+
+            // 有效期:固定日期用券自带区间;领取后 N 天用发放瞬间固化
+            $startDate = '';
+            $endDate = '';
+            if ($info['validity_type'] == 1) {
+                $startDate = $info['start_time'];
+                $endDate = $info['end_time'];
+            } else if ($info['validity_type'] == 2) {
+                $startDate = now();
+                $endDate = date('Y-m-d H:i:s', strtotime('+' . $info['receive_useful_day'] . ' days'));
+            }
+
+            // 记录发放:source 标记来源(3=平台赠送),用券侧对 source 无感知
+            (new CouponReceiveLog())->insert([
+                'seller_id' => $info['seller_id'],
+                'type' => $info['coupon_type'] == 1 ? 2 : 1,
+                'code' => uniqid(),
+                'coupon_id' => $info['id'],
+                'coupon_name' => $info['name'],
+                'user_id' => $userInfo['id'],
+                'user_name' => $userInfo['nickname'] ?: $userInfo['username'],
+                'status' => 1,
+                'source' => $source,
+                'start_time' => $startDate,
+                'end_time' => $endDate,
+                'create_time' => now()
+            ]);
+
+            if ($info['is_limit_num'] == 1 && $info['received_num'] + 1 == $info['total_num']) {
+                $couponModel->updateByWhere([
+                    'status' => 4, // 已领取完
+                    'update_time' => now()
+                ], ['id' => $info['id']]);
+            }
+
+            // 变更数量
+            $couponModel->where('id', $info['id'])->inc('received_num', 1)->update();
+
+            Db::commit();
+        } catch (\Exception $e) {
+            Db::rollback();
+            return dataReturn(-10, '发放失败:' . $e->getMessage());
+        }
+
+        return dataReturn(0, 'success');
+    }
 
     /**
      * 获取我的可用的优惠券
