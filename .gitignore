@@ -42,3 +42,7 @@ frontend/web/.output_old_*/
 database/_chk.php
 database/_diag_seckill.php
 database/_dr_*
+.tmp_wm
+
+# 水印素材加工的临时工作目录（下划线开头 = 不入库）
+database/etl/watermark/_*/
