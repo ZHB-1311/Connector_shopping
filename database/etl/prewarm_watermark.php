@@ -75,7 +75,7 @@ foreach ($entries as $d) {
 }
 unset($entries);
 
-printf("[shard %d/%d] kind=%s mode=%s dirs=%d start=%s\n", $shard, $of, $kind, $mode, count($dirs));
+printf("[shard %d/%d] kind=%s mode=%s dirs=%d start=%s\n", $shard, $of, $kind, $mode, count($dirs), date('H:i:s'));
 
 foreach ($dirs as $i => $dir) {
     // 按目录下标取模分片：与 prewarm_thumbs 同一思路，保证 8 个进程处理互不相同的商品目录
