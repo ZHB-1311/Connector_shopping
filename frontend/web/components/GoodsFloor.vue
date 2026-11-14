@@ -2097,9 +2097,11 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 /* detailMedia--lg：「资料下载」页签内的资料表字号放大   goods.css:213/216 把资料名（th）和「下载」按钮（a）都钉在 12px，读起来偏小；
    这里统一提到 14px，并把按钮内边距、资料名的行距按同比例放大，避免字大了还挤在一起。
    选择器带 .detailMedia--lg，不影响其它用到 .detailMedia 的地方 */
-/* 资料下载锁定态:普通用户对资料表做毛玻璃模糊并禁止交互,中央浮层引导开通会员 */
+/* 资料下载锁定态:普通用户对资料表做毛玻璃模糊并禁止交互,中央浮层引导开通会员;
+   min-height 保证资料只有一行时浮层也有足够的舞台,不会溢出到页签栏上 */
 .detailMedia.is-locked {
   position: relative;
+  min-height: 300px;
 }
 .detailMedia.is-locked > table {
   filter: blur(7px);
