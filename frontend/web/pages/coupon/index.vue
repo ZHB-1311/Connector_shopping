@@ -21,48 +21,38 @@
         </p>
       </div>
 
-      <!-- 券列表：一行 3 张的券票卡，窄屏自动降列 -->
+      <!-- 券列表：一行 4 张的图底券票卡（与秒杀页领券区同款背景图），窄屏降列 -->
       <div v-if="list.length" class="coupon-grid">
-        <div
+        <article
           v-for="vo in list"
           :key="vo.id"
-          class="ticket"
-          :class="{ 'is-done': vo.received == 1 }"
+          class="cp-item"
+          :class="{ 'is-off': vo.received == 1 }"
         >
-          <!-- 左侧面额区：红色渐变券面，满减券显 ¥金额、折扣券显 N折 -->
-          <div class="ticket-left">
-            <div class="tl-val">
-              <template v-if="vo.type == 1">
-                <sub class="tl-sign">¥</sub><span class="tl-num">{{ formatAmount(vo.amount) }}</span>
-              </template>
-              <template v-else>
-                <span class="tl-num">{{ discountText(vo.discount) }}</span><span class="tl-unit">折</span>
-              </template>
-            </div>
-            <!-- 门槛行：满 X 元可用 / 无门槛；金额走 formatAmount 去掉 10.00 这类尾零 -->
-            <p class="tl-threshold">{{ vo.is_threshold == 1 ? `满${formatAmount(vo.threshold_amount)}元可用` : '无门槛' }}</p>
-            <!-- 每人限领多张时才提示，限领 1 张属于默认规则不必占位 -->
-            <p v-if="vo.max_receive_num > 1" class="tl-limit">每人限领 {{ vo.max_receive_num }} 张</p>
+          <!-- 竖排「优惠券」：叠在图片左侧奶油竖条上 -->
+          <span class="cp-tag">优惠券</span>
+          <!-- 大面额：满减券显「10元」、折扣券显「9.5折」；金额走 formatAmount 去掉 10.00 这类尾零 -->
+          <div class="cp-val">
+            <template v-if="vo.type == 1"><b>{{ formatAmount(vo.amount) }}</b><i>元</i></template>
+            <template v-else><b>{{ discountText(vo.discount) }}</b><i>折</i></template>
           </div>
-
-          <!-- 右侧信息区：券名 / 有效期 / 领取按钮 -->
-          <div class="ticket-right">
-            <p class="tr-name">{{ vo.name }}</p>
-            <!-- 有效期：相对天数券与固定日期券两种口径 -->
-            <p class="tr-validity">
-              <template v-if="vo.validity_type == 2">领取后 {{ vo.receive_useful_day }} 日内有效</template>
-              <template v-else>{{ vo.start_time }} 至 {{ vo.end_time }}</template>
-            </p>
-            <!-- 已领取的券按钮灰禁置灰；未领取的可点击领取 -->
-            <button
-              v-if="vo.received == 0"
-              class="tr-btn"
-              type="button"
-              @click="receive(vo.id)"
-            >立即领取</button>
-            <button v-else class="tr-btn is-disabled" type="button" disabled>已领取</button>
+          <!-- 右侧：使用门槛 + 有效期（叠在图片上方红底区，白字） -->
+          <div class="cp-right">
+            <p class="cp-rule">{{ vo.is_threshold == 1 ? '满' + formatAmount(vo.threshold_amount) + '元使用' : '无门槛使用' }}</p>
+            <p v-if="vo.validity_type == 1" class="cp-date">({{ vo.start_time }}-{{ vo.end_time }})</p>
+            <p v-else class="cp-date">(领取后{{ vo.receive_useful_day }}天内有效)</p>
           </div>
-        </div>
+          <!-- 领取按钮：透明按钮叠在图片自带的白色椭圆上；已领取置灰禁点，请求中显「领取中」 -->
+          <button
+            type="button"
+            class="cp-btn"
+            :class="{ 'is-off': vo.received == 1 }"
+            :disabled="vo.received == 1 || receivingId === vo.id"
+            @click="receive(vo.id)"
+          >
+            {{ vo.received == 1 ? '已领取' : (receivingId === vo.id ? '领取中' : '点击领取') }}
+          </button>
+        </article>
       </div>
 
       <!-- 空状态：接口无券或全部不可领时兜底展示 -->
@@ -94,6 +84,8 @@ const { loggedIn } = useAuth()
 const toast = reactive({ show: false, msg: '' })
 // 定时器句柄放在响应式对象外：纯内部状态，变化不需要触发视图更新
 let toastTimer: ReturnType<typeof setTimeout> | null = null
+// 正在领取中的券 id：防止连点重复请求，按钮同步显示「领取中」
+const receivingId = ref<number | null>(null)
 
 // 从路由 query 取券类型筛选（0=全部；后端目前只下发平台券，参数保留作占位兼容）
 const couponType = computed(() => Number(route.query.coupon_type || 0))
@@ -137,13 +129,17 @@ function showToast(msg: string) {
   toastTimer = setTimeout(() => { toast.show = false }, 2000)
 }
 
-// receive：点「立即领取」领取该券；未登录先跳登录页并带回跳地址，成功后刷新列表让按钮变「已领取」
+// receive：点「点击领取」领取该券；未登录先跳登录页并带回跳地址，成功后刷新列表让按钮变「已领取」
 async function receive(couponId: number) {
+  // 已有券在领取中就不再发起，防止连点重复领取
+  if (receivingId.value !== null) return
   // 未登录（或本地登录态丢失）都引导去登录，登录后回到当前页继续领
   if (!loggedIn.value) {
     await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
     return
   }
+  // 记录正在领取的券 id，按钮显示「领取中」并禁用
+  receivingId.value = couponId
   try {
     // 调领取接口，body 只需券 id；库存/限领校验都在接口内部完成
     await apiPost('/addons/coupon/api.userCoupon/receive', { id: couponId })
@@ -159,6 +155,9 @@ async function receive(couponId: number) {
     }
     // 其它失败（券领完/超过限领数等）把后端 msg 原样提示出来
     showToast(e?.message || '领取失败')
+  } finally {
+    // 无论成败都解除「领取中」状态，按钮恢复
+    receivingId.value = null
   }
 }
 
@@ -246,179 +245,132 @@ watch(couponType, () => {
   font-weight: 700;
 }
 
-/* ===== 券列表网格：一行 3 张，窄屏降列 ===== */
+/* ===== 券列表网格：一行 4 张，窄屏降列（与秒杀页领券区一致） ===== */
 .coupon-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
-@media (max-width: 1180px) {
+@media (max-width: 1100px) {
+  .coupon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
   .coupon-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 480px) {
   .coupon-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* ===== 券票卡：白卡两段式，左红面额区 + 虚线中缝 + 右信息区 ===== */
-.ticket {
+/* ===== 单张券：图片模板作背景（红底金币 + 奶油票面），文字/按钮按容器宽度等比叠加 ===== */
+.cp-item {
   position: relative;
-  display: flex;
-  min-height: 138px;
-  background: var(--c-card);
+  width: 100%;          /* 撑满格子，随栅格等比缩放 */
+  aspect-ratio: 1080 / 420;  /* 与背景图原始比例一致，图不变形 */
   border-radius: var(--r-md);
-  box-shadow: var(--sh-soft);
-  transition: var(--ease);
+  overflow: hidden;
+  background: url('/statics/yhuijuan.png') center / 100% 100% no-repeat;
+  container-type: inline-size;  /* 开启容器查询，内部字号用 cqw 随卡宽等比缩放 */
 }
-.ticket:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--sh-hover);
-}
-/* 中缝上下两个圆缺口：与页面底色同色（--c-bg），盖在卡片上下边缘形成「撕裂咬口」；
-   横向位置对准右侧信息区 ::before 画的虚线（红区220px + 空隙8px + 线宽中心1px - 半圆7px = 222px） */
-.ticket::before,
-.ticket::after {
-  content: '';
+/* 竖排「优惠券」：#d21f1f 与背景图里的红保持一致 */
+.cp-tag {
   position: absolute;
-  left: 222px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--c-bg);
-  z-index: 2;
+  top: 50%;
+  left: 3%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  color: #d21f1f;
+  font-size: 15px;
+  font-size: 4.2cqw;
+  font-weight: 800;
+  letter-spacing: 0.6cqw;
+  line-height: 1;
 }
-.ticket::before {
-  top: -7px;
+/* 大面额：数字大、单位小，基线对齐挤在票面中部 */
+.cp-val {
+  position: absolute;
+  top: 50%;
+  left: 16%;
+  right: 42%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  overflow: hidden;
+  color: #d21f1f;
+  white-space: nowrap;
 }
-.ticket::after {
-  bottom: -7px;
+.cp-val i {
+  font-size: 13px;
+  font-size: 4.5cqw;
+  font-style: normal;
+  font-weight: 800;
 }
-
-/* 左侧面额区：红色渐变券面（已领取时降为灰色系） */
-.ticket-left {
-  flex-shrink: 0;
-  width: 220px;
+.cp-val b {
+  font-size: 72px;
+  font-size: 22cqw;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.5cqw;
+  font-family: var(--font-mono);
+}
+/* 右侧信息：门槛 + 有效期，白字叠在图片上方红底区 */
+.cp-right {
+  position: absolute;
+  top: 13%;
+  left: 62%;
+  right: 3%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 16px 12px;
-  background: linear-gradient(135deg, var(--c-hot), var(--c-price));
-  border-radius: var(--r-md) 0 0 var(--r-md);
+  gap: 0.6cqw;
   color: #fff;
   text-align: center;
 }
-/* 面额数字：桌面 29.5px，与 ¥ 符号/单位错落排布 */
-.tl-val {
-  display: flex;
-  align-items: baseline;
-  line-height: 1;
-}
-.tl-sign {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  margin-right: 3px;
-  opacity: 0.92;
-}
-.tl-num {
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  font-family: var(--font-mono);
-}
-.tl-unit {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  margin-left: 3px;
-}
-/* 门槛胶囊：半透明白底圆角，红面上白字可读 */
-.tl-threshold {
-  max-width: 100%;
-  padding: 3px 12px;
-  border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.18);
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tl-limit {
-  font-size: var(--fs-xs);
-  opacity: 0.85;
-}
-
-/* 右侧信息区：与红面额区之间留出空隙，虚线撕裂线单独画（见 ::before） */
-.ticket-right {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 9px;
-  padding: 16px 18px 16px 22px;
-}
-/* 虚线撕裂线：画在白区内、距红区 8px——紧贴渐变边会看不出撕裂感 */
-.ticket-right::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 0;
-  bottom: 0;
-  border-left: 2px dashed var(--c-line);
-}
-.tr-name {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--c-ink);
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.tr-validity {
-  font-size: var(--fs-xs);
-  color: var(--c-muted);
-  font-family: var(--font-mono);
-}
-/* 领取按钮：全站规范的实心品牌蓝胶囊 */
-.tr-btn {
-  align-self: flex-start;
-  height: 36px;
-  padding: 0 26px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--c-accent);
+.cp-rule {
+  margin: 0;
   color: #fff;
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 15px;
+  font-size: 3.9cqw;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.cp-date {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 12px;
+  font-size: 3.1cqw;
+  line-height: 1.25;
+}
+/* 领取按钮：透明按钮叠在图片自带的白色椭圆上，字色即票面红 */
+.cp-btn {
+  position: absolute;
+  top: 71%;
+  left: 79%;
+  transform: translate(-50%, -50%);
+  width: 34%;
+  height: 22%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #d21f1f;
+  font-size: 14px;
+  font-size: 3.6cqw;
+  font-weight: 800;
+  letter-spacing: 0.1cqw;
   cursor: pointer;
-  transition: var(--ease);
 }
-.tr-btn:hover {
-  background: var(--c-accent-dark);
-}
-.tr-btn.is-disabled {
-  background: var(--c-line-2);
-  color: var(--c-label);
-  cursor: not-allowed;
-}
-
-/* 已领取的券：面额区转灰、失去 hover 效果，整体视觉退后 */
-.ticket.is-done .ticket-left {
-  background: linear-gradient(135deg, var(--c-label), var(--c-muted));
-}
-.ticket.is-done:hover {
-  transform: none;
-  box-shadow: var(--sh-soft);
-}
-.ticket.is-done .tr-name {
-  color: var(--c-muted);
+/* 已领取/领取中：字色转棕灰、不再给点击手势 */
+.cp-btn.is-off,
+.cp-btn:disabled {
+  color: #a86b4d;
+  cursor: default;
 }
 
 /* ===== 空状态：白卡居中，票券线稿图标 ===== */
@@ -469,45 +421,15 @@ watch(couponType, () => {
   transform: translateX(-50%) translateY(-8px);
 }
 
-/* ===== 窄屏适配：面额区收窄、字号降级、留白收紧 ===== */
+/* ===== 窄屏适配：页头卡留白收紧（券卡内部字号走 cqw 自适应，无需单独调） ===== */
 @media (max-width: 760px) {
   .page-head {
     padding: 16px 18px;
-  }
-  .ticket-left {
-    width: 168px;
-    padding: 14px 10px;
-  }
-  /* 缺口圆点跟着面额区宽度移动：168 + 8 + 1 - 7 = 170px，始终咬在虚线上 */
-  .ticket::before,
-  .ticket::after {
-    left: 170px;
-  }
-  .tl-num {
-    font-size: var(--fs-lg);
-  }
-  .tl-sign {
-    font-size: var(--fs-sm);
-  }
-  .ticket-right {
-    padding: 14px 14px 14px 18px;
-  }
-  .tr-name {
-    font-size: var(--fs-sm);
-  }
-  .tr-btn {
-    height: 34px;
-    padding: 0 22px;
-    font-size: var(--fs-xs);
   }
 }
 @media (max-width: 480px) {
   .coupon-body {
     padding: 14px 0 36px;
-  }
-  /* 手机上券名放宽到 1 行截断，避免右列过窄换行挤压按钮 */
-  .tr-name {
-    -webkit-line-clamp: 1;
   }
   .toast {
     max-width: 86vw;
