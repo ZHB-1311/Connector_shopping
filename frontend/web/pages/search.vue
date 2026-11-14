@@ -170,15 +170,15 @@
               <p v-if="catePathOf(g)" class="ct-row__cate" :title="catePathOf(g)">类目 {{ catePathOf(g) }}</p>
             </div>
 
-            <!-- ② 参数：arrs 是规格派生的参数投影，最多 5 行；末尾补商品描述 -->
+            <!-- ② 参数：paramRows 过滤品牌/空值并把单字符低信息量参数沉底后取 5 行；末尾补商品描述 -->
             <ul class="ct-params">
-              <li v-for="(a, i) in (g.arrs || []).slice(0, 5)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
+              <li v-for="(a, i) in paramRows(g)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
                 <em>{{ a.name }}</em>{{ a.value }}
               </li>
               <li v-if="g.sub_name" class="ct-params__row" :title="g.sub_name">
                 <em>描述</em>{{ g.sub_name }}
               </li>
-              <li v-if="!(g.arrs || []).length && !g.sub_name" class="ct-params__na">—</li>
+              <li v-if="!paramRows(g).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
 
             <!-- ③-1 领券：参数与价格梯度之间的中间列，拉取可领券一键领取 -->
@@ -199,11 +199,12 @@
               <span v-else class="ct-params__na">—</span>
             </div>
 
-            <!-- ③ 价格梯度 + 清仓角标 -->
+            <!-- ③ 价格梯度 + 清仓角标：当前数量命中的档位标红（is-hit 跟步进器数量联动），
+                 档位号用 tierNum 归一，统一显示成「100+」而不是接口原串「100+」重复拼接 -->
             <div class="ct-row__ladder">
               <p class="ct-col-label">阶梯价</p>
-              <div v-for="(t, i) in (g.listprice || []).slice(0, 6)" :key="i" class="ct-lad" :class="{ 'is-first': i === 0 }">
-                <span class="ct-lad__q">{{ t.num }}</span>
+              <div v-for="(t, i) in (g.listprice || []).slice(0, 6)" :key="i" class="ct-lad" :class="{ 'is-hit': isHitTier(g, i) }">
+                <span class="ct-lad__q">{{ tierNum(t) }}+</span>
                 <b class="ct-lad__p num">¥{{ t.price }}</b>
               </div>
               <p v-if="!(g.listprice || []).length" class="ct-params__na">面议</p>
@@ -213,12 +214,11 @@
               </p>
             </div>
 
-            <!-- ④ 库存 + 包装规格 -->
+            <!-- ④ 库存：状态签（现货/紧张/无货）+ 千分位库存数；包装单位不再在此重复（信息列 packOf 已带出） -->
             <div class="ct-row__stock">
               <p class="ct-col-label">库存</p>
               <span class="ct-stock" :class="stockLevel(g)"><i />{{ stockText(g) }}</span>
-              <span class="ct-row__stocknum num">现货 {{ g.stock ?? '--' }}</span>
-              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
+              <span class="ct-row__stocknum num">{{ fmtNum(g.stock) }}</span>
             </div>
 
             <!-- ⑤ 购买数量：总额在上、步进器在下 -->
@@ -238,7 +238,7 @@
             <div class="ct-row__acts">
               <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
               <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
-              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ g.sales }}+</p>
+              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ fmtNum(g.sales) }}+</p>
             </div>
 
             <!-- ⑦ 行底操作条：收藏 / 数据手册 / 复制料号 / 替代料数 -->
@@ -448,6 +448,18 @@ function stockText(g: any): string {
   const lv = stockLevel(g)
   return lv === 'is-in' ? '现货' : (lv === 'is-low' ? '紧张' : '无货')
 }
+/* fmtNum：大数千分位格式化（45183 → 45,183）——库存/销量加千分位一眼可读，也与「1000+」这类档位写法区分开；
+   null/undefined/空串/非数字统一回退 '--'（Number(null) 是 0，必须先拦，避免把「无数据」错显示成 0） */
+function fmtNum(v: any): string {
+  // null/undefined/空串最先拦下，保持旧 ?? '--' 的语义
+  if (v === null || v === undefined || String(v).trim() === '') return '--'
+  // 再转数字，兜住非数字字符串
+  const n = Number(v)
+  // 非法数字统一显示占位符
+  if (!Number.isFinite(n)) return '--'
+  // 整数千分位（库存/销量无小数与负数）
+  return n.toLocaleString('en-US')
+}
 function incQty(g: any) {
   qty[g.id] = Number(qty[g.id] || 0) + 1
 }
@@ -467,31 +479,62 @@ function catePathOf(g: any): string {
   if (l1 && l2 && l1 !== l2) return `${l1} > ${l2}`
   return l2 || l1
 }
-/* brandRowOf：列表接口没有 brand_name，品牌只是 arrs 里的一个参数项；
-   参数列已经会显示「品牌：xxx」，所以信息列不重复，只有 arrs 缺这项时才返回品牌名补一行 */
+/* brandRowOf：信息列的「品牌」行取值——品牌在 arrs 里是一个参数项，这里直接从 arrs 的「品牌」项取，
+   取不到再退回 brand_name / bname；参数列已把「品牌」过滤掉（paramRows），不会两处重复展示 */
 function brandRowOf(g: any): string {
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
-  if (arrs.some((a: any) => String(a?.name || '').trim() === '品牌')) return ''
-  return String(g?.brand_name || g?.bname || '').trim()
+  const hit = arrs.find((a: any) => String(a?.name || '').trim() === '品牌')
+  return String(hit?.value || g?.brand_name || g?.bname || '').trim()
+}
+/* paramRows：参数列要显示的行——与分类页同款三层过滤：① 排除「品牌」（信息列已展示）；
+   ② 排除空值（空参数浪费坑位）；③ 值只有 1 个字符的低信息量参数（如「排数：1」）稳定沉底；
+   最多取 5 行，末尾由模板另补「描述」行 */
+function paramRows(g: any): any[] {
+  const arrs = Array.isArray(g?.arrs) ? g.arrs : []
+  // 低信息量判定：值去空格后长度 ≥2 才算有内容；单字符值（「1」「无」这类）放最后
+  const infoRank = (a: any) => (String(a?.value ?? '').trim().length >= 2 ? 0 : 1)
+  return arrs
+    .filter((a: any) => String(a?.name || '').trim() !== '品牌')
+    .filter((a: any) => String(a?.value ?? '').trim() !== '')
+    .sort((a: any, b: any) => infoRank(a) - infoRank(b))
+    .slice(0, 5)
 }
 /* tierNum：阶梯档位号归一成数字（"1,000+" 这类字符串去掉非数字） */
 function tierNum(t: any): number {
   const n = parseInt(String(t?.num ?? '').replace(/[^\d]/g, ''), 10)
   return Number.isFinite(n) ? n : 0
 }
-/* rowUnitPrice：按当前数量取阶梯单价，规则与详情页 / 分类页一致：命中档→向大数量找有价档→向小数量找→接口价兜底 */
-function rowUnitPrice(g: any): number {
+/* rowUnitTier：按当前购买数量解析「生效档位 + 生效单价 + 档位下标」——单价计算与阶梯价「当前档高亮」
+   共用这一份解析，保证高亮的档位就是单价真正取的档位。规则与详情页 / 分类页一致：
+   ① 命中「档位号 ≤ 数量」的最高档且有价→用它；② 命中档无价向更小数量档找；③ 再向更大数量档找；④ 全无价回退接口价（无档位） */
+function rowUnitTier(g: any): { idx: number; tier: any; price: number } {
+  // 阶梯表缺失：没有档位概念，直接回退接口价
   const list = Array.isArray(g?.listprice) ? g.listprice : []
-  if (!list.length) return priceOf(g)
+  if (!list.length) return { idx: -1, tier: null, price: priceOf(g) }
+  // 当前数量：用户没填就按起订量，再兜底 1
   const n = Number(qty[g.id] ?? g.moq ?? 1)
+  // 找「档位号 ≤ 数量」的最高档下标（tierNum 把 "1,000+" 这类档位号归一成数字）
   let idx = -1
   list.forEach((t: any, i: number) => {
     if (tierNum(t) <= n) idx = i
   })
+  // 有价档的判断：price 必须是大于 0 的数字
   const priced = (t: any) => Number(t?.price) > 0
-  for (let i = idx; i >= 0; i--) if (priced(list[i])) return Number(list[i].price)
-  for (let i = idx + 1; i < list.length; i++) if (priced(list[i])) return Number(list[i].price)
-  return priceOf(g)
+  // 命中档无价就往更小数量档找（采购更少反而有标价时的兜底）
+  for (let i = idx; i >= 0; i--) if (priced(list[i])) return { idx: i, tier: list[i], price: Number(list[i].price) }
+  // 再往更大数量档找有价的
+  for (let i = idx + 1; i < list.length; i++) if (priced(list[i])) return { idx: i, tier: list[i], price: Number(list[i].price) }
+  // 全表无价：回退接口价，档位信息置空
+  return { idx: -1, tier: null, price: priceOf(g) }
+}
+/* rowUnitPrice：当前生效单价——从 rowUnitTier 取结果，保证与高亮档位出自同一次解析 */
+function rowUnitPrice(g: any): number {
+  return rowUnitTier(g).price
+}
+/* isHitTier：第 i 档是否是当前数量命中的生效档——阶梯价列表用它标红「你买这个数量实际用哪档价」 */
+function isHitTier(g: any, i: number): boolean {
+  // 与单价计算共用 rowUnitTier 的下标结果，天然不会高亮错档
+  return rowUnitTier(g).idx === i
 }
 /* rowTotalOf：本行总额 = 数量 × 阶梯单价；0 表示面议 */
 function rowTotalOf(g: any): number {
@@ -1219,19 +1262,24 @@ watch(() => route.fullPath, () => {
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
+/* 白底 + 细边框替代灰底：供应商图普遍自带白/浅蓝底色，灰底容器会衬出脏色块；
+   multiply 混合让图自带白底与容器融合，只留产品本体 */
 .ct-row__media {
   position: relative;
   display: block;
+  box-sizing: border-box;
   width: 120px;
   height: 120px;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   overflow: hidden;
-  background: var(--c-bg);
+  background: #fff;
 }
 .ct-row__media img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: multiply;
   transition: transform 0.28s ease;
 }
 .ct-row:hover .ct-row__media img {
@@ -1362,7 +1410,8 @@ watch(() => route.fullPath, () => {
   color: var(--c-ink-2);
   font-weight: 600;
 }
-.ct-lad.is-first .ct-lad__p {
+/* 当前档（跟随步进器数量）：主题红加粗，其余档保持灰——一眼分清「哪档在我身上生效」 */
+.ct-lad.is-hit .ct-lad__p {
   color: var(--c-hot);
   font-weight: 700;
 }
@@ -1381,11 +1430,8 @@ watch(() => route.fullPath, () => {
 }
 .ct-row__stocknum {
   color: var(--c-ink-2);
-  font-size: 13px;
-}
-.ct-row__packunit {
-  color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 /* ⑤-1 领券列（参数与价格梯度之间）：展示一张可领券，点「领券」领取 */
 .ct-row__coupon {
@@ -1520,14 +1566,12 @@ watch(() => route.fullPath, () => {
   height: 13px;
   flex: 0 0 auto;
 }
+/* 替代料(N)：与其它工具项同底同边框，仅文字用主题色做轻强调（此处是列底工具条里的纯展示项，不可点） */
 .ct-row__alt {
-  border-color: transparent;
-  background: var(--c-accent-soft);
   color: var(--c-accent);
   cursor: default;
 }
 .ct-row__alt:hover {
-  border-color: transparent;
   color: var(--c-accent);
 }
 

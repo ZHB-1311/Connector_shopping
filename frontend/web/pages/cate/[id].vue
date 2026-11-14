@@ -321,14 +321,14 @@
               <li v-if="!paramRows(g).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
 
-            <!-- 价格：当前单价（红）+ 阶梯价（除首档外灰色）；可领券以小胶囊挂在右上角，已领则完全不占位 -->
+            <!-- 价格：当前档位+单价（红，档位跟数量走）+ 余下阶梯（灰，档位号用 tierNum 归一避免出现「100++」）；可领券以小胶囊挂在下方 -->
             <div class="ct-row__price">
               <div class="ct-lad">
-                <span class="ct-lad__q">1+</span>
+                <span class="ct-lad__q">{{ rowTierLabel(g) }}</span>
                 <b class="ct-lad__p num">{{ rowUnitText(g) }}</b>
               </div>
               <div v-for="(t, i) in ladderTail(g)" :key="i" class="ct-lad is-tail">
-                <span class="ct-lad__q">{{ t.num }}+</span>
+                <span class="ct-lad__q">{{ tierNum(t) }}+</span>
                 <b class="ct-lad__p num">¥{{ t.price }}</b>
               </div>
               <p v-if="!ladderTail(g).length && !(g.listprice || []).length" class="ct-params__na">面议</p>
@@ -350,14 +350,15 @@
               </button>
             </div>
 
-            <!-- 库存 + 包装规格：圆点着色直接跟数字（红/绿/橙），状态文案放 title 里，不再单占一行 -->
+            <!-- 库存 + 包装规格：圆点着色跟数字（红/绿/橙），库存数走千分位；包装数与库存数是两类信息，
+                 用「包装」前缀 + 更小更淡的字明确分层，避免把「包装 1000编带」误读成库存 -->
             <div class="ct-row__stock">
               <span
                 class="ct-row__stocknum num"
                 :class="stockLevel(g)"
                 :title="stockText(g)"
-              ><i />{{ g.stock ?? '--' }}</span>
-              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">{{ g.bzs || '—' }}{{ g.bzdw || '' }}</span>
+              ><i />{{ fmtNum(g.stock) }}</span>
+              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">包装 {{ g.bzs }}{{ g.bzdw }}</span>
             </div>
 
             <!-- 购买数量：步进器在上、小计在下（先因后果）；小计不再用热红，只保留单价一处红 */
@@ -377,7 +378,7 @@
             <div class="ct-row__acts">
               <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
               <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
-              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ g.sales }}+</p>
+              <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ fmtNum(g.sales) }}+</p>
             </div>
           </article>
         </div>
@@ -796,20 +797,39 @@ function tierNum(t: any): number {
   const n = parseInt(String(t?.num ?? '').replace(/[^\d]/g, ''), 10)
   return Number.isFinite(n) ? n : 0
 }
-// rowUnitPrice：按当前购买数量取阶梯单价，规则与详情页 GoodsFloor.unitPrice 一致——
-// ① 命中「档位号 ≤ 数量」的最高档且有价→用它；② 该档无价往更大数量档找；③ 再往更小数量档找；④ 全无价回退接口价，仍为 0 即面议
-function rowUnitPrice(g: any): number {
+// rowUnitTier：按当前购买数量解析「生效档位 + 生效单价 + 档位下标」——单价计算与价格列首行的档位标签
+// 共用这一份逻辑，避免两处各写一套导致标签和价格对不上。规则与详情页 GoodsFloor.unitPrice 一致：
+// ① 命中「档位号 ≤ 数量」的最高档且有价→用它；② 命中档无价向更小数量档找；③ 再向更大数量档找；④ 全无价回退接口价（无档位）
+function rowUnitTier(g: any): { idx: number; tier: any; price: number } {
+  // 阶梯表缺失：没有档位概念，直接回退接口价
   const list = Array.isArray(g?.listprice) ? g.listprice : []
-  if (!list.length) return priceOf(g)
+  if (!list.length) return { idx: -1, tier: null, price: priceOf(g) }
+  // 当前数量：用户没填就按起订量，再兜底 1
   const n = Number(qty[g.id] ?? g.moq ?? 1)
+  // 找「档位号 ≤ 数量」的最高档下标（tierNum 把 "1,000+" 这类档位号归一成数字）
   let idx = -1
   list.forEach((t: any, i: number) => {
     if (tierNum(t) <= n) idx = i
   })
+  // 有价档的判断：price 必须是大于 0 的数字
   const priced = (t: any) => Number(t?.price) > 0
-  for (let i = idx; i >= 0; i--) if (priced(list[i])) return Number(list[i].price)
-  for (let i = idx + 1; i < list.length; i++) if (priced(list[i])) return Number(list[i].price)
-  return priceOf(g)
+  // 命中档无价就往更小数量档找（采购更少反而有标价时的兜底）
+  for (let i = idx; i >= 0; i--) if (priced(list[i])) return { idx: i, tier: list[i], price: Number(list[i].price) }
+  // 再往更大数量档找有价的
+  for (let i = idx + 1; i < list.length; i++) if (priced(list[i])) return { idx: i, tier: list[i], price: Number(list[i].price) }
+  // 全表无价：回退接口价，档位信息置空
+  return { idx: -1, tier: null, price: priceOf(g) }
+}
+// rowUnitPrice：当前生效单价——从 rowUnitTier 取结果，保证与档位标签永远出自同一次解析
+function rowUnitPrice(g: any): number {
+  return rowUnitTier(g).price
+}
+// rowTierLabel：价格列首行的档位标签，跟随当前数量（买 500 显示「500+」而不是写死的「1+」），
+// 与下方灰色阶梯档形成「哪档在我身上生效」的对照；没有命中档位（走接口价兜底）时回退「1+」
+function rowTierLabel(g: any): string {
+  // 取生效档位；档位号归一成数字，脏数据（0）也回退 1+，避免渲染出「0+」
+  const n = tierNum(rowUnitTier(g).tier)
+  return n > 0 ? `${n}+` : '1+'
 }
 // rowTotalOf：本行总额 = 数量 × 阶梯单价；返回 0 表示面议（文案由 rowTotalText 决定）
 function rowTotalOf(g: any): number {
@@ -835,12 +855,18 @@ function ladderTail(g: any): any[] {
   const list = Array.isArray(g?.listprice) ? g.listprice : []
   return list.slice(1, 3)
 }
-// paramRows：参数列要显示的行——排除「品牌」（已在信息列副信息行展示），最多 6 项；
-// 参数列是 3 行 × 2 列，6 项正好填满 164px 行高的内容区，多出来的不显示
+// paramRows：参数列要显示的行——最多 6 项（3 行 × 2 列，正好填满 150px 行高的内容区）。
+// 三层过滤：① 排除「品牌」（已在信息列副信息行展示）；② 排除空值（空参数纯粹浪费坑位）；
+// ③ 值只有 1 个字符的低信息量参数（如「排数：1」「端口数量：1」）稳定沉底，
+// 让 6 个坑位优先留给「安装方式 / 协议标准」这类真正帮用户做决策的参数
 function paramRows(g: any): any[] {
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
+  // 低信息量判定：值去掉首尾空格后长度 ≥2 视为有信息量，排 0；单字符值排 1 沉底
+  const infoRank = (a: any) => (String(a?.value ?? '').trim().length >= 2 ? 0 : 1)
   return arrs
     .filter((a: any) => String(a?.name || '').trim() !== '品牌')
+    .filter((a: any) => String(a?.value ?? '').trim() !== '')
+    .sort((a: any, b: any) => infoRank(a) - infoRank(b))
     .slice(0, 6)
 }
 // claimableCoupon：可领取的券——已领的券在列表里没有任何信息价值，直接不渲染，避免「已领」胶囊常驻制造噪音
@@ -923,6 +949,18 @@ function stockLevel(g: any): string {
 function stockText(g: any): string {
   const lv = stockLevel(g)
   return lv === 'is-in' ? '现货' : (lv === 'is-low' ? '紧张' : '无货')
+}
+// fmtNum：大数千分位格式化（45183 → 45,183）——库存/销量这类大数字加千分位后一眼可读，
+// 也和包装数「1000+」这种档位写法在视觉上区分开；null/undefined/空串/非数字统一回退 '--'（保持旧 ?? '--' 语义，不渲染 NaN/0）
+function fmtNum(v: any): string {
+  // null/undefined/空串要最先拦下：Number(null) 是 0，直接转会把「无数据」错显示成 0
+  if (v === null || v === undefined || String(v).trim() === '') return '--'
+  // 再转数字，兜住非数字字符串
+  const n = Number(v)
+  // 非法数字统一显示占位符
+  if (!Number.isFinite(n)) return '--'
+  // 整数千分位；库存/销量不存在小数与负数，直接按整数处理
+  return n.toLocaleString('en-US')
 }
 function incQty(g: any) {
   const cur = Number(qty[g.id] || 0)
@@ -2407,21 +2445,26 @@ watch(
   padding-bottom: 10px;
 }
 
-/* ---- 图片：104px 方块，垂直居中于 140px 内容区 ---- */
+/* ---- 图片：104px 方块，垂直居中于 140px 内容区。
+     白底 + 细边框替代原来的灰底：供应商图普遍带自己的底色（白/浅蓝），
+     灰底容器会衬出一块「脏色块」，白底配合 multiply 混合让图自带的白底与容器融为一体 */
 .ct-row__media {
   position: relative;
   display: block;
   align-self: center;
+  box-sizing: border-box;
   width: 104px;
   height: 104px;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   overflow: hidden;
-  background: var(--c-bg);
+  background: #fff;
 }
 .ct-row__media img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: multiply;      /* 图自带的白底与容器白底相乘融合，只留产品本体 */
   transition: transform 0.28s ease;
 }
 .ct-row:hover .ct-row__media img {
@@ -2588,22 +2631,23 @@ watch(
   height: 13px;
   flex: 0 0 auto;
 }
-/* 替代料(N)：仅展示不可点 */
+/* 替代料(N)：可点，跳商品详情——用主题色文字做轻强调（不带填充底色），
+   与 .is-on 的「已激活」胶囊态区分开：底色填充只给「用户主动勾选/开启」的状态用 */
 .ct-row__alt {
   border-color: transparent;
-  background: var(--c-accent-soft);
+  background: transparent;
   color: var(--c-accent);
-  cursor: default;
 }
 .ct-row__alt:hover {
-  border-color: transparent;
   color: var(--c-accent);
 }
 
-/* 参数：双列排布（名称定宽 + 值省略），最多 6 项 = 3 行 × 2 列，正好填满 164px 行高的内容区 */
+/* 参数：双列排布，最多 6 项 = 3 行 × 2 列，正好填满 150px 行高的内容区。
+   标签列用 auto 自适应宽度（取该列最长标签），保证「额定电流」这类 4-5 字标签永不截断，
+   且同列标签左缘、值左缘仍然上下对齐；em 再加 max-width 兜底超长标签 */
 .ct-params {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 64px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
   align-content: start;
   column-gap: 8px;
   row-gap: 2px;
@@ -2619,6 +2663,7 @@ watch(
   display: contents;
 }
 .ct-params__row em {
+  max-width: 84px;               /* 兜底：个别超长参数名最多显示 ~6 字，超出省略，完整名看行 title */
   color: var(--c-label);
   font-size: 12.5px;
   font-style: normal;
@@ -2668,9 +2713,10 @@ watch(
   font-size: 12.5px;
   line-height: 18px;
 }
-/* 档位标签定宽：1+/100+/1000+ 左对齐成一列，价格数字随之纵向对齐 */
+/* 档位标签定宽：首行可能是「1000+」这类 5 字符档位（跟随当前数量），44px 保证不挤压价格数字，
+   1+/100+/1000+ 左对齐成一列，价格数字随之纵向对齐 */
 .ct-lad__q {
-  flex: 0 0 36px;
+  flex: 0 0 44px;
   color: var(--c-label);
   font-size: 12px;
 }
@@ -2717,11 +2763,14 @@ watch(
 }
 .ct-row__stocknum.is-in i { background: var(--c-green); }
 .ct-row__stocknum.is-low i { background: var(--c-warn); }
+/* 包装规格：比库存数更小更淡，再配模板里的「包装」前缀，与库存数明确分成两层信息 */
 .ct-row__packunit {
+  margin-top: 2px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 18px;
   white-space: nowrap;
+  opacity: 0.85;
 }
 /* 领券：价格列内联小胶囊（不再绝对定位压价），只在有「未领取」的券时出现 */
 .ct-cpn__btn {
@@ -2881,7 +2930,7 @@ watch(
   .ct-row__info { grid-row: 1; overflow: visible; }
   .ct-params {
     grid-row: 2;
-    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     overflow: visible;
   }
   /* 窄屏右栏变宽，两列网格会把「品牌 / 编码」拉得过开；改回单行自动换行 */
