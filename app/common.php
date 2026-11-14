@@ -680,6 +680,32 @@ function goods_viewer_is_staff(): bool
     return $staff;
 }
 
+/**
+ * verify_goods_admin：校验「商品信息修改」权限，不通过直接输出 401/403 JSON 并退出。
+ * 放行条件：前台 JWT 是管理员/运维（sp_user.group_id 1/2），或带后台登录态（role_id=1，或有 goods/edit 权限节点）。
+ * 供 app/api 与 app/index 两处 ajaxsubmit / ajaxsubmitcont 共用，逻辑与原 api 控制器私有 verifyAdmin 一致（2026-11-14 收口）。
+ */
+function verify_goods_admin(): void
+{
+    if (goods_viewer_is_staff()) {
+        return;  // 前台登录的管理员/运维直接放行（内部查 sp_user.group_id，带 try/catch 兜底）
+    }
+    $token = cookie('admin_token');          // 后台登录态优先取 cookie（/backend 页面场景）
+    if (empty($token)) {
+        $token = getHeaderToken();           // cookie 没有再取 Authorization 头（接口直连场景）
+    }
+    $admin = $token ? getJWT($token) : null;
+    if (empty($admin)) {
+        exit(json_encode(dataReturn(401, '请先登录')));   // 无任何有效身份：401
+    }
+    if (intval($admin['role_id'] ?? 0) !== 1) {
+        $authMap = cache('admin_' . $admin['id'] . '_auth_node');   // 非超管：查该后台账号的权限节点缓存
+        if (!isset($authMap['goods/edit'])) {
+            exit(json_encode(dataReturn(403, '您无权限')));          // 没有 goods/edit 节点：403
+        }
+    }
+}
+
 /** 水印缓存地址 → 源图地址（仅处理 /storage/watermark_image_cache/ 前缀） */
 function goods_unwatermark_url(string $url): string
 {

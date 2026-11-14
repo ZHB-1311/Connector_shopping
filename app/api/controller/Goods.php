@@ -197,29 +197,7 @@ class Goods extends BaseController
      */
     private function verifyAdmin()
     {
-        // 前台登录用户：管理员 / 运维 放行
-        $front = getJWT(getHeaderToken());
-        if (!empty($front['id'])) {
-            $group = User::where('id', $front['id'])->value('group_id');
-            if (in_array(intval($group), [1, 2], true)) {
-                return;
-            }
-        }
-
-        // 后台管理登录态
-        $token = cookie('admin_token');
-        if (empty($token)) {
-            $token = getHeaderToken();
-        }
-        $admin = getJWT($token);
-        if (empty($admin)) {
-            exit(json_encode(dataReturn(401, '请先登录')));
-        }
-        if (intval($admin['role_id'] ?? 0) !== 1) {
-            $authMap = cache('admin_' . $admin['id'] . '_auth_node');
-            if (!isset($authMap['goods/edit'])) {
-                exit(json_encode(dataReturn(403, '您无权限')));
-            }
-        }
+        // 统一走 app/common.php 的公共实现（与 app/index 同名入口共用一份逻辑，避免两处漂移）
+        verify_goods_admin();
     }
 }

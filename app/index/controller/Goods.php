@@ -85,6 +85,8 @@ class Goods extends Base
 
     public function ajaxsubmit(GoodsService $goodsService){
 
+        // 先过权限再动数据：仅前台管理员/运维或后台授权账号可改商品（修复：此前只拦 isAjax，公网可匿名改商品）
+        verify_goods_admin();
         if (request()->isAjax()) {
             return json($goodsService->ajaxSubmit(input('param.')));
         }
@@ -92,6 +94,8 @@ class Goods extends Base
     }
     public function ajaxsubmitcont(GoodsService $goodsService){
 
+        // 同 ajaxsubmit：先鉴权再进业务（verify_goods_admin 不通过会直接 401/403 退出）
+        verify_goods_admin();
         if (request()->isAjax()) {
             return json($goodsService->ajaxSubmitCont(input('param.')));
         }
