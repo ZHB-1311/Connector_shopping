@@ -20,10 +20,10 @@
         <!-- 金色会员徽标:皇冠 SVG + 文案 -->
         <span class="vip-hero__badge">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.6 7.6 12 12 5.8 16.4 12 21 8.6 19.4 17H4.6L3 8.6Z" fill="currentColor" /></svg>
-          <i>正式会员</i>
+          <i>VIP会员</i>
         </span>
 
-        <h1 class="vip-hero__ttl">{{ vipActive ? '您已是正式会员' : '开通正式会员' }}</h1>
+        <h1 class="vip-hero__ttl">{{ vipActive ? '您已是VIP会员' : '开通VIP会员' }}</h1>
         <p class="vip-hero__sub">
           {{ vipActive ? `有效期至 ${endTime}` : '一次开通,即刻生效' }}
         </p>
@@ -55,7 +55,7 @@
         <template v-else>
           <header class="vip-plans__hd">
             <h2 class="vip-plans__ttl">选择套餐</h2>
-            <span class="vip-plans__hint">支付成功即成为正式会员,到期不自动扣费</span>
+            <span class="vip-plans__hint">支付成功即成为VIP会员,到期不自动扣费</span>
           </header>
 
           <div v-if="loading" class="vip-state">套餐加载中…</div>
@@ -88,6 +88,7 @@
 
               <ul class="plan-card__meta">
                 <li>有效期 {{ c.valid_day || '-' }} 天</li>
+                <li>无限下载 PDF 工程图</li>
                 <li>到期不自动扣费</li>
               </ul>
 
@@ -602,7 +603,9 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
 }
 /* 身份状态条 */
 .vip-hero__chip {
-  display: inline-flex;
+  /* 块级化独占一行,避免与「选择套餐」按钮挤在同一行 */
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   padding: 7px 14px;
@@ -628,9 +631,10 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
   background: #4ade80;
   box-shadow: 0 0 8px rgba(74, 222, 128, 0.8);
 }
-/* Hero CTA:金色大按钮 */
+/* Hero CTA:金色大按钮;flex 块级让它单独一行,与身份条拉开间距 */
 .vip-hero__cta {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   margin-top: 22px;

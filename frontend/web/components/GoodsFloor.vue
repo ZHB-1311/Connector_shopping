@@ -543,7 +543,7 @@
                     <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="12" cy="15" r="1.5" fill="currentColor" /></svg>
                   </span>
                   <p class="dl-lock__ttl">会员专属资料下载</p>
-                  <p class="dl-lock__sub">开通正式会员,即可下载 PDF 工程图、2D / 3D 图等全部资料</p>
+                  <p class="dl-lock__sub">开通VIP会员,即可下载 PDF 工程图、2D / 3D 图等全部资料</p>
                   <NuxtLink to="/vip" class="dl-lock__btn">解锁会员获取更多权益</NuxtLink>
                 </div>
               </div>
