@@ -685,9 +685,10 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
 }
 .vip-plans__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 自适应列数:2 张卡时两列,3 张(季/半年/年)时三列,窄屏由下方媒体查询收成单列 */
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 20px;
-  max-width: 860px;
+  max-width: 980px;
 }
 /* 套餐卡 */
 .plan-card {
@@ -806,7 +807,7 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
 
 /* 规则说明一行 */
 .vip-note {
-  max-width: 860px;
+  max-width: 980px;
   margin: 16px 0 0;
   color: var(--c-muted);
   font-size: 12.5px;
@@ -815,7 +816,7 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
 
 /* 已开通状态面板 */
 .vip-panel {
-  max-width: 860px;
+  max-width: 980px;
   padding: 34px 30px;
   background: var(--c-card);
   border: 1px solid var(--c-line);
@@ -845,7 +846,7 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
   font-size: var(--fs-xs);
 }
 .vip-orders__list {
-  max-width: 860px;
+  max-width: 980px;
   background: var(--c-card);
   border: 1px solid var(--c-line);
   border-radius: var(--r-lg);
@@ -896,7 +897,7 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
   color: var(--c-green);
 }
 .vip-orders__empty {
-  max-width: 860px;
+  max-width: 980px;
   margin: 0;
   padding: 22px;
   color: var(--c-muted);
@@ -920,7 +921,7 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
 
 /* 加载/空态与错误条 */
 .vip-state {
-  max-width: 860px;
+  max-width: 980px;
   padding: 30px 0;
   color: var(--c-label);
   font-size: var(--fs-sm);
@@ -930,7 +931,7 @@ useHead(() => ({ title: '会员中心 - 电子元器件之家' }))
   border-radius: var(--r-lg);
 }
 .vip-err {
-  max-width: 860px;
+  max-width: 980px;
   margin: 0 0 14px;
   padding: 8px 12px;
   border-radius: var(--r-xs);
