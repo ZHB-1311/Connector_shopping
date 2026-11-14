@@ -20,29 +20,40 @@ class UserCollectService
 {
     /**
      * 获取我的收藏
+     * 联 goods 取当前展示图：收藏表 goods_pic 是收藏当时的快照，老数据存的旧站路径
+     * （大写 Product/ 目录）在新服务器磁盘上不存在会 404，展示图必须以商品当前主图为准
      * @param array $param
      * @return array
      */
     public function getMyCollect(array $param): array
     {
-        $userCollectModel = new UserCollection();
-        $uid = $param['uid']??0;
-
-        if( $uid > 0  ){
-            return $userCollectModel->getPageList($param['limit'], [
-                'user_id' =>$uid
-            ]);
-        }else{
+        $limit = intval($param['limit'] ?? 10);
+        // 支持外部指定 uid（保留原行为），没传就取当前登录的前台用户
+        $uid = intval($param['uid'] ?? 0);
+        if ($uid <= 0) {
             $userInfo = getUserInfo();
-            if(!$userInfo){
+            if (!$userInfo) {
                 $userInfo = getFrontUserInfo();
             }
-
-            return $userCollectModel->getPageList($param['limit'], [
-                'user_id' =>$userInfo['id']
-            ]);
+            $uid = intval($userInfo['id'] ?? 0);
         }
 
+        // 联 goods 拿主图字段；显式列出列名，避免 f.* 与联表字段重名
+        $list = \think\facade\Db::name('user_collection')->alias('f')
+            ->leftJoin('goods g', 'g.id = f.goods_id')
+            ->where('f.user_id', $uid)
+            ->field('f.id, f.goods_id, f.goods_name, f.goods_pic, f.price, f.create_time, g.logoimg, g.slider_image')
+            ->order('f.id desc')
+            ->paginate($limit)->toArray();
+
+        // 每行展示图：优先商品当前主图（走 goods_display_img 统一出口，内部处理管理员原图/普通用户水印图），
+        // 商品主图缺失再用快照兜底
+        foreach ($list['data'] as &$row) {
+            $row['goods_pic'] = goods_display_img($row['logoimg'], $row['slider_image'], false) ?: (string) $row['goods_pic'];
+        }
+        unset($row);
+
+        return dataReturn(0, 'success', $list);
     }
 
     /**

@@ -188,7 +188,9 @@
       <aside class="ix-panel">
         <div class="ix-panel__user">
           <span class="ix-panel__avatar">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.7" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M4.8 20c.6-3.6 3.7-5.6 7.2-5.6s6.6 2 7.2 5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+            <!-- 头像：登录且后端返回了 avatar 地址时显示真实头像，否则保留默认小人图标 -->
+            <img v-if="loggedIn && user?.avatar" :src="user.avatar" alt="" />
+            <svg v-else width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.7" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M4.8 20c.6-3.6 3.7-5.6 7.2-5.6s6.6 2 7.2 5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
           </span>
           <div class="ix-panel__hello">
             <p class="ix-panel__hi">
@@ -1763,6 +1765,13 @@ onUnmounted(() => {
   border-radius: 50%;
   background: var(--c-accent-soft);
   color: var(--c-accent);
+}
+/* 真实头像铺满圆形容器：超出裁成圆形，加载失败由 app.vue 全局兜底打 is-imgfail 隐藏 */
+.ix-panel__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .ix-panel__hi {
   margin: 0;
