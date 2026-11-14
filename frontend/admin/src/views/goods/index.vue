@@ -402,7 +402,9 @@ function filterCateNode(value, data) {
   return (data?.children || []).some((child) => filterCateNode(value, child))
 }
 
-function firstImg(row) { const a = imgList(row); return a.length ? a[0] : '' }
+// firstImg：列表格小图地址——优先用后端算好的 400px 缩略图（thumb_img，单张几十 KB），
+// 没有再回退轮播原图；点击放大预览仍走 :preview-src-list 的原图列表，不受影响
+function firstImg(row) { return (row && row.thumb_img) || (imgList(row)[0] || '') }
 // 图片列表来自 slider_image（JSON 字符串），每行渲染会问到 3 次以上（v-if / :src / 预览列表），
 // 用 WeakMap 按行对象缓存解析结果，避免同一个 JSON 反复 parse。
 const imgCache = new WeakMap()

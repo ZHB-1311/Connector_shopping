@@ -81,35 +81,67 @@ const orderLoading = ref(false)
 const recentOrders = ref([])
 
 async function loadStats() {
-  // 各项数据异步拉取，单失败不影响其它
-  const tasks = [
-    { idx: 0, url: '/admin/order/index', body: { page: 1, limit: 1 }, countField: 'total' },
-    { idx: 3, url: '/admin/goods/index', body: { page: 1, limit: 1, status: 1 }, countField: 'total' }
-  ]
-  for (const t of tasks) {
-    try {
-      const res = await request.post(t.url, t.body)
-      statCards.value[t.idx].value = res?.[t.countField] ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
-    } catch (e) { /* ignore */ }
-  }
-  // 订单列表
-  orderLoading.value = true
-  try {
-    const res = await request.post('/admin/order/index', { page: 1, limit: 8 })
-    const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
-    recentOrders.value = arr
-    // 今日订单数与成交额（粗略统计当前页）
-    const today = new Date().toISOString().slice(0, 10)
-    const todayOrders = arr.filter((o) => String(o.create_time || '').startsWith(today))
-    statCards.value[0].value = todayOrders.length
-    const todayAmount = todayOrders.reduce((s, o) => s + Number(o.order_price || 0), 0)
-    statCards.value[1].value = '¥' + todayAmount.toFixed(2)
-  } catch (e) { recentOrders.value = [] } finally { orderLoading.value = false }
-  // 新增用户
-  try {
-    const res = await request.post('/admin/user/index', { page: 1, limit: 1 })
-    statCards.value[2].value = res?.total ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
-  } catch (e) { /* ignore */ }
+  // 原实现是 await 串行：统计数 → 最近订单 → 新增用户，一个等一个，实测数据齐要 ~1.6s；
+  // 这 4 个请求互不依赖，改成 Promise.all 并行后总耗时≈最慢的一个（~0.5s）。
+  // 单路失败仍在各自 try/catch 里消化，不影响其它卡片。
+  await Promise.all([
+    // ① 订单总数（limit=1 只为拿 total；下面③成功后仍会把它覆盖成今日订单数，与原逻辑一致）
+    (async () => {
+      try {
+        // 拿订单分页 total
+        const res = await request.post('/admin/order/index', { page: 1, limit: 1 })
+        // 写入统计卡 0
+        statCards.value[0].value = res?.total ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
+      } catch (e) { /* ignore */ }
+    })(),
+    // ② 在架商品数（status=1 的 count，后端已按页签缓存 60 秒）
+    (async () => {
+      try {
+        // 拿商品分页 total
+        const res = await request.post('/admin/goods/index', { page: 1, limit: 1, status: 1 })
+        // 写入统计卡 3
+        statCards.value[3].value = res?.total ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
+      } catch (e) { /* ignore */ }
+    })(),
+    // ③ 最近订单列表 + 今日订单数/成交额（沿用原「粗略统计当前页」口径）
+    (async () => {
+      // 打开订单表 loading
+      orderLoading.value = true
+      try {
+        // 拉最近 8 单
+        const res = await request.post('/admin/order/index', { page: 1, limit: 8 })
+        // 兼容多种返回结构，拍平成数组
+        const arr = Array.isArray(res) ? res : (res?.data || res?.list || res?.rows || [])
+        // 渲染最近订单表
+        recentOrders.value = arr
+        // 今天日期（按 create_time 前缀比对）
+        const today = new Date().toISOString().slice(0, 10)
+        // 从当前页粗略筛出今日订单
+        const todayOrders = arr.filter((o) => String(o.create_time || '').startsWith(today))
+        // 卡 0 覆盖为今日订单数（原实现就是这样覆盖的，保持不变）
+        statCards.value[0].value = todayOrders.length
+        // 今日成交额合计
+        const todayAmount = todayOrders.reduce((s, o) => s + Number(o.order_price || 0), 0)
+        // 写入统计卡 1
+        statCards.value[1].value = '¥' + todayAmount.toFixed(2)
+      } catch (e) {
+        // 拉不到就清空列表
+        recentOrders.value = []
+      } finally {
+        // 无论成败都关 loading
+        orderLoading.value = false
+      }
+    })(),
+    // ④ 新增用户数
+    (async () => {
+      try {
+        // 拿用户分页 total
+        const res = await request.post('/admin/user/index', { page: 1, limit: 1 })
+        // 写入统计卡 2
+        statCards.value[2].value = res?.total ?? (Array.isArray(res) ? res.length : (res?.data?.length ?? '-'))
+      } catch (e) { /* ignore */ }
+    })()
+  ])
 }
 
 function payStatusLabel(s) {

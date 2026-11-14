@@ -52,7 +52,10 @@ class AutoAppraise extends Command
                 if ($overTime < now()) {
                     $userInfo = $userModel->findOne(['id' => $vo['user_id']], 'nickname,avatar')['data'];
 
-                    $detailItems = app\model\order\OrderItem::hydrate($vo['details'] ?? '[]');
+                    // 原写法少了全局反斜杠：在 app\command 命名空间下被解析成 app\command\app\model\...，
+                    // 导致每天 02:10 的自动评价定时任务直接 fatal（runtime/log 有 Class not found）。
+                    // hydrate 自身兼容数组/JSON 串/空值（见 OrderItem::hydrate），无需在外面预处理
+                    $detailItems = \app\model\order\OrderItem::hydrate($vo['details'] ?? '[]');
                     foreach ($detailItems as $v) {
                         $userOrderService->doAppraise([
                             'content' => '自动评价',

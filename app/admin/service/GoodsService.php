@@ -252,6 +252,15 @@ class GoodsService
         }
 
         foreach ($items as $item) {
+            // 列表小图缩略地址：slider_image 是 JSON 数组字符串，取首图映射成 400px WebP 缩略图
+            // （原图最大 7MB、一屏能拖 4.5MB+，直接出原图是后台列表「数据渲染卡顿」的主因）；
+            // ThumbService 对非 /storage 地址（外链/data:）原样返回，无需另判。
+            $sliderArr = @json_decode((string) $item->slider_image, true);
+            // 首图存在才映射，空轮播给空串，前端按真值判断是否渲染图片
+            $firstImg = is_array($sliderArr) && !empty($sliderArr[0]) ? (string) $sliderArr[0] : '';
+            // thumb_img 只供列表小图使用；点击放大预览仍走 slider_image 原图
+            $item->thumb_img = \app\service\ThumbService::url($firstImg);
+
             $item->fl = isset($flSet[$item->id]) ? 1 : 0;
 
             $cids = $relMap[$item->id] ?? [];
