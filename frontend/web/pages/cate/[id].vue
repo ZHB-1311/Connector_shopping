@@ -361,7 +361,7 @@
               <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">包装 {{ g.bzs }}{{ g.bzdw }}</span>
             </div>
 
-            <!-- 购买数量：步进器在上、小计在下（先因后果）；小计不再用热红，只保留单价一处红 */
+            <!-- 购买数量：步进器在上、小计在下（先因后果）；小计不再用热红，只保留单价一处红 -->
             <div class="ct-row__qty">
               <div class="ct-stepper">
                 <button type="button" aria-label="减少" @click="decQty(g)">−</button>
