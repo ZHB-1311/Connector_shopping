@@ -2990,12 +2990,14 @@ watch(
     margin-top: 4px;
     padding-top: 0;
   }
-  /* 券列窄屏改横排：胶囊 + 门槛小字并排，跟在参数后面不占整行 */
+  /* 券列窄屏改横排：胶囊 + 门槛小字并排，跟在参数后面不占整行；
+     justify-content 要改回 flex-start——基础样式的 center 在纵排是垂直居中、横排会变成水平居中 */
   .ct-row__coupon {
     grid-row: 3;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-start;
     gap: 0 8px;
     overflow: visible;
   }
