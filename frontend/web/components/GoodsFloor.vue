@@ -468,25 +468,28 @@
           <div
             data-section="5"
             class="detailQues detailTab_itm"
-            :class="{ 'is-active': activeTab === 5, 'is-locked': !isMember }"
+            :class="{ 'is-active': activeTab === 5 }"
             style="min-height: 300px"
           >
             <template v-if="pdfUrl">
-              <iframe v-if="isPdf" :src="pdfFrameUrl" class="pdf-frame" />
-              <a v-else :href="pdfUrl" target="_blank"><img :src="pdfUrl" class="pdf-img" /></a>
+              <!-- 会员:完整阅读器,可下载/打印 -->
+              <iframe v-if="isMember && isPdf" :src="pdfFrameUrl" class="pdf-frame" />
+              <a v-else-if="isMember" :href="pdfUrl" target="_blank"><img :src="pdfUrl" class="pdf-img" /></a>
+              <!-- 普通用户:PDF.js 画布只读预览——只有画面没有工具栏,禁右键,不给下载 -->
+              <div v-else class="pdf-readonly">
+                <div class="pdf-readonly__bar">
+                  <span class="pdf-readonly__meta num">第 {{ pdfPage }} / {{ pdfTotal || '-' }} 页</span>
+                  <span class="pdf-readonly__acts">
+                    <button type="button" :disabled="pdfPage <= 1" @click="pdfPage--">上一页</button>
+                    <button type="button" :disabled="pdfPage >= pdfTotal" @click="pdfPage++">下一页</button>
+                  </span>
+                  <span class="pdf-readonly__tip">{{ pdfErr ? ('预览失败: ' + pdfErr) : '在线预览(水印版) · 下载请开通会员' }}</span>
+                  <NuxtLink to="/vip" class="pdf-readonly__go">开通会员</NuxtLink>
+                </div>
+                <canvas ref="pdfCanvas" class="pdf-readonly__canvas" @contextmenu.prevent />
+              </div>
             </template>
             <p v-else class="gd-tabs__empty">该型号暂未上传工程图</p>
-            <!-- 会员解锁遮罩:普通用户对 PDF 阅读器做毛玻璃模糊,挡住阅读器自带的下载/打印按钮 -->
-            <div v-if="!isMember && pdfUrl" class="dl-lock">
-              <div class="dl-lock__box">
-                <span class="dl-lock__ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="12" cy="15" r="1.5" fill="currentColor" /></svg>
-                </span>
-                <p class="dl-lock__ttl">会员专属工程图</p>
-                <p class="dl-lock__sub">开通正式会员,即可在线查看与下载 PDF 工程图</p>
-                <NuxtLink to="/vip" class="dl-lock__btn">解锁会员获取更多权益</NuxtLink>
-              </div>
-            </div>
           </div>
 
           <div
@@ -1445,6 +1448,83 @@ const pdfUrl = computed(() => {
 })
 const dataSheetUrl = computed(() => pdfUrl.value)
 
+/* ==================== 普通用户 PDF 只读预览(PDF.js 画布:只看不下载) ==================== */
+// pdfCanvas:只读预览画布 DOM
+const pdfCanvas = ref<HTMLCanvasElement | null>(null)
+// pdfPage/pdfTotal:当前页与总页数
+const pdfPage = ref(1)
+const pdfTotal = ref(0)
+// pdfErr:画布预览失败原因(显示在工具条上,便于排查)
+const pdfErr = ref('')
+// pdfDoc:已加载的 PDF 文档对象(脚本内部持有,不暴露给模板)
+let pdfDoc: any = null
+// pdfRenderSeq:渲染序号,防止快速切换商品/页码时旧渲染覆盖新结果
+let pdfRenderSeq = 0
+
+// loadReadonlyPdf:非会员按需加载 PDF.js 并渲染当前页;动态引入,不影响 SSR
+async function loadReadonlyPdf() {
+  if (import.meta.server) return
+  // 会员或没有工程图时不走画布分支
+  if (isMember.value || !pdfUrl.value) return
+  const seq = ++pdfRenderSeq
+  try {
+    // 动态引入 pdfjs,worker 指向打包产物,避免跨域与版本不匹配
+    const pdfjs: any = await import('pdfjs-dist')
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+    const doc = await pdfjs.getDocument({ url: pdfUrl.value }).promise
+    // 期间用户已切走(换商品/换页签)则丢弃本次加载
+    if (seq !== pdfRenderSeq) { doc.destroy(); return }
+    pdfDoc = doc
+    pdfTotal.value = doc.numPages
+    if (pdfPage.value > doc.numPages) pdfPage.value = 1
+    await renderPdfPage()
+  } catch (e: any) {
+    // 加载失败(网络/worker)也显示原因
+    pdfErr.value = String(e?.message || e || 'load failed').slice(0, 120)
+  }
+}
+
+// renderPdfPage:把当前页画到 canvas,宽度自适应容器并按设备像素比提升清晰度
+async function renderPdfPage() {
+  if (!pdfDoc || !pdfCanvas.value) return
+  const seq = ++pdfRenderSeq
+  try {
+    const page = await pdfDoc.getPage(pdfPage.value)
+    const base = page.getViewport({ scale: 1 })
+    const wrapW = (pdfCanvas.value.parentElement as HTMLElement | null)?.clientWidth || 800
+    const scale = Math.min(wrapW / base.width, 1.6)
+    const viewport = page.getViewport({ scale })
+    const dpr = window.devicePixelRatio || 1
+    pdfCanvas.value.width = viewport.width * dpr
+    pdfCanvas.value.height = viewport.height * dpr
+    pdfCanvas.value.style.width = viewport.width + 'px'
+    pdfCanvas.value.style.height = viewport.height + 'px'
+    const ctx = pdfCanvas.value.getContext('2d') as CanvasRenderingContext2D
+    // v4 的 render 返回 RenderTask,渲染异常在 task.promise 上,必须显式等待才能捕获
+    const task = page.render({ canvasContext: ctx, viewport })
+    await task.promise
+  } catch (e: any) {
+    // 渲染失败把原因显示到页码旁,便于发现与排查(如 worker/版本不兼容)
+    pdfErr.value = String(e?.message || e || 'render failed').slice(0, 120)
+  }
+}
+
+// 翻页后重渲染当前页
+watch(pdfPage, () => { renderPdfPage() })
+
+// 页签切到「PDF工程图」且非会员且有图时,懒加载画布预览
+watch(() => [activeTab.value, isMember.value, pdfUrl.value] as const, ([tab, member, url]) => {
+  if (tab === 5 && !member && url) loadReadonlyPdf()
+}, { immediate: true })
+
+// 组件卸载时释放 PDF 文档句柄
+onUnmounted(() => {
+  if (pdfDoc) {
+    try { pdfDoc.destroy() } catch { /* 忽略释放异常 */ }
+    pdfDoc = null
+  }
+})
+
 /* 工程图 iframe：加 #view=FitH 让 PDF 默认按宽度铺满阅读器 */
 const pdfFrameUrl = computed(() => (pdfUrl.value ? `${pdfUrl.value}#view=FitH` : ''))
 const isPdf = computed(() => {
@@ -2026,15 +2106,63 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   pointer-events: none;
   user-select: none;
 }
-/* PDF 工程图锁定态:同款毛玻璃,模糊内嵌阅读器(含其自带下载/打印按钮) */
-.detailQues.is-locked {
-  position: relative;
-  overflow: hidden;
+/* 普通用户 PDF 只读预览:画布 + 简易翻页条,无工具栏无下载按钮 */
+.pdf-readonly {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
 }
-.detailQues.is-locked .pdf-frame,
-.detailQues.is-locked .pdf-img {
-  filter: blur(9px);
-  pointer-events: none;
+.pdf-readonly__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #f7f9fc;
+}
+.pdf-readonly__meta {
+  color: var(--c-ink-2);
+  font-size: 12.5px;
+}
+.pdf-readonly__acts button {
+  height: 28px;
+  padding: 0 12px;
+  margin-right: 6px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
+  background: #fff;
+  color: var(--c-ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pdf-readonly__acts button:disabled {
+  color: var(--c-line);
+  cursor: not-allowed;
+}
+.pdf-readonly__tip {
+  margin-left: auto;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.pdf-readonly__go {
+  color: var(--c-hot);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pdf-readonly__go:hover {
+  text-decoration: underline;
+}
+.pdf-readonly__canvas {
+  max-width: 100%;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: #fff;
   user-select: none;
 }
 .dl-lock {
