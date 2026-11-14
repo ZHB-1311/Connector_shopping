@@ -1353,12 +1353,12 @@ watch(() => route.fullPath, () => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* ② 参数列表 */
+/* ② 参数列表（行距与分类页 7px 对齐） */
 .ct-params {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
   margin: 0;
   padding: 0;
   list-style: none;

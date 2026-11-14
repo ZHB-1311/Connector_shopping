@@ -2510,7 +2510,7 @@ watch(
 }
 /* 商品名：固定一行 + 省略号 */
 .ct-row__name {
-  margin: 1px 0 0;
+  margin: 3px 0 0;
   color: var(--c-ink-2);
   font-size: 13.5px;
   line-height: 1.45;
@@ -2572,21 +2572,24 @@ watch(
 }
 
 /* 副信息：品牌 / 编码 / 包装 / 类目，两列网格（2 行 × 2 列），把纵向高度压到原来的一半，
-   以便在 150px 行高里同时容下料号、名称、副信息和底部工具行 */
+   以便在 150px 行高里同时容下料号、名称、副信息和底部工具行。
+   行距/列距放宽（row-gap 5 / line 17 / 列距 16）让文字透气；min-height:0 允许在极端多行时
+   收缩裁掉尾部（如「描述」行有 title 兜底），保住底部工具条不被挤出 150px */
 .ct-row__meta2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 12px;
-  row-gap: 0;
+  column-gap: 16px;
+  row-gap: 5px;
   min-width: 0;
-  margin-top: 5px;
+  min-height: 0;
+  margin-top: 9px;
   overflow: hidden;
 }
 .ct-row__line {
   margin: 0;
   color: var(--c-ink-2);
   font-size: 12.5px;
-  line-height: 15px;
+  line-height: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2611,7 +2614,7 @@ watch(
   gap: 0 2px;
   min-width: 0;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 6px;
   overflow: hidden;
 }
 .ct-tool {
@@ -2665,8 +2668,8 @@ watch(
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
   align-content: start;
-  column-gap: 8px;
-  row-gap: 2px;
+  column-gap: 14px;
+  row-gap: 7px;
   min-width: 0;
   min-height: 0;
   margin: 0;
@@ -2683,7 +2686,7 @@ watch(
   color: var(--c-label);
   font-size: 12.5px;
   font-style: normal;
-  line-height: 17px;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2692,7 +2695,7 @@ watch(
   min-width: 0;
   color: var(--c-ink-2);
   font-size: 12.5px;
-  line-height: 17px;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
