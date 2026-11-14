@@ -63,15 +63,24 @@
             </div>
           </div>
           <div class="uc-field">
-            <label class="uc-field__label">头像地址</label>
-            <div class="uc-field__body">
-              <input v-model="form.avatar" class="uc-input" type="text" placeholder="请输入头像图片地址" />
-              <p class="uc-field__hint">填写可公开访问的图片 URL</p>
+            <label class="uc-field__label">头像</label>
+            <div class="uc-field__body pf-up">
+              <!-- 隐藏的原生文件选择框：点击圆形预览或「上传头像」按钮时触发 -->
+              <input ref="avatarInput" class="pf-up__input" type="file" accept="image/*" @change="pickAvatar" />
+              <!-- 点击圆形预览选图；有已选/已传头像时优先显示，否则显示当前头像 -->
+              <button class="pf-up__pic" type="button" @click="avatarInput?.click()">
+                <img :src="avatar" :alt="info.nickname || '会员'" />
+                <span class="pf-up__mask">更换</span>
+              </button>
+              <button class="u-btn pf-up__btn" type="button" :disabled="uploading" @click="avatarInput?.click()">
+                {{ uploading ? '上传中…' : '上传头像' }}
+              </button>
+              <p class="uc-field__hint">支持 jpg / png / webp，不超过 5MB；上传后需点「保存资料」才生效</p>
             </div>
           </div>
           <div class="uc-form__acts">
             <button class="u-btn is-primary" type="button" @click="saveInfo">保存资料</button>
-            <button class="u-btn" type="button" @click="showEdit = false">取消</button>
+            <button class="u-btn" type="button" @click="cancelEdit">取消</button>
           </div>
         </div>
       </div>
@@ -117,10 +126,60 @@ const form = reactive({ nickname: '', avatar: '' })
 const pwd = reactive({ old_pwd: '', new_pwd: '', re_pwd: '' })
 
 const info = computed<any>(() => user.value || {})
-const avatar = computed(() => user.value?.avatar || '/statics/home/default/image/avatar.jpeg')
+// avatar：预览头像——编辑区选了新图（form.avatar 有值）就优先显示，否则显示当前用户头像，都没有落默认图
+const avatar = computed(() => form.avatar || user.value?.avatar || '/statics/home/default/image/avatar.jpeg')
+// avatarInput：隐藏文件选择框的引用，点击圆形预览/按钮时用它打开系统选图窗口
+const avatarInput = ref<HTMLInputElement | null>(null)
+// uploading：头像上传进行中的开关，置 true 时禁用「上传头像」按钮防止重复上传
+const uploading = ref(false)
 
 async function load() {
   await fetchUser(true)
+  form.nickname = user.value?.nickname || ''
+  form.avatar = user.value?.avatar || ''
+}
+// pickAvatar：选完图片后触发；校验类型/大小 → POST /api/common/uploadFile → 成功后把相对路径回填 form.avatar 供预览与保存
+async function pickAvatar(e: Event) {
+  // 拿到原生文件选择框并清空 value，保证下次再选同一张图也能触发 change
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  // 没选文件直接退出
+  if (!file) return
+  // 只允许图片类型，防止改名伪装的可执行/脚本文件混进来
+  if (!/^image\//.test(file.type)) return alert('请选择图片文件')
+  // 头像用不了原图尺寸，限制 5MB 避免上传超时/浪费带宽
+  if (file.size > 5 * 1024 * 1024) return alert('图片不能超过 5MB')
+  // 进入上传中状态，禁用按钮防重复点击
+  uploading.value = true
+  try {
+    // FormData 字段名必须是 file，与后端 request()->file('file') 对应
+    const fd = new FormData()
+    fd.append('file', file)
+    // FormData 上传走 $fetch 直连（apiPost 只收 JSON body），带反爬 token 与登录头
+    const res: any = await $fetch('/api/common/uploadFile', { method: 'POST', body: fd, headers: csrfHeaders() })
+    // 接口约定 code=0 才算成功，取 data.url
+    if (res?.code === 0 && res?.data?.url) {
+      // 后端返回带域名的绝对地址，剥成相对路径入库，与既有头像（/storage/home/...）口径一致，换域名/协议不会死链
+      try {
+        form.avatar = new URL(res.data.url).pathname
+      } catch {
+        // 已经是相对路径时 new URL 会抛错，原样使用
+        form.avatar = res.data.url
+      }
+    } else {
+      alert(res?.msg || '上传失败')
+    }
+  } catch {
+    alert('上传失败，请稍后重试')
+  } finally {
+    // 无论成败都恢复按钮可点
+    uploading.value = false
+  }
+}
+// cancelEdit：点「取消」收起编辑区并把表单回滚成当前用户信息，避免未保存的昵称/头像残留在预览里
+function cancelEdit() {
+  showEdit.value = false
   form.nickname = user.value?.nickname || ''
   form.avatar = user.value?.avatar || ''
 }
@@ -210,6 +269,47 @@ await load()
 }
 .pf-in {
   max-width: 300px;
+}
+/* 头像上传控件：圆形可点预览 + 按钮，hover 提示「更换」 */
+.pf-up {
+  flex-wrap: wrap;
+}
+.pf-up__input {
+  display: none;
+}
+.pf-up__pic {
+  position: relative;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: 50%;
+  background: var(--c-bg);
+  cursor: pointer;
+}
+.pf-up__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-up__mask {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 3px 0;
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pf-up__pic:hover .pf-up__mask {
+  opacity: 1;
+}
+.pf-up__btn {
+  flex: 0 0 auto;
 }
 
 @media (max-width: 1100px) {
