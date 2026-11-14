@@ -239,6 +239,7 @@
             <span class="ct-list__hc ct-list__hc--media"></span>
             <span class="ct-list__hc ct-list__hc--info">商品信息</span>
             <span class="ct-list__hc">参数</span>
+            <span class="ct-list__hc">优惠券</span>
             <span class="ct-list__hc">价格</span>
             <span class="ct-list__hc">库存</span>
             <span class="ct-list__hc">购买数量</span>
@@ -321,7 +322,27 @@
               <li v-if="!paramRows(g).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
 
-            <!-- 价格：当前档位+单价（红，档位跟数量走）+ 余下阶梯（灰，档位号用 tierNum 归一避免出现「100++」）；可领券以小胶囊挂在下方 -->
+            <!-- 优惠券：独立一列（与搜索页 /search 同构、对齐竞品布局）——
+                 有可领券才渲染胶囊，下面带门槛小字；无券显示 — 占位，列宽恒定不挤压价格列 -->
+            <div class="ct-row__coupon">
+              <template v-if="claimableCoupon">
+                <button
+                  type="button"
+                  class="ct-cpn__btn"
+                  :disabled="couponBusy"
+                  :title="`满${claimableCoupon.threshold_amount || 0}可用，点击领取`"
+                  @click="claimCoupon(claimableCoupon)"
+                >
+                  <b v-if="Number(claimableCoupon.type) === 2">{{ Number(claimableCoupon.discount) * 10 }}折</b>
+                  <b v-else>¥{{ claimableCoupon.amount }}</b>
+                  券
+                </button>
+                <i v-if="Number(claimableCoupon.is_threshold) === 1" class="ct-row__cpn-th">满{{ claimableCoupon.threshold_amount }}可用</i>
+              </template>
+              <span v-else class="ct-params__na">—</span>
+            </div>
+
+            <!-- 价格：当前档位+单价（红，档位跟数量走）+ 余下阶梯（灰，档位号用 tierNum 归一避免出现「100++」）；券已独立成列不再挂在这里 -->
             <div class="ct-row__price">
               <div class="ct-lad">
                 <span class="ct-lad__q">{{ rowTierLabel(g) }}</span>
@@ -336,18 +357,6 @@
                 清仓 {{ g.clearance.discount_text }}
                 <s v-if="g.pricex_original">¥{{ g.pricex_original }}</s>
               </p>
-              <button
-                v-if="claimableCoupon"
-                type="button"
-                class="ct-cpn__btn"
-                :disabled="couponBusy"
-                :title="`满${claimableCoupon.threshold_amount || 0}可用，点击领取`"
-                @click="claimCoupon(claimableCoupon)"
-              >
-                <b v-if="Number(claimableCoupon.type) === 2">{{ Number(claimableCoupon.discount) * 10 }}折</b>
-                <b v-else>¥{{ claimableCoupon.amount }}</b>
-                券
-              </button>
             </div>
 
             <!-- 库存 + 包装规格：圆点着色跟数字（红/绿/橙），库存数走千分位；包装数与库存数是两类信息，
@@ -2362,8 +2371,8 @@ watch(
   line-height: 20px;
 }
 
-/* ===== 列表视图：固定 164px 行高的七列单行栅格 =====
-   图 104 | 料号/名称/副信息/工具 | 参数（双列）| 价格 | 库存 | 数量 | 操作
+/* ===== 列表视图：固定 150px 行高的八列单行栅格 =====
+   图 104 | 料号/名称/副信息/工具 | 参数（双列）| 优惠券 | 价格 | 库存 | 数量 | 操作
    整行高度恒定（不随内容多少变化），各列纵向铺满、按钮/步进器贴底，行与行严格对齐 */
 .ct-list {
   display: flex;
@@ -2377,6 +2386,7 @@ watch(
     104px                 /* 图 */
     minmax(0, 1fr)        /* 商品信息 */
     minmax(0, 1.18fr)     /* 参数（双列） */
+    88px                  /* 优惠券 */
     104px                 /* 价格 */
     92px                  /* 库存 */
     92px                  /* 数量 */
@@ -2423,10 +2433,11 @@ watch(
 .ct-row__media   { grid-area: 1 / 1; }
 .ct-row__info    { grid-area: 1 / 2; }
 .ct-params       { grid-area: 1 / 3; }
-.ct-row__price   { grid-area: 1 / 4; }
-.ct-row__stock   { grid-area: 1 / 5; }
-.ct-row__qty     { grid-area: 1 / 6; }
-.ct-row__acts    { grid-area: 1 / 7; }
+.ct-row__coupon  { grid-area: 1 / 4; }
+.ct-row__price   { grid-area: 1 / 5; }
+.ct-row__stock   { grid-area: 1 / 6; }
+.ct-row__qty     { grid-area: 1 / 7; }
+.ct-row__acts    { grid-area: 1 / 8; }
 
 /* 员工操作浮层：贴在图片左下角，横向排布，悬浮时出现；
    绝对定位 + 白底，不参与栅格，因此不会把行撑高（原来用 padding-bottom 让步进器错位） */
@@ -2701,7 +2712,31 @@ watch(
   line-height: 1.4;
 }
 
-/* ③ 价格列：列名 → 当前单价（热红）→ 余下阶梯（灰）→ 领券胶囊，全部纵向排布、顶对齐 */
+/* ③-1 优惠券列：与搜索页 /search 同构——有可领券显示胶囊 + 门槛小字，无券显示 — 占位；
+   纵向居中让券胶囊在 150px 行高里视觉居中，与左右列的顶对齐数字形成节奏区隔 */
+.ct-row__coupon {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  overflow: hidden;
+}
+/* 门槛小字：「满100可用」，比胶囊更弱一档 */
+.ct-row__cpn-th {
+  color: var(--c-label);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 14px;
+  white-space: nowrap;
+}
+/* 券胶囊在独立列里不再需要为价格列预留的上边距 */
+.ct-row__coupon .ct-cpn__btn {
+  margin-top: 0;
+}
+/* ③ 价格列：列名 → 当前单价（热红）→ 余下阶梯（灰）→ 清仓角标，全部纵向排布、顶对齐；券已独立成列 */
 .ct-row__price {
   display: flex;
   min-width: 0;
@@ -2910,7 +2945,7 @@ watch(
   .ct-row {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
-    grid-template-rows: repeat(6, auto);
+    grid-template-rows: repeat(7, auto);
     column-gap: 14px;
     row-gap: 8px;
     align-items: start;
@@ -2920,6 +2955,7 @@ watch(
   /* 宽屏的 grid-area 摆位在窄屏全部作废，改为统一落在第 2 列 */
   .ct-row__info,
   .ct-params,
+  .ct-row__coupon,
   .ct-row__price,
   .ct-row__stock,
   .ct-row__qty,
@@ -2928,7 +2964,7 @@ watch(
     grid-column: 2;
   }
   .ct-row__media {
-    grid-area: 1 / 1 / 7 / 2;
+    grid-area: 1 / 1 / 8 / 2;
     width: 88px;
     height: 88px;
     align-self: start;
@@ -2954,8 +2990,17 @@ watch(
     margin-top: 4px;
     padding-top: 0;
   }
-  .ct-row__price {
+  /* 券列窄屏改横排：胶囊 + 门槛小字并排，跟在参数后面不占整行 */
+  .ct-row__coupon {
     grid-row: 3;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    overflow: visible;
+  }
+  .ct-row__price {
+    grid-row: 4;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
@@ -2971,7 +3016,7 @@ watch(
     display: none;
   }
   .ct-row__acts {
-    grid-row: 4;
+    grid-row: 5;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;

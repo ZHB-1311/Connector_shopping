@@ -144,7 +144,7 @@
           <div class="ct-list__head">
             <span class="ct-list__hc ct-list__hc--info">商品信息</span>
             <span class="ct-list__hc">参数</span>
-            <span class="ct-list__hc">领券</span>
+            <span class="ct-list__hc">优惠券</span>
             <span class="ct-list__hc">价格梯度</span>
             <span class="ct-list__hc">库存</span>
             <span class="ct-list__hc">购买数量</span>
