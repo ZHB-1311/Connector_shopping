@@ -459,7 +459,7 @@
             @click.prevent="toggleEditTab"
             ><i class="layui-icon">&#xe642;</i></a
           >
-          <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
+          <div v-if="activeTab === 5 && pdfUrl && isMember" class="bnt-pdf">
             <a :href="pdfUrl" target="_blank">放大查看</a>
           </div>
         </h1>
@@ -468,7 +468,7 @@
           <div
             data-section="5"
             class="detailQues detailTab_itm"
-            :class="{ 'is-active': activeTab === 5 }"
+            :class="{ 'is-active': activeTab === 5, 'is-locked': !isMember }"
             style="min-height: 300px"
           >
             <template v-if="pdfUrl">
@@ -476,6 +476,17 @@
               <a v-else :href="pdfUrl" target="_blank"><img :src="pdfUrl" class="pdf-img" /></a>
             </template>
             <p v-else class="gd-tabs__empty">该型号暂未上传工程图</p>
+            <!-- 会员解锁遮罩:普通用户对 PDF 阅读器做毛玻璃模糊,挡住阅读器自带的下载/打印按钮 -->
+            <div v-if="!isMember && pdfUrl" class="dl-lock">
+              <div class="dl-lock__box">
+                <span class="dl-lock__ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="12" cy="15" r="1.5" fill="currentColor" /></svg>
+                </span>
+                <p class="dl-lock__ttl">会员专属工程图</p>
+                <p class="dl-lock__sub">开通正式会员,即可在线查看与下载 PDF 工程图</p>
+                <NuxtLink to="/vip" class="dl-lock__btn">解锁会员获取更多权益</NuxtLink>
+              </div>
+            </div>
           </div>
 
           <div
@@ -2012,6 +2023,17 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .detailMedia.is-locked > table {
   filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
+}
+/* PDF 工程图锁定态:同款毛玻璃,模糊内嵌阅读器(含其自带下载/打印按钮) */
+.detailQues.is-locked {
+  position: relative;
+  overflow: hidden;
+}
+.detailQues.is-locked .pdf-frame,
+.detailQues.is-locked .pdf-img {
+  filter: blur(9px);
   pointer-events: none;
   user-select: none;
 }
