@@ -145,6 +145,13 @@ class UserService
         $userInfo = $userModel->findOne([
             'id' => $id
         ], 'id,code,open_id,nickname,avatar,vip_level,experience,balance,integral,phone,group_id,seller_id')['data'];
+
+        // 是否有生效中的付费会员卡:商品页「资料下载」解锁态、身份展示用
+        $userInfo['svip'] = (new VipCardUser())->where([
+            ['user_id', '=', $id],
+            ['status', '=', 1]
+        ])->count('id') > 0 ? 1 : 0;
+
         $version = config('version.version');
 
         // 是否供应商账号：已关联商户 或 所属用户组具备「商户权限」

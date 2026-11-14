@@ -483,7 +483,7 @@
             class="detailQues detailTab_itm"
             :class="{ 'is-active': activeTab === 1 }"
           >
-            <div class="detailMedia detailMedia--lg">
+            <div class="detailMedia detailMedia--lg" :class="{ 'is-locked': !isMember }">
               <table>
                 <tbody>
                   <tr v-if="downloadPdf">
@@ -522,6 +522,17 @@
                   </tr>
                 </tbody>
               </table>
+              <!-- 会员解锁遮罩:普通用户对资料表做毛玻璃模糊,引导去会员页开通 -->
+              <div v-if="!isMember && hasDownloads" class="dl-lock">
+                <div class="dl-lock__box">
+                  <span class="dl-lock__ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="12" cy="15" r="1.5" fill="currentColor" /></svg>
+                  </span>
+                  <p class="dl-lock__ttl">会员专属资料下载</p>
+                  <p class="dl-lock__sub">开通正式会员,即可下载 PDF 工程图、2D / 3D 图等全部资料</p>
+                  <NuxtLink to="/vip" class="dl-lock__btn">解锁会员获取更多权益</NuxtLink>
+                </div>
+              </div>
               <p v-if="!hasDownloads" class="gd-tabs__empty">该型号暂无可下载资料</p>
             </div>
           </div>
@@ -893,6 +904,8 @@ const props = defineProps<{
   floor: number
   totalFloors: number
   isAdmin: boolean
+  /** 是否会员(VIP 分组或付费会员卡生效中):控制「资料下载」页签的毛玻璃锁定态 */
+  isVip: boolean
   loggedIn: boolean
   isFloorFirst: boolean
   /** 搜索结果带过来的 PIN 名称/料号：进入详情即选中该 PIN 位（定位到对应 sku） */
@@ -1393,6 +1406,9 @@ onUnmounted(() => {
 })
 
 const storeUrl = computed(() => `/store/${props.detail?.seller_id || 0}`)
+
+/* isMember:资料下载是否解锁——管理员/运维或会员(VIP 分组/付费会员卡生效中)直接可见,普通用户看毛玻璃 */
+const isMember = computed(() => props.isAdmin || props.isVip)
 
 /* 资料下载：管理员/运维用原始 PDF(ppdf)，普通用户用水印版(epdf) */
 const downloadPdf = computed(() => {
@@ -1987,10 +2003,83 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .detailInfo .detailKys {
   padding-top: 8px;
 }
-/* detailMedia--lg：「资料下载」页签内的资料表字号放大
-   goods.css:213/216 把资料名（th）和「下载」按钮（a）都钉在 12px，读起来偏小；
+/* detailMedia--lg：「资料下载」页签内的资料表字号放大   goods.css:213/216 把资料名（th）和「下载」按钮（a）都钉在 12px，读起来偏小；
    这里统一提到 14px，并把按钮内边距、资料名的行距按同比例放大，避免字大了还挤在一起。
    选择器带 .detailMedia--lg，不影响其它用到 .detailMedia 的地方 */
+/* 资料下载锁定态:普通用户对资料表做毛玻璃模糊并禁止交互,中央浮层引导开通会员 */
+.detailMedia.is-locked {
+  position: relative;
+}
+.detailMedia.is-locked > table {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
+}
+.dl-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dl-lock__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 34px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-soft-hover);
+  text-align: center;
+}
+.dl-lock__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd97a 0%, #f2b04c 100%);
+  color: #4a3208;
+}
+.dl-lock__ico svg {
+  width: 22px;
+  height: 22px;
+}
+.dl-lock__ttl {
+  margin: 0;
+  color: var(--c-ink);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.dl-lock__sub {
+  margin: 0;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.dl-lock__btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 6px;
+  padding: 0 26px;
+  border-radius: var(--r-sm);
+  background: linear-gradient(135deg, #ff7a45, var(--c-hot));
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(217, 45, 32, 0.24);
+  transition: var(--ease);
+}
+.dl-lock__btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
 .detailSec .detailMedia--lg > table > tbody > tr > th {
   padding: 6px 12px;
   font-size: 14px;

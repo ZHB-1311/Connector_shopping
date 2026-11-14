@@ -46,6 +46,7 @@
       :floor="f.floor"
       :total-floors="floors.length"
       :is-admin="isStaff"
+      :is-vip="isVip"
       :logged-in="loggedIn"
       :is-floor-first="f.floor === 1"
       :init-pin="Number(f.id) === id ? String(route.query.pin || '') : ''"
@@ -110,6 +111,9 @@ const { loggedIn, user } = useAuth()
 
 // 管理员(group_id=1) / 运维(group_id=2)：可见原图与原始下载；普通用户仅见带水印版本
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
+
+// isVip:是否会员——分组为 VIP(3) 或有生效中的付费会员卡(svip);控制「资料下载」页签毛玻璃解锁态
+const isVip = computed(() => Number(user.value?.group_id || 0) === 3 || Number(user.value?.svip || 0) === 1)
 
 const { data, refresh } = await useAsyncData(`goods-${id}`, async () => {
   try {
