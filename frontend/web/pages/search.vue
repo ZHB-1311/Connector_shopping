@@ -1262,14 +1262,14 @@ watch(() => route.fullPath, () => {
   border-color: var(--c-accent);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
-/* 白底 + 细边框替代灰底：供应商图普遍自带白/浅蓝底色，灰底容器会衬出脏色块；
-   multiply 混合让图自带白底与容器融合，只留产品本体 */
+/* 横版框（470:326.73，与分类页同款比例）：宽 120px → 高自动 ≈83.5px；
+   白底 + 细边框，方图用 cover 铺满横框（居中裁剪上下背景），multiply 让图自带白底与容器融合 */
 .ct-row__media {
   position: relative;
   display: block;
   box-sizing: border-box;
   width: 120px;
-  height: 120px;
+  aspect-ratio: 470 / 326.73;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   overflow: hidden;
@@ -1278,7 +1278,7 @@ watch(() => route.fullPath, () => {
 .ct-row__media img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;             /* 方图进横框：等比放大铺满、居中裁剪，产品横向完整 */
   mix-blend-mode: multiply;
   transition: transform 0.28s ease;
 }
@@ -1588,7 +1588,8 @@ watch(() => route.fullPath, () => {
   }
   .ct-row__media {
     width: 96px;
-    height: 96px;
+    height: auto;
+    aspect-ratio: 470 / 326.73;  /* 窄屏同款横版比例：宽 96 → 高 ≈66.8 */
   }
   .ct-row__bar {
     padding-right: 0;

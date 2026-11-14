@@ -2462,16 +2462,16 @@ watch(
   padding-bottom: 10px;
 }
 
-/* ---- 图片：104px 方块，垂直居中于 140px 内容区。
-     白底 + 细边框替代原来的灰底：供应商图普遍带自己的底色（白/浅蓝），
-     灰底容器会衬出一块「脏色块」，白底配合 multiply 混合让图自带的白底与容器融为一体 */
+/* ---- 图片：横版框（470:326.73 竞品同款比例），宽 104px 等比缩小 → 高自动 ≈72.3px，垂直居中于 150px 行。
+     白底 + 细边框；框改横版后方图用 cover 铺满（居中裁掉上下背景），配合 multiply 让图自带白底与容器融合——
+     用 contain 会在横框里左右留白、产品显得更小 */
 .ct-row__media {
   position: relative;
   display: block;
   align-self: center;
   box-sizing: border-box;
   width: 104px;
-  height: 104px;
+  aspect-ratio: 470 / 326.73;    /* 框比例：470×326.73 等比缩小，宽定 104 → 高自动 ≈72.3 */
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   overflow: hidden;
@@ -2480,8 +2480,8 @@ watch(
 .ct-row__media img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  mix-blend-mode: multiply;      /* 图自带的白底与容器白底相乘融合，只留产品本体 */
+  object-fit: cover;             /* 方图进横框：等比放大铺满、居中裁剪，产品横向完整 */
+  mix-blend-mode: multiply;
   transition: transform 0.28s ease;
 }
 .ct-row:hover .ct-row__media img {
@@ -2966,7 +2966,8 @@ watch(
   .ct-row__media {
     grid-area: 1 / 1 / 8 / 2;
     width: 88px;
-    height: 88px;
+    height: auto;
+    aspect-ratio: 470 / 326.73;  /* 窄屏同款横版比例：宽 88 → 高 ≈61 */
     align-self: start;
   }
   .ct-row__info { grid-row: 1; overflow: visible; }
