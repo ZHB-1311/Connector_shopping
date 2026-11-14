@@ -329,14 +329,28 @@ class WatermarkService
      * 确保某张原图的水印缓存文件存在（只落盘、不输出），返回缓存文件绝对路径。
      * 源图不存在时返回 null。供 ThumbService 生成缩略图前调用——缩略图要基于带水印的版本，
      * 否则列表页会绕过水印链路露出无水印原图。
+     *
+     * ⚠ $rel 期望是「原图相对路径」（如 product/xxx/img_1.jpg），内部会做 rawurldecode
+     * （线上调用方传的是 URL 里的编码路径）并自行追加 _watermark 缓存后缀。
+     * 传已是缓存名（img_1_watermark.jpg）的路径会二次加后缀找不到源图 → 返回 null。
+     * 批量脚本请用 ensureCacheFileRaw()，传原始文件系统路径即可。
      */
     public static function ensureCacheFile(string $rel)
+    {
+        return self::ensureCacheFileRaw(rawurldecode(ltrim(str_replace('\\', '/', (string) $rel), '/')));
+    }
+
+    /**
+     * ensureCacheFile 的原始路径版本：$rel 为未编码的 /storage 相对路径（原图名），
+     * 不做 rawurldecode（避免把文件名里的字面 % 解码坏），直接按原图名找源、加后缀落缓存。
+     * 行为与 ensureCacheFile 相同：缓存已存在直接返回；源图缺失返回 null；生成失败回退复制原文件。
+     */
+    public static function ensureCacheFileRaw(string $rel)
     {
         $rel = ltrim(str_replace('\\', '/', $rel), '/');
         if ($rel === '' || strpos($rel, '..') !== false || strpos($rel, self::STORAGE_URL_PREFIX . '/') === 0) {
             return null;
         }
-        $rel = rawurldecode($rel);
         $cacheAbs = self::cachePath(self::watermarkName($rel));
         if (is_file($cacheAbs)) {
             return $cacheAbs;
@@ -351,7 +365,7 @@ class WatermarkService
             self::ensureDir(dirname($cacheAbs));
             self::generate($sourceAbs, $cacheAbs);
         } catch (\Throwable $e) {
-            Log::warning('watermark generate failed (ensureCacheFile): ' . $e->getMessage(), ['rel' => $rel]);
+            Log::warning('watermark generate failed (ensureCacheFileRaw): ' . $e->getMessage(), ['rel' => $rel]);
             try {
                 self::ensureDir(dirname($cacheAbs));
                 copy($sourceAbs, $cacheAbs);

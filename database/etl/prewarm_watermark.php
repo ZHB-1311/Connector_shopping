@@ -97,20 +97,22 @@ foreach ($dirs as $i => $dir) {
         }
         $stats['scanned']++;
 
-        // 与线上同一口径判断「这个文件会不会被打水印」：返回空串=不可水印/已是水印副本/非 /storage 路径
         $rel = 'product/' . $dir . '/' . $file;
-        $cacheUrl = \app\service\WatermarkService::mapUrl('/storage/' . $rel);
-        if ($cacheUrl === '') {
+
+        // 与线上 WatermarkService::isWatermarkable 同口径：文件名已含 _watermark 的是
+        // 「预烘焙水印副本」，不再二次打水印（⚠ mapUrl 对这类文件返回的是原 URL 而非空串，
+        // 不能靠 mapUrl 区分——第一轮预热就是把缓存路径喂给 ensureCacheFile 导致 15 万 fail 的教训）
+        if (strpos($file, '_watermark') !== false) {
             $stats['skip_other']++;
             continue;
         }
-        // mapUrl 产物是百分号编码后的缓存 URL：剥掉前缀与版本令牌，得到 ensureCacheFile 期望的「编码相对路径」
-        $encRel = substr($cacheUrl, strlen(\app\service\WatermarkService::CACHE_URL_PREFIX . '/'));
-        if (($q = strcspn($encRel, '?#')) !== strlen($encRel)) {
-            $encRel = substr($encRel, 0, $q);
-        }
-        // 磁盘上的缓存文件名是「原文」（线上从 REQUEST_URI urldecode 后落盘），按原文判断存在性
-        if (is_file(\app\service\WatermarkService::cachePath(rawurldecode($encRel)))) {
+
+        // 内联拼缓存名（与 WatermarkService::watermarkName 同规则：<名>_watermark.<扩展>），判断是否已缓存
+        $dirPart = dirname($rel);
+        $cacheName = ($dirPart !== '.' ? $dirPart . '/' : '')
+            . pathinfo($rel, PATHINFO_FILENAME) . '_watermark'
+            . ($ext !== '' ? '.' . $ext : '');
+        if (is_file(\app\service\WatermarkService::cachePath($cacheName))) {
             $stats['have']++;
             continue;
         }
@@ -131,12 +133,15 @@ foreach ($dirs as $i => $dir) {
         }
 
         try {
-            // ensureCacheFile：缓存缺失就合成（图片走 GD 合并 / PDF 走 FPDI，失败自动回退「复制原文件」占位）
-            $made = \app\service\WatermarkService::ensureCacheFile($encRel);
+            // ensureCacheFileRaw：传「原图原始路径」，缓存缺失就合成（图片 GD / PDF FPDI，失败回退复制原文件）
+            $made = \app\service\WatermarkService::ensureCacheFileRaw($rel);
             if ($made !== null && is_file($made)) {
                 $stats['made']++;
             } else {
-                $stats['fail']++;    // 源文件读不出等极端情况
+                $stats['fail']++;
+                if ($stats['fail'] <= 5) {
+                    fwrite(STDERR, '[fail-null] ' . $rel . "\n");    // 源文件读不到等极端情况
+                }
             }
         } catch (\Throwable $e) {
             $stats['fail']++;
