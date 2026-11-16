@@ -118,7 +118,7 @@ class OrderService
         foreach ($details as $key => $vo) {
             $logo = $vo['logo'] ?? '';
             if (!empty($logo)) {
-                $vo['logo'] = \app\service\WatermarkService::mapUrl((string)$logo);
+                $vo['logo'] = \app\service\WatermarkService::mapUrlFor((string)$logo, 'image');
             }
             $details[$key] = $vo;
         }

@@ -7,6 +7,12 @@
             <el-radio v-for="opt in (f.options || [])" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio>
           </el-radio-group>
         </template>
+        <!-- switch：开关按钮。值 1=开、2=关（与 radio 的 valueType:number 同口径），拨动后立即保存 -->
+        <template v-else-if="f.type === 'switch'">
+          <el-switch v-model="form[f.key]" :active-value="1" :inactive-value="2" :loading="saving"
+            :active-text="f.activeText || '开启'" :inactive-text="f.inactiveText || '关闭'"
+            inline-prompt style="--el-switch-on-color: #13ce66" @change="emit('save')" />
+        </template>
         <template v-else-if="f.type === 'select'">
           <el-select v-model="form[f.key]" :placeholder="f.placeholder || '请选择'" :style="controlStyle(f)">
             <el-option v-for="opt in (f.options || [])" :key="opt.value" :label="opt.label" :value="opt.value" />

@@ -1016,7 +1016,7 @@ class CateService
             $goodslist[$k]['cate_pname'] = $l1Id > 0 ? (string) ($cateNameMap[$l1Id] ?? '') : '';
             // 数据手册：普通用户给水印缓存地址，员工保持原文件（与详情页 epdf 同口径）
             if (!empty($v['epdf']) && !goods_viewer_is_staff()) {
-                $goodslist[$k]['epdf'] = \app\service\WatermarkService::mapUrl((string) $v['epdf']);
+                $goodslist[$k]['epdf'] = \app\service\WatermarkService::mapUrlFor((string) $v['epdf'], 'pdf');
             }
 
 

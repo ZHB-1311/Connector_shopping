@@ -1340,13 +1340,14 @@ class GoodsService
 
         // 实时水印：普通用户侧展示图（logoimg）与水印版 PDF（epdf）映射到水印缓存地址；
         // 管理员侧原图字段（slider_image / ppdf）保持原样。须放在所有 xxxtxt/ext 派生之后。
+        // 水印开关（后台「系统设置 → 水印设置」）：开着给水印缓存地址，关着还原成原图地址
         if (!empty($goodsDetail['logoimg'])) {
-            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['logoimg']);
+            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrlFor((string)$goodsDetail['logoimg'], 'image');
         } elseif (!empty($goodsDetail['slider_image'][0])) {
-            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['slider_image'][0]);
+            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrlFor((string)$goodsDetail['slider_image'][0], 'image');
         }
         if (!empty($goodsDetail['epdf'])) {
-            $goodsDetail['epdf'] = \app\service\WatermarkService::mapUrl((string)$goodsDetail['epdf']);
+            $goodsDetail['epdf'] = \app\service\WatermarkService::mapUrlFor((string)$goodsDetail['epdf'], 'pdf');
         }
 
         // SGS图 / 承诺书 / 3D图集 同样按普通用户口径映射水印地址；原图另以 *_raw 返回给 staff
@@ -1354,12 +1355,12 @@ class GoodsService
         foreach (['sgsimg', 'comimg'] as $field) {
             if (!empty($goodsDetail[$field])) {
                 $goodsDetail[$field . '_raw'] = (string) $goodsDetail[$field];
-                $goodsDetail[$field] = \app\service\WatermarkService::mapUrl((string) $goodsDetail[$field]);
+                $goodsDetail[$field] = \app\service\WatermarkService::mapUrlFor((string) $goodsDetail[$field], 'image');
             }
         }
         if (!empty($goodsDetail['img3dlist']) && is_array($goodsDetail['img3dlist'])) {
             $goodsDetail['img3dlist_raw'] = $goodsDetail['img3dlist'];
-            $goodsDetail['img3dlist'] = \app\service\WatermarkService::mapValue($goodsDetail['img3dlist']);
+            $goodsDetail['img3dlist'] = \app\service\WatermarkService::mapValueFor($goodsDetail['img3dlist'], 'image');
         }
 
         // 自营清仓：只在商品可售且有生效配置时套用（价格梯度、单价同步折后价）

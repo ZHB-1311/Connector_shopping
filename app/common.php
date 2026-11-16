@@ -722,9 +722,10 @@ function goods_unwatermark_url(string $url): string
 /** 列表/卡片单图（原尺寸）：staff 取源图，其余走水印缓存。海报等需要大图的链路用它 */
 function goods_viewer_image_raw(string $url): string
 {
+    // staff 直接看源图；普通用户按后台「水印设置」开关决定走水印缓存还是原图
     return goods_viewer_is_staff()
         ? goods_unwatermark_url($url)
-        : \app\service\WatermarkService::mapUrl($url);
+        : \app\service\WatermarkService::mapUrlFor($url, 'image');
 }
 
 /** 列表/卡片单图：在上面的基础上转成 400px 缩略图（列表卡片图区仅约 190px 高） */
@@ -733,11 +734,11 @@ function goods_viewer_image(string $url): string
     return \app\service\ThumbService::url(goods_viewer_image_raw($url));
 }
 
-/** 列表/卡片多图（数组 / JSON 数组字符串 / 单值）：staff 取源图，其余走水印缓存 */
+/** 列表/卡片多图（数组 / JSON 数组字符串 / 单值）：staff 取源图，其余按水印开关走缓存或原图 */
 function goods_viewer_images($value)
 {
     if (!goods_viewer_is_staff()) {
-        return \app\service\WatermarkService::mapValue($value);
+        return \app\service\WatermarkService::mapValueFor($value, 'image');
     }
     if (is_array($value)) {
         $out = [];

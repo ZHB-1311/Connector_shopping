@@ -197,7 +197,8 @@ class ThumbService
 
         // 水印缓存图尚未生成：交给 WatermarkService 现合成（同时保证缩略图带水印）
         $wmPrefix = 'watermark_image_cache/';
-        if (strpos($srcRel, $wmPrefix) === 0) {
+        // 后台「水印设置」关闭图片水印时不再触发合成，直接退到原图（关着就不该再产生缓存文件）
+        if (strpos($srcRel, $wmPrefix) === 0 && WatermarkService::switchOpen('image')) {
             // 缓存名带 _watermark 后缀，WatermarkService::ensureCacheFile() 收的是「原图」相对路径
             $origRel = preg_replace('/_watermark(\.[^.]+)?$/i', '$1', substr($srcRel, strlen($wmPrefix)));
             $made = WatermarkService::ensureCacheFile($origRel);

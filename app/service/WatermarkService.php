@@ -213,6 +213,106 @@ class WatermarkService
     }
 
     /**
+     * 后台「系统设置 → 水印设置」的开关是否打开（true=打水印，false=用户直接看原图/原 PDF）。
+     * $kind: image（图片）或 pdf。配置在 sp_sys_setting 的 type='watermark' 分组：
+     * wm_image_open / wm_pdf_open，值 1=开启、2=关闭；**缺配置按开启处理**，与上线前行为一致。
+     * 同一次请求内静态缓存，避免列表逐条渲染时反复查库。
+     */
+    public static function switchOpen(string $kind): bool
+    {
+        // 每个请求只查一次整个 watermark 分组，后面复用
+        static $conf = null;
+        if ($conf === null) {
+            $conf = getConfByType('watermark');
+        }
+        // 图片/PDF 各对应一个配置键
+        $key = $kind === 'pdf' ? 'wm_pdf_open' : 'wm_image_open';
+        // 只有显式存成 2 才算关闭，其余（空/缺键/1）一律开启
+        return (string) ($conf[$key] ?? '1') !== '2';
+    }
+
+    /**
+     * 把水印缓存地址还原成原图地址：
+     * /storage/watermark_image_cache/product/303254/img_1_watermark.jpg?v=1-w15 → /storage/product/303254/img_1.jpg
+     * 非缓存地址（含源目录里预烘焙的 *_watermark.* 副本）原样返回——后者由 isWatermarkable 排除，
+     * 关闭开关后出口本就会拿到它的原图路径。供「水印关闭」时各出口统一使用。
+     */
+    public static function unmapUrl($url): string
+    {
+        $url = (string) $url;
+        // 已剥离版本令牌后的路径
+        $path = $url;
+        // 先切掉查询串（版本令牌），保留一份稍后原样拼回
+        $suffix = '';
+        if (($pos = strpos($path, '?')) !== false) {
+            $suffix = substr($path, $pos);
+            $path = substr($path, 0, $pos);
+        }
+        // 再切掉片段（#），同样不参与路径判断
+        if (($pos = strpos($path, '#')) !== false) {
+            $suffix = substr($path, $pos) . $suffix;
+            $path = substr($path, 0, $pos);
+        }
+        // 不是水印缓存地址 → 原样返回（含空串、绝对 URL、data URI）
+        if (strpos($path, self::CACHE_URL_PREFIX . '/') !== 0) {
+            return $url;
+        }
+        // 剥出原图地址（含防目录穿越校验）；异常时退回原值，优先保证页面不裂
+        $srcUrl = self::sourceUrlFor($path);
+        if ($srcUrl === '') {
+            return $url;
+        }
+        // 令牌原样拼回，避免换图后浏览器吃旧缓存
+        return $srcUrl . $suffix;
+    }
+
+    /**
+     * 水印缓存地址 → 原图对外地址（不含查询串/片段）；传入的可以是完整 URL 或纯路径。
+     * 非缓存地址、含 `..` 的路径一律返回空串，由调用方决定回退。
+     * 例：/storage/watermark_image_cache/product/A/img_1_watermark.jpg → /storage/product/A/img_1.jpg
+     */
+    public static function sourceUrlFor(string $urlOrPath): string
+    {
+        // 只取路径部分，丢掉查询串与片段（调用方需要令牌的话自己拼回）
+        $path = (string) $urlOrPath;
+        foreach (['?', '#'] as $mark) {
+            if (($pos = strpos($path, $mark)) !== false) {
+                $path = substr($path, 0, $pos);
+            }
+        }
+        // 不是缓存地址 → 交给调用方回退
+        if (strpos($path, self::CACHE_URL_PREFIX . '/') !== 0) {
+            return '';
+        }
+        // 去掉前缀，得到「带编码」的缓存相对路径
+        $rel = self::encodePath(substr($path, strlen(self::CACHE_URL_PREFIX) + 1));
+        // 缓存名带 _watermark 后缀，剥掉后才是原图相对路径（rawurldecode 还原中文/空格/+/%）
+        $srcRel = self::stripWatermarkName(rawurldecode($rel));
+        // 防目录穿越与空路径
+        if ($srcRel === '' || strpos($srcRel, '..') !== false) {
+            return '';
+        }
+        // 按 URL 规范重新编码后拼成原图地址
+        return self::STORAGE_URL_PREFIX . '/' . self::encodePath($srcRel);
+    }
+
+    /**
+     * 按「水印开关」决定的映射：开着走 mapUrl（水印缓存地址），关着走 unmapUrl（原图地址）。
+     * 所有面向普通用户的图片/PDF 出口都应调它而不是直接调 mapUrl，
+     * 这样后台一个开关就能整体控制，且关闭后不再请求/生成 watermark_image_cache。
+     * 注意 mapUrl 保持原语义不动——后台写库（cacheUrlFor）等链路依赖它。
+     */
+    public static function mapUrlFor($url, string $kind = 'image')
+    {
+        // 开关打开：照旧映射到水印缓存地址
+        if (self::switchOpen($kind)) {
+            return self::mapUrl($url);
+        }
+        // 开关关闭：还原成原图地址，用户直接看原图
+        return self::unmapUrl($url);
+    }
+
+    /**
      * 处理可能是 JSON 字符串 / 数组 / 纯字符串的字段值，递归映射。
      */
     public static function mapValue($value)
@@ -230,6 +330,35 @@ class WatermarkService
             }
         }
         return self::mapUrl($value);
+    }
+
+    /**
+     * mapValue 的开关版：数组 / JSON 数组字符串逐个转换，单值走 mapUrlFor()。
+     * $kind = pdf 时按 PDF 开关判断，其余按图片开关；JSON 数组里混有 PDF 时按每个元素的扩展名分别判断。
+     */
+    public static function mapValueFor($value, string $kind = 'image')
+    {
+        // 数组：逐个元素递归处理
+        if (is_array($value)) {
+            foreach ($value as $k => $v) {
+                $value[$k] = self::mapValueFor($v, $kind);
+            }
+            return $value;
+        }
+        // JSON 数组字符串：解码后递归，再编码回字符串
+        if (is_string($value) && $value !== '' && $value[0] === '[') {
+            $arr = json_decode($value, true);
+            if (is_array($arr)) {
+                return json_encode(self::mapValueFor($arr, $kind), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+        // 单值：字符串按扩展名细分，非字符串原样返回
+        if (!is_string($value)) {
+            return $value;
+        }
+        // 该条地址若是 PDF 就走 PDF 开关，否则跟随调用方给的默认 kind
+        $one = strtolower(pathinfo((string) parse_url($value, PHP_URL_PATH), PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : $kind;
+        return self::mapUrlFor($value, $one);
     }
 
     /**

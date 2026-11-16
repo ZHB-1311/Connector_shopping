@@ -38,6 +38,35 @@ class System extends Base
     }
 
     /**
+     * 水印设置（图片 / PDF 开关；关掉后用户直接看原图/原 PDF，不再走 watermark_image_cache）
+     * 只写本页两个键：sp_sys_setting 的 type='watermark'，key=wm_image_open / wm_pdf_open，1=开 2=关
+     */
+    public function watermark(SystemService $systemService)
+    {
+        if (request()->isPost()) {
+
+            // 只允许改这两个键，避免前端误传把别组配置一起覆盖
+            $allow = ['wm_image_open', 'wm_pdf_open'];
+            // 收集合法键的提交值
+            $param = [];
+            foreach ($allow as $key) {
+                // 有新值才写，保持「只提交本页字段」的口径
+                if (input('post.' . $key) !== null) {
+                    // 统一成 1/2 字符串，缺省按开启
+                    $param[$key] = (string) input('post.' . $key) === '2' ? '2' : '1';
+                }
+            }
+            // 调用与其它配置页相同的保存逻辑（按 key 更新 value）
+            $systemService->saveSystem($param);
+            return jsonReturn(0, '保存成功');
+        }
+
+        return jsonReturn(0, 'success', [
+            'watermark' => getConfByType('watermark')
+        ]);
+    }
+
+    /**
      * 短信配置
      */
     public function sms(SystemService $systemService)

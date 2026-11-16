@@ -76,4 +76,23 @@ const sections = [
     ]
   }
 ]
+
+// 水印设置（2026-11-16）：图片 / PDF 各一个开关按钮，拨动即保存、即时生效。
+// 关闭后普通用户直接看到 /storage 下的原图与原 PDF，不再请求/生成 watermark_image_cache；
+// 已有缓存文件保留，重新打开立即可用。后台/商户端本来就显示原图，不受影响。
+sections.push({
+  key: 'watermark',
+  label: '水印设置',
+  labelWidth: '160px',
+  fields: [
+    {
+      key: 'wm_image_open', label: '图片水印', type: 'switch', valueType: 'number',
+      hint: '关闭后，前台商品图直接显示原图（不做水印），列表缩略图同样跟随'
+    },
+    {
+      key: 'wm_pdf_open', label: 'PDF 水印', type: 'switch', valueType: 'number',
+      hint: '关闭后，前台下载的数据手册/工程图 PDF 直接给原文件，不再加水印'
+    }
+  ]
+})
 </script>

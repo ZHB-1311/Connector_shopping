@@ -190,7 +190,8 @@ class GoodsMediaService
         $encoded = $this->encodeUrl($path);
         try {
             if (!\goods_viewer_is_staff()) {
-                $mapped = \app\service\WatermarkService::mapUrl($encoded);
+                // 按图片/PDF 开关分别映射（素材里有产品图也有工程图 PDF）
+                $mapped = \app\service\WatermarkService::mapValueFor($encoded, 'image');
                 // mapUrl 对不可映射的地址原样返回，此时保持逐段编码的结果
                 if ($mapped !== '' && $mapped !== $encoded) {
                     return $mapped;
