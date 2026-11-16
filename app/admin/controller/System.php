@@ -50,11 +50,15 @@ class System extends Base
             // 收集合法键的提交值
             $param = [];
             foreach ($allow as $key) {
-                // 有新值才写，保持「只提交本页字段」的口径
-                if (input('post.' . $key) !== null) {
-                    // 统一成 1/2 字符串，缺省按开启
-                    $param[$key] = (string) input('post.' . $key) === '2' ? '2' : '1';
+                // 取本键提交值（'0'、''、null 都算没提交有效值）
+                $val = input('post.' . $key);
+                // 只写有意义的值：空串/空表示页面没带这个开关（如旧版页面、字段未加载），
+                // 这时不写库，避免把已有的 1/2 覆盖成空串导致开关状态错乱（2026-11-16 踩过）
+                if ($val === null || $val === '') {
+                    continue;
                 }
+                // 统一成 1/2 字符串：只有明确传 2 才关闭，其余按开启
+                $param[$key] = (string) $val === '2' ? '2' : '1';
             }
             // 调用与其它配置页相同的保存逻辑（按 key 更新 value）
             $systemService->saveSystem($param);

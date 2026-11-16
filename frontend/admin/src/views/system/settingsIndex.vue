@@ -86,13 +86,23 @@ sections.push({
   labelWidth: '160px',
   fields: [
     {
-      key: 'wm_image_open', label: '图片水印', type: 'switch', valueType: 'number',
+      key: 'wm_image_open', label: '图片水印', type: 'switch',
       hint: '关闭后，前台商品图直接显示原图（不做水印），列表缩略图同样跟随'
     },
     {
-      key: 'wm_pdf_open', label: 'PDF 水印', type: 'switch', valueType: 'number',
+      key: 'wm_pdf_open', label: 'PDF 水印', type: 'switch',
       hint: '关闭后，前台下载的数据手册/工程图 PDF 直接给原文件，不再加水印'
     }
-  ]
+  ],
+  // beforeSave：整段保存时补齐缺失的键（值是 undefined 时 buildPayload 会提交空串，
+  // 后端 saveSystem 会把空串写进库 → switchOpen 读到空值，开关状态就乱了）。
+  // 这里统一兜底成 '1'（开启），与「缺配置按开启」的后端口径一致。
+  transformPayload(form) {
+    // 只提交本页两个键，缺的补 1
+    return {
+      wm_image_open: form.wm_image_open ?? 1,
+      wm_pdf_open: form.wm_pdf_open ?? 1
+    }
+  }
 })
 </script>
