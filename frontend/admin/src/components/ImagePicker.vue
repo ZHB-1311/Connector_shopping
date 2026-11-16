@@ -52,7 +52,8 @@
         <!-- 网格 -->
         <div v-loading="loading" class="grid">
           <div v-for="img in images" :key="img.id" class="cell" :class="{ on: isPicked(img.url) }" @click="toggle(img)">
-            <img v-if="isImg(img.ext || img.name)" :src="img.url" :alt="img.name" loading="lazy" />
+            <!-- 素材库网格统一走 220px webp 缩略图，原图 3MB → 缩略图 15KB，单页 60 张秒下 -->
+            <img v-if="isImg(img.ext || img.name)" :src="toThumb(img.url)" :alt="img.name" loading="lazy" decoding="async" />
             <div v-else class="file-placeholder">{{ (img.ext || 'FILE').toUpperCase() }}</div>
             <span v-if="isPicked(img.url)" class="check-num">{{ picked.indexOf(normalize(img.url)) + 1 }}</span>
             <div class="cell-mask">
@@ -87,6 +88,7 @@ import { ElMessage } from 'element-plus'
 import { Search, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
+import { toThumb } from '@/utils/img'
 
 // 入参：modelValue 控制开关；limit 限制最多可选张数（封面=1，海报=剩余可加数）；title 弹窗标题
 const props = defineProps({
