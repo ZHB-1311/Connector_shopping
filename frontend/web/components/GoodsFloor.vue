@@ -483,7 +483,9 @@
                     <button type="button" :disabled="pdfPage <= 1" @click="pdfPage--">上一页</button>
                     <button type="button" :disabled="pdfPage >= pdfTotal" @click="pdfPage++">下一页</button>
                   </span>
-                  <span class="pdf-readonly__tip">{{ pdfErr ? ('预览失败: ' + pdfErr) : '在线预览(水印版) · 下载请开通会员' }}</span>
+                  <span class="pdf-readonly__tip" :class="{ 'is-err': !!pdfErr }">{{
+                    pdfErr ? '预览失败: ' + pdfErr : '在线预览'
+                  }}</span>
                   <NuxtLink to="/vip" class="pdf-readonly__go">开通会员</NuxtLink>
                 </div>
                 <canvas ref="pdfCanvas" class="pdf-readonly__canvas" @contextmenu.prevent />
@@ -502,15 +504,15 @@
                 <tbody>
                   <tr v-if="downloadPdf">
                     <th width="80">PDF产品图</th>
-                    <td><a :href="downloadPdf" target="_blank" download>下载</a></td>
+                    <td><a :href="downloadPdf" target="_blank" download @click="onDownloadClick">下载</a></td>
                   </tr>
                   <tr v-if="detail.img2d">
                     <th width="70">2D图</th>
-                    <td><a :href="detail.img2d" target="_blank" download>下载</a></td>
+                    <td><a :href="detail.img2d" target="_blank" download @click="onDownloadClick">下载</a></td>
                   </tr>
                   <tr v-if="detail.img3d">
                     <th width="70">3D图</th>
-                    <td><a :href="detail.img3d" target="_blank" download>下载</a></td>
+                    <td><a :href="detail.img3d" target="_blank" download @click="onDownloadClick">下载</a></td>
                   </tr>
                   <tr v-if="img3dlist.length">
                     <th width="70">3D多图</th>
@@ -528,24 +530,34 @@
                   </tr>
                   <tr v-if="sgsUrl">
                     <th width="70">完整SGS</th>
-                    <td><a :href="sgsUrl" target="_blank" download>下载</a></td>
+                    <td><a :href="sgsUrl" target="_blank" download @click="onDownloadClick">下载</a></td>
                   </tr>
                   <tr v-if="comUrl">
                     <th width="70">完整承认书</th>
-                    <td><a :href="comUrl" target="_blank" download>下载</a></td>
+                    <td><a :href="comUrl" target="_blank" download @click="onDownloadClick">下载</a></td>
                   </tr>
                 </tbody>
               </table>
               <!-- 会员解锁遮罩:普通用户对资料表做毛玻璃模糊,引导去会员页开通 -->
-              <div v-if="!isMember && hasDownloads" class="dl-lock">
+              <div v-if="!isMember && hasDownloads && !lockVipHinted" class="dl-lock">
+                <!-- 全层热区：非会员点「资料下载」页签内任意位置（含按钮）都只弹会员提示，不给文件。
+                     .is-locked > table 已设 pointer-events:none，所以这里能接住空白处与表格区域的点击 -->
+                <div class="dl-lock__hit" @click="onDownloadClick" />
                 <div class="dl-lock__box">
                   <span class="dl-lock__ico" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="12" cy="15" r="1.5" fill="currentColor" /></svg>
                   </span>
                   <p class="dl-lock__ttl">会员专属资料下载</p>
                   <p class="dl-lock__sub">开通VIP会员,即可下载 PDF 工程图、2D / 3D 图等全部资料</p>
-                  <NuxtLink to="/vip" class="dl-lock__btn">解锁会员获取更多权益</NuxtLink>
+                  <!-- 浮层按钮本身也走提示，不直接跳走：第一次点只提示，第二次点才进会员页 -->
+                  <a href="/vip" class="dl-lock__btn" @click.prevent="onLockVipClick($event)">解锁会员获取更多权益</a>
                 </div>
+              </div>
+              <!-- 浮层按钮点过一次后：不再用浮层挡资料，改成底部小提示条；点它重新弹会员提示 -->
+              <div v-if="!isMember && hasDownloads && lockVipHinted" class="dl-tipbar" @click.self="onVipTipBarClick">
+                <span class="dl-tipbar__ico" aria-hidden="true">i</span>
+                <span>会员专属资料，点击查看开通说明</span>
+                <NuxtLink to="/vip" class="dl-tipbar__go" @click="onVipTipGo">前往开通</NuxtLink>
               </div>
               <p v-if="!hasDownloads" class="gd-tabs__empty">该型号暂无可下载资料</p>
             </div>
@@ -1424,6 +1436,55 @@ const storeUrl = computed(() => `/store/${props.detail?.seller_id || 0}`)
 /* isMember:资料下载是否解锁——管理员/运维或会员(VIP 分组/付费会员卡生效中)直接可见,普通用户看毛玻璃 */
 const isMember = computed(() => props.isAdmin || props.isVip)
 
+/* onDownloadClick:非会员点「资料下载」里的下载按钮时触发——拦下默认跳转/下载，改为弹会员提示；
+   会员/管理员直接放行，保持原来的下载行为。真正的权限仍以后端为准，这里只是入口层体验 */
+function onDownloadClick(e?: Event) {
+  // 会员/管理员放行，不拦截
+  if (isMember.value) return
+  // 拦掉 <a download> 的跳转与下载
+  e?.preventDefault?.()
+  // 弹顶部提示（2.2 秒后自动消失）
+  showToast('资料下载为会员专属，开通会员后可下载全部资料')
+}
+
+/* lockVipHinted:锁定浮层里的「开通会员」按钮是否已点过一次——
+   false：显示浮层（毛玻璃资料表）；true：浮层收成底部小提示条「点击下载提示会员」 */
+const lockVipHinted = ref(false)
+
+/* onLockVipClick:浮层按钮被点击时触发——第一次点只提示并把浮层收成提示条，第二次点才真正进会员页，避免误点直接跳走 */
+function onLockVipClick(e?: Event) {
+  // 按钮是 <a href="/vip">，统一先拦下默认跳转
+  e?.preventDefault?.()
+  // 会员/管理员（正常看不到该浮层）直接进会员页
+  if (isMember.value) {
+    navigateTo('/vip')
+    return
+  }
+  // 第一次点：提示 + 收起浮层
+  if (!lockVipHinted.value) {
+    lockVipHinted.value = true
+    showToast('开通会员后可下载 PDF 工程图、2D / 3D 图等全部资料')
+    return
+  }
+  // 第二次点：进会员页
+  navigateTo('/vip')
+}
+
+/* onVipTipBarClick:点了「点击下载提示会员」小提示条本身——复位为浮层态，下次点下载重新弹会员提示 */
+function onVipTipBarClick() {
+  lockVipHinted.value = false
+}
+
+/* onVipTipGo:点了小提示条里的「前往开通」——这次是明确要开通，直接进会员页 */
+function onVipTipGo() {
+  navigateTo('/vip')
+}
+
+/* 切换商品或会员状态变化后复位，保证每个商品都从「浮层 + 第一次只提示」开始 */
+watch(() => [props.detail?.id, isMember.value] as const, () => {
+  lockVipHinted.value = false
+})
+
 /* 资料下载：管理员/运维用原始 PDF(ppdf)，普通用户用水印版(epdf) */
 const downloadPdf = computed(() => {
   const d: any = props.detail || {}
@@ -2151,6 +2212,10 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   color: var(--c-muted);
   font-size: 12px;
 }
+/* 预览失败时文案变得更醒目，避免被当成普通说明忽略 */
+.pdf-readonly__tip.is-err {
+  color: var(--c-hot);
+}
 .pdf-readonly__go {
   color: var(--c-hot);
   font-size: 12.5px;
@@ -2166,6 +2231,50 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   border-radius: var(--r-sm);
   background: #fff;
   user-select: none;
+}
+/* dl-lock__hit：锁定态全层热区，接住资料表（pointer-events:none）与空白处的点击 → 弹会员提示 */
+.dl-lock__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+/* dl-tipbar：浮层收起后的小提示条（不挡资料表，点它重新弹会员提示） */
+.dl-tipbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid #ffe2c4;
+  border-radius: var(--r-sm);
+  background: #fffaf3;
+  color: var(--c-label);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.dl-tipbar__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--c-hot);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.dl-tipbar__go {
+  margin-left: auto;
+  color: var(--c-hot);
+  font-weight: 700;
+  text-decoration: none;
+}
+.dl-tipbar__go:hover {
+  text-decoration: underline;
 }
 .dl-lock {
   position: absolute;
