@@ -15,6 +15,13 @@ const routes = [
         name: 'dashboard',
         component: () => import('@/views/dashboard/index.vue'),
         meta: { title: '首页概览', icon: 'Odometer' }
+      },
+      {
+        // 期刊新增/编辑整页：不进菜单，由期刊列表「添加/编辑」带 id 跳转
+        path: 'journal/edit',
+        name: 'journal-edit',
+        component: () => import('@/views/journal/edit.vue'),
+        meta: { title: '编辑期刊' }
       }
     ]
   }
