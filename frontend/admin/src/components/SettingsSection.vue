@@ -7,11 +7,12 @@
             <el-radio v-for="opt in (f.options || [])" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio>
           </el-radio-group>
         </template>
-        <!-- switch：开关按钮。值 1=开、2=关（与 radio 的 valueType:number 同口径），拨动后立即保存 -->
+        <!-- switch：开关按钮。值 1=开、2=关（与 radio 的 valueType:number 同口径），拨动后立即保存。
+             取值一律走 formSwitchValue()，不要直接 v-model="form[f.key]"（原因见该函数的注释） -->
         <template v-else-if="f.type === 'switch'">
-          <el-switch v-model="form[f.key]" :active-value="1" :inactive-value="2" :loading="saving"
-            :active-text="f.activeText || '开启'" :inactive-text="f.inactiveText || '关闭'"
-            inline-prompt style="--el-switch-on-color: #13ce66" @change="emit('save')" />
+          <el-switch :model-value="formSwitchValue(f.key)" :active-value="1" :inactive-value="2"
+            :loading="saving" :active-text="f.activeText || '开启'" :inactive-text="f.inactiveText || '关闭'"
+            style="--el-switch-on-color: #13ce66" @update:model-value="setSwitchValue(f.key, $event)" />
         </template>
         <template v-else-if="f.type === 'select'">
           <el-select v-model="form[f.key]" :placeholder="f.placeholder || '请选择'" :style="controlStyle(f)">
@@ -78,6 +79,28 @@ const visibleFields = computed(() => (props.section.fields || []).filter((f) => 
   if (typeof f.showIf === 'function') return f.showIf(props.form)
   return String(props.form[f.showIf.key]) === String(f.showIf.value)
 }))
+
+/* formSwitchValue:把表单里的值转成 el-switch 认识的 1 / 2。
+   为什么要转：数据源可能是 '1'/'2' 字符串、可能为空（分组没加载到时 resolveSource 会退回整棵 data），
+   而 el-switch 只把「严格等于 active-value(1)」当开，其它值一律按关渲染（标签变灰）。
+   ⚠ 不要用 v-model 直连：el-switch 内部还有 `modelValue === false → 非受控` 的分支，
+   值形态不对时会反复 emit inactiveValue，把库里的状态改掉（2026-11-16 踩过）。 */
+function formSwitchValue(key) {
+  // 取当前值（可能来自后端 string '1'/'2'，也可能是 undefined）
+  const v = props.form?.[key]
+  // 只有明确是「关」才算关：字符串 '2' 或数字 2
+  const off = v === 2 || v === '2'
+  // 返回 el-switch 的 active-value / inactive-value
+  return off ? 2 : 1
+}
+
+/* setSwitchValue:用户拨动开关时写回表单并立即保存（对应 @update:model-value） */
+function setSwitchValue(key, val) {
+  // 写回归一后的数字值，保证提交给后端的一定是 1 或 2
+  props.form[key] = val === 1 ? 1 : 2
+  // 拨动即保存（与原来 @change 的行为一致）
+  emit('save')
+}
 
 function controlStyle(f) {
   if (!f.width) return { width: '380px' }

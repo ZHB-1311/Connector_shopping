@@ -45,7 +45,10 @@ class System extends Base
             'shop_base' => getConfByType('shop_base'),
             'shop_user_level' => getConfByType('shop_user_level'),
             'shop_refund' => getConfByType('shop_refund'),
-            'member' => getConfByType('member')
+            'member' => getConfByType('member'),
+            // 水印设置页签的数据也走本接口（面板按 sections 的 key 取分组）；
+            // 漏返回会让 resolveSource 回退到整棵 data，开关读不到值就一律显示「关闭」
+            'watermark' => getConfByType('watermark')
         ]);
     }
 
