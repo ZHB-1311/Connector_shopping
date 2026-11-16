@@ -108,10 +108,12 @@ foreach ($dirs as $i => $dir) {
         }
 
         // 内联拼缓存名（与 WatermarkService::watermarkName 同规则：<名>_watermark.<扩展>），判断是否已缓存
+        // ⚠ 扩展名必须沿用源文件原始大小写（Linux 区分大小写，.JPG 不能按 .jpg 找），白名单过滤才用小写 $ext
+        $extRaw = pathinfo($rel, PATHINFO_EXTENSION);
         $dirPart = dirname($rel);
         $cacheName = ($dirPart !== '.' ? $dirPart . '/' : '')
             . pathinfo($rel, PATHINFO_FILENAME) . '_watermark'
-            . ($ext !== '' ? '.' . $ext : '');
+            . ($extRaw !== '' ? '.' . $extRaw : '');
         if (is_file(\app\service\WatermarkService::cachePath($cacheName))) {
             $stats['have']++;
             continue;
