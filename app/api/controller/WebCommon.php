@@ -16,6 +16,8 @@ class WebCommon extends WebBase
     public function config(ArticleService $articleService, HotSearchService $hotSearchService, CartService $cartService)
     {
         $base = getConfByType('base');
+        // 会员配置分组：取「展示翻页数量」下发给前台，缺省 0 表示不限制
+        $member = getConfByType('member');
 
         $advModel = new WebsiteAdv();
         // 顶部广告：原表 sp_website_adv 首行为 id=1；合并到 sp_website_block 后 id 会变化，做兜底取首条
@@ -46,6 +48,8 @@ class WebCommon extends WebBase
             'icp_no'        => $base['icp_no'] ?? '',
             'price10000'    => $base['price10000'] ?? 1,
             'xvni'          => $base['xvni'] ?? 1,
+            // 免费浏览页数（会员配置）：0 表示不限制，前台据此钳制末页
+            'free_view_pages' => (int)($member['free_view_pages'] ?? 0),
         ];
 
         $type1Cart = 0;

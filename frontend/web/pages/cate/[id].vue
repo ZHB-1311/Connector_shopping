@@ -399,13 +399,17 @@
 
         <Pagination
           v-if="list.length"
-          :page="page"
-          :last-page="lastPage"
+          :page="Math.min(page, effLastPage)"
+          :last-page="effLastPage"
           :size="pageSize"
           :sizes="PAGE_SIZES"
           @change="go"
           @size-change="changeSize"
         />
+        <!-- 免费页数用尽：红色「开通会员」链接引导浏览全部 -->
+        <div v-if="vipLocked" class="pg-vip-tip">
+          <a href="/vip" class="pg-vip-link">开通会员</a>浏览全部商品数据
+        </div>
       </main>
     </div>
 
@@ -893,6 +897,22 @@ const claimableCoupon = computed(() => {
 // 「加入信息单 / 加入海报」，行底要预留高度，否则会压住「立即采购」按钮（与 CardStaffActions 同一判断口径）
 const { user } = useAuth()
 const isStaffRow = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
+// conf：站点公开配置，含后台「会员配置」下发的免费浏览页数；load 主动触发一次，确保首屏就能拿到限制值
+const { conf, load: loadSite } = useSite()
+loadSite()
+// freePageLimit：后台设置的展示翻页数量，0 表示不限制
+const freePageLimit = computed(() => Number(conf.value?.free_view_pages || 0))
+// canBrowseAll：员工(1/2)、VIP 分组(3) 或付费会员(svip=1) 可浏览全部页数
+const canBrowseAll = computed(() => [1, 2, 3].includes(Number(user.value?.group_id || 0)) || Number(user.value?.svip || 0) === 1)
+// effLastPage：受限用户把可见末页钳到免费页数，会员保持真实末页
+const effLastPage = computed(() => {
+  // 取免费页数限制，0 表示不限制
+  const lim = freePageLimit.value
+  // 有限制且非会员时取真实末页与限制数的较小值，否则用真实末页
+  return lim > 0 && !canBrowseAll.value ? Math.min(lastPage.value || 1, lim) : (lastPage.value || 1)
+})
+// vipLocked：真实末页超过免费页数且当前用户受限，用于显示「开通会员」引导
+const vipLocked = computed(() => freePageLimit.value > 0 && !canBrowseAll.value && (lastPage.value || 1) > freePageLimit.value)
 // copySku：点「复制料号」把 sku 写入剪贴板（HTTPS 用 Clipboard API，否则回退 textarea 选中复制），成功后 toast 提示。
 // 结果内搜索时 sku 可能带关键词高亮标签，先剥掉标签再复制，避免粘出 HTML
 async function copySku(g: any) {
@@ -1174,7 +1194,8 @@ function changeSize(n: number) {
   pushQuery({ limit: n === PAGE_SIZES[0] ? 0 : n, page: 1 })
 }
 function go(p: number) {
-  if (p < 1 || p > (lastPage.value || 1)) return
+  // 超出可见末页就不翻（受限用户翻不到免费页数之后）
+  if (p < 1 || p > effLastPage.value) return
   pushQuery({ page: p })
   if (import.meta.client && listRef.value) {
     const top = listRef.value.getBoundingClientRect().top + window.pageYOffset - 76
@@ -1343,6 +1364,11 @@ watch(
 </script>
 
 <style scoped>
+/* 免费页数用尽后的会员引导：居中 + 红色链接 */
+.pg-vip-tip { text-align: center; margin: 16px 0; font-size: 14px; color: #666; }
+.pg-vip-link { color: #e1251b; font-weight: 600; }
+.pg-vip-link:hover { text-decoration: underline; }
+
 /* ===== 分类头部（一级分类）===== */
 .ct-head {
   display: flex;

@@ -15,6 +15,7 @@ use app\admin\service\SystemService;
 use app\model\user\UserAgreement;
 use app\model\system\Temp;
 use strategy\sms\SmsProvider;
+use think\facade\Db;
 
 class System extends Base
 {
@@ -24,8 +25,18 @@ class System extends Base
     public function index(SystemService $systemService)
     {
         if (request()->isPost()) {
+            $post = input('post.');
+            // 会员配置首次保存时配置行可能还不存在（saveSystem 只 UPDATE 不 INSERT），先补插一行再走统一保存
+            if (array_key_exists('free_view_pages', $post) && !Db::name('sys_setting')->where('key', 'free_view_pages')->find()) {
+                Db::name('sys_setting')->insert([
+                    'type'  => 'member',
+                    'text'  => '展示翻页数量',
+                    'key'   => 'free_view_pages',
+                    'value' => ($post['free_view_pages'] === '' || $post['free_view_pages'] === null) ? '5' : $post['free_view_pages']
+                ]);
+            }
 
-            $systemService->saveSystem(input('post.'));
+            $systemService->saveSystem($post);
             return jsonReturn(0, '保存成功');
         }
 
@@ -33,7 +44,8 @@ class System extends Base
             'base' => getConfByType('base'),
             'shop_base' => getConfByType('shop_base'),
             'shop_user_level' => getConfByType('shop_user_level'),
-            'shop_refund' => getConfByType('shop_refund')
+            'shop_refund' => getConfByType('shop_refund'),
+            'member' => getConfByType('member')
         ]);
     }
 

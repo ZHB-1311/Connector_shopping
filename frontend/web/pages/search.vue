@@ -281,13 +281,17 @@
       </div>
 
       <Pagination
-        :page="page"
-        :last-page="lastPage"
+        :page="Math.min(page, effLastPage)"
+        :last-page="effLastPage"
         :size="pageSize"
         :sizes="PAGE_SIZES"
         @change="go"
         @size-change="changeSize"
       />
+      <!-- 免费页数用尽：红色「开通会员」链接引导浏览全部 -->
+      <div v-if="vipLocked" class="pg-vip-tip">
+        <a href="/vip" class="pg-vip-link">开通会员</a>浏览全部商品数据
+      </div>
 
       <div class="pc-more-goods"></div>
     </template>
@@ -574,7 +578,23 @@ async function copySku(g: any) {
 }
 /* 收藏：搜索列表接口不带收藏态，初始一律「收藏」，点过之后本地即时切换（与分类页同口径） */
 const collected = reactive<Record<number, boolean>>({})
-const { loggedIn } = useAuth()
+const { loggedIn, user } = useAuth()
+// conf：站点公开配置，含后台「会员配置」下发的免费浏览页数；load 主动触发一次，确保首屏就能拿到限制值
+const { conf, load: loadSite } = useSite()
+loadSite()
+// freePageLimit：后台设置的展示翻页数量，0 表示不限制
+const freePageLimit = computed(() => Number(conf.value?.free_view_pages || 0))
+// canBrowseAll：员工(1/2)、VIP 分组(3) 或付费会员(svip=1) 可浏览全部页数
+const canBrowseAll = computed(() => [1, 2, 3].includes(Number(user.value?.group_id || 0)) || Number(user.value?.svip || 0) === 1)
+// effLastPage：受限用户把可见末页钳到免费页数，会员保持真实末页
+const effLastPage = computed(() => {
+  // 取免费页数限制，0 表示不限制
+  const lim = freePageLimit.value
+  // 有限制且非会员时取真实末页与限制数的较小值，否则用真实末页
+  return lim > 0 && !canBrowseAll.value ? Math.min(lastPage.value || 1, lim) : (lastPage.value || 1)
+})
+// vipLocked：真实末页超过免费页数且当前用户受限，用于显示「开通会员」引导
+const vipLocked = computed(() => freePageLimit.value > 0 && !canBrowseAll.value && (lastPage.value || 1) > freePageLimit.value)
 /* collect：点「收藏」在加入/取消之间切换；未登录先跳登录页，成功后本地状态即时翻转 */
 async function collect(g: any) {
   if (!loggedIn.value) {
@@ -712,7 +732,8 @@ async function load() {
 }
 
 function go(p: number) {
-  if (p < 1 || p > (lastPage.value || 1)) return
+  // 超出可见末页就不翻（受限用户翻不到免费页数之后）
+  if (p < 1 || p > effLastPage.value) return
   router.push({ query: { ...route.query, page: p } })
 }
 
@@ -784,6 +805,10 @@ watch(() => route.fullPath, () => {
 </script>
 
 <style scoped>
+/* 免费页数用尽后的会员引导：居中 + 红色链接 */
+.pg-vip-tip { text-align: center; margin: 16px 0; font-size: 14px; color: #666; }
+.pg-vip-link { color: #e1251b; font-weight: 600; }
+.pg-vip-link:hover { text-decoration: underline; }
 .catelist li a { cursor: pointer; }
 
 /* ===== 修复旧站 search.css 的 float 排版：父级未清浮动导致下方区域被挤压/溢出 ===== */

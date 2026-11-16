@@ -5,6 +5,7 @@
 namespace app\api\controller;
 
 use app\BaseController;
+use think\facade\Db;
 
 class WebBase extends BaseController
 {
@@ -48,6 +49,37 @@ class WebBase extends BaseController
             return;
         }
         request()->withPost(array_merge((array) request()->post(), $data));
+    }
+
+    /**
+     * canBrowseAll：判断当前用户是否可浏览全部页数（员工 group_id 1/2、VIP 分组 3、有效付费会员卡）。
+     * 供 WebCate 的分类/搜索列表钳制共用；未登录一律受限，异常按受限处理避免放开限制。
+     */
+    protected function canBrowseAll(): bool
+    {
+        // 游客没有 uid，直接受限
+        if (!$this->uid) {
+            return false;
+        }
+        try {
+            // 员工(1/2)与 VIP 分组(3)放行，口径与前台 useAuth 的 isStaff/isVip 一致
+            $groupId = (int) Db::name('user')->where('id', $this->uid)->value('group_id');
+            if (in_array($groupId, [1, 2, 3], true)) {
+                return true;
+            }
+            // 付费会员卡：status=1 且未过期才放行
+            $card = Db::name('vip_card_user')
+                ->where(['user_id' => $this->uid, 'status' => 1])
+                ->field('end_time')
+                ->find();
+            if ($card && strtotime((string)$card['end_time']) >= time()) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // 查询失败时按受限处理，宁可少放开也不错放
+            return false;
+        }
+        return false;
     }
 
     protected function needLogin()

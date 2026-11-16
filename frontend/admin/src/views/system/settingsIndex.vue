@@ -105,4 +105,18 @@ sections.push({
     }
   }
 })
+
+// 会员配置（2026-11-16）：设置普通用户可免费浏览的翻页数量；0 表示不限制，会员不受限制。
+// 首次保存时后端会自动补插 sp_sys_setting 配置行（saveSystem 本身只 UPDATE）。
+sections.push({
+  key: 'member',
+  label: '会员配置',
+  labelWidth: '180px',
+  fields: [
+    // free_view_pages：整数页数，min=0 允许填 0 关闭限制
+    { key: 'free_view_pages', label: '展示翻页数量', type: 'number', valueType: 'number',
+      min: 0, step: 1, precision: 0, width: 180, suffix: '页',
+      hint: '普通用户/游客最多可浏览的页数；0 表示不限制。会员（VIP 或员工）不受限制。' }
+  ]
+})
 </script>

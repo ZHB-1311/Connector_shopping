@@ -61,13 +61,23 @@ class WebCate extends WebBase
      */
     public function goods(CateService $cateService)
     {
+        // 会员配置：非会员最多翻到「展示翻页数量」页，防改 URL 绕过；0=不限制、会员不钳制。
+        // 必须在任何 $this->param() 之前改写 GET：TP8 的 request->param() 首次调用后会把 get/route/post 合并并缓存，
+        // 之后 withGet 不再生效；用 withGet 改写后，首次 param() 合并自然拿到钳制后的页码，paginate 与缓存键同步。
+        $memberConf = getConfByType('member');
+        $freePages = intval($memberConf['free_view_pages'] ?? 0);
+        if ($freePages > 0 && !$this->canBrowseAll()) {
+            $rawGet = request()->get();
+            $rawGet['page'] = min(max(intval($rawGet['page'] ?? 1), 1), $freePages);
+            request()->withGet($rawGet);
+        }
+
         // 取分类 id，没传就是 0（全部商品）
         $cateId = intval($this->param('id', 0));
         // 每页条数钳制在 1~126：与前台分页选项 72/102/126 对齐，防爬虫拉光全库
         $limit = min(max(intval($this->param('limit', 60)), 1), 126);
         // 页码钳制在 1~500：防止无限翻页遍历
         $page = min(max(intval($this->param('page', 1)), 1), 500);
-
 
         // 商品列表响应缓存（30min，商品增删改后版本号变化自动失效）；key 对参数排序，避免参数顺序影响命中。
         // 末尾 s/n 区分员工/游客，避免游客缓存里的水印图地址发给管理员。
@@ -225,6 +235,16 @@ class WebCate extends WebBase
     // search：PC 前台搜索接口，执行商品搜索后把搜索词与「有无结果」标志写入 sp_user_search
     public function search(CateService $cateService)
     {
+        // 会员配置：钳制非会员页码，必须在任何 $this->param() 之前用 withGet 改写（TP8 param 首次调用后即缓存），
+        // 这样后续 paginate 与缓存键都按钳制后的页走；0=不限制、会员不钳制。
+        $memberConf = getConfByType('member');
+        $freePages = intval($memberConf['free_view_pages'] ?? 0);
+        if ($freePages > 0 && !$this->canBrowseAll()) {
+            $rawGet = request()->get();
+            $rawGet['page'] = min(max(intval($rawGet['page'] ?? 1), 1), $freePages);
+            request()->withGet($rawGet);
+        }
+
         $keywords = trim((string) $this->param('keywords', $this->param('keyword', '')));
         // 每页条数钳制 1~126：与前台分页选项 72/102/126 对齐，防爬虫拉光全库
         $limit = min(max(intval($this->param('limit', 40)), 1), 126);
