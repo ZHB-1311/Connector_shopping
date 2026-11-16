@@ -30,7 +30,7 @@
       title="把 Excel 和图片放在同一个文件夹里，再点「选择文件夹」">
       <template #default>
         <div class="tip">
-          <p>① <b>供应商</b> 和 <b>一级分类</b> 必填（都是下拉选择，输入前缀可直接定位）；<b>二级分类</b> 跟着一级分类级联，选填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
+          <p>① <b>供应商</b> 填商户简码、<b>商品分类</b> 从下拉里选（值是「一级id|二级id」），两项必填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
           <p>② 在 Excel 旁边建一个<b>以商品料号命名的子文件夹</b>（如 <code>批量上传测试123/</code>），把图片放进去，
             文件名只写用途就行：<code>img.jpg</code>＝轮播图、<code>3D图.step</code>＝3D图。
             <el-link type="primary" :underline="false" @click="showRules = !showRules">
