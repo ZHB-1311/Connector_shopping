@@ -16,11 +16,12 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
  */
 class ProductExchangeService extends \app\admin\service\ProductExchangeService
 {
-    // 商户端列：后台 11 列去掉「供应商ID」
+    // 商户端列：后台 13 列去掉「供应商」列（商户自己的商品）与「规格」列
     const COLUMNS = [
         ['key' => 'sku',            'label' => 'SKU(商品料号)', 'match' => ['sku', '料号'],       'width' => 28],
         ['key' => 'name',           'label' => '商品名称',       'match' => ['名称'],              'width' => 34],
-        ['key' => 'cate',           'label' => '商品分类',       'match' => ['分类'],              'width' => 16],
+        ['key' => 'cate1',          'label' => '一级分类',       'match' => ['一级分类', '商品分类'], 'width' => 22],
+        ['key' => 'cate2',          'label' => '二级分类',       'match' => ['二级分类'],          'width' => 26, 'no_fallback' => true],
         ['key' => 'glm',            'label' => '盖楼码',         'match' => ['盖楼'],              'width' => 16],
         ['key' => 'price',          'label' => '单价',           'match' => ['单价', '价格'],       'width' => 14],
         ['key' => 'original_price', 'label' => '交期',           'match' => ['交期'],              'width' => 14],
@@ -55,9 +56,10 @@ class ProductExchangeService extends \app\admin\service\ProductExchangeService
             $sheet->getColumnDimension($letter)->setWidth($def['width']);
             $col++;
         }
-        // 商户模板不走父类 writeHeaderRow()，这里单独铺「包装单位」下拉（列号由 COLUMNS 推导，商户是 J 列）
+        // 商户模板不走父类 writeHeaderRow()，这里单独铺下拉：包装单位 + 一级/二级分类级联（商户没有供应商列）
         $this->writePackUnitValidation($spreadsheet, $sheet);
-        $sheet->getStyle('A1:J1')->getFont()->setBold(true);
+        $this->writeImportValidations($spreadsheet, $sheet);
+        $sheet->getStyle('A1:K1')->getFont()->setBold(true);
 
         $help = $spreadsheet->createSheet();
         $help->setTitle('填写说明');
@@ -69,14 +71,15 @@ class ProductExchangeService extends \app\admin\service\ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；本商户库内已存在、或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '商品分类', '必填', '格式「一级分类id|二级分类id」，如 18|55；只填一级分类id 也可（如 18）。留空或分类 id 不存在 → 这一行上传失败。'],
-            ['D', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码。'],
-            ['E', '单价', '选填', '数字，如 0.075。'],
-            ['F', '交期', '选填', '文本，如「7天」。'],
-            ['G', '库存', '选填', '整数；留空记 0。'],
-            ['H', '最小起订量', '选填', '整数。'],
-            ['I', '最小包装数量', '选填', '整数。'],
-            ['J', '包装单位', '选填', '从下拉里选：编带 / 吸塑盘 / 袋装 / 管装 / 盒装 / 箱装 / 捆 / 卷 / 本 / --。'],
+            ['C', '一级分类', '必填', '下拉选择，值形如「18|连接器」。'],
+            ['D', '二级分类', '选填', '跟着一级分类级联的下拉；只填一级分类也可。'],
+            ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码。'],
+            ['F', '单价', '选填', '数字，如 0.075。'],
+            ['G', '交期', '选填', '文本，如「7天」。'],
+            ['H', '库存', '选填', '整数；留空记 0。'],
+            ['I', '最小起订量', '选填', '整数。'],
+            ['J', '最小包装数量', '选填', '整数。'],
+            ['K', '包装单位', '选填', '从下拉里选：编带 / 吸塑盘 / 袋装 / 管装 / 盒装 / 箱装 / 捆 / 卷 / 本 / --。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
         $help->setCellValue('A13', '导入的商品自动归属当前登录商户；Excel 不需要填供应商。');

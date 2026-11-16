@@ -52,9 +52,8 @@ class ProductExchangeService
     // 导入模板文件名
     const TEMPLATE_NAME = '商品信息模板.xlsx';
 
-    // PIN 位从哪一列开始（M=13）以及最多认几列：每列一个 PIN，写几个非空列就认几个
-    const PIN_START_COL = 13;
-    const PIN_MAX_COLS = 12;   // M..X
+    // PIN 位最多认几列：每列一个 PIN，写几个非空列就认几个；起始列由 pinStartCol() 按列数推导
+    const PIN_MAX_COLS = 12;
 
     // 资源文件允许的扩展名
     const EXT_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
@@ -102,11 +101,14 @@ class ProductExchangeService
     ];
 
     // 列定义（导入/导出同序）；match 为该列的识别关键字；width 为导出/模板列宽
+    // 商品分类拆成「一级分类 / 二级分类」两列，模板里做成级联下拉；供应商列是带搜索的下拉（值形如 HYC02|公司名）
     const COLUMNS = [
         ['key' => 'sku',            'label' => 'SKU(商品料号)', 'match' => ['sku', '料号'],       'width' => 28],
         ['key' => 'name',           'label' => '商品名称',       'match' => ['名称'],              'width' => 34],
-        ['key' => 'seller_code',    'label' => '供应商ID',       'match' => ['供应商'],            'width' => 14],
-        ['key' => 'cate',           'label' => '商品分类',       'match' => ['分类'],              'width' => 16],
+        ['key' => 'seller_code',    'label' => '供应商',         'match' => ['供应商'],            'width' => 34],
+        ['key' => 'cate1',          'label' => '一级分类',       'match' => ['一级分类', '商品分类'], 'width' => 22],
+        // 二级分类没有下标兜底：老模板只有一列「商品分类」时不能把邻列（盖楼码）误当二级分类
+        ['key' => 'cate2',          'label' => '二级分类',       'match' => ['二级分类'],          'width' => 26, 'no_fallback' => true],
         ['key' => 'glm',            'label' => '盖楼码',         'match' => ['盖楼'],              'width' => 16],
         ['key' => 'price',          'label' => '单价',           'match' => ['单价', '价格'],       'width' => 14],
         ['key' => 'original_price', 'label' => '交期',           'match' => ['交期'],              'width' => 14],
@@ -115,8 +117,8 @@ class ProductExchangeService
         ['key' => 'bzs',            'label' => '最小包装数量',   'match' => ['包装数', '最小包装'], 'width' => 16],
         ['key' => 'bzdw',           'label' => '包装单位',       'match' => ['包装单位'],          'width' => 14],
         ['key' => 'spec',           'label' => '规格',           'match' => ['规格'],              'width' => 30],
-        // PIN 位从 M 列起，每个 PIN 一列（M、N、O…），不在这里登记：
-        // 列数由 Excel 实际内容决定，交给 resolvePinCols() 动态识别
+        // PIN 位从「列定义之后的第一列」开始，每个 PIN 一列，不在这里登记：
+        // 列数由 Excel 实际内容决定，交给 resolvePinCols() 按表头动态识别
     ];
 
     /**
@@ -183,7 +185,8 @@ class ProductExchangeService
                 'sku' => $sku,
                 'name' => $name,
                 'seller_raw' => $get('seller_code'),
-                'cate_raw' => $get('cate'),
+                // 分类拆成两列：一级|二级 拼回老格式交给 resolveCate；二级留空就是只有一级分类
+                'cate_raw' => $this->joinCateRaw($get('cate1'), $get('cate2')),
                 'glm' => $get('glm'),
                 'price' => $get('price'),
                 'original_price' => $get('original_price'),
@@ -545,7 +548,29 @@ class ProductExchangeService
         if ($raw === '') {
             return 0;
         }
+        // 模板下拉值是「简码|公司名」（如 HYC02|东莞市广亚电子有限公司）：取竖线前那段；
+        // 老模板/手填只有简码时原样用
+        if (strpos($raw, '|') !== false) {
+            $raw = trim(explode('|', $raw)[0]);
+        }
         return isset($sellerCodes[$raw]) ? (int) $sellerCodes[$raw] : 0;
+    }
+
+    /**
+     * joinCateRaw：把模板里的「一级分类 / 二级分类」两列拼成 resolveCate 认的老格式「一级id|二级id」。
+     * 二级留空 = 只有一级分类；一级留空则原样把二级交下去（由 resolveCate 报错）。
+     */
+    private function joinCateRaw(string $top, string $leaf): string
+    {
+        $top = trim($top);
+        $leaf = trim($leaf);
+        if ($top === '') {
+            return $leaf;
+        }
+        if ($leaf === '') {
+            return $top;
+        }
+        return $top . '|' . $leaf;
     }
 
     /**
@@ -567,15 +592,41 @@ class ProductExchangeService
         $top = 0;
         $leaf = 0;
         if ($raw !== '') {
-            $parts = array_values(array_filter(
-                preg_split('/[|｜\/,，、\s]+/u', $raw),
-                fn ($v) => $v !== ''
-            ));
-            if (count($parts) >= 2) {
-                $top = (int) $parts[0];
-                $leaf = (int) $parts[count($parts) - 1];
-            } elseif (count($parts) === 1) {
-                $leaf = (int) $parts[0];
+            if (preg_match('/[|｜]/u', $raw)) {
+                // 竖线分段。模板下拉值是「id|名称」成对出现：
+                //   18|连接器              → 只有一级
+                //   18|连接器|55|0.3PH FPC插座 → 一级 18 + 二级 55
+                //   18|55（老格式）         → 两段都是数字的简写
+                // 只认**整段都是数字**的段，名称里带数字（如 0.3PH、0402）不会被误当 id。
+                $segs = array_values(array_filter(
+                    array_map('trim', preg_split('/[|｜]+/u', $raw)),
+                    fn ($v) => $v !== ''
+                ));
+                $isNum = fn ($v) => $v !== '' && preg_match('/^\d+$/u', $v);
+                if (count($segs) === 2 && $isNum($segs[0]) && $isNum($segs[1])) {
+                    $top = (int) $segs[0];
+                    $leaf = (int) $segs[1];
+                } elseif (count($segs) >= 3 && $isNum($segs[0]) && $isNum($segs[2])) {
+                    $top = (int) $segs[0];
+                    $leaf = (int) $segs[2];
+                } elseif ($segs && $isNum($segs[0])) {
+                    $leaf = (int) $segs[0];
+                } elseif (count($segs) >= 3 && $isNum($segs[2])) {
+                    // 一级没填（空着）只填了二级：按末级处理，父级从库里的 pid 取
+                    $leaf = (int) $segs[2];
+                }
+            } else {
+                // 老格式兜底：空格/逗号分隔的纯 id（如「18 55」）
+                $ids = [];
+                foreach (preg_split('/[\s,，、\/]+/u', $raw) as $seg) {
+                    if (preg_match('/^\s*(\d+)/u', $seg, $mm)) {
+                        $ids[] = (int) $mm[1];
+                    }
+                }
+                if ($ids) {
+                    $top = count($ids) >= 2 ? $ids[0] : 0;
+                    $leaf = (int) end($ids);
+                }
             }
         }
 
@@ -713,15 +764,18 @@ class ProductExchangeService
      */
     private function resolvePinCols($sheet): array
     {
+        // 按**表头**找 PIN 列，不依赖固定起始列：老模板 PIN 在 M，新模板多了一列二级分类后在 N，都能认
         $maxCol = Coordinate::columnIndexFromString($sheet->getHighestDataColumn());
         $cols = [];
-        for ($i = self::PIN_START_COL; $i <= $maxCol && $i < self::PIN_START_COL + self::PIN_MAX_COLS; $i++) {
+        for ($i = 1; $i <= $maxCol; $i++) {
             $letter = Coordinate::stringFromColumnIndex($i);
             $head = mb_strtolower(trim((string) $sheet->getCell($letter . '1')->getValue()));
-            if ($head !== '' && mb_strpos($head, 'pin') === false) {
-                break;   // 已经不是 PIN 列表头了，后面都不用看
+            if ($head !== '' && mb_strpos($head, 'pin') !== false) {
+                $cols[] = $letter;
+                if (count($cols) >= self::PIN_MAX_COLS) {
+                    break;
+                }
             }
-            $cols[] = $letter;
         }
         return $cols;
     }
@@ -1333,9 +1387,13 @@ class ProductExchangeService
                     }
                 }
             }
-            $map[$def['key']] = $found ?: ($letters[$idx] ?? null);
             if ($found) {
+                $map[$def['key']] = $found;
                 $used[$found] = true;
+            } else {
+                // no_fallback 的列（二级分类）找不到表头就当没有：老模板只有一列「商品分类」，
+                // 按下标兜底会把邻列（盖楼码）误当二级分类
+                $map[$def['key']] = !empty($def['no_fallback']) ? null : ($letters[$idx] ?? null);
             }
         }
 
@@ -1408,8 +1466,8 @@ class ProductExchangeService
                 $sheet->setCellValueExplicit($letter . $row, $this->exportCellValue($def['key'], $g), DataType::TYPE_STRING);
                 $col++;
             }
-            // PIN 位：从 M 列起每个 PIN 占一列，写「料号|名称|10000+价」，与导入格式一致可原样导回
-            $pinCol = self::PIN_START_COL;
+            // PIN 位：从列定义之后的第一列起，每个 PIN 占一列，写「料号|名称|10000+价」，与导入格式一致可原样导回
+            $pinCol = $this->pinStartCol();
             foreach ((array) ($g['pin'] ?? []) as $p) {
                 $last = '';
                 foreach ((array) ($p['attr'] ?? []) as $t) {
@@ -1460,17 +1518,18 @@ class ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '供应商ID', '必填', '填商户简码 sp_seller.code（如 HYC02）。留空、或库内没有该简码 → 这一行**上传失败**并在导入日志里说明原因（不做 id 兜底、不落 0）。'],
-            ['D', '商品分类', '必填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空、格式不对、或该分类 id 不存在 → 这一行**上传失败**并在导入日志里说明原因（不再归入默认分类）。'],
-            ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
-            ['F', '单价', '选填', '数字，如 0.075。'],
-            ['G', '交期', '选填', '文本，如「7天」。'],
-            ['H', '库存', '选填', '整数，写入 sp_goods.stock；留空记 0。'],
-            ['I', '最小起订量', '选填', '整数。'],
-            ['J', '最小包装数量', '选填', '整数。'],
-            ['K', '包装单位', '选填', '从下拉里选：编带 / 吸塑盘 / 袋装 / 管装 / 盒装 / 箱装 / 捆 / 卷 / 本 / --（WARNING 级校验，历史值不会被拦）。'],
-            ['L', '规格', '选填', '格式「规格项:规格值」，一行一对、可多行（单元格内 Alt+Enter 换行，或写字符 \n）。如第一行「排数:4」第二行「间距:1.0mm」。导入时依次校验：① 「商品分类」填的末级分类挂有规格模板（不用一级分类的模板）→ ② 规格项存在于该分类模板 → ③ 该项下有此规格值；任一步不满足该行上传失败并在日志说明。规格项/规格值以后台「商品规格」页该分类模板为准。'],
-            ['M/N/O…', 'PIN位1/2/3…', '选填', '每个 PIN 占一列（M、N、O…），一格写「料号|名称|价格」，如 HYC-PJ342B-140|B|3.33。价格只填数量最多那一档（10000+）的价，10+/100+/1000+ 由系统按 ×2.5/×2.4/×2.3 自动算出。名称可留空（写「料号||价格」）。空列表示没有这个 PIN；全部留空 = 该商品不设 PIN 位。'],
+            ['C', '供应商', '必填', '下拉选择，值形如「HYC02|东莞市广亚电子有限公司」；可输入简码前缀直接定位。留空、或库内没有该简码 → 这一行**上传失败**并在导入日志里说明原因（不做 id 兜底、不落 0）。'],
+            ['D', '一级分类', '必填', '下拉选择，值形如「18|连接器」。'],
+            ['E', '二级分类', '选填', '**跟着一级分类级联**的下拉，值形如「55|0.3PH FPC插座」；只填一级分类也可。'],
+            ['F', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
+            ['G', '单价', '选填', '数字，如 0.075。'],
+            ['H', '交期', '选填', '文本，如「7天」。'],
+            ['I', '库存', '选填', '整数，写入 sp_goods.stock；留空记 0。'],
+            ['J', '最小起订量', '选填', '整数。'],
+            ['K', '最小包装数量', '选填', '整数。'],
+            ['L', '包装单位', '选填', '从下拉里选：编带 / 吸塑盘 / 袋装 / 管装 / 盒装 / 箱装 / 捆 / 卷 / 本 / --。'],
+            ['M', '规格', '选填', '格式「规格项:规格值」，一行一对、可多行（单元格内 Alt+Enter 换行，或写字符 \n）。如第一行「排数:4」第二行「间距:1.0mm」。导入时依次校验：① 「商品分类」填的末级分类挂有规格模板（不用一级分类的模板）→ ② 规格项存在于该分类模板 → ③ 该项下有此规格值；任一步不满足该行上传失败并在日志说明。规格项/规格值以后台「商品规格」页该分类模板为准。'],
+            ['N/O/P…', 'PIN位1/2/3…', '选填', '每个 PIN 占一列（N、O、P…），一格写「料号|名称|价格」，如 HYC-PJ342B-140|B|3.33。价格只填数量最多那一档（10000+）的价，10+/100+/1000+ 由系统按 ×2.5/×2.4/×2.3 自动算出。名称可留空（写「料号||价格」）。空列表示没有这个 PIN；全部留空 = 该商品不设 PIN 位。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
 
@@ -1535,13 +1594,14 @@ class ProductExchangeService
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($def['width'] ?? 14);
             $col++;
         }
-        // PIN 位表头：M 列起写「PIN位1」「PIN位2」…（模板固定给 3 列，导出按实际 PIN 数补）
+        // PIN 位表头：从列定义之后的第一列起写「PIN位1」「PIN位2」…
+        $pinStart = $this->pinStartCol();
         for ($i = 0; $i < self::PIN_MAX_COLS; $i++) {
-            $letter = Coordinate::stringFromColumnIndex(self::PIN_START_COL + $i);
+            $letter = Coordinate::stringFromColumnIndex($pinStart + $i);
             $sheet->setCellValue($letter . '1', 'PIN位' . ($i + 1));
             $sheet->getColumnDimension($letter)->setWidth(30);
         }
-        $last = Coordinate::stringFromColumnIndex(self::PIN_START_COL + self::PIN_MAX_COLS - 1);
+        $last = Coordinate::stringFromColumnIndex($pinStart + self::PIN_MAX_COLS - 1);
         $sheet->getStyle('A1:' . $last . '1')->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
@@ -1551,6 +1611,191 @@ class ProductExchangeService
 
         // 表头写完立刻给「包装单位」列铺下拉：模板与导出共用这里，所以两处都会带下拉
         $this->writePackUnitValidation($sheet->getParent(), $sheet);
+        // 供应商 / 一级分类 / 二级分类 的下拉与级联
+        $this->writeImportValidations($sheet->getParent(), $sheet);
+    }
+
+    /**
+     * columnLetterByKey：在 COLUMNS 里按 key 找列字母；没有这一列返回空串（商户模板没有供应商列）。
+     */
+    private function columnLetterByKey(string $key): string
+    {
+        $i = 1;
+        foreach (static::COLUMNS as $def) {
+            if ($def['key'] === $key) {
+                return Coordinate::stringFromColumnIndex($i);
+            }
+            $i++;
+        }
+        return '';
+    }
+
+    /**
+     * ensureOptionSheet：取/建隐藏的选项工作表（下拉数据源放这里，运营看不到但下拉能读）。
+     */
+    private function ensureOptionSheet($spreadsheet, string $title)
+    {
+        $s = $spreadsheet->getSheetByName($title);
+        if ($s === null) {
+            $s = $spreadsheet->createSheet();
+            $s->setTitle($title);
+            $s->setSheetState(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet::SHEETSTATE_HIDDEN);
+        }
+        return $s;
+    }
+
+    /**
+     * newListValidation：造一个「列表」型数据验证。
+     * errorStyle 用 WARNING：历史值（老分类、停用商户）不会被 Excel 硬拦，只提示一次。
+     */
+    private function newListValidation(string $title, string $formula1, string $error): DataValidation
+    {
+        $dv = new DataValidation();
+        $dv->setType(DataValidation::TYPE_LIST);
+        $dv->setErrorStyle(DataValidation::STYLE_WARNING);
+        $dv->setAllowBlank(true);
+        $dv->setShowErrorMessage(true);
+        // PhpSpreadsheet 的写法和 OOXML 语义是反的：setShowDropDown(true) 才写成 showDropDown="0"（显示箭头）
+        $dv->setShowDropDown(true);
+        $dv->setErrorTitle($title);
+        $dv->setError($error);
+        $dv->setFormula1($formula1);
+        return $dv;
+    }
+
+    /**
+     * writeImportValidations：模板/导出里「可选列」的下拉与级联（供应商、一级分类、二级分类）。
+     * 数据每次现查库（商户 465 家、分类 338 条，两条 SQL），新加的商户/分类立刻能在下拉里选到。
+     */
+    protected function writeImportValidations($spreadsheet, $sheet, int $maxRow = 5000): void
+    {
+        $this->writeSellerValidation($spreadsheet, $sheet, $maxRow);
+        $this->writeCateValidation($spreadsheet, $sheet, $maxRow);
+    }
+
+    /**
+     * writeSellerValidation：给「供应商」列铺下拉，值是「简码|公司名」（如 HYC02|东莞市广亚电子有限公司）。
+     * Excel 下拉框支持**输入前缀直接定位**，这就是「带搜索」的落地方式（原生不支持模糊搜索）。
+     * 商户模板没有这一列 → columnLetterByKey 返回空串，直接跳过。
+     */
+    private function writeSellerValidation($spreadsheet, $sheet, int $maxRow): void
+    {
+        $letter = $this->columnLetterByKey('seller_code');
+        if ($letter === '') {
+            return;
+        }
+        // 与后台编辑器 SellerSelect 同口径：只列真实商户（is_xn=0），且必须有简码
+        $sellers = Db::name('seller')
+            ->where('is_xn', 0)
+            ->where('code', '<>', '')
+            ->field('code,name')
+            ->order('code', 'asc')
+            ->limit(2000)
+            ->select()
+            ->toArray();
+        if (!$sellers) {
+            return;
+        }
+
+        $opt = $this->ensureOptionSheet($spreadsheet, '供应商选项');
+        $opt->setCellValue('A1', '供应商（简码|公司名）');
+        $r = 2;
+        foreach ($sellers as $s) {
+            // 用字符串写，避免「HYC02」这类简码被 Excel 当公式/数字处理
+            $opt->setCellValueExplicit('A' . $r, trim((string) $s['code']) . '|' . trim((string) $s['name']), DataType::TYPE_STRING);
+            $r++;
+        }
+
+        $dv = $this->newListValidation('供应商', "'供应商选项'!\$A\$2:\$A\$" . ($r - 1), '请从下拉里选供应商（可输入简码前缀搜索）');
+        $sheet->setDataValidation($letter . '2:' . $letter . $maxRow, $dv);
+    }
+
+    /**
+     * writeCateValidation：一级分类下拉 + 二级分类**级联**下拉。
+     *   一级：'分类选项'!A 列（值形如 18|连接器）
+     *   二级：每个一级分类一列子分类，并注册命名区域 CAT_<一级id>；
+     *         二级的验证公式 = INDIRECT("CAT_" & 一级单元格竖线前的数字) → 选了一级才出对应子类。
+     * 依赖 Excel/WPS 支持的 INDIRECT；选空一级时公式取不到列表，只是没有可选项，不会拦已有值（WARNING 级）。
+     */
+    private function writeCateValidation($spreadsheet, $sheet, int $maxRow): void
+    {
+        $l1 = $this->columnLetterByKey('cate1');
+        if ($l1 === '') {
+            return;
+        }
+        $l2 = $this->columnLetterByKey('cate2');
+
+        $rows = Db::name('goods_cate')->field('id,pid,name')->order('id', 'asc')->select()->toArray();
+        if (!$rows) {
+            return;
+        }
+        // 拆成一级列表与「父 id → 子分类列表」
+        $tops = [];
+        $children = [];
+        foreach ($rows as $c) {
+            $pid = (int) $c['pid'];
+            if ($pid === 0) {
+                $tops[] = $c;
+            } else {
+                $children[$pid][] = $c;
+            }
+        }
+
+        $opt = $this->ensureOptionSheet($spreadsheet, '分类选项');
+        $opt->setCellValue('A1', '一级分类');
+        $r = 2;
+        foreach ($tops as $c) {
+            $opt->setCellValueExplicit('A' . $r, (int) $c['id'] . '|' . $c['name'], DataType::TYPE_STRING);
+            $r++;
+        }
+        $topEnd = $r - 1;
+        if ($topEnd < 2) {
+            return;   // 没有一级分类，模板本身就不正常，不铺下拉
+        }
+
+        // 一级分类下拉
+        $dv1 = $this->newListValidation('一级分类', "'分类选项'!\$A\$2:\$A\$" . $topEnd, '请从下拉里选一级分类');
+        $sheet->setDataValidation($l1 . '2:' . $l1 . $maxRow, $dv1);
+
+        if ($l2 === '') {
+            return;   // 商户模板/老模板只有一列分类时，到此为止
+        }
+
+        // 每个一级分类占一列子分类（B 列起），并注册命名区域 CAT_<id>
+        $col = 2;
+        foreach ($children as $pid => $kids) {
+            $letter = Coordinate::stringFromColumnIndex($col);
+            $opt->setCellValue($letter . '1', (string) $pid);
+            $r = 2;
+            foreach ($kids as $k) {
+                $opt->setCellValueExplicit($letter . $r, (int) $k['id'] . '|' . $k['name'], DataType::TYPE_STRING);
+                $r++;
+            }
+            $name = 'CAT_' . $pid;
+            if ($r > 2 && $spreadsheet->getNamedRange($name) === null) {
+                $spreadsheet->addNamedRange(new \PhpOffice\PhpSpreadsheet\NamedRange(
+                    $name,
+                    $opt,
+                    '$' . $letter . '$2:$' . $letter . '$' . ($r - 1)
+                ));
+            }
+            $col++;
+        }
+
+        // 二级分类：从一级单元格「18|连接器」里取竖线前的 18，拼成命名区域 CAT_18
+        $ref = '$' . $l1 . '2';
+        $formula = 'IFERROR(INDIRECT("CAT_"&LEFT(' . $ref . ',FIND("|",' . $ref . '&"|")-1)),"")';
+        $dv2 = $this->newListValidation('二级分类', $formula, '请先选一级分类，再从下拉里选二级分类（可留空）');
+        $sheet->setDataValidation($l2 . '2:' . $l2 . $maxRow, $dv2);
+    }
+
+    /**
+     * pinStartCol：PIN 位从第几列开始 = 列定义数 + 1。
+     * 后台 13 列 → 第 14 列（N）；商户 12 列 → 第 13 列（M）。商户 COLUMNS 覆盖了父类常量，所以按 static 取。
+     */
+    private function pinStartCol(): int
+    {
+        return count(static::COLUMNS) + 1;
     }
 
     /**
@@ -1559,14 +1804,7 @@ class ProductExchangeService
      */
     private function packUnitColumnLetter(): string
     {
-        $i = 1;
-        foreach (static::COLUMNS as $def) {
-            if ($def['key'] === 'bzdw') {
-                return Coordinate::stringFromColumnIndex($i);
-            }
-            $i++;
-        }
-        return '';   // 没有这一列（理论上不会）→ 调用方直接跳过
+        return $this->columnLetterByKey('bzdw');
     }
 
     /**
@@ -1578,7 +1816,7 @@ class ProductExchangeService
      * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet 商品信息表
      * @param int $maxRow 下拉覆盖到第几行（导出的数据行、模板留白行都靠它）
      */
-    private function writePackUnitValidation($spreadsheet, $sheet, int $maxRow = 5000): void
+    protected function writePackUnitValidation($spreadsheet, $sheet, int $maxRow = 5000): void
     {
         $letter = $this->packUnitColumnLetter();
         if ($letter === '' || $spreadsheet === null) {
@@ -1619,9 +1857,10 @@ class ProductExchangeService
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($def['width'] ?? 14);
             $col++;
         }
-        // PIN 位列宽（M 起），与表头一起写
+        // PIN 位列宽（列定义之后起），与表头一起写
+        $pinStart = $this->pinStartCol();
         for ($i = 0; $i < self::PIN_MAX_COLS; $i++) {
-            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex(self::PIN_START_COL + $i))->setWidth(30);
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($pinStart + $i))->setWidth(30);
         }
     }
 
@@ -1633,9 +1872,29 @@ class ProductExchangeService
         switch ($key) {
             case 'seller_code':
                 // 商户没有简码就留空，由 exportManifest() 的 warnings 在导出日志里报错，不退回写 id
-                return isset($g['seller_code']) ? (string) $g['seller_code'] : '';
-            case 'cate':
-                return $this->formatCate($g);
+                $code = (string) ($g['seller_code'] ?? '');
+                // 写成下拉值的格式「简码|公司名」，导出后可直接改、再导回来
+                $name = trim((string) ($g['seller_name'] ?? ''));
+                return $code !== '' && $name !== '' ? $code . '|' . $name : $code;
+            case 'cate1':
+                // 一级分类：父子关系成立时取 cate_pid，一级分类商品（cate_pid == cate_id）取它自己
+                $cid1 = (int) ($g['cate_id'] ?? 0);
+                $pid1 = (int) ($g['cate_pid'] ?? 0);
+                if ($cid1 <= 0) {
+                    return '';
+                }
+                $isSub = $pid1 > 0 && $pid1 !== $cid1;
+                $topId = $isSub ? $pid1 : $cid1;
+                $topName = (string) ($isSub ? ($g['cate_top_name'] ?? '') : ($g['cate_name'] ?? ''));
+                return $topId . '|' . $topName;
+            case 'cate2':
+                // 二级分类：只有父子关系成立时才写；一级分类商品留空
+                $cid2 = (int) ($g['cate_id'] ?? 0);
+                $pid2 = (int) ($g['cate_pid'] ?? 0);
+                if ($cid2 <= 0 || $pid2 === $cid2) {
+                    return '';
+                }
+                return $cid2 . '|' . (string) ($g['cate_name'] ?? '');
             case 'price':
                 return $this->formatPrice($g['price']);
             case 'glm':
@@ -1671,7 +1930,10 @@ class ProductExchangeService
         }
         $list = Db::name('goods')->alias('g')
             ->leftJoin('seller s', 's.id = g.seller_id')
-            ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,g.pin,s.code as seller_code')
+            // 分类名用于导出「id|名称」下拉值；一级名单独取一份（cate_pid 指向的那条）
+            ->leftJoin('goods_cate c', 'c.id = g.cate_id')
+            ->leftJoin('goods_cate p', 'p.id = g.cate_pid')
+            ->field('g.id,g.sku,g.name,g.seller_id,g.cate_id,g.cate_pid,g.glm,g.stock,g.price,g.original_price,g.moq,g.bzs,g.bzdw,g.pin,s.code as seller_code,s.name as seller_name,c.name as cate_name,p.name as cate_top_name')
             ->whereIn('g.id', $idArr)
             ->when($this->scopeSellerId > 0, fn ($q) => $q->where('g.seller_id', $this->scopeSellerId))
             ->order('g.id', 'desc')

@@ -30,9 +30,9 @@
       title="把 Excel 和图片放在同一个文件夹里，再点「选择文件夹」">
       <template #default>
         <div class="tip">
-          <p>① <b>供应商</b> 和 <b>商品分类</b> 必填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
+          <p>① <b>供应商</b> 和 <b>一级分类</b> 必填（都是下拉选择，输入前缀可直接定位）；<b>二级分类</b> 跟着一级分类级联，选填。留空或填错，这一行就不导入，原因写在下方日志里。</p>
           <p>② 在 Excel 旁边建一个<b>以商品料号命名的子文件夹</b>（如 <code>批量上传测试123/</code>），把图片放进去，
-            文件名只写用途就行：<code>img.jpg</code>＝轮播图、<code>3D图集.jpg</code>＝3D图集。
+            文件名只写用途就行：<code>img.jpg</code>＝轮播图、<code>3D图.step</code>＝3D图。
             <el-link type="primary" :underline="false" @click="showRules = !showRules">
               {{ showRules ? '收起命名规则' : '查看全部命名规则' }}
             </el-link>
@@ -44,18 +44,18 @@
           <div v-if="showRules" class="rules">
             <table class="rule-table">
               <tr><th>这是什么图</th><th>文件名（放进以料号命名的子文件夹里时）</th><th>几张</th></tr>
-              <tr><td>轮播图（商品主图）</td><td><code>img.jpg</code>、<code>img2.jpg</code></td><td>可多张</td></tr>
-              <tr><td>3D图集</td><td><code>3D图集.jpg</code>、<code>3D图集2.jpg</code></td><td>可多张</td></tr>
+              <tr><td>轮播图（商品主图）</td><td>任意 <code>.png/.jpg/.jpeg</code>（名字等于 PIN 料号会自动绑该 PIN）</td><td>可多张</td></tr>
               <tr><td>2D图</td><td><code>2D图.jpg</code></td><td>只能一张</td></tr>
-              <tr><td>3D图</td><td><code>3D图.stp</code></td><td>只能一张</td></tr>
-              <tr><td>完整SGS图</td><td><code>SGS图.pdf</code></td><td>只能一张</td></tr>
-              <tr><td>完整承诺书</td><td><code>承诺书.pdf</code></td><td>只能一张</td></tr>
-              <tr><td>PDF产品图</td><td><code>PDF.pdf</code></td><td>只能一张</td></tr>
+              <tr><td>3D图</td><td><code>3D图.step</code>，或直接用 <code>.step/.stp/.iges/.igs/.dwg/.dxf</code></td><td>可多张</td></tr>
+              <tr><td>完整SGS图</td><td><code>完整SGS图.pdf</code></td><td>只能一张</td></tr>
+              <tr><td>完整承诺书</td><td><code>完整承诺书.pdf</code></td><td>只能一张</td></tr>
+              <tr><td>PDF产品图</td><td>其它任意 <code>.pdf</code></td><td>只能一张</td></tr>
+              <tr><td>报价图表</td><td><code>备注图1.jpg</code>、<code>备注图2.jpg</code></td><td>可多张</td></tr>
             </table>
             <p class="rules-note">
               文件名前面的「料号」不用写：文件放进以商品料号命名的子文件夹里，名字只写用途就行；写上前缀也不影响（写错也认，归属只看文件夹）。
               平铺在 Excel 旁边的图片不导入。
-              图片格式 jpg / jpeg / png / gif / webp / bmp 都可以；名字里的用途必须是上面这几个词，否则会被忽略。
+              识别顺序：先看文件名关键字（完整SGS图 / 完整承诺书 / 2D图 / 3D图 / 备注图），再看后缀（.pdf→PDF产品图、.step/.stp/.iges/.igs→3D图、.png/.jpg/.jpeg→轮播图）；都不满足的文件会被忽略。
               多张的按名字里的数字从小到大排（不写数字的最前）。没有的文件不用做。
             </p>
           </div>
