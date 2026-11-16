@@ -186,7 +186,7 @@ class Goods extends Base
      */
     public function importTemplate(ProductExchangeService $service)
     {
-        return download($service->buildTemplateContent(), ProductExchangeService::TEMPLATE_NAME, true);
+        return excel_download($service->buildTemplateContent(), ProductExchangeService::TEMPLATE_NAME);
     }
 
     /**
@@ -288,7 +288,7 @@ class Goods extends Base
 
         $content = $service->buildExcelContent($ids);
 
-        return download($content, ProductExchangeService::EXCEL_NAME, true);
+        return excel_download($content, ProductExchangeService::EXCEL_NAME);
     }
 
     /**

@@ -300,7 +300,7 @@ class Goods extends Base
     {
         $content = $service->buildTemplateContent();
 
-        return download($content, ProductExchangeService::TEMPLATE_NAME, true);
+        return excel_download($content, ProductExchangeService::TEMPLATE_NAME);
     }
 
     /**
@@ -390,7 +390,7 @@ class Goods extends Base
     {
         $content = $service->buildCrawlerTemplateContent();
 
-        return download($content, '爬虫数据模板.xlsx', true);
+        return excel_download($content, '爬虫数据模板.xlsx');
     }
 
     /**
@@ -422,7 +422,7 @@ class Goods extends Base
 
         $content = $service->buildExcelContent($ids);
 
-        return download($content, ProductExchangeService::EXCEL_NAME, true);
+        return excel_download($content, ProductExchangeService::EXCEL_NAME);
     }
 
 

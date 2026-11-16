@@ -625,7 +625,9 @@ async function downloadTemplate() {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(url2)
+    // 延迟释放 blob 地址：点完立刻 revoke 会让部分浏览器（Edge）在下载排队阶段取消，
+    // 表现就是「无法下载 / 没有权限」；60 秒后回收足够安全
+    setTimeout(() => URL.revokeObjectURL(url2), 60000)
   } catch (e) {
     ElMessage.error(e?.message || '下载模板失败')
   } finally {

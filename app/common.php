@@ -627,6 +627,38 @@ function goodsLadderPrice($goodsInfo, int $num, string $pinName = ''): float
 }
 
 /**
+ * excel_download：按 RFC 规范下发 Excel（xlsx）文件。
+ *
+ * 为什么不直接用框架的 download()：
+ *   它把 Content-Disposition 写成 `attachment; filename="...";filename* = UTF-8''...`
+ *   （filename* 的等号前多了一个空格，且 MIME 是 application/octet-stream）。
+ *   部分浏览器（Edge / 微信内置浏览器）对这种写法会直接拦掉下载、提示「无法下载 / 没有权限」。
+ *   这里用标准写法：ASCII 兜底名 + RFC 5987 的 filename*，MIME 用 xlsx 官方类型。
+ *
+ * @param string $content 文件二进制内容
+ * @param string $name    中文文件名（如 商品信息模板.xlsx）
+ * @return \think\Response
+ */
+function excel_download(string $content, string $name)
+{
+    // ASCII 兜底名：不认 filename* 的客户端也能存成固定英文名，不会因为中文名失败
+    $fallback = trim(preg_replace('/[^\x20-\x7E]/', '', $name));
+    // 去掉扩展名后必须还有字母数字，否则「商品信息模板.xlsx」会被剥成 ".xlsx" 这种隐藏文件名
+    $base = pathinfo($fallback, PATHINFO_FILENAME);
+    if ($base === '' || !preg_match('/[A-Za-z0-9]/', $base)) {
+        $fallback = 'export.xlsx';
+    }
+
+    return response($content)->header([
+        'Content-Type'              => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition'       => 'attachment; filename="' . $fallback . '"; filename*=UTF-8\'\'' . rawurlencode($name),
+        'Content-Length'            => (string) strlen($content),
+        'Cache-Control'             => 'no-store, no-cache, must-revalidate',
+        'Content-Transfer-Encoding' => 'binary',
+    ]);
+}
+
+/**
  * @param $file_path
  */
 function download1($file_path)

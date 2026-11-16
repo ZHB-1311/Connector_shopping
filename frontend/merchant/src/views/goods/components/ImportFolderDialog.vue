@@ -240,7 +240,8 @@ async function downloadTemplate() {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    // 延迟释放 blob 地址：点完立刻 revoke 会让部分浏览器（Edge）在排队阶段取消下载（表现为「无法下载」）
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
   } catch (e) {
     ElMessage.error(e?.message || '下载模板失败')
   } finally {
