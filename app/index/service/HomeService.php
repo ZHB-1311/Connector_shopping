@@ -208,6 +208,10 @@ class HomeService
             ], 20, 'id,name,slider_image,logoimg,sales,price,original_price,sku,bzs,bzdw')['data'];
             foreach ($recommendList as $key => $v) {
                 $recommendList[$key]['pic'] = goods_display_img($v['logoimg'] ?? '', $v['slider_image']);
+                // 列表卡片直接读 slider_image 字段，这里同步成按水印开关映射后的地址（原来裸返回库里的水印缓存地址）
+                $recommendList[$key]['slider_image'] = goods_viewer_images($v['slider_image'] ?? '');
+                // logoimg 库里存的是水印缓存地址，裸返回会绕过开关，这里同样归一
+                $recommendList[$key]['logoimg'] = goods_logoimg($v['logoimg'] ?? '', $v['slider_image'] ?? '');
 
 
 
@@ -269,6 +273,12 @@ class HomeService
             ['is_show', '=', 1]
         ], 18, 'id,name,slider_image,logoimg,sales,price,original_price,sku,bzs,bzdw','id desc ')['data'];
 
+        // 最新 / 热卖 / 数码办公 三段的 slider_image 同样按水印开关映射（列表卡片读的是这个字段）
+        foreach ($newlist as $key => $vo) {
+            $newlist[$key]['slider_image'] = goods_viewer_images($vo['slider_image'] ?? '');
+            $newlist[$key]['logoimg'] = goods_logoimg($vo['logoimg'] ?? '', $vo['slider_image'] ?? '');
+        }
+
         //热卖
         $hotlist = $goodsModel->getLimitList([
 
@@ -279,6 +289,8 @@ class HomeService
 
         foreach ( $hotlist as $key => $vo) {
             $hotlist[$key]['pic'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+            $hotlist[$key]['slider_image'] = goods_viewer_images($vo['slider_image'] ?? '');
+            $hotlist[$key]['logoimg'] = goods_logoimg($vo['logoimg'] ?? '', $vo['slider_image'] ?? '');
         }
 
         // 数码办公
@@ -292,6 +304,8 @@ class HomeService
         ], 8, 'id,name,slider_image,logoimg,collects,price,original_price,bzs,bzdw')['data'];
         foreach ($pcList as $key => $vo) {
             $pcList[$key]['pic'] = goods_display_img($vo['logoimg'] ?? '', $vo['slider_image']);
+            $pcList[$key]['slider_image'] = goods_viewer_images($vo['slider_image'] ?? '');
+            $pcList[$key]['logoimg'] = goods_logoimg($vo['logoimg'] ?? '', $vo['slider_image'] ?? '');
         }
 
         $seckillList = [];

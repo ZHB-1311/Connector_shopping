@@ -757,6 +757,32 @@ function goods_viewer_images($value)
 }
 
 /**
+ * goods_logoimg()：把商品记录里的 logoimg 归一成对外展示地址；空则回退 slider_image 首图。
+ * 为什么需要：sp_goods.logoimg 存的是水印缓存地址（backfill 回写过），
+ * 有些接口直接裸返回该字段——后台关掉「图片水印」后仍会把 watermark_image_cache 地址发给前端。
+ * staff 取原图；其余按水印开关映射，且映射结果统一转成列表缩略图（与 goods_display_img 同口径）。
+ * $sliderImage 可直接传原始 JSON 字符串或解码后的数组。
+ */
+function goods_logoimg($logoimg, $sliderImage = '')
+{
+    // 先定一张源：优先 logoimg
+    $src = (string) $logoimg;
+    // logoimg 为空才回退轮播首图
+    if ($src === '') {
+        // 数组直接用，字符串按 JSON 解析
+        $arr = is_array($sliderImage) ? $sliderImage : @json_decode((string) $sliderImage, true);
+        // 取第一张，没有就返回空串
+        $src = (is_array($arr) && !empty($arr[0])) ? (string) $arr[0] : '';
+    }
+    // 连源都没有 → 空串（前端显示占位图）
+    if ($src === '') {
+        return '';
+    }
+    // 按角色/开关得到原尺寸地址，再统一转缩略图
+    return \app\service\ThumbService::url(goods_viewer_image_raw($src));
+}
+
+/**
  * 普通用户侧商品展示图：优先 logoimg，为空回退轮播首图。
  * 普通用户映射到实时水印缓存地址；staff（管理员/运维）取同一张图的源地址。
  * 默认转成列表缩略图地址（/storage/thumb/400/*.webp）——列表卡片只需要 400px，

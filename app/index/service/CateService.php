@@ -138,6 +138,7 @@ class CateService
                     ],
                 ])->each(function ($item) {
                     $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
+                    $item->logoimg = goods_logoimg($item->logoimg ?? '', $item->slider_image);
                 });
 
             $count = $goodsList->total();
@@ -962,6 +963,13 @@ class CateService
         $base =  getConfByType('base');
         $goods = new Goods();
         $seller = new Seller();
+
+        // 先把老板块循环的 logoimg 归一：库里存的是水印缓存地址，裸返回会绕过「水印设置」开关。
+        // 结果还会进缓存（getSinfo / getAllRealProductsByCate），所以要在循环之前改，不能放到 return 前。
+        foreach ($goodslist as $gk => $gv) {
+            // logoimg 为空时回退轮播首图，统一转成列表缩略图
+            $goodslist[$gk]['logoimg'] = goods_logoimg($gv['logoimg'] ?? '', $gv['slider_image'] ?? '');
+        }
 
         // 批量预取，避免逐条查询导致的 N+1（商品属性 / 商家名 / 同 glm 数量）
           // 批量预取，避免逐条查询导致的 N+1（商品属性 / 商家名+简码 / 类目名 / 同 glm 数量）
@@ -1806,6 +1814,10 @@ class CateService
                     if (isset($item->slider_image)) {
                         $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
                     }
+                    // logoimg 同样归一，避免裸返回库里的水印缓存地址（绕过水印开关）
+                    if (isset($item->logoimg)) {
+                        $item->logoimg = goods_logoimg($item->logoimg ?? '', $item->slider_image);
+                    }
                     unset($item->kw_hit);
                 });
 
@@ -1848,6 +1860,10 @@ class CateService
                 ])->each(function ($item) {
                     if (isset($item->slider_image)) {
                         $item->slider_image = goods_display_img($item->logoimg ?? '', $item->slider_image);
+                    }
+                    // logoimg 同样归一，避免裸返回库里的水印缓存地址（绕过水印开关）
+                    if (isset($item->logoimg)) {
+                        $item->logoimg = goods_logoimg($item->logoimg ?? '', $item->slider_image);
                     }
                     unset($item->kw_hit);
                 });
