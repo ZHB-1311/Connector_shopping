@@ -55,9 +55,8 @@ class ProductExchangeService extends \app\admin\service\ProductExchangeService
             $sheet->getColumnDimension($letter)->setWidth($def['width']);
             $col++;
         }
-        // 商户模板不走父类 writeHeaderRow()，这里单独铺下拉：包装单位 + 商品分类（分类树现查，随后台变化）
+        // 商户模板不走父类 writeHeaderRow()，这里单独铺「包装单位」下拉
         $this->writePackUnitValidation($spreadsheet, $sheet);
-        $this->writeImportValidations($spreadsheet, $sheet);
         $sheet->getStyle('A1:J1')->getFont()->setBold(true);
 
         $help = $spreadsheet->createSheet();
@@ -70,7 +69,7 @@ class ProductExchangeService extends \app\admin\service\ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；本商户库内已存在、或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '商品分类', '必填', '下拉选择，值是「一级id|二级id」（如 18|55）；只选一级分类也可以。下拉选项每次下载按商城分类现生成。'],
+            ['C', '商品分类', '必填', '格式「一级分类id|二级分类id」，如 18|55；只填一级分类id 也可（如 18）。留空或分类 id 不存在 → 这一行上传失败。'],
             ['D', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码。'],
             ['E', '单价', '选填', '数字，如 0.075。'],
             ['F', '交期', '选填', '文本，如「7天」。'],

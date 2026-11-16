@@ -1498,7 +1498,7 @@ class ProductExchangeService
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
             ['C', '供应商ID', '必填', '填商户简码 sp_seller.code（如 HYC02）。留空、或库内没有该简码 → 这一行**上传失败**并在导入日志里说明原因（不做 id 兜底、不落 0）。'],
-            ['D', '商品分类', '必填', '**下拉选择**，值是「一级id|二级id」（如 18|55）；只选一级分类（如 18）也可以。下拉选项每次下载按商城分类树现生成，分类增删/改名后重新下载即可。查不到对应关系时看「分类对照表」工作表（A 列值、B 列中文说明）。'],
+            ['D', '商品分类', '必填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空、格式不对、或该分类 id 不存在 → 这一行**上传失败**并在导入日志里说明原因（不归入默认分类）。'],
             ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
             ['F', '单价', '选填', '数字，如 0.075。'],
             ['G', '交期', '选填', '文本，如「7天」。'],
@@ -1589,8 +1589,6 @@ class ProductExchangeService
 
         // 表头写完立刻给「包装单位」列铺下拉：模板与导出共用这里，所以两处都会带下拉
         $this->writePackUnitValidation($sheet->getParent(), $sheet);
-        // 供应商 / 一级分类 / 二级分类 的下拉与级联
-        $this->writeImportValidations($sheet->getParent(), $sheet);
     }
 
     /**
@@ -1611,7 +1609,7 @@ class ProductExchangeService
     /**
      * ensureOptionSheet：取/建选项工作表。
      * $hidden=true（默认）时隐藏——纯数据源，运营看不到但下拉能读；
-     * $hidden=false 时保持可见（如「分类对照表」带中文说明，方便运营查值）。
+     * $hidden=false 时保持可见（目前只用于包装单位选项，实际都传默认 true）。
      */
     private function ensureOptionSheet($spreadsheet, string $title, bool $hidden = true)
     {
@@ -1643,86 +1641,6 @@ class ProductExchangeService
         $dv->setError($error);
         $dv->setFormula1($formula1);
         return $dv;
-    }
-
-    /**
-     * writeImportValidations：模板/导出里「可选列」的下拉。
-     * 目前只有「商品分类」：一列、值是 数字|数字（一级id|二级id），下拉选项**每次下载现查分类树生成**，
-     * 所以后台增删/改名分类后，下一次下载的模板自动跟着变。
-     * 供应商保持手填简码（不下拉）。
-     */
-    protected function writeImportValidations($spreadsheet, $sheet, int $maxRow = 5000): void
-    {
-        $this->writeCateValidation($spreadsheet, $sheet, $maxRow);
-    }
-
-    /**
-     * writeCateValidation：给「商品分类」一列铺下拉，值是 18|55 这种「一级id|二级id」。
-     *
-     * 说明：Excel 的单元格下拉**没法在一个格子里做两段级联**（第二段要依赖同一格的结果，属于循环）。
-     * 这里改成「把整棵分类树展开成合法选项」：一级分类出一项（18），每个二级分类出一项（18|55），
-     * 按「一级 → 它的子类」顺序排列，点开下拉就是分好组的清单；分类树一变，下次下载自动更新。
-     * 选项表「分类对照表」保持可见，B 列是「一级 → 二级」的中文说明，方便运营按名字查值。
-     */
-    private function writeCateValidation($spreadsheet, $sheet, int $maxRow): void
-    {
-        $letter = $this->columnLetterByKey('cate');
-        if ($letter === '') {
-            return;
-        }
-
-        // 每次现查分类树（338 行，一条 SQL），不做缓存，保证下载的模板与商城分类一致
-        $rows = Db::name('goods_cate')->field('id,pid,name')->order('id', 'asc')->select()->toArray();
-        if (!$rows) {
-            return;
-        }
-
-        $names = [];
-        $children = [];
-        $tops = [];
-        foreach ($rows as $c) {
-            $names[(int) $c['id']] = (string) $c['name'];
-            $pid = (int) $c['pid'];
-            if ($pid === 0) {
-                $tops[] = (int) $c['id'];
-            } else {
-                $children[$pid][] = (int) $c['id'];
-            }
-        }
-
-        // 展开顺序：一级自身，紧跟它的直属子类；再补更深的层级（三级及以下），不漏项
-        $ordered = [];
-        foreach ($tops as $tid) {
-            $ordered[] = ['value' => (string) $tid, 'desc' => $names[$tid]];
-            foreach ($children[$tid] ?? [] as $cid) {
-                $ordered[] = ['value' => $tid . '|' . $cid, 'desc' => $names[$tid] . ' → ' . ($names[$cid] ?? '')];
-                unset($children[$tid]);
-            }
-        }
-        foreach ($children as $pid => $kids) {
-            foreach ($kids as $cid) {
-                $ordered[] = ['value' => $pid . '|' . $cid, 'desc' => ($names[$pid] ?? '') . ' → ' . ($names[$cid] ?? '')];
-            }
-        }
-        if (!$ordered) {
-            return;
-        }
-
-        $opt = $this->ensureOptionSheet($spreadsheet, '分类对照表', false);   // 可见：给运营按名字查值
-        $opt->setCellValue('A1', '商品分类（填这个值）');
-        $opt->setCellValue('B1', '说明（一级 → 二级）');
-        $r = 2;
-        foreach ($ordered as $item) {
-            // 用字符串写，避免「18」被 Excel 当数字、或被识别成公式
-            $opt->setCellValueExplicit('A' . $r, $item['value'], DataType::TYPE_STRING);
-            $opt->setCellValue('B' . $r, $item['desc']);
-            $r++;
-        }
-        $opt->getColumnDimension('A')->setWidth(24);
-        $opt->getColumnDimension('B')->setWidth(46);
-
-        $dv = $this->newListValidation('商品分类', "'分类对照表'!\$A\$2:\$A\$" . ($r - 1), '请从下拉里选分类（一级id|二级id）；只选一级分类也可以');
-        $sheet->setDataValidation($letter . '2:' . $letter . $maxRow, $dv);
     }
 
     /**
