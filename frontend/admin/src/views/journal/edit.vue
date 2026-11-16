@@ -108,18 +108,23 @@
       </template>
     </el-dialog>
 
-    <div v-if="previewVisible" class="preview" :style="{ left: previewLeft + 'px', top: previewTop + 'px' }">
-      <div class="preview-head" @mousedown="startDrag">
-        <span>{{ previewItem.txt }}</span>
-        <span class="preview-close" @click="previewVisible = false">×</span>
+    <!-- 图片放大预览：全屏遮罩灯箱。Teleport 到 body，保证 fixed 不受卡片/弹窗祖先影响 -->
+    <Teleport to="body">
+      <!-- wheel.prevent：滚轮在灯箱上不穿透到背后页面；click.self：点遮罩空白处关闭 -->
+      <div v-if="previewVisible" class="img-viewer" @click.self="closePreview" @wheel.prevent.stop>
+        <div class="img-viewer-head">
+          <span class="img-viewer-title">{{ previewItem.txt }}</span>
+          <span class="img-viewer-close" @click="closePreview">×</span>
+        </div>
+        <!-- 图片本身不响应点击关闭，避免看细节时误触 -->
+        <img class="img-viewer-img" :src="previewItem.img" alt="" />
       </div>
-      <img :src="previewItem.img" alt="" />
-    </div>
+    </Teleport>
   </el-card>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue'
@@ -547,89 +552,46 @@ async function confirmCopy() {
   }
 }
 
-// ---------- 海报浮窗预览（可拖动，对齐旧站） ----------
-// previewVisible / previewItem：浮窗开关与当前看图
+// ---------- 海报大图预览（全屏灯箱） ----------
+// previewVisible / previewItem：灯箱开关与当前看图
 const previewVisible = ref(false)
 const previewItem = ref({ img: '', txt: '' })
-// previewLeft / previewTop：浮窗坐标（fixed 定位）
-const previewLeft = ref(100)
-const previewTop = ref(100)
-// dragging：是否正在拖动浮窗
-const dragging = ref(false)
-// dragOffset：鼠标相对浮窗左上角的偏移，避免拖动时跳一下
-const dragOffset = { x: 0, y: 0 }
 
-// openPreview：点海报图片打开浮窗，并居中显示
+// openPreview：点海报缩略图打开大图灯箱；用原图而不是缩略图，放大后能看清细节
 function openPreview(p) {
-  // 记录当前看的是哪张
-  previewItem.value = p
-  // 打开浮窗
+  // 记录当前看的是哪张（txt 用于标题栏）
+  previewItem.value = { img: p.img, txt: p.txt || '' }
+  // 打开灯箱
   previewVisible.value = true
-  // 等 DOM 渲染完再量宽高，否则 offsetWidth 是 0
-  nextTick(() => {
-    // 取浮窗元素
-    const el = document.querySelector('.preview')
-    // 拿到元素才算得出居中坐标
-    if (el) {
-      // 水平居中
-      previewLeft.value = (window.innerWidth - el.offsetWidth) / 2
-      // 垂直居中
-      previewTop.value = (window.innerHeight - el.offsetHeight) / 2
-    }
-  })
 }
 
-// startDrag：按住标题栏开始拖，记录鼠标相对浮窗的偏移
-function startDrag(e) {
-  // 标记进入拖动
-  dragging.value = true
-  // 拿浮窗当前位置
-  const el = document.querySelector('.preview')
-  // 元素还没渲染就退出
-  if (!el) return
-  // 一次性取元素相对视口的位置
-  const rect = el.getBoundingClientRect()
-  // 鼠标 x 减去左边 = 抓取点水平偏移
-  dragOffset.x = e.clientX - rect.left
-  // 鼠标 y 减去上边 = 抓取点垂直偏移
-  dragOffset.y = e.clientY - rect.top
-  // 挂到 document 上，鼠标移出浮窗也能继续拖
-  document.addEventListener('mousemove', onDrag)
-  // 松手时解绑
-  document.addEventListener('mouseup', stopDrag)
+// closePreview：关闭灯箱（×、点遮罩、ESC 都走这里，统一收口）
+function closePreview() {
+  // 关掉灯箱
+  previewVisible.value = false
 }
 
-// onDrag：拖动中更新坐标，并限制在视口内
-function onDrag(e) {
-  // 没在拖就忽略
-  if (!dragging.value) return
-  // 先把坐标算出来
-  previewLeft.value = e.clientX - dragOffset.x
-  // 垂直方向同理
-  previewTop.value = e.clientY - dragOffset.y
-  // 取浮窗尺寸做边界约束
-  const el = document.querySelector('.preview')
-  // 元素不在就跳过约束
-  if (!el) return
-  // 不允许拖出左边界
-  if (previewLeft.value < 0) previewLeft.value = 0
-  // 不允许拖出上边界
-  if (previewTop.value < 0) previewTop.value = 0
-  // 不允许拖出右边界
-  if (previewLeft.value + el.offsetWidth > window.innerWidth) previewLeft.value = window.innerWidth - el.offsetWidth
-  // 不允许拖出下边界
-  if (previewTop.value + el.offsetHeight > window.innerHeight) previewTop.value = window.innerHeight - el.offsetHeight
+// onViewerKey：灯箱打开时监听键盘，按 ESC 关闭
+function onViewerKey(e) {
+  // 只处理 Esc 一个键
+  if (e.key === 'Escape') closePreview()
 }
 
-// stopDrag：松手时解绑全局监听，避免越拖越卡
-function stopDrag() {
-  // 退出拖动状态
-  dragging.value = false
-  // 解绑移动监听
-  document.removeEventListener('mousemove', onDrag)
-  // 解绑松手监听
-  document.removeEventListener('mouseup', stopDrag)
-}
+// 灯箱开关时锁/放 body 滚动：解决「放大后滚轮还会滚动背后页面」的问题
+watch(previewVisible, (v) => {
+  // 打开：锁住页面滚动，并挂上 ESC 监听
+  if (v) {
+    // overflow:hidden 后背后的编辑页不再跟随滚轮滚动
+    document.body.style.overflow = 'hidden'
+    // 绑定键盘监听
+    window.addEventListener('keydown', onViewerKey)
+    return
+  }
+  // 关闭：恢复滚动，解绑键盘监听
+  document.body.style.overflow = ''
+  // 解绑键盘监听
+  window.removeEventListener('keydown', onViewerKey)
+})
 
 // ---------- 提交 ----------
 // buildUsp：把 {name, address:[{img,txt}]} 展开成 PHP 能识别的 address[0][img]=... 形式
@@ -735,8 +697,13 @@ async function save() {
 // 路由 query.id 变化时重新加载，避免同一个页面里切换期刊后仍是旧数据
 watch(() => route.query.id, () => { load() })
 
-// 组件卸载时确保全局拖动监听被清掉
-onUnmounted(stopDrag)
+// 组件卸载时兜底清理：恢复正常滚动（灯箱开着就离页时，body 会被永久锁住）
+onUnmounted(() => {
+  // 只在锁着的时候恢复，避免影响其他页面
+  document.body.style.overflow = ''
+  // 解绑可能在的键盘监听
+  window.removeEventListener('keydown', onViewerKey)
+})
 
 // 进入页面就加载
 onMounted(load)
@@ -766,10 +733,15 @@ onMounted(load)
 .poster :deep(.el-input) { margin-top: 8px; }
 .poster-ops { margin-top: 8px; display: flex; gap: 6px; }
 
-.preview { position: fixed; z-index: 3000; background: #fff; border-radius: 4px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .25); overflow: hidden; }
-.preview-head { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 8px 12px; background: #f5f7fa; cursor: move; user-select: none; font-size: 13px; }
-.preview-close { cursor: pointer; font-size: 18px; line-height: 1; }
-.preview img { display: block; max-width: 80vw; max-height: 78vh; }
+/* 图片放大灯箱：全屏遮罩 + 居中大图 */
+.img-viewer { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, .72);
+  display: flex; align-items: center; justify-content: center; }
+.img-viewer-head { position: absolute; top: 0; left: 0; right: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 18px; color: #fff; font-size: 14px; }
+.img-viewer-title { max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.img-viewer-close { font-size: 26px; line-height: 1; cursor: pointer; opacity: .85; }
+.img-viewer-close:hover { opacity: 1; }
+.img-viewer-img { max-width: 92vw; max-height: 84vh; object-fit: contain; display: block;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .5); }
 </style>
