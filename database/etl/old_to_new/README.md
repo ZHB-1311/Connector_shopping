@@ -91,6 +91,28 @@
 
 脚本末尾已自动调用 `bumpCateCache()`；再跑一次 `dry` 应命中 0（幂等验证）。
 
+## 期刊（sync_journal.php）
+
+`sp_journal`（78 条）与 `sp_journal_cate`（11 条）新旧站**结构完全一致**，是纯行拷贝，
+差异只在 `pic` / `address` 里的绝对域名（`https://test.dzyjzj.com/storage/...`）要改写成相对路径。
+
+```bash
+[服务器·root] cd /www/wwwroot/new.dzyjzj.com
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_journal.php dry
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_journal.php run
+```
+
+- 判定：期刊按 id 命中即跳过；id 被占但名称相同也算已存在；旧 id 空闲则保 id。
+- 分类：按名字匹配新站 `sp_journal_cate`，缺的按旧站 pid 新建；`cate_id` 统一写成 `["26"]` 形式。
+- 图片：把 `pic` 与 `address` 里所有 `/storage/...` 按**原相对路径**复制（新站沿用
+  `storage/local/<日期>/` 结构），回滚按新增文件清单逐条 `rm`。
+- `/journal` 前台要求 staff 登录（`frontend/web/pages/journal/[id].vue` 的
+  `definePageMeta({ middleware: 'staff' })`），**看不到不等于没数据**。
+
+**2026-11-16 核查**：两站期刊 id 集合完全一致（无「仅旧站有」/「仅新站有」），
+`sync_journal.php dry` 命中 0；逐条探活 78 条期刊引用的 796 个图片，仅 1 个缺失
+（期刊 134 → `/storage/local/20241130/cee2a567…jpg`），已从旧站补入。
+
 ## 已验证批次
 
 | 批次 | 范围 | 结果 |
