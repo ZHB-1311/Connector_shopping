@@ -352,13 +352,23 @@ class WatermarkService
                 return json_encode(self::mapValueFor($arr, $kind), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
         }
-        // 单值：字符串按扩展名细分，非字符串原样返回
+        // 单值：非字符串原样返回
         if (!is_string($value)) {
             return $value;
         }
-        // 该条地址若是 PDF 就走 PDF 开关，否则跟随调用方给的默认 kind
-        $one = strtolower(pathinfo((string) parse_url($value, PHP_URL_PATH), PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : $kind;
-        return self::mapUrlFor($value, $one);
+        return self::mapUrlFor($value, self::kindOf($value, $kind));
+    }
+
+    /**
+     * 按地址扩展名判定类型：pdf → 'pdf'，其余跟随 $default。
+     * ⚠ 只按**扩展名**判断，不能只拿最后一个路径段比 ".pdf"——缩略图/编码路径也要正确识别。
+     */
+    public static function kindOf($url, string $default = 'image'): string
+    {
+        // 只取路径部分（去掉 ?v= 令牌与 # 片段）
+        $path = (string) parse_url((string) $url, PHP_URL_PATH);
+        // 扩展名转小写比较（.PDF / .Pdf 也算 PDF）
+        return strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : $default;
     }
 
     /**

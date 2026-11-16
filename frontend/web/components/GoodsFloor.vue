@@ -499,7 +499,7 @@
             class="detailQues detailTab_itm"
             :class="{ 'is-active': activeTab === 1 }"
           >
-            <div class="detailMedia detailMedia--lg" :class="{ 'is-locked': !isMember }">
+            <div class="detailMedia detailMedia--lg">
               <table>
                 <tbody>
                   <tr v-if="downloadPdf">
@@ -538,26 +538,12 @@
                   </tr>
                 </tbody>
               </table>
-              <!-- 会员解锁遮罩:普通用户对资料表做毛玻璃模糊,引导去会员页开通 -->
-              <div v-if="!isMember && hasDownloads && !lockVipHinted" class="dl-lock">
-                <!-- 全层热区：非会员点「资料下载」页签内任意位置（含按钮）都只弹会员提示，不给文件。
-                     .is-locked > table 已设 pointer-events:none，所以这里能接住空白处与表格区域的点击 -->
-                <div class="dl-lock__hit" @click="onDownloadClick" />
-                <div class="dl-lock__box">
-                  <span class="dl-lock__ico" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /><circle cx="12" cy="15" r="1.5" fill="currentColor" /></svg>
-                  </span>
-                  <p class="dl-lock__ttl">会员专属资料下载</p>
-                  <p class="dl-lock__sub">开通VIP会员,即可下载 PDF 工程图、2D / 3D 图等全部资料</p>
-                  <!-- 浮层按钮本身也走提示，不直接跳走：第一次点只提示，第二次点才进会员页 -->
-                  <a href="/vip" class="dl-lock__btn" @click.prevent="onLockVipClick($event)">解锁会员获取更多权益</a>
-                </div>
-              </div>
               <!-- 浮层按钮点过一次后：不再用浮层挡资料，改成底部小提示条；点它重新弹会员提示 -->
-              <div v-if="!isMember && hasDownloads && lockVipHinted" class="dl-tipbar" @click.self="onVipTipBarClick">
+              <!-- 非会员：不再用浮层挡资料，只在表格下方放一条提示；点「开通会员」才进会员页，点「下载」才弹提示 -->
+              <div v-if="!isMember && hasDownloads" class="dl-tipbar">
                 <span class="dl-tipbar__ico" aria-hidden="true">i</span>
-                <span>会员专属资料，点击查看开通说明</span>
-                <NuxtLink to="/vip" class="dl-tipbar__go" @click="onVipTipGo">前往开通</NuxtLink>
+                <span>资料下载需开通会员，点击「下载」可查看开通说明</span>
+                <NuxtLink to="/vip" class="dl-tipbar__go" @click="onVipTipGo">开通会员</NuxtLink>
               </div>
               <p v-if="!hasDownloads" class="gd-tabs__empty">该型号暂无可下载资料</p>
             </div>
@@ -1447,43 +1433,10 @@ function onDownloadClick(e?: Event) {
   showToast('资料下载为会员专属，开通会员后可下载全部资料')
 }
 
-/* lockVipHinted:锁定浮层里的「开通会员」按钮是否已点过一次——
-   false：显示浮层（毛玻璃资料表）；true：浮层收成底部小提示条「点击下载提示会员」 */
-const lockVipHinted = ref(false)
-
-/* onLockVipClick:浮层按钮被点击时触发——第一次点只提示并把浮层收成提示条，第二次点才真正进会员页，避免误点直接跳走 */
-function onLockVipClick(e?: Event) {
-  // 按钮是 <a href="/vip">，统一先拦下默认跳转
-  e?.preventDefault?.()
-  // 会员/管理员（正常看不到该浮层）直接进会员页
-  if (isMember.value) {
-    navigateTo('/vip')
-    return
-  }
-  // 第一次点：提示 + 收起浮层
-  if (!lockVipHinted.value) {
-    lockVipHinted.value = true
-    showToast('开通会员后可下载 PDF 工程图、2D / 3D 图等全部资料')
-    return
-  }
-  // 第二次点：进会员页
-  navigateTo('/vip')
-}
-
-/* onVipTipBarClick:点了「点击下载提示会员」小提示条本身——复位为浮层态，下次点下载重新弹会员提示 */
-function onVipTipBarClick() {
-  lockVipHinted.value = false
-}
-
-/* onVipTipGo:点了小提示条里的「前往开通」——这次是明确要开通，直接进会员页 */
+/* onVipTipGo:点了提示条里的「开通会员」——明确要开通，直接进会员页 */
 function onVipTipGo() {
   navigateTo('/vip')
 }
-
-/* 切换商品或会员状态变化后复位，保证每个商品都从「浮层 + 第一次只提示」开始 */
-watch(() => [props.detail?.id, isMember.value] as const, () => {
-  lockVipHinted.value = false
-})
 
 /* 资料下载：管理员/运维用原始 PDF(ppdf)，普通用户用水印版(epdf) */
 const downloadPdf = computed(() => {
@@ -2158,17 +2111,6 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 /* detailMedia--lg：「资料下载」页签内的资料表字号放大   goods.css:213/216 把资料名（th）和「下载」按钮（a）都钉在 12px，读起来偏小；
    这里统一提到 14px，并把按钮内边距、资料名的行距按同比例放大，避免字大了还挤在一起。
    选择器带 .detailMedia--lg，不影响其它用到 .detailMedia 的地方 */
-/* 资料下载锁定态:普通用户对资料表做毛玻璃模糊并禁止交互,中央浮层引导开通会员;
-   min-height 保证资料只有一行时浮层也有足够的舞台,不会溢出到页签栏上 */
-.detailMedia.is-locked {
-  position: relative;
-  min-height: 300px;
-}
-.detailMedia.is-locked > table {
-  filter: blur(7px);
-  pointer-events: none;
-  user-select: none;
-}
 /* 普通用户 PDF 只读预览:画布 + 简易翻页条,无工具栏无下载按钮 */
 .pdf-readonly {
   display: flex;
@@ -2232,14 +2174,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   background: #fff;
   user-select: none;
 }
-/* dl-lock__hit：锁定态全层热区，接住资料表（pointer-events:none）与空白处的点击 → 弹会员提示 */
-.dl-lock__hit {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  cursor: pointer;
-}
-/* dl-tipbar：浮层收起后的小提示条（不挡资料表，点它重新弹会员提示） */
+/* dl-tipbar：非会员资料表下方的提示条（不挡表格）；点「下载」才弹会员提示，「开通会员」直接进会员页 */
 .dl-tipbar {
   display: flex;
   align-items: center;
@@ -2275,71 +2210,6 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 }
 .dl-tipbar__go:hover {
   text-decoration: underline;
-}
-.dl-lock {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.dl-lock__box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 22px 34px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(6px);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-soft-hover);
-  text-align: center;
-}
-.dl-lock__ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ffd97a 0%, #f2b04c 100%);
-  color: #4a3208;
-}
-.dl-lock__ico svg {
-  width: 22px;
-  height: 22px;
-}
-.dl-lock__ttl {
-  margin: 0;
-  color: var(--c-ink);
-  font-size: 15.5px;
-  font-weight: 700;
-}
-.dl-lock__sub {
-  margin: 0;
-  color: var(--c-label);
-  font-size: 12.5px;
-}
-.dl-lock__btn {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  margin-top: 6px;
-  padding: 0 26px;
-  border-radius: var(--r-sm);
-  background: linear-gradient(135deg, #ff7a45, var(--c-hot));
-  color: #fff;
-  font-size: 13.5px;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 8px 20px rgba(217, 45, 32, 0.24);
-  transition: var(--ease);
-}
-.dl-lock__btn:hover {
-  filter: brightness(1.05);
-  transform: translateY(-1px);
 }
 .detailSec .detailMedia--lg > table > tbody > tr > th {
   padding: 6px 12px;

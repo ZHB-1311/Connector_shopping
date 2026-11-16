@@ -190,8 +190,11 @@ class GoodsMediaService
         $encoded = $this->encodeUrl($path);
         try {
             if (!\goods_viewer_is_staff()) {
-                // 按图片/PDF 开关分别映射（素材里有产品图也有工程图 PDF）
-                $mapped = \app\service\WatermarkService::mapValueFor($encoded, 'image');
+                // 按扩展名判定类型：PDF 素材走 PDF 开关，图片素材走图片开关
+                // （原来这里写死 'image'，导致关掉 PDF 水印后素材工程图仍被映射成水印版）
+                $kind = \app\service\WatermarkService::kindOf($encoded, 'image');
+                // 按对应开关映射；已是缓存地址/不可水印的地址原样返回
+                $mapped = \app\service\WatermarkService::mapUrlFor($encoded, $kind);
                 // mapUrl 对不可映射的地址原样返回，此时保持逐段编码的结果
                 if ($mapped !== '' && $mapped !== $encoded) {
                     return $mapped;
