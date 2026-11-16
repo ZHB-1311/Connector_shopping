@@ -7,6 +7,8 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+// DataValidation：Excel 单元格「数据验证」（下拉列表）对象，写包装单位下拉要用它
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
@@ -59,30 +61,44 @@ class ProductExchangeService
 
     const EXT_MEDIA = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'pdf', 'dwg', 'dxf', 'igs', 'iges', 'stp', 'step'];
 
+    // EXT_3D：3D 工程图允许的扩展名（.stp/.step、.igs/.iges 两套写法都收，另含常见 CAD 格式）
+    const EXT_3D = ['step', 'stp', 'iges', 'igs', 'dwg', 'dxf', 'stl', 'obj', '3mf', 'x_t', 'sldprt', 'sldasm'];
+
+    // EXT_CAROUSEL：轮播图只认这三种后缀（gif/webp/bmp 不再收）
+    const EXT_CAROUSEL = ['png', 'jpg', 'jpeg'];
+
+    // PACK_UNITS：包装单位下拉候选值，**必须与后台编辑器 GoodsEditor.vue 的 PACK_UNITS 完全一致**
+    const PACK_UNITS = ['编带', '吸塑盘', '袋装', '管装', '盒装', '箱装', '捆', '卷', '本', '--'];
+
     /**
-     * 资源命名规则：文件名去掉扩展名后，以「<SKU>_<关键字><序号?>」结尾即认定为该字段的资源。
-     * 序号可省略（视为 0，排在带序号的之前），如：
-     *   SKU_img.jpg / SKU_img1.jpg / SKU_img2.jpg        → 轮播图（多张，按序号排序）
-     *   SKU_3D图集.jpg / SKU_3D图集1.jpg / SKU_3D图集2.jpg → 3D图集（多张）
-     *   SKU_2D图.jpg                                     → 2D图（单张）
-     *   SKU_3D图.stp                                     → 3D图（单张）
-     *   SKU_SGS图.pdf                                    → 完整SGS图（单张）
-     *   SKU_承诺书.pdf                                   → 完整承诺书（单张）
-     *   SKU_PDF.pdf / SKU_pdf.pdf                        → PDF产品图（单张，关键字大小写不敏感）
-     *   SKU_备注图1.jpg / SKU_备注图2.jpg                → 备注图 imglist（多张）
-     * ⚠ 顺序敏感：长关键字在前（「3D图集」必须先于「3D图」，否则 3D图集的文件会被当成 3D图）。
+     * 第一轮：按**文件名关键字**认字段（长关键字在前，顺序即优先级）。
+     *   SKU_完整SGS图.pdf                      → 完整SGS图（单张）
+     *   SKU_完整承诺书.pdf                     → 完整承诺书（单张）
+     *   SKU_2D图.jpg                           → 2D图（单张）
+     *   SKU_3D图.stp / SKU_3D图1.stp           → 3D图（多张，统一存 img3dlist；原 img3d 字段已停用）
+     *   SKU_备注图1.jpg                        → 备注图 imglist（多张，前台「报价图表上传」）
+     * 关键字命中后还要后缀属于该字段允许范围，否则不认（如 2D图.txt）。
      */
     const RESOURCE_RULES = [
-        ['keyword' => '3D图集',   'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
+        ['keyword' => '完整SGS图', 'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => '完整承诺书', 'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '2D图',     'field' => 'img2d',        'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => '3D图',     'field' => 'img3d',        'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => 'SGS图',    'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => '承诺书',    'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
-        // 备注图（前台「多图片上传」imglist），与迁移后的 <SKU>_备注图N 对齐
+        ['keyword' => '3D图集',   'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
+        ['keyword' => '3D图',     'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
         ['keyword' => '备注图',    'field' => 'imglist',      'multi' => true,  'ext' => self::EXT_IMAGE],
-        // PDF 产品图：字段名是 PDF，但实测运营会放 .jpg（如 <SKU>_PDF.jpg），一并接受
-        ['keyword' => 'PDF',      'field' => 'ppdf',         'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => 'img',      'field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_IMAGE],
+    ];
+
+    /**
+     * 第二轮：文件名没命中关键字时，按**后缀**归类（顺序即优先级）。
+     *   .pdf                        → PDF产品图（单张）
+     *   .step/.stp/.iges/.igs/...   → 3D图（多张，img3dlist）
+     *   .png/.jpg/.jpeg             → 轮播图（多张）
+     * 两组规则之外的文件一律忽略。
+     */
+    const EXT_RULES = [
+        ['field' => 'ppdf',         'multi' => false, 'ext' => ['pdf']],
+        ['field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_3D],
+        ['field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_CAROUSEL],
     ];
 
     // 列定义（导入/导出同序）；match 为该列的识别关键字；width 为导出/模板列宽
@@ -940,12 +956,17 @@ class ProductExchangeService
             return null;
         }
 
+        // 第一轮：文件名关键字
         foreach (self::RESOURCE_RULES as $rule) {
             $kw = preg_quote($rule['keyword'], '/');
-            // 料号前缀**可以省略**：`img1` / `2D图` / `SGS图` 这种只写用途也认
+            // 料号前缀**可以省略**：`img1` / `2D图` / `完整SGS图` 这种只写用途也认
             // （这时归属完全靠文件所在的子目录名）；写了前缀就在「与 Excel 平铺」时当料号用。
             // i：关键字大小写不敏感（IMG / 3D / SGS / PDF），中文不受影响。
             if (!preg_match('/^(?:(.*)_)?' . $kw . '(\d*)$/iu', $stem, $m)) {
+                continue;
+            }
+            // 关键字命中了但后缀不属于该字段（如 2D图.txt）→ 不认这个文件
+            if (!in_array($ext, $rule['ext'], true)) {
                 continue;
             }
             $sku = trim($m[1] ?? '');
@@ -955,6 +976,24 @@ class ProductExchangeService
                 'multi' => $rule['multi'],
                 'keyword' => $rule['keyword'],
                 'index' => $m[2] === '' ? 0 : (int) $m[2],
+                'ext' => $ext,
+                'rule' => $rule,
+            ];
+        }
+
+        // 第二轮：按后缀归类（abc.jpg → 轮播图；任意 pdf → PDF产品图；任意 .step → 3D图）
+        foreach (self::EXT_RULES as $rule) {
+            if (!in_array($ext, $rule['ext'], true)) {
+                continue;
+            }
+            // 序号取文件名末尾数字（IMG_6001 → 6001），保证多张图顺序稳定
+            preg_match('/(\d+)$/', $stem, $num);
+            return [
+                'sku' => '',
+                'field' => $rule['field'],
+                'multi' => $rule['multi'],
+                'keyword' => '.' . $ext,
+                'index' => ($num[1] ?? '') === '' ? 0 : (int) $num[1],
                 'ext' => $ext,
                 'rule' => $rule,
             ];
@@ -988,8 +1027,9 @@ class ProductExchangeService
         $name = basename(str_replace('\\', '/', $origin));
         $parsed = $this->parseResourceName($name);
         if (!$parsed) {
-            throw new \RuntimeException('文件名里没有可识别的用途关键字（img / 3D图集 / 2D图 / 3D图 / SGS图 / 承诺书 / PDF）');
+            throw new \RuntimeException('文件名不可识别：要么以 完整SGS图 / 完整承诺书 / 2D图 / 3D图 / 备注图 结尾，要么后缀是 .pdf / .step / .stp / .iges / .igs / .png / .jpg / .jpeg');
         }
+        // parseResourceName 已按字段过滤过后缀，这里保留一次兜底校验（防规则表被误改）
         $accepted = in_array($parsed['ext'], $parsed['rule']['ext'], true);
         if (!$accepted) {
             throw new \RuntimeException('扩展名 .' . $parsed['ext'] . ' 不被「' . $parsed['keyword'] . '」接受');
@@ -1118,7 +1158,63 @@ class ProductExchangeService
 
         Db::name('goods')->where('id', $goodsId)->update($updates);
 
+        // 轮播图文件名命中 PIN 料号 → 自动写 pin[].img；前台点 PIN 切图就靠这个键
+        if (!empty($grouped['slider_image'])) {
+            $this->bindPinImages($goodsId, $grouped['slider_image']);
+        }
+
         return ['updates' => $updates, 'skipped' => $skipped, 'single_warn' => $singleWarn];
+    }
+
+    /**
+     * bindPinImages：把「文件名 == PIN 料号，或以『料号_』开头」的轮播图写进 pin[].img。
+     * 命中规则与后台编辑器 autoBindByNo 一致（前缀只认下划线，避免 ABC 误配 ABC-3D）；
+     * 多个料号都能命中时取最长的那个；没命中的 PIN 保留原绑定不动。
+     *
+     * @param int   $goodsId 商品 id
+     * @param array $items   $grouped['slider_image']（每项含 index / url）
+     */
+    private function bindPinImages(int $goodsId, array $items): void
+    {
+        $row = Db::name('goods')->where('id', $goodsId)->field('pin')->find();
+        $pins = json_decode((string) ($row['pin'] ?? ''), true);
+        if (!is_array($pins) || !$pins) {
+            return;   // 没有 PIN 位就没有可绑的目标
+        }
+
+        // 按序号排好，跟轮播图落库顺序一致
+        usort($items, fn ($a, $b) => $a['index'] <=> $b['index']);
+
+        $bound = 0;
+        foreach ($items as $it) {
+            // 取文件名去掉扩展名后的主体（URL 里可能带 %xx，先解码再比）
+            $base = basename((string) parse_url($it['url'], PHP_URL_PATH));
+            $stem = rawurldecode(pathinfo($base, PATHINFO_FILENAME));
+
+            $hitIdx = -1;
+            $hitLen = -1;
+            foreach ($pins as $i => $p) {
+                $no = trim((string) ($p['no'] ?? ''));
+                if ($no === '' || strlen($no) <= $hitLen) {
+                    continue;
+                }
+                // 命中条件：文件名 == 料号，或文件名以「料号_」开头
+                if ($stem === $no || (strpos($stem, $no) === 0 && substr($stem, strlen($no), 1) === '_')) {
+                    $hitIdx = $i;
+                    $hitLen = strlen($no);
+                }
+            }
+            if ($hitIdx >= 0) {
+                $pins[$hitIdx]['img'] = $it['url'];
+                $bound++;
+            }
+        }
+
+        if ($bound > 0) {
+            Db::name('goods')->where('id', $goodsId)->update([
+                'pin' => json_encode($pins, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ]);
+        }
     }
 
     /**
@@ -1182,9 +1278,12 @@ class ProductExchangeService
      */
     private function ruleByField(string $field): array
     {
-        foreach (self::RESOURCE_RULES as $rule) {
-            if ($rule['field'] === $field) {
-                return $rule;
+        // 先查关键字规则，再查后缀规则（ppdf 现在只存在于 EXT_RULES 里）
+        foreach ([self::RESOURCE_RULES, self::EXT_RULES] as $rules) {
+            foreach ($rules as $rule) {
+                if ($rule['field'] === $field) {
+                    return $rule;
+                }
             }
         }
         return ['keyword' => '', 'field' => $field, 'multi' => false, 'ext' => []];
@@ -1369,7 +1468,7 @@ class ProductExchangeService
             ['H', '库存', '选填', '整数，写入 sp_goods.stock；留空记 0。'],
             ['I', '最小起订量', '选填', '整数。'],
             ['J', '最小包装数量', '选填', '整数。'],
-            ['K', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
+            ['K', '包装单位', '选填', '从下拉里选：编带 / 吸塑盘 / 袋装 / 管装 / 盒装 / 箱装 / 捆 / 卷 / 本 / --（WARNING 级校验，历史值不会被拦）。'],
             ['L', '规格', '选填', '格式「规格项:规格值」，一行一对、可多行（单元格内 Alt+Enter 换行，或写字符 \n）。如第一行「排数:4」第二行「间距:1.0mm」。导入时依次校验：① 「商品分类」填的末级分类挂有规格模板（不用一级分类的模板）→ ② 规格项存在于该分类模板 → ③ 该项下有此规格值；任一步不满足该行上传失败并在日志说明。规格项/规格值以后台「商品规格」页该分类模板为准。'],
             ['M/N/O…', 'PIN位1/2/3…', '选填', '每个 PIN 占一列（M、N、O…），一格写「料号|名称|价格」，如 HYC-PJ342B-140|B|3.33。价格只填数量最多那一档（10000+）的价，10+/100+/1000+ 由系统按 ×2.5/×2.4/×2.3 自动算出。名称可留空（写「料号||价格」）。空列表示没有这个 PIN；全部留空 = 该商品不设 PIN 位。'],
         ];
@@ -1388,13 +1487,12 @@ class ProductExchangeService
         $help->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
         $row++;
         $resRows = [
-            ['img.jpg', '轮播图（商品主图）', '可以多张：再加 img2.jpg、img3.jpg ……'],
-            ['3D图集.jpg', '3D图集', '可以多张：再加 3D图集2.jpg、3D图集3.jpg'],
-            ['2D图.jpg', '2D图', '只能一张'],
-            ['3D图.stp', '3D图', '只能一张'],
-            ['SGS图.pdf', '完整SGS图', '只能一张'],
-            ['承诺书.pdf', '完整承诺书', '只能一张'],
-            ['PDF.pdf', 'PDF产品图', '只能一张'],
+            ['任意名字.jpg / IMG_6001.png', '轮播图（商品主图）', '所有 .png/.jpg/.jpeg 都进轮播图；名字等于 PIN 料号会自动绑该 PIN；可多张'],
+            ['料号_2D图.jpg', '2D图', '名字要有「2D图」，只能一张'],
+            ['任意名字.step', '3D图', '名字带「3D图」或直接用 .step/.stp/.iges/.igs/.dwg/.dxf 后缀；可多张'],
+            ['料号_完整SGS图.pdf', '完整SGS图', '名字要有「完整SGS图」，只能一张'],
+            ['料号_完整承诺书.pdf', '完整承诺书', '名字要有「完整承诺书」，只能一张'],
+            ['任意名字.pdf', 'PDF产品图', '其它 .pdf 都归这里，只取一张'],
         ];
         $help->fromArray($resRows, null, 'A' . $row);
         $row += count($resRows) + 1;
@@ -1403,7 +1501,8 @@ class ProductExchangeService
             '要点：① 子文件夹名必须写商品料号（例如 批量上传测试123/），系统按文件夹认商品；'
             . '② 图片必须放进这样的子文件夹里，平铺在 Excel 旁边的图片不会导入；'
             . '③ 文件名里只写用途就够了，前面的料号想加就加、写错也不影响（归属只看文件夹）；'
-            . '④ 名字里必须有 img、3D图集、2D图、3D图、SGS图、承诺书、PDF 之一，否则会被忽略；'
+            . '④ 识别顺序：先看文件名关键字（完整SGS图 / 完整承诺书 / 2D图 / 3D图 / 备注图），'
+            . '再看后缀（.pdf→PDF产品图、.step/.stp/.iges/.igs→3D图、.png/.jpg/.jpeg→轮播图）；都不满足的文件会被忽略；'
             . '⑤ 序号小的排前面（img.jpg 是第一张、img2.jpg 是第二张）；⑥ 没有的文件不用做。');
         $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->getAlignment()->setWrapText(true);
@@ -1449,6 +1548,68 @@ class ProductExchangeService
             'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
         ]);
         $sheet->getRowDimension(1)->setRowHeight(28);
+
+        // 表头写完立刻给「包装单位」列铺下拉：模板与导出共用这里，所以两处都会带下拉
+        $this->writePackUnitValidation($sheet->getParent(), $sheet);
+    }
+
+    /**
+     * packUnitColumnLetter：在 COLUMNS 里按 key=bzdw 找「包装单位」是第几列。
+     * 后台模板 bzdw 在 K 列、商户模板在 J 列（商户少「供应商ID」列），所以不能写死字母。
+     */
+    private function packUnitColumnLetter(): string
+    {
+        $i = 1;
+        foreach (static::COLUMNS as $def) {
+            if ($def['key'] === 'bzdw') {
+                return Coordinate::stringFromColumnIndex($i);
+            }
+            $i++;
+        }
+        return '';   // 没有这一列（理论上不会）→ 调用方直接跳过
+    }
+
+    /**
+     * writePackUnitValidation：给「包装单位」列写 Excel 数据验证下拉。
+     * 选项放在隐藏的「包装单位选项」工作表里（单元格内联列表有 255 字符上限，中文很容易超）。
+     * 用 WARNING 而不是 STOP：历史值（托盘/装盘等）不会被 Excel 拦下来，只是提示一次。
+     *
+     * @param \PhpOffice\PhpSpreadsheet\Spreadsheet $spreadsheet 工作簿（用来创建隐藏选项表）
+     * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet 商品信息表
+     * @param int $maxRow 下拉覆盖到第几行（导出的数据行、模板留白行都靠它）
+     */
+    private function writePackUnitValidation($spreadsheet, $sheet, int $maxRow = 5000): void
+    {
+        $letter = $this->packUnitColumnLetter();
+        if ($letter === '' || $spreadsheet === null) {
+            return;
+        }
+        // 同一工作簿只建一次选项表（导出/模板各调一次，避免重名异常）
+        $opt = $spreadsheet->getSheetByName('包装单位选项');
+        if ($opt === null) {
+            $opt = $spreadsheet->createSheet();
+            $opt->setTitle('包装单位选项');
+            foreach (self::PACK_UNITS as $k => $v) {
+                $opt->setCellValue('A' . ($k + 1), $v);
+            }
+            // 隐藏：运营看不到这张表，但下拉能读到
+            $opt->setSheetState(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet::SHEETSTATE_HIDDEN);
+        }
+
+        // 直接 new 一个：用 $sheet->getCell('K2')->getDataValidation() 会顺带把校验挂到 K2 单元格上，
+        // 再 setDataValidation('K2:K5000') 就出现两条重复规则
+        $dv = new DataValidation();
+        $dv->setType(DataValidation::TYPE_LIST);              // 类型 = 下拉列表
+        $dv->setErrorStyle(DataValidation::STYLE_WARNING);    // 不拦人，只提示
+        $dv->setAllowBlank(true);                             // 选填，空着不报错
+        $dv->setShowErrorMessage(true);
+        // PhpSpreadsheet 写 XML 时是反着写的：属性 showDropDown=1 表示「隐藏下拉箭头」，
+        // 而 setShowDropDown(true) 会被写成 0（= 显示箭头）。要箭头就传 true。
+        $dv->setShowDropDown(true);
+        $dv->setErrorTitle('包装单位');
+        $dv->setError('请从下拉里选：' . implode(' / ', self::PACK_UNITS));
+        $dv->setFormula1("'包装单位选项'!\$A\$1:\$A\$" . count(self::PACK_UNITS));
+        $sheet->setDataValidation($letter . '2:' . $letter . $maxRow, $dv);
     }
 
     private function writeColumnWidths($sheet): void

@@ -164,16 +164,12 @@
                         <ImageUploader v-model="form.slider_image" />
                       </div>
                       <div class="ed-media__card">
-                        <div class="ed-media__hd">3D图集<span class="ed-media__hint">可拖拽排序</span></div>
-                        <FileListUploader v-model="form.img3dlist" :accept="ATTACH_ACCEPT" tip="上传图片/工程图" sortable />
+                        <div class="ed-media__hd">3D图<span class="ed-media__hint">可多张，可拖拽排序</span></div>
+                        <FileListUploader v-model="form.img3dlist" :accept="D3_ACCEPT" tip="上传 .step/.stp/.iges/.igs 等" sortable />
                       </div>
                       <div class="ed-media__card">
                         <div class="ed-media__hd">2D图</div>
                         <FileUploader v-model="form.img2d" :accept="ATTACH_ACCEPT" tip="上传文件" />
-                      </div>
-                      <div class="ed-media__card">
-                        <div class="ed-media__hd">3D图</div>
-                        <FileUploader v-model="form.img3d" :accept="ATTACH_ACCEPT" tip="上传文件" />
                       </div>
                       <div class="ed-media__card">
                         <div class="ed-media__hd">完整SGS图</div>
@@ -186,6 +182,10 @@
                       <div class="ed-media__card">
                         <div class="ed-media__hd">PDF产品图</div>
                         <FileUploader v-model="form.ppdf" accept=".pdf" tip="上传PDF" />
+                      </div>
+                      <div class="ed-media__card">
+                        <div class="ed-media__hd">报价图表<span class="ed-media__hint">前台「编辑」面板里展示，可多张</span></div>
+                        <ImageUploader v-model="form.imglist" />
                       </div>
                       <div class="ed-media__card">
                         <div class="ed-media__hd">商品视频</div>
@@ -235,7 +235,7 @@
                 <div class="ed-sub__hd">
                   轮播图 ↔ PIN 绑定
                   <div class="ed-sub__ops">
-                    <el-button link type="primary" size="small" @click="autoBindByNo">按料号自动匹配</el-button>
+                    <el-button link type="primary" size="small" @click="autoBindByNo()">按料号自动匹配</el-button>
                   </div>
                 </div>
                 <div class="pin-img-bind">
@@ -406,6 +406,9 @@ import SellerSelect from '@/components/SellerSelect.vue'
 
 // 「图片/附件」类字段可上传的类型，与后端 app/admin/config/images.php 的 ext ∪ files 白名单保持一致
 const ATTACH_ACCEPT = 'image/*,.pdf,.dwg,.dxf,.igs,.iges,.stp,.step,.stl,.obj,.3mf,.x_t,.sldprt,.sldasm,'
+
+// D3_ACCEPT：3D图允许的扩展名，包含 CAD 交换格式两套写法（.stp/.step、.igs/.iges）与常见实体格式
+const D3_ACCEPT = '.step,.stp,.iges,.igs,.dwg,.dxf,.stl,.obj,.3mf,.x_t,.sldprt,.sldasm'
   + '.zip,.rar,.7z,.doc,.docx,.xls,.xlsx'
 
 // 包装单位固定选项（对齐旧后台商品编辑页）
@@ -552,7 +555,7 @@ const form = reactive({
   bzs: 0, bzdw: '', caizhi: '',
   video_src: '', is_show: 1, seller_id: 0, rskuRows: [],
   isbrand: 0, isxian: 0, Product_Source: 1,
-  slider_image: [], img3dlist: [],
+  slider_image: [], img3dlist: [], imglist: [],
   logoimg: '', epdf: '', ppdf: '', img2d: '', img3d: '', sgsimg: '', comimg: '',
   gid: 0, content: '',
   freight: 0, postage: 0, shipping_tpl_id: '',
@@ -758,34 +761,55 @@ function stemUnderNo(stem, no) {
   if (!stem.startsWith(no)) return false
   return stem.charAt(no.length) === '_'
 }
-function autoBindByNo() {
+// autoBindByNo：把文件名命中 PIN 料号的轮播图绑到对应 PIN 位
+//   opts.silent = true：自动触发，不弹提示，不打断上传操作
+//   opts.onlyUnbound = true：只处理还没绑定的图，避免覆盖运营手工指定的绑定
+function autoBindByNo(opts = {}) {
+  // 取出两个开关；模板上点按钮时传空对象 = 「弹提示 + 全部重绑」
+  const silent = opts.silent === true
+  const onlyUnbound = opts.onlyUnbound === true
+  // 统计命中与未命中张数，用于提示文案
   let hit = 0
   let missed = 0
   form.slider_image.forEach((img) => {
+    // 自动识别模式下跳过已经绑定的图
+    if (onlyUnbound && pinIdxOfImg(img) >= 0) return
+    // 去掉扩展名后的文件名主体，作为料号匹配的输入
     const stem = imgName(img).replace(/\.[^/.]+$/, '')
     // 多个料号都能命中时取**最长**的那个（更具体），例如同时存在 ABC 与 ABC_FPC
     let pi = -1
     let bestLen = -1
     form.pin.forEach((p, i) => {
+      // 料号可能带空格，先 trim
       const no = String(p.no || '').trim()
+      // 料号非空、比当前最优更长、且文件名以它开头（或等于它）才算命中
       if (no && no.length > bestLen && stemUnderNo(stem, no)) {
         pi = i
         bestLen = no.length
       }
     })
+    // 命中就写绑定并计数
     if (pi >= 0) {
       bindImg(img, pi)
       hit++
     } else {
+      // 没命中只计数，界面不动
       missed++
     }
   })
+  // 自动触发模式到此为止，不弹任何提示
+  if (silent) return
   if (hit) {
     ElMessage.success(`按料号匹配：已绑定 ${hit} 张${missed ? `，${missed} 张没找到对应 PIN 位` : ''}`)
   } else {
     ElMessage.warning(form.pin.length ? '没有文件名以某个 PIN 料号开头的图片（如料号 ABC → ABC_img2.jpg）' : '还没有 PIN 位，先添加 PIN 位')
   }
 }
+// 监听轮播图数组：上传/删除/换序都会换数组，捕获后自动按文件名识别 PIN 料号并绑定
+// 只在「图还没绑定」时动手，运营手工指定的绑定不会被冲掉
+watch(() => form.slider_image, () => {
+  autoBindByNo({ silent: true, onlyUnbound: true })
+}, { deep: false })
 // 按「生成数量 1-9（可带后缀）」批量生成 PIN 位；生成Sku 中的 # 用编号替换
 // 与旧后台 addPinc 行为一致：名字用未补零编号+后缀，料号按区间最大值的位数补零（<10 补成两位）
 function addPinc() {
@@ -847,6 +871,8 @@ function fillForm(info) {
     rskuRows: parseRskuRows(info.rsku, info.rsku_hidden),
     isbrand: Number(info.isbrand || 0), isxian: Number(info.isxian || 0), Product_Source: Number(info.Product_Source ?? 1),
     slider_image: jsonParse(info.slider_image, []), img3dlist: jsonParse(info.img3dlist, []),
+    // 报价图表（前台编辑面板里的「报价图表上传」）就是 imglist，多张图片
+    imglist: jsonParse(info.imglist, []),
     // logoimg（用户端展示图）与 epdf（水印资料 PDF）均由后端自动生成，此处仅原样回传以免历史值被清空；
     // 资料 PDF 只保留可编辑的「PDF产品图」(ppdf) 一栏，epdf 由后端取 ppdf 合成水印
     logoimg: info.logoimg || '', epdf: info.epdf || '', ppdf: info.ppdf || '',
@@ -865,6 +891,10 @@ function fillForm(info) {
     pin: jsonParse(info.pin, [])
   })
   // 替换料号（旧后台）与用户标签都为逗号分隔，取其一
+  // 老「3D图」是单值字段（img3d）：并进「3D图」多文件列表，保存时 img3d 清空（等于把老值迁到 img3dlist）
+  if (form.img3d && !form.img3dlist.includes(form.img3d)) {
+    form.img3dlist.push(form.img3d)
+  }
   if (!form.label_id.length) form.label_id = parseLabelIds(info.label_id)
   if (!form.listprice.length) form.listprice = defaultListprice()
   form.pin = form.pin.map((p) => ({
@@ -1098,10 +1128,13 @@ async function submit() {
         .join('\n'),
       isbrand: form.isbrand, isxian: form.isxian, Product_Source: form.Product_Source,
       slider_image: form.slider_image, img3dlist: form.img3dlist,
+      // 报价图表（前台编辑面板的「报价图表上传」）
+      imglist: form.imglist,
       // epdf 仍随表单回传：ppdf 有值时后端会用 ppdf 重新合成 epdf（水印）覆盖它；
       // ppdf 为空时回传的 epdf 会被后端双字段对齐回填到 ppdf，避免历史资料被清空
       logoimg: form.logoimg, epdf: form.epdf, ppdf: form.ppdf,
-      img2d: form.img2d, img3d: form.img3d, sgsimg: form.sgsimg, comimg: form.comimg,
+      // 3D 只有一个字段了：老 img3d 已在载入时并进 img3dlist，这里清空它，避免前台「3D图」「3D多图」重复
+      img2d: form.img2d, img3d: '', sgsimg: form.sgsimg, comimg: form.comimg,
       gid: form.gid || 0,
       rule_ids: selectedRules.value.length ? selectedRules.value : [{ id: '', name: '' }],
       content: form.content,

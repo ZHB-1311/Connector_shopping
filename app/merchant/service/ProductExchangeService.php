@@ -55,6 +55,8 @@ class ProductExchangeService extends \app\admin\service\ProductExchangeService
             $sheet->getColumnDimension($letter)->setWidth($def['width']);
             $col++;
         }
+        // 商户模板不走父类 writeHeaderRow()，这里单独铺「包装单位」下拉（列号由 COLUMNS 推导，商户是 J 列）
+        $this->writePackUnitValidation($spreadsheet, $sheet);
         $sheet->getStyle('A1:J1')->getFont()->setBold(true);
 
         $help = $spreadsheet->createSheet();
@@ -74,14 +76,14 @@ class ProductExchangeService extends \app\admin\service\ProductExchangeService
             ['G', '库存', '选填', '整数；留空记 0。'],
             ['H', '最小起订量', '选填', '整数。'],
             ['I', '最小包装数量', '选填', '整数。'],
-            ['J', '包装单位', '选填', '如 编带 / 袋装 / 盒装 / 卷。'],
+            ['J', '包装单位', '选填', '从下拉里选：编带 / 吸塑盘 / 袋装 / 管装 / 盒装 / 箱装 / 捆 / 卷 / 本 / --。'],
         ];
         $help->fromArray($helpRows, null, 'A2');
         $help->setCellValue('A13', '导入的商品自动归属当前登录商户；Excel 不需要填供应商。');
         $help->mergeCells('A13:J13');
         $help->setCellValue('A15', '图片 / 资料文件：在 Excel 旁边建一个「以商品料号命名的子文件夹」，把文件放进去（平铺在 Excel 旁边的图片不导入）。');
         $help->mergeCells('A15:J15');
-        $help->setCellValue('A17', '文件用途关键字：img（轮播图，可多张）、3D图集、2D图、3D图、SGS图、承诺书、PDF（各一张）。');
+        $help->setCellValue('A17', '文件识别：名字含 完整SGS图 / 完整承诺书 / 2D图 / 3D图 / 备注图 按关键字认；没关键字按后缀：.pdf→PDF产品图、.step/.stp/.iges/.igs→3D图、.png/.jpg/.jpeg→轮播图。');
         $help->mergeCells('A17:J17');
         foreach (['A' => 6, 'B' => 20, 'C' => 12, 'D' => 90] as $letter => $w) {
             $help->getColumnDimension($letter)->setWidth($w);

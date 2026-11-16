@@ -614,6 +614,11 @@ class GoodsService
         if ($rskuHiddenParam !== null) {
             $baseParam['rsku_hidden'] = $rskuHiddenParam;
         }
+        // 报价图表 imglist（多图）：只在表单提交了该键时才写。
+        // 商户端编辑器没有这个字段，若无条件写会把商户商品已有的报价图表冲成空。
+        if (array_key_exists('imglist', $param)) {
+            $baseParam['imglist'] = json_encode($param['imglist'] ?? [], JSON_UNESCAPED_SLASHES);
+        }
 
         // 商品图片/附件统一归档到 /storage/product/<子目录>/（子目录 = SKU，无 SKU 用商品 ID），
         // 与存量商品 product/<型号>/ 布局一致。用户端展示图 logoimg 直接指归档后的原图相对路径，
