@@ -483,10 +483,8 @@
                     <button type="button" :disabled="pdfPage <= 1" @click="pdfPage--">上一页</button>
                     <button type="button" :disabled="pdfPage >= pdfTotal" @click="pdfPage++">下一页</button>
                   </span>
-                  <span class="pdf-readonly__tip" :class="{ 'is-err': !!pdfErr }">{{
-                    pdfErr ? '预览失败: ' + pdfErr : '在线预览'
-                  }}</span>
-                  <NuxtLink to="/vip" class="pdf-readonly__go">开通会员</NuxtLink>
+                  <!-- 预览失败时才给一句红字提示（正常状态不再显示任何文案） -->
+                  <span v-if="pdfErr" class="pdf-readonly__tip is-err">预览失败: {{ pdfErr }}</span>
                 </div>
                 <canvas ref="pdfCanvas" class="pdf-readonly__canvas" @contextmenu.prevent />
               </div>
@@ -538,13 +536,6 @@
                   </tr>
                 </tbody>
               </table>
-              <!-- 浮层按钮点过一次后：不再用浮层挡资料，改成底部小提示条；点它重新弹会员提示 -->
-              <!-- 非会员：不再用浮层挡资料，只在表格下方放一条提示；点「开通会员」才进会员页，点「下载」才弹提示 -->
-              <div v-if="!isMember && hasDownloads" class="dl-tipbar">
-                <span class="dl-tipbar__ico" aria-hidden="true">i</span>
-                <span>资料下载需开通会员，点击「下载」可查看开通说明</span>
-                <NuxtLink to="/vip" class="dl-tipbar__go" @click="onVipTipGo">开通会员</NuxtLink>
-              </div>
               <p v-if="!hasDownloads" class="gd-tabs__empty">该型号暂无可下载资料</p>
             </div>
           </div>
@@ -927,7 +918,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'refresh'): void
-  (e: 'toast', msg: string): void
+  /** link：可选的「跳转链接」文案（如「开通会员」），点击直达 to */
+  (e: 'toast', msg: string, link?: { text: string; to: string }): void
 }>()
 
 const { refresh: refreshCart } = useCart()
@@ -935,8 +927,9 @@ const { load: loadSite } = useSite()
 
 const id = computed(() => Number(props.detail?.id || 0))
 
-function showToast(msg: string) {
-  emit('toast', msg)
+/* showToast:弹出顶部轻提示；$link 可带一个紧跟文案的跳转链接（如「开通会员」） */
+function showToast(msg: string, link?: { text: string; to: string }) {
+  emit('toast', msg, link)
 }
 
 /* storage/public/<型号目录> 匹配到的图片/PDF 素材（后端实时匹配） */
@@ -1429,13 +1422,8 @@ function onDownloadClick(e?: Event) {
   if (isMember.value) return
   // 拦掉 <a download> 的跳转与下载
   e?.preventDefault?.()
-  // 弹顶部提示（2.2 秒后自动消失）
-  showToast('资料下载为会员专属，开通会员后可下载全部资料')
-}
-
-/* onVipTipGo:点了提示条里的「开通会员」——明确要开通，直接进会员页 */
-function onVipTipGo() {
-  navigateTo('/vip')
+  // 弹顶部提示（2.2 秒后自动消失），并带一个红色「开通会员」跳转链接
+  showToast('开通会员后可下载全部资料', { text: '开通会员', to: '/vip' })
 }
 
 /* 资料下载：管理员/运维用原始 PDF(ppdf)，普通用户用水印版(epdf) */
@@ -2158,58 +2146,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .pdf-readonly__tip.is-err {
   color: var(--c-hot);
 }
-.pdf-readonly__go {
-  color: var(--c-hot);
-  font-size: 12.5px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.pdf-readonly__go:hover {
-  text-decoration: underline;
-}
 .pdf-readonly__canvas {
   max-width: 100%;
   border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   background: #fff;
   user-select: none;
-}
-/* dl-tipbar：非会员资料表下方的提示条（不挡表格）；点「下载」才弹会员提示，「开通会员」直接进会员页 */
-.dl-tipbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 8px 12px;
-  border: 1px solid #ffe2c4;
-  border-radius: var(--r-sm);
-  background: #fffaf3;
-  color: var(--c-label);
-  font-size: 12.5px;
-  cursor: pointer;
-}
-.dl-tipbar__ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--c-hot);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-}
-.dl-tipbar__go {
-  margin-left: auto;
-  color: var(--c-hot);
-  font-weight: 700;
-  text-decoration: none;
-}
-.dl-tipbar__go:hover {
-  text-decoration: underline;
 }
 .detailSec .detailMedia--lg > table > tbody > tr > th {
   padding: 6px 12px;
@@ -3191,9 +3133,10 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .gd-toast__link {
   padding-left: 10px;
   border-left: 1px solid var(--c-line);
-  color: var(--c-accent);
+  /* 跳转链接统一用站点主红色，和普通说明文字区分开 */
+  color: var(--c-hot);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 .gd-toast__link:hover {

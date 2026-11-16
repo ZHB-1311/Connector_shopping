@@ -95,6 +95,8 @@
       <div v-if="toast" class="gd-toast" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.4 4.4L18.5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         <span>{{ toast }}</span>
+        <!-- 可选跳转链接（如「开通会员」），红色加粗 -->
+        <NuxtLink v-if="toastLink" :to="toastLink.to" class="gd-toast__link">{{ toastLink.text }}</NuxtLink>
       </div>
     </Transition>
   </Teleport>
@@ -186,11 +188,22 @@ function scrollToFloor(n: number) {
 
 /* ---------- 站内轻提示 ---------- */
 const toast = ref('')
+/* toastLink:轻提示里可选的跳转链接（{ text, to }），与文案一起显示，2.2 秒后一起消失 */
+const toastLink = ref<{ text: string; to: string } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
-function showToast(msg: string) {
+/* showToast:显示顶部轻提示；$link 传了就同时显示跳转链接（红色），到时一起消失 */
+function showToast(msg: string, link?: { text: string; to: string }) {
+  // 文案
   toast.value = msg
+  // 可选链接；没传就清空，避免沿用上一条的链接
+  toastLink.value = link || null
+  // 重新计时，保证连续提示不提前消失
   if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.value = ''), 2200)
+  // 2.2 秒后连同链接一起收起
+  toastTimer = setTimeout(() => {
+    toast.value = ''
+    toastLink.value = null
+  }, 2200)
 }
 
 /* ---------- 悬浮操作舱：滚过首屏后出现 ---------- */
@@ -559,9 +572,10 @@ useHead(() => ({
 .gd-toast__link {
   padding-left: 10px;
   border-left: 1px solid var(--c-line);
-  color: var(--c-accent);
+  /* 跳转链接统一用站点主红色，和普通说明文字区分开 */
+  color: var(--c-hot);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 .gd-toast__link:hover {
