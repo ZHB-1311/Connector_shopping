@@ -42,7 +42,10 @@
             <!-- 海报九宫格走 /storage/thumb/220 现场生成的 webp 缩略图，原图动辄几 MB -->
             <img :src="toThumbLive(p.img)" :alt="p.txt" loading="lazy" decoding="async" @click="openPreview(p)" />
             <el-icon class="poster-del" @click="removePoster(i)"><Delete /></el-icon>
-            <el-input v-model="p.txt" placeholder="标题" />
+            <!-- 标题重复时输入框边框变红（is-dup），下方给出提示 -->
+            <el-input v-model="p.txt" placeholder="标题" :class="{ 'is-dup': isDupName(p) }" />
+            <!-- 只在重复时出现，避免占位导致九宫格高度跳动过多 -->
+            <div v-if="isDupName(p)" class="dup-tip">海报名重复</div>
             <div class="poster-ops">
               <el-button size="small" type="primary" :disabled="!isEdit" @click="openMove(i)">移动</el-button>
               <el-button size="small" type="primary" :disabled="!isEdit" @click="openCopy(i)">复制</el-button>
@@ -331,6 +334,39 @@ async function removePoster(i) {
   }
   // 确认后删除
   form.address.splice(i, 1)
+}
+
+// ---------- 海报名重复检查 ----------
+// dupNames：把所有非空标题统计一遍，出现次数 >1 的收进 Set，供输入框实时判红
+const dupNames = computed(() => {
+  // cnt：标题 → 出现次数
+  const cnt = new Map()
+  // 遍历当前所有海报
+  form.address.forEach((p) => {
+    // 去首尾空格后比较，避免「A 」和「A」被判成不同名
+    const t = (p.txt || '').trim()
+    // 空标题不参与重复判断（还没填不算重名）
+    if (!t) return
+    // 累加计数
+    cnt.set(t, (cnt.get(t) || 0) + 1)
+  })
+  // dup：只保留出现次数 >1 的标题
+  const dup = new Set()
+  // 逐条筛选
+  cnt.forEach((n, k) => {
+    // 出现两次及以上才算重复
+    if (n > 1) dup.add(k)
+  })
+  // 返回集合，模板里用 isDupName 判断
+  return dup
+})
+
+// isDupName：某张海报的标题是否重复（空标题永远不重复），供模板绑 class 与提示文案
+function isDupName(p) {
+  // 同样先 trim 再查 dupNames
+  const t = (p.txt || '').trim()
+  // 空标题直接返回 false，避免还没填就一片红
+  return !!t && dupNames.value.has(t)
 }
 
 // ---------- 同名归类 ----------
@@ -731,6 +767,10 @@ onMounted(load)
 .poster-del { position: absolute; right: 6px; top: 6px; color: #fff; background: rgba(0, 0, 0, .5);
   border-radius: 50%; padding: 4px; cursor: pointer; }
 .poster :deep(.el-input) { margin-top: 8px; }
+/* 标题重复：输入框边框由蓝变红（优先级高于 Element 的 hover/focus 蓝色） */
+.poster :deep(.is-dup .el-input__wrapper) { box-shadow: 0 0 0 1px #f56c6c inset; }
+/* 重名提示文字 */
+.dup-tip { margin-top: 4px; color: #f56c6c; font-size: 12px; line-height: 1.4; }
 .poster-ops { margin-top: 8px; display: flex; gap: 6px; }
 
 /* 图片放大灯箱：全屏遮罩 + 居中大图 */
