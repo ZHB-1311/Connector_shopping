@@ -27,8 +27,8 @@
 
       <el-form-item label="封面" prop="pic">
         <div v-if="form.pic" class="cover-box">
-          <!-- 封面用 220px webp 缩略图（约 15KB，比原 PNG 3MB 快 200 倍），保留原图的话点封面区开浮窗可加（后续按需） -->
-          <img :src="toThumb(form.pic)" alt="封面" decoding="async" />
+          <!-- 封面走 /storage/thumb/220 现场生成的 webp 缩略图，原图动辄几 MB -->
+          <img :src="toThumbLive(form.pic)" alt="封面" decoding="async" />
           <div class="cover-update" @click="openPicker('cover')">更新封面</div>
           <el-icon class="cover-del" @click="form.pic = ''"><Delete /></el-icon>
         </div>
@@ -39,8 +39,8 @@
         <div class="poster-wrap">
           <div v-for="(p, i) in form.address" :key="i" class="poster" draggable="true"
             @dragstart="onDragStart(i)" @dragover.prevent @drop="onDrop(i)">
-            <!-- 海报九宫格走 220px webp 缩略图，3.2MB 原图 → 15KB，快 200 倍 -->
-            <img :src="toThumb(p.img)" :alt="p.txt" loading="lazy" decoding="async" @click="openPreview(p)" />
+            <!-- 海报九宫格走 /storage/thumb/220 现场生成的 webp 缩略图，原图动辄几 MB -->
+            <img :src="toThumbLive(p.img)" :alt="p.txt" loading="lazy" decoding="async" @click="openPreview(p)" />
             <el-icon class="poster-del" @click="removePoster(i)"><Delete /></el-icon>
             <el-input v-model="p.txt" placeholder="标题" />
             <div class="poster-ops">
@@ -130,7 +130,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList } from '@/utils/list'
-import { toThumb } from '@/utils/img'
+import { toThumbLive } from '@/utils/img'
 import ImagePicker from '@/components/ImagePicker.vue'
 
 // POSTER_LIMIT：单本期刊最多海报数，和旧站 slider_limit 一致

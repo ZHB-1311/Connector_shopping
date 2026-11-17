@@ -52,8 +52,8 @@
         <!-- 网格 -->
         <div v-loading="loading" class="grid">
           <div v-for="img in images" :key="img.id" class="cell" :class="{ on: isPicked(img.url) }" @click="toggle(img)">
-            <!-- 素材库网格统一走 220px webp 缩略图，原图 3MB → 缩略图 15KB，单页 60 张秒下 -->
-            <img v-if="isImg(img.ext || img.name)" :src="toThumb(img.url)" :alt="img.name" loading="lazy" decoding="async" />
+            <!-- 素材库网格走 /storage/thumb/220 现场生成的 webp 缩略图；/img_cache 没有预生成会 404 -->
+            <img v-if="isImg(img.ext || img.name)" :src="toThumbLive(img.url)" :alt="img.name" loading="lazy" decoding="async" />
             <div v-else class="file-placeholder">{{ (img.ext || 'FILE').toUpperCase() }}</div>
             <span v-if="isPicked(img.url)" class="check-num">{{ picked.indexOf(normalize(img.url)) + 1 }}</span>
             <div class="cell-mask">
@@ -88,7 +88,7 @@ import { ElMessage } from 'element-plus'
 import { Search, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
-import { toThumb } from '@/utils/img'
+import { toThumbLive } from '@/utils/img'
 
 // 入参：modelValue 控制开关；limit 限制最多可选张数（封面=1，海报=剩余可加数）；title 弹窗标题
 const props = defineProps({
@@ -321,8 +321,8 @@ async function uploadFile(file) {
   // 带上当前选中的分类 id（0 表示不分到任何分类）
   if (activeCate.value) fd.append('cate_id', activeCate.value)
   try {
-    // 调素材库上传接口（如果不存在，就需要后端补；先假设和列表页同模块下有上传）
-    const res = await request.post('/admin/comImages/upload', fd, {
+    // 复用后台通用上传接口：落盘 storage/files/<日期>/ 并写入 sp_com_images，上传完就能在列表里看到
+    const res = await request.post('/admin/attachment/upload', fd, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
     // 上传成功，返回新资源的 url
