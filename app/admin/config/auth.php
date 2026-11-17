@@ -22,6 +22,7 @@ return [
         'attachment/uploadOtherFile' => 1,
         'attachment/uploadFile' => 1,
         'attachment/upload' => 1,
+        'attachment/uploadPosterLocal' => 1,
         'index/password' => 1
     ],
 

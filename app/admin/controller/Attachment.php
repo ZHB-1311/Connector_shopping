@@ -266,6 +266,62 @@ class Attachment extends Base
     }
 
 
+    /**
+     * 期刊海报/封面直传本地（素材库停用后的专用入口）
+     * 落盘 public/storage/new_poster/<Ymd>/<原文件名>，同名自动加 _1/_2 后缀，绝不覆盖已有海报；
+     * 不写 sp_com_images，只返回可直接存进 sp_journal.address 的相对地址 /storage/new_poster/...
+     */
+    public function uploadPosterLocal()
+    {
+        $file = request()->file('file');
+        if (!$file) {
+            return json(['code' => -1, 'data' => [], 'msg' => '请选择要上传的图片']);
+        }
+
+        try {
+            // 只放行图片后缀（config/images.php 的 ext），避免上传可执行文件
+            $extMap = array_map('strtolower', explode('|', config('images.ext')));
+            $ext = strtolower($file->getOriginalExtension());
+            if (!in_array($ext, $extMap)) {
+                return json(['code' => -3, 'data' => [], 'msg' => '只支持图片：' . $ext]);
+            }
+
+            // 用原文件名保存，线上文件名和运营上传时的名字一致，方便按名字找人
+            $base = pathinfo($file->getOriginalName(), PATHINFO_FILENAME);
+            // 去掉路径分隔符与文件名非法字符，防止拼出 ../ 越出目录
+            $base = preg_replace('/[\\\\\\/\\:*?"<>|\x00-\x1f]+/u', '_', $base);
+            // 中文名被过滤成空串时用时间戳兜底
+            if ($base === '') {
+                $base = md5(microtime(true));
+            }
+
+            $day = date('Ymd');
+            $dir = 'new_poster' . DS . $day;
+            $absDir = app()->getRootPath() . 'public' . DS . 'storage' . DS . 'new_poster' . DS . $day;
+            // 首次上传时按天建目录
+            if (!is_dir($absDir)) {
+                mkdir($absDir, 0755, true);
+            }
+
+            // 同名不覆盖：依次尝试 a.jpg、a_1.jpg、a_2.jpg
+            $filename = $base . '.' . $ext;
+            $i = 1;
+            while (is_file($absDir . DS . $filename)) {
+                $filename = $base . '_' . $i . '.' . $ext;
+                $i++;
+            }
+
+            $saveName = Filesystem::disk('public')->putFileAs($dir, $file, $filename);
+            // 返回 /storage/new_poster/... 相对地址，和水印/缩略图服务、sp_journal.address 口径一致
+            $url = str_replace(DS, '/', DS . 'storage' . DS . $saveName);
+
+            return json(['code' => 0, 'data' => ['url' => $url, 'name' => $filename], 'msg' => '上传成功']);
+        } catch (Exception $e) {
+            return json(['code' => -1, 'data' => [], 'msg' => $e->getMessage()]);
+        }
+    }
+
+
     public function uploadImg()
     {
 

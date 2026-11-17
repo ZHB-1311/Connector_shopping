@@ -29,10 +29,15 @@
         <div v-if="form.pic" class="cover-box">
           <!-- 封面走 /storage/thumb/220 现场生成的 webp 缩略图，原图动辄几 MB -->
           <img :src="toThumbLive(form.pic)" alt="封面" decoding="async" />
-          <div class="cover-update" @click="openPicker('cover')">更新封面</div>
+          <!-- 更新封面同样是本地直传：el-upload 包住遮罩条，点一下就弹文件选择 -->
+          <el-upload class="cover-update-upload" :show-file-list="false" :http-request="uploadCover" accept="image/*">
+            <div class="cover-update">更新封面</div>
+          </el-upload>
           <el-icon class="cover-del" @click="form.pic = ''"><Delete /></el-icon>
         </div>
-        <div v-else class="add-tile" @click="openPicker('cover')"><el-icon><Plus /></el-icon></div>
+        <el-upload v-else :show-file-list="false" :http-request="uploadCover" accept="image/*">
+          <div class="add-tile"><el-icon><Plus /></el-icon></div>
+        </el-upload>
       </el-form-item>
 
       <el-form-item label="海报">
@@ -58,7 +63,10 @@
               <el-button size="small" type="primary" @click="removePoster(i)">删除</el-button>
             </div>
           </div>
-          <div class="add-tile" @click="openPicker('posters')"><el-icon><Plus /></el-icon></div>
+          <!-- 海报改为本地直传：可多选，每张上传成功后追加到末尾 -->
+          <el-upload :show-file-list="false" :multiple="true" :http-request="uploadPoster" accept="image/*">
+            <div class="add-tile"><el-icon><Plus /></el-icon></div>
+          </el-upload>
         </div>
       </el-form-item>
 
@@ -94,8 +102,6 @@
         <el-button type="primary" :loading="saving" @click="save">确 定</el-button>
       </el-form-item>
     </el-form>
-
-    <ImagePicker v-model="pickerVisible" :limit="pickerLimit" :title="pickerTitle" @confirm="onPicked" />
 
     <el-dialog v-model="moveVisible" title="移动到其他期刊" width="500px">
       <el-select v-model="targetJid" filterable placeholder="请选择目标期刊" style="width:100%">
@@ -157,7 +163,6 @@ import { Plus, Delete, WarningFilled } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList } from '@/utils/list'
 import { toThumbLive } from '@/utils/img'
-import ImagePicker from '@/components/ImagePicker.vue'
 
 // POSTER_LIMIT：单本期刊最多海报数，和旧站 slider_limit 一致
 const POSTER_LIMIT = 200
@@ -280,48 +285,59 @@ async function load() {
   }
 }
 
-// ---------- 选图 ----------
-// pickerVisible：素材库弹窗开关
-const pickerVisible = ref(false)
-// pickerKind：本次是选封面还是选海报
-const pickerKind = ref('posters')
-// pickerLimit：本次最多能选几张（封面 1 张，海报 = 200 - 已有）
-const pickerLimit = ref(1)
+// ---------- 上传（本地直传，素材库已停用） ----------
+// uploader：正在上传的张数，用于海报总数上限的计算，避免并发上传时超限
+const uploading = ref(0)
 
-// pickerTitle：弹窗标题随用途变化
-const pickerTitle = computed(() => (pickerKind.value === 'cover' ? '选择封面' : '选择海报'))
-
-// openPicker：点「更新封面」或海报区「+」时打开素材库
-function openPicker(kind) {
-  // 记录本次用途，决定回填到封面还是海报
-  pickerKind.value = kind
-  // 封面只能选 1 张
-  if (kind === 'cover') {
-    pickerLimit.value = 1
-  } else {
-    // 海报受总上限约束，超了直接提示，不再打开弹窗
-    const left = POSTER_LIMIT - form.address.length
-    // 剩余名额为 0 就提示退出
-    if (left <= 0) {
-      ElMessage.warning(`最多只能添加 ${POSTER_LIMIT} 张海报`)
-      return
-    }
-    // 剩余名额就是本次最多可选数
-    pickerLimit.value = left
-  }
-  // 打开素材库
-  pickerVisible.value = true
+// uploadFile：把单张图片推到 /admin/attachment/uploadPosterLocal，成功返回 /storage/new_poster/... 相对地址
+async function uploadFile(file) {
+  // 用 FormData 传文件，axios 会自动带 multipart 边界
+  const fd = new FormData()
+  // 后端 request()->file('file') 取这个字段
+  fd.append('file', file)
+  // 接口返回 { url, name }，url 直接可存进 sp_journal.address
+  const res = await request.post('/admin/attachment/uploadPosterLocal', fd)
+  // 取不到 url 就当失败，别把空串写进表单
+  if (!res?.url) throw new Error('上传返回缺少地址')
+  // 返回相对地址给调用方
+  return res.url
 }
 
-// onPicked：素材库确认后回填。封面覆盖，海报追加到末尾（和旧站一致：不写 time，后端会自动补）
-function onPicked(urls) {
-  // 封面：只取第一张
-  if (pickerKind.value === 'cover') {
-    form.pic = urls[0] || ''
+// uploadCover：上传封面——覆盖式，成功一张就替换 form.pic
+async function uploadCover({ file }) {
+  // 失败由 request 拦截器弹提示，这里只负责成功分支
+  try {
+    // 直传拿到地址
+    const url = await uploadFile(file)
+    // 覆盖旧封面
+    form.pic = url
+    // 提示成功，避免运营以为没反应
+    ElMessage.success('封面上传成功')
+  } catch (e) {
+    // 已提示，吞掉异常保持页面可用
+  }
+}
+
+// uploadPoster：上传海报——el-upload 多选时每张各调一次，成功一张追加一张
+async function uploadPoster({ file }) {
+  // 已有张数 + 正在上传的张数 达到上限就拒绝，避免多选时一次性超限
+  if (form.address.length + uploading.value >= POSTER_LIMIT) {
+    ElMessage.warning(`最多只能添加 ${POSTER_LIMIT} 张海报`)
     return
   }
-  // 海报：逐张追加
-  urls.forEach((u) => form.address.push({ img: u, txt: '' }))
+  // 占一个名额再开始传
+  uploading.value += 1
+  try {
+    // 直传拿到地址
+    const url = await uploadFile(file)
+    // 追加到海报末尾，标题留空由运营填
+    form.address.push({ img: url, txt: '' })
+  } catch (e) {
+    // 单张失败不影响其它张
+  } finally {
+    // 释放名额
+    uploading.value -= 1
+  }
 }
 
 // ---------- 海报排序 / 删除 ----------
@@ -838,6 +854,8 @@ onMounted(load)
 .cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cover-update { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; line-height: 32px;
   text-align: center; color: #fff; background: rgba(0, 0, 0, .5); cursor: pointer; }
+/* 更新封面的 el-upload 容器：铺在封面底部，点击即弹本地文件选择 */
+.cover-update-upload { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
 .cover-del { position: absolute; right: 6px; top: 6px; color: #fff; background: rgba(0, 0, 0, .5);
   border-radius: 50%; padding: 4px; cursor: pointer; }
 

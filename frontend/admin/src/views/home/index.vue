@@ -56,7 +56,7 @@
 
 <script setup>
 import { ref, onMounted, markRaw } from 'vue'
-import { Refresh, Goods, User, ShoppingBag, Money, Box, Bell, Setting, Document, Star, Picture } from '@element-plus/icons-vue'
+import { Refresh, Goods, User, ShoppingBag, Money, Box, Bell, Setting, Document, Star } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const statCards = ref([
@@ -73,8 +73,7 @@ const quickLinks = [
   { path: 'seller/index', label: '商户列表', icon: markRaw(Star) },
   { path: 'message/index', label: '消息中心', icon: markRaw(Bell) },
   { path: 'system/index', label: '系统设置', icon: markRaw(Setting) },
-  { path: 'article/index', label: '文章管理', icon: markRaw(Document) },
-  { path: 'comImages/index', label: '素材库', icon: markRaw(Picture) }
+  { path: 'article/index', label: '文章管理', icon: markRaw(Document) }
 ]
 
 const orderLoading = ref(false)
