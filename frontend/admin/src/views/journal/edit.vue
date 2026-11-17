@@ -120,7 +120,7 @@
     <!-- 重名详情：点标题输入框右侧警示图标打开，列出该名称在所有期刊中的位置 -->
     <el-dialog v-model="dupDialogVisible" title="海报名重复" width="520px">
       <div class="dup-head">
-        海报名「<b>{{ dupDialogName }}</b>」共出现 {{ dupHits.length }} 次：
+        海报名「<b>{{ dupDialogName }}</b>」除本张外还有 {{ dupHits.length }} 处同名：
       </div>
       <ul class="dup-list">
         <li v-for="(h, i) in dupHits" :key="i">
@@ -431,7 +431,7 @@ const dupDialogVisible = ref(false)
 const dupDialogName = ref('')
 const dupHits = ref([])
 
-// showDupInfo：点输入框右侧警示图标，列出该海报名在本刊与其它期刊中的所有位置
+// showDupInfo：点输入框右侧警示图标，列出该海报名除本张以外的所有重名位置
 async function showDupInfo(p) {
   // 取当前标题（trim 后再查，和判重口径一致）
   const name = (p.txt || '').trim()
@@ -439,12 +439,16 @@ async function showDupInfo(p) {
   if (!name) return
   // 记下查询的标题，弹窗标题用
   dupDialogName.value = name
+  // 当前这张海报的下标：结果里要把自己排除，只展示「和谁重复」
+  const curIdx = form.address.indexOf(p)
   // 先把全量期刊索引准备好（首次点击会慢一下）
   await ensureJournalIndex()
   // hits：命中的位置列表
   const hits = []
   // 本刊以页面当前顺序为准（可能还有未保存的改动）
   form.address.forEach((x, i) => {
+    // 跳过当前这张自己，重复列表只列「其它位置」
+    if (i === curIdx) return
     // 标题相同即命中，记录第几张
     if ((x.txt || '').trim() === name) hits.push({ journal: form.name || '本刊', journalId: form.id, idx: i + 1, current: true })
   })
