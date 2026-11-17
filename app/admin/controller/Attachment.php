@@ -295,10 +295,9 @@ class Attachment extends Base
                 $base = md5(microtime(true));
             }
 
-            $day = date('Ymd');
-            $dir = 'new_poster' . DS . $day;
-            $absDir = app()->getRootPath() . 'public' . DS . 'storage' . DS . 'new_poster' . DS . $day;
-            // 首次上传时按天建目录
+            $dir = 'new_poster';
+            $absDir = app()->getRootPath() . 'public' . DS . 'storage' . DS . 'new_poster';
+            // 所有海报平铺在一个目录里，不按日期分子目录
             if (!is_dir($absDir)) {
                 mkdir($absDir, 0755, true);
             }
