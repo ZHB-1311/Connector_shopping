@@ -201,6 +201,14 @@ class JournalService
 
         }
 
+        // 保存成功后确保该期刊的海报目录存在：public/storage/new_poster/<期刊名称>/
+        if (($res['code'] ?? 0) == 0) {
+            // 编辑用表单里的 id，新增用插入返回的主键
+            $jid = $mode == 'edit' ? (int)($param['id'] ?? 0) : (int)($res['data'] ?? 0);
+            // 目录名由期刊名清洗得到，改名后下次上传会落到新目录，旧文件仍可访问
+            ensurePosterDir((string)($baseParam['name'] ?? ''), $jid);
+        }
+
         return $res;
 
     }

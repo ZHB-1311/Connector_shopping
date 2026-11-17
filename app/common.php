@@ -2883,3 +2883,52 @@ if (!function_exists('syncGoodsBrandOriginRule')) {
             ->whereIn('item_id', $itemIds)->where('item_id', '<>', $target['item_id'])->delete();
     }
 }
+
+if (!function_exists('posterFolderName')) {
+    /**
+     * posterFolderName：把期刊名清洗成可做目录名的字符串
+     * 用途：期刊海报按「期刊名称」分目录存放（public/storage/new_poster/<期刊名>/）
+     * 规则：去掉路径分隔符与 Windows 非法字符、压空格、去首尾点号；空名兜底「未命名期刊_<id>」，最长 60 字
+     */
+    function posterFolderName(string $name, int $id = 0): string
+    {
+        // 去首尾空白，避免目录名带空格
+        $name = trim($name);
+        // 去掉会破坏路径的字符（含路径分隔符与空字节）
+        $name = str_replace(['\\', '/', ':', '*', '?', '"', '<', '>', '|', "\0"], '', $name);
+        // 连续空白压成一个空格，方便在 FTP/宝塔里看
+        $name = preg_replace('/\s+/u', ' ', $name);
+        // 去掉首尾的点与空白（Windows 不允许目录名以点结尾）
+        $name = trim($name, " .\t\n\r");
+        // 名称为空（或全是非法字符）时用 id 兜底，保证目录唯一可辨
+        if ($name === '') {
+            $name = '未命名期刊' . ($id > 0 ? '_' . $id : '');
+        }
+        // 目录名过长在部分文件系统/面板上会有问题，截到 60 字
+        if (mb_strlen($name) > 60) {
+            $name = mb_substr($name, 0, 60);
+        }
+
+        return $name;
+    }
+}
+
+if (!function_exists('ensurePosterDir')) {
+    /**
+     * ensurePosterDir：确保某本期刊的海报目录存在，返回目录名
+     * 调用方：期刊新增/编辑保存后、海报上传接口（上传前先建目录）
+     */
+    function ensurePosterDir(string $name, int $id = 0): string
+    {
+        // 先算目录名
+        $folder = posterFolderName($name, $id);
+        // 绝对路径：public/storage/new_poster/<目录名>
+        $dir = app()->getRootPath() . 'public' . DS . 'storage' . DS . 'new_poster' . DS . $folder;
+        // 不存在就建，并发时 mkdir 失败也无所谓（另一方已建）
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+
+        return $folder;
+    }
+}

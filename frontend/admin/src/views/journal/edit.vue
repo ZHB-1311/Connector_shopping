@@ -295,6 +295,10 @@ async function uploadFile(file) {
   const fd = new FormData()
   // 后端 request()->file('file') 取这个字段
   fd.append('file', file)
+  // 带上期刊 id：后端以此为准查库里的期刊名，按名字分目录（new_poster/<期刊名>/）
+  fd.append('jid', String(form.id || 0))
+  // 新增期刊还没 id，用表单里填的名称先建目录
+  fd.append('jname', form.name || '')
   // 接口返回 { url, name }，url 直接可存进 sp_journal.address
   const res = await request.post('/admin/attachment/uploadPosterLocal', fd)
   // 取不到 url 就当失败，别把空串写进表单

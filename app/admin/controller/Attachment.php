@@ -268,7 +268,7 @@ class Attachment extends Base
 
     /**
      * 期刊海报/封面直传本地（素材库停用后的专用入口）
-     * 落盘 public/storage/new_poster/<Ymd>/<原文件名>，同名自动加 _1/_2 后缀，绝不覆盖已有海报；
+     * 落盘 public/storage/new_poster/<期刊名称>/<原文件名>，同名自动加 _1/_2 后缀，绝不覆盖已有海报；
      * 不写 sp_com_images，只返回可直接存进 sp_journal.address 的相对地址 /storage/new_poster/...
      */
     public function uploadPosterLocal()
@@ -295,12 +295,20 @@ class Attachment extends Base
                 $base = md5(microtime(true));
             }
 
-            $dir = 'new_poster';
-            $absDir = app()->getRootPath() . 'public' . DS . 'storage' . DS . 'new_poster';
-            // 所有海报平铺在一个目录里，不按日期分子目录
-            if (!is_dir($absDir)) {
-                mkdir($absDir, 0755, true);
+            // 按期刊分目录：传了 jid 就以库里的期刊名为准，没保存过的新期刊用前端传的 jname
+            $jid = (int)input('param.jid', 0);
+            $jname = (string)input('param.jname', '');
+            if ($jid > 0) {
+                // 查库拿名字，避免前端表单改名后与目录不一致
+                $row = Db::name('journal')->where('id', $jid)->field('name')->find();
+                if (!empty($row['name'])) {
+                    $jname = (string)$row['name'];
+                }
             }
+            // 目录名清洗 + 确保目录存在（期刊名可能含特殊字符）
+            $folder = ensurePosterDir($jname, $jid);
+            $dir = 'new_poster' . DS . $folder;
+            $absDir = app()->getRootPath() . 'public' . DS . 'storage' . DS . 'new_poster' . DS . $folder;
 
             // 同名不覆盖：依次尝试 a.jpg、a_1.jpg、a_2.jpg
             $filename = $base . '.' . $ext;
