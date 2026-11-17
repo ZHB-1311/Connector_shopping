@@ -105,7 +105,7 @@ class ProductExchangeService
     const COLUMNS = [
         ['key' => 'sku',            'label' => 'SKU(商品料号)', 'match' => ['sku', '料号'],       'width' => 28],
         ['key' => 'name',           'label' => '商品名称',       'match' => ['名称'],              'width' => 34],
-        ['key' => 'seller_code',    'label' => '供应商ID',       'match' => ['供应商'],            'width' => 14],
+        ['key' => 'seller_code',    'label' => '供应商简码',     'match' => ['供应商'],            'width' => 16],
         ['key' => 'cate',           'label' => '商品分类',       'match' => ['分类'],              'width' => 18],
         ['key' => 'glm',            'label' => '盖楼码',         'match' => ['盖楼'],              'width' => 16],
         ['key' => 'price',          'label' => '单价',           'match' => ['单价', '价格'],       'width' => 14],
@@ -141,7 +141,23 @@ class ProductExchangeService
                 . '不要选 Excel 打开时生成的「~$开头」临时文件；文件正被 Excel 打开时先关闭再导入'
             );
         }
-        $sheet = $spreadsheet->getActiveSheet();
+        $sheet = $spreadsheet->getSheetByName('商品信息');
+        if ($sheet === null) {
+            // 兼容自建/改名模板：找第一个「A1 像料号表头」的工作表
+            foreach ($spreadsheet->getAllSheets() as $ws) {
+                $a1 = mb_strtolower(trim((string) $ws->getCell('A1')->getValue()));
+                if (mb_strpos($a1, 'sku') !== false || mb_strpos($a1, '料号') !== false) {
+                    $sheet = $ws;
+                    break;
+                }
+            }
+        }
+        if ($sheet === null) {
+            $sheet = $spreadsheet->getSheet(0);
+        }
+        // ⚠ 不能直接用 getActiveSheet()：运营在 Excel 里点了「填写说明」再保存，
+        // 文件记录的活动工作表就是说明页，按活动页读会把 A/B/C 当成数据行
+        // （实测所有行都报「供应商简码「必填」不存在」）。
         $highestRow = (int) $sheet->getHighestDataRow();
         $colMap = $this->resolveColumns($sheet);
         // PIN 位：M 列起的连续列，每列一个 PIN（必须在读行前解析，下面读行要用）
@@ -242,7 +258,7 @@ class ProductExchangeService
                 }
                 $sellerId = $this->resolveSellerId($sellerRaw, $sellerCodes);
                 if ($sellerId === 0) {
-                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商简码「' . $sellerRaw . '」不存在（sp_seller.code 无此值）');
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '上传失败：供应商简码「' . $sellerRaw . '」不存在（这里要填商户简码，如 HYC02，不是商户 id；简码见后台「商户管理」列表）');
                     $summary['failed']++;
                     continue;
                 }
@@ -1506,7 +1522,7 @@ class ProductExchangeService
         $helpRows = [
             ['A', 'SKU(商品料号)', '必填', '商品唯一料号；库内已存在或本文件内重复的行会被跳过。'],
             ['B', '商品名称', '必填', '商品标题。'],
-            ['C', '供应商ID', '必填', '填商户简码 sp_seller.code（如 HYC02）。留空、或库内没有该简码 → 这一行**上传失败**并在导入日志里说明原因（不做 id 兜底、不落 0）。'],
+            ['C', '供应商简码', '必填', '填商户简码 sp_seller.code（如 HYC02，不是商户 id）。简码可在后台「商户管理」列表里看到。留空、或库内没有该简码 → 这一行**上传失败**并在导入日志里说明原因（不做 id 兜底、不落 0）。'],
             ['D', '商品分类', '必填', '格式「一级分类id|二级分类id」，如 18|55（FPC插座 → 0.3PH FPC插座）；只填一级分类id 也可（如 18）。留空、格式不对、或该分类 id 不存在 → 这一行**上传失败**并在导入日志里说明原因（不归入默认分类）。'],
             ['E', '盖楼码', '选填', 'sp_goods.glm，盖楼分组码，如 HYC-001107。'],
             ['F', '单价', '选填', '数字，如 0.075。'],
