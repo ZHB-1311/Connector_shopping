@@ -313,16 +313,19 @@ function triggerUpload(kind) {
   else videoFile.value?.click()
 }
 
-// uploadFile：把选中的文件逐个调素材库上传接口
-async function uploadFile(file) {
+// uploadFile：把选中的文件上传到素材库；kind='video' 走视频专用接口（视频不入素材库表）
+async function uploadFile(file, kind = 'img') {
   // 表单包装，后端 $_FILES['file'] 格式
   const fd = new FormData()
   fd.append('file', file)
-  // 带上当前选中的分类 id（0 表示不分到任何分类）
-  if (activeCate.value) fd.append('cate_id', activeCate.value)
+  // 只给图片带上当前分类 id（视频接口不认这个参数）
+  if (kind === 'img' && activeCate.value) fd.append('cate_id', activeCate.value)
   try {
-    // 复用后台通用上传接口：落盘 storage/files/<日期>/ 并写入 sp_com_images，上传完就能在列表里看到
-    const res = await request.post('/admin/attachment/upload', fd, {
+    // 图片：attachment/upload 落盘 storage/files/<日期>/ 并写入 sp_com_images，上传完列表即可见
+    // 视频：attachment/uploadFile 只落盘到 storage/video/（视频不进素材库列表）
+    const url = kind === 'video' ? '/admin/attachment/uploadFile' : '/admin/attachment/upload'
+    // 直接提交 FormData，浏览器自动带 boundary
+    const res = await request.post(url, fd, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
     // 上传成功，返回新资源的 url
@@ -354,9 +357,12 @@ async function onUploadVideo(e) {
   const files = e.target.files
   if (!files || !files.length) return
   for (const f of files) {
-    await uploadFile(f)
+    // 视频走视频接口
+    await uploadFile(f, 'video')
   }
+  // 清掉 input，否则同名文件再次 change 不会触发
   e.target.value = ''
+  // 视频不进素材库列表，但仍刷新一次，保持计数一致
   load()
   loadCates()
 }
