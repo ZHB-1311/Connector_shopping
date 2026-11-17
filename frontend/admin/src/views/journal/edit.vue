@@ -42,10 +42,12 @@
             <!-- 海报九宫格走 /storage/thumb/220 现场生成的 webp 缩略图，原图动辄几 MB -->
             <img :src="toThumbLive(p.img)" :alt="p.txt" loading="lazy" decoding="async" @click="openPreview(p)" />
             <el-icon class="poster-del" @click="removePoster(i)"><Delete /></el-icon>
-            <!-- 标题重复时输入框边框变红（is-dup），右侧出现警示图标，点开看重复位置 -->
+            <!-- 标题重复时输入框边框变红（is-dup），右侧出现警示图标，点开看重复位置。
+                 注意：suffix 插槽必须常驻，图标用 v-if 控制——el-input 内部用 computed 判断 slots.suffix 存在性，
+                 slots 非响应式，先无后有的话插槽区永远不会渲染出来 -->
             <el-input v-model="p.txt" placeholder="标题" :class="{ 'is-dup': isDupName(p) }">
-              <template v-if="isDupName(p)" #suffix>
-                <el-icon class="dup-icon" title="查看重复位置" @click.stop="showDupInfo(p)"><WarningFilled /></el-icon>
+              <template #suffix>
+                <el-icon v-if="isDupName(p)" class="dup-icon" title="查看重复位置" @click.stop="showDupInfo(p)"><WarningFilled /></el-icon>
               </template>
             </el-input>
             <!-- 只在重复时出现，避免占位导致九宫格高度跳动过多 -->
