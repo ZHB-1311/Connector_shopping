@@ -117,13 +117,15 @@
 
     <!-- ===== 选择文件 / 文件夹 + 下载模板 ===== -->
     <div class="pick-row">
-      <el-button v-if="mode === 'standard'" type="primary" :icon="FolderOpened" :disabled="importing" @click="pickFolder">
+      <el-button v-if="mode === 'standard'" type="primary" :icon="FolderOpened" :disabled="importing" @click="folderInput?.click()">
         选择文件夹
       </el-button>
       <el-button v-else type="primary" :icon="Document" :disabled="importing || precheckLoading" @click="$refs.crawlerFileInput.click()">
         选择文件
       </el-button>
       <input ref="crawlerFileInput" type="file" accept=".xlsx" style="display:none" @change="onCrawlerFilePicked" />
+      <!-- 文件夹选择用 webkitdirectory，不弹「允许此网站查看文件」权限框（File System Access 的 showDirectoryPicker 每次都要问） -->
+      <input ref="folderInput" type="file" webkitdirectory directory multiple style="display:none" @change="onFolderPicked" />
       <el-button :icon="Download" :loading="downloading" @click="downloadTemplate">下载模板</el-button>
       <span v-if="excelName" class="pick-file">
         已选择：<b>{{ excelName }}</b>
@@ -418,6 +420,8 @@ const resourceFiles = ref([])
 const resourceSize = ref(0)
 const flatIgnored = ref(0)
 const uploadStats = ref(null)
+// folderInput：隐藏的 <input webkitdirectory>，点「选择文件夹」时由它唤起系统选目录对话框
+const folderInput = ref(null)
 let uploadedItems = []
 
 // ---- 爬虫模式状态 ----
@@ -635,71 +639,57 @@ async function downloadTemplate() {
   }
 }
 
-/** 递归收集文件夹里的资源文件（标准模式专用，跳过 Excel 自身与平铺在根下的图片） */
-async function collectResources(dirHandle, prefix = '', depth = 0) {
-  const out = []
-  if (depth > 3) return out
-  for await (const entry of dirHandle.values()) {
-    if (entry.name.startsWith('.')) continue
-    if (entry.kind === 'directory') {
-      out.push(...(await collectResources(entry, prefix + entry.name + '/', depth + 1)))
-      continue
-    }
-    if (!RESOURCE_EXT.test(entry.name)) continue // 含 xlsx/xls，天然排除
-    if (prefix === '') {
-      flatIgnored.value++
-      continue
-    }
-    const file = await entry.getFile()
-    out.push({ file, path: prefix + entry.name })
-  }
-  return out
-}
+/**
+ * onFolderPicked：用 <input webkitdirectory> 选整个文件夹后解析出 Excel 与资源文件。
+ * 为什么不用 showDirectoryPicker：那个 API 每次都要弹「是否允许此网站查看和复制文件」，
+ * 无法默认允许；webkitdirectory 只走系统选目录对话框，不会再弹权限框。
+ */
+function onFolderPicked(e) {
+  // 本次选中的全部文件（含各级子目录，相对路径在 webkitRelativePath 里）
+  const files = Array.from(e.target.files || [])
+  // 清空 input.value，否则再次选同一个文件夹不会触发 change
+  e.target.value = ''
+  if (!files.length) return
 
-async function pickFolder() {
-  if (!window.showDirectoryPicker) {
-    ElMessage.error('当前浏览器不支持文件夹选择，请使用 Chrome / Edge')
-    return
+  // relOf：去掉第一段（用户选中的根文件夹名），剩下的才是「料号文件夹/文件名」
+  const relOf = (f) => {
+    const p = String(f.webkitRelativePath || f.name)
+    const i = p.indexOf('/')
+    return i < 0 ? '' : p.slice(i + 1)
   }
-  let dir
-  try {
-    dir = await window.showDirectoryPicker({ mode: 'read' })
-  } catch (e) {
-    return // 用户取消
-  }
-  let hit = null
-  let fallback = null
-  for await (const entry of dir.values()) {
-    if (entry.kind !== 'file') continue
-    if (!/\.xlsx?$/i.test(entry.name)) continue
-    if (/商品信息/.test(entry.name)) { hit = entry; break }
-    if (!fallback) fallback = entry
-  }
-  const pick = hit || fallback
-  if (!pick) {
+
+  // 找 Excel：优先名字带「商品信息」的，否则取第一个 .xlsx/.xls
+  let excel = files.find((f) => /\.xlsx?$/i.test(f.name) && /商品信息/.test(f.name))
+  if (!excel) excel = files.find((f) => /\.xlsx?$/i.test(f.name))
+  if (!excel) {
     ElMessage.error('所选文件夹里没有 Excel 文件（.xlsx/.xls）')
     return
   }
-  const file = await pick.getFile()
-  excelFile.value = file
-  excelName.value = pick.name
-  fileSize.value = file.size
+  excelFile.value = excel
+  excelName.value = excel.name
+  fileSize.value = excel.size
   log.value = []
   summary.value = null
 
-  // 顺带把同文件夹里的图片/资料收集起来（导入时先上传，再由后端按 SKU 回填字段）
-  try {
-    const list = await collectResources(dir)
-    resourceFiles.value = list
-    resourceSize.value = list.reduce((s, it) => s + (it.file.size || 0), 0)
-    if (flatIgnored.value) {
-      ElMessage.warning(
-        `有 ${flatIgnored.value} 个图片平铺在文件夹里，不会导入：请新建一个以商品料号命名的子文件夹，把它们放进去`
-      )
+  // 资源文件：必须在「料号子文件夹」里；平铺在根目录的图片跳过并计数
+  flatIgnored.value = 0
+  const list = []
+  for (const f of files) {
+    if (f === excel) continue
+    if (!RESOURCE_EXT.test(f.name)) continue
+    const rel = relOf(f)
+    if (rel === '' || rel.indexOf('/') < 0) {
+      flatIgnored.value++
+      continue
     }
-  } catch (e) {
-    resourceFiles.value = []
-    resourceSize.value = 0
+    list.push({ file: f, path: rel })
+  }
+  resourceFiles.value = list
+  resourceSize.value = list.reduce((s, it) => s + (it.file.size || 0), 0)
+  if (flatIgnored.value) {
+    ElMessage.warning(
+      `有 ${flatIgnored.value} 个图片平铺在文件夹里，不会导入：请新建一个以商品料号命名的子文件夹，把它们放进去`
+    )
   }
 }
 
