@@ -131,7 +131,16 @@ class ProductExchangeService
      */
     public function importExcel(string $filePath, int $productSource, array $uploaded = [], string $dupAction = 'skip'): array
     {
-        $spreadsheet = IOFactory::load($filePath);
+        // IOFactory 读不出格式时（选了 Excel 的 ~$ 临时文件、或文件被占用/损坏）原文很晦涩，
+        // 这里换成运营看得懂的话，直接告诉怎么处理
+        try {
+            $spreadsheet = IOFactory::load($filePath);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException(
+                'Excel 打不开（' . $e->getMessage() . '）：请确认选中的是真正的 .xlsx/.xls 文件，'
+                . '不要选 Excel 打开时生成的「~$开头」临时文件；文件正被 Excel 打开时先关闭再导入'
+            );
+        }
         $sheet = $spreadsheet->getActiveSheet();
         $highestRow = (int) $sheet->getHighestDataRow();
         $colMap = $this->resolveColumns($sheet);

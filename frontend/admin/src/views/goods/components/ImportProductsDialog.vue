@@ -646,7 +646,8 @@ async function downloadTemplate() {
  */
 function onFolderPicked(e) {
   // 本次选中的全部文件（含各级子目录，相对路径在 webkitRelativePath 里）
-  const files = Array.from(e.target.files || [])
+  // 过滤掉 Office 打开文件时生成的 ~$ 锁文件（只有 100 多字节，不是真 Excel）和隐藏文件
+  const files = Array.from(e.target.files || []).filter((f) => !/^~\$/.test(f.name) && !f.name.startsWith('.'))
   // 清空 input.value，否则再次选同一个文件夹不会触发 change
   e.target.value = ''
   if (!files.length) return
