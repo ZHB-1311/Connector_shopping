@@ -42,8 +42,12 @@
             <!-- 海报九宫格走 /storage/thumb/220 现场生成的 webp 缩略图，原图动辄几 MB -->
             <img :src="toThumbLive(p.img)" :alt="p.txt" loading="lazy" decoding="async" @click="openPreview(p)" />
             <el-icon class="poster-del" @click="removePoster(i)"><Delete /></el-icon>
-            <!-- 标题重复时输入框边框变红（is-dup），下方给出提示 -->
-            <el-input v-model="p.txt" placeholder="标题" :class="{ 'is-dup': isDupName(p) }" />
+            <!-- 标题重复时输入框边框变红（is-dup），右侧出现警示图标，点开看重复位置 -->
+            <el-input v-model="p.txt" placeholder="标题" :class="{ 'is-dup': isDupName(p) }">
+              <template v-if="isDupName(p)" #suffix>
+                <el-icon class="dup-icon" title="查看重复位置" @click.stop="showDupInfo(p)"><WarningFilled /></el-icon>
+              </template>
+            </el-input>
             <!-- 只在重复时出现，避免占位导致九宫格高度跳动过多 -->
             <div v-if="isDupName(p)" class="dup-tip">海报名重复</div>
             <div class="poster-ops">
@@ -111,6 +115,23 @@
       </template>
     </el-dialog>
 
+    <!-- 重名详情：点标题输入框右侧警示图标打开，列出该名称在所有期刊中的位置 -->
+    <el-dialog v-model="dupDialogVisible" title="海报名重复" width="520px">
+      <div class="dup-head">
+        海报名「<b>{{ dupDialogName }}</b>」共出现 {{ dupHits.length }} 次：
+      </div>
+      <ul class="dup-list">
+        <li v-for="(h, i) in dupHits" :key="i">
+          <span class="dup-journal">{{ h.journal }}（ID:{{ h.journalId }}）</span>
+          <span class="dup-idx">第 {{ h.idx }} 张</span>
+          <el-tag v-if="h.current" size="small" type="warning">本刊</el-tag>
+        </li>
+      </ul>
+      <template #footer>
+        <el-button type="primary" @click="dupDialogVisible = false">知道了</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 图片放大预览：全屏遮罩灯箱。Teleport 到 body，保证 fixed 不受卡片/弹窗祖先影响 -->
     <Teleport to="body">
       <!-- wheel.prevent：滚轮在灯箱上不穿透到背后页面；click.self：点遮罩空白处关闭 -->
@@ -130,7 +151,7 @@
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Delete } from '@element-plus/icons-vue'
+import { Plus, Delete, WarningFilled } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList } from '@/utils/list'
 import { toThumbLive } from '@/utils/img'
@@ -369,6 +390,79 @@ function isDupName(p) {
   return !!t && dupNames.value.has(t)
 }
 
+// journalIndex：平台全部期刊（address 已解析成数组），懒加载一次；移动/复制下拉与重名查询共用
+const journalIndex = ref([])
+// journalIndexLoaded：是否已拉过，避免重复请求
+const journalIndexLoaded = ref(false)
+
+// ensureJournalIndex：拉全量期刊列表并把 address 解析成数组（列表接口没有 json_decode）
+async function ensureJournalIndex() {
+  // 已加载过就直接返回
+  if (journalIndexLoaded.value) return
+  try {
+    // limit 放大到 500，覆盖全部平台期刊
+    const res = await request.get('/admin/journal/index', { params: { page: 1, limit: 500 } })
+    // 逐条规范化：id 转数字、address 转数组
+    journalIndex.value = pickList(res).map((j) => {
+      // raw：address 可能是 JSON 字符串，也可能已经是数组
+      let raw = []
+      try {
+        // 字符串走 JSON.parse，数组直接用
+        raw = Array.isArray(j.address) ? j.address : JSON.parse(j.address || '[]')
+      } catch (e) {
+        // 脏数据兜底成空数组，不能让整页崩
+        raw = []
+      }
+      // 统一结构，后面按 id/name/address 使用
+      return { id: Number(j.id), name: j.name || '', address: Array.isArray(raw) ? raw : [] }
+    })
+    // 标记已加载，后续不再请求
+    journalIndexLoaded.value = true
+  } catch (e) {
+    // 失败保持空数组，调用方会提示
+    journalIndex.value = []
+  }
+}
+
+// dupDialogVisible / dupDialogName / dupHits：重名详情弹窗的开关、查的标题、命中列表
+const dupDialogVisible = ref(false)
+const dupDialogName = ref('')
+const dupHits = ref([])
+
+// showDupInfo：点输入框右侧警示图标，列出该海报名在本刊与其它期刊中的所有位置
+async function showDupInfo(p) {
+  // 取当前标题（trim 后再查，和判重口径一致）
+  const name = (p.txt || '').trim()
+  // 空标题没什么可查的
+  if (!name) return
+  // 记下查询的标题，弹窗标题用
+  dupDialogName.value = name
+  // 先把全量期刊索引准备好（首次点击会慢一下）
+  await ensureJournalIndex()
+  // hits：命中的位置列表
+  const hits = []
+  // 本刊以页面当前顺序为准（可能还有未保存的改动）
+  form.address.forEach((x, i) => {
+    // 标题相同即命中，记录第几张
+    if ((x.txt || '').trim() === name) hits.push({ journal: form.name || '本刊', journalId: form.id, idx: i + 1, current: true })
+  })
+  // 其它期刊用服务端已保存的数据
+  journalIndex.value.forEach((j) => {
+    // 跳过本刊，避免和上面重复
+    if (j.id === Number(form.id)) return
+    // 逐张比对
+    j.address.forEach((x, i) => {
+      // 老数据可能是纯字符串（没有标题），跳过
+      const t = typeof x === 'string' ? '' : (x && x.txt) || ''
+      // 命中就记录期刊名与第几张
+      if (t.trim() === name) hits.push({ journal: j.name, journalId: j.id, idx: i + 1, current: false })
+    })
+  })
+  // 写入结果并打开弹窗
+  dupHits.value = hits
+  dupDialogVisible.value = true
+}
+
 // ---------- 同名归类 ----------
 // baseName：把标题归一化成「基名」——去掉末尾的序号数字，如「华宝林 1」和「华宝林 2」算同名
 function baseName(t) {
@@ -464,27 +558,12 @@ const copyIndex = ref(-1)
 async function loadOtherJournals() {
   // 已经有数据就不再请求
   if (otherJournals.value.length) return
-  try {
-    // limit 放大到 500 覆盖全部平台期刊（后台期刊总量在几百本以内）
-    const res = await request.get('/admin/journal/index', { params: { page: 1, limit: 500 } })
-    // 排除当前正在编辑的这本，并给每条算好海报数（address 后端没 json_decode，这里自己 parse）
-    otherJournals.value = pickList(res)
-      .filter((j) => Number(j.id) !== Number(form.id))
-      .map((j) => {
-        // 海报数：address 是 JSON 字符串或数组，try-catch 兜底非法值
-        let count = 0
-        try {
-          // 先看是不是已经是数组（理论上列表没 decode，但兜底）
-          const arr = Array.isArray(j.address) ? j.address : JSON.parse(j.address || '[]')
-          count = Array.isArray(arr) ? arr.length : 0
-        } catch (e) { count = 0 }
-        // 挂到期刊对象上，el-option 的 label 模板直接用
-        return { ...j, poster_count: count }
-      })
-  } catch (e) {
-    // 失败清空，调用方会提示没有可选期刊
-    otherJournals.value = []
-  }
+  // 先确保全量期刊索引已加载（同时给重名查询复用）
+  await ensureJournalIndex()
+  // 排除当前正在编辑的这本，并带上海报数给下拉 label 用
+  otherJournals.value = journalIndex.value
+    .filter((j) => j.id !== Number(form.id))
+    .map((j) => ({ id: j.id, name: j.name, poster_count: j.address.length }))
 }
 
 // openMove：点海报「移动」——选目标期刊后把这 1 张移过去
@@ -771,6 +850,16 @@ onMounted(load)
 .poster :deep(.is-dup .el-input__wrapper) { box-shadow: 0 0 0 1px #f56c6c inset; }
 /* 重名提示文字 */
 .dup-tip { margin-top: 4px; color: #f56c6c; font-size: 12px; line-height: 1.4; }
+/* 重名警示图标：输入框右侧，点开看重名位置 */
+.dup-icon { color: #f56c6c; cursor: pointer; font-size: 15px; }
+.dup-icon:hover { color: #c45656; }
+/* 重名详情弹窗 */
+.dup-head { margin-bottom: 10px; color: #303133; font-size: 13px; }
+.dup-list { list-style: none; padding: 0; margin: 0; max-height: 320px; overflow: auto; }
+.dup-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 4px; font-size: 13px; }
+.dup-list li:nth-child(odd) { background: #fafafa; }
+.dup-journal { flex: 1; color: #303133; }
+.dup-idx { color: #909399; }
 .poster-ops { margin-top: 8px; display: flex; gap: 6px; }
 
 /* 图片放大灯箱：全屏遮罩 + 居中大图 */
