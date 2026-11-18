@@ -130,11 +130,11 @@ class Attachment extends Base
         // 上传到本地服务器
         try {
 
-            $extMap = explode('|', config('images.video_ext'));
+            $extMap = array_map('strtolower', explode('|', config('images.video_ext')));
 
-            // 检测文件后缀
-            $ext = $file->getOriginalExtension();
-            if (!in_array($ext, $extMap)) {
+            // 检测文件后缀（统一转小写，避免 .MP4 之类绕过）
+            $ext = strtolower($file->getOriginalExtension());
+            if (!in_array($ext, $extMap, true)) {
                 return json(['code' => -3, 'data' => [], 'msg' => '上传视频类型有误']);
             }
 
@@ -165,6 +165,12 @@ class Attachment extends Base
         // 上传到本地服务器
         try {
 
+            // 只允许压缩包/文档类，防止 .php/.phtml/.phar 等脚本写进 storage
+            $ext = strtolower($file->getOriginalExtension());
+            $allowExt = ['zip', 'rar', '7z', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv'];
+            if (!in_array($ext, $allowExt, true)) {
+                return json(['code' => -3, 'data' => [], 'msg' => '不支持的文件类型：' . $ext]);
+            }
 
             // 存到本地
             $saveName = Filesystem::disk('public')->putFile('other', $file);
@@ -189,6 +195,13 @@ class Attachment extends Base
         $file = request()->file('file');
         // 上传到本地服务器
         try {
+
+            // 资源管理上传：只放行图片/文档/压缩包，防止脚本文件落到 storage
+            $ext = strtolower($file->getOriginalExtension());
+            $allowExt = ['zip', 'rar', '7z', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
+            if (!in_array($ext, $allowExt, true)) {
+                return json(['code' => -3, 'data' => [], 'msg' => '不支持的文件类型：' . $ext]);
+            }
 
             // 存到本地
             $saveName = Filesystem::disk('public')->putFile('files', $file);
@@ -216,6 +229,13 @@ class Attachment extends Base
 
         // 上传到本地服务器
         try {
+            // 与 uploadAllFile 一致：只放行图片/文档/压缩包，避免脚本文件落盘
+            $ext = strtolower($file->getOriginalExtension());
+            $allowExt = ['zip', 'rar', '7z', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
+            if (!in_array($ext, $allowExt, true)) {
+                return json(['code' => -3, 'data' => [], 'msg' => '不支持的文件类型：' . $ext]);
+            }
+
             // 获取原文件名
             $originalName = $file->getOriginalName();
 

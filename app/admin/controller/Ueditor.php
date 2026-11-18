@@ -22,6 +22,10 @@ class Ueditor extends Base
      */
     public function index($action = '')
     {
+        // 旧编辑器上传入口已停用：新后台（Vue）不再使用 ueditor，
+        // 保留会额外暴露 uploadfile/uploadvideo/catcher 等历史上出过问题的入口
+        return json(['code' => -1, 'msg' => '该上传入口已停用']);
+
         $params = input('param.');
         $ueditor = new \Ueditor\Ueditor();
 

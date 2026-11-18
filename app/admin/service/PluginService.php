@@ -57,6 +57,12 @@ class PluginService
 
         $pluginsName = $param['name'];
 
+        // 二次校验插件标识（即使入口校验被绕过也拦住）：只允许小写字母/数字/下划线
+        // 原因是该名字会被原样拼进 PHP 模板（namespace addons\xxx），带分号即可注入代码
+        if (!preg_match('/^[a-z][a-z0-9_]{1,29}$/', (string) $pluginsName)) {
+            return dataReturn(-1, '插件标识不合法');
+        }
+
         // 检测插件名称是否存在
         $pluginsModel = new Plugins();
         $has = $pluginsModel->findOne(['name' => $pluginsName], 'id')['data'];
@@ -365,7 +371,20 @@ class PluginService
      */
     public function updateOrInstall(array $param): array
     {
-        $flag = unzip($param['package_url'], App::getRootPath() . 'addons' . DS . $param['name']);
+        // 插件标识白名单校验，阻断 addons/.. 目录穿越
+        $name = (string) ($param['name'] ?? '');
+        if (!preg_match('/^[a-z][a-z0-9_]{1,29}$/', $name)) {
+            return dataReturn(-1, '插件标识不合法');
+        }
+
+        // 安装包只允许 runtime 目录下的真实文件，避免把任意路径当 zip 解压
+        $packagePath = realpath((string) ($param['package_url'] ?? ''));
+        $runtimeDir = realpath(App::getRootPath() . 'runtime');
+        if ($packagePath === false || $runtimeDir === false || strpos($packagePath, $runtimeDir . DS) !== 0) {
+            return dataReturn(-1, '安装包路径不合法');
+        }
+
+        $flag = unzip($packagePath, App::getRootPath() . 'addons' . DS . $name);
         if (!$flag) {
             return dataReturn(-1, '安装失败');
         }

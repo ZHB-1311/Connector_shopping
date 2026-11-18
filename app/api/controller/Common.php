@@ -45,7 +45,17 @@ class Common extends BaseController
     public function uploadFile()
     {
         $file = request()->file('file');
-        
+        if (empty($file)) {
+            return json(['code' => -4, 'data' => [], 'msg' => '请选择文件']);
+        }
+
+        // 落盘前先校验后缀：只放行图片，避免 .php/.phtml/.pht/.phar 等脚本写进 storage
+        $ext = strtolower($file->getOriginalExtension());
+        $allowExt = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
+        if (!in_array($ext, $allowExt, true)) {
+            return json(['code' => -4, 'data' => [], 'msg' => '文件类型错误']);
+        }
+
         // 上传到本地服务器
         try {
 
@@ -55,14 +65,7 @@ class Common extends BaseController
             $url = str_replace('\\', '/', $url);
             $storeWay = getConfByType('store')['store_way'];
 
-            // 检测文件后缀
-            $ext = $file->getOriginalExtension();
-            $ext = strtolower($ext);
-            if (strstr($ext, 'php')) {
-                unlink(app()->getRootPath() . 'public/storage/' . $saveName);
-                return json(['code' => -4, 'data' => [], 'msg' => '文件类型错误']);
-            }
-
+            // 再查一遍文件头/尾是否夹带 PHP/脚本标签，命中就删除
             $filePath = app()->getRootPath() . 'public/storage/' . $saveName;
             if (!checkIllegal($filePath)) {
                 unlink($filePath);

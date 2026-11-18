@@ -46,10 +46,8 @@ class Plugin extends Base
      */
     public function create(PluginService $pluginService)
     {
-        if (request()->isPost()) {
-
-            return json($pluginService->createPlugin(input('post.')));
-        }
+        // 创建插件已停用：历史实现会把 name 原样拼进 PHP 模板，存在代码注入风险
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 
     /**
@@ -57,7 +55,8 @@ class Plugin extends Base
      */
     public function uninstall(PluginService $pluginService)
     {
-        return json($pluginService->uninstallPlugin(input('param.id')));
+        // 卸载插件已停用（会执行插件目录里的 uninstall 代码）
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 
     /**
@@ -65,7 +64,8 @@ class Plugin extends Base
      */
     public function install(PluginService $pluginService)
     {
-        return json($pluginService->installPlugin(input('param.id')));
+        // 安装插件已停用（会 call_user_func 执行插件目录里的 install 代码）
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 
     /**
@@ -73,7 +73,8 @@ class Plugin extends Base
      */
     public function del(PluginService $pluginService)
     {
-        return json($pluginService->deletePlugin(input('param.id')));
+        // 删除插件已停用（会递归删除 addons 目录，历史 name 未做路径校验）
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 
     /**
@@ -81,7 +82,8 @@ class Plugin extends Base
      */
     public function import(PluginService $pluginService)
     {
-        return json($pluginService->updateOrInstall(input('post.')));
+        // 上传插件已停用：历史实现会把 zip 直接解压到 addons/{name}，name 与包内路径都未校验
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 
     /**
@@ -89,7 +91,8 @@ class Plugin extends Base
      */
     public function pack(PluginService $pluginService)
     {
-        return json($pluginService->doPack(input('param.name')));
+        // 插件打包已停用（name 未做路径校验）
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 
     /**
@@ -97,6 +100,7 @@ class Plugin extends Base
      */
     public function update(PluginService $pluginService)
     {
-        return json($pluginService->makeUpdateZip(input('post.')));
+        // 制作升级包已停用（name 未做路径校验）
+        return json(dataReturn(-1, '应用中心已停用'));
     }
 }
