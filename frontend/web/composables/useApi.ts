@@ -57,11 +57,29 @@ export class ApiError extends Error {
 }
 
 export function unwrap<T = any>(res: any): T {
-  if (res && typeof res === 'object' && 'code' in res) {
-    if (res.code === 0 || res.code === 200) return res.data as T
-    throw new ApiError(Number(res.code), res.msg || '接口请求失败', res.data)
+  // 反爬 403 是 PHP 在 antiScrape() 里直接 exit(json_encode(...)) 输出的，响应头是 text/html，
+  // $fetch 会把它当纯文本返回字符串；不在这里解析，403 就会被当成正常数据静默吞掉（页面空白且不报错）
+  let body: any = res
+  // 只处理字符串，避免误伤正常返回的数组/对象
+  if (typeof body === 'string') {
+    // 去掉首尾空白后再判断内容
+    const s = body.trim()
+    // 只有以 { 开头且带 "code" 字段的才当成 JSON 包体，避免解析 HTML 错误页
+    if (s.startsWith('{') && s.includes('"code"')) {
+      try {
+        // 解析失败就保持原始字符串
+        body = JSON.parse(s)
+      } catch {
+        // 不是合法 JSON：保持原样
+      }
+    }
   }
-  return res as T
+  // 统一按 { code, msg, data } 解包
+  if (body && typeof body === 'object' && 'code' in body) {
+    if (body.code === 0 || body.code === 200) return body.data as T
+    throw new ApiError(Number(body.code), body.msg || '接口请求失败', body.data)
+  }
+  return body as T
 }
 
 // csrfHeaders：给不走 apiGet/apiPost 的请求（如 FormData 文件上传）复用同一套反爬 token 与登录头；
