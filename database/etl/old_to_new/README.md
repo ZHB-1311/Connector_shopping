@@ -45,9 +45,17 @@
 
 # 正式执行
 [服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_goods.php run --since=2026-10-20
+
+# 连「老商品在旧站被改过」的字段一起更新（2026-11-18 新增）
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_goods.php run --since=2026-11-10 --dup=update
 ```
 
 `--since` 是旧站 `sp_goods.create_time` 的起始日期（含当天），默认 `2026-10-20`。
+
+`--dup=update`（默认 `skip`）会把窗口扩成 `create_time >= since OR update_time >= since`，
+并对新站已存在的商品按白名单更新：**`bzs` / `bzdw` / `price` / `highest_price` / `original_price` / `moq`**。
+不动上下架、库存、销量、分类、图片；改 `price` 会重算 `listprice`，改 `bzdw` 会重算 `attrs`
+并调 `syncGoodsPackRule()` 同步「包装/方式」筛选勾选。每条变更都先写回滚再改库。
 
 > 必须用 **root** 跑：要写 `/www/wwwroot/backups/`（root 755）和 `public/storage/product/`。
 > 跑完脚本会 `chown -R www:www public/storage/product`；若 `runtime/` 出现 root 属主文件，
@@ -119,6 +127,7 @@
 |---|---|---|
 | 2026-11-03 | 旧站 `create_time >= 2026-10-20` 的 484 条（5 个 SKU 新站已存在 → 跳过） | 新建分类 13（590–602）、商户 18（id 2343–2360）、商品 **479**；复制文件 662 个；`cate_*` 修正 460 行；幂等复跑命中 0 |
 | 2026-11-14 | 旧站 `create_time >= 2026-11-02` 的 391 条（370 条上次已搬） | 新建商户 2（JT61 id 2625 / HM48 id 2626，账号=简码、密码=简码+123）、商品 **21**；分类全部命中已有映射；幂等复跑命中 0 |
+| 2026-11-18 | `create_time/update_time >= 2026-11-10` 的 93 条，`--dup=update` | 新建分类 1（PCB接线端子 650）、商户 2（YHCX55 id 2627 / KXB19 id 2628）、商品 **21**；按白名单**更新老商品 39**（`bzs`×32 / `bzdw`×32 / `price`×5）；幂等复跑命中 0 |
 
 本次踩到的两个坑（已修进脚本）：
 

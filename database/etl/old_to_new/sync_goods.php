@@ -208,10 +208,18 @@ function copyOne(string $url, string $field, int $index, string $sub, string $ol
 }
 
 // ---------- 1. 旧站待同步商品 ----------
-$stmt = $old->prepare("SELECT * FROM sp_goods WHERE create_time >= ? ORDER BY id");
-$stmt->execute([$since . ' 00:00:00']);
+// 同时取「新建」和「改过」两种：create_time 命中是新增，update_time 命中是老商品被编辑
+$dupUpdate = (($opts['dup'] ?? 'skip') === 'update');
+$stmt = $old->prepare(
+    $dupUpdate
+        ? "SELECT * FROM sp_goods WHERE create_time >= ? OR update_time >= ? ORDER BY id"
+        : "SELECT * FROM sp_goods WHERE create_time >= ? ORDER BY id"
+);
+$stmt->execute($dupUpdate
+    ? [$since . ' 00:00:00', $since . ' 00:00:00']
+    : [$since . ' 00:00:00']);
 $all = $stmt->fetchAll(PDO::FETCH_ASSOC);
-p("旧站 create_time >= {$since} 商品: " . count($all));
+p("旧站 create_time/update_time >= {$since} 商品: " . count($all));
 if ($limit > 0) {
     $all = array_slice($all, 0, $limit);
     p("（--limit={$limit} 只处理前 {$limit} 条）");
@@ -221,10 +229,16 @@ if ($limit > 0) {
 $skuCheck = $new->prepare("SELECT id FROM sp_goods WHERE sku = ? LIMIT 1");
 $todos = [];
 $skipped = [];
+$existing = [];          // 新站已存在、且本次要按旧站值更新的行
+$skuRowStmt = $new->prepare("SELECT * FROM sp_goods WHERE sku = ? ORDER BY id LIMIT 1");
 foreach ($all as $g) {
-    $skuCheck->execute([$g['sku']]);
-    if ($skuCheck->fetchColumn()) {
+    $skuRowStmt->execute([$g['sku']]);
+    $existRow = $skuRowStmt->fetch(PDO::FETCH_ASSOC);
+    if ($existRow) {
         $skipped[] = $g['sku'];
+        if ($dupUpdate) {
+            $existing[] = ['old' => $g, 'new' => $existRow];
+        }
         continue;
     }
     $todos[] = $g;
@@ -644,6 +658,49 @@ foreach (array_slice($failures, 0, 10) as $f) {
     p("   ! $f");
 }
 
+// ---------- 4.5 已存在商品的字段更新计划（--dup=update 才生效） ----------
+// 白名单：包装数量/包装单位/单价/最高价/交期/起订量。不动上下架、库存、销量、分类、图片。
+const UPDATE_FIELDS = ['bzs', 'bzdw', 'price', 'highest_price', 'original_price', 'moq'];
+const NUMERIC_FIELDS = ['price', 'highest_price'];
+
+$updates = [];
+$updateFieldStat = [];
+foreach ($existing as $item) {
+    $o = $item['old'];
+    $n = $item['new'];
+    $set = [];
+    foreach (UPDATE_FIELDS as $f) {
+        $ov = $o[$f] ?? '';
+        $nv = $n[$f] ?? '';
+        $same = in_array($f, NUMERIC_FIELDS, true)
+            ? (abs((float)$ov - (float)$nv) < 0.0000001)
+            : (trim((string)$ov) === trim((string)$nv));
+        if ($same) {
+            continue;
+        }
+        $set[$f] = $ov;
+        $updateFieldStat[$f] = ($updateFieldStat[$f] ?? 0) + 1;
+    }
+    if ($set) {
+        $updates[] = ['id' => (int)$n['id'], 'sku' => $o['sku'], 'set' => $set, 'new_row' => $n];
+    }
+}
+p("已存在商品需更新: " . count($updates));
+if ($updateFieldStat) {
+    $parts = [];
+    foreach ($updateFieldStat as $f => $c) {
+        $parts[] = "{$f}={$c}";
+    }
+    p("   字段分布: " . implode(' / ', $parts));
+}
+foreach (array_slice($updates, 0, 10) as $u) {
+    $kv = [];
+    foreach ($u['set'] as $k => $v) {
+        $kv[] = "{$k}: {$u['new_row'][$k]} → {$v}";
+    }
+    p("   ~ {$u['sku']}  " . implode('; ', $kv));
+}
+
 if ($mode === 'dry') {
     p();
     p("=== DRY 结束，未写库、未复制文件 ===");
@@ -721,6 +778,7 @@ foreach ($createSellers as $c) {
 
 // 5.3 商品
 $createdGoods = 0;
+$newIds = [];
 $new->beginTransaction();
 try {
     foreach ($plan as $item) {
@@ -737,6 +795,7 @@ try {
         $row['cate_ids'] = json_encode(array_values(array_unique(array_filter([$top, $leaf]))), JSON_UNESCAPED_SLASHES);
         $newId = insertRow($new, 'sp_goods', $row);
         rb("DELETE FROM sp_goods WHERE id = {$newId};");
+        $newIds[] = $newId;
         $createdGoods++;
         if ($createdGoods % BATCH === 0) {
             $new->commit();
@@ -749,6 +808,55 @@ try {
     $new->rollBack();
     fwrite(STDERR, "商品插入失败: " . $e->getMessage() . PHP_EOL);
     exit(1);
+}
+
+// 提交后补「包装/方式」筛选勾选（放在事务外，避免读不到未提交行）
+foreach ($newIds as $nid) {
+    syncGoodsPackRule($nid);
+}
+
+// 5.3b 已存在商品的字段更新（--dup=update）；改 bzdw 时同步 attrs 与「包装/方式」勾选
+$updatedRows = 0;
+foreach ($updates as $u) {
+    $set = $u['set'];
+    $rbSet = [];
+    foreach ($set as $k => $v) {
+        $rbSet[$k] = $u['new_row'][$k] ?? null;
+    }
+    if (isset($set['price']) || isset($set['highest_price'])) {
+        $price = isset($set['price']) ? (float)$set['price'] : (float)$u['new_row']['price'];
+        $high = isset($set['highest_price']) ? (float)$set['highest_price'] : (float)$u['new_row']['highest_price'];
+        $set['listprice'] = json_encode(dataPrice(['price' => $price, 'highest_price' => $high]), JSON_UNESCAPED_UNICODE);
+        $rbSet['listprice'] = $u['new_row']['listprice'] ?? null;
+    }
+    $cols = [];
+    $vals = [];
+    foreach ($set as $k => $v) {
+        $cols[] = "`{$k}` = ?";
+        $vals[] = $v;
+    }
+    $cols[] = "`update_time` = ?";
+    $vals[] = date('Y-m-d H:i:s');
+    $vals[] = $u['id'];
+
+    // 先写回滚（恢复新站原值），再改库
+    $rbCols = [];
+    foreach ($rbSet as $k => $v) {
+        $rbCols[] = "`{$k}` = " . ($v === null ? 'NULL' : $new->quote((string)$v));
+    }
+    rb("UPDATE sp_goods SET " . implode(', ', $rbCols) . " WHERE id = {$u['id']};");
+
+    $new->prepare("UPDATE sp_goods SET " . implode(', ', $cols) . " WHERE id = ?")->execute($vals);
+    $updatedRows++;
+
+    if (isset($set['bzdw'])) {
+        // attrs 是「规格派生投影」，bzdw 变了要重算；同时镜像到 sp_goods_rule_selected 供筛选
+        $attrMap = goodsAttrRows([$u['id']], [], true, true);
+        $attrsJson = json_encode($attrMap[$u['id']] ?? [], JSON_UNESCAPED_UNICODE);
+        rb("UPDATE sp_goods SET attrs = " . $new->quote((string)($u['new_row']['attrs'] ?? '')) . " WHERE id = {$u['id']};");
+        $new->prepare("UPDATE sp_goods SET attrs = ? WHERE id = ?")->execute([$attrsJson, $u['id']]);
+        syncGoodsPackRule($u['id']);
+    }
 }
 
 // 5.4 补漏：已存在的商品若没图、而旧站有 logoimg，补主图（幂等，已有图跳过）
@@ -814,7 +922,7 @@ foreach ($all as $g) {
 
 p();
 p("=== RUN 完成 ===");
-p("新建分类 {$createdCate} / 新建商户 {$createdSeller} / 插入商品 {$createdGoods} / 补主图 {$fixedLogo} / 修正分类 {$fixedCate}");
+p("新建分类 {$createdCate} / 新建商户 {$createdSeller} / 插入商品 {$createdGoods} / 更新商品 {$updatedRows} / 补主图 {$fixedLogo} / 修正分类 {$fixedCate}");
 p("回滚脚本: {$RB}");
 p("新增文件清单: {$FILES_LOG}");
 
