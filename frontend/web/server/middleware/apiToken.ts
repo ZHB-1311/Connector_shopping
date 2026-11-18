@@ -23,12 +23,14 @@ function signToken(ip: string, exp: number): string {
 export default defineEventHandler((event) => {
   // 取真实客户端 IP（站点在 Apache 反代后，xForwardedFor 才会拿到浏览器 IP）
   const ip = getRequestIP(event, { xForwardedFor: true }) || 'ssr'
-  // 有效期 120 秒，与 PHP 端校验口径一致
+  // 有效期 1800 秒（30 分钟）；过期后由前端 /web-api-tk 自动续期，不让页面变空白
   const exp = Math.floor(Date.now() / 1000) + 1800
   // 浏览器 token：绑定真实客户端 IP，给前端后续的客户端请求用
   const token = signToken(ip, exp)
   // 写入 cookie 给浏览器后续客户端请求用（SameSite=Lax，同源即可）
   setCookie(event, 'web_api_tk', token, { maxAge: 1800, path: '/', sameSite: 'lax' })
+  // 浏览器版 token 同时挂到 context：/web-api-tk 续期路由要把这一份回给前端
+  event.context.apiTokenBrowser = token
   // SSR token：源 IP 是服务器自己（≠ 浏览器 IP），必须用 'ssr' 标记，PHP 端对该标记只验签不验 IP
   event.context.apiToken = signToken('ssr', exp)
 })

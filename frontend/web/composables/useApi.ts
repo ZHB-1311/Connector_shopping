@@ -70,12 +70,65 @@ export function csrfHeaders(): Record<string, string> {
   return authHeaders()
 }
 
+// refreshPromise：同一时刻只允许一个「续期 token」请求在飞，多个并发 403 共用它
+let refreshPromise: Promise<boolean> | null = null
+
+// refreshApiToken：反爬 token 过期（30 分钟）或出口 IP 变了以后，浏览器端接口会被 PHP 判 403；
+// 这里请求 Nitro 的 /web-api-tk，服务端中间件会重签并下发新的 web_api_tk cookie，成功返回 true
+async function refreshApiToken(): Promise<boolean> {
+  // 服务端渲染用的是 event.context 里的 'ssr' token，不存在续期场景，直接返回失败
+  if (import.meta.server) return false
+  // 已经有续期请求在跑：复用同一个 Promise，避免十几个并发 403 把端点打爆
+  if (refreshPromise) return refreshPromise
+  // 真正发起续期请求
+  refreshPromise = (async () => {
+    try {
+      // 打 Nitro 自己的路由，不走 /api（避免又走同一套 PHP 校验）
+      await $fetch('/web-api-tk', { credentials: 'same-origin' })
+      // 请求成功后浏览器已收到新 cookie，读出来确认非空
+      return !!readCookie('web_api_tk')
+    } catch {
+      // 续期失败（断网/路由不存在）就返回 false，让调用方抛原始错误，不无限重试
+      return false
+    } finally {
+      // 结束后清空标记，下次再遇到 403 还能重新续期
+      refreshPromise = null
+    }
+  })()
+  // 把这次续期的结果交给所有等待者
+  return refreshPromise
+}
+
+// isAntiScrape403：只有「反爬 token 失效」这种 403 才值得续期重试；
+// 业务 403（例如「请登录」）重试没意义，直接抛给调用方
+function isAntiScrape403(e: any): boolean {
+  // unwrap 已经把后端 {code,msg} 包成 ApiError，这里按 code + msg 判断
+  return e instanceof ApiError && Number(e.code) === 403 && /forbidden/i.test(String(e.message || ''))
+}
+
+// apiRequest：apiGet/apiPost 的共用请求壳：首次请求 → 遇反爬 403 续期 → 再重试一次
+async function apiRequest<T>(url: string, options: Record<string, any>): Promise<T> {
+  try {
+    // 首次请求：token 取当前 cookie（浏览器）或 SSR 上下文
+    return unwrap<T>(await $fetch(base() + url, { ...options, headers: authHeaders() }))
+  } catch (e) {
+    // 不是反爬 403 就不重试，避免掩盖真正的业务/服务端错误
+    if (!isAntiScrape403(e)) throw e
+    // 续期 token；续期失败就把原始 403 抛出去
+    if (!(await refreshApiToken())) throw e
+    // 续期成功：重读 cookie 再发一次，这次再失败就直接交给页面处理
+    return unwrap<T>(await $fetch(base() + url, { ...options, headers: authHeaders() }))
+  }
+}
+
 export async function apiGet<T = any>(url: string, params?: Record<string, any>): Promise<T> {
-  return unwrap<T>(await $fetch(base() + url, { params, headers: authHeaders() }))
+  // GET 走共用重试壳，查询参数原样透传
+  return apiRequest<T>(url, { params })
 }
 
 export async function apiPost<T = any>(url: string, body?: Record<string, any>): Promise<T> {
-  return unwrap<T>(await $fetch(base() + url, { method: 'POST', body, headers: authHeaders() }))
+  // POST 也走同一个壳：写接口同样会因 token 过期被挡
+  return apiRequest<T>(url, { method: 'POST', body })
 }
 
 // 商品图：slider_image 可能是 JSON 字符串、数组或单串
