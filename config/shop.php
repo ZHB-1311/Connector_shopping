@@ -72,8 +72,9 @@ return [
         'qcloud' => 'tencent_domain'
     ],
 
-    // jwt 密码
-    'jwt_key' => 'zY6dBijuOjEpxr6',
+    // jwt 密码：从 .env 读取（不要写死在仓库里，代码/备份泄露时密钥会一起泄露）
+    // .env 顶层配置 JWT_KEY / JWT_MER_KEY；改密钥会让已登录用户 token 全部失效
+    'jwt_key' => env('JWT_KEY', ''),
 
-    'jwt_mer_key' => 'BY6dbijROjEpXr6'
+    'jwt_mer_key' => env('JWT_MER_KEY', '')
 ];
