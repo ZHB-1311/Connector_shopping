@@ -1247,12 +1247,11 @@ onBeforeUnmount(disconnectSections)
 </script>
 
 <style scoped>
-/* ============ 布局骨架：整页一张白板，内部滚动，底部操作栏常驻 ============ */
-.ed-form { display: flex; flex-direction: column; flex: 1; min-height: 0; height: auto; }
+/* ============ 布局骨架：左导航 + 右分区滚动 ============ */
+.ed-form { display: flex; flex-direction: column; height: 100%; }
 /* 基本信息/SEO 等常规标签统一 14px 加大字号（不破坏布局，仅字号） */
 .ed-form :deep(.el-form-item__label) { font-size: 14px; }
-/* align-items:stretch 让 ed-body 撑满高度，只在它内部滚，底部按钮不被带走 */
-.ed-layout { display: flex; align-items: stretch; flex: 1; min-height: 0; }
+.ed-layout { display: flex; align-items: flex-start; gap: 16px; flex: 1; min-height: 0; }
 
 /* 摘要条：滚出第一屏后仍能看到在编辑哪个商品 */
 .ed-summary {
@@ -1303,11 +1302,11 @@ onBeforeUnmount(disconnectSections)
 }
 .ed-summary__navbtn:hover { border-color: var(--el-color-primary); background: #ecf5ff; }
 
-/* 分区滚动容器：撑满 flex 高度，只在自己内部滚，底部操作栏固定不动 */
-.ed-body { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding-right: 10px; scroll-behavior: smooth; }
+/* 右侧分区滚动容器：高度撑满，自己滚 */
+.ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
 
-/* ============ 分区：去掉各自白卡片边框，改成整页白板内的细分隔线，消除割裂感 ============ */
-.ed-sec { background: #fff; border: 0; border-bottom: 1px solid #ebeef5; margin-bottom: 0; }
+/* ============ 分区卡片 ============ */
+.ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 6px; }
 .ed-sec__hd { padding: 8px 12px 6px; border-bottom: 1px solid #f0f2f5; }
 .ed-sec__hd h3 { margin: 0; font-size: 14px; font-weight: 600; color: #1f2d3d; }
 .ed-sec__hd p { margin: 2px 0 0; font-size: 12px; color: #909399; line-height: 1.4; }
