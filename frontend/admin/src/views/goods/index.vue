@@ -195,7 +195,7 @@
 
     <LogDialog v-model="logVisible" />
 
-    <GoodsEditor v-model="editorVisible" :row="editorRow" @saved="load" />
+    <GoodsEditor v-model="editorVisible" :row="editorRow" :latest-glm="latestGlm" @saved="load" />
 
     <el-dialog v-model="privilegeVisible" title="批量设置" width="420px" destroy-on-close>
       <el-form label-width="80px">

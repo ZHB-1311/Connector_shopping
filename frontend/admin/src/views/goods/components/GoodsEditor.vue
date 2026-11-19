@@ -1,6 +1,11 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" fullscreen
-    class="goods-editor-dialog" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
+  <el-dialog :model-value="modelValue" fullscreen class="goods-editor-dialog" destroy-on-close
+    @update:model-value="(v) => emit('update:modelValue', v)">
+    <!-- 自定义标题：title 属性只渲染纯文本，用插槽才能把盖楼码的值加粗 -->
+    <template #header>
+      <span class="el-dialog__title">{{ mode === 'edit' ? '编辑商品' : '新增商品' }}</span>
+      <span class="editor-latest-glm">最新盖楼码：<b>{{ latestGlm || '-' }}</b></span>
+    </template>
     <el-form ref="formRef" v-loading="loading" :model="form" label-width="92px" :rules="rules" class="ed-form"
       @submit.prevent>
       <div class="ed-layout">
@@ -217,12 +222,16 @@
                     <label>料号</label>
                     <el-input v-model="p.no" size="small" placeholder="Pin位料号" />
                   </div>
-                  <!-- 每个 PIN 自己的今日价/历史最高价：批量导入的 PIN 价格写进「今日价格」 -->
+                  <!-- 每个 PIN 自己的今日价/历史最高价：一组一个格子，两列并排，标签在上输入框在下 -->
                   <div class="pin-main-price">
-                    <label>今日价格</label>
-                    <el-input v-model="p.price" size="small" placeholder="今日价格" />
-                    <label>历史最高价</label>
-                    <el-input v-model="p.highest_price" size="small" placeholder="历史最高价" />
+                    <div class="pin-price-field">
+                      <label>今日价格</label>
+                      <el-input v-model="p.price" size="small" placeholder="今日价格" />
+                    </div>
+                    <div class="pin-price-field">
+                      <label>历史最高价</label>
+                      <el-input v-model="p.highest_price" size="small" placeholder="历史最高价" />
+                    </div>
                   </div>
                   <div class="pin-tiers">
                     <div class="pin-tiers__hd"><span>数量</span><span>价格</span></div>
@@ -427,7 +436,9 @@ const props = defineProps({
   // modelValue：弹窗开关（v-model）
   modelValue: { type: Boolean, default: false },
   // row：编辑时传入的商品行（含 id），新增时不传
-  row: { type: Object, default: null }
+  row: { type: Object, default: null },
+  // latestGlm：父组件商品列表接口下发的最新盖楼码，仅用于标题展示；空值时模板回退显示 '-'
+  latestGlm: { type: [String, Number], default: '' }
 })
 const emit = defineEmits(['update:modelValue', 'saved'])
 
@@ -1422,10 +1433,11 @@ onBeforeUnmount(disconnectSections)
 .pin-no { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .pin-no label { flex: none; width: 32px; font-size: 12.5px; color: #909399; }
 .pin-no :deep(.el-input) { flex: 1; min-width: 0; }
-/* PIN 自己的今日价/历史最高价：标签在上、输入框在下，两列铺开 */
-.pin-main-price { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-.pin-main-price label { display: block; font-size: 12.5px; color: #909399; margin-bottom: 2px; }
-.pin-main-price :deep(.el-input) { min-width: 0; }
+/* PIN 今日价/历史最高价：两个字段左右并排，每列内部标签在上、输入框在下；minmax(0,1fr) 防止长内容撑破列 */
+.pin-main-price { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-bottom: 6px; }
+.pin-price-field { min-width: 0; }
+.pin-price-field label { display: block; font-size: 12.5px; color: #909399; margin-bottom: 2px; }
+.pin-price-field :deep(.el-input) { width: 100%; min-width: 0; }
 .pin-tiers { padding-top: 8px; border-top: 1px dashed #ebeef5; }
 .pin-tiers__hd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   font-size: 12.5px; color: #909399; margin-bottom: 4px; }
@@ -1525,6 +1537,8 @@ onBeforeUnmount(disconnectSections)
 }
 .goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 6px 16px 4px; border-bottom: 1px solid #ebeef5; }
 .goods-editor-dialog .el-dialog__title { font-size: 18px; font-weight: 600; }
+.goods-editor-dialog .editor-latest-glm { margin-left: 12px; font-size: 13px; font-weight: 400; color: #909399; vertical-align: middle; }
+.goods-editor-dialog .editor-latest-glm b { color: #303133; }
 .goods-editor-dialog .el-dialog__headerbtn { top: 4px; }
 .goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 8px 16px; overflow: hidden; }
 .goods-editor-dialog .el-dialog__footer { flex: none; padding: 8px 16px; border-top: 1px solid #ebeef5; }
