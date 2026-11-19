@@ -30,8 +30,9 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { registerTabCloser, markClosed } from '@/composables/useTabClose'
 
 /**
  * 后台多页签导航（对齐 test 旧后台的页签跳转）：
@@ -115,22 +116,60 @@ function onTabClick(pane) {
   if (path && path !== route.fullPath) router.push(path)
 }
 
-function onTabRemove(path) {
+// removeTab：只把页签从列表里删掉（不跳路由），给「页面自己关自己」和点 × 关闭共用
+function removeTab(path) {
+  // 找不到对应页签就什么都不做（例如首页本来就不允许关）
   const idx = tabs.value.findIndex((t) => t.path === path)
-  if (idx === -1) return
+  // idx=-1 说明该页签已不存在，直接退出
+  if (idx === -1) return false
+  // 从页签列表移除
   tabs.value.splice(idx, 1)
-  if (path === route.fullPath) {
+  // 记下「这个页面被关过」，页面下次激活时会丢弃 keep-alive 里的旧表单
+  markClosed(path)
+  // 持久化，刷新后不再恢复
+  save()
+  // 返回 true 表示确实关掉了一个页签
+  return true
+}
+
+// 页面（商品编辑）点「取消/保存」后调 closeTab(fullPath) 会走到这里，只关页签不跳转
+onMounted(() => {
+  // 注册后，useTabClose 的 closeTab 就能操作本组件的页签列表
+  unregisterCloser = registerTabCloser(removeTab)
+})
+// unregisterCloser：卸载时取消注册，防止重复注册
+let unregisterCloser = () => {}
+onBeforeUnmount(() => {
+  // 调用取消注册，清掉集合里的引用
+  unregisterCloser()
+})
+
+function onTabRemove(path) {
+  // 点页签上的 ×：先看它是不是当前页，决定关完要跳到哪
+  const isActive = path === route.fullPath
+  // next：关闭后要落到的页签，用关闭前的相邻项算
+  const idx = tabs.value.findIndex((t) => t.path === path)
+  // 已经不存在就直接退出
+  if (idx === -1) return
+  // 走统一的移除逻辑（内部会 markClosed + save）
+  removeTab(path)
+  // 关的是当前页才需要跳走
+  if (isActive) {
+    // 优先落在左边的页签，没有就右边，再没有就回首页
     const next = tabs.value[idx - 1] || tabs.value[idx] || homeTab()
     router.push(next.path)
   }
-  save()
 }
 
 function onTabCommand(cmd, tab) {
   if (cmd === 'closeOthers') {
+    // 被关掉的其它页签都要标记关闭，避免下次进入拿到缓存的旧状态
+    tabs.value.filter((t) => t.path !== tab.path && t.path !== HOME).forEach((t) => markClosed(t.path))
     tabs.value = tabs.value.filter((t) => t.path === tab.path || t.path === HOME)
     if (route.fullPath !== tab.path) router.push(tab.path)
   } else if (cmd === 'closeAll') {
+    // 除首页外全部标记关闭
+    tabs.value.filter((t) => t.path !== HOME).forEach((t) => markClosed(t.path))
     tabs.value = [homeTab()]
     if (route.fullPath !== HOME) router.push(HOME)
   }

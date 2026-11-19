@@ -1,11 +1,10 @@
 <template>
-  <el-dialog :model-value="modelValue" fullscreen class="goods-editor-dialog" destroy-on-close
-    @update:model-value="(v) => emit('update:modelValue', v)">
-    <!-- 自定义标题：title 属性只渲染纯文本，用插槽才能把盖楼码的值加粗 -->
-    <template #header>
-      <span class="el-dialog__title">{{ mode === 'edit' ? '编辑商品' : '新增商品' }}</span>
+  <div class="goods-editor-page">
+    <!-- 页头：标题 + 最新盖楼码（对齐旧后台编辑器顶部的标题行） -->
+    <div class="ed-head">
+      <span class="ed-head__title">{{ mode === 'edit' ? '编辑商品' : '新增商品' }}</span>
       <span class="editor-latest-glm">最新盖楼码：<b>{{ latestGlm || '-' }}</b></span>
-    </template>
+    </div>
     <el-form ref="formRef" v-loading="loading" :model="form" label-width="92px" :rules="rules" class="ed-form"
       @submit.prevent>
       <div class="ed-layout">
@@ -378,18 +377,16 @@
     </el-form>
 
     <!-- 吸底操作栏：始终可见，不用滚到底才能保存；按钮靠左 -->
-    <template #footer>
-      <div class="ed-footer">
-        <div class="ed-footer__ops">
-          <el-button @click="emit('update:modelValue', false)">取消</el-button>
-          <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
-        </div>
-        <span class="ed-footer__hint">
-          <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
-          <template v-else>新增商品</template>
-        </span>
+    <div class="ed-footer">
+      <div class="ed-footer__ops">
+        <el-button @click="emit('close')">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
       </div>
-    </template>
+      <span class="ed-footer__hint">
+        <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
+        <template v-else>新增商品</template>
+      </span>
+    </div>
 
     <!-- 批量生成PIN -->
     <el-dialog v-model="isAddPins" title="批量生成PIN" width="30%" append-to-body>
@@ -404,11 +401,11 @@
         <el-button type="primary" @click="addPinc">确定</el-button>
       </template>
     </el-dialog>
-  </el-dialog>
+  </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
@@ -432,15 +429,16 @@ const PACK_UNITS = ['编带', '吸塑盘', '袋装', '管装', '盒装', '箱装
 // 「所属供应商」用 seller_id（旧后台无品牌可编辑项）；商品类型/副标题/单位/品牌/isbrand/isxian 不在表单上，
 // 但会随表单原样回传，避免历史值被清空。
 // 对接 /admin/goods/add|edit（GET 取参数、POST 提交）与 /admin/goodsRule/edit。
+// defineOptions：给组件固定名字，便于调试（keep-alive 缓存的是外层路由页 GoodsEditRoute，不是这里）
+defineOptions({ name: 'GoodsEdit' })
 const props = defineProps({
-  // modelValue：弹窗开关（v-model）
-  modelValue: { type: Boolean, default: false },
   // row：编辑时传入的商品行（含 id），新增时不传
   row: { type: Object, default: null },
   // latestGlm：父组件商品列表接口下发的最新盖楼码，仅用于标题展示；空值时模板回退显示 '-'
   latestGlm: { type: [String, Number], default: '' }
 })
-const emit = defineEmits(['update:modelValue', 'saved'])
+// close：点「取消」或保存成功时通知路由页收起本页签并回到商品管理
+const emit = defineEmits(['close'])
 
 // 分区清单：左导航按这个顺序渲染，key 同时是 IntersectionObserver 的观察锚点
 const SECTIONS = [
@@ -1231,8 +1229,8 @@ async function submit() {
     if (mode.value === 'edit') payload.id = form.id
     await request.post(url, toFormBody(payload))
     ElMessage.success(mode.value === 'edit' ? '保存成功' : '新增成功')
-    emit('update:modelValue', false)
-    emit('saved')
+    // 带 saved 标记：路由页据此在下次进入时丢弃 keep-alive 里的旧表单
+    emit('close', { saved: true })
   } catch (e) { /* 拦截器已提示 */ } finally {
     saving.value = false
   }
@@ -1250,19 +1248,20 @@ function focusFirstInvalid(invalidFields) {
   ElMessage.warning(`请检查「${label}」：${keys.length} 项未填写`)
 }
 
-watch(() => props.modelValue, (v) => {
-  if (v) open()
-  else disconnectSections()
-})
+// 路由页挂载即加载；row 变化（同一页面切到另一个 id）也重新加载
+onMounted(open)
+watch(() => props.row, () => open())
 onBeforeUnmount(disconnectSections)
 </script>
 
 <style scoped>
 /* ============ 布局骨架：左导航 + 右分区滚动 ============ */
-.ed-form { display: flex; flex-direction: column; height: 100%; }
+/* ============ 布局骨架：整页里顶栏 + 表单 + 吸底操作栏，只有分区区内部滚动 ============ */
+.ed-form { display: flex; flex-direction: column; flex: 1; min-height: 0; height: auto; }
 /* 基本信息/SEO 等常规标签统一 14px 加大字号（不破坏布局，仅字号） */
 .ed-form :deep(.el-form-item__label) { font-size: 14px; }
-.ed-layout { display: flex; align-items: flex-start; gap: 16px; flex: 1; min-height: 0; }
+/* align-items:stretch 让 ed-body 撑满表单剩余高度，滚动只发生在 body 内部 */
+.ed-layout { display: flex; align-items: stretch; gap: 16px; flex: 1; min-height: 0; }
 
 /* 摘要条：滚出第一屏后仍能看到在编辑哪个商品 */
 .ed-summary {
@@ -1314,7 +1313,8 @@ onBeforeUnmount(disconnectSections)
 .ed-summary__navbtn:hover { border-color: var(--el-color-primary); background: #ecf5ff; }
 
 /* 右侧分区滚动容器：高度撑满，自己滚 */
-.ed-body { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
+/* 分区滚动容器：撑满 flex 高度，只在自己内部滚，操作栏固定不动 */
+.ed-body { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding-right: 10px; scroll-behavior: smooth; }
 
 /* ============ 分区卡片 ============ */
 .ed-sec { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; margin-bottom: 6px; }
@@ -1530,19 +1530,23 @@ onBeforeUnmount(disconnectSections)
 </style>
 
 <style>
-/* 全屏弹窗：正文区去掉多余 padding，让左导航和分区卡片贴边对齐，高度交给内部滚动。
-   这几条要写在非 scoped 块里——footer 的内容在 el-dialog 的插槽中，scoped 选不到 */
-.goods-editor-dialog.el-dialog.is-fullscreen {
-  display: flex; flex-direction: column; height: 100vh; margin: 0;
+/* 整页编辑器：铺满页签下方的内容区，顶栏与吸底操作栏固定，只有中间分区区滚动 */
+.goods-editor-page { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fff; }
+/* 页头：标题 + 最新盖楼码（对齐旧后台编辑器顶部那一行） */
+.goods-editor-page .ed-head {
+  flex: none; display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px 8px; border-bottom: 1px solid #ebeef5;
 }
-.goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 6px 16px 4px; border-bottom: 1px solid #ebeef5; }
-.goods-editor-dialog .el-dialog__title { font-size: 18px; font-weight: 600; }
-.goods-editor-dialog .editor-latest-glm { margin-left: 12px; font-size: 13px; font-weight: 400; color: #909399; vertical-align: middle; }
-.goods-editor-dialog .editor-latest-glm b { color: #303133; }
-.goods-editor-dialog .el-dialog__headerbtn { top: 4px; }
-.goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 8px 16px; overflow: hidden; }
-.goods-editor-dialog .el-dialog__footer { flex: none; padding: 8px 16px; border-top: 1px solid #ebeef5; }
-.goods-editor-dialog .ed-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.goods-editor-dialog .ed-footer__hint { font-size: 12.5px; color: #909399; }
-.goods-editor-dialog .ed-footer__ops { display: flex; gap: 8px; }
+.goods-editor-page .ed-head__title { font-size: 16px; font-weight: 600; color: #1f2d3d; }
+.goods-editor-page .editor-latest-glm { font-size: 13px; color: #909399; }
+.goods-editor-page .editor-latest-glm b { color: #303133; }
+/* 表单区：左右留出与页头一致的留白，底部不留白（操作栏自己带上边框） */
+.goods-editor-page .ed-form { padding: 8px 16px 0; }
+/* 吸底操作栏：不参与滚动，白底 + 顶部分隔线 */
+.goods-editor-page .ed-footer {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; border-top: 1px solid #ebeef5; background: #fff;
+}
+.goods-editor-page .ed-footer__hint { font-size: 12.5px; color: #909399; }
+.goods-editor-page .ed-footer__ops { display: flex; gap: 8px; }
 </style>

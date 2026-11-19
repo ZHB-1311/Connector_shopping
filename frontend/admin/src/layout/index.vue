@@ -25,7 +25,16 @@
         </el-dropdown>
       </el-header>
       <PageTabs />
-      <el-main class="main"><router-view /></el-main>
+      <!-- 编辑类整页（商品新增/编辑）去掉 el-main 的 20px 内边距，让内容铺满页签下方区域 -->
+      <el-main class="main" :class="{ 'main--flush': isEditorPage }">
+        <!-- keep-alive 保活编辑页：切到别的页签再回来，未保存的编辑数据不丢。
+             include 只缓存 GoodsEditRoute；key 用 fullPath 区分不同 id 的编辑页签 -->
+        <router-view v-slot="{ Component, route: r }">
+          <keep-alive include="GoodsEditRoute" :max="10">
+            <component :is="Component" :key="r.fullPath" />
+          </keep-alive>
+        </router-view>
+      </el-main>
     </el-container>
 
     <!-- 全局产品导入弹窗：挂在布局层，切菜单不销毁（最小化后的后台进度与轮询一直保留） -->
@@ -57,6 +66,8 @@ const route = useRoute()
 const router = useRouter()
 
 const menuTree = computed(() => buildMenuTree(userStore.menu))
+// isEditorPage：当前是否是「整页编辑器」路由（新增/编辑商品），用于去掉内容区内边距
+const isEditorPage = computed(() => ['goods-add', 'goods-edit'].includes(String(route.name)))
 
 function onSelect(index) {
   if (!index) return
@@ -95,4 +106,6 @@ onBeforeUnmount(() => {
 .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; background: #fff; }
 .user { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .main { background: #f0f2f5; }
+/* 编辑整页：铺满、白底、滚动交给编辑器内部（避免外面再出一根滚动条） */
+.main--flush { padding: 0; overflow: hidden; background: #fff; }
 </style>

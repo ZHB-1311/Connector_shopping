@@ -195,8 +195,6 @@
 
     <LogDialog v-model="logVisible" />
 
-    <GoodsEditor v-model="editorVisible" :row="editorRow" :latest-glm="latestGlm" @saved="load" />
-
     <el-dialog v-model="privilegeVisible" title="批量设置" width="420px" destroy-on-close>
       <el-form label-width="80px">
         <el-form-item label="字段">
@@ -293,10 +291,14 @@ import DescriptionsDialog from '@/components/DescriptionsDialog.vue'
 import SellerSelect from '@/components/SellerSelect.vue'
 import WholesaleDialog from './components/WholesaleDialog.vue'
 import LogDialog from './components/LogDialog.vue'
-import GoodsEditor from './components/GoodsEditor.vue'
 import ExportProductsDialog from './components/ExportProductsDialog.vue'
 // 产品导入弹窗已提升到 layout 全局挂载（切菜单不销毁），这里只调用打开方法
 import { openImportDialog } from '@/composables/useImportDialog'
+// 商品新增/编辑已改成顶部页签整页，这里用路由跳转而不是弹窗
+import { useRouter } from 'vue-router'
+
+// router：跳转到整页编辑器（列表页本身不缓存，回来会自动重新拉数据）
+const router = useRouter()
 
 const tabs = [
   { label: '销售中', type: 2, countKey: 'sellNum' },
@@ -340,9 +342,6 @@ const wholesaleId = ref(0)
 const wholesaleName = ref('')
 
 const logVisible = ref(false)
-
-const editorVisible = ref(false)
-const editorRow = ref(null)
 
 const privilegeVisible = ref(false)
 const privilege = reactive({ type: 'is_hot', status: 1 })
@@ -500,7 +499,14 @@ function setTimeSort(sort) { filters.sort = sort; reload() }
 function toggleTimeSort() { setTimeSort(filters.sort === 1 ? 2 : 1) }
 
 function viewDetail(row) { current.value = row; detailVisible.value = true }
-function openEditor(row) { editorRow.value = row || null; editorVisible.value = true }
+// openEditor：点「添加商品」或行内「编辑」——跳到整页编辑器，顶部页签自动多开一个
+function openEditor(row) {
+  // 列表接口下发的「最新盖楼码」带着走，编辑器页头直接展示（直达链接时没有就显示 -）
+  const glm = latestGlm.value || ''
+  // 新增走 goods/add，编辑带 id 走 goods/edit?id=xxx
+  if (row) router.push({ path: '/goods/edit', query: { id: row.id, glm } })
+  else router.push({ path: '/goods/add', query: { glm } })
+}
 
 // openMore：点某一行的「更多」时打开操作弹层；谁触发——操作列的「更多」按钮，效果——记住该行并弹出操作项。
 function openMore(row) {

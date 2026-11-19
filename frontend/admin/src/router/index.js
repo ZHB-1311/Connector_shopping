@@ -22,6 +22,20 @@ const routes = [
         name: 'journal-edit',
         component: () => import('@/views/journal/edit.vue'),
         meta: { title: '编辑期刊' }
+      },
+      {
+        // 商品新增整页：不进菜单，由商品列表「添加商品」跳转，顶部自动开「新增商品」页签
+        path: 'goods/add',
+        name: 'goods-add',
+        component: () => import('@/views/goods/edit.vue'),
+        meta: { title: '新增商品' }
+      },
+      {
+        // 商品编辑整页：不进菜单，由商品列表行内「编辑」带 ?id= 跳转，顶部自动开「编辑商品」页签
+        path: 'goods/edit',
+        name: 'goods-edit',
+        component: () => import('@/views/goods/edit.vue'),
+        meta: { title: '编辑商品' }
       }
     ]
   }
