@@ -260,8 +260,8 @@
                   @click.stop="priceShow = !priceShow"
                 >i</button>
                 <span v-if="priceShow" class="price-cur">
-                  <em>今日价格</em><b>￥{{ priceBase }}</b>
-                  <em>历史最高价</em><b>￥{{ money(detail.highest_price) }}</b>
+                  <em>今日价格</em><b>￥{{ priceBaseEff }}</b>
+                  <em>历史最高价</em><b>￥{{ highestPriceEff }}</b>
                 </span>
               </template>
             </div>
@@ -1049,6 +1049,27 @@ const selectedPin = computed<any>(() => pins.value[selectedPinIndex.value] || nu
 const pinName = computed(() => String(selectedPin.value?.name ?? ''))
 const pinSuffix = computed(() => (pinName.value ? ' ' + pinName.value : ''))
 const skuEff = computed(() => (selectedPin.value ? String(selectedPin.value.no ?? '') : String(props.detail?.sku || '')))
+
+/* priceBaseEff：选中 PIN 时优先显示该 PIN 的今日价，没填就退回商品级今日价 */
+const priceBaseEff = computed(() => {
+  // 取出当前选中的 PIN，没选中时是 null
+  const pin = selectedPin.value
+  // 从 PIN 上取今日价，新字段不存在时当空串
+  const v = String(pin?.price ?? '')
+  // PIN 有正数今日价就格式化显示，否则用商品级 priceBase
+  return v !== '' && Number(v) > 0 ? money(v) : priceBase.value
+})
+/* highestPriceEff：选中 PIN 时用该 PIN 的历史最高价，没填退回商品级；都没有显示横线 */
+const highestPriceEff = computed(() => {
+  // 取出当前选中的 PIN，没选中时是 null
+  const pin = selectedPin.value
+  // PIN 自己的历史最高价（新字段，老数据没有就是 undefined）
+  const pinHigh = pin?.highest_price
+  // PIN 有正数历史最高价就用它，否则退回商品明细的
+  const v = Number(pinHigh) > 0 ? pinHigh : props.detail?.highest_price
+  // 有正数就格式化，没有就显示占位符
+  return Number(v) > 0 ? money(v) : '--'
+})
 
 /* pin 自带价格梯度：把 "10+" 归一成 number=10，与 detail.listprice 同构。
    null 表示「没有选中 pin」，空数组表示「选中的 pin 一档价都没填」 */

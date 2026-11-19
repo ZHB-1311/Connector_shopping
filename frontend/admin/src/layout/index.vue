@@ -25,7 +25,15 @@
         </el-dropdown>
       </el-header>
       <PageTabs />
-      <el-main class="main"><router-view /></el-main>
+      <el-main class="main">
+        <!-- keep-alive 保活编辑页：切到别的页签再回来，未保存的编辑数据不丢。
+             include 只缓存 GoodsEditRoute，避免列表页等状态残留；key 用 fullPath 区分不同 id 的编辑页签 -->
+        <router-view v-slot="{ Component, route: r }">
+          <keep-alive include="GoodsEditRoute">
+            <component :is="Component" :key="r.fullPath" />
+          </keep-alive>
+        </router-view>
+      </el-main>
     </el-container>
 
     <!-- 全局产品导入弹窗：挂在布局层，切菜单不销毁（最小化后的后台进度与轮询一直保留） -->

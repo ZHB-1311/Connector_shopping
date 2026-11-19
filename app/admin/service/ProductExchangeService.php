@@ -22,9 +22,9 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *    导入时按三步校验（只认「商品分类」填的末级分类，不向一级分类兜底）：
  *    ① 该分类挂有规格模板 → ② 规格项存在于该分类的模板 → ③ 规格值存在于该项下；
  *    任一步不满足整行上传失败。落库写 sp_goods_rule_selected + attrs 写穿 + 包装/品牌镜像（与编辑器保存同口径）。
- *  - 「PIN位」从 M 列开始，每个 PIN 占一列（M、N、O…），一格写「料号|名称|价格」；
- *    价格只填 10000+ 那一档，10+/100+/1000+ 由 buildHighestLadder() 按 ×2.5/×2.4/×2.3 反推，
- *    落 sp_goods.pin（JSON）。空列跳过；全空 = 不设 PIN 位。更新时不填则保留原 PIN 位。
+ *  - 「PIN位」从 M 列开始，每个 PIN 占一列（M、N、O…），一格写「料号|名称|今日价格」；
+ *    价格填今日价格，10+/100+/1000+/10000+ 由 buildTodayLadder() 按站点倍率 ×2.5/×2.4/×2.3/×2.2 反推，
+ *    落 sp_goods.pin（JSON，含 price/highest_price 字段）。空列跳过；全空 = 不设 PIN 位。更新时不填则保留原 PIN 位。
  *  - 「供应商ID」列填 sp_seller.code（商户简码），导入时按简码反查 sp_seller.id；
  *    查不到就记 0 并在日志里明示，**不做 id 兜底**（导出侧同理：商户没有简码就留空并记入日志）。
  *  - 「商品分类」列格式为「一级分类id|二级分类id」，如 `18|55`（FPC插座 → 0.3PH FPC插座）；
@@ -71,17 +71,19 @@ class ProductExchangeService
 
     /**
      * 第一轮：按**文件名关键字**认字段（长关键字在前，顺序即优先级）。
-     *   SKU_完整SGS图.pdf                      → 完整SGS图（单张）
-     *   SKU_完整承诺书.pdf                     → 完整承诺书（单张）
-     *   SKU_2D图.jpg                           → 2D图（单张）
+     *   SKU_完整SGS图.pdf / SKU_SGS.pdf / SKU_sgs2.pdf → 完整SGS图（单张，SGS 不分大小写）
+     *   SKU_完整承诺书.pdf / SKU_承认书.pdf          → 完整承诺书（单张）
      *   SKU_3D图.stp / SKU_3D图1.stp           → 3D图（多张，统一存 img3dlist；原 img3d 字段已停用）
      *   SKU_备注图1.jpg                        → 备注图 imglist（多张，前台「报价图表上传」）
-     * 关键字命中后还要后缀属于该字段允许范围，否则不认（如 2D图.txt）。
+     * 2D 图没有关键字规则，只按后缀识别（见 EXT_RULES 的 .dwg/.dxf，优先于 3D）。
+     * 关键字命中后还要后缀属于该字段允许范围，否则不认。
      */
     const RESOURCE_RULES = [
         ['keyword' => '完整SGS图', 'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => 'SGS图',     'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => 'SGS',       'field' => 'sgsimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '完整承诺书', 'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
-        ['keyword' => '2D图',     'field' => 'img2d',        'multi' => false, 'ext' => self::EXT_MEDIA],
+        ['keyword' => '承认书',     'field' => 'comimg',       'multi' => false, 'ext' => self::EXT_MEDIA],
         ['keyword' => '3D图集',   'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
         ['keyword' => '3D图',     'field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_MEDIA],
         ['keyword' => '备注图',    'field' => 'imglist',      'multi' => true,  'ext' => self::EXT_IMAGE],
@@ -96,6 +98,8 @@ class ProductExchangeService
      */
     const EXT_RULES = [
         ['field' => 'ppdf',         'multi' => false, 'ext' => ['pdf']],
+        // 2D 图按后缀优先识别：.dwg/.dxf 归 img2d，且必须排在 EXT_3D 之前（dwg/dxf 也在 3D 白名单里）
+        ['field' => 'img2d',        'multi' => false, 'ext' => ['dwg', 'dxf']],
         ['field' => 'img3dlist',    'multi' => true,  'ext' => self::EXT_3D],
         ['field' => 'slider_image', 'multi' => true,  'ext' => self::EXT_CAROUSEL],
     ];
@@ -700,10 +704,10 @@ class ProductExchangeService
     }
 
     /**
-     * parsePins：解析 M 列起的多个 PIN 单元格 → [['name'=>名称,'no'=>料号,'price'=>10000+价], ...]
+     * parsePins：解析 M 列起的多个 PIN 单元格 → [['name'=>名称,'no'=>料号,'price'=>今日价格], ...]
      *
-     * 每列一个 PIN，格子格式「料号|名称|价格」，竖线分隔；空列跳过（= 没有这个 PIN）。
-     * 名称可省略（写「料号||价格」）。价格只填数量最多那一档（10000+）的价，其余档由 buildPinJson() 反推。
+     * 每列一个 PIN，格子格式「料号|名称|今日价格」，竖线分隔；空列跳过（= 没有这个 PIN）。
+     * 名称可省略（写「料号||今日价格」）。价格填今日价格，四档梯度由 buildPinJson() 反推。
      * 料号为空跳过该列；缺竖线/价格不是正数 → 返回 error，调用方把该行记「上传失败」。
      *
      * @param array $raws 按下标排列的各 PIN 列原始文本（M、N、O…）
@@ -727,7 +731,7 @@ class ProductExchangeService
                 return ['pins' => [], 'error' => 'PIN位「' . $raw . '」料号为空'];
             }
             if ($price === '' || !is_numeric($price) || (float) $price <= 0) {
-                return ['pins' => [], 'error' => 'PIN位「' . $no . '」价格「' . $price . '」不是正数（价格填 10000+ 那一档，如 3.33）'];
+                return ['pins' => [], 'error' => 'PIN位「' . $no . '」价格「' . $price . '」不是正数（价格填今日价格，如 3.33）'];
             }
             $pins[] = ['name' => $name, 'no' => $no, 'price' => (float) $price];
         }
@@ -737,9 +741,9 @@ class ProductExchangeService
     /**
      * buildPinJson：把 parsePins 的结果组装成 sp_goods.pin 的 JSON。
      *
-     * 价格口径与全站一致：只给 10000+ 的价，用 app/common.php::buildHighestLadder() 反推另外三档
-     * （base = 10000+价 / 2.2，10+/100+/1000+ = base × 2.5/2.4/2.3，末档取 10000+ 原值）。
-     * 字段结构与编辑器、前台一致：[{name,no,attr:[{num,price} × 4]}]；没有 PIN 时返回 `[]`（全库口径）。
+     * 价格口径：Excel 里填的 PIN 价格是「今日价格」，四档梯度用 buildTodayLadder() 按站点倍率反推
+     * （今日价 × price1/price100/price1000/price10000），末档 = 今日价 × price10000（默认 2.2）。
+     * 字段结构与编辑器、前台一致：[{name,no,price,highest_price,attr:[{num,price} × 4]}]；无 PIN 返回 `[]`。
      */
     private function buildPinJson(array $pins): string
     {
@@ -747,14 +751,20 @@ class ProductExchangeService
             return '[]';
         }
         $out = [];
-        // buildHighestLadder 是历史签名的两参函数（$base 内部未使用），与 dataPrice() 同口径传配置
+        // buildTodayLadder 需要 base 里的四档倍率配置，与后台编辑器 ladder() 同口径
         $base = function_exists('getConfByType') ? getConfByType('base') : [];
         foreach ($pins as $p) {
             $attr = [];
-            foreach (buildHighestLadder($p['price'], $base) as $t) {
+            foreach (buildTodayLadder($p['price'], $base) as $t) {
                 $attr[] = ['num' => $t['num'], 'price' => (string) $t['price']];
             }
-            $out[] = ['name' => (string) $p['name'], 'no' => (string) $p['no'], 'attr' => $attr];
+            $out[] = [
+                'name' => (string) $p['name'],
+                'no' => (string) $p['no'],
+                'price' => (string) $p['price'],   // 今日价格 = Excel 里填的 PIN 价格
+                'highest_price' => '',             // 历史最高价留空，运营在编辑器里补
+                'attr' => $attr,
+            ];
         }
         return json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
@@ -1000,7 +1010,7 @@ class ProductExchangeService
      * 按命名规则识别一个资源文件名。
      *
      * 只认**用途关键字 + 可选序号**，前面那截「料号」可有可无：
-     *   `img1.jpg` / `2D图` / `SGS图.pdf`           → 料号为空（归属看所在子目录）
+     *   `img1.jpg` / `SGS图.pdf` / `承认书.pdf`       → 料号为空（归属看所在子目录）
      *   `ABC_img1.jpg` / `ABA-HDM-013-K09_A_img.jpg` → 料号取前缀（前缀里可以带下划线，从结尾锚定）
      *
      * @return array{sku:string,field:string,multi:bool,keyword:string,index:int,ext:string,rule:array}|null
@@ -1017,7 +1027,7 @@ class ProductExchangeService
         // 第一轮：文件名关键字
         foreach (self::RESOURCE_RULES as $rule) {
             $kw = preg_quote($rule['keyword'], '/');
-            // 料号前缀**可以省略**：`img1` / `2D图` / `完整SGS图` 这种只写用途也认
+            // 料号前缀**可以省略**：`img1` / `SGS图` / `完整SGS图` 这种只写用途也认
             // （这时归属完全靠文件所在的子目录名）；写了前缀就在「与 Excel 平铺」时当料号用。
             // i：关键字大小写不敏感（IMG / 3D / SGS / PDF），中文不受影响。
             if (!preg_match('/^(?:(.*)_)?' . $kw . '(\d*)$/iu', $stem, $m)) {
@@ -1085,7 +1095,7 @@ class ProductExchangeService
         $name = basename(str_replace('\\', '/', $origin));
         $parsed = $this->parseResourceName($name);
         if (!$parsed) {
-            throw new \RuntimeException('文件名不可识别：要么以 完整SGS图 / 完整承诺书 / 2D图 / 3D图 / 备注图 结尾，要么后缀是 .pdf / .step / .stp / .iges / .igs / .png / .jpg / .jpeg');
+            throw new \RuntimeException('文件名不可识别：要么以 完整SGS图 / SGS图 / SGS / 完整承诺书 / 承认书 / 3D图 / 备注图 结尾，要么后缀是 .dwg / .dxf / .pdf / .step / .stp / .iges / .igs / .png / .jpg / .jpeg');
         }
         // parseResourceName 已按字段过滤过后缀，这里保留一次兜底校验（防规则表被误改）
         $accepted = in_array($parsed['ext'], $parsed['rule']['ext'], true);
@@ -1470,16 +1480,18 @@ class ProductExchangeService
                 $sheet->setCellValueExplicit($letter . $row, $this->exportCellValue($def['key'], $g), DataType::TYPE_STRING);
                 $col++;
             }
-            // PIN 位：从列定义之后的第一列起，每个 PIN 占一列，写「料号|名称|10000+价」，与导入格式一致可原样导回
+            // PIN 位：每个 PIN 占一列，写「料号|名称|今日价格」，与导入格式一致可原样导回
             $pinCol = $this->pinStartCol();
             foreach ((array) ($g['pin'] ?? []) as $p) {
                 $last = '';
                 foreach ((array) ($p['attr'] ?? []) as $t) {
-                    $last = (string) $t['price'];   // 循环完 last 就是末档（10000+）
+                    $last = (string) $t['price'];   // 末档价，老数据没有 price 键时用它兜底
                 }
+                // 优先导出新字段「今日价格」；老 PIN 没有该键时退回末档价，避免导出后价格口径突变
+                $todayPrice = ($p['price'] ?? '') !== '' ? (string) $p['price'] : $last;
                 $sheet->setCellValueExplicit(
                     Coordinate::stringFromColumnIndex($pinCol) . $row,
-                    ($p['no'] ?? '') . '|' . ($p['name'] ?? '') . '|' . $last,
+                    ($p['no'] ?? '') . '|' . ($p['name'] ?? '') . '|' . $todayPrice,
                     DataType::TYPE_STRING
                 );
                 $pinCol++;
@@ -1550,10 +1562,10 @@ class ProductExchangeService
         $row++;
         $resRows = [
             ['任意名字.jpg / IMG_6001.png', '轮播图（商品主图）', '所有 .png/.jpg/.jpeg 都进轮播图；名字等于 PIN 料号会自动绑该 PIN；可多张'],
-            ['料号_2D图.jpg', '2D图', '名字要有「2D图」，只能一张'],
-            ['任意名字.step', '3D图', '名字带「3D图」或直接用 .step/.stp/.iges/.igs/.dwg/.dxf 后缀；可多张'],
-            ['料号_完整SGS图.pdf', '完整SGS图', '名字要有「完整SGS图」，只能一张'],
-            ['料号_完整承诺书.pdf', '完整承诺书', '名字要有「完整承诺书」，只能一张'],
+            ['任意名字.dwg / 任意名字.dxf', '2D图', '按后缀识别，.dwg/.dxf 优先归 2D 图（不再看名字），只能一张'],
+            ['任意名字.step', '3D图', '名字带「3D图」或直接用 .step/.stp/.iges/.igs 后缀；可多张（.dwg/.dxf 已归 2D 图）'],
+            ['料号_SGS.pdf / 料号_完整SGS图.pdf', '完整SGS图', '名字带「SGS」（不分大小写）或「完整SGS图」，只能一张'],
+            ['料号_承认书.pdf / 料号_完整承诺书.pdf', '完整承诺书', '名字带「承认书」或「完整承诺书」，只能一张'],
             ['任意名字.pdf', 'PDF产品图', '其它 .pdf 都归这里，只取一张'],
         ];
         $help->fromArray($resRows, null, 'A' . $row);
@@ -1563,8 +1575,8 @@ class ProductExchangeService
             '要点：① 子文件夹名必须写商品料号（例如 批量上传测试123/），系统按文件夹认商品；'
             . '② 图片必须放进这样的子文件夹里，平铺在 Excel 旁边的图片不会导入；'
             . '③ 文件名里只写用途就够了，前面的料号想加就加、写错也不影响（归属只看文件夹）；'
-            . '④ 识别顺序：先看文件名关键字（完整SGS图 / 完整承诺书 / 2D图 / 3D图 / 备注图），'
-            . '再看后缀（.pdf→PDF产品图、.step/.stp/.iges/.igs→3D图、.png/.jpg/.jpeg→轮播图）；都不满足的文件会被忽略；'
+            . '④ 识别顺序：先看文件名关键字（SGS图 / SGS / 完整承诺书 / 承认书 / 3D图 / 备注图），'
+            . '再看后缀（.dwg/.dxf→2D图优先、.pdf→PDF产品图、.step/.stp/.iges/.igs→3D图、.png/.jpg/.jpeg→轮播图）；都不满足的文件会被忽略；'
             . '⑤ 序号小的排前面（img.jpg 是第一张、img2.jpg 是第二张）；⑥ 没有的文件不用做。');
         $help->mergeCells('A' . $row . ':C' . $row);
         $help->getStyle('A' . $row)->getAlignment()->setWrapText(true);

@@ -2057,6 +2057,34 @@ class GoodsService
             }
         }
 
+        // 轮播图归档会改文件名，pin[].img 存的还是旧路径；按索引建旧→新映射同步改写，
+        // 否则重开编辑器时 pinIdxOfImg() 按文件名比对不上，绑定下拉显示「不绑定」
+        if (!empty($updates['slider_image'])) {
+            // 归档函数对数组/JSON 字符串都可能返回，统一转成数组再比对
+            $rawOld = $values['slider_image'] ?? '';
+            $rawNew = $updates['slider_image'];
+            $oldSlider = is_array($rawOld) ? $rawOld : json_decode((string) $rawOld, true);
+            $newSlider = is_array($rawNew) ? $rawNew : json_decode((string) $rawNew, true);
+            if (is_array($oldSlider) && is_array($newSlider) && count($oldSlider) === count($newSlider)) {
+                // 用 array_values 去掉可能的非连续键，保证按索引一一对应
+                $map = array_combine(array_values($oldSlider), array_values($newSlider));
+                $pins = json_decode((string) Db::name('goods')->where('id', $goodsId)->value('pin'), true);
+                if (is_array($pins)) {
+                    $changed = false;
+                    foreach ($pins as &$pin) {
+                        if (!empty($pin['img']) && isset($map[$pin['img']])) {
+                            $pin['img'] = $map[$pin['img']];
+                            $changed = true;
+                        }
+                    }
+                    unset($pin);
+                    if ($changed) {
+                        $updates['pin'] = json_encode($pins, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    }
+                }
+            }
+        }
+
         // 用户端展示图 logoimg 直接存**水印缓存地址**（后台/DB 里看到的地址与用户实际加载的一致，
         // 避免任何漏映射的出口把原图地址露出来）；读取时 mapUrl() 会补上版本令牌。
         $slider = json_decode((string) ($updates['slider_image'] ?? ($values['slider_image'] ?? '')), true);

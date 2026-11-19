@@ -1,6 +1,5 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="mode === 'edit' ? '编辑商品' : '新增商品'" fullscreen
-    class="goods-editor-dialog" destroy-on-close @update:model-value="(v) => emit('update:modelValue', v)">
+  <div class="goods-editor-page">
     <el-form ref="formRef" v-loading="loading" :model="form" label-width="92px" :rules="rules" class="ed-form"
       @submit.prevent>
       <div class="ed-layout">
@@ -204,9 +203,6 @@
               <div class="ed-sec__bar">
                 <el-button icon="Plus" @click="addPin">添加PIN</el-button>
                 <el-button type="danger" plain @click="addPins">批量生成PIN</el-button>
-                <el-button v-if="form.pin.length > 1" link type="primary" @click="copyPin">
-                  复制第 1 个 PIN 的价格到其他 PIN 位
-                </el-button>
               </div>
 
               <div v-if="form.pin.length" class="pin-grid">
@@ -219,6 +215,13 @@
                   <div class="pin-no">
                     <label>料号</label>
                     <el-input v-model="p.no" size="small" placeholder="Pin位料号" />
+                  </div>
+                  <!-- 每个 PIN 自己的今日价/历史最高价：批量导入的 PIN 价格写进「今日价格」 -->
+                  <div class="pin-main-price">
+                    <label>今日价格</label>
+                    <el-input v-model="p.price" size="small" placeholder="今日价格" />
+                    <label>历史最高价</label>
+                    <el-input v-model="p.highest_price" size="small" placeholder="历史最高价" />
                   </div>
                   <div class="pin-tiers">
                     <div class="pin-tiers__hd"><span>数量</span><span>价格</span></div>
@@ -364,19 +367,17 @@
       </div>
     </el-form>
 
-    <!-- 吸底操作栏：始终可见，不用滚到底才能保存；按钮靠左 -->
-    <template #footer>
-      <div class="ed-footer">
-        <div class="ed-footer__ops">
-          <el-button @click="emit('update:modelValue', false)">取消</el-button>
-          <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
-        </div>
-        <span class="ed-footer__hint">
-          <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
-          <template v-else>新增商品</template>
-        </span>
+    <!-- 吸底操作栏：整页里固定在内容底部 -->
+    <div class="ed-footer">
+      <div class="ed-footer__ops">
+        <el-button @click="emit('close')">返回</el-button>
+        <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
       </div>
-    </template>
+      <span class="ed-footer__hint">
+        <template v-if="mode === 'edit'">正在编辑 #{{ form.id }}</template>
+        <template v-else>新增商品</template>
+      </span>
+    </div>
 
     <!-- 批量生成PIN -->
     <el-dialog v-model="isAddPins" title="批量生成PIN" width="30%" append-to-body>
@@ -391,11 +392,11 @@
         <el-button type="primary" @click="addPinc">确定</el-button>
       </template>
     </el-dialog>
-  </el-dialog>
+  </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { toFormBody } from '@/utils/formBody'
@@ -419,11 +420,14 @@ const PACK_UNITS = ['编带', '吸塑盘', '袋装', '管装', '盒装', '箱装
 // 「所属供应商」用 seller_id（旧后台无品牌可编辑项）；商品类型/副标题/单位/品牌/isbrand/isxian 不在表单上，
 // 但会随表单原样回传，避免历史值被清空。
 // 对接 /admin/goods/add|edit（GET 取参数、POST 提交）与 /admin/goodsRule/edit。
+// defineOptions：给组件固定名字，方便调试面板识别（keep-alive 缓存的是外层路由页 GoodsEditRoute，不是这里）
+defineOptions({ name: 'GoodsEdit' })
 const props = defineProps({
-  modelValue: { type: Boolean, default: false },
+  // row：编辑时传入的商品行（含 id），新增时不传
   row: { type: Object, default: null }
 })
-const emit = defineEmits(['update:modelValue', 'saved'])
+// close：点「返回」时通知路由页跳回商品管理；保存成功时带 { saved: true }，让路由页下次进入重载
+const emit = defineEmits(['close'])
 
 // 分区清单：左导航按这个顺序渲染，key 同时是 IntersectionObserver 的观察锚点
 const SECTIONS = [
@@ -696,30 +700,38 @@ function parseLabelIds(v) {
 // —— 多PIN位管理 ——
 const isAddPins = ref(false)
 const pinForm = reactive({ pnum: '', psku: '' })
-const blankPin = () => ({ name: '', no: '', attr: tiers.map(([num]) => ({ num, price: '' })), img: '' })
+// blankPin：新建一个空 PIN 卡片；price/highest_price 是这个 PIN 自己的今日价与历史最高价
+const blankPin = () => ({
+  // PIN 名称留空，等运营填
+  name: '',
+  // PIN 料号留空，用于图片自动绑定
+  no: '',
+  // 今日价格：批量导入的 PIN 价格落在这里
+  price: '',
+  // 历史最高价：有值时梯度优先按它反推
+  highest_price: '',
+  // 四档梯度，档位沿用商品主价格的 tiers
+  attr: tiers.map(([num]) => ({ num, price: '' })),
+  // 绑定的轮播图地址
+  img: ''
+})
 
+// addPin：点「添加PIN」时往 PIN 列表追加一张空卡片
 function addPin() {
+  // 追加一张空白 PIN 卡片
   form.pin.push(blankPin())
 }
+// addPins：点「批量生成PIN」时打开弹窗，并把当前商品料号预填进 SKU 输入框
 function addPins() {
+  // 打开批量生成弹窗
   isAddPins.value = true
+  // 预填商品料号，运营可改
   pinForm.psku = form.sku
 }
+// delPin：点某张 PIN 卡片的「删除」时按下标移除该 PIN
 function delPin(i) {
+  // 从 PIN 列表移除这一项
   form.pin.splice(i, 1)
-}
-// 把第一个 PIN 位各档的数量/价格复制到其余 PIN 位
-function copyPin() {
-  const first = form.pin[0]
-  if (!first) return
-  form.pin.forEach((p, i) => {
-    if (i === 0) return
-    p.attr.forEach((t, ti) => {
-      t.num = first.attr[ti]?.num ?? t.num
-      t.price = first.attr[ti]?.price ?? ''
-    })
-  })
-  ElMessage.success('已复制到其他PIN位')
 }
 // —— 轮播图 ↔ PIN 绑定 ——
 // 图与 PIN 一一对应：绑定存在 pin.img（sp_goods.pin 是 text JSON，加键不需改表）；
@@ -897,9 +909,19 @@ function fillForm(info) {
   }
   if (!form.label_id.length) form.label_id = parseLabelIds(info.label_id)
   if (!form.listprice.length) form.listprice = defaultListprice()
+  // 回填 PIN：老数据没有新键时留空，前台会退回商品级价格显示
   form.pin = form.pin.map((p) => ({
-    name: p.name ?? '', no: p.no ?? '',
+    // PIN 名称，老数据没有就空串
+    name: p.name ?? '',
+    // PIN 料号，老数据没有就空串
+    no: p.no ?? '',
+    // 今日价格：老 PIN 没有这个键时留空
+    price: String(p.price ?? ''),
+    // 历史最高价：老 PIN 没有这个键时留空
+    highest_price: String(p.highest_price ?? ''),
+    // 四档梯度：缺档用默认数量补齐，价格保持库里的字符串
     attr: tiers.map(([num], i) => ({ num: (p.attr || [])[i]?.num ?? num, price: String((p.attr || [])[i]?.price ?? '') })),
+    // 绑定的轮播图，老数据没有就空串
     img: p.img ?? ''
   }))
 }
@@ -912,6 +934,7 @@ async function open() {
   loading.value = true
   suppressCateWatch = true
   suppressLadderWatch = true
+  suppressPinLadderWatch = true
   mode.value = props.row ? 'edit' : 'add'
   selectedRules.value = []
   attrRows.value = []
@@ -938,6 +961,7 @@ async function open() {
     loading.value = false
     suppressCateWatch = false
     suppressLadderWatch = false
+    suppressPinLadderWatch = false
     // 等 DOM 渲染完再滚回顶部并挂观察器，否则 sectionEls 还是空的
     nextTick(() => {
       if (bodyRef.value) bodyRef.value.scrollTop = 0
@@ -958,6 +982,8 @@ watch(() => (form.cate_path || []).map((p) => (p || []).join('/')).join('|'), as
 let suppressCateWatch = false
 // 回填表单时抑制「批量价格自动重算」，避免打开弹窗就把库里存着的阶梯覆盖掉
 let suppressLadderWatch = false
+// 回填表单时抑制「PIN 梯度自动重算」，避免打开弹窗就把库里存着的 PIN 档位覆盖掉
+let suppressPinLadderWatch = false
 
 // primaryCatePath：主分类路径 = cate_path 最后一条。
 // 后端 buildGoodsCateIds 也是拿最后一条写 sp_goods.cate_id / cate_pid，两边口径必须一致
@@ -1097,6 +1123,44 @@ watch(() => [form.price, form.highest_price], () => {
   recalcListprice()
 }, { flush: 'sync' })
 
+// recalcPinLadder：按某个 PIN 的今日价/历史最高价反推它的四档梯度，算法与商品主价格 ladder() 一致
+function recalcPinLadder(p) {
+  // 取今日价格，空串当 0
+  const today = Number(p.price) || 0
+  // 取历史最高价，空串当 0
+  const high = Number(p.highest_price) || 0
+  // 两个价都没填就不动，保留运营手工填的档位
+  if (today <= 0 && high <= 0) return
+  // 历史最高价有值时优先按它反推
+  if (high > 0) {
+    // 基准价 = 最高价 / 2.2，保留两位小数
+    const bp = Math.round((high / 2.2) * 100) / 100
+    // 基准很小时用三位精度
+    const e = bp > 0.5 ? 2 : 3
+    // 前三档乘数
+    const mult = [2.5, 2.4, 2.3]
+    // 逐档写回：末档直接取历史最高价
+    p.attr.forEach((t, i) => {
+      t.price = i === 3 ? String(high) : String(Number((bp * mult[i]).toFixed(e)))
+    })
+    return
+  }
+  // 没有最高价时按今日价乘站点倍率（后台「设置-基础」可改）
+  const mult = [base.price1, base.price100, base.price1000, base.price10000]
+  // 逐档写回，保留三位小数
+  p.attr.forEach((t, i) => {
+    t.price = String(Number((today * (mult[i] ?? 1)).toFixed(3)))
+  })
+}
+
+// watch：任一 PIN 的今日价/最高价变化就重算它的梯度；同步触发，界面立刻更新
+watch(() => form.pin.map((p) => `${p.price}|${p.highest_price}`).join(';'), () => {
+  // 回填表单时跳过，避免覆盖库里已存的档位
+  if (suppressPinLadderWatch) return
+  // 逐个 PIN 重算
+  form.pin.forEach(recalcPinLadder)
+}, { flush: 'sync' })
+
 async function submit() {
   // validate 失败回调带 invalidFields：滚到第一个出错字段所属分区，并提示分区名
   try { await formRef.value.validate() } catch (invalidFields) { focusFirstInvalid(invalidFields); return }
@@ -1154,8 +1218,8 @@ async function submit() {
     if (mode.value === 'edit') payload.id = form.id
     await request.post(url, toFormBody(payload))
     ElMessage.success(mode.value === 'edit' ? '保存成功' : '新增成功')
-    emit('update:modelValue', false)
-    emit('saved')
+    // 带 saved 标记：路由页据此在下次进入时丢弃 keep-alive 里的旧表单
+    emit('close', { saved: true })
   } catch (e) { /* 拦截器已提示 */ } finally {
     saving.value = false
   }
@@ -1173,10 +1237,9 @@ function focusFirstInvalid(invalidFields) {
   ElMessage.warning(`请检查「${label}」：${keys.length} 项未填写`)
 }
 
-watch(() => props.modelValue, (v) => {
-  if (v) open()
-  else disconnectSections()
-})
+// 路由页挂载即加载；row 变化（如在同一标签里跳到另一个 id）也重新加载
+onMounted(open)
+watch(() => props.row, () => open())
 onBeforeUnmount(disconnectSections)
 </script>
 
@@ -1356,6 +1419,10 @@ onBeforeUnmount(disconnectSections)
 .pin-no { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .pin-no label { flex: none; width: 32px; font-size: 12.5px; color: #909399; }
 .pin-no :deep(.el-input) { flex: 1; min-width: 0; }
+/* PIN 自己的今日价/历史最高价：标签在上、输入框在下，两列铺开 */
+.pin-main-price { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.pin-main-price label { display: block; font-size: 12.5px; color: #909399; margin-bottom: 2px; }
+.pin-main-price :deep(.el-input) { min-width: 0; }
 .pin-tiers { padding-top: 8px; border-top: 1px dashed #ebeef5; }
 .pin-tiers__hd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   font-size: 12.5px; color: #909399; margin-bottom: 4px; }
@@ -1448,17 +1515,12 @@ onBeforeUnmount(disconnectSections)
 </style>
 
 <style>
-/* 全屏弹窗：正文区去掉多余 padding，让左导航和分区卡片贴边对齐，高度交给内部滚动。
-   这几条要写在非 scoped 块里——footer 的内容在 el-dialog 的插槽中，scoped 选不到 */
-.goods-editor-dialog.el-dialog.is-fullscreen {
-  display: flex; flex-direction: column; height: 100vh; margin: 0;
+/* 整页编辑器：高度撑满路由页的内容区，表单自己滚，底部操作栏常驻 */
+.goods-editor-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.goods-editor-page .ed-footer {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 8px; padding: 10px 0; border-top: 1px solid #ebeef5;
 }
-.goods-editor-dialog .el-dialog__header { flex: none; margin-right: 0; padding: 6px 16px 4px; border-bottom: 1px solid #ebeef5; }
-.goods-editor-dialog .el-dialog__title { font-size: 18px; font-weight: 600; }
-.goods-editor-dialog .el-dialog__headerbtn { top: 4px; }
-.goods-editor-dialog .el-dialog__body { flex: 1; min-height: 0; padding: 8px 16px; overflow: hidden; }
-.goods-editor-dialog .el-dialog__footer { flex: none; padding: 8px 16px; border-top: 1px solid #ebeef5; }
-.goods-editor-dialog .ed-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.goods-editor-dialog .ed-footer__hint { font-size: 12.5px; color: #909399; }
-.goods-editor-dialog .ed-footer__ops { display: flex; gap: 8px; }
+.goods-editor-page .ed-footer__hint { font-size: 12.5px; color: #909399; }
+.goods-editor-page .ed-footer__ops { display: flex; gap: 8px; }
 </style>
