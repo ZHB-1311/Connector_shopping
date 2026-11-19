@@ -195,6 +195,8 @@
 
     <LogDialog v-model="logVisible" />
 
+    <GoodsEditor v-model="editorVisible" :row="editorRow" @saved="load" />
+
     <el-dialog v-model="privilegeVisible" title="批量设置" width="420px" destroy-on-close>
       <el-form label-width="80px">
         <el-form-item label="字段">
@@ -291,7 +293,7 @@ import DescriptionsDialog from '@/components/DescriptionsDialog.vue'
 import SellerSelect from '@/components/SellerSelect.vue'
 import WholesaleDialog from './components/WholesaleDialog.vue'
 import LogDialog from './components/LogDialog.vue'
-import { useRouter } from 'vue-router'
+import GoodsEditor from './components/GoodsEditor.vue'
 import ExportProductsDialog from './components/ExportProductsDialog.vue'
 // 产品导入弹窗已提升到 layout 全局挂载（切菜单不销毁），这里只调用打开方法
 import { openImportDialog } from '@/composables/useImportDialog'
@@ -339,8 +341,8 @@ const wholesaleName = ref('')
 
 const logVisible = ref(false)
 
-// 商品编辑改成顶部页签整页，不再用弹窗状态；router 用于跳转到整页编辑器
-const router = useRouter()
+const editorVisible = ref(false)
+const editorRow = ref(null)
 
 const privilegeVisible = ref(false)
 const privilege = reactive({ type: 'is_hot', status: 1 })
@@ -498,12 +500,7 @@ function setTimeSort(sort) { filters.sort = sort; reload() }
 function toggleTimeSort() { setTimeSort(filters.sort === 1 ? 2 : 1) }
 
 function viewDetail(row) { current.value = row; detailVisible.value = true }
-// openEditor：点「添加商品」或行内「编辑」——跳到整页编辑器，顶部页签自动多开一个
-function openEditor(row) {
-  // 新增走 goods/add，编辑带 id 走 goods/edit?id=xxx
-  if (row) router.push({ path: '/goods/edit', query: { id: row.id } })
-  else router.push('/goods/add')
-}
+function openEditor(row) { editorRow.value = row || null; editorVisible.value = true }
 
 // openMore：点某一行的「更多」时打开操作弹层；谁触发——操作列的「更多」按钮，效果——记住该行并弹出操作项。
 function openMore(row) {
