@@ -50,6 +50,22 @@ class Goods extends BaseController
                 }
             }
         }
+
+        // 匿名接口收口（2026-11-19）：ppdf 是「原稿路径」，只给管理员/员工（凭 staff 身份判定）；
+        // 普通用户统一走 epdf（后台开启 PDF 水印时即水印缓存地址），避免接口把原稿地址成批下发给爬虫。
+        // 注意：必须放在 mediaImages/mediaPdfs 组装之后、return 之前，且 floors 要一并处理，
+        // 否则盖楼楼层仍会漏出原稿路径。
+        if (!goods_viewer_is_staff() && !empty($res['data']['goodsDetail'])) {
+            $res['data']['goodsDetail']['ppdf'] = (string) ($res['data']['goodsDetail']['epdf'] ?? '');
+            $res['data']['goodsDetail']['ppdftxt'] = (string) ($res['data']['goodsDetail']['epdftxt'] ?? '');
+            if (!empty($res['data']['floorDetails']) && is_array($res['data']['floorDetails'])) {
+                foreach ($res['data']['floorDetails'] as $fk => $floor) {
+                    $res['data']['floorDetails'][$fk]['ppdf'] = (string) ($floor['epdf'] ?? '');
+                    $res['data']['floorDetails'][$fk]['ppdftxt'] = (string) ($floor['epdftxt'] ?? '');
+                }
+            }
+        }
+
         return json($res);
     }
 
