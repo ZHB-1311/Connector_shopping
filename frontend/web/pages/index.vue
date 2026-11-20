@@ -2055,8 +2055,8 @@ onUnmounted(() => {
 /* ================= 爆款推荐（item 7 / 8 设计语言） ================= */
 .hot-rec {
   background: var(--c-bg);
-  padding: 36px 0 40px;
-  margin-top: 28px;
+  padding: 16px 0 16px;
+  margin-top: 12px;
 }
 
 .hot-rec__head {
@@ -2065,7 +2065,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 .hot-rec__title {
   position: relative;
@@ -2343,7 +2343,7 @@ onUnmounted(() => {
 .hot-rec__more {
   display: flex;
   justify-content: center;
-  margin-top: 28px;
+  margin-top: 16px;
 }
 .hot-more-btn {
   display: inline-flex;
@@ -2373,8 +2373,8 @@ onUnmounted(() => {
 /* ================= 热门品牌 / 合作伙伴：无限流光轨道 ================= */
 .brand-flow {
   position: relative;
-  margin-top: 28px;
-  padding: 44px 0 48px;
+  margin-top: 12px;
+  padding: 20px 0 20px;
   overflow: hidden;
   background: var(--c-ink);
   isolation: isolate;
@@ -2430,7 +2430,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
 }
 .brand-flow__tabs {
   display: flex;
@@ -2557,8 +2557,8 @@ onUnmounted(() => {
 
 /* ================= 行业新闻：杂志头版 ================= */
 .news-mag {
-  margin-top: 28px;
-  padding: 40px 0 48px;
+  margin-top: 12px;
+  padding: 20px 0 20px;
   background: var(--c-bg);
 }
 .news-mag__head {
@@ -2566,7 +2566,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 .news-mag__title {
   position: relative;
@@ -2789,7 +2789,7 @@ onUnmounted(() => {
 
 /* ================= 动态集市流：热门采购 / 热门供应 ================= */
 .mk-flow {
-  margin-top: 26px;
+  margin-top: 12px;
 }
 .mk-flow__grid {
   display: grid;
