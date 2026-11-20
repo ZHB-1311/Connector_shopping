@@ -2206,7 +2206,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   margin-bottom: 0;
   border-radius: var(--r-sm);
   background: #fff;
@@ -2215,7 +2215,7 @@ onUnmounted(() => {
 .hot-card__media img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   transition: var(--ease, all 0.2s ease-in-out);
 }
 .hot-card:hover .hot-card__media img {
