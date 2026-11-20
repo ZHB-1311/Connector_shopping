@@ -2235,10 +2235,11 @@ onUnmounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  padding-left: 6px;
   font-size: 15.5px;
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.3;
-  color: var(--c-muted);
+  color: var(--c-ink);
   text-decoration: none;
 }
 .hot-card__name:hover {
@@ -2246,6 +2247,7 @@ onUnmounted(() => {
 }
 .hot-card__sku {
   margin: 1px 0 0;
+  padding-left: 6px;
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.01em;
