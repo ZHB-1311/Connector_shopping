@@ -390,44 +390,44 @@
       </span>
     </div>
 
-    <!-- 批量生成PIN：按等差数列 a_n = a_1 + (n-1)·d 生成 -->
-    <el-dialog v-model="isAddPins" title="批量生成PIN（等差数列）" width="480px" append-to-body>
+    <!-- 批量生成PIN -->
+    <el-dialog v-model="isAddPins" title="批量生成PIN" width="480px" append-to-body>
       <div class="pin-gen">
         <div class="pin-gen__row">
           <label>生成方式</label>
           <el-radio-group v-model="pinForm.mode" size="small">
-            <el-radio-button value="count">按数量</el-radio-button>
-            <el-radio-button value="end">按末值</el-radio-button>
+            <el-radio-button value="count">按个数</el-radio-button>
+            <el-radio-button value="end">按结束号</el-radio-button>
           </el-radio-group>
         </div>
         <div class="pin-gen__row">
-          <label>首项 a₁</label>
-          <el-input v-model="pinForm.start" size="small" placeholder="如 1（可填 -2）" />
-          <span class="pin-gen__tip">数列第一个编号</span>
+          <label>起始编号</label>
+          <el-input v-model="pinForm.start" size="small" placeholder="如 1" />
+          <span class="pin-gen__tip">从第几号开始，可填负数</span>
         </div>
         <div class="pin-gen__row">
-          <label>公差 d</label>
+          <label>编号间隔</label>
           <el-input v-model="pinForm.step" size="small" placeholder="如 1 或 2" />
-          <span class="pin-gen__tip">相邻编号的差；1=连续，2=1、3、5…，可为负</span>
+          <span class="pin-gen__tip">填 1 生成 1、2、3；填 2 生成 1、3、5；负数递减</span>
         </div>
         <div class="pin-gen__row" v-if="pinForm.mode === 'count'">
-          <label>数量 n</label>
+          <label>生成个数</label>
           <el-input v-model="pinForm.count" size="small" placeholder="如 9" />
-          <span class="pin-gen__tip">末项 = 首项 + (n-1)×公差；最多 500 个</span>
+          <span class="pin-gen__tip">一共生成几个 PIN 位，最多 500 个</span>
         </div>
         <div class="pin-gen__row" v-else>
-          <label>末值 aₙ</label>
+          <label>结束编号</label>
           <el-input v-model="pinForm.end" size="small" placeholder="如 19" />
-          <span class="pin-gen__tip">按 (末值-首项)÷公差+1 自动算数量</span>
+          <span class="pin-gen__tip">填最后要生成的编号，自动算出个数</span>
         </div>
         <div class="pin-gen__row">
           <label>名称后缀</label>
           <el-input v-model="pinForm.suffix" size="small" placeholder="如 A（生成 1A、3A）" />
         </div>
         <div class="pin-gen__row">
-          <label>生成Sku</label>
-          <el-input v-model="pinForm.psku" size="small" placeholder="如 PNR-##-X" />
-          <span class="pin-gen__tip"># 按编号自动补零（至少 2 位）；## 固定补到 2 位</span>
+          <label>料号模板</label>
+          <el-input v-model="pinForm.sku" size="small" placeholder="如 PNR-##-X" />
+          <span class="pin-gen__tip"># 会替换成编号（自动补两位）；## 固定补两位</span>
         </div>
         <div class="pin-gen__preview" v-if="pinPreview.total">
           <div class="pin-gen__preview-hd">预览（共 {{ pinPreview.total }} 个）：</div>
@@ -791,12 +791,12 @@ function addPin() {
   // 追加一张空白 PIN 卡片
   form.pin.push(blankPin())
 }
-// addPins：点「批量生成PIN」时打开弹窗，并把当前商品料号预填进 SKU 输入框
+// addPins：点「批量生成PIN」时打开弹窗，并把当前商品料号预填进料号模板输入框
 function addPins() {
   // 打开批量生成弹窗
   isAddPins.value = true
-  // 预填商品料号，运营可改
-  pinForm.psku = form.sku
+  // 预填商品料号，运营可改；字段名必须与 buildPinSeq 读取的 sku 一致
+  pinForm.sku = form.sku
 }
 // delPin：点某张 PIN 卡片的「删除」时按下标移除该 PIN
 function delPin(i) {
@@ -919,7 +919,7 @@ function buildPinSeq() {
   // 首项和公差都必须是整数（允许开头的负号），如 1、-2
   if (!/^-?\d+$/.test(startRaw) || !/^-?\d+$/.test(stepRaw)) {
     // 校验失败：返回错误信息给弹窗
-    return { ok: false, err: '首项和公差必须是整数（可带负号，如 -2）' }
+    return { ok: false, err: '起始编号和编号间隔必须是整数（可带负号，如 -2）' }
   }
   // 首项转成真正的数字，后面做加法用
   const start = Number(startRaw)
@@ -929,45 +929,45 @@ function buildPinSeq() {
   let count
   // 按末值模式：用 a_n = a1 + (n-1)·d 反推 n
   if (pinForm.mode === 'end') {
-    // 末值也必须是整数
+    // 结束编号也必须是整数
     if (!/^-?\d+$/.test(endRaw)) {
       // 校验失败
-      return { ok: false, err: '末值必须是整数（可带负号）' }
+      return { ok: false, err: '结束编号必须是整数（可带负号）' }
     }
-    // 末值转成数字
+    // 结束编号转成数字
     const end = Number(endRaw)
-    // 公差为 0 时数列是常数，永远到不了另一个末值，没法反推
+    // 编号间隔为 0 时数列是常数，永远到不了另一个结束编号，没法反推
     if (step === 0) {
-      // 提示改用按数量模式
-      return { ok: false, err: '公差为 0 时不能按末值生成，请改用「按数量」' }
+      // 提示改用按个数模式
+      return { ok: false, err: '编号间隔为 0 时不能按结束号生成，请改用「按个数」' }
     }
-    // 首末差：注意公差为正只能往上走、为负只能往下走
+    // 首末差：注意间隔为正只能往上走、为负只能往下走
     const span = end - start
-    // 方向相反或除不尽，说明末值不在这个数列上
+    // 方向相反或除不尽，说明结束编号不在这个数列上
     if (span * step < 0 || span % step !== 0) {
       // 返回错误并说明判定条件
-      return { ok: false, err: '末值不在序列上：(末值-首项) 必须能被公差整除，且方向一致' }
+      return { ok: false, err: '结束编号生成不了：请确认它与起始编号的差能被编号间隔整除' }
     }
     // n = (a_n - a1)/d + 1，这就是公式的反解
     count = span / step + 1
   } else {
-    // 按数量模式：数量必须是纯数字整数字符串
+    // 按个数模式：个数必须是纯数字整数字符串
     if (!/^\d+$/.test(countRaw)) {
       // 校验失败
-      return { ok: false, err: '生成数量必须是 1~' + PIN_GEN_MAX + ' 的整数' }
+      return { ok: false, err: '生成个数必须是 1~' + PIN_GEN_MAX + ' 的整数' }
     }
-    // 数量转成数字
+    // 个数转成数字
     count = Number(countRaw)
   }
   // 两种模式都要过数量上限校验（1~MAX 的整数）
   if (!Number.isInteger(count) || count < 1 || count > PIN_GEN_MAX) {
     // 返回错误
-    return { ok: false, err: '生成数量必须在 1~' + PIN_GEN_MAX + ' 之间' }
+    return { ok: false, err: '生成个数必须在 1~' + PIN_GEN_MAX + ' 之间' }
   }
   // 料号模板为空直接拒绝
   if (!sku) {
     // 返回错误
-    return { ok: false, err: '料号模板（生成Sku）不能为空' }
+    return { ok: false, err: '料号模板不能为空' }
   }
   // 自动补零宽度从 2 开始，沿用旧后台「<10 补成两位」的习惯
   let autoWidth = 2
