@@ -42,15 +42,15 @@
           <el-input v-model="filters.glm" placeholder="盖楼码" clearable @keyup.enter="reload" @clear="reload" />
         </div>
         <div class="field">
-          <label>商户</label>
-          <SellerSelect v-model="filters.seller_id" />
-        </div>
-        <div class="field">
           <!-- 数据来源筛选：输入数字；0商户自建/1自营/2立创/3华秋；空=不限 -->
           <label>数据来源</label>
           <el-input v-model="filters.source" type="number" :min="0" :max="3"
             placeholder="输入数字" clearable style="width:100%"
             @keyup.enter="reload" @clear="reload" />
+        </div>
+        <div class="field">
+          <label>商户</label>
+          <SellerSelect v-model="filters.seller_id" />
         </div>
         <div class="field">
           <label>商品分类</label>
