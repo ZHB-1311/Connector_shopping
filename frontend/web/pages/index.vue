@@ -325,10 +325,6 @@
           </div>
         </div>
       </div>
-
-      <div class="hot-rec__more">
-        <NuxtLink class="hot-more-btn" to="/cate/1">查看更多</NuxtLink>
-      </div>
     </div>
   </section>
   <div class="clear"></div>
@@ -2054,7 +2050,6 @@ onUnmounted(() => {
 
 /* ================= 爆款推荐（item 7 / 8 设计语言） ================= */
 .hot-rec {
-  position: relative;
   background: var(--c-bg);
   padding: 16px 0 16px;
   margin-top: 12px;
@@ -2339,36 +2334,6 @@ onUnmounted(() => {
 }
 .hot-ghost.is-primary:hover {
   background: #0082cc;
-}
-
-.hot-rec__more {
-  position: absolute;
-  left: 50%;
-  bottom: -18px;
-  z-index: 5;
-  display: flex;
-  justify-content: center;
-  transform: translateX(-50%);
-}
-.hot-more-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 160px;
-  height: 44px;
-  padding: 0 28px;
-  border-radius: var(--r-pill);
-  background: #fff;
-  color: var(--c-accent);
-  font-weight: 600;
-  text-decoration: none;
-  box-shadow: var(--sh-card, 0 4px 24px rgba(15, 23, 42, 0.04));
-  transition: var(--ease, all 0.2s ease-in-out);
-}
-.hot-more-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-hover, 0 18px 40px rgba(15, 23, 42, 0.12));
-  color: #0082cc;
 }
 
 .hot-card.is-skeleton {
@@ -2795,7 +2760,6 @@ onUnmounted(() => {
 /* ================= 动态集市流：热门采购 / 热门供应 ================= */
 .mk-flow {
   margin-top: 12px;
-  padding-top: 18px;
 }
 .mk-flow__grid {
   display: grid;
@@ -2805,7 +2769,7 @@ onUnmounted(() => {
 .mk-col {
   display: flex;
   flex-direction: column;
-  padding: 20px 22px 12px;
+  padding: 12px 16px 8px;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
@@ -2815,7 +2779,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--c-line);
 }
 .mk-col__ttl {
@@ -2868,7 +2832,7 @@ onUnmounted(() => {
 }
 .mk-list {
   flex: 1 1 auto;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -2892,8 +2856,8 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: 118px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 6px 12px;
+  gap: 10px;
+  padding: 4px 10px;
   text-decoration: none;
 }
 .mk-item__sku {
@@ -2908,7 +2872,7 @@ onUnmounted(() => {
   min-width: 0;
 }
 .mk-item__name {
-  margin: 0 0 6px;
+  margin: 0 0 3px;
   overflow: hidden;
   color: var(--c-ink-2);
   font-size: 14.5px;
@@ -2926,12 +2890,12 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 8px;
+  padding: 0 7px;
   border-radius: var(--r-xs);
   background: var(--c-bg);
   color: var(--c-label);
   font-size: 12.5px;
-  line-height: 1.7;
+  line-height: 1.5;
 }
 .mk-tag b {
   color: var(--c-muted);
@@ -3010,7 +2974,7 @@ onUnmounted(() => {
 }
 .mk-item--skel .skeleton {
   display: block;
-  height: 40px;
+  height: 32px;
 }
 .mk-more {
   position: relative;
@@ -3018,8 +2982,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  margin-top: 10px;
+  height: 30px;
+  margin-top: 8px;
   overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
@@ -3071,7 +3035,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
@@ -3085,7 +3049,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--c-line);
 }
 .tw-card__ttl {
@@ -3139,8 +3103,8 @@ onUnmounted(() => {
 .tw-marquee {
   position: relative;
   flex: 1 1 auto;
-  height: 280px;
-  margin-top: 8px;
+  height: 230px;
+  margin-top: 6px;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
   mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
@@ -3165,7 +3129,7 @@ onUnmounted(() => {
     'tel qty amt';
   align-items: center;
   gap: 2px 10px;
-  padding: 7px 10px;
+  padding: 5px 10px;
   border-radius: var(--r-sm);
   transition: background 0.2s ease;
 }
@@ -3209,7 +3173,7 @@ onUnmounted(() => {
 /* 品牌商 / 会员列表 */
 .tw-list {
   flex: 1 1 auto;
-  margin: 8px 0 0;
+  margin: 5px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -3220,7 +3184,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-radius: var(--r-sm);
   color: inherit;
   text-decoration: none;
@@ -3241,10 +3205,10 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--r-sm);
-  font-size: 14.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 .tw-row__logo {
