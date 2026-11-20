@@ -42,17 +42,30 @@ const shown = computed(() => {
 function filterMethod(kw) {
   keyword.value = kw
 }
-// 关闭下拉后清掉关键字，避免下次打开还带着上次的过滤结果
+// loadSellers：拉取全部商户候选；下拉打开或组件挂载时都会调用，保证新建商户后能看到
+async function loadSellers() {
+  // 用 try 包住，接口失败时清空候选，避免留下错误数据
+  try {
+    // 商户列表接口返回分页对象，pickList 把它拍平成数组
+    const res = await request.get('/admin/seller/list')
+    // 写回响应式数组，下拉选项随之更新
+    sellers.value = pickList(res)
+  } catch (e) {
+    // 拉取失败时清空候选，避免出现上一次的错误数据
+    sellers.value = []
+  }
+}
+
+// onVisible：下拉展开/收起时触发；展开就重拉一次，收起只清关键字
 function onVisible(open) {
+  // 展开时重新拉商户，解决“新建商户后旧页面下拉看不到”的问题
+  if (open) loadSellers()
+  // 关闭下拉后清掉关键字，避免下次打开还带着上次的过滤结果
   if (!open) keyword.value = ''
 }
 
-onMounted(async () => {
-  try {
-    const res = await request.get('/admin/seller/list')
-    sellers.value = pickList(res)
-  } catch (e) { sellers.value = [] }
-})
+// 首次挂载也拉一次，保证页面刚进来时下拉就有数据
+onMounted(loadSellers)
 </script>
 
 <style>

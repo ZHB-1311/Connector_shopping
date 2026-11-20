@@ -2,7 +2,7 @@
   <!-- 商品新增/编辑整页：作为后台顶部页签打开，切到别的页签再回来靠 layout 的 keep-alive 保住数据 -->
   <div class="goods-edit-route">
     <!-- key 用 reloadKey：取消/保存后关掉页签，下次再进同一商品时强制重挂编辑器，避免复用旧表单 -->
-    <GoodsEditor :key="reloadKey" :row="row" :latest-glm="latestGlm" @close="onEditorClose" />
+    <GoodsEditor :key="reloadKey" :row="row" :latest-glm="latestGlm" :cate-version="cateVersion" @close="onEditorClose" />
   </div>
 </template>
 
@@ -35,6 +35,8 @@ const latestGlm = computed(() => String(route.query.glm || ''))
 
 // reloadKey：编辑器实例的 key，自增一次就让 GoodsEditor 重新挂载（重新拉详情）
 const reloadKey = ref(0)
+// cateVersion：分类版本号；分类页新增/改分类后会更新 localStorage，这里在页面激活时同步给编辑器
+const cateVersion = ref(Number(localStorage.getItem('admin_cate_version') || 0))
 
 // onEditorClose：编辑器「取消」或保存成功时触发——先关掉自己的页签，再回到商品管理
 function onEditorClose() {
@@ -46,6 +48,10 @@ function onEditorClose() {
 
 // onActivated：keep-alive 页面被重新激活时触发（首次挂载后也会触发一次）
 onActivated(() => {
+  // 读取最新分类版本号；分类页保存成功后会把时间戳写进 localStorage
+  const latestCateVersion = Number(localStorage.getItem('admin_cate_version') || 0)
+  // 版本号变大说明离开期间分类有变化，只把版本号传给编辑器，不重挂整个表单
+  if (latestCateVersion > cateVersion.value) cateVersion.value = latestCateVersion
   // 只有「上次这个页签被关过」才丢弃旧表单；单纯切页签回来要保留未保存内容
   if (!consumeClosed(route.fullPath)) return
   // 自增 key 让编辑器重新挂载，onMounted 里会重新拉一次商品详情

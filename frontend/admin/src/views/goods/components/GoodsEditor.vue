@@ -437,7 +437,9 @@ const props = defineProps({
   // row：编辑时传入的商品行（含 id），新增时不传
   row: { type: Object, default: null },
   // latestGlm：父组件商品列表接口下发的最新盖楼码，仅用于标题展示；空值时模板回退显示 '-'
-  latestGlm: { type: [String, Number], default: '' }
+  latestGlm: { type: [String, Number], default: '' },
+  // cateVersion：分类页新增/改分类后递增；编辑器收到变化只刷新 base.cate，不动 form
+  cateVersion: { type: Number, default: 0 }
 })
 // close：点「取消」或保存成功时通知路由页收起本页签并回到商品管理
 const emit = defineEmits(['close'])
@@ -879,6 +881,23 @@ async function loadBase() {
   return res
 }
 
+// refreshCate：分类页改完后只重拉分类树写回 base.cate，不清空用户填到一半的商品表单
+async function refreshCate() {
+  // 先声明接口返回结果；新增和编辑走不同接口，但都带分类树
+  let res
+  // 编辑态按商品 id 拉详情接口，里面包含最新分类树
+  if (mode.value === 'edit') {
+    // 带上当前商品 id 请求编辑接口，只为了拿 res.cate
+    res = await request.get('/admin/goods/edit', { params: { id: props.row?.id } })
+  // 新增态没有 id，请求新增接口即可拿到分类树
+  } else {
+    // 请求新增接口，只为了拿 res.cate
+    res = await request.get('/admin/goods/add')
+  }
+  // 只替换分类下拉数据；rule、label、price1 等配置继续用页面里已有的值
+  base.cate = res.cate || []
+}
+
 function fillForm(info) {
   Object.assign(form, {
     id: info.id, type: Number(info.type || 1),
@@ -1253,6 +1272,19 @@ function focusFirstInvalid(invalidFields) {
 // 路由页挂载即加载；row 变化（同一页面切到另一个 id）也重新加载
 onMounted(open)
 watch(() => props.row, () => open())
+// 分类版本号变化：商品页从 keep-alive 切回来后发现分类改过，就只刷新分类下拉
+watch(() => props.cateVersion, async (val, oldVal) => {
+  // 首次赋值不刷新：open 里已经拉过一次，避免多余请求
+  if (!oldVal || val === oldVal) return
+  // 用 try 包住请求，失败时不影响用户继续编辑其它字段
+  try {
+    // 只刷分类树，不清空 form 里已经填的内容
+    await refreshCate()
+  } catch (e) {
+    // 静默失败：保留旧分类选项，下次切回来还能再试
+    /* ignore */
+  }
+})
 onBeforeUnmount(disconnectSections)
 </script>
 

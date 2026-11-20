@@ -301,6 +301,22 @@ async function load() {
   }
 }
 
+// loadOptions：只重拉商户类型/经营类目下拉，不碰当前列表和分页，避免打开弹窗时表格闪一下
+async function loadOptions() {
+  // 用 try 包住，拉取失败时保留旧选项，不影响继续打开弹窗
+  try {
+    // 复用商户列表接口，limit=1 只为拿到接口下发的 type/cate，不用于渲染列表
+    const res = await request.get('/admin/seller/index', { params: { ...searchForm, page: 1, limit: 1 } })
+    // 经营类目下拉同步为最新数据；当前添加表单没用到，先保持父页数据一致
+    cateList.value = res?.cate || []
+    // 商户类型下拉同步为最新数据；这一步就是修复“新建类型后回来没有”的关键
+    typeList.value = res?.type || []
+  } catch (e) {
+    // 静默失败：保留旧下拉，用户仍可继续填写其它字段
+    /* ignore */
+  }
+}
+
 function reload() {
   searchForm.page = 1
   load()
@@ -389,10 +405,16 @@ function rowClassName({ row }) {
   return row.status === 2 ? 'row-disabled' : ''
 }
 
-function openAdd() {
+async function openAdd() {
+  // 打开添加商户弹窗前先刷新下拉选项，确保刚建的商户类型能看到
+  await loadOptions()
+  // 选项就绪后再打开弹窗，AddDialog 消费到的是最新的 typeList
   addRef.value?.open()
 }
-function openEdit(row) {
+async function openEdit(row) {
+  // 打开编辑商户抽屉前同样刷新下拉，避免类型列表停留在页面刚进入时的快照
+  await loadOptions()
+  // 再打开抽屉并回填当前商户行
   editRef.value?.open(row)
 }
 function openView(row) {

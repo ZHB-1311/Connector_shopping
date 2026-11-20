@@ -279,6 +279,8 @@ async function save() {
     const url = editing.value ? '/admin/goodsCate/edit' : '/admin/goodsCate/add'
     await request.post(url, { ...form })
     ElMessage.success(editing.value ? '保存成功' : '新增成功')
+    // 分类新增/改名成功后写版本号：商品编辑器切回来时据此只刷新分类下拉，不清空正在填的表单
+    localStorage.setItem('admin_cate_version', String(Date.now()))
     dialogVisible.value = false
     load()
   } catch (e) {} finally { saving.value = false }
