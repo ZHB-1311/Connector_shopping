@@ -6,10 +6,18 @@
 
     <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
       <el-form-item label="海报管理">
-        <el-button type="primary" :loading="grouping" :disabled="!form.address.length" @click="groupSameNamePosters">
-          {{ grouping ? '归类中...' : '同名归类' }}
-        </el-button>
-        <span class="tip">将同名海报移动到同名海报的最前面位置</span>
+        <!-- 提示改为悬停显示：外面套一层 span，保证按钮 disabled 时 tooltip 也能触发 -->
+        <el-tooltip content="将同名海报移动到同名海报的最前面位置" placement="top">
+          <span>
+            <el-button type="primary" :loading="grouping" :disabled="!form.address.length" @click="groupSameNamePosters">
+              {{ grouping ? '归类中...' : '同名归类' }}
+            </el-button>
+          </span>
+        </el-tooltip>
+        <!-- 添加海报：复用九宫格加号的 uploadPoster（含 200 张上限 / 多选 / 追加末尾） -->
+        <el-upload :show-file-list="false" :multiple="true" :http-request="uploadPoster" accept="image/*" style="margin-left:12px">
+          <el-button type="primary">添加海报</el-button>
+        </el-upload>
       </el-form-item>
 
       <el-form-item label="期刊分类" prop="cate_id">
@@ -852,7 +860,6 @@ onMounted(load)
 
 <style scoped>
 .card-header { font-size: 16px; font-weight: 600; }
-.tip { margin-left: 12px; color: #909399; font-size: 12.5px; }
 
 .cover-box { position: relative; width: 280px; height: 380px; border: 1px solid #dcdfe6; border-radius: 4px; overflow: hidden; }
 .cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
