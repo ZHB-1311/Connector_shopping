@@ -64,12 +64,14 @@
                       <!-- 右：今日价/最高价/批量上浮，与阶梯价首行平行，样式同字段信息 -->
                       <div class="ed-ladder-side ed-old">
                         <el-form-item label="今日价格">
-                          <div class="ed-inline">
-                            <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
+                          <!-- 问号放标签里，不占输入框宽度；输入框独占整行不被挤压 -->
+                          <template #label>
+                            <span>今日价格</span>
                             <el-tooltip placement="top-start" raw-content :content="LADDER_FORMULA" trigger="hover">
                               <span class="ed-help">?</span>
                             </el-tooltip>
-                          </div>
+                          </template>
+                          <el-input-number v-model="form.price" :controls="false" :min="0" :precision="2" />
                         </el-form-item>
                         <el-form-item label="历史最高价">
                           <el-input-number v-model="form.highest_price" :controls="false" :min="0" :precision="2" />
@@ -1372,8 +1374,6 @@ onBeforeUnmount(disconnectSections)
 .ed-item--wide { display: block; }
 .ed-item--wide :deep(.el-input),
 .ed-item--wide :deep(.el-textarea) { width: 100%; }
-.ed-inline { display: flex; align-items: center; gap: 6px; width: 100%; }
-.ed-inline :deep(.el-input-number) { flex: 1; min-width: 0; }
 .ed-switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 
 /* ============ 基础信息：替代料号 ============ */
@@ -1473,6 +1473,10 @@ onBeforeUnmount(disconnectSections)
 .ed-duo .ed-media__card :deep(.el-upload-dragger .el-upload__text),
 .ed-duo .ed-media__card :deep(.el-upload__text) { font-size: 11px; margin-top: 0; line-height: 1.4; }
 .ed-duo .ed-media__card :deep(.el-icon.upload-icon) { display: none; }
+/* 3D图多文件卡片：上传格铺满整行、提示文字允许折行，避免长扩展名串溢出 */
+.ed-duo .ed-media__card :deep(.file-list-uploader .el-upload) { display: block; width: 100%; }
+.ed-duo .ed-media__card :deep(.file-list-uploader .add) { width: 100%; height: auto; min-height: 56px; padding: 6px 4px; }
+.ed-duo .ed-media__card :deep(.file-list-uploader .tip) { width: 100%; word-break: break-all; }
 
 /* ============ 规格 ============ */
 /* 规格矩阵工具栏：规格名过滤 + 只看已选（一级模板聚合后项很多时用） */
