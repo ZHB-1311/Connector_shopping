@@ -280,9 +280,8 @@
 
       <div v-if="hotList.length" class="hot-grid">
         <div v-for="l in hotList" :key="l.id" class="hot-card">
-          <span v-if="hotBadge(l)" class="hot-card__badge" :class="`is-${hotBadge(l) === '热销' ? 'hot' : 'stock'}`">{{ hotBadge(l) }}</span>
-
           <NuxtLink class="hot-card__media" :to="`/goods/${l.id}`" :title="l.name">
+            <span v-if="hotBadge(l)" class="hot-card__badge" :class="`is-${hotBadge(l) === '热销' ? 'hot' : 'stock'}`">{{ hotBadge(l) }}</span>
             <img v-if="l.pic" :src="cardImage(l)" :alt="l.name" loading="lazy" @error="onHotImgError">
             <svg v-else class="hot-card__ph" viewBox="0 0 100 100" aria-hidden="true">
               <rect x="12" y="20" width="76" height="60" rx="8" fill="none" stroke="#cbd5e1" stroke-width="2" />
@@ -2168,7 +2167,7 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 14px;
+  padding: 10px;
   border: 1px solid transparent;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
@@ -2184,8 +2183,8 @@ onUnmounted(() => {
 
 .hot-card__badge {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 8px;
+  right: 8px;
   z-index: 2;
   padding: 3px 10px;
   border-radius: var(--r-pill);
@@ -2203,11 +2202,12 @@ onUnmounted(() => {
 }
 
 .hot-card__media {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   aspect-ratio: 1 / 1;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   border-radius: var(--r-sm);
   background: #fff;
   overflow: hidden;
@@ -2237,7 +2237,7 @@ onUnmounted(() => {
   overflow: hidden;
   font-size: 15.5px;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--c-ink);
   text-decoration: none;
 }
@@ -2245,7 +2245,7 @@ onUnmounted(() => {
   color: var(--c-accent);
 }
 .hot-card__sku {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.01em;
@@ -2260,8 +2260,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid var(--c-line);
 }
 .hot-card__price {
