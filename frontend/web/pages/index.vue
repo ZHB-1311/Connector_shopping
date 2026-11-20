@@ -2168,7 +2168,7 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 14px;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
@@ -2207,7 +2207,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   aspect-ratio: 1 / 1;
-  margin-bottom: 8px;
+  margin-bottom: 0;
   border-radius: var(--r-sm);
   background: #fff;
   overflow: hidden;
@@ -2237,7 +2237,7 @@ onUnmounted(() => {
   overflow: hidden;
   font-size: 15.5px;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--c-ink);
   text-decoration: none;
 }
@@ -2245,7 +2245,7 @@ onUnmounted(() => {
   color: var(--c-accent);
 }
 .hot-card__sku {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.01em;
@@ -2260,8 +2260,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 0;
+  padding-top: 6px;
   border-top: 1px solid var(--c-line);
 }
 .hot-card__price {
