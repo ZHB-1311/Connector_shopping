@@ -2236,10 +2236,13 @@ onUnmounted(() => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   padding-left: 6px;
-  font-size: 15.5px;
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  font-size: 14.5px;
   font-weight: 400;
   line-height: 1.3;
-  color: var(--c-ink);
+  letter-spacing: 0;
+  color: var(--c-muted);
+  -webkit-font-smoothing: antialiased;
   text-decoration: none;
 }
 .hot-card__name:hover {
