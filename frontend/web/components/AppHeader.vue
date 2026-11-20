@@ -393,7 +393,7 @@ onMounted(async () => {
 
 /* ---------- 顶部信息条 ---------- */
 .hd-top {
-  height: 34px;
+  height: 26px;
   background: var(--c-bg);
   border-bottom: 1px solid var(--hd-line);
   font-size: 13px;
@@ -404,7 +404,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  height: 34px;
+  height: 26px;
 }
 .hd-top__left,
 .hd-top__right {
@@ -458,8 +458,8 @@ onMounted(async () => {
 .hd-top__lnx {
   position: relative;
   /* 加大触发区：li 原本只有文字高度（约 18px），鼠标很难停准 */
-  padding: 8px 0;
-  margin: -8px 0;
+  padding: 5px 0;
+  margin: -5px 0;
 }
 .hd-top__lnx .hd-top__link {
   cursor: pointer;

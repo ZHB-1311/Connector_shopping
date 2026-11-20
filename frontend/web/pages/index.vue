@@ -2054,6 +2054,7 @@ onUnmounted(() => {
 
 /* ================= 爆款推荐（item 7 / 8 设计语言） ================= */
 .hot-rec {
+  position: relative;
   background: var(--c-bg);
   padding: 16px 0 16px;
   margin-top: 12px;
@@ -2341,9 +2342,13 @@ onUnmounted(() => {
 }
 
 .hot-rec__more {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  z-index: 5;
   display: flex;
   justify-content: center;
-  margin-top: 16px;
+  transform: translateX(-50%);
 }
 .hot-more-btn {
   display: inline-flex;
@@ -2790,6 +2795,7 @@ onUnmounted(() => {
 /* ================= 动态集市流：热门采购 / 热门供应 ================= */
 .mk-flow {
   margin-top: 12px;
+  padding-top: 18px;
 }
 .mk-flow__grid {
   display: grid;
@@ -2809,7 +2815,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 14px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--c-line);
 }
 .mk-col__ttl {
@@ -2887,7 +2893,7 @@ onUnmounted(() => {
   grid-template-columns: 118px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
+  padding: 6px 12px;
   text-decoration: none;
 }
 .mk-item__sku {
@@ -3012,8 +3018,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 42px;
-  margin-top: 14px;
+  height: 36px;
+  margin-top: 10px;
   overflow: hidden;
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
@@ -3065,7 +3071,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 20px 22px;
+  padding: 14px 18px;
   border-radius: var(--r-md, 16px);
   background: var(--c-card, #fff);
   box-shadow: var(--sh-soft, 0 4px 20px rgba(0, 0, 0, 0.04));
@@ -3079,7 +3085,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 14px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--c-line);
 }
 .tw-card__ttl {
@@ -3133,7 +3139,7 @@ onUnmounted(() => {
 .tw-marquee {
   position: relative;
   flex: 1 1 auto;
-  height: 322px;
+  height: 280px;
   margin-top: 8px;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
@@ -3159,7 +3165,7 @@ onUnmounted(() => {
     'tel qty amt';
   align-items: center;
   gap: 2px 10px;
-  padding: 11px 10px;
+  padding: 7px 10px;
   border-radius: var(--r-sm);
   transition: background 0.2s ease;
 }
@@ -3214,7 +3220,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 9px 8px;
+  padding: 6px 8px;
   border-radius: var(--r-sm);
   color: inherit;
   text-decoration: none;
