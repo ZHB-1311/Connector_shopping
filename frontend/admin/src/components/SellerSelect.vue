@@ -5,7 +5,7 @@
     clearable
     :filter-method="filterMethod"
     placeholder="选择商家"
-    style="width:180px"
+    :style="{ width }"
     popper-class="seller-select-popper"
     @update:model-value="$emit('update:modelValue', $event)"
     @visible-change="onVisible"
@@ -22,7 +22,8 @@ import { ref, computed, onMounted } from 'vue'
 import request from '@/utils/request'
 import { pickList } from '@/utils/list'
 
-defineProps({ modelValue: { type: [Number, String, null], default: '' } })
+// defineProps：新增 width 让调用方指定下拉宽度；默认仍是 180px，订单列表/日志弹窗/商品编辑器保持原样
+defineProps({ modelValue: { type: [Number, String, null], default: '' }, width: { type: String, default: '180px' } })
 defineEmits(['update:modelValue'])
 
 const sellers = ref([])

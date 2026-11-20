@@ -50,7 +50,7 @@
         </div>
         <div class="field">
           <label>商户</label>
-          <SellerSelect v-model="filters.seller_id" />
+          <SellerSelect v-model="filters.seller_id" width="100%" />
         </div>
         <div class="field">
           <label>商品分类</label>
