@@ -576,16 +576,29 @@ class GoodsService
      * @param int $id
      * @return array
      */
+    // submitGoods：商户把「审核拒绝」的商品重新提审；重置为待审核+下架并清空上次拒绝理由，避免带着旧备注进入下一轮
     public function submitGoods(int $id): array
     {
+        // 先确认这些 id 里确实有「审核拒绝」的商品，防止已通过/待审商品被误重置
+        $count = Db::name('goods')->where('seller_id', $this->sellerBase['seller_id'])
+            ->where('id', 'in', $id)->where('status', 3)->count();
+        // 没有可提审的商品就直接返回提示，不写库
+        if (!$count) {
+            return dataReturn(-1, '仅审核未通过的商品可重新提审');
+        }
+        // 写回四个字段：恢复未删除、状态回到待审、强制下架、清掉上一次的拒绝理由
         $res = $this->goodsModel->updateByWhere([
-            'is_del' => 2
+            'is_del'  => 2,
+            'status'  => 1,
+            'is_show' => 2,
+            'remark'  => '',
         ], [
             ['seller_id', '=', $this->sellerBase['seller_id']],
-            ['id', 'in', $id]
+            ['id', 'in', $id],
+            ['status', '=', 3],
         ]);
-
-        $res['msg'] = '操作成功';
+        // 覆盖提示文案，让用户知道只是提交、不是立即生效
+        $res['msg'] = '已提交审核，请等待运营审核';
         return $res;
     }
 
@@ -705,7 +718,6 @@ class GoodsService
             'sgsimg' => $param['sgsimg'] ?? '',
             'comimg' => $param['comimg'] ?? '',
             'seller_id' => $this->sellerBase['seller_id'],
-            'status' => 2,
             'create_time' => now(),
             'update_time' => now(),
             'listprice' => json_encode($param['listprice'] ?? []),
@@ -743,6 +755,14 @@ class GoodsService
             'promotion_dtime' => $param['promotion_dtime'] ?? '',
             'wholesale_note' => $param['wholesale_note'] ?? '',
         ];
+
+        // addAuditFields：新增商品强制置为待审核+下架；编辑时完全不写 status/is_show，保留商户原有上下架状态
+        if ($mode === 'add') {
+            // 新增时不写库默认审核状态，必须显式置 1（1=待审核），后台审核通过后才变 2
+            $baseParam['status'] = 1;
+            // 强制下架：即使表单传了「立即上架」也忽略，审核通过由后台 examine() 统一上架
+            $baseParam['is_show'] = 2;
+        }
 
         // 资料 PDF 双字段对齐：编辑器只维护 ppdf，epdf 由它派生（空值时互相回填，避免历史值被清空）
         if (!empty($baseParam['ppdf'])) {

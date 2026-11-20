@@ -81,13 +81,15 @@
             <el-tag size="small" effect="plain" :type="statusType(row)">{{ statusText(row) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="112" align="center" fixed="right">
+        <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="isRecycle">
               <el-button link type="primary" @click="rowAction('recover', row)">恢复</el-button>
               <el-button link type="danger" @click="rowAction('delgoods', row)">彻底删除</el-button>
             </template>
             <template v-else>
+              <!-- 仅审核拒绝(status=3)的商品可重新提审，走已有的 /merchant/goods/submitGoods -->
+              <el-button v-if="Number(row.status) === 3" link type="warning" @click="rowAction('submitGoods', row)">重新提审</el-button>
               <el-button link type="primary" @click="$router.push('/goods/edit?id=' + row.id)">编辑</el-button>
               <el-button link type="danger" @click="rowAction('del', row)">删除</el-button>
             </template>
@@ -239,6 +241,8 @@ function confirmText(kind, n) {
   if (kind === 'del') return `确定把选中的 ${n} 个商品移入回收站？`
   if (kind === 'recover') return `确定恢复选中的 ${n} 个商品？`
   if (kind === 'delgoods') return `确定彻底删除选中的 ${n} 个商品？图片与资料文件会一并删除，不可恢复。`
+  // 重新提审是正向操作，给明确文案，避免弹「确定执行？」让用户不知道提交后会发生什么
+  if (kind === 'submitGoods') return '确定重新提交审核？运营通过后商品将重新上架。'
   return '确定执行？'
 }
 

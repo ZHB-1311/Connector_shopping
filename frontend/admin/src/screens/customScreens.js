@@ -56,12 +56,15 @@ export const customScreens = {
   'user/index': () => import('@/views/user/index.vue'),
   'message/index': () => import('@/views/message/index.vue'),
 
-  // ============ 商户（5） ============
+  // ============ 商户（6） ============
+  // 每个 key 与 sp_admin_node.component 严格一致，漏登记会回退通用壳并 500
   'sellerMenu/index': () => import('@/views/sellerMenu/index.vue'),
   'seller/index': () => import('@/views/seller/index.vue'),
   'seller/apply': () => import('@/views/sellerApply/index.vue'),
   'seller/pageReg': () => import('@/views/sellerReg/index.vue'),
   'quality/index': () => import('@/views/quality/index.vue'),
+  // 商户管理 → 新商品审核：专用审核页，复用 /admin/goods/index + /admin/goods/examine
+  'goodsNewCheck/index': () => import('@/views/goodsNewCheck/index.vue'),
 
   // ============ 订单/财务（5） ============
   'order/index': () => import('@/views/order/index.vue'),
