@@ -9,8 +9,8 @@
 <script setup>
 // defineOptions：固定组件名，供 layout 的 keep-alive include 按名字缓存这个路由页
 defineOptions({ name: 'GoodsEditRoute' })
-// ref：保存 reloadKey（重挂计数）；computed：从路由取 id 与盖楼码；onActivated：缓存页被重新激活时回调
-import { ref, computed, onActivated } from 'vue'
+// ref：保存 reloadKey 与分类版本号；computed：从路由取 id 与盖楼码；onActivated/生命周期：缓存页激活与跨标签页同步
+import { ref, computed, onActivated, onMounted, onBeforeUnmount } from 'vue'
 // useRoute 取查询参数，useRouter 负责跳转
 import { useRoute, useRouter } from 'vue-router'
 // closeTab：把本页对应的顶部页签一起关掉，不留残页签；consumeClosed：判断本页上次是否被关过
@@ -37,6 +37,13 @@ const latestGlm = computed(() => String(route.query.glm || ''))
 const reloadKey = ref(0)
 // cateVersion：分类版本号；分类页新增/改分类后会更新 localStorage，这里在页面激活时同步给编辑器
 const cateVersion = ref(Number(localStorage.getItem('admin_cate_version') || 0))
+// syncCateVersion：读取 localStorage 里的分类版本号；只要变大就通知编辑器刷新分类下拉
+function syncCateVersion() {
+  // 从 localStorage 取最新版本号；没有记录时按 0 处理
+  const latest = Number(localStorage.getItem('admin_cate_version') || 0)
+  // 只有版本号变大才写回，避免重复触发编辑器里的监听
+  if (latest > cateVersion.value) cateVersion.value = latest
+}
 
 // onEditorClose：编辑器「取消」或保存成功时触发——先关掉自己的页签，再回到商品管理
 function onEditorClose() {
@@ -48,14 +55,36 @@ function onEditorClose() {
 
 // onActivated：keep-alive 页面被重新激活时触发（首次挂载后也会触发一次）
 onActivated(() => {
-  // 读取最新分类版本号；分类页保存成功后会把时间戳写进 localStorage
-  const latestCateVersion = Number(localStorage.getItem('admin_cate_version') || 0)
-  // 版本号变大说明离开期间分类有变化，只把版本号传给编辑器，不重挂整个表单
-  if (latestCateVersion > cateVersion.value) cateVersion.value = latestCateVersion
+  // 同一切页签切回来时先同步分类版本号
+  syncCateVersion()
   // 只有「上次这个页签被关过」才丢弃旧表单；单纯切页签回来要保留未保存内容
   if (!consumeClosed(route.fullPath)) return
   // 自增 key 让编辑器重新挂载，onMounted 里会重新拉一次商品详情
   reloadKey.value += 1
+})
+// onPageVisible：从别的浏览器标签页切回来时触发 visibilitychange，补一次分类版本同步
+function onPageVisible() {
+  // 只有页面重新可见才检查，隐藏时不做无谓操作
+  if (document.visibilityState === 'visible') syncCateVersion()
+}
+// onStorageChange：同一浏览器另一个标签页写 localStorage 时会触发 storage 事件
+function onStorageChange(e) {
+  // 只关心分类版本号这个键，其它 localStorage 变化直接忽略
+  if (e.key !== 'admin_cate_version') return
+  // 值来自另一个标签页，直接同步版本号
+  syncCateVersion()
+}
+onMounted(() => {
+  // 挂载后监听标签页可见性变化，覆盖跨浏览器标签页新建分类的场景
+  document.addEventListener('visibilitychange', onPageVisible)
+  // 同时监听 storage，另一个标签页写完版本号后当前页能立刻知道
+  window.addEventListener('storage', onStorageChange)
+})
+onBeforeUnmount(() => {
+  // 页面卸载时移除可见性监听，避免内存泄漏
+  document.removeEventListener('visibilitychange', onPageVisible)
+  // 移除 storage 监听，避免后续页面收到旧回调
+  window.removeEventListener('storage', onStorageChange)
 })
 </script>
 

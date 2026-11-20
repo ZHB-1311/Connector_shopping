@@ -1274,8 +1274,8 @@ onMounted(open)
 watch(() => props.row, () => open())
 // 分类版本号变化：商品页从 keep-alive 切回来后发现分类改过，就只刷新分类下拉
 watch(() => props.cateVersion, async (val, oldVal) => {
-  // 首次赋值不刷新：open 里已经拉过一次，避免多余请求
-  if (!oldVal || val === oldVal) return
+  // 版本号为 0 或与上次相同就不刷新；0 → 时间戳是首次真实变更，必须放行
+  if (!val || val === oldVal) return
   // 用 try 包住请求，失败时不影响用户继续编辑其它字段
   try {
     // 只刷分类树，不清空 form 里已经填的内容
