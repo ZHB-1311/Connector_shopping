@@ -34,16 +34,14 @@
         @dragover.prevent
         @drop="onDrop(i)"
       >
-        <!-- 序号徽标：给运营看的「第几位」，不参与提交；搜索过滤时序号只按当前列表计 -->
-        <span class="ord" :class="{ 'ord--top': i === 0 }">第 {{ i + 1 }} 位</span>
         <span class="grip" title="拖动排序">⠿</span>
         <!-- 图片预览；没图时给占位，避免卡片塌陷 -->
         <el-image v-if="row.pic_url" :src="row.pic_url" fit="contain" class="thumb"
           :preview-src-list="[row.pic_url]" preview-teleported />
         <div v-else class="thumb thumb--empty">无图</div>
         <div class="name" :title="row.name">{{ row.name || '(未命名)' }}</div>
-        <!-- 品牌类型角标：只在「热门品牌/合作品牌」页签显示 -->
-        <div v-if="row.position === 3" class="btype">{{ row.brand_type === 2 ? '合作品牌' : '热门品牌' }}</div>
+        <!-- 名称下的小字：当前排位，品牌页签再拼上类型；纯文字不叠图，避免被误认成按钮 -->
+        <div class="meta">第 {{ i + 1 }} 位<span v-if="row.position === 3"> · {{ row.brand_type === 2 ? '合作品牌' : '热门品牌' }}</span></div>
         <!-- 卡片底部操作：置顶 + 启停开关 + 编辑 + 删除 -->
         <div class="ops">
           <el-button link type="primary" @click="toTop(i)">置顶</el-button>
@@ -373,11 +371,7 @@ loadCounts()
 .name { font-size: 13px; color: #303133; text-align: center;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
-/* 序号徽标：左上角「第 N 位」，第一位高亮成实底，运营一眼看到谁在最前 */
-.ord { position: absolute; top: 6px; left: 8px; padding: 1px 7px; border-radius: 8px;
-  background: #ecf5ff; color: #409eff; font-size: 12px; }
-.ord--top { background: #409eff; color: #fff; }
-/* 品牌类型角标：卡片名下方的小字，只区分热门/合作 */
-.btype { text-align: center; font-size: 12px; color: #909399; }
+/* 卡片名下的小字：排位（品牌页签还带类型），纯文字不叠在图上 */
+.meta { text-align: center; font-size: 12px; color: #909399; }
 .empty { grid-column: 1 / -1; text-align: center; color: #909399; padding: 40px 0; }
 </style>
