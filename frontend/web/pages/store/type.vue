@@ -151,8 +151,8 @@ const totalNum = computed<number>(() => {
   return Object.values(alist.value).reduce((n, arr) => n + (arr as any[]).length, 0)
 })
 
-// —— 热门轮播：每页 30 个 ——
-const HOT_PER_PAGE = 30
+// —— 热门轮播：每页 18 个（6 列 × 3 行），与一排 6 个的网格匹配，页高不变 ——
+const HOT_PER_PAGE = 18
 const hotPage = ref(0)
 const hotPages = computed(() => Math.max(1, Math.ceil(hotBrands.value.length / HOT_PER_PAGE)))
 // hotPagesList：把热门品牌按每页 30 个切成数组，轨道一次渲染一屏
@@ -379,7 +379,8 @@ watch(keyword, (v) => {
 .bt-hot__page {
   display: grid;
   flex: 0 0 100%;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  /* 一排 6 个，与热门店铺/热门品牌页的展示口径统一 */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-auto-rows: 74px;
   gap: 10px;
 }
@@ -607,7 +608,8 @@ watch(keyword, (v) => {
     font-size: 13px;
   }
   .bt-hot__page {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    /* 窄屏降列：6 列的一半取 3 列 */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: 62px;
     gap: 8px;
   }
