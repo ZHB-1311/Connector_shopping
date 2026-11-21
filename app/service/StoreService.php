@@ -917,8 +917,22 @@ $ins = arrayReturnString($cateStr);
             ->select()
             ->toArray();
 
-        //最新加入
-        $nseller = $seller->getAllList(['status' => 1,'is_xn'=>0 ], 'shop_logo,id,name,fname,desc', 'id desc', 4);
+        //最新加入：只取一个月内入驻的真实商户（sp_seller.create_time 是 datetime 类型），按入驻时间倒序，板块固定最多 4 条
+        //月起点：从当前时间往前推一个自然月并落到当天 0 点；介意「31 日往前推落到 3 日」这类自然月边界，可换成 '-30 days'
+        $monthStart = date('Y-m-d 00:00:00', strtotime('-1 month'));
+        $nseller = $seller->getAllList([
+            //时间条件用三元组混入 where 数组，getAllList 会原样透传给 TP8 查询构造器
+            ['create_time', '>=', $monthStart],
+            'status' => 1,
+            'is_xn' => 0,
+        ], 'shop_logo,id,name,fname,desc', 'create_time desc, id desc', 4);
+
+        //nseller_count：一个月内入驻商户总数，给 banner「最新入驻」数字用（同条件统计，不受板块 4 条上限影响）
+        $nsellerCount = $seller->where([
+            ['create_time', '>=', $monthStart],
+            'status' => 1,
+            'is_xn' => 0,
+        ])->count();
         //推荐
         $tnseller = $seller->getAllList(['status' => 1, 'isT' => 1,'is_xn'=>0 ], 'shop_logo,id,name,desc', 'id asc', 4);
         //新闻
@@ -943,6 +957,7 @@ $ins = arrayReturnString($cateStr);
             'cate_id' => $cateId,
             'tseller' => $tseller,
             'nseller' => $nseller['data'],
+            'nseller_count' => $nsellerCount,
             'tnseller' => $tnseller['data'],
             'slist' => $slist,
             'cate_list' => $cate_list,

@@ -20,7 +20,7 @@
         </div>
         <ul class="st-hero__stats">
           <li><b class="num">{{ tseller.length }}</b><span>热门店铺</span></li>
-          <li><b class="num">{{ nseller.length }}</b><span>最新入驻</span></li>
+          <li><b class="num">{{ nsellerCount }}</b><span>最新入驻</span></li>
           <li><b class="num">{{ totalNum }}</b><span>入住品牌</span></li>
         </ul>
       </header>
@@ -336,6 +336,16 @@ onUnmounted(() => {
   if (hotTimer) clearInterval(hotTimer)
 })
 const nseller = computed<any[]>(() => data.value?.nseller || [])
+
+// nsellerCount：banner「最新入驻」数字——优先用接口下发的月内入驻总数（nseller_count），不受板块 4 条上限影响
+const nsellerCount = computed<number>(() => {
+  // 从接口数据里取 nseller_count 字段（后端按 create_time 统计的一个月内入驻总数）
+  const c = data.value?.nseller_count
+  // 字段是数字就直接用它（正常是 285 这类真实总数；冷月会是 0）
+  if (typeof c === 'number') return c
+  // 接口没下发该字段时（比如 PHP 和前端部署有先后），回退用板块列表条数，避免显示 NaN
+  return nseller.value.length
+})
 const alist = computed<any[]>(() => data.value?.alist || [])
 const cateList = computed<any[]>(() => data.value?.cate_list || [])
 
