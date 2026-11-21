@@ -159,10 +159,16 @@ function onTabChange(name) {
   reload()
 }
 
+// loadSeq：列表请求序号；快速切页签时旧请求的响应可能晚于新请求到达，
+// 只有序号等于当前值的响应才允许上屏，否则丢弃（修复「切页签后显示上一个页签数据」的竞态）
+let loadSeq = 0
+
 // load：拉取当前展示位数据（不分页，卡片墙全量展示，最多 200 条）
 async function load() {
   // 打开加载态
   loading.value = true
+  // 记下本次请求的序号：每发起一次就 +1，后来者更大
+  const seq = ++loadSeq
   try {
     // 请求体带 position / name / 分页参数
     const body = { position: activePosition.value, page: 1, limit: 200 }
@@ -172,6 +178,8 @@ async function load() {
     if (activePosition.value === 3 && brandTypeFilter.value) body.brand_type = brandTypeFilter.value
     // 列表接口返回 { code, data:分页对象 }，拦截器已剥掉外层，这里用 pickList 统一取值
     const res = await request.post('/admin/decoration/index', body)
+    // 响应回来时用户若已切走（序号对不上），说明这是过期响应，直接丢弃
+    if (seq !== loadSeq) return
     // pickList 能吃下分页对象里的 data 数组，取不到就兜底空数组
     list.value = pickList(res)
     // 没带任何筛选条件时，顺手把本页签真实总数写进角标；带筛选时不覆盖，避免页签条数被搜小
@@ -179,11 +187,13 @@ async function load() {
       counts.value[activePosition.value] = pickTotal(res)
     }
   } catch (e) {
+    // 过期的失败响应同样丢弃，不清空当前页签的数据
+    if (seq !== loadSeq) return
     // 出错清空，避免展示旧数据
     list.value = []
   } finally {
-    // 无论成败都关掉加载态
-    loading.value = false
+    // 只有最新一次请求才关加载态；过期请求不关，避免提前关掉新请求的 loading
+    if (seq === loadSeq) loading.value = false
   }
 }
 
