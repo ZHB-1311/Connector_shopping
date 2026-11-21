@@ -26,6 +26,11 @@ class DecorationService
         if ($name !== '') {
             $where[] = ['name', 'like', '%' . $name . '%'];
         }
+        // 「热门品牌/合作品牌」页签的类型筛选：0/缺省=全部，1=热门品牌 2=合作品牌
+        $brandType = (int) ($param['brand_type'] ?? 0);
+        if ($brandType > 0) {
+            $where[] = ['brand_type', '=', $brandType];
+        }
 
         $model = new Decoration();
         $list  = $model->where($where)->order('sort desc, id desc')->paginate($limit);
@@ -44,6 +49,10 @@ class DecorationService
         }
 
         $data = $this->pick($param);
+        // 新增不再让运营填排序值：自动排到当前展示位最后（sort 越大越靠前，取该位最小值再减一）
+        $minSort = (new Decoration())->where('position', $data['position'])->min('sort');
+        // 该位还没有数据时 min 返回 null，兜底从 0 开始，减一后仍严格排最后
+        $data['sort'] = ($minSort === null ? 1 : (int) $minSort) - 1;
         $data['create_time'] = time();
         $data['update_time'] = time();
         return (new Decoration())->insertOne($data);
@@ -95,9 +104,15 @@ class DecorationService
      */
     private function pick(array $param): array
     {
+        // 品牌类型：1=热门品牌 2=合作品牌；非法值兜底为热门品牌，避免脏值进库
+        $brandType = (int) ($param['brand_type'] ?? 1);
+        if (!in_array($brandType, [1, 2], true)) {
+            $brandType = 1;
+        }
         return [
             'position'     => (int) ($param['position'] ?? 1),
             'sub_position' => (int) ($param['sub_position'] ?? 2),
+            'brand_type'   => $brandType,
             'name'         => (string) ($param['name'] ?? ''),
             'pic_url'      => (string) ($param['pic_url'] ?? ''),
             'target_url'   => (string) ($param['target_url'] ?? ''),
