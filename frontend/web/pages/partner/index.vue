@@ -60,23 +60,42 @@ const tabs = [
 const activeType = ref(Number(route.query.type) === 2 ? 2 : 1)
 // logo 加载失败时降级显示品牌名，避免卡片空着
 const fail = ref<Record<number, boolean>>({})
-// 装修块后台数据（position=3=品牌专区「热门品牌」页签）：优先覆盖，没有回退接口 hot
-const { data: decoBrand } = await useAsyncData('partner-deco', async () => {
+// 装修块后台数据：热门品牌页签取 position=3&brand_type=1，为空时回退旧接口 sp_partner 的 hot
+const { data: decoHot } = await useAsyncData('partner-deco-hot', async () => {
   try {
-    return await apiGet<any>('/api/webDecoration/index?position=3')
+    return await apiGet<any>('/api/webDecoration/index?position=3&brand_type=1')
   } catch {
     return { list: [] }
   }
 })
-const list = computed<any[]>(() => {
-  // 「合作伙伴」页签始终用原接口数据，不参与装修块覆盖
-  if (activeType.value === 2) return data.value?.partner || []
-  // 「热门品牌」页签优先用后台装修块
-  const deco = decoBrand.value?.list || []
-  if (deco.length) {
-    // 映射成模板要的 {id,name,pic,url}
-    return deco.map((d: any) => ({ id: d.id, name: d.name, pic: d.pic_url, url: d.target_url }))
+// 装修块后台数据：合作品牌页签取 position=3&brand_type=2（Logo墙管理里标为合作品牌的），为空回退旧接口
+const { data: decoPartner } = await useAsyncData('partner-deco-partner', async () => {
+  try {
+    return await apiGet<any>('/api/webDecoration/index?position=3&brand_type=2')
+  } catch {
+    return { list: [] }
   }
+})
+// decoToCard：把装修块行映射成卡片要的 {id,name,pic,url}
+function decoToCard(d: any) {
+  // 装修块行字段：id 主键 / name 名称 / pic_url 图片 / target_url 跳转链接
+  return { id: d.id, name: d.name, pic: d.pic_url, url: d.target_url }
+}
+const list = computed<any[]>(() => {
+  // 「合作伙伴」页签：优先用后台装修块（合作品牌类型），没数据才回退旧接口，显示与迁移前一致
+  if (activeType.value === 2) {
+    // 取后台标为合作品牌的装修块数据
+    const list2 = decoPartner.value?.list || []
+    // 有数据就用装修块，顺序按后台排序值来
+    if (list2.length) return list2.map(decoToCard)
+    // 回退旧表 sp_partner 的 partner 组，保持旧行为兜底
+    return data.value?.partner || []
+  }
+  // 「热门品牌」页签：优先用后台装修块（热门品牌类型）
+  const deco = decoHot.value?.list || []
+  // 有数据就映射成卡片字段
+  if (deco.length) return deco.map(decoToCard)
+  // 回退旧表 sp_partner 的 hot 组
   return data.value?.hot || []
 })
 </script>

@@ -44,9 +44,14 @@ class WebDecoration extends WebBase
             $sub = (int) $this->param('sub_position', 2);
             $where[] = ['sub_position', '=', $sub ?: 2];
         }
+        // pos3「热门品牌/合作品牌」支持类型过滤：1=热门品牌 2=合作品牌；不传返回全部（兼容旧调用）
+        $brandType = (int) $this->param('brand_type', 0);
+        if ($position === 3 && in_array($brandType, [1, 2], true)) {
+            $where[] = ['brand_type', '=', $brandType];
+        }
 
         $rows = Db::name('decoration')
-            ->field('id,name,pic_url,target_url' . ($position === 4 ? ',sub_position' : ''))
+            ->field('id,name,pic_url,target_url' . ($position === 3 ? ',brand_type' : '') . ($position === 4 ? ',sub_position' : ''))
             ->where($where)
             ->order('sort desc, id asc')
             ->select()
