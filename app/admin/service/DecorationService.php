@@ -33,7 +33,10 @@ class DecorationService
         }
 
         $model = new Decoration();
-        $list  = $model->where($where)->order('sort desc, id desc')->paginate($limit);
+        // 排序规则必须与前台 WebDecoration 完全一致（sort desc, id asc）：
+        // 排序值并列时（如搬入的历史数据都是 0）后台和前台才显示同一顺序，
+        // 否则运营在后台看到的次序会和前台正好相反
+        $list  = $model->where($where)->order('sort desc, id asc')->paginate($limit);
         return dataReturn(0, 'success', $list);
     }
 
