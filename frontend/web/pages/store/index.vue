@@ -589,6 +589,8 @@ useHead({ title: '商家专区 - 电子元器件之家' })
 .st-carousel .st-shops {
   flex: 0 0 100%;
   min-width: 100%;
+  /* 行高不被拉伸：轨道高度取决于最高的一页，最后一页条目少时卡片保持自然高度，避免被拉成大空框 */
+  align-content: start;
 }
 .st-carousel__dots {
   display: flex;
