@@ -216,7 +216,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 }
 .pt-sku {
   overflow: hidden;
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--c-label);
   font-family: var(--font-mono);
   font-size: 14.5px;
@@ -240,7 +240,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   align-items: baseline;
   min-width: 0;
   color: var(--c-price);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 24px;
   white-space: nowrap;
 }
@@ -250,6 +250,7 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 }
 .pt-price b {
   font-size: 21.5px;
+  font-weight: 400;
   letter-spacing: -0.2px;
 }
 .pt-price .pt-clr {
