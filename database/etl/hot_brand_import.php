@@ -97,12 +97,22 @@ function readSheet(string $file, int $sourceId): array
         if ($name === '') {
             continue;
         }
-        // 企业名录格式（公司名/网址/命中方式）：第 3 列不是网址，而是命中来源；只要命中方式含「名称」或「经营范围」的行
-        $col3 = trim((string) ($row[2] ?? ''));
-        if (preg_match('/^https?:\/\//i', $col3) !== 1) {
-            if (strpos($col3, '名称') === false && strpos($col3, '经营范围') === false) {
+        // 前两列是「公司名 + 网址」就是企业名录格式（第 3 列是命中方式，只是筛选条件，绝不能当链接用）：
+        // 只要命中方式含「名称」或「经营范围」的行，链接取第 2 列网址，简介留空
+        $isDirectory = preg_match('/^https?:\/\//i', trim((string) ($row[1] ?? ''))) === 1;
+        if ($isDirectory) {
+            $hit = trim((string) ($row[2] ?? ''));
+            if (strpos($hit, '名称') === false && strpos($hit, '经营范围') === false) {
                 continue;
             }
+            $out[] = [
+                'name'    => $name,
+                'summary' => '',
+                'link'    => trim((string) $row[1]),
+                'tier'    => linkTier(trim((string) $row[1])),
+                'source'  => 100 + $sourceId, // 100+ 表示企业名录（第几份 Excel 就 101/102…），与 digikey/华秋等旧来源区分
+            ];
+            continue;
         }
         $dist     = trim((string) ($row[2] ?? '')); // 分销商品牌页
         $official = trim((string) ($row[3] ?? '')); // 品牌官网（可能为空）
@@ -193,6 +203,7 @@ function existingLogoMap(): array
 }
 
 // existingConnectorRows：读库里「公司名或简介含『连接器』」的现有品牌，转成与 Excel 行同构的数组（source 沿用原值），供 --merge-existing 合并
+// 上一版把 Excel 名录行导进来时，link 列被错写成命中方式（名称/经营范围…）——这类行也算命中，一并读出，由外层按 source>10 剔掉重做
 function existingConnectorRows(string $keyword): array
 {
     $rows = [];
@@ -203,6 +214,8 @@ function existingConnectorRows(string $keyword): array
             ->field('name,summary,link,source')
             ->where('name', 'like', '%' . $keyword . '%')
             ->whereOr('summary', 'like', '%' . $keyword . '%')
+            ->whereOr('link', 'like', '%名称%')
+            ->whereOr('link', 'like', '%经营范围%')
             ->select()
             ->toArray();
         foreach ($list as $r) {
@@ -246,24 +259,32 @@ foreach ($files as $idx => $f) {
 
 $brands = mergeRows($all);
 
-// 与库里现有品牌合并：只留「公司名或简介含『连接器』」的，同名（归一化后）以 Excel 为准，其余追加
+// 与库里现有品牌合并（--merge-existing）：只看上一版真正导入的 Excel 名录行（source=1 且 link 全是网址），
+// 这些行按新口径重做（原先错把命中方式写进 link、网址塞进 summary），不能当作「现有品牌」参与合并
 if ($mergeExisting) {
     try {
         Db::query('SELECT 1 FROM `sp_hot_brand` LIMIT 1');
     } catch (\Throwable $e) {
-        echo "sp_hot_brand 不存在或不可读，跳过 --merge-existing：{$e->getMessage()}\n";
+        echo "sp_hot_brand 不存在或不可读，跳过 --merge-existing：{$e->getMessage()}
+";
         $mergeExisting = false;
     }
 }
 if ($mergeExisting) {
-    $existing  = existingConnectorRows('连接器');
-    $excelKeys = [];
+    $existing   = existingConnectorRows('连接器');
+    $excelKeys  = [];
     foreach ($brands as $b) {
         $excelKeys[nameKey($b['name'])] = true;
     }
     $dupSkipped = 0;
     $added      = 0;
+    $fromExcel  = 0;
     foreach ($existing as $e) {
+        // 链接被写成命中方式（名称/经营范围…）的行，就是上一版从 Excel 导入的名录行：跳过，按本次 Excel 新口径重新导入
+        if (strpos($e['link'], '名称') !== false || strpos($e['link'], '经营范围') !== false) {
+            $fromExcel++;
+            continue;
+        }
         if (isset($excelKeys[nameKey($e['name'])])) {
             $dupSkipped++;
             continue;
@@ -274,7 +295,9 @@ if ($mergeExisting) {
     }
     $hit = count($existing) + $GLOBALS['hbEmptyLink'];
     echo "现有品牌「名称或简介含连接器」：{$hit} 条命中，链接为空丢弃 {$GLOBALS['hbEmptyLink']} 条，"
-        . "与 Excel 同名跳过 {$dupSkipped} 条，并入 {$added} 条\n";
+        . "上一版 Excel 名录行 {$fromExcel} 条按新口径重做，与本次 Excel 同名 {$dupSkipped} 条，"
+        . "保留并入 {$added} 条
+";
     $brands = mergeRows($all);
 }
 
