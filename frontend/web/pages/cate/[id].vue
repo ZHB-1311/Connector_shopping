@@ -2404,7 +2404,6 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-right: 112px;   /* 右侧留空槽给员工浮层，表头与行同步缩窄保持对齐 */
 }
 .ct-list__head,
 .ct-row {
@@ -3062,9 +3061,6 @@ watch(
     margin: 0;
     text-align: left;
   }
-  .ct-list {
-    padding-right: 0;   /* 窄屏没有右侧空槽，取消留白 */
-  }
   .ct-row > .ct-staff {
     top: auto;
     left: auto;
@@ -3072,6 +3068,17 @@ watch(
     bottom: 6px;
     transform: none;
     width: auto;
+    flex-direction: row;
+  }
+}
+/* 1280–1400px 时 container 右侧留白不足，浮层回行内右下角，避免被视口裁切（列表宽度不变） */
+@media (min-width: 1280px) and (max-width: 1400px) {
+  .ct-row > .ct-staff {
+    top: auto;
+    left: auto;
+    right: 6px;
+    bottom: 6px;
+    transform: none;
     flex-direction: row;
   }
 }
