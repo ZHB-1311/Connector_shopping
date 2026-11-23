@@ -2417,7 +2417,7 @@ watch(
     104px                 /* 价格 */
     92px                  /* 库存 */
     132px;                /* 操作：步进器+小计+两个按钮+已售 */
-  column-gap: 16px;
+  column-gap: 20px;       /* 列间距拉大到 20px，优惠券/价格/库存/操作之间更宽松 */
   position: relative;
 }
 .ct-list__head {
@@ -2683,14 +2683,14 @@ watch(
   color: var(--c-accent);
 }
 
-/* 参数：双列排布，最多 10 项 = 5 行 × 2 列；两组之间 8px 紧凑间距，5 行 ×18 + 4×7 = 118px 仍在内容区内。
+/* 参数：双列排布，最多 10 项 = 5 行 × 2 列；两组之间 4px 更紧凑，5 行 ×18 + 4×7 = 118px 仍在内容区内。
    标签列用 auto 自适应宽度（取该列最长标签），保证「额定电流」这类 4-5 字标签永不截断，
    且同列标签左缘、值左缘仍然上下对齐；em 再加 max-width 兜底超长标签 */
 .ct-params {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
   align-content: start;
-  column-gap: 8px;
+  column-gap: 4px;
   row-gap: 7px;
   min-width: 0;
   min-height: 0;
