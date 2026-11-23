@@ -313,7 +313,7 @@
               </div>
             </div>
 
-            <!-- ② 参数：双列排布，最多 6 项（3 行 × 2 列），品牌已在副信息行展示故排除 -->
+            <!-- ② 参数：双列排布，最多 10 项（5 行 × 2 列），品牌已在副信息行展示故排除 -->
             <ul class="ct-params">
               <li v-for="(a, i) in paramRows(g)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
                 <em>{{ a.name }}</em><span class="ct-params__val">{{ a.value }}</span>
@@ -358,8 +358,9 @@
               </p>
             </div>
 
-            <!-- 库存 + 包装规格：小圆点换成「现有数量」文字（表头「库存」不动），库存数走千分位；包装数用「包装」前缀分层 -->
+            <!-- 库存 + 包装规格：发货提示 → 现有数量 → 包装规格 -->
             <div class="ct-row__stock">
+              <p class="ct-row__delivery">现货最快4小时发货</p>
               <span class="ct-row__stocknum num" :title="stockText(g)"><em class="ct-row__stocklabel">现有数量</em>{{ fmtNum(g.stock) }}</span>
               <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">包装 {{ g.bzs }}{{ g.bzdw }}</span>
             </div>
@@ -874,10 +875,10 @@ function hotTierNum(g: any): number {
   // 取末档并用 tierNum 归一成数字（接口给的是「1,000+」这类字符串）
   return list.length ? tierNum(list[list.length - 1]) : 0
 }
-// paramRows：参数列要显示的行——最多 6 项（3 行 × 2 列，正好填满 150px 行高的内容区）。
+// paramRows：参数列要显示的行——最多 10 项（5 行 × 2 列，172px 行高容得下）。
 // 三层过滤：① 排除「品牌」（已在信息列副信息行展示）；② 排除空值（空参数纯粹浪费坑位）；
 // ③ 值只有 1 个字符的低信息量参数（如「排数：1」「端口数量：1」）稳定沉底，
-// 让 6 个坑位优先留给「安装方式 / 协议标准」这类真正帮用户做决策的参数
+// 让 10 个坑位优先留给「安装方式 / 协议标准」这类真正帮用户做决策的参数
 function paramRows(g: any): any[] {
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
   // 低信息量判定：值去掉首尾空格后长度 ≥2 视为有信息量，排 0；单字符值排 1 沉底
@@ -886,7 +887,7 @@ function paramRows(g: any): any[] {
     .filter((a: any) => String(a?.name || '').trim() !== '品牌')
     .filter((a: any) => String(a?.value ?? '').trim() !== '')
     .sort((a: any, b: any) => infoRank(a) - infoRank(b))
-    .slice(0, 6)
+    .slice(0, 10)
 }
 // claimableCoupon：可领取的券——已领的券在列表里没有任何信息价值，直接不渲染，避免「已领」胶囊常驻制造噪音
 const claimableCoupon = computed(() => {
@@ -2682,14 +2683,14 @@ watch(
   color: var(--c-accent);
 }
 
-/* 参数：双列排布，最多 6 项 = 3 行 × 2 列，正好填满 150px 行高的内容区。
+/* 参数：双列排布，最多 10 项 = 5 行 × 2 列；两组之间 8px 紧凑间距，5 行 ×18 + 4×7 = 118px 仍在内容区内。
    标签列用 auto 自适应宽度（取该列最长标签），保证「额定电流」这类 4-5 字标签永不截断，
    且同列标签左缘、值左缘仍然上下对齐；em 再加 max-width 兜底超长标签 */
 .ct-params {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
   align-content: start;
-  column-gap: 14px;
+  column-gap: 8px;
   row-gap: 7px;
   min-width: 0;
   min-height: 0;
@@ -2744,7 +2745,7 @@ watch(
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
+  gap: 6px;   /* 券胶囊与门槛小字拉开 */
   overflow: hidden;
 }
 /* 门槛小字：「满100可用」，比胶囊更弱一档 */
@@ -2759,13 +2760,13 @@ watch(
 .ct-row__coupon .ct-cpn__btn {
   margin-top: 0;
 }
-/* ③ 价格列：列名 → 当前单价（热红）→ 余下阶梯（灰）→ 清仓角标，全部纵向排布、顶对齐；券已独立成列 */
+/* ③ 价格列：四档梯度纵向排布、顶对齐；档间 4px 拉开，4×18 + 3×4 = 84px 仍放得下 */
 .ct-row__price {
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  gap: 0;
+  gap: 4px;
   overflow: hidden;
 }
 .ct-lad {
@@ -2801,13 +2802,21 @@ watch(
   letter-spacing: -0.2px;
 }
 
-/* ④ 库存：「现有数量」标签 + 数值 → 包装规格，顶对齐 */
+/* ④ 库存：发货提示 → 现有数量 → 包装规格，顶对齐；三行之间 4px 拉开 */
 .ct-row__stock {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 0;
+  gap: 4px;
   overflow: hidden;
+}
+/* 发货提示：10px 绿色小字，92px 库存列一行放得下 */
+.ct-row__delivery {
+  margin: 0;
+  color: var(--c-green);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
 }
 .ct-row__stocknum {
   display: inline-flex;
@@ -2827,7 +2836,6 @@ watch(
 }
 /* 包装规格：比库存数更小更淡，再配模板里的「包装」前缀，与库存数明确分成两层信息 */
 .ct-row__packunit {
-  margin-top: 2px;
   color: var(--c-label);
   font-size: 11.5px;
   line-height: 18px;
