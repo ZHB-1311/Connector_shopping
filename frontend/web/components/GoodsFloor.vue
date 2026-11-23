@@ -122,7 +122,8 @@
                       </tr>
                       <tr>
                         <th width="80">包装方式</th>
-                        <td>{{ packaging }}</td>
+                        <!-- 包装方式可点复制：复用商品料号的 copyText 和 .copy-txt，复制成功弹「复制成功」toast -->
+                        <td><span class="copy-txt" @click="copyText(packaging, 'pack')">{{ packaging }}</span></td>
                       </tr>
                       <tr>
                         <th width="80">商品重量</th>
