@@ -509,14 +509,9 @@ function toggleMergeAlts() {
 /* 商品展示模块锚点：翻页后滚动到这里而不是回到页首 */
 const listRef = ref<HTMLElement | null>(null)
 
-/* ===== 视图偏好：改用 cookie 持久化，保证 SSR 与客户端首帧一致 ===== */
-// 之前用 sessionStorage：服务端读不到、只能渲染 grid，客户端却读成 table，
-// 整块 v-if/v-else 的 DOM 结构对不上 → hydration 交错复用（图片撑爆、网格/列表元素混排）。
-// cookie 会随请求头到服务端，两端拿到同一个值，首帧结构完全一致；跳详情返回也仍保持列表视图。
-const viewCookie = useCookie<string>('cate-view', { maxAge: 60 * 60 * 24 * 30, path: '/' })
-const viewMode = ref<'grid' | 'table'>(viewCookie.value === 'table' ? 'table' : 'grid')
-// 视图一变就写回 cookie
-watch(viewMode, (v: 'grid' | 'table') => { viewCookie.value = v })
+/* ===== 视图模式：只在当前页面有效，进新分类一律回到网格 ===== */
+// 不再读写 cookie：服务端与客户端首帧都从 grid 开始，既避免 hydration 结构错位，也不把上一次的列表视图带过去
+const viewMode = ref<'grid' | 'table'>('grid') // 初始值固定为网格，工具栏高亮与列表/网格分支都读这个 ref
 
 /* ===== 对比栏状态：只在客户端挂载后参与渲染，避免 SSR/客户端首帧不一致 ===== */
 // compareList：setup 顶层只取一次全局状态（useCompare 内部会注册 watch，
@@ -1357,6 +1352,8 @@ watch(
     resKeyword.value = String(route.query.search || '')
     if (id.value !== __lastCateId) {
       __lastCateId = id.value
+      // 换分类时强制回到网格：Nuxt 复用同一页面组件实例，ref 不会自己重置
+      viewMode.value = 'grid'
       await loadMeta()
     }
     await loadGoods()
