@@ -232,8 +232,8 @@
           <p>没有找到符合条件的商品</p>
         </div>
 
-        <!-- 列表视图：单行七列（图 / 料号·名称·副信息·工具 / 参数 / 价格 / 库存 / 数量 / 操作），
-             整行固定 164px 高，各列纵向铺满、底部按钮与步进器贴底对齐，行与行高度完全一致 -->
+        <!-- 列表视图：单行七列（图 / 料号·名称·副信息·工具 / 参数 / 优惠券 / 价格 / 库存 / 操作），
+             购买数量已并入操作列（步进器+小计在按钮上方），行高 172px 容纳合并后的纵向内容 -->
         <div v-else-if="viewMode === 'table'" class="ct-list">
           <div class="ct-list__head">
             <span class="ct-list__hc ct-list__hc--media"></span>
@@ -242,7 +242,6 @@
             <span class="ct-list__hc">优惠券</span>
             <span class="ct-list__hc">价格</span>
             <span class="ct-list__hc">库存</span>
-            <span class="ct-list__hc">购买数量</span>
             <span class="ct-list__hc ct-list__hc--acts">操作</span>
           </div>
           <article
@@ -365,21 +364,19 @@
               <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">包装 {{ g.bzs }}{{ g.bzdw }}</span>
             </div>
 
-            <!-- 购买数量：步进器在上、小计在下（先因后果）；小计不再用热红，只保留单价一处红 -->
-            <div class="ct-row__qty">
-              <div class="ct-stepper">
-                <button type="button" aria-label="减少" @click="decQty(g)">−</button>
-                <input v-model.number="qty[g.id]" type="text">
-                <button type="button" aria-label="增加" @click="incQty(g)">+</button>
-              </div>
-              <p class="ct-row__total">
-                <span>小计</span>
-                <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
-              </p>
-            </div>
-
-            <!-- 操作：按钮与步进器同基线（上 34px 按钮行对齐步进器，下 34px 立即采购对齐小计） -->
+            <!-- 操作：购买数量（步进器在上、小计在下）并入本列并置于按钮上方，原按钮与已售整体下移 -->
             <div class="ct-row__acts">
+              <div class="ct-row__qty">
+                <div class="ct-stepper">
+                  <button type="button" aria-label="减少" @click="decQty(g)">−</button>
+                  <input v-model.number="qty[g.id]" type="text">
+                  <button type="button" aria-label="增加" @click="incQty(g)">+</button>
+                </div>
+                <p class="ct-row__total">
+                  <span>小计</span>
+                  <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
+                </p>
+              </div>
               <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
               <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
               <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ fmtNum(g.sales) }}+</p>
@@ -2400,9 +2397,9 @@ watch(
   line-height: 20px;
 }
 
-/* ===== 列表视图：固定 150px 行高的八列单行栅格 =====
-   图 104 | 料号/名称/副信息/工具 | 参数（双列）| 优惠券 | 价格 | 库存 | 数量 | 操作
-   整行高度恒定（不随内容多少变化），各列纵向铺满、按钮/步进器贴底，行与行严格对齐 */
+/* ===== 列表视图：固定 172px 行高的七列单行栅格 =====
+   图 187 | 料号/名称/副信息/工具 | 参数（双列）| 优惠券 | 价格 | 库存 | 操作（数量+按钮+已售）
+   购买数量并入操作列：步进器+小计在上、按钮与已售依次下移；行高 172px 保证「已售」不被裁 */
 .ct-list {
   display: flex;
   flex-direction: column;
@@ -2418,8 +2415,7 @@ watch(
     88px                  /* 优惠券 */
     104px                 /* 价格 */
     92px                  /* 库存 */
-    92px                  /* 数量 */
-    104px;                /* 操作 */
+    132px;                /* 操作：步进器+小计+两个按钮+已售 */
   column-gap: 16px;
   position: relative;
 }
@@ -2438,8 +2434,8 @@ watch(
 }
 
 .ct-row {
-  /* 固定行高：内容再多也只在格子里省略，不把行撑高 */
-  height: 150px;
+  /* 固定行高：合并数量到操作列后纵向内容变多，172px 才能完整放下且行高一致 */
+  height: 172px;
   box-sizing: border-box;
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
@@ -2450,7 +2446,7 @@ watch(
   background: #fff;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   content-visibility: auto;
-  contain-intrinsic-size: 150px;
+  contain-intrinsic-size: 172px;
 }
 .ct-row:hover {
   background: var(--c-bg);
@@ -2465,8 +2461,7 @@ watch(
 .ct-row__coupon  { grid-area: 1 / 4; }
 .ct-row__price   { grid-area: 1 / 5; }
 .ct-row__stock   { grid-area: 1 / 6; }
-.ct-row__qty     { grid-area: 1 / 7; }
-.ct-row__acts    { grid-area: 1 / 8; }
+.ct-row__acts    { grid-area: 1 / 7; }
 
 /* 员工操作浮层：贴在图片左下角，横向排布，悬浮时出现；
    绝对定位 + 白底，不参与栅格，因此不会把行撑高（原来用 padding-bottom 让步进器错位） */
@@ -2873,17 +2868,13 @@ watch(
   cursor: default;
 }
 
-/* ⑤ 数量：步进器在上、小计在下；上沿 18px 对齐库存/价格的「数字行」（减去 col-label 的 20px 高），
-   下沿与「立即采购」按钮垂直中心对齐 */
+/* ⑤ 数量（已在操作列内）：步进器在上、小计在下，gap 与按钮一致 */
 .ct-row__qty {
   display: flex;
-  min-height: 0;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 4px;      /* 与操作列按钮间距一致，小计才能和「立即采购」逐行对齐 */
-  overflow: hidden;
+  gap: 4px;
 }
-/* 步进器高度与按钮一致（34px），宽度铺满 92px 窄列 */
+/* 步进器高度与按钮一致（34px），宽度铺满操作列 */
 .ct-row__qty .ct-stepper {
   width: 100%;
   height: 34px;
@@ -2918,18 +2909,18 @@ watch(
   color: var(--c-label);
   font-weight: 500;
 }
-/* ⑥ 操作：顶对齐——第 1 个按钮与步进器同行、第 2 个与「小计」同行，四列自然成横线 */
+/* ⑥ 操作：数量块 → 加入购物车 → 立即采购 → 已售，纵向依次下移；gap 收窄到 3px 让四行塞进 172px 行高 */
 .ct-row__acts {
   display: flex;
   min-height: 0;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 3px;
   overflow: hidden;
 }
-/* 已售：跟着「立即采购」走，不单独占一行按钮高度 */
+/* 已售：跟着「立即采购」走，不单独占一行按钮高度；去掉上边距省出 2px 防裁切 */
 .ct-row__sold {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--c-label);
   font-size: 12px;
   line-height: 1.4;
@@ -2987,7 +2978,6 @@ watch(
   .ct-row__coupon,
   .ct-row__price,
   .ct-row__stock,
-  .ct-row__qty,
   .ct-row__acts {
     grid-area: auto;
     grid-column: 2;
@@ -3043,8 +3033,7 @@ watch(
     align-self: center;
     margin-top: 0;
   }
-  .ct-row__stock,
-  .ct-row__qty {
+  .ct-row__stock {
     display: none;
   }
   .ct-row__acts {
@@ -3055,6 +3044,19 @@ watch(
     justify-content: flex-start;
     gap: 10px;
     overflow: visible;
+  }
+  /* 窄屏数量块占整行、横排；按钮另起一行 */
+  .ct-row__acts .ct-row__qty {
+    flex: 0 0 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .ct-row__acts .ct-row__qty .ct-stepper {
+    width: auto;
+  }
+  .ct-row__acts .ct-row__qty .ct-stepper input {
+    width: 56px;
   }
   .ct-row__acts .ct-btn {
     width: auto;
