@@ -2404,6 +2404,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-right: 112px;   /* 右侧留空槽给员工浮层，表头与行同步缩窄保持对齐 */
 }
 .ct-list__head,
 .ct-row {
@@ -2440,13 +2441,12 @@ watch(
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
   padding: 10px 16px;
-  overflow: hidden;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-line);   /* 原 overflow:hidden 已删，浮层才能溢出到行右边外 */
   border-radius: var(--r-sm);
   background: #fff;
   transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: 172px;
+  /* content-visibility:auto 自带 paint containment 会裁掉溢出的员工浮层，改用 layout/style 隔离保住性能 */
+  contain: layout style;
 }
 .ct-row:hover {
   background: var(--c-bg);
@@ -2463,27 +2463,21 @@ watch(
 .ct-row__stock   { grid-area: 1 / 6; }
 .ct-row__acts    { grid-area: 1 / 7; }
 
-/* 员工操作浮层：贴在图片左下角，横向排布，悬浮时出现；
-   绝对定位 + 白底，不参与栅格，因此不会把行撑高（原来用 padding-bottom 让步进器错位） */
-/* 员工浮层：贴行右下角、横向排列（左 auto + 右 16px，宽度随内容向左生长）；
-   绝对定位不参与栅格，所以出现时不会改变 150px 行高 */
+/* 员工浮层：移到行右侧外的预留空槽里、竖排居中；绝对定位不参与栅格，不改变行高 */
 .ct-row > .ct-staff {
-  top: auto;
-  left: auto;
-  right: 16px;
-  bottom: 6px;
+  top: 50%;
+  left: calc(100% + 8px);   /* 从行右边缘往外 8px，落进 .ct-list 预留的空槽 */
+  right: auto;
+  bottom: auto;
+  transform: translateY(-50%);
   width: auto;
-  flex-direction: row;
-  justify-content: flex-end;
+  flex-direction: column;   /* 两个按钮竖排，空槽宽度够且不压行内内容 */
+  justify-content: center;
   gap: 6px;
   padding: 6px;
   border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 1px 6px rgba(15, 23, 42, 0.12);
-}
-/* 员工浮层是绝对定位的，行高不再需要额外留白 */
-.ct-row.is-hasstaff {
-  padding-bottom: 10px;
 }
 
 /* ---- 图片：横版框（470:326.73 竞品同款比例）放大到填满 150 行的内容区：宽 187 → 高自动 ≈130。
@@ -3068,8 +3062,15 @@ watch(
     margin: 0;
     text-align: left;
   }
+  .ct-list {
+    padding-right: 0;   /* 窄屏没有右侧空槽，取消留白 */
+  }
   .ct-row > .ct-staff {
+    top: auto;
+    left: auto;
     right: 6px;
+    bottom: 6px;
+    transform: none;
     width: auto;
     flex-direction: row;
   }
