@@ -2462,21 +2462,25 @@ watch(
 .ct-row__stock   { grid-area: 1 / 6; }
 .ct-row__acts    { grid-area: 1 / 7; }
 
-/* 员工浮层：移到行右侧外的预留空槽里、竖排居中；绝对定位不参与栅格，不改变行高 */
+/* 员工浮层：移到行右侧容器留白里、竖排居中；绝对定位不参与栅格，不改变行高 */
 .ct-row > .ct-staff {
   top: 50%;
-  left: calc(100% + 8px);   /* 从行右边缘往外 8px，落进 .ct-list 预留的空槽 */
+  left: calc(100% + 8px);   /* 从行右边缘往外 8px，借 container 两侧留白显示 */
   right: auto;
   bottom: auto;
   transform: translateY(-50%);
   width: auto;
-  flex-direction: column;   /* 两个按钮竖排，空槽宽度够且不压行内内容 */
+  flex-direction: column;   /* 两个按钮竖排，不占行内宽度 */
   justify-content: center;
   gap: 6px;
   padding: 6px;
   border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 1px 6px rgba(15, 23, 42, 0.12);
+}
+/* 员工浮层两按钮等宽：竖排时「加入海报」不再比「加入信息单」窄，右边对齐 */
+.ct-row > .ct-staff :deep(.ct-staff__btn) {
+  width: 92px;   /* 「加入信息单」5 字 + padding 在 13px 下约 87px，92px 容得下且 loading 态「加入中…」不变形 */
 }
 
 /* ---- 图片：横版框（470:326.73 竞品同款比例）放大到填满 150 行的内容区：宽 187 → 高自动 ≈130。
