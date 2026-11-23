@@ -342,13 +342,13 @@
               <span v-else class="ct-params__na">—</span>
             </div>
 
-            <!-- 价格：当前档位+单价（红，档位跟数量走）+ 余下阶梯（灰，档位号用 tierNum 归一避免出现「100++」）；券已独立成列不再挂在这里 -->
+            <!-- 价格：当前档位+单价 + 余下阶梯，共四档；只有第四档（批量价）标红，其余灰；档位号用 tierNum 归一避免「100++」 -->
             <div class="ct-row__price">
-              <div class="ct-lad">
+              <div class="ct-lad" :class="{ 'is-hot': tierNum(rowUnitTier(g).tier) === hotTierNum(g) }">
                 <span class="ct-lad__q">{{ rowTierLabel(g) }}</span>
                 <b class="ct-lad__p num">{{ rowUnitText(g) }}</b>
               </div>
-              <div v-for="(t, i) in ladderTail(g)" :key="i" class="ct-lad is-tail">
+              <div v-for="(t, i) in ladderTail(g)" :key="i" class="ct-lad" :class="{ 'is-hot': tierNum(t) === hotTierNum(g) }">
                 <span class="ct-lad__q">{{ tierNum(t) }}+</span>
                 <b class="ct-lad__p num">¥{{ t.price }}</b>
               </div>
@@ -359,14 +359,9 @@
               </p>
             </div>
 
-            <!-- 库存 + 包装规格：圆点着色跟数字（红/绿/橙），库存数走千分位；包装数与库存数是两类信息，
-                 用「包装」前缀 + 更小更淡的字明确分层，避免把「包装 1000编带」误读成库存 -->
+            <!-- 库存 + 包装规格：小圆点换成「现有数量」文字（表头「库存」不动），库存数走千分位；包装数用「包装」前缀分层 -->
             <div class="ct-row__stock">
-              <span
-                class="ct-row__stocknum num"
-                :class="stockLevel(g)"
-                :title="stockText(g)"
-              ><i />{{ fmtNum(g.stock) }}</span>
+              <span class="ct-row__stocknum num" :title="stockText(g)"><em class="ct-row__stocklabel">现有数量</em>{{ fmtNum(g.stock) }}</span>
               <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">包装 {{ g.bzs }}{{ g.bzdw }}</span>
             </div>
 
@@ -862,17 +857,25 @@ function rowUnitText(g: any): string {
   const p = rowUnitPrice(g)
   return p > 0 ? `¥${p}` : '面议'
 }
-// ladderTail：首行红色当前档之外的灰色阶梯档，最多 2 档。
-// 首行档位现在跟随数量（rowTierLabel），灰档必须排除「当前生效档」本身，否则改数量后当前档会一红一灰重复出现；
-// 优先展示比当前档更大的数量档（更低价，引导加量采购），当前已是最大档时回退展示更小的档
+// ladderTail：价格列首行之外的阶梯档，最多 3 档（连首行共 4 档）；优先展示比当前档更大的数量档（更低价，引导加量采购）
 function ladderTail(g: any): any[] {
+  // 先取接口的梯度数组，字段缺失时按空数组处理，避免 .slice 报错
   const list = Array.isArray(g?.listprice) ? g.listprice : []
-  // 没有命中档（走接口价兜底）：退回旧的取法——跳过第一档取 2 档
+  // 当前生效档的下标，由数量解析出来；用它把当前档从灰档里排除，避免同一档一红一灰重复出现
   const hit = rowUnitTier(g).idx
-  if (hit < 0) return list.slice(1, 3)
-  // 比当前档更大的所有档；当前已是最大档时改取更小的档
+  // 没有命中档（走接口价兜底）：从第 2 档起取 3 档，凑满四档展示
+  if (hit < 0) return list.slice(1, 4)
+  // 取比当前档更大的所有档；当前已是最大档时改取更小的档
   const upper = list.slice(hit + 1)
-  return (upper.length ? upper : list.slice(0, hit)).slice(0, 2)
+  // 最多留 3 档，和首行加起来正好四档
+  return (upper.length ? upper : list.slice(0, hit)).slice(0, 3)
+}
+// hotTierNum：四档里最后一档（批量价）的档位号；首行和灰档都用它跟自身档位号比对，决定谁标红
+function hotTierNum(g: any): number {
+  // 先兜底成数组；空梯度返回 0，此时首行的 tierNum 也是 0，首行自动标红，不至于一处红都没有
+  const list = Array.isArray(g?.listprice) ? g.listprice : []
+  // 取末档并用 tierNum 归一成数字（接口给的是「1,000+」这类字符串）
+  return list.length ? tierNum(list[list.length - 1]) : 0
 }
 // paramRows：参数列要显示的行——最多 6 项（3 行 × 2 列，正好填满 150px 行高的内容区）。
 // 三层过滤：① 排除「品牌」（已在信息列副信息行展示）；② 排除空值（空参数纯粹浪费坑位）；
@@ -2793,20 +2796,20 @@ watch(
   color: var(--c-ink-2);
   font-weight: 600;
 }
-/* 首行=当前生效单价：热红加粗、字号放大，全行唯一的强调色；左对齐与下方阶梯同轴 */
-.ct-lad:not(.is-tail) .ct-lad__p {
+/* 前三档统一灰：当前档只作参考，中间档不跟主价抢注意力 */
+.ct-lad .ct-lad__p {
+  color: var(--c-label);
+  font-weight: 500;
+}
+/* 第四档（批量价）热红加粗：唯一强调色；档位不足四档时末档自动顶上 */
+.ct-lad.is-hot .ct-lad__p {
   color: var(--c-hot);
   font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.2px;
 }
-/* 余下阶梯档：弱化成灰，不跟主价抢注意力 */
-.ct-lad.is-tail .ct-lad__p {
-  color: var(--c-label);
-  font-weight: 500;
-}
 
-/* ④ 库存：列名 → 数值（圆点着色）→ 包装规格，顶对齐 */
+/* ④ 库存：「现有数量」标签 + 数值 → 包装规格，顶对齐 */
 .ct-row__stock {
   display: flex;
   min-height: 0;
@@ -2817,21 +2820,19 @@ watch(
 .ct-row__stocknum {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   color: var(--c-ink-2);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 18px;
 }
-.ct-row__stocknum i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c-line);
-  flex: 0 0 auto;
+/* 标签取代原圆点：更小更淡，避免「现有数量 12,345」把 92px 库存列挤爆 */
+.ct-row__stocklabel {
+  margin-right: 3px;
+  color: var(--c-label);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
 }
-.ct-row__stocknum.is-in i { background: var(--c-green); }
-.ct-row__stocknum.is-low i { background: var(--c-warn); }
 /* 包装规格：比库存数更小更淡，再配模板里的「包装」前缀，与库存数明确分成两层信息 */
 .ct-row__packunit {
   margin-top: 2px;
