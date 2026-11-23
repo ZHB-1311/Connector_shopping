@@ -179,11 +179,22 @@ const dockPrice = computed(() => {
   return Number(activeDetail.value?.price || 0)
 })
 
+// scrollToFloor：点左侧 N F 按钮时，把该楼层商品卡顶部对齐视口顶部，避免上方露出上一层的残余内容
 function scrollToFloor(n: number) {
+  // 只在浏览器端滚动，SSR 阶段没有 window 对象
   if (!import.meta.client) return
+  // 先把高亮切到目标楼层，按钮状态立即响应，不等平滑滚动结束
   activeFloor.value = n
+  // 取该楼层锚点（GoodsFloor.vue 根节点 id="p楼层"，即商品卡顶部）
   const el = document.getElementById('p' + n)
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' })
+  // 锚点还没渲染就直接退出，避免取位置报错
+  if (!el) return
+  // 锚点的文档绝对 Y = 当前视口内位置 + 已滚过的距离
+  const top = el.getBoundingClientRect().top + window.pageYOffset
+  // 首层可能在首屏内算出负值，夹到 0 防止被拉回页面最顶
+  const target = Math.max(0, top)
+  // 平滑滚动：卡片顶部落在视口顶部，不再有 -80 的提前量
+  window.scrollTo({ top: target, behavior: 'smooth' })
 }
 
 /* ---------- 站内轻提示 ---------- */
@@ -229,10 +240,20 @@ async function onDockBuy() {
    图片 / PDF(iframe) 逐步加载会让页面高度变化，单次滚动容易落偏，
    故在 hydration 后按几档延时重试，并在用户手动滚动后立即停止接管。 */
 let userScrolled = false
+// scrollToRouteFloor：直达非首层商品链接时，把该楼层商品卡顶部对齐视口顶部（无动画）
 function scrollToRouteFloor() {
+  // 用户自己滚动过就停止接管，避免抢走用户的滚动位置
   if (userScrolled) return
+  // 取当前商品所在楼层的锚点
   const el = document.getElementById('p' + routeFloor.value)
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'auto' })
+  // 锚点还没渲染就跳过，等下一次延时重试
+  if (!el) return
+  // 锚点的文档绝对 Y = 视口内位置 + 已滚距离
+  const top = el.getBoundingClientRect().top + window.pageYOffset
+  // 首层可能算出负值，夹到 0 防止跳回页面最顶
+  const target = Math.max(0, top)
+  // 无动画立即定位：卡片顶部贴住视口顶部，顶部不残留上一层数据
+  window.scrollTo({ top: target, behavior: 'auto' })
 }
 
 onMounted(() => {
