@@ -41,6 +41,7 @@ $files = [];
 $logoDir = '';
 $keepDist = false;
 $mergeExisting = false; // 保留库里「公司名或简介含『连接器』」的现有品牌，与 Excel 合并
+$codeOnly = false; // 只按现有表里的 name 重算 code（不删不插，id 不变），不需要 Excel
 foreach ($args as $a) {
     if (strpos($a, '--logo=') === 0) {
         $logoDir = substr($a, 7);
@@ -48,6 +49,8 @@ foreach ($args as $a) {
         $keepDist = true; // 保留分销商品牌页链接（默认剔除，只收品牌官网）
     } elseif ($a === '--merge-existing') {
         $mergeExisting = true;
+    } elseif ($a === '--code-only') {
+        $codeOnly = true;
     } elseif (strpos($a, '--') === 0) {
         fwrite(STDERR, "未知参数：{$a}\n");
         exit(1);
@@ -55,8 +58,9 @@ foreach ($args as $a) {
         $files[] = $a;
     }
 }
-if (!in_array($mode, ['dry', 'run'], true) || !$files) {
-    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>] [--keep-dist] [--merge-existing]\n");
+if (!in_array($mode, ['dry', 'run'], true) || (!$files && !$codeOnly)) {
+    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>] [--keep-dist] [--merge-existing]\n"
+        . "      php database/etl/hot_brand_import.php dry|run --code-only\n");
     exit(1);
 }
 if ($logoDir !== '' && !is_dir($logoDir)) {
@@ -159,11 +163,72 @@ function mergeRows(array $rows): array
     return array_values($best);
 }
 
-// letterOf：取公司名首字符的大写字母；数字/中文等非 A-Z 归到 #
+// PINYIN_FIRST：常见汉字 → 拼音首字母（只收公司名高频开头字，如上→S、东→D、万→W、深→S）；
+// 服务器未必装 pinyin 扩展，所以不依赖扩展，查不到的字落到 #。要补字就往对应字母里追加
+const PINYIN_FIRST = [
+    'A' => '安阿爱奥艾埃敖澳鞍昂案按暗凹',
+    'B' => '北百宝博波白贝碧边标滨邦板保本比必斌冰步布宾斑彬玻柏拜办班',
+    'C' => '长成创超川重常晨纯磁从翠慈彩灿仓沧草册查察昌畅潮承城充赤冲崇春存策次赐粗村崔',
+    'D' => '东大第电迪达德鼎丹敦道登帝点店定冬动洞都斗独度端对多朵',
+    'E' => '二尔鄂俄恩额',
+    'F' => '飞丰富方福凤佛风复帆凡范房菲汾枫封峰奉伏孚芙阜',
+    'G' => '广东高国光赣甘公工冠港管规贵桂果钢',
+    'H' => '华海宏航和合恒汇惠禾豪翰鸿浩哈汉杭好昊皇慧辉虹沪湖淮环晖',
+    'J' => '江捷精嘉金建吉劲京晶景九玖巨骏杰进津锦靖聚均君军',
+    'K' => '科凯康可控昆开创柯肯孔库快宽坤',
+    'L' => '联立龙林力利蓝来乐雷良亮辽灵六隆鲁路铝绿仑罗洛落凌领朗',
+    'M' => '名美明民贸敏木目马麦满茂梅蒙米密铭模牧姆迈',
+    'N' => '宁波南能农内耐诺暖纽',
+    'O' => '欧鸥偶',
+    'P' => '品平普朋派鹏珀磐沛',
+    'Q' => '全前青庆乾千企清晴区泉群启奇琦',
+    'R' => '日瑞润荣人仁软如',
+    'S' => '三上深生世市思晟森盛硕胜双水电舍苏速穗山海商邵申沈升十石视仕数顺四泗隋孙所圣诗',
+    'T' => '天通太同特泰台田铁听拓腾体图途团唐涛',
+    'W' => '五万威维网唯王文伟无吴午物武务薇蔚卫稳沃微玮',
+    'X' => '新西鑫信星翔协兴先旭讯炫希熙玺夏贤县线香祥向象芯雄秀轩迅欣',
+    'Y' => '一宇易远源亿优云亚永阳越元业英移友有育原院约韵岳益意毅杨燕宜昱煜瑜于',
+    'Z' => '中智正众卓展子志兆振镇之知直洲株珠住建庄自总邹尊仲忠铸壮',
+];
+// PINYIN_FIX：单字表没覆盖到、或容易被归错公司的开头字，直接指定首字母（查字时先查这里，再查 PINYIN_FIRST）；新导入/跑 --code-only 都会用它
+const PINYIN_FIX = [
+    '浙' => 'Z', '温' => 'W', '郑' => 'Z', '张' => 'Z', '汕' => 'S', '上' => 'S',
+    '陕' => 'S', '鹤' => 'H', '扬' => 'Y', '谷' => 'G', '格' => 'G', '胡' => 'H',
+    '连' => 'L', '河' => 'H', '灏' => 'H', '芜' => 'W', '莫' => 'M', '莱' => 'L',
+    '漫' => 'M', '赫' => 'H', '隽' => 'J', '韩' => 'H', '骅' => 'H', '鹰' => 'Y',
+    '徐' => 'X', '挺' => 'T', '曼' => 'M', '桑' => 'S', '瀛' => 'Y', '强' => 'Q',
+    '勤' => 'Q', '包' => 'B', '卡' => 'K', '屿' => 'Y', '神' => 'S', '亘' => 'G',
+    '任' => 'R', '加' => 'J', '为' => 'W', '藤' => 'T', '脉' => 'M',
+];
+
+// letterOf：给公司名算首字母——英文/拼音开头的取首字母；中文名按拼音首字母（上→S、东→D）；查不到归 #
 function letterOf(string $name): string
 {
-    $c = strtoupper(mb_substr($name, 0, 1, 'UTF-8'));
-    return ($c >= 'A' && $c <= 'Z') ? $c : '#';
+    // 转大写并去空白，英文名直接取字母
+    $s = strtoupper(trim($name));
+    // 空名称没有首字母
+    if ($s === '') {
+        return '#';
+    }
+    // 取第一个字符（多字节安全，中文按「一个字」取）
+    $c = mb_substr($s, 0, 1, 'UTF-8');
+    // 英文/拼音开头：A-Z 直接返回
+    if ($c >= 'A' && $c <= 'Z') {
+        return $c;
+    }
+    // 先查修正表：单字表里没有或归错公司的字在这里直接给定
+    if (isset(PINYIN_FIX[$c])) {
+        return PINYIN_FIX[$c];
+    }
+    // 中文名：再在单字对照表里找这个字属于哪个字母
+    foreach (PINYIN_FIRST as $letter => $chars) {
+        // 表中含这个字就返回该字母
+        if (mb_strpos($chars, $c, 0, 'UTF-8') !== false) {
+            return $letter;
+        }
+    }
+    // 数字、表外汉字、标点统一归 #
+    return '#';
 }
 
 // scanLogoDir：扫描 logo 目录，返回「归一化公司名 → /storage/hot_brands_logo/已编码文件名」
@@ -203,20 +268,19 @@ function existingLogoMap(): array
 }
 
 // existingConnectorRows：读库里「公司名或简介含『连接器』」的现有品牌，转成与 Excel 行同构的数组（source 沿用原值），供 --merge-existing 合并
-// 上一版把 Excel 名录行导进来时，link 列被错写成命中方式（名称/经营范围…）——这类行也算命中，一并读出，由外层按 source>10 剔掉重做
+// 上一版把 Excel 名录行导进来时 link 被错写成命中方式（名称/经营范围…），这类行也一并读出，由外层剔除、按 Excel 重做
 function existingConnectorRows(string $keyword): array
 {
     $rows = [];
     $GLOBALS['hbEmptyLink'] = 0; // 链接为空被丢弃的行数，外层只用于日志
     try {
-        // 用标量三参 where(...)->whereOr(...)：whereOr 传数组会被渲染成 AND，导致只命中「名称和简介都含」
-        $list = Db::name('hot_brand')
-            ->field('name,summary,link,source')
-            ->where('name', 'like', '%' . $keyword . '%')
-            ->whereOr('summary', 'like', '%' . $keyword . '%')
-            ->whereOr('link', 'like', '%名称%')
-            ->whereOr('link', 'like', '%经营范围%')
-            ->select()
+        // 先用标量三参的条件组把四条 OR 包起来，再 AND status：否则 whereOr 会跟后面的条件串成 AND，只命中「名称和简介都含」等窄口径
+        $list = Db::name('hot_brand')->where(function ($q) use ($keyword) {
+            $q->where('name', 'like', '%' . $keyword . '%')
+                ->whereOr('summary', 'like', '%' . $keyword . '%')
+                ->whereOr('link', 'like', '%名称%')
+                ->whereOr('link', 'like', '%经营范围%');
+        })->field('name,summary,link,source')->select()
             ->toArray();
         foreach ($list as $r) {
             // 链接为空的老数据点了没地方去，与新导入口径一致直接丢弃
@@ -237,6 +301,75 @@ function existingConnectorRows(string $keyword): array
         exit(1);
     }
     return $rows;
+}
+
+// codeOnlyMode：--code-only 模式——只按表里现有 name 重算 code（不删不插、id 不变），先把旧值写进回滚 SQL 再更新；dry 只打印将变化的行
+function codeOnlyMode(bool $dry): void
+{
+    // 读出全表的 id/name/code（只这三列，量小）
+    $list = Db::name('hot_brand')->field('id,name,code')->select()->toArray();
+    // 收集将要变化的行：{id, name, 旧code, 新code}
+    $changes = [];
+    foreach ($list as $r) {
+        // 按新规则算首字母
+        $new = letterOf((string) $r['name']);
+        // 只处理真正变化的行，已正确的是幂等的
+        if ($new !== strtoupper((string) $r['code'])) {
+            $changes[] = ['id' => (int) $r['id'], 'name' => $r['name'], 'old' => $r['code'], 'new' => $new];
+        }
+    }
+    // 打印分布便于核对
+    $dist = [];
+    foreach ($list as $r) {
+        // 新的首字母统计
+        $c = letterOf((string) $r['name']);
+        $dist[$c] = ($dist[$c] ?? 0) + 1;
+    }
+    ksort($dist);
+    echo "共 " . count($list) . " 行，将修正 " . count($changes) . " 行；新分布：" . json_encode($dist, JSON_UNESCAPED_UNICODE) . "\n";
+    foreach (array_slice($changes, 0, 15) as $c) {
+        // 抽样展示 名称 旧→新
+        echo "  #{$c['id']} {$c['name']}：{$c['old']} → {$c['new']}\n";
+    }
+    // dry 到此为止
+    if ($dry) {
+        echo "（dry：只统计，未写库）\n";
+        return;
+    }
+    // 回滚 SQL 落到备份目录，逐行把旧值写回去，边写边用
+    $bak = BACKUP_DIR . '/hot_brand_code_rollback_' . date('Ymd_His') . '.sql';
+    $fh = @fopen($bak, 'w');
+    if (!$fh) {
+        fwrite(STDERR, "备份目录不可写：{$bak}（先 chmod 777 该目录或改用 root 跑）\n");
+        exit(1);
+    }
+    foreach ($changes as $c) {
+        // 每行一条 UPDATE 还原旧 code
+        fwrite($fh, "UPDATE `sp_hot_brand` SET `code`=" . quoteSql($c['old']) . " WHERE `id`=" . $c['id'] . ";\n");
+    }
+    fclose($fh);
+    echo "回滚 SQL：{$bak}\n";
+    // 事务内逐行更新，出异常整体回滚
+    Db::startTrans();
+    try {
+        foreach ($changes as $c) {
+            // 只改这一行的 code
+            Db::name('hot_brand')->where('id', $c['id'])->update(['code' => $c['new']]);
+        }
+        Db::commit();
+    } catch (\Throwable $e) {
+        Db::rollback();
+        fwrite(STDERR, "更新失败，已回滚：{$e->getMessage()}\n");
+        exit(1);
+    }
+    echo "完成：已更新 " . count($changes) . " 行 code\n";
+}
+
+// 先单独处理 --code-only：不读 Excel，直接改完退出
+if ($codeOnly) {
+    // dry 只打印不写库
+    codeOnlyMode($mode === 'dry');
+    exit(0);
 }
 
 // quoteSql：备份 dump 用的字符串转义（反斜杠 + 单引号）
