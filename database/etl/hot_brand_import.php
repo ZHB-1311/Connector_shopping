@@ -40,11 +40,14 @@ $args  = array_slice($argv, 2);
 $files = [];
 $logoDir = '';
 $keepDist = false;
+$mergeExisting = false; // 保留库里「公司名或简介含『连接器』」的现有品牌，与 Excel 合并
 foreach ($args as $a) {
     if (strpos($a, '--logo=') === 0) {
         $logoDir = substr($a, 7);
     } elseif ($a === '--keep-dist') {
         $keepDist = true; // 保留分销商品牌页链接（默认剔除，只收品牌官网）
+    } elseif ($a === '--merge-existing') {
+        $mergeExisting = true;
     } elseif (strpos($a, '--') === 0) {
         fwrite(STDERR, "未知参数：{$a}\n");
         exit(1);
@@ -53,7 +56,7 @@ foreach ($args as $a) {
     }
 }
 if (!in_array($mode, ['dry', 'run'], true) || !$files) {
-    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>] [--keep-dist]\n");
+    fwrite(STDERR, "用法：php database/etl/hot_brand_import.php dry|run <excel1> [excel2 ...] [--logo=<目录>] [--keep-dist] [--merge-existing]\n");
     exit(1);
 }
 if ($logoDir !== '' && !is_dir($logoDir)) {
@@ -93,6 +96,13 @@ function readSheet(string $file, int $sourceId): array
         $name = preg_replace('/\s+/u', ' ', trim((string) ($row[0] ?? '')));
         if ($name === '') {
             continue;
+        }
+        // 企业名录格式（公司名/网址/命中方式）：第 3 列不是网址，而是命中来源；只要命中方式含「名称」或「经营范围」的行
+        $col3 = trim((string) ($row[2] ?? ''));
+        if (preg_match('/^https?:\/\//i', $col3) !== 1) {
+            if (strpos($col3, '名称') === false && strpos($col3, '经营范围') === false) {
+                continue;
+            }
         }
         $dist     = trim((string) ($row[2] ?? '')); // 分销商品牌页
         $official = trim((string) ($row[3] ?? '')); // 品牌官网（可能为空）
@@ -182,6 +192,40 @@ function existingLogoMap(): array
     return $map;
 }
 
+// existingConnectorRows：读库里「公司名或简介含『连接器』」的现有品牌，转成与 Excel 行同构的数组（source 沿用原值），供 --merge-existing 合并
+function existingConnectorRows(string $keyword): array
+{
+    $rows = [];
+    $GLOBALS['hbEmptyLink'] = 0; // 链接为空被丢弃的行数，外层只用于日志
+    try {
+        // 用标量三参 where(...)->whereOr(...)：whereOr 传数组会被渲染成 AND，导致只命中「名称和简介都含」
+        $list = Db::name('hot_brand')
+            ->field('name,summary,link,source')
+            ->where('name', 'like', '%' . $keyword . '%')
+            ->whereOr('summary', 'like', '%' . $keyword . '%')
+            ->select()
+            ->toArray();
+        foreach ($list as $r) {
+            // 链接为空的老数据点了没地方去，与新导入口径一致直接丢弃
+            if (trim((string) $r['link']) === '') {
+                $GLOBALS['hbEmptyLink']++;
+                continue;
+            }
+            $rows[] = [
+                'name'    => $r['name'],
+                'summary' => (string) ($r['summary'] ?? ''),
+                'link'    => $r['link'],
+                'tier'    => linkTier($r['link']),
+                'source'  => (int) $r['source'],
+            ];
+        }
+    } catch (\Throwable $e) {
+        fwrite(STDERR, "读取现有品牌失败：{$e->getMessage()}\n");
+        exit(1);
+    }
+    return $rows;
+}
+
 // quoteSql：备份 dump 用的字符串转义（反斜杠 + 单引号）
 function quoteSql($v): string
 {
@@ -201,6 +245,38 @@ foreach ($files as $idx => $f) {
 }
 
 $brands = mergeRows($all);
+
+// 与库里现有品牌合并：只留「公司名或简介含『连接器』」的，同名（归一化后）以 Excel 为准，其余追加
+if ($mergeExisting) {
+    try {
+        Db::query('SELECT 1 FROM `sp_hot_brand` LIMIT 1');
+    } catch (\Throwable $e) {
+        echo "sp_hot_brand 不存在或不可读，跳过 --merge-existing：{$e->getMessage()}\n";
+        $mergeExisting = false;
+    }
+}
+if ($mergeExisting) {
+    $existing  = existingConnectorRows('连接器');
+    $excelKeys = [];
+    foreach ($brands as $b) {
+        $excelKeys[nameKey($b['name'])] = true;
+    }
+    $dupSkipped = 0;
+    $added      = 0;
+    foreach ($existing as $e) {
+        if (isset($excelKeys[nameKey($e['name'])])) {
+            $dupSkipped++;
+            continue;
+        }
+        $excelKeys[nameKey($e['name'])] = true;
+        $all[]    = $e;
+        $added++;
+    }
+    $hit = count($existing) + $GLOBALS['hbEmptyLink'];
+    echo "现有品牌「名称或简介含连接器」：{$hit} 条命中，链接为空丢弃 {$GLOBALS['hbEmptyLink']} 条，"
+        . "与 Excel 同名跳过 {$dupSkipped} 条，并入 {$added} 条\n";
+    $brands = mergeRows($all);
+}
 
 // 默认只保留品牌官网；分销商品牌页（element14/mouser/立创/华秋/DigiKey）点过去不是官网，整条剔除。
 // 需要把这类品牌也收进来时加 --keep-dist。
