@@ -36,6 +36,17 @@ class System extends Base
                 ]);
             }
 
+            // 优惠券列开关首次保存时配置行可能不存在（saveSystem 只 UPDATE 不 INSERT），先补插一行
+            if (array_key_exists('coupon_col_show', $post) && !Db::name('sys_setting')->where('key', 'coupon_col_show')->find()) {
+                Db::name('sys_setting')->insert([
+                    'type'  => 'other',
+                    'text'  => '商品列表优惠券列',
+                    'key'   => 'coupon_col_show',
+                    // 只有明确传 2 才按隐藏入库，空串/异常值一律按显示
+                    'value' => (string) $post['coupon_col_show'] === '2' ? '2' : '1'
+                ]);
+            }
+
             $systemService->saveSystem($post);
             return jsonReturn(0, '保存成功');
         }
@@ -46,6 +57,8 @@ class System extends Base
             'shop_user_level' => getConfByType('shop_user_level'),
             'shop_refund' => getConfByType('shop_refund'),
             'member' => getConfByType('member'),
+            // 其他设置分组：优惠券列默认显隐（1=显示 2=隐藏）
+            'other' => getConfByType('other'),
             // 水印设置页签的数据也走本接口（面板按 sections 的 key 取分组）；
             // 漏返回会让 resolveSource 回退到整棵 data，开关读不到值就一律显示「关闭」
             'watermark' => getConfByType('watermark')

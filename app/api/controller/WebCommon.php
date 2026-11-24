@@ -18,6 +18,8 @@ class WebCommon extends WebBase
         $base = getConfByType('base');
         // 会员配置分组：取「展示翻页数量」下发给前台，缺省 0 表示不限制
         $member = getConfByType('member');
+        // 其他设置分组：优惠券列默认显隐（1=显示 2=隐藏），下发给前台分类页
+        $other = getConfByType('other');
 
         $advModel = new WebsiteAdv();
         // 顶部广告：原表 sp_website_adv 首行为 id=1；合并到 sp_website_block 后 id 会变化，做兜底取首条
@@ -50,6 +52,8 @@ class WebCommon extends WebBase
             'xvni'          => $base['xvni'] ?? 1,
             // 免费浏览页数（会员配置）：0 表示不限制，前台据此钳制末页
             'free_view_pages' => (int)($member['free_view_pages'] ?? 0),
+            // 后台关掉（2）时分类页列表默认隐藏券列，缺省按显示
+            'coupon_col_show' => (string)($other['coupon_col_show'] ?? '1') === '2' ? 2 : 1,
         ];
 
         $type1Cart = 0;

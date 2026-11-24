@@ -119,4 +119,40 @@ sections.push({
       hint: '普通用户/游客最多可浏览的页数；0 表示不限制。会员（VIP 或员工）不受限制。' }
   ]
 })
+
+// 其他设置（2026-11-24）：分类页列表视图的优惠券列默认显隐；开关拨动即保存
+sections.push({
+  // key 必须和后端 GET 返回的分组名一致，否则面板取不到值、开关一律显示关闭
+  key: 'other',
+  // 页签标题
+  label: '其他设置',
+  // 标签宽度，和会员配置保持同一节奏
+  labelWidth: '180px',
+  // 本段只有一个字段
+  fields: [
+    // 开关字段：拨动即保存，1=显示优惠券列、2=整列隐藏
+    {
+      // 写库用的配置键，后端按它补插/更新 sp_sys_setting
+      key: 'coupon_col_show',
+      // 表单文案
+      label: '商品列表优惠券列',
+      // 用 el-switch，SettingsSection 拨动后会自动 emit('save')
+      type: 'switch',
+      // 开启时文字
+      activeText: '显示',
+      // 关闭时文字
+      inactiveText: '隐藏',
+      // 帮助文案：说明只控制分类页默认值，前台用户仍可临时切
+      hint: '控制分类页列表视图的优惠券列默认显隐；关闭后列表不显示券胶囊，用户仍可在列表工具栏临时切换。'
+    }
+  ],
+  // transformPayload：开关是整段提交，只带本页这一个键，避免空串覆盖已有配置
+  transformPayload(form) {
+    // 返回值就是 POST /admin/system/index 的整个 payload
+    return {
+      // 没取到值时按 1（显示）兜底，避免 undefined 被写成空串
+      coupon_col_show: form.coupon_col_show ?? 1
+    }
+  }
+})
 </script>
