@@ -2590,10 +2590,8 @@ watch(
   color: var(--c-label);
 }
 
-/* 副信息：品牌 / 编码 / 包装 / 类目，两列网格（2 行 × 2 列），把纵向高度压到原来的一半，
-   以便在 150px 行高里同时容下料号、名称、副信息和底部工具行。
-   行距/列距放宽（row-gap 5 / line 17 / 列距 16）让文字透气；min-height:0 允许在极端多行时
-   收缩裁掉尾部（如「描述」行有 title 兜底），保住底部工具条不被挤出 150px */
+/* 副信息：品牌 / 编码 / 包装 / 类目 / 描述；允许 flex 压缩，内容超高时裁掉尾部（有 title 兜底），
+   把固定高度让给工具行，避免「替代料 / 已对比」按钮被挤出 */
 .ct-row__meta2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2601,6 +2599,7 @@ watch(
   row-gap: 5px;
   min-width: 0;
   min-height: 0;
+  flex: 1 1 auto;   /* 由副信息承担压缩，工具行不再被挤 */
   margin-top: 9px;
   overflow: hidden;
 }
@@ -2625,13 +2624,14 @@ watch(
   font-size: 12px;
 }
 
-/* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：贴信息列底部、无边框文字链，低频操作不抢视线 */
+/* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：贴底、不参与压缩，保证按钮完整可见 */
 .ct-row__tools {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 0 2px;
   min-width: 0;
+  flex: 0 0 auto;   /* 内容超高时只裁副信息，不裁工具行 */
   margin-top: auto;
   padding-top: 6px;
   overflow: hidden;
