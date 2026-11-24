@@ -179,7 +179,7 @@ const dockPrice = computed(() => {
   return Number(activeDetail.value?.price || 0)
 })
 
-// floorStopTop：算某楼层跳转时视口顶部该停的文档 Y，停在上一楼层 PDF 工程图展示区底边，顶部只留那条底边一线，不露上一层的资料表格
+// floorStopTop：算某楼层跳转时视口顶部该停的文档 Y，停在上一楼层整张商品卡的底边（红线分界处），不露上一层的其它内容
 function floorStopTop(n: number): number {
   // 先取目标楼层卡片，拿不到就返回 0（页面顶部）
   const el = document.getElementById('p' + n)
@@ -189,17 +189,17 @@ function floorStopTop(n: number): number {
   const idx = floors.value.findIndex((f: any) => f.floor === n)
   // idx<=0 说明目标就是首层，没有上一楼层
   const prev = idx > 0 ? floors.value[idx - 1] : null
-  // 有上一楼层才去算它的 PDF 展示区
+  // 有上一楼层才去算它的底边，也就是图上红线的位置
   if (prev) {
-    // 选择器限定在上一楼层卡片内，取 PDF 工程图页签区（data-section=5），避免匹配到别的楼层
-    const pdf = document.querySelector('#p' + prev.floor + ' [data-section="5"]')
-    // 元素存在才继续算
-    if (pdf) {
-      // 取视口矩形；用户若把上一楼层切到别的页签，该区 display:none，矩形高宽为 0
-      const r = pdf.getBoundingClientRect()
-      // 高度为 0 说明 PDF 区不可见，跳过这条规则走兜底
+    // 取上一楼层整张商品卡的根元素，用卡片底边而不是内部 PDF 区，避免停得偏上
+    const prevCard = document.getElementById('p' + prev.floor)
+    // 上一张卡片存在且已渲染才继续
+    if (prevCard) {
+      // 取卡片视口矩形
+      const r = prevCard.getBoundingClientRect()
+      // 高度为 0 说明还没渲染好，跳过走兜底
       if (r.height > 0) {
-        // 底边文档绝对 Y = 视口内底边 + 已滚距离，这就是新的顶部停靠点
+        // 底边文档绝对 Y = 视口内底边 + 已滚距离，让视口顶部停在红线处
         return Math.max(0, r.bottom + window.pageYOffset)
       }
     }
