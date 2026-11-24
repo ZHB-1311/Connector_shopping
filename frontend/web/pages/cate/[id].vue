@@ -2514,7 +2514,7 @@ watch(
   min-height: 0;
   flex-direction: column;
   padding-bottom: 30px;  /* 给贴底工具行留高度，副信息不再压到它 */
-  overflow: hidden;
+  overflow: visible;   /* 原 hidden 会裁掉绝对贴底的工具行，放开让按钮完整显示 */
 }
 .ct-row__title {
   color: var(--c-ink-2);
@@ -2626,19 +2626,19 @@ watch(
   font-size: 12px;
 }
 
-/* 工具行：绝对贴信息列底部，脱离内容流，副信息再多也压不到它 */
+/* 工具行：绝对贴信息列底部、置顶，按钮完整可见不被父级或副信息裁切 */
 .ct-row__tools {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
+  z-index: 2;          /* 盖在副信息之上，避免被压住 */
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 0 2px;
   min-width: 0;
   padding-top: 4px;
-  overflow: hidden;
 }
 .ct-tool {
   display: inline-flex;
