@@ -1370,10 +1370,10 @@ defineExpose({ open })
 .drop-icon { font-size: 34px; }
 /* 底部三分布局：重新导入贴最左，关闭/开始导入贴右 */
 .dlg-foot { display: flex; align-items: center; width: 100%; }
-/* margin-right:auto 把右侧容器推到最右边 */
+/* margin-right:auto 把右侧容器推到最右边（不再依赖左侧一定有按钮） */
 .foot-left { margin-right: auto; }
-/* 右侧按钮组：保持原有间距 */
-.foot-right { display: flex; align-items: center; gap: 12px; }
+/* 右侧按钮组：保持原有间距；margin-left:auto 保证只有关闭/开始导入时也靠右 */
+.foot-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .mode-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .mode-label { font-size: 13.5px; color: #606266; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; padding-right: 20px; }

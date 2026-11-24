@@ -238,6 +238,17 @@ class Goods extends Base
             }
         }
 
+        // 临时诊断（2026-11-24）：每批上传的 manifest 与结果落一份到 /tmp，
+        // 用于排查「界面显示上传成功、导入却没图」——确认前端传的相对路径与后端解析出的 SKU 是否一致。
+        // 排查结束后连同这行一起删掉。
+        @file_put_contents('/tmp/import_upload_diag.log', json_encode([
+            'time' => date('Y-m-d H:i:s'),
+            'manifest' => $relPaths,
+            'stored_sku' => array_map(fn ($x) => $x['sku'] ?? '', $ok),
+            'stored_name' => array_map(fn ($x) => $x['name'] ?? '', $ok),
+            'failed' => $failed,
+        ], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
+
         // ⚠ 前端响应拦截器只把 data 交给页面（见 frontend/admin/src/utils/request.js），
         // 明细必须放进 data 里；data.failed 是**数组**，不是计数。
         return json([
