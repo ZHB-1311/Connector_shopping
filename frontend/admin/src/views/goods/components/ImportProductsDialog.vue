@@ -502,6 +502,9 @@ const UPLOAD_BATCH = 10
 // UPLOAD_BATCH_BYTES：单批体积上限 8MB——体积小一点，弱上行也能在
 // php-fpm 的 request_terminate_timeout 内传完，避免整批超时白传
 const UPLOAD_BATCH_BYTES = 8 * 1024 * 1024
+// UPLOAD_CONCURRENCY：同时上传几批；2~3 批能盖住单请求的往返+服务端处理耗时，
+// 再多只会抢同一条上行带宽，反而互相拖慢
+const UPLOAD_CONCURRENCY = 3
 // 资源文件（按名识别）允许的扩展名——标准模式用
 const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step)$/i
 
@@ -784,39 +787,104 @@ function createAndNext() {
  * 先上传资源文件（标准模式专用，分批），返回失败清单
  */
 async function uploadResources() {
+  // 取当前选中的资源文件列表（每个元素含 file 与相对路径 path）
   const list = resourceFiles.value
+  // 没有资源文件就不用传，直接返回空失败清单
   if (!list.length) return []
+  // 失败清单：每项是一句可读的错误，最后进导入日志
   const failures = []
+  // 已处理的文件数，用来算进度
   let done = 0
+  // 成功落盘的文件数（后端 stored_count 累加）
   let stored = 0
+  // 清掉上一次的上传状态
   progressStatus.value = ''
-  while (done < list.length) {
-    const batch = []
-    let bytes = 0
-    for (let i = done; i < list.length; i++) {
-      const size = list[i].file.size || 0
-      if (batch.length && (batch.length >= UPLOAD_BATCH || bytes + size > UPLOAD_BATCH_BYTES)) break
-      batch.push(list[i])
-      bytes += size
+
+  // 先按体积/个数把文件切成若干批，避免边传边算
+  const batches = []
+  // 当前正在拼的一批
+  let batch = []
+  // 当前批已累计的字节数
+  let bytes = 0
+  // 逐个文件决定放进当前批还是另起一批
+  for (const it of list) {
+    // 取文件大小，取不到按 0 算
+    const size = it.file.size || 0
+    // 当前批已有文件，且（数量满了 或 再加这个文件会超体积）就收尾并另起一批
+    if (batch.length && (batch.length >= UPLOAD_BATCH || bytes + size > UPLOAD_BATCH_BYTES)) {
+      // 把拼好的这一批收进结果
+      batches.push(batch)
+      // 重新开一批
+      batch = []
+      // 新批字节数归零
+      bytes = 0
     }
-    const fd = new FormData()
-    for (const it of batch) fd.append('files[]', it.file, it.file.name)
-    fd.append('manifest', JSON.stringify(batch.map((it) => it.path)))
-    try {
-      // 上传资源单独放宽超时：全局 30 秒对文件上传太短（弱上行传 8MB 也可能超 30 秒），放到 10 分钟
-      const res = await request.post('/admin/goods/uploadImportResource', fd, { timeout: 10 * 60 * 1000 })
-      const bad = Array.isArray(res?.failed) ? res.failed : []
-      for (const f of bad) failures.push(`${f.name}：${f.msg}`)
-      if (Array.isArray(res?.stored)) uploadedItems.push(...res.stored)
-      stored += Number(res?.stored_count ?? (Array.isArray(res?.stored) ? res.stored.length : 0)) || 0
-    } catch (e) {
-      for (const it of batch) failures.push(`${it.path}：上传失败（${e?.message || '请求异常'}）`)
-    }
-    done += batch.length
-    progressPercent.value = Math.round((done / list.length) * 50)
-    progressMsg.value = `正在上传资源 ${done}/${list.length} …`
+    // 把当前文件放进这一批
+    batch.push(it)
+    // 累加这一批的体积
+    bytes += size
   }
+  // 循环结束后若还有没提交的批，收尾放进结果
+  if (batch.length) batches.push(batch)
+
+  // uploadOneBatch：上传一批资源；自己吞掉异常返回 { ok, fails }，方便并发时各自汇总
+  const uploadOneBatch = async (items) => {
+    // 组表单
+    const fd = new FormData()
+    // 多文件字段名必须是 files[]（后端 Request::file('files') 取）
+    for (const it of items) fd.append('files[]', it.file, it.file.name)
+    // manifest 与 files 同序，后端按它里带的子目录判断文件归属哪个 SKU
+    fd.append('manifest', JSON.stringify(items.map((it) => it.path)))
+    // 本批失败信息
+    const fails = []
+    // 本批成功数
+    let ok = 0
+    try {
+      // 上传请求单独放宽到 10 分钟：全局 30 秒对几 MB~几十 MB 的批次太短
+      const res = await request.post('/admin/goods/uploadImportResource', fd, { timeout: 10 * 60 * 1000 })
+      // 后端逐个文件返回的失败原因
+      const bad = Array.isArray(res?.failed) ? res.failed : []
+      // 收集失败原因
+      for (const f of bad) fails.push(`${f.name}：${f.msg}`)
+      // 成功落盘的清单要带给后面的 Excel 导入（用于清理没入库商品的文件）
+      if (Array.isArray(res?.stored)) uploadedItems.push(...res.stored)
+      // 统计本批成功数
+      ok += Number(res?.stored_count ?? (Array.isArray(res?.stored) ? res.stored.length : 0)) || 0
+    } catch (e) {
+      // 整批请求失败时，这一批每个文件都记一条失败
+      for (const it of items) fails.push(`${it.path}：上传失败（${e?.message || '请求异常'}）`)
+    }
+    // 返回本批结果
+    return { ok, fails }
+  }
+
+  // next 是下一个待领的批下标，所有 worker 共享
+  let next = 0
+  // worker：反复领批上传，直到没有剩余批次
+  const worker = async () => {
+    // 还有批没领完就继续
+    while (next < batches.length) {
+      // 领一批（先取下标再自增，保证每批只被一个 worker 拿到）
+      const items = batches[next++]
+      // 真正上传这一批
+      const r = await uploadOneBatch(items)
+      // 汇总失败
+      failures.push(...r.fails)
+      // 汇总成功数
+      stored += r.ok
+      // 汇总已处理文件数
+      done += items.length
+      // 进度条前半段（0~50%）对应资源上传
+      progressPercent.value = Math.round((done / list.length) * 50)
+      // 文案显示当前处理到第几个文件
+      progressMsg.value = `正在上传资源 ${done}/${list.length} …`
+    }
+  }
+  // 起 UPLOAD_CONCURRENCY 个 worker 并发跑，全部结束才算传完
+  await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, batches.length) }, worker))
+  // 写回汇总状态给界面显示
   uploadStats.value = { stored, failed: failures.length }
+  // 把失败清单交给调用方
   return failures
 }
 

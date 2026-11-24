@@ -41,13 +41,23 @@ const list = computed(() => props.modelValue || [])
 const isImage = (u) => /\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(u || '')
 const fileName = (u) => (u || '').substring(u.lastIndexOf('/') + 1) || u
 
+// doUpload：el-upload 选完文件后发请求；多值上传，成功后追加到列表末尾
 async function doUpload({ file }) {
+  // FormData 装文件，字段名必须叫 file
   const fd = new FormData()
+  // 把文件本体塞进去
   fd.append('file', file)
+  // 单独放宽超时到 10 分钟：3D 工程图动辄几十 MB，全局 30 秒会 abort
+  // （PHP 侧表现为「文件只有部分被上传」，界面上就像点了没反应）
+  const cfg = { timeout: 10 * 60 * 1000 }
   try {
-    const res = await request.post('/admin/attachment/upload', fd)
+    // 调上传接口，返回 { url }
+    const res = await request.post('/admin/attachment/upload', fd, cfg)
+    // 取文件地址
     const url = res?.url
+    // 追加到数组末尾（数组顺序就是前台展示顺序）
     if (url) emit('update:modelValue', [...list.value, url])
+    // 成功提示
     ElMessage.success('上传成功')
   } catch (e) { /* 拦截器已提示 */ }
 }

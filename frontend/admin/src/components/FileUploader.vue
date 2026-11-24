@@ -38,13 +38,23 @@ const fileName = computed(() => {
   return u.substring(u.lastIndexOf('/') + 1) || u
 })
 
+// doUpload：el-upload 选完文件后真正发请求；单文件走 FormData，超时单独放宽
 async function doUpload({ file }) {
+  // FormData 用来装文件，字段名必须叫 file（后端用 request()->file('file') 取）
   const fd = new FormData()
+  // 把文件本体塞进去
   fd.append('file', file)
+  // 单独放宽超时到 10 分钟：全局 30 秒对几十 MB 的 3D/PDF 文件太短，
+  // 超时后浏览器会 abort，PHP 记录「文件只有部分被上传」，界面上就像没反应
+  const cfg = { timeout: 10 * 60 * 1000 }
   try {
-    const res = await request.post(props.endpoint, fd)
+    // 发请求，后端返回 { url }
+    const res = await request.post(props.endpoint, fd, cfg)
+    // 取文件地址
     const url = res?.url
+    // 有地址才写回 v-model
     if (url) emit('update:modelValue', url)
+    // 成功提示
     ElMessage.success('上传成功')
   } catch (e) { /* 拦截器已提示 */ }
 }
