@@ -2430,6 +2430,10 @@ watch(
 .ct-list__hc:nth-child(n+4) {
   text-align: center;
 }
+/* 优惠券表头改为左对齐，与券内容列 align-items:flex-start 对齐 */
+.ct-list__hc:nth-child(4) {
+  text-align: left;
+}
 
 .ct-row {
   /* 固定行高：合并数量到操作列后纵向内容变多，172px 才能完整放下且行高一致 */
