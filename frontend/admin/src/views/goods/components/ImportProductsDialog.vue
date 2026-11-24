@@ -16,6 +16,13 @@
         </span>
       </div>
     </template>
+    <!-- 拖拽区：把整个文件夹拖进来即可，等价于点「选择文件夹」 -->
+    <div class="import-drop" @dragover.prevent="onDragOver" @dragleave.prevent="onDragLeave" @drop.prevent="onDropFiles">
+      <!-- 拖拽悬停时盖一层提示，避免用户以为要精确拖到某个按钮上 -->
+      <div v-if="dragging" class="drop-mask">
+        <el-icon class="drop-icon"><FolderOpened /></el-icon>
+        <span>松开鼠标，自动读取这个文件夹（Excel + 各料号子目录）</span>
+      </div>
     <!-- ===== 数据来源切换（标准模板为默认） ===== -->
     <div class="mode-row">
       <span class="mode-label">数据来源：</span>
@@ -335,6 +342,7 @@
         </div>
       </div>
     </div>
+    </div><!-- /.import-drop -->
 
     <template #footer>
       <el-button :disabled="importing" @click="closeOrMinimize">关 闭</el-button>
@@ -689,46 +697,49 @@ async function downloadTemplate() {
  * 为什么不用 showDirectoryPicker：那个 API 每次都要弹「是否允许此网站查看和复制文件」，
  * 无法默认允许；webkitdirectory 只走系统选目录对话框，不会再弹权限框。
  */
-function onFolderPicked(e) {
-  // 本次选中的全部文件（含各级子目录，相对路径在 webkitRelativePath 里）
-  // 过滤掉 Office 打开文件时生成的 ~$ 锁文件（只有 100 多字节，不是真 Excel）和隐藏文件
-  const files = Array.from(e.target.files || []).filter((f) => !/^~\$/.test(f.name) && !f.name.startsWith('.'))
-  // 清空 input.value，否则再次选同一个文件夹不会触发 change
-  e.target.value = ''
+// applyPickedFiles：选文件夹 / 拖文件夹共用的一套解析逻辑
+// items = [{ file, rel }]，rel 是相对所选根目录的路径（如 HYC45D-100/a.jpg）
+async function applyPickedFiles(items) {
+  // 过滤 Office 锁文件（~$xxx.xlsx）与隐藏文件，避免被当成真 Excel
+  const files = items.filter((it) => !/^~\$/.test(it.file.name) && !it.file.name.startsWith('.'))
+  // 一个可用文件都没有就结束
   if (!files.length) return
 
-  // relOf：去掉第一段（用户选中的根文件夹名），剩下的才是「料号文件夹/文件名」
-  const relOf = (f) => {
-    const p = String(f.webkitRelativePath || f.name)
-    const i = p.indexOf('/')
-    return i < 0 ? '' : p.slice(i + 1)
-  }
-
   // 找 Excel：优先名字带「商品信息」的，否则取第一个 .xlsx/.xls
-  let excel = files.find((f) => /\.xlsx?$/i.test(f.name) && /商品信息/.test(f.name))
-  if (!excel) excel = files.find((f) => /\.xlsx?$/i.test(f.name))
-  if (!excel) {
+  let hit = files.find((it) => /\.xlsx?$/i.test(it.file.name) && /商品信息/.test(it.file.name))
+  // 没找到就退而求其次，取任意一个 Excel
+  if (!hit) hit = files.find((it) => /\.xlsx?$/i.test(it.file.name))
+  // 整个文件夹都没有 Excel 就没法导，提示后退出
+  if (!hit) {
     ElMessage.error('所选文件夹里没有 Excel 文件（.xlsx/.xls）')
     return
   }
+  // 记下 Excel 文件对象，导入时要用
+  const excel = hit.file
+  // 写进响应式状态，界面上显示「已选择：xxx.xlsx」
   excelFile.value = excel
   excelName.value = excel.name
   fileSize.value = excel.size
+  // 换了新文件夹，清掉上一次的日志与汇总
   log.value = []
   summary.value = null
 
   // 资源文件：必须在「料号子文件夹」里；平铺在根目录的图片跳过并计数
   flatIgnored.value = 0
+  // 收集待上传的资源（含相对路径，后端据此判断归属）
   const list = []
-  for (const f of files) {
-    if (f === excel) continue
-    if (!RESOURCE_EXT.test(f.name)) continue
-    const rel = relOf(f)
-    if (rel === '' || rel.indexOf('/') < 0) {
+  for (const it of files) {
+    // Excel 本身不算资源
+    if (it.file === excel) continue
+    // 扩展名不在资源白名单里的忽略（如 Excel 的缩略图）
+    if (!RESOURCE_EXT.test(it.file.name)) continue
+    // rel 里没有 / 说明平铺在根目录，不导入
+    if (it.rel === '' || it.rel.indexOf('/') < 0) {
       flatIgnored.value++
       continue
     }
-    list.push({ file: f, path: rel })
+    // 合格：收进资源列表
+    list.push({ file: it.file, path: it.rel })
   }
   resourceFiles.value = list
   resourceSize.value = list.reduce((s, it) => s + (it.file.size || 0), 0)
@@ -737,6 +748,133 @@ function onFolderPicked(e) {
       `有 ${flatIgnored.value} 个图片平铺在文件夹里，不会导入：请新建一个以商品料号命名的子文件夹，把它们放进去`
     )
   }
+  // 爬虫模式只吃 Excel：重置上次作业状态并立刻预检
+  if (mode.value === 'crawler') {
+    precheck.value = null
+    wizardStep.value = 0
+    batchId.value = ''
+    batchProgress.value = null
+    jobStage.value = ''
+    jobDetail.value = ''
+    jobError.value = ''
+    jobDoneHandled.value = false
+    stopPolling()
+    await runPrecheck()
+  }
+}
+
+function onFolderPicked(e) {
+  // 本次选中的全部文件（含各级子目录，相对路径在 webkitRelativePath 里）
+  const files = Array.from(e.target.files || [])
+  // 清空 input.value，否则再次选同一个文件夹不会触发 change
+  e.target.value = ''
+  // relOf：去掉第一段（用户选中的根文件夹名），剩下的才是「料号文件夹/文件名」
+  const relOf = (f) => {
+    // webkitRelativePath 形如 批量上传/HYC45D-100/a.jpg
+    const p = String(f.webkitRelativePath || f.name)
+    // 找第一个 / 的位置
+    const i = p.indexOf('/')
+    // 没有 / 说明是根目录下的文件，相对路径为空
+    return i < 0 ? '' : p.slice(i + 1)
+  }
+  // 统一成 { file, rel } 后交给公共逻辑
+  applyPickedFiles(files.map((f) => ({ file: f, rel: relOf(f) })))
+}
+
+// dragging：是否正有文件悬停在弹窗上（控制那层「松开导入」遮罩）
+const dragging = ref(false)
+
+// onDragOver：拖到弹窗范围内时亮起遮罩；preventDefault 由模板上的修饰符负责
+function onDragOver() {
+  // 导入中不接新数据，避免打乱正在进行的任务
+  if (importing.value) return
+  // 显示遮罩，告诉用户松手就会读取
+  dragging.value = true
+}
+
+// onDragLeave：从子元素移出会触发，只有真正离开整个拖拽区才收起遮罩
+function onDragLeave(e) {
+  // relatedTarget 还在拖拽区里就不收起
+  if (e.currentTarget && e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return
+  // 真正离开
+  dragging.value = false
+}
+
+// readEntry：递归读取拖进来的目录项，把文件连同相对路径收集成 { file, rel }
+async function readEntry(entry, prefix) {
+  // 空项直接忽略
+  if (!entry) return []
+  // 文件：取出 File 对象，相对路径 = 上级目录 + 文件名
+  if (entry.isFile) {
+    try {
+      // entry.file 是回调式 API，包成 Promise 好 await
+      const file = await new Promise((resolve, reject) => entry.file(resolve, reject))
+      return [{ file, rel: prefix + entry.name }]
+    } catch (err) {
+      // 个别文件读不到（被占用/权限）就跳过，不影响其它文件
+      return []
+    }
+  }
+  // 目录：用 reader 分批读出子项，逐层递归
+  if (entry.isDirectory) {
+    // 目录读取器
+    const reader = entry.createReader()
+    // 结果收集
+    const out = []
+    // readEntries 一次只返回一批，必须循环到返回空数组为止
+    while (true) {
+      // 读一批子项
+      const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject))
+      // 空了说明目录读完
+      if (!batch.length) break
+      // 逐个子项递归（路径前缀加上当前目录名）
+      for (const child of batch) {
+        out.push(...await readEntry(child, prefix + entry.name + '/'))
+      }
+    }
+    return out
+  }
+  // 既不是文件也不是目录（如压缩包内部）忽略
+  return []
+}
+
+// onDropFiles：松开鼠标后把拖进来的文件夹/文件解析成统一的列表
+async function onDropFiles(e) {
+  // 先收起遮罩
+  dragging.value = false
+  // 导入进行中不允许再灌新文件
+  if (importing.value) return
+  // 取拖拽数据
+  const dt = e.dataTransfer
+  if (!dt) return
+  // 最终的文件列表
+  const items = []
+  // 目录项（Chromium 系才有 webkitGetAsEntry）
+  const entries = []
+  for (const it of Array.from(dt.items || [])) {
+    // 只处理文件类条目（字符串/图片拖拽跳过）
+    if (it.kind !== 'file') continue
+    // 拿到 entry 才能知道目录层级
+    const entry = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null
+    // 有 entry 就收集
+    if (entry) entries.push(entry)
+  }
+  if (entries.length) {
+    // 有目录项：逐个递归读取（根层前缀为空）
+    for (const entry of entries) {
+      items.push(...await readEntry(entry, ''))
+    }
+  } else {
+    // 老浏览器兜底：只能拿到平铺文件，没有目录信息（会被当成平铺忽略）
+    for (const f of Array.from(dt.files || [])) items.push({ file: f, rel: f.name })
+  }
+  // 什么都没读到就提示
+  if (!items.length) {
+    ElMessage.warning('没有识别到文件，请把整个文件夹拖进来')
+    return
+  }
+  // 交给公共逻辑解析 Excel + 资源
+  await applyPickedFiles(items)
 }
 
 /** 爬虫模式选文件：单个 .xlsx，选完自动预检 */
@@ -1171,6 +1309,17 @@ defineExpose({ open })
 </script>
 
 <style scoped>
+/* 拖拽区：整块弹窗内容都能接住文件夹拖放 */
+.import-drop { position: relative; }
+/* 拖拽悬停遮罩：一眼看出「松开就导入」，pointer-events:none 不挡鼠标事件 */
+.drop-mask {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; padding: 20px;
+  border: 2px dashed #409eff; border-radius: 6px; background: rgba(236, 245, 255, .94);
+  color: #409eff; font-size: 14px; text-align: center; pointer-events: none;
+}
+/* 遮罩里的文件夹图标放大，视觉焦点更明确 */
+.drop-icon { font-size: 34px; }
 .mode-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .mode-label { font-size: 13.5px; color: #606266; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; padding-right: 20px; }
