@@ -57,7 +57,8 @@ class Goods extends Base
         }
 
        $goods = new GoodsModel();
-       $glm =  $goods->order('glm', 'desc')->value('glm');
+       // 最新盖楼码只从 Product_Source=1 的商品里取，其它来源不参与
+       $glm =  $goods->where('Product_Source', 1)->order('glm', 'desc')->value('glm');
 
 
 
