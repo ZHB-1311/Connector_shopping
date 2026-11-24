@@ -2608,8 +2608,8 @@ watch(
 .ct-row__line {
   margin: 0;
   color: var(--c-ink-2);
-  font-size: 12.5px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2707,9 +2707,9 @@ watch(
 .ct-params__row em {
   max-width: 84px;               /* 兜底：个别超长参数名最多显示 ~6 字，超出省略，完整名看行 title */
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: 14px;
   font-style: normal;
-  line-height: 18px;
+  line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2717,8 +2717,8 @@ watch(
 .ct-params__val {
   min-width: 0;
   color: var(--c-ink-2);
-  font-size: 12.5px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2752,9 +2752,9 @@ watch(
 /* 门槛小字：「满100可用」，比胶囊更弱一档 */
 .ct-row__cpn-th {
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
-  line-height: 14px;
+  line-height: 20px;
   white-space: nowrap;
 }
 /* 券胶囊在独立列里不再需要为价格列预留的上边距 */
@@ -2774,17 +2774,16 @@ watch(
   display: flex;
   align-items: baseline;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   color: var(--c-label);
-  font-size: 12.5px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
-/* 档位标签定宽：首行可能是「1000+」这类 5 字符档位（跟随当前数量），44px 保证不挤压价格数字，
-   1+/100+/1000+ 左对齐成一列，价格数字随之纵向对齐 */
+/* 档位标签定宽：首行可能是「1000+」这类 5 字符档位（跟随当前数量），40px 放大字号后仍不挤压价格数字 */
 .ct-lad__q {
-  flex: 0 0 44px;
+  flex: 0 0 40px;
   color: var(--c-label);
-  font-size: 12px;
+  font-size: 13px;
 }
 .ct-lad__p {
   color: var(--c-ink-2);
@@ -2798,7 +2797,7 @@ watch(
 /* 第四档（批量价）热红加粗：唯一强调色；档位不足四档时末档自动顶上 */
 .ct-lad.is-hot .ct-lad__p {
   color: var(--c-hot);
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.2px;
 }
@@ -2811,35 +2810,35 @@ watch(
   gap: 4px;
   overflow: hidden;
 }
-/* 发货提示：10px 绿色小字，92px 库存列一行放得下 */
+/* 发货提示：12px 绿色小字，与库存数字、参数行统一 20px 行高 */
 .ct-row__delivery {
   margin: 0;
   color: var(--c-green);
-  font-size: 10px;
-  line-height: 18px;   /* 与库存数字、参数行统一 18px，首行对齐 */
+  font-size: 12px;
+  line-height: 20px;
   white-space: nowrap;
 }
 .ct-row__stocknum {
   display: inline-flex;
   align-items: center;
   color: var(--c-ink-2);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 20px;
 }
 /* 标签取代原圆点：更小更淡，避免「现有数量 12,345」把 92px 库存列挤爆 */
 .ct-row__stocklabel {
   margin-right: 3px;
   color: var(--c-label);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 400;
 }
 /* 包装规格：比库存数更小更淡，再配模板里的「包装」前缀，与库存数明确分成两层信息 */
 .ct-row__packunit {
   color: var(--c-label);
-  font-size: 11.5px;
-  line-height: 18px;
+  font-size: 13px;
+  line-height: 20px;
   white-space: nowrap;
   opacity: 0.85;
 }
