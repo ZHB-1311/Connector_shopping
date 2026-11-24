@@ -1029,15 +1029,18 @@ class ProductExchangeService
             $kw = preg_quote($rule['keyword'], '/');
             // 料号前缀**可以省略**：`img1` / `SGS图` / `完整SGS图` 这种只写用途也认
             // （这时归属完全靠文件所在的子目录名）；写了前缀就在「与 Excel 平铺」时当料号用。
+            // 前缀和关键字之间**不强制下划线**：`FPC承认书.pdf` 这种真实文件名也要认；
+            // 有下划线时前缀会带着尾部 `_`，下面取 SKU 时统一去掉。
             // i：关键字大小写不敏感（IMG / 3D / SGS / PDF），中文不受影响。
-            if (!preg_match('/^(?:(.*)_)?' . $kw . '(\d*)$/iu', $stem, $m)) {
+            if (!preg_match('/^(.*?)' . $kw . '(\d*)$/iu', $stem, $m)) {
                 continue;
             }
             // 关键字命中了但后缀不属于该字段（如 2D图.txt）→ 不认这个文件
             if (!in_array($ext, $rule['ext'], true)) {
                 continue;
             }
-            $sku = trim($m[1] ?? '');
+            // 前缀末尾可能带 _（HYC45D-100_承认书），去掉后再当 SKU 用
+            $sku = rtrim(trim($m[1] ?? ''), '_');
             return [
                 'sku' => $sku,
                 'field' => $rule['field'],
