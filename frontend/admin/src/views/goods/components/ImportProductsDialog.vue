@@ -349,20 +349,26 @@
     </div><!-- /.import-drop -->
 
     <template #footer>
-      <el-button :disabled="importing" @click="closeOrMinimize">关 闭</el-button>
-      <!-- 爬虫模式进入向导后隐藏底部「开始导入」：入口只保留向导第③步的两个按钮，避免双入口混淆 -->
-      <el-button
-        v-if="!(mode === 'crawler' && wizardStep >= 1)"
-        type="primary"
-        :loading="importing || precheckLoading"
-        :disabled="!excelFile || jobRunning || importLocked"
-        @click="mainAction"
-      >
-        <!-- 导过一次就把文案换成「已导入」，从入口上断掉重复点击的念头 -->
-        {{ importLocked ? (mode === 'crawler' ? '已导入（重新选文件可再导）' : '已导入（重新选文件夹可再导）') : mainActionLabel }}
-      </el-button>
-      <!-- 确实要拿同一份数据再导一遍（例如改成「更新」）时，用这个显式解锁，避免误点 -->
-      <el-button v-if="importLocked && mode === 'standard'" link type="primary" @click="allowReimport">重新导入</el-button>
+      <!-- 底部改为三段布局：重新导入固定在最左，关闭/开始导入靠右 -->
+      <div class="dlg-foot">
+        <!-- 导过一次后，右侧不再保留「已导入」这种占位按钮，只留关闭；要重导点左边这个 -->
+        <el-button v-if="importLocked && mode === 'standard'" link type="primary" class="foot-left" @click="allowReimport">重新导入</el-button>
+        <!-- 把右侧按钮推到一起 -->
+        <div class="foot-right">
+          <el-button :disabled="importing" @click="closeOrMinimize">关 闭</el-button>
+          <!-- 导过之后彻底隐藏主按钮（只保留关闭），避免误以为还能再点一次 -->
+          <!-- 爬虫模式进入向导后也隐藏：入口只保留向导第③步的两个按钮，避免双入口混淆 -->
+          <el-button
+            v-if="!importLocked && !(mode === 'crawler' && wizardStep >= 1)"
+            type="primary"
+            :loading="importing || precheckLoading"
+            :disabled="!excelFile || jobRunning"
+            @click="mainAction"
+          >
+            {{ mainActionLabel }}
+          </el-button>
+        </div>
+      </div>
     </template>
   </el-dialog>
 
@@ -1362,6 +1368,12 @@ defineExpose({ open })
 }
 /* 遮罩里的文件夹图标放大，视觉焦点更明确 */
 .drop-icon { font-size: 34px; }
+/* 底部三分布局：重新导入贴最左，关闭/开始导入贴右 */
+.dlg-foot { display: flex; align-items: center; width: 100%; }
+/* margin-right:auto 把右侧容器推到最右边 */
+.foot-left { margin-right: auto; }
+/* 右侧按钮组：保持原有间距 */
+.foot-right { display: flex; align-items: center; gap: 12px; }
 .mode-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .mode-label { font-size: 13.5px; color: #606266; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; padding-right: 20px; }
