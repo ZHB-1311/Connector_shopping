@@ -398,9 +398,9 @@
             </div>
           </div>
 
-          <!-- 替换型号 -->
+          <!-- 替代料号 -->
           <div v-if="rskus.length" class="detailSec2">
-            <div class="pintitle2">替换型号</div>
+            <div class="pintitle2">替代料号</div>
             <div class="pinbox" style="padding: 10px 0 0 10px">
               <div class="tag-cloud">
                 <ul>
