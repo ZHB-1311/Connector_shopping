@@ -18,6 +18,8 @@ import { computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+// withRetry：网络抖一下就重试，避免几十 MB 传完一半失败要重来
+import { withRetry } from '@/utils/retry'
 
 // 通用单文件上传：v-model 绑定 URL 字符串。默认走 /admin/attachment/upload，返回 { url }。
 // accept 含 image 时按图片预览，否则显示为文件链接（show-link=false 时只显示文件名）。
@@ -48,8 +50,8 @@ async function doUpload({ file }) {
   // 超时后浏览器会 abort，PHP 记录「文件只有部分被上传」，界面上就像没反应
   const cfg = { timeout: 10 * 60 * 1000 }
   try {
-    // 发请求，后端返回 { url }
-    const res = await request.post(props.endpoint, fd, cfg)
+    // 发请求，后端返回 { url }；失败会自动重试 2 次（2 秒、5 秒后）
+    const res = await withRetry(() => request.post(props.endpoint, fd, cfg))
     // 取文件地址
     const url = res?.url
     // 有地址才写回 v-model

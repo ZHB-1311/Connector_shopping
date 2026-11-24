@@ -21,6 +21,8 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+// withRetry：网络抖一下就重试，避免几十 MB 传完一半失败要重来
+import { withRetry } from '@/utils/retry'
 
 // 通用多文件上传：v-model 绑定 URL 数组，图片显示缩略图、其它类型显示文件链接。
 // 走 /admin/attachment/upload，返回 { url }。与 FileUploader 的区别是支持多值与混合类型
@@ -51,8 +53,8 @@ async function doUpload({ file }) {
   // （PHP 侧表现为「文件只有部分被上传」，界面上就像点了没反应）
   const cfg = { timeout: 10 * 60 * 1000 }
   try {
-    // 调上传接口，返回 { url }
-    const res = await request.post('/admin/attachment/upload', fd, cfg)
+    // 调上传接口，返回 { url }；失败会自动重试 2 次（2 秒、5 秒后）
+    const res = await withRetry(() => request.post('/admin/attachment/upload', fd, cfg))
     // 取文件地址
     const url = res?.url
     // 追加到数组末尾（数组顺序就是前台展示顺序）

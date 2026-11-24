@@ -391,6 +391,8 @@ import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { FolderOpened, Download, Document, Loading, Minus } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+// withRetry：上传失败（网络抖动/5xx）自动重试，避免整批白传
+import { withRetry } from '@/utils/retry'
 
 const emit = defineEmits(['success', 'closed'])
 
@@ -841,7 +843,8 @@ async function uploadResources() {
     let ok = 0
     try {
       // 上传请求单独放宽到 10 分钟：全局 30 秒对几 MB~几十 MB 的批次太短
-      const res = await request.post('/admin/goods/uploadImportResource', fd, { timeout: 10 * 60 * 1000 })
+      // 外面套 withRetry：网络抖动自动重试 2 次（同批文件按同名覆盖，重传不会产生重复）
+      const res = await withRetry(() => request.post('/admin/goods/uploadImportResource', fd, { timeout: 10 * 60 * 1000 }))
       // 后端逐个文件返回的失败原因
       const bad = Array.isArray(res?.failed) ? res.failed : []
       // 收集失败原因
