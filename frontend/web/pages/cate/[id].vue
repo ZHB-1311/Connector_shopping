@@ -258,22 +258,25 @@
 
             <!-- ① 信息列：料号 → 商品名 → 副信息（品牌/编码/包装/类目）→（贴底）工具行 -->
             <div class="ct-row__info">
-              <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
-              <p class="ct-row__name" :title="g.name">{{ g.name || '—' }}</p>
+              <p class="ct-row__sku">
+                <span class="ct-row__brandk">商品料号:</span>
+                <NuxtLink class="ct-row__title" :to="`/goods/${g.id}`" :title="g.sku">{{ g.sku || '—' }}</NuxtLink>
+              </p>
+              <p class="ct-row__name" :title="g.name"><span class="ct-row__brandk">商品名称:</span>{{ g.name || '—' }}</p>
 
               <!-- 副信息：品牌 / 商品编码 / 包装 / 类目 / 描述 -->
               <div class="ct-row__meta2">
                 <p v-if="brandRowOf(g)" class="ct-row__line" :title="brandRowOf(g)">
-                  <span class="ct-row__brandk">品牌</span>{{ brandRowOf(g) }}
+                  <span class="ct-row__brandk">品牌:</span>{{ brandRowOf(g) }}
                 </p>
                 <p class="ct-row__line" :title="g.pcode || '--'">
-                  <span class="ct-row__brandk">商品编号</span>{{ g.pcode || '--' }}
+                  <span class="ct-row__brandk">商品编号:</span>{{ g.pcode || '--' }}
                 </p>
                 <p v-if="catePathOf(g)" class="ct-row__line ct-row__line--wide" :title="catePathOf(g)">
-                  <span class="ct-row__brandk">类目</span>{{ catePathOf(g) }}
+                  <span class="ct-row__brandk">类目:</span>{{ catePathOf(g) }}
                 </p>
                 <p v-if="g.sub_name" class="ct-row__line" :title="g.sub_name">
-                  <span class="ct-row__brandk">描述</span>{{ g.sub_name }}
+                  <span class="ct-row__brandk">描述:</span>{{ g.sub_name }}
                 </p>
               </div>
 
@@ -316,7 +319,7 @@
             <!-- ② 参数：双列排布，最多 10 项（5 行 × 2 列），品牌已在副信息行展示故排除 -->
             <ul class="ct-params">
               <li v-for="(a, i) in paramRows(g)" :key="i" class="ct-params__row" :title="`${a.name}：${a.value}`">
-                <em>{{ a.name }}</em><span class="ct-params__val">{{ a.value }}</span>
+                <em>{{ a.name }}:</em><span class="ct-params__val">{{ a.value }}</span>
               </li>
               <li v-if="!paramRows(g).length && !g.sub_name" class="ct-params__na">—</li>
             </ul>
@@ -361,8 +364,8 @@
             <!-- 库存 + 包装规格：发货提示 → 现有数量 → 包装规格 -->
             <div class="ct-row__stock">
               <p class="ct-row__delivery">现货最快4小时发货</p>
-              <span class="ct-row__stocknum num" :title="stockText(g)"><em class="ct-row__stocklabel">现有数量</em>{{ fmtNum(g.stock) }}</span>
-              <span v-if="g.bzs || g.bzdw" class="ct-row__packunit">包装 {{ g.bzs }}{{ g.bzdw }}</span>
+              <span class="ct-row__stocknum num" :title="stockText(g)"><em class="ct-row__stocklabel">现有数量:</em>{{ fmtNum(g.stock) }}</span>
+              <span v-if="packUnitText(g)" class="ct-row__packunit">包装:{{ packUnitText(g) }}</span>
             </div>
 
             <!-- 操作：购买数量（步进器在上、小计在下）并入本列并置于按钮上方，原按钮与已售整体下移 -->
@@ -374,7 +377,7 @@
                   <button type="button" aria-label="增加" @click="incQty(g)">+</button>
                 </div>
                 <p class="ct-row__total">
-                  <span>小计</span>
+                  <span>小计:</span>
                   <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
                 </p>
               </div>
@@ -772,6 +775,19 @@ function packOf(g: any): string {
   const bzdw = String(g?.bzdw || '').trim()
   return bzdw ? bzdw : ''
 }
+// packUnitText：库存列包装文案——把最小包装数与包装方式拼成「1000/袋装」，缺项时不留孤立斜杠
+function packUnitText(g: any): string {
+  // 包装数量必须是正数才显示，0 或空值按「没有」处理，避免出现 0/袋装
+  const bzs = Number(g?.bzs || 0) > 0 ? String(g.bzs).trim() : ''
+  // 包装方式先去空格；后台占位符 -- / - 也按「没有」处理
+  const bzdw = String(g?.bzdw || '').trim()
+  // 两边都有值时用 / 连接，这是这次要的新格式
+  if (bzs && bzdw && bzdw !== '--' && bzdw !== '-') return `${bzs}/${bzdw}`
+  // 只有数量时直接返回数量，不留下尾部斜杠
+  if (bzs) return bzs
+  // 只有方式且不是占位符时返回方式，不留下头部斜杠
+  return bzdw === '--' || bzdw === '-' ? '' : bzdw
+} // 函数结束，模板里 packUnitText(g) 为空时整行不渲染
 // compareLadderOf：把列表行的价格梯度压成对比表要的形状——[{num:'1',price:'0.075'},...]；
 // num 统一去掉尾部「+」（列表接口是「10」、详情接口可能是「10+」，展示时再拼回「+」），
 // price 为 0 或缺失时存空串，由对比表显示「面议」
@@ -2542,6 +2558,20 @@ watch(
   padding-bottom: 30px;  /* 给贴底工具行留高度，副信息不再压到它 */
   overflow: visible;   /* 原 hidden 会裁掉绝对贴底的工具行，放开让按钮完整显示 */
 }
+/* 料号行：标签和链接同一行；链接占满剩余宽度，长料号在行内省略而不是撑破信息列 */
+.ct-row__sku {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  margin: 0;
+}
+.ct-row__sku .ct-row__brandk {
+  flex: 0 0 auto;
+}
+.ct-row__sku .ct-row__title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .ct-row__title {
   color: var(--c-ink-2);
   font-size: 15.5px;
@@ -2820,11 +2850,11 @@ watch(
   color: var(--c-label);
   font-weight: 500;
 }
-/* 第四档（批量价）热红加粗：唯一强调色；档位不足四档时末档自动顶上 */
+/* 第四档（批量价）热红细体：唯一强调色；档位不足四档时末档自动顶上 */
 .ct-lad.is-hot .ct-lad__p {
   color: var(--c-hot);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 400; /* 细体：靠红色和字号强调，不再加粗 */
   letter-spacing: -0.2px;
 }
 
@@ -2860,7 +2890,7 @@ watch(
   font-style: normal;
   font-weight: 400;
 }
-/* 包装规格：比库存数更小更淡，再配模板里的「包装」前缀，与库存数明确分成两层信息 */
+/* 包装规格：比库存数更小更淡，再配模板里的「包装:」前缀，用 1000/袋装 与库存数明确分成两层信息 */
 .ct-row__packunit {
   color: var(--c-label);
   font-size: 13px;
