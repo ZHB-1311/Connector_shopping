@@ -275,8 +275,8 @@
                 <p v-if="brandRowOf(g)" class="ct-row__line" :title="brandRowOf(g)">
                   <span class="ct-row__brandk">品牌</span>{{ brandRowOf(g) }}
                 </p>
-                <p v-if="g.seller_code" class="ct-row__line" :title="g.seller_code">
-                  <span class="ct-row__brandk">编码</span>{{ g.seller_code }}
+                <p class="ct-row__line" :title="g.pcode || '--'">
+                  <span class="ct-row__brandk">商品编号</span>{{ g.pcode || '--' }}
                 </p>
                 <p v-if="catePathOf(g)" class="ct-row__line ct-row__line--wide" :title="catePathOf(g)">
                   <span class="ct-row__brandk">类目</span>{{ catePathOf(g) }}
