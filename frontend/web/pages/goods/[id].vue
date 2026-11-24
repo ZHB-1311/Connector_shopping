@@ -189,17 +189,19 @@ function floorStopTop(n: number): number {
   const idx = floors.value.findIndex((f: any) => f.floor === n)
   // idx<=0 说明目标就是首层，没有上一楼层
   const prev = idx > 0 ? floors.value[idx - 1] : null
-  // 有上一楼层才去算它的底边，也就是图上红线的位置
+  // 有上一楼层才去算底部 Tab 区的底边：那正是橙色 20px 留白（margin）的顶边
   if (prev) {
-    // 取上一楼层整张商品卡的根元素，用卡片底边而不是内部 PDF 区，避免停得偏上
+    // 先拿上一楼层卡片，再在其中限定取 #detail_tabSec，避免同页多个同 id 元素串位
     const prevCard = document.getElementById('p' + prev.floor)
-    // 上一张卡片存在且已渲染才继续
-    if (prevCard) {
-      // 取卡片视口矩形
-      const r = prevCard.getBoundingClientRect()
+    // 上一张卡片的 Tab 区存在才继续
+    const tabSec = prevCard?.querySelector('#detail_tabSec')
+    // 元素存在且已渲染才继续
+    if (tabSec) {
+      // 取 Tab 区视口矩形，getBoundingClientRect 只算 border box，不含下方 20px margin
+      const r = tabSec.getBoundingClientRect()
       // 高度为 0 说明还没渲染好，跳过走兜底
       if (r.height > 0) {
-        // 底边文档绝对 Y = 视口内底边 + 已滚距离，让视口顶部停在红线处
+        // border 底边文档绝对 Y = 视口内底边 + 已滚距离，视口顶部就落在橙色带顶边
         return Math.max(0, r.bottom + window.pageYOffset)
       }
     }
