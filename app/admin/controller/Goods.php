@@ -264,6 +264,26 @@ class Goods extends Base
     }
 
     /**
+     * 导入前预检资源：判断哪些文件服务器上已经有了（同名且大小一致）
+     *
+     * 前端据此跳过重复上传——130MB 的目录第二次导入能直接省掉传输时间。
+     * 只读接口，不写任何文件。
+     */
+    public function importResourceCheck(ProductExchangeService $service)
+    {
+        // manifest 是 JSON：每项 { path: 'SKU/文件名', size: 字节数 }
+        $manifest = json_decode((string) input('post.manifest', ''), true);
+        if (!is_array($manifest)) {
+            return json(['code' => 400, 'msg' => 'manifest 不合法']);
+        }
+        return json([
+            'code' => 200,
+            'msg' => 'ok',
+            'data' => ['items' => $service->checkImportResources($manifest)],
+        ]);
+    }
+
+    /**
      * 产品导入（Excel：SKU/商品名称/供应商ID(code)/商品分类/盖楼码/单价/交期/库存/最小起订量/最小包装数量/包装单位）
      * 按 SKU 去重，返回逐行日志
      */

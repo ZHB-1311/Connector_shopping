@@ -1024,6 +1024,43 @@ async function uploadResources() {
   // 清掉上一次的上传状态
   progressStatus.value = ''
 
+  // 先问服务器：哪些文件已经存在（同名且大小一致）→ 这些直接跳过，不再把几十 MB 重传一遍
+  const skipPaths = new Set()
+  try {
+    // 只发轻量清单（相对路径 + 字节数），不发文件本体
+    const payload = list.map((it) => ({ path: it.path, size: it.file.size || 0 }))
+    // FormData 只是为了复用后端 input('post.manifest') 的取值方式
+    const fd = new FormData()
+    // manifest 字段名必须与后端 importResourceCheck 一致
+    fd.append('manifest', JSON.stringify(payload))
+    // 预检只做 is_file/filesize，一般几秒内返回；给 2 分钟兜底
+    const res = await request.post('/admin/goods/importResourceCheck', fd, { timeout: 2 * 60 * 1000 })
+    // items 与 payload 同序；只有服务端确认「存在 + 有地址」才跳过
+    for (const it of (res?.items || [])) {
+      // 命中就记进跳过集合
+      if (it?.exists && it?.url) {
+        // 记录这个相对路径不用再传
+        skipPaths.add(it.path)
+        // 跳过不代表不存在：仍要算进「本次上传清单」，导入时才会回填这些资源
+        uploadedItems.push({ sku: it.sku, name: it.name, url: it.url })
+        // 计入成功数
+        stored += 1
+        // 计入已处理数
+        done += 1
+      }
+    }
+  } catch (e) {
+    // 预检失败不影响主流程：退化成「全部重新上传」
+    skipPaths.clear()
+  }
+  // 有跳过时先刷新一次进度，让运营看到省掉了多少
+  if (done > 0) {
+    // 进度条按已跳过数量推进
+    progressPercent.value = Math.round((done / list.length) * 50)
+    // 文案写明跳过与待传数量
+    progressMsg.value = `已跳过 ${done} 个已存在的文件，正在上传其余 ${list.length - done} 个 …`
+  }
+
   // 先按体积/个数把文件切成若干批，避免边传边算
   const batches = []
   // 当前正在拼的一批
@@ -1032,6 +1069,8 @@ async function uploadResources() {
   let bytes = 0
   // 逐个文件决定放进当前批还是另起一批
   for (const it of list) {
+    // 服务器上已有且大小一致的文件不再上传
+    if (skipPaths.has(it.path)) continue
     // 取文件大小，取不到按 0 算
     const size = it.file.size || 0
     // 当前批已有文件，且（数量满了 或 再加这个文件会超体积）就收尾并另起一批

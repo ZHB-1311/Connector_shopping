@@ -1099,6 +1099,46 @@ class ProductExchangeService
     }
 
     /**
+     * checkImportResources：批量检查资源是否「服务器上已有且大小一致」
+     *
+     * 用途：前端在真正上传前先问一次，已存在的文件直接跳过，不再把几十 MB 重传一遍。
+     * 判断口径只比大小（够用且便宜）；大小不同（文件被改过/重导出）仍会照常上传。
+     *
+     * @param array $items [['path' => 'SKU/a.jpg', 'size' => 12345], ...]
+     * @return array 每项返回 path/exists/sku/name/url
+     */
+    public function checkImportResources(array $items): array
+    {
+        $out = [];
+        foreach ($items as $it) {
+            // 相对路径（料号目录/文件名）
+            $rel = (string) ($it['path'] ?? '');
+            // 前端给的字节数，0 表示不知道 → 不做跳过
+            $size = (int) ($it['size'] ?? 0);
+            // SKU 仍按「第一段目录名」取，与落盘口径一致
+            $sku = $this->resourceOwner($rel);
+            // 文件名去掉路径
+            $name = basename(str_replace('\\', '/', $rel));
+            // 默认不存在
+            $exists = false;
+            // 命中时返回的访问地址
+            $url = '';
+            if ($sku !== '' && $name !== '' && $size > 0) {
+                // 目标文件就是 storeImportResource 会写入的那个位置
+                $file = $this->resourceDir($sku) . DIRECTORY_SEPARATOR . $name;
+                // 存在且大小一致 → 可以跳过重传
+                if (is_file($file) && filesize($file) === $size) {
+                    $exists = true;
+                    // 与 storeImportResource 返回的 url 完全同口径
+                    $url = '/storage/product/' . goods_safe_name($sku) . '/' . $name;
+                }
+            }
+            $out[] = ['path' => $rel, 'exists' => $exists, 'sku' => $sku, 'name' => $name, 'url' => $url];
+        }
+        return $out;
+    }
+
+    /**
      * 导入资源的上传落盘：按文件名识别出 SKU 与字段，存进 public/storage/product/<SKU>/。
      *
      * @param array $file ThinkPHP 的 UploadedFile（或兼容数组）
