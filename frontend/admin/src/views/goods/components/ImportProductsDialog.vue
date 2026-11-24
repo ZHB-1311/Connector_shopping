@@ -298,11 +298,8 @@
     <div v-if="mode === 'crawler' && batchId" class="batch-panel">
       <div class="batch-row">
         <span class="res-label">后台进度（批次 {{ batchId }}）：</span>
-        <el-tag v-if="jobStage === 'queued'" type="warning" effect="plain">导入排队中，通常 1 分钟内开始（自动刷新）</el-tag>
-        <el-tag v-else-if="jobStage === 'running'" type="warning" effect="dark">{{ jobDetail || '导入中…' }}</el-tag>
-        <el-tag v-else-if="jobStage === 'done'" type="success" effect="plain">数据导入完成</el-tag>
-        <el-tag v-else-if="jobStage === 'failed'" type="danger" effect="dark">导入失败：{{ jobError }}</el-tag>
-        <el-tag v-else-if="jobStage === 'cancelled'" type="info" effect="plain">已取消（后台任务已停止）</el-tag>
+        <!-- 状态文案由 jobOutcome 统一判断：行/资源有失败时不会再显示「完成」 -->
+        <el-tag :type="jobOutcome.type" effect="plain">{{ jobOutcome.text }}</el-tag>
         <template v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)">
           <el-tag type="success" effect="plain">已入库 {{ batchProgress.inserted }}</el-tag>
           <el-tag v-if="batchProgress.failed" type="danger" effect="plain">失败 {{ batchProgress.failed }}</el-tag>
@@ -358,14 +355,16 @@
   <teleport to="body">
     <div v-if="minimized" class="mini-widget" @click="expand">
       <div class="mini-head">
-        <span class="mini-title">爬虫导入·后台进行中</span>
+        <!-- 标题统一叫「批量导入」，不再只提爬虫模式 -->
+        <span class="mini-title">批量导入·后台进行中</span>
         <span class="mini-batch">{{ batchId }}</span>
       </div>
       <div class="mini-stage">
-        <el-tag size="small" :type="jobStage === 'done' ? 'success' : (jobStage === 'failed' ? 'danger' : (jobStage === 'cancelled' ? 'info' : 'warning'))" effect="plain">
-          {{ jobStage === 'queued' ? '排队中' : (jobStage === 'running' ? (jobDetail || '导入中') : (jobStage === 'failed' ? '导入失败' : (jobStage === 'cancelled' ? '已取消' : '数据导入完成'))) }}
+        <!-- 与弹窗内一致：用 jobOutcome 判断，失败/部分失败不会显示「完成」 -->
+        <el-tag size="small" :type="jobOutcome.type" effect="plain">
+          {{ jobOutcome.text }}
         </el-tag>
-        <el-tag v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)" size="small" type="success" effect="plain">
+        <el-tag v-if="batchProgress && (batchProgress.inserted || batchProgress.failed)" size="small" :type="batchProgress.failed ? 'warning' : 'success'" effect="plain">
           已入库 {{ batchProgress.inserted }}<template v-if="batchProgress.failed">·失败 {{ batchProgress.failed }}</template>
         </el-tag>
       </div>
@@ -488,6 +487,44 @@ function onDialogClosed() {
 }
 // 作业排队/执行中：主按钮禁用，防止重复提交
 const jobRunning = computed(() => jobStage.value === 'queued' || jobStage.value === 'running')
+
+// jobOutcome：把「作业阶段 + 行导入结果 + 资源下载结果」合成一句准确的结论
+// 目的：不能只要 worker 跑完就显示「数据导入完成」——行全部失败、或图片/PDF 大量下载失败时
+// 都要如实提示，避免运营以为数据已经好了
+const jobOutcome = computed(() => {
+  // 先取当前阶段，空串表示还没拿到进度
+  const stage = jobStage.value
+  // 排队中：还没开始
+  if (stage === 'queued') return { type: 'warning', text: '排队中' }
+  // 执行中：优先显示后端给的细分文案（如「正在写入第 320/18110 行」）
+  if (stage === 'running') return { type: 'warning', text: jobDetail.value || '导入中' }
+  // 失败 / 取消：直接透传原因
+  if (stage === 'failed') return { type: 'danger', text: '导入失败：' + (jobError.value || '未知错误') }
+  if (stage === 'cancelled') return { type: 'info', text: '已取消' }
+  // 还没拿到 done 就保持中性提示，绝不提前说「完成」
+  if (stage !== 'done') return { type: 'info', text: '等待后台开始…' }
+
+  // —— 以下是 stage === 'done'：worker 跑完了，但要看结果才知道算不算成功 ——
+  // 行级统计：新增 + 更新 = 真正入库的行数
+  const rowOk = Number(batchProgress.value?.summary?.inserted || 0) + Number(batchProgress.value?.summary?.updated || 0)
+  // 行级失败数
+  const rowFail = Number(batchProgress.value?.summary?.failed || 0)
+  // 资源（图片/PDF）失败数
+  const resFail = Number(batchProgress.value?.done_fail || 0)
+  // 资源还没下完的数量（>0 说明资源队列仍在跑）
+  const resPending = Number(batchProgress.value?.pending || 0)
+
+  // 一行都没入库但存在失败行 → 这是失败，不是完成
+  if (rowOk === 0 && rowFail > 0) return { type: 'danger', text: `导入失败：${rowFail} 行全部未入库` }
+  // 有部分行失败 → 部分成功
+  if (rowFail > 0) return { type: 'warning', text: `部分成功：入库 ${rowOk} 行，失败 ${rowFail} 行` }
+  // 资源还在下载 → 不要说全部完成
+  if (resPending > 0) return { type: 'warning', text: `数据已入库，资源还剩 ${resPending} 个在下载` }
+  // 资源有失败 → 如实提示
+  if (resFail > 0) return { type: 'warning', text: `数据已入库，${resFail} 个资源下载失败` }
+  // 行和资源都无失败才算真正完成
+  return { type: 'success', text: '数据导入完成' }
+})
 
 const progressPercent = ref(0)
 const progressMsg = ref('')
@@ -1059,12 +1096,19 @@ async function pollProgress(showTip = false) {
       log.value = Array.isArray(res.log_tail) ? res.log_tail : []
       summary.value = res.summary || null
       progressPercent.value = 100
-      progressStatus.value = (res.summary?.failed || res.summary?.skipped) ? 'warning' : 'success'
-      progressMsg.value = '后台导入完成'
+      // 行级汇总：真正入库 = 新增 + 更新；失败行数决定这轮到底算不算成功
       const s = res.summary || {}
-      ElMessage.success(
-        `后台导入完成：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${s.failed || 0}`
-      )
+      const rowOk = Number(s.inserted || 0) + Number(s.updated || 0)
+      const rowFail = Number(s.failed || 0)
+      // 有失败行就标黄；只有零失败才标成功
+      progressStatus.value = rowFail > 0 ? 'warning' : 'success'
+      // 文案也不再一律写「完成」：有失败时写「导入结束」
+      progressMsg.value = rowFail > 0 ? `后台导入结束：${rowFail} 行未入库` : '后台导入完成'
+      // 提示级别跟结果走：一行都没成功 → error；部分失败 → warning；全成功 → success
+      const tip = `后台导入：新增 ${s.inserted || 0}，更新 ${s.updated || 0}，跳过 ${s.skipped || 0}，失败 ${rowFail}`
+      if (rowFail > 0 && rowOk === 0) ElMessage.error(tip + '（全部未入库，请查看日志）')
+      else if (rowFail > 0) ElMessage.warning(tip)
+      else ElMessage.success(tip)
       if (showTip && (s.failed || 0) > 0) {
         ElMessage.warning(`有 ${s.failed} 行导入失败，详见下方日志`)
       }
