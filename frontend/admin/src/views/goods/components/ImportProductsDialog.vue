@@ -496,9 +496,12 @@ const summary = ref(null)
 const logBox = ref()
 const crawlerFileInput = ref()
 
-// 一次请求最多带多少个资源文件 / 总体积（服务端 post_max_size=50M，留足余量）——标准模式用
+// 一次请求最多带多少个资源文件 / 总体积——标准模式用
+// UPLOAD_BATCH：单批文件个数上限；服务端 max_file_uploads=20，取 10 留余量
 const UPLOAD_BATCH = 10
-const UPLOAD_BATCH_BYTES = 30 * 1024 * 1024
+// UPLOAD_BATCH_BYTES：单批体积上限 8MB——体积小一点，弱上行也能在
+// php-fpm 的 request_terminate_timeout 内传完，避免整批超时白传
+const UPLOAD_BATCH_BYTES = 8 * 1024 * 1024
 // 资源文件（按名识别）允许的扩展名——标准模式用
 const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step)$/i
 
@@ -800,7 +803,8 @@ async function uploadResources() {
     for (const it of batch) fd.append('files[]', it.file, it.file.name)
     fd.append('manifest', JSON.stringify(batch.map((it) => it.path)))
     try {
-      const res = await request.post('/admin/goods/uploadImportResource', fd)
+      // 上传资源单独放宽超时：全局 30 秒对文件上传太短（弱上行传 8MB 也可能超 30 秒），放到 10 分钟
+      const res = await request.post('/admin/goods/uploadImportResource', fd, { timeout: 10 * 60 * 1000 })
       const bad = Array.isArray(res?.failed) ? res.failed : []
       for (const f of bad) failures.push(`${f.name}：${f.msg}`)
       if (Array.isArray(res?.stored)) uploadedItems.push(...res.stored)
@@ -865,7 +869,8 @@ async function confirmImport() {
     fd.append('product_source', source)
     fd.append('uploaded', JSON.stringify(uploadedItems))
     fd.append('dup_action', dupAction.value)
-    const res = await request.post('/admin/goods/importProducts', fd)
+    // Excel 导入是同步执行的，行数多时也会超过 30 秒，这里同样放宽到 10 分钟
+    const res = await request.post('/admin/goods/importProducts', fd, { timeout: 10 * 60 * 1000 })
     log.value = Array.isArray(res?.log) ? res.log : []
     summary.value = res?.summary || null
     if (uploadFailures.length) {
