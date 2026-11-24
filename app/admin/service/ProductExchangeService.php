@@ -308,7 +308,8 @@ class ProductExchangeService
             if ($old && $dupAction === 'skip') {
                 // 跳过 = 什么都不动：不写商品数据，也不回填/合并资源字段
                 // （商品目录里那几张刚上传的图仍留着，等哪天选「更新」时才会并进去）
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', 'SKU 已存在，按选择跳过：不改已有数据和资源');
+                // 跳过也带上库内商品 id，运营点日志里的「查看」就能核对这件商品
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'skipped', 'SKU 已存在，按选择跳过：不改已有数据和资源', (int) $old['id']);
                 $summary['skipped']++;
                 continue;
             }
@@ -366,7 +367,8 @@ class ProductExchangeService
                     if ($pinCount > 0) {
                         $notes[] = 'PIN 位已整组替换为 ' . $pinCount . ' 个';
                     }
-                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'updated', 'SKU 已存在，' . implode('；', $notes));
+                    // 更新成功的行带上商品 id，前端日志里可点「查看」
+                    $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'updated', 'SKU 已存在，' . implode('；', $notes), (int) $old['id']);
                     $summary['updated']++;
                 } catch (\Throwable $e) {
                     $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '更新失败：' . $e->getMessage());
@@ -407,7 +409,8 @@ class ProductExchangeService
                 if ($notes) {
                     $note .= '（' . implode('；', $notes) . '）';
                 }
-                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'inserted', $note);
+                // 新增成功的行带上新商品 id，前端日志里可点「查看」
+                $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'inserted', $note, $goodsId);
                 $summary['inserted']++;
             } catch (\Throwable $e) {
                 $log[] = $this->line($p['row'], $p['sku'], $p['name'], 'failed', '写入失败：' . $e->getMessage());
@@ -999,9 +1002,19 @@ class ProductExchangeService
         return $out;
     }
 
-    private function line(int $row, string $sku, string $name, string $status, string $msg): array
+    /**
+     * line：导入日志的一行；带上 goods_id 后前端可直接跳到前台商品详情
+     * @param int $goodsId 本次动作对应的商品 id（新增/更新/跳过时为已有 id），0 表示没有
+     */
+    private function line(int $row, string $sku, string $name, string $status, string $msg, int $goodsId = 0): array
     {
-        return ['row' => $row, 'sku' => $sku, 'name' => $name, 'status' => $status, 'msg' => $msg];
+        // 基础字段与历史一致，前端日志窗原样兼容
+        $item = ['row' => $row, 'sku' => $sku, 'name' => $name, 'status' => $status, 'msg' => $msg];
+        // 只有拿到真实商品 id 才加这个字段，避免老调用方看到的日志多一个 0
+        if ($goodsId > 0) {
+            $item['goods_id'] = $goodsId;
+        }
+        return $item;
     }
 
     /* ------------------------------------------------------------------ 图片/资料资源 ---- */

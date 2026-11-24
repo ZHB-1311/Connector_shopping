@@ -299,6 +299,8 @@
       <el-tag type="info">跳过 {{ summary.skipped }}</el-tag>
       <el-tag type="danger">失败 {{ summary.failed }}</el-tag>
       <span class="summary-total">共 {{ summary.total }} 行</span>
+      <!-- 导入完给出直达链接：优先跳到新增的第一件商品，没有新增就跳更新/跳过的那件 -->
+      <el-link v-if="firstGoodsId" type="primary" :underline="false" :href="goodsUrl(firstGoodsId)" target="_blank" class="summary-total">查看商品 →</el-link>
     </div>
 
     <!-- 爬虫模式：后台作业 + 资源下载进度（分项进度条 + 最近完成列表） -->
@@ -339,6 +341,8 @@
           <span class="log-sku">{{ l.sku || '-' }}</span>
           <span class="log-name">{{ l.name }}</span>
           <span class="log-msg">{{ l.msg }}</span>
+          <!-- 后端带 goods_id 时才出现：新开页跳到前台商品详情，运营可直接核对 -->
+          <el-link v-if="l.goods_id" class="log-link" type="primary" :underline="false" :href="goodsUrl(l.goods_id)" target="_blank">查看</el-link>
         </div>
       </div>
     </div>
@@ -351,11 +355,14 @@
         v-if="!(mode === 'crawler' && wizardStep >= 1)"
         type="primary"
         :loading="importing || precheckLoading"
-        :disabled="!excelFile || jobRunning"
+        :disabled="!excelFile || jobRunning || importLocked"
         @click="mainAction"
       >
-        {{ mainActionLabel }}
+        <!-- 导过一次就把文案换成「已导入」，从入口上断掉重复点击的念头 -->
+        {{ importLocked ? (mode === 'crawler' ? '已导入（重新选文件可再导）' : '已导入（重新选文件夹可再导）') : mainActionLabel }}
       </el-button>
+      <!-- 确实要拿同一份数据再导一遍（例如改成「更新」）时，用这个显式解锁，避免误点 -->
+      <el-button v-if="importLocked && mode === 'standard'" link type="primary" @click="allowReimport">重新导入</el-button>
     </template>
   </el-dialog>
 
@@ -540,6 +547,30 @@ const progressStatus = ref('')
 
 const log = ref([])
 const summary = ref(null)
+// importedOnce：本次所选文件夹已经导入过；用来锁住「开始导入」按钮，防止运营连点重复提交
+const importedOnce = ref(false)
+// importLocked：标准模式导过一次、或爬虫作业已经跑完 → 主按钮锁死；重新选文件/文件夹才会解锁
+const importLocked = computed(() => importedOnce.value || jobStage.value === 'done')
+
+// goodsUrl：拼前台商品详情地址（后台与前台同域，用 location.origin 让测试站也能用）
+function goodsUrl(id) {
+  // 前台路由是 /goods/:id（对应 frontend/web/pages/goods/[id].vue）
+  return `${location.origin}/goods/${id}`
+}
+// allowReimport：运营明确要拿同一份文件夹再导一遍时，解除「已导入」锁
+function allowReimport() {
+  // 只解前端锁，图标/汇总保留，方便对照
+  importedOnce.value = false
+}
+// firstGoodsId：日志里第一个带 id 的商品（优先新增行），给汇总区的「查看商品」按钮用
+const firstGoodsId = computed(() => {
+  // 先找新增成功的行
+  const inserted = log.value.find((l) => l.status === 'inserted' && l.goods_id)
+  // 没有新增就退回任意带 id 的行（更新/跳过）
+  const any = inserted || log.value.find((l) => l.goods_id)
+  // 都没有就返回 0，按钮不渲染
+  return any ? any.goods_id : 0
+})
 const logBox = ref()
 const crawlerFileInput = ref()
 
@@ -720,6 +751,8 @@ async function applyPickedFiles(items) {
   excelFile.value = excel
   excelName.value = excel.name
   fileSize.value = excel.size
+  // 换了新的文件夹 → 解锁「开始导入」（上一批已经导完的状态不再适用）
+  importedOnce.value = false
   // 换了新文件夹，清掉上一次的日志与汇总
   log.value = []
   summary.value = null
@@ -884,6 +917,8 @@ async function onCrawlerFilePicked(e) {
   excelFile.value = file
   excelName.value = file.name
   fileSize.value = file.size
+  // 重新选了文件 → 解锁主按钮
+  importedOnce.value = false
   log.value = []
   summary.value = null
   precheck.value = null
@@ -1119,6 +1154,8 @@ async function confirmImport() {
     const res = await request.post('/admin/goods/importProducts', fd, { timeout: 10 * 60 * 1000 })
     log.value = Array.isArray(res?.log) ? res.log : []
     summary.value = res?.summary || null
+    // 本次导入已提交成功：锁住「开始导入」按钮，避免运营以为没导成功又点一次
+    importedOnce.value = true
     if (uploadFailures.length) {
       for (const f of uploadFailures.slice(0, 20)) {
         log.value.unshift({ row: '-', sku: '', name: '资源上传', status: 'failed', msg: f })
@@ -1416,6 +1453,8 @@ defineExpose({ open })
 .log-sku { width: 150px; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 .log-name { flex: 1; color: #606266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-msg { flex-shrink: 0; }
+/* 日志行末尾的「查看」链接：不换行、紧跟消息 */
+.log-link { flex-shrink: 0; margin-left: auto; font-size: 12.5px; }
 .is-inserted .log-msg { color: #67c23a; }
 .is-updated .log-msg { color: #e6a23c; }
 .is-skipped .log-msg { color: #909399; }
