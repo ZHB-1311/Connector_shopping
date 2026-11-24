@@ -479,8 +479,8 @@ const subCates = ref<any[]>([])
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const attrs = ref<any[]>([])
-// 产地维度只保留规格项「品牌归属地」（原 sp_goods.shudi 那套已下线）
-const BRAND_ORIGIN_TITLES = ['品牌归属地', '品牌属地']
+// 固定排在最前的规格项：品牌归属地（兼容旧名「品牌属地」）、包装/方式；品牌是独立卡片，不在此列
+const PINNED_SPEC_TITLES = ['品牌归属地', '品牌属地', '包装/方式']
 // 「品牌」筛选项（后台「商品规格」页该分类模板里的品牌规格项；每值带绑定的 seller_id）
 const brandItem = ref<any>(null)
 // 动态筛选计数（立创式）：itemId -> { valId: count }，由 /api/webCate/goods 返回
@@ -570,6 +570,31 @@ function sortByName(list: any[]) {
     if (!x) return 1
     if (!y) return -1
     return x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true })
+  })
+}
+
+// sortSpecsForPanel：给筛选面板排序——固定项按 PINNED_SPEC_TITLES 顺序在前，其余按标题 A-Z（中文按拼音首字母）
+function sortSpecsForPanel(list: any[]) {
+  // 用 zh-CN 拼音排序器：中文按全拼比较（等价于先比首字母），英文按字母序，两者混排
+  const collator = new Intl.Collator('zh-CN-u-co-pinyin', { sensitivity: 'base', numeric: true })
+  // 复制一份再排，避免改动接口返回的原始数组（Vue 响应式数据被就地改写容易出怪问题）
+  return [...(list || [])].sort((a, b) => {
+    // 取 a 的规格项标题，空值兜底成空串，避免 undefined 参与比较
+    const ta = String(a?.title ?? '')
+    // 取 b 的规格项标题，同样兜底
+    const tb = String(b?.title ?? '')
+    // 查 a 在固定序列中的位置，-1 表示「不是固定项」
+    const pa = PINNED_SPEC_TITLES.findIndex((t) => t === ta)
+    // 查 b 在固定序列中的位置
+    const pb = PINNED_SPEC_TITLES.findIndex((t) => t === tb)
+    // 两个都是固定项：按常量里的先后位置排（品牌归属地在前、包装/方式在后）
+    if (pa !== -1 && pb !== -1) return pa - pb
+    // 只有 a 是固定项：a 排前面
+    if (pa !== -1) return -1
+    // 只有 b 是固定项：b 排前面
+    if (pb !== -1) return 1
+    // 两个都不是固定项：用拼音/字母序比较，实现「剩下的按 A-Z，中文取首字母」
+    return collator.compare(ta, tb)
   })
 }
 
@@ -1024,10 +1049,10 @@ function applyMeta(d: any) {
   // 品牌项由后端单独标出（is_brand）：它筛的是 seller_id（供应商），不是规格值 id
   const arrList = Array.isArray(d.arrlist) ? d.arrlist : []
   brandItem.value = arrList.find((a: any) => a.is_brand || a.title === '品牌') || null
+  // 从接口数组里剔除品牌项，品牌单独用卡片渲染且永远排第一
   const specs = arrList.filter((a: any) => !(a.is_brand || a.title === '品牌'))
-  const originIdx = specs.findIndex((a: any) => BRAND_ORIGIN_TITLES.includes(String(a?.title || '')))
-  if (originIdx > 0) specs.unshift(...specs.splice(originIdx, 1))
-  attrs.value = specs
+  // 对剩余规格项统一排序：品牌归属地 → 包装/方式 → 其余按拼音首字母 A-Z
+  attrs.value = sortSpecsForPanel(specs)
   cateId.value = Number(d.cate_id || 0)
   oneNum.value = Number(d.oneNum || 0)
   recList.value = (d.rec || []).map((r: any) => ({ ...r, _img: firstImage(r.slider_image) }))
