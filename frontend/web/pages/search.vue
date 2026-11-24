@@ -307,6 +307,7 @@
 </template>
 
 <script setup lang="ts">
+import { sortSpecsForPanel } from '~/composables/specSort'
 usePageCss('search', 'goods_cate')
 const route = useRoute()
 const router = useRouter()
@@ -490,18 +491,14 @@ function brandRowOf(g: any): string {
   const hit = arrs.find((a: any) => String(a?.name || '').trim() === '品牌')
   return String(hit?.value || g?.brand_name || g?.bname || '').trim()
 }
-/* paramRows：参数列要显示的行——与分类页同款三层过滤：① 排除「品牌」（信息列已展示）；
-   ② 排除空值（空参数浪费坑位）；③ 值只有 1 个字符的低信息量参数（如「排数：1」）稳定沉底；
-   最多取 5 行，末尾由模板另补「描述」行 */
+// paramRows：搜索页参数列最多 5 行；按「品牌归属地/包装方式置顶、其余按拼音首字母 A-Z」排序，末尾由模板补「描述」行
 function paramRows(g: any): any[] {
+  // 读卡片自带的参数数组，空值兜底成空数组，避免 undefined 报错
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
-  // 低信息量判定：值去空格后长度 ≥2 才算有内容；单字符值（「1」「无」这类）放最后
-  const infoRank = (a: any) => (String(a?.value ?? '').trim().length >= 2 ? 0 : 1)
-  return arrs
-    .filter((a: any) => String(a?.name || '').trim() !== '品牌')
-    .filter((a: any) => String(a?.value ?? '').trim() !== '')
-    .sort((a: any, b: any) => infoRank(a) - infoRank(b))
-    .slice(0, 5)
+  // 过滤掉品牌（信息列已展示）和空值参数（不占坑位）
+  const list = arrs.filter((a: any) => String(a?.name ?? '').trim() !== '品牌' && String(a?.value ?? '').trim() !== '')
+  // 复用统一排序器：固定项置顶、其余按拼音首字母 A-Z，与分类页/详情页一致
+  return sortSpecsForPanel(list).slice(0, 5)
 }
 /* tierNum：阶梯档位号归一成数字（"1,000+" 这类字符串去掉非数字） */
 function tierNum(t: any): number {

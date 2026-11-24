@@ -465,6 +465,7 @@
 usePageCss('goods_cate', 'index')
 import { onBeforeUnmount, onMounted, nextTick } from 'vue'
 import { addCompare, removeCompare, useCompare, useCompareVisible } from '~/composables/useCompare'
+import { sortSpecsForPanel } from '~/composables/specSort'
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => {
@@ -479,8 +480,6 @@ const subCates = ref<any[]>([])
 const brands = ref<any[]>([])
 const sellers = ref<any[]>([])
 const attrs = ref<any[]>([])
-// 固定排在最前的规格项：品牌归属地（兼容旧名「品牌属地」）、包装/方式；品牌是独立卡片，不在此列
-const PINNED_SPEC_TITLES = ['品牌归属地', '品牌属地', '包装/方式']
 // 「品牌」筛选项（后台「商品规格」页该分类模板里的品牌规格项；每值带绑定的 seller_id）
 const brandItem = ref<any>(null)
 // 动态筛选计数（立创式）：itemId -> { valId: count }，由 /api/webCate/goods 返回
@@ -570,31 +569,6 @@ function sortByName(list: any[]) {
     if (!x) return 1
     if (!y) return -1
     return x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true })
-  })
-}
-
-// sortSpecsForPanel：给筛选面板排序——固定项按 PINNED_SPEC_TITLES 顺序在前，其余按标题 A-Z（中文按拼音首字母）
-function sortSpecsForPanel(list: any[]) {
-  // 用 zh-CN 拼音排序器：中文按全拼比较（等价于先比首字母），英文按字母序，两者混排
-  const collator = new Intl.Collator('zh-CN-u-co-pinyin', { sensitivity: 'base', numeric: true })
-  // 复制一份再排，避免改动接口返回的原始数组（Vue 响应式数据被就地改写容易出怪问题）
-  return [...(list || [])].sort((a, b) => {
-    // 取 a 的规格项标题，空值兜底成空串，避免 undefined 参与比较
-    const ta = String(a?.title ?? '')
-    // 取 b 的规格项标题，同样兜底
-    const tb = String(b?.title ?? '')
-    // 查 a 在固定序列中的位置，-1 表示「不是固定项」
-    const pa = PINNED_SPEC_TITLES.findIndex((t) => t === ta)
-    // 查 b 在固定序列中的位置
-    const pb = PINNED_SPEC_TITLES.findIndex((t) => t === tb)
-    // 两个都是固定项：按常量里的先后位置排（品牌归属地在前、包装/方式在后）
-    if (pa !== -1 && pb !== -1) return pa - pb
-    // 只有 a 是固定项：a 排前面
-    if (pa !== -1) return -1
-    // 只有 b 是固定项：b 排前面
-    if (pb !== -1) return 1
-    // 两个都不是固定项：用拼音/字母序比较，实现「剩下的按 A-Z，中文取首字母」
-    return collator.compare(ta, tb)
   })
 }
 
@@ -895,19 +869,14 @@ function hotTierNum(g: any): number {
   // 取末档并用 tierNum 归一成数字（接口给的是「1,000+」这类字符串）
   return list.length ? tierNum(list[list.length - 1]) : 0
 }
-// paramRows：参数列要显示的行——最多 10 项（5 行 × 2 列，172px 行高容得下）。
-// 三层过滤：① 排除「品牌」（已在信息列副信息行展示）；② 排除空值（空参数纯粹浪费坑位）；
-// ③ 值只有 1 个字符的低信息量参数（如「排数：1」「端口数量：1」）稳定沉底，
-// 让 10 个坑位优先留给「安装方式 / 协议标准」这类真正帮用户做决策的参数
+// paramRows：参数列最多显示 10 项（5 行 × 2 列）；按「品牌归属地/包装方式置顶、其余按拼音首字母 A-Z」排序
 function paramRows(g: any): any[] {
+  // 读卡片自带的参数数组，空值兜底成空数组，避免 undefined 报错
   const arrs = Array.isArray(g?.arrs) ? g.arrs : []
-  // 低信息量判定：值去掉首尾空格后长度 ≥2 视为有信息量，排 0；单字符值排 1 沉底
-  const infoRank = (a: any) => (String(a?.value ?? '').trim().length >= 2 ? 0 : 1)
-  return arrs
-    .filter((a: any) => String(a?.name || '').trim() !== '品牌')
-    .filter((a: any) => String(a?.value ?? '').trim() !== '')
-    .sort((a: any, b: any) => infoRank(a) - infoRank(b))
-    .slice(0, 10)
+  // 过滤掉品牌（信息列已展示）和空值参数（不占坑位）
+  const list = arrs.filter((a: any) => String(a?.name ?? '').trim() !== '品牌' && String(a?.value ?? '').trim() !== '')
+  // 复用统一排序器：固定项置顶、其余按拼音首字母 A-Z，与筛选卡片顺序一致
+  return sortSpecsForPanel(list).slice(0, 10)
 }
 // claimableCoupon：可领取的券——已领的券在列表里没有任何信息价值，直接不渲染，避免「已领」胶囊常驻制造噪音
 const claimableCoupon = computed(() => {

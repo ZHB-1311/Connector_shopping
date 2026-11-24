@@ -898,6 +898,7 @@
 <script setup lang="ts">
 import { apiPost, firstImage, imageList, money } from '~/composables/useApi'
 import { addCompare, updateCompare, inCompare, useCompareVisible } from '~/composables/useCompare'
+import { sortSpecsForPanel } from '~/composables/specSort'
 
 /**
  * 盖楼单层商品块：把原商品详情页里「一件商品」的完整展示与交互抽成组件，
@@ -951,9 +952,15 @@ const images = computed<string[]>(() => {
 })
 // 参数表里不展示自动生成项：品牌←所属供应商、品牌归属地←品牌属地、包装方式←包装单位
 const AUTO_PARAM_NAMES = ['品牌', '品牌归属地', '品牌属地', '产地', '包装/方式', '包装方式', '包装单位']
-const attrs = computed<any[]>(() =>
-  (props.detail?.goodsAttr || []).filter((a: any) => !AUTO_PARAM_NAMES.includes(String(a?.name ?? '').trim()))
-)
+// 参数信息表：先过滤自动生成项，再按统一规则排序，然后由 attrCols 拆成左右两列
+const attrs = computed<any[]>(() => {
+  // 从详情接口读参数数组，空值兜底成空数组
+  const list = props.detail?.goodsAttr || []
+  // 过滤品牌/品牌归属地/包装方式等自动生成项（它们在商品副信息行展示）
+  const visible = list.filter((a: any) => !AUTO_PARAM_NAMES.includes(String(a?.name ?? '').trim()))
+  // 用统一排序器按参数名 A-Z 排列，详情页顺序与筛选面板一致
+  return sortSpecsForPanel(visible)
+})
 const contentHtml = computed(() => props.detail?.goodsContent?.content || '<p class="muted">暂无详情</p>')
 const listprice = computed<any[]>(() => props.detail?.listprice || [])
 const pins = computed<any[]>(() => (Array.isArray(props.detail?.pin) ? props.detail.pin : []))
