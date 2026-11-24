@@ -2598,7 +2598,7 @@ watch(
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 16px;
-  row-gap: 5px;
+  row-gap: 4px;
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;   /* 由副信息承担压缩，工具行不再被挤 */
@@ -2609,7 +2609,7 @@ watch(
   margin: 0;
   color: var(--c-ink-2);
   font-size: 12.5px;
-  line-height: 17px;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2692,7 +2692,7 @@ watch(
   grid-template-columns: auto minmax(0, 68px) auto minmax(0, 1fr);
   align-content: start;
   column-gap: 4px;
-  row-gap: 7px;
+  row-gap: 4px;
   min-width: 0;
   min-height: 0;
   margin: 0;
@@ -2745,8 +2745,8 @@ watch(
   min-height: 0;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  gap: 6px;   /* 券胶囊与门槛小字拉开 */
+  justify-content: flex-start;   /* 顶对齐，券与其他列第一行齐平 */
+  gap: 4px;
   overflow: hidden;
 }
 /* 门槛小字：「满100可用」，比胶囊更弱一档 */
@@ -2816,7 +2816,7 @@ watch(
   margin: 0;
   color: var(--c-green);
   font-size: 10px;
-  line-height: 14px;
+  line-height: 18px;   /* 与库存数字、参数行统一 18px，首行对齐 */
   white-space: nowrap;
 }
 .ct-row__stocknum {
