@@ -88,15 +88,6 @@
           :title="mergeAlts ? '当前按盖楼码合并，点击展开全部替代品' : '点击合并同盖楼码的替代品，只显示第一件'"
           @click="toggleMergeAlts"
         >{{ mergeAlts ? '替代品合并' : '替代品展开' }}</button>
-        <!-- 优惠券列显隐：只在列表视图出现；按钮文字＝点击后的动作，is-on 表示当前显示券列 -->
-        <button
-          v-if="viewMode === 'table'"
-          type="button"
-          class="ct-pill"
-          :class="{ 'is-on': couponColShow }"
-          :title="couponColShow ? '隐藏所有商品行的优惠券列' : '显示所有商品行的优惠券列'"
-          @click="toggleCouponCol"
-        >{{ couponColShow ? '隐藏优惠券' : '显示优惠券' }}</button>
         <!-- 数量常显（展开/合并两种状态都有）：展开态=全部条数；合并态后端 total 即按盖楼码分组后的组数，数字随状态自动变化 -->
         <span class="ct-head__count">共 <b class="num">{{ total }}</b> 条</span>
       </div>
@@ -907,26 +898,16 @@ const { conf, load: loadSite } = useSite()
 loadSite()
 // freePageLimit：后台设置的展示翻页数量，0 表示不限制
 const freePageLimit = computed(() => Number(conf.value?.free_view_pages || 0))
-// couponColShow：券列显隐状态；先给默认值，公共配置到达后再按后台设置校正一次
-const couponColShow = ref(true)
-// couponColTouched：用户是否已手动切过；切过之后后台配置再变化也不回弹用户的选择
-const couponColTouched = ref(false)
-// watch(conf)：后台配置一到就初始化一次显隐；immediate 覆盖 SSR 已有数据的情况
-watch(conf, (v: any) => {
-  // 用户已手动切换过就不再覆盖，避免后台异步到达把界面弹回去
-  if (couponColTouched.value) return
-  // 配置还没下发或没有这个键，保持默认显示
-  if (!v || v.coupon_col_show === undefined) return
-  // 后台 1=显示、2=隐藏，其余情况按显示兜底
-  couponColShow.value = Number(v.coupon_col_show) !== 2
-}, { immediate: true })
-// toggleCouponCol：工具栏按钮切换整列显隐，所有行共用一个状态，点一次全列生效
-function toggleCouponCol() {
-  // 先标记用户已介入，防止后续配置更新回弹
-  couponColTouched.value = true
-  // 取反即可，刷新页面会回到后台默认状态
-  couponColShow.value = !couponColShow.value
-}
+// couponColShow：券列显隐完全由后台「其他设置」控制，1=显示、2=隐藏；配置未到时按显示兜底
+const couponColShow = computed(() => {
+  // 公共配置还没到达、或后台没下发这个键时，先按显示处理
+  if (!conf.value || conf.value.coupon_col_show === undefined) {
+    // 返回 true 表示保留券列，避免首屏先隐藏再弹出来
+    return true
+  } // 配置缺失分支结束，下面处理后台明确下发值的情况
+  // 后台 1=显示、2=隐藏，其余异常值也按显示兜底，避免整列被误隐藏
+  return Number(conf.value.coupon_col_show) !== 2
+}) // 计算属性定义结束；模板里 couponColShow 会自动解包成布尔值
 // canBrowseAll：员工(1/2)、VIP 分组(3) 或付费会员(svip=1) 可浏览全部页数
 const canBrowseAll = computed(() => [1, 2, 3].includes(Number(user.value?.group_id || 0)) || Number(user.value?.svip || 0) === 1)
 // effLastPage：受限用户把可见末页钳到免费页数，会员保持真实末页
