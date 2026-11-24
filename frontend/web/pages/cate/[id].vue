@@ -2410,11 +2410,11 @@ watch(
     187px                 /* 图：横版框填满 150 行的内容区（高 130 × 470/326.73 ≈ 187） */
     minmax(0, 1fr)        /* 商品信息 */
     minmax(0, 1.18fr)     /* 参数（双列） */
-    88px                  /* 优惠券 */
-    104px                 /* 价格 */
-    92px                  /* 库存 */
-    132px;                /* 操作：步进器+小计+两个按钮+已售 */
-  column-gap: 28px;       /* 列间距拉大到 28px（原始 16px），优惠券/价格/库存/操作之间肉眼可辨 */
+    112px                 /* 优惠券（右侧四列等宽，表头间距才均匀） */
+    112px                 /* 价格 */
+    112px                 /* 库存 */
+    112px;                /* 操作：按钮 92px + 步进器 + 已售行放得下 */
+  column-gap: 28px;       /* 列间距拉大到 28px（原始 16px） */
   position: relative;
 }
 .ct-list__head {
@@ -2426,8 +2426,8 @@ watch(
   letter-spacing: 0.2px;
   border-bottom: 1px solid var(--c-line);
 }
-/* 表头按 DOM 顺序自然落位：图列留空，其余 6 列一一对应 */
-.ct-list__hc--acts {
+/* 右侧四列表头统一居中，配合等宽列让间距看起来一致 */
+.ct-list__hc:nth-child(n+4) {
   text-align: center;
 }
 
