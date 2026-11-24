@@ -337,12 +337,13 @@
       </div>
       <div ref="logBox" class="log-box">
         <div v-for="(l, i) in log" :key="i" class="log-line" :class="'is-' + l.status">
+          <!-- 序号 -->
           <span class="log-row">{{ l.row }}</span>
+          <!-- 「查看」紧跟序号：一眼就能点到对应商品，不用横向滚到最右边 -->
+          <el-link v-if="l.goods_id" class="log-link" type="primary" :underline="false" :href="goodsUrl(l.goods_id)" target="_blank">查看</el-link>
           <span class="log-sku">{{ l.sku || '-' }}</span>
           <span class="log-name">{{ l.name }}</span>
           <span class="log-msg">{{ l.msg }}</span>
-          <!-- 后端带 goods_id 时才出现：新开页跳到前台商品详情，运营可直接核对 -->
-          <el-link v-if="l.goods_id" class="log-link" type="primary" :underline="false" :href="goodsUrl(l.goods_id)" target="_blank">查看</el-link>
         </div>
       </div>
     </div>
@@ -1470,8 +1471,8 @@ defineExpose({ open })
 .log-sku { width: 150px; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 .log-name { flex: 1; color: #606266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-msg { flex-shrink: 0; }
-/* 日志行末尾的「查看」链接：不换行、紧跟消息 */
-.log-link { flex-shrink: 0; margin-left: auto; font-size: 12.5px; }
+/* 日志行序号后的「查看」链接：不换行、不参与横向挤压 */
+.log-link { flex-shrink: 0; font-size: 12.5px; }
 .is-inserted .log-msg { color: #67c23a; }
 .is-updated .log-msg { color: #e6a23c; }
 .is-skipped .log-msg { color: #909399; }
