@@ -2506,12 +2506,14 @@ watch(
   transform: scale(1.05);
 }
 
-/* ① 商品信息列：料号 → 商品名 → 副信息 →（贴底）工具行；超出部分裁掉，保证 164px 不被撑破 */
+/* ① 商品信息列：料号 → 商品名 → 副信息 →（绝对贴底）工具行；底部留白给工具行，副信息超出裁掉 */
 .ct-row__info {
+  position: relative;   /* 工具行绝对定位的参照 */
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
+  padding-bottom: 30px;  /* 给贴底工具行留高度，副信息不再压到它 */
   overflow: hidden;
 }
 .ct-row__title {
@@ -2624,16 +2626,18 @@ watch(
   font-size: 12px;
 }
 
-/* 工具行（收藏 / 数据手册 / 复制料号 / 替代料 / 对比）：贴底、不参与压缩，保证按钮完整可见 */
+/* 工具行：绝对贴信息列底部，脱离内容流，副信息再多也压不到它 */
 .ct-row__tools {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 0 2px;
   min-width: 0;
-  flex: 0 0 auto;   /* 内容超高时只裁副信息，不裁工具行 */
-  margin-top: auto;
-  padding-top: 6px;
+  padding-top: 4px;
   overflow: hidden;
 }
 .ct-tool {
@@ -2991,7 +2995,11 @@ watch(
     aspect-ratio: 470 / 326.73;  /* 窄屏同款横版比例：宽 88 → 高 ≈61 */
     align-self: start;
   }
-  .ct-row__info { grid-row: 1; overflow: visible; }
+  .ct-row__info {
+    grid-row: 1;
+    padding-bottom: 0;   /* 窄屏高度自适应，不需要给贴底工具行留白 */
+    overflow: visible;
+  }
   .ct-params {
     grid-row: 2;
     grid-template-columns: auto minmax(0, 1fr);
@@ -3009,6 +3017,7 @@ watch(
     grid-column: auto;
   }
   .ct-row__tools {
+    position: static;    /* 窄屏恢复流式，跟在副信息后面 */
     margin-top: 4px;
     padding-top: 0;
   }
