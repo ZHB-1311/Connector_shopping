@@ -834,7 +834,10 @@ function onDragLeave(e) {
 }
 
 // readEntry：递归读取拖进来的目录项，把文件连同相对路径收集成 { file, rel }
-async function readEntry(entry, prefix) {
+// stripSelf：true 表示这是用户拖进来的最外层目录——它的名字不能进 rel，
+//   否则 rel 会变成「批量上传/HYC45D-100/a.jpg」，后端把「批量上传」当成 SKU，
+//   资源全落到 product/批量上传/ 下，导入时对不上任何商品还会被清理掉
+async function readEntry(entry, prefix, stripSelf = false) {
   // 空项直接忽略
   if (!entry) return []
   // 文件：取出 File 对象，相对路径 = 上级目录 + 文件名
@@ -850,6 +853,8 @@ async function readEntry(entry, prefix) {
   }
   // 目录：用 reader 分批读出子项，逐层递归
   if (entry.isDirectory) {
+    // 最外层目录不并入路径；子目录才保留名字
+    const childPrefix = stripSelf ? prefix : prefix + entry.name + '/'
     // 目录读取器
     const reader = entry.createReader()
     // 结果收集
@@ -860,9 +865,9 @@ async function readEntry(entry, prefix) {
       const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject))
       // 空了说明目录读完
       if (!batch.length) break
-      // 逐个子项递归（路径前缀加上当前目录名）
+      // 逐个子项递归（子目录名会进路径，文件所在层才是「料号目录」）
       for (const child of batch) {
-        out.push(...await readEntry(child, prefix + entry.name + '/'))
+        out.push(...await readEntry(child, childPrefix, false))
       }
     }
     return out
@@ -893,9 +898,9 @@ async function onDropFiles(e) {
     if (entry) entries.push(entry)
   }
   if (entries.length) {
-    // 有目录项：逐个递归读取（根层前缀为空）
+    // 有目录项：逐个递归读取；第三参 true = 最外层目录名不并入相对路径
     for (const entry of entries) {
-      items.push(...await readEntry(entry, ''))
+      items.push(...await readEntry(entry, '', true))
     }
   } else {
     // 老浏览器兜底：只能拿到平铺文件，没有目录信息（会被当成平铺忽略）

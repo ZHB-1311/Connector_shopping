@@ -54,9 +54,14 @@ async function doUpload({ file }) {
     const res = await withRetry(() => request.post(props.endpoint, fd, cfg))
     // 取文件地址
     const url = res?.url
+    // 没有地址说明服务端没真正落盘：明确报错，绝不显示成功
+    if (!url) {
+      ElMessage.error('上传失败：服务器没有返回文件地址')
+      return
+    }
     // 有地址才写回 v-model
-    if (url) emit('update:modelValue', url)
-    // 成功提示
+    emit('update:modelValue', url)
+    // 到这里才算真的成功
     ElMessage.success('上传成功')
   } catch (e) { /* 拦截器已提示 */ }
 }

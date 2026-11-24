@@ -57,9 +57,14 @@ async function doUpload({ file }) {
     const res = await withRetry(() => request.post('/admin/attachment/upload', fd, cfg))
     // 取文件地址
     const url = res?.url
+    // 没有地址说明服务端没真正落盘：明确报错，绝不显示成功
+    if (!url) {
+      ElMessage.error('上传失败：服务器没有返回文件地址')
+      return
+    }
     // 追加到数组末尾（数组顺序就是前台展示顺序）
-    if (url) emit('update:modelValue', [...list.value, url])
-    // 成功提示
+    emit('update:modelValue', [...list.value, url])
+    // 到这里才算真的成功
     ElMessage.success('上传成功')
   } catch (e) { /* 拦截器已提示 */ }
 }

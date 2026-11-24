@@ -27,13 +27,27 @@ const emit = defineEmits(['update:modelValue'])
 
 const list = computed(() => props.modelValue || [])
 
+// doUpload：el-upload 选完图片后真正发请求；拿不到地址就不许报「成功」
 async function doUpload({ file }) {
+  // FormData 装文件，字段名必须叫 file
   const fd = new FormData()
+  // 把图片本体塞进去
   fd.append('file', file)
+  // 单独放宽超时：大图在弱上行下 30 秒传不完，abort 后 PHP 只收到半截
+  const cfg = { timeout: 10 * 60 * 1000 }
   try {
-    const res = await request.post('/admin/attachment/upload', fd)
+    // 调上传接口，后端返回 { url }
+    const res = await request.post('/admin/attachment/upload', fd, cfg)
+    // 取文件地址
     const url = res?.url
-    if (url) emit('update:modelValue', [...list.value, url])
+    // 没有地址说明服务端没真正落盘：明确报错，绝不显示成功
+    if (!url) {
+      ElMessage.error('上传失败：服务器没有返回文件地址')
+      return
+    }
+    // 有地址才追加到列表
+    emit('update:modelValue', [...list.value, url])
+    // 到这里才算真的成功
     ElMessage.success('上传成功')
   } catch (e) { /* 拦截器已提示 */ }
 }
