@@ -179,21 +179,44 @@ const dockPrice = computed(() => {
   return Number(activeDetail.value?.price || 0)
 })
 
-// scrollToFloor：点左侧 N F 按钮时，把该楼层商品卡顶部对齐视口顶部，避免上方露出上一层的残余内容
+// floorStopTop：算某楼层跳转时视口顶部该停的文档 Y，停在上一楼层 PDF 工程图展示区底边，顶部只留那条底边一线，不露上一层的资料表格
+function floorStopTop(n: number): number {
+  // 先取目标楼层卡片，拿不到就返回 0（页面顶部）
+  const el = document.getElementById('p' + n)
+  // 目标卡片还没渲染就交给后续重试，不算落点
+  if (!el) return 0
+  // 按 floors 数组顺序找上一楼层，楼层号可能跳号（1/2/4），不能用 n-1
+  const idx = floors.value.findIndex((f: any) => f.floor === n)
+  // idx<=0 说明目标就是首层，没有上一楼层
+  const prev = idx > 0 ? floors.value[idx - 1] : null
+  // 有上一楼层才去算它的 PDF 展示区
+  if (prev) {
+    // 选择器限定在上一楼层卡片内，取 PDF 工程图页签区（data-section=5），避免匹配到别的楼层
+    const pdf = document.querySelector('#p' + prev.floor + ' [data-section="5"]')
+    // 元素存在才继续算
+    if (pdf) {
+      // 取视口矩形；用户若把上一楼层切到别的页签，该区 display:none，矩形高宽为 0
+      const r = pdf.getBoundingClientRect()
+      // 高度为 0 说明 PDF 区不可见，跳过这条规则走兜底
+      if (r.height > 0) {
+        // 底边文档绝对 Y = 视口内底边 + 已滚距离，这就是新的顶部停靠点
+        return Math.max(0, r.bottom + window.pageYOffset)
+      }
+    }
+  }
+  // 兜底：首层或上一楼层 PDF 区隐藏时，仍用目标卡片自身顶部
+  return Math.max(0, el.getBoundingClientRect().top + window.pageYOffset)
+}
+
+// scrollToFloor：点左侧 N F 按钮时，把视口顶部停在上一楼层 PDF 框底边，不露上一层的资料表格
 function scrollToFloor(n: number) {
   // 只在浏览器端滚动，SSR 阶段没有 window 对象
   if (!import.meta.client) return
   // 先把高亮切到目标楼层，按钮状态立即响应，不等平滑滚动结束
   activeFloor.value = n
-  // 取该楼层锚点（GoodsFloor.vue 根节点 id="p楼层"，即商品卡顶部）
-  const el = document.getElementById('p' + n)
-  // 锚点还没渲染就直接退出，避免取位置报错
-  if (!el) return
-  // 锚点的文档绝对 Y = 当前视口内位置 + 已滚过的距离
-  const top = el.getBoundingClientRect().top + window.pageYOffset
-  // 首层可能在首屏内算出负值，夹到 0 防止被拉回页面最顶
-  const target = Math.max(0, top)
-  // 平滑滚动：卡片顶部落在视口顶部，不再有 -80 的提前量
+  // 用公共函数算落点：上一楼层 PDF 框底边（首层兜底为卡片顶部）
+  const target = floorStopTop(n)
+  // 平滑滚动到目标位置
   window.scrollTo({ top: target, behavior: 'smooth' })
 }
 
@@ -240,19 +263,13 @@ async function onDockBuy() {
    图片 / PDF(iframe) 逐步加载会让页面高度变化，单次滚动容易落偏，
    故在 hydration 后按几档延时重试，并在用户手动滚动后立即停止接管。 */
 let userScrolled = false
-// scrollToRouteFloor：直达非首层商品链接时，把该楼层商品卡顶部对齐视口顶部（无动画）
+// scrollToRouteFloor：直达非首层商品链接时，把视口顶部停在上一楼层 PDF 框底边（无动画）
 function scrollToRouteFloor() {
   // 用户自己滚动过就停止接管，避免抢走用户的滚动位置
   if (userScrolled) return
-  // 取当前商品所在楼层的锚点
-  const el = document.getElementById('p' + routeFloor.value)
-  // 锚点还没渲染就跳过，等下一次延时重试
-  if (!el) return
-  // 锚点的文档绝对 Y = 视口内位置 + 已滚距离
-  const top = el.getBoundingClientRect().top + window.pageYOffset
-  // 首层可能算出负值，夹到 0 防止跳回页面最顶
-  const target = Math.max(0, top)
-  // 无动画立即定位：卡片顶部贴住视口顶部，顶部不残留上一层数据
+  // 复用同一个公共函数，保证点按钮和直达链接的落点一致
+  const target = floorStopTop(routeFloor.value)
+  // 无动画立即定位
   window.scrollTo({ top: target, behavior: 'auto' })
 }
 
