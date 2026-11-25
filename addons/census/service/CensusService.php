@@ -198,6 +198,18 @@ class CensusService
         if ($word !== '') {
             $where[] = ['word', 'like', '%' . $word . '%'];
         }
+        // has_result：导出弹窗的「有/无结果」；'0' 是有效值，不能用 empty 判断，否则「无结果」会被丢掉
+        $hasResult = isset($param['has_result']) ? (string)$param['has_result'] : '';
+        if ($hasResult === '0' || $hasResult === '1') {
+            $where[] = ['has_result', '=', (int)$hasResult];
+        }
+        // num_min / num_max：导出弹窗的「搜索次数」区间；非数字直接忽略，空串不等于 0
+        if (isset($param['num_min']) && $param['num_min'] !== '' && is_numeric($param['num_min'])) {
+            $where[] = ['num', '>=', max(0, (int)$param['num_min'])];
+        }
+        if (isset($param['num_max']) && $param['num_max'] !== '' && is_numeric($param['num_max'])) {
+            $where[] = ['num', '<=', max(0, (int)$param['num_max'])];
+        }
         $userId = trim((string)($param['user_id'] ?? ''));
         if ($userId !== '') {
             $where[] = ['user_id', '=', (int)$userId];
