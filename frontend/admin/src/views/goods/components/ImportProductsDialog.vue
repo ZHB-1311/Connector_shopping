@@ -1090,12 +1090,20 @@ async function uploadResources() {
   // 预处理：文本型 3D 文件先用浏览器 gzip 压一遍再传（37MB 的 .igs 通常能压到 7MB 左右）
   // 服务端收到 .gz 会自动解压成原文件名，导入逻辑完全不变
   const uploadList = []
+  // 原始总字节 / 压缩后总字节：用来在界面上明确显示「压缩是否真的发生了、省了多少」
+  let rawBytes = 0
+  // 实际要发送的总字节
+  let sendBytes = 0
+  // 实际被压缩的文件个数
+  let gzCount = 0
   // 逐个检查待上传文件（已被跳过的不用处理）
   for (const it of list) {
     // 服务器上已有且大小一致 → 跳过
     if (skipPaths.has(it.path)) continue
     // 取原始体积
     const size = it.file.size || 0
+    // 原始体积计入对比
+    rawBytes += size
     // 只有文本型工程图、体积够大、浏览器支持原生压缩时才压
     if (GZIP_EXT.test(it.file.name) && size > GZIP_MIN_SIZE && typeof CompressionStream === 'function') {
       // 让运营看到正在压缩哪一个大文件
@@ -1107,6 +1115,9 @@ async function uploadResources() {
         if (gz.size < size) {
           // 上传名与路径都加 .gz，服务端据此判断需要解压
           uploadList.push({ file: gz, path: it.path + '.gz' })
+          // 记录压缩后体积与个数
+          sendBytes += gz.size
+          gzCount += 1
           continue
         }
       } catch (e) {
@@ -1115,6 +1126,15 @@ async function uploadResources() {
     }
     // 不压缩的文件原样进入待传列表
     uploadList.push(it)
+    // 按原始体积计入发送量
+    sendBytes += size
+  }
+  // 有文件被压缩时明确告知体积变化（不压缩就没有这句）
+  if (gzCount > 0) {
+    // 省掉的百分比，向下取整避免显示 100%
+    const saved = rawBytes > 0 ? Math.round((1 - sendBytes / rawBytes) * 100) : 0
+    // 例：已压缩 6 个文件：130.22 MB → 24.10 MB（省 81%），正在上传…
+    progressMsg.value = `已压缩 ${gzCount} 个文件：${humanSize(rawBytes)} → ${humanSize(sendBytes)}（省 ${saved}%），正在上传 …`
   }
 
   // 先按体积/个数把文件切成若干批，避免边传边算
