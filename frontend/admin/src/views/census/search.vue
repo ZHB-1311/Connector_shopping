@@ -1,6 +1,6 @@
 <template>
   <DataTable ref="tableRef" :data="list" :loading="loading" :total="total" :page="page" :page-size="pageSize"
-    height="calc(100vh - 250px)" empty-text="暂无搜索记录" @selection-change="onSelect" @change="onPagerChange">
+    height="calc(100vh - 250px)" empty-text="暂无搜索记录" @selection-change="onSelect" @change="onPagerChange" @sort-change="onSortChange">
     <template #toolbar>
       <div class="sr-head">
         <span class="sr-title">搜索记录</span>
@@ -23,7 +23,7 @@
     <el-table-column type="selection" width="46" />
     <el-table-column prop="id" label="ID" width="80" />
     <el-table-column prop="word" label="搜索词" min-width="180" show-overflow-tooltip />
-    <el-table-column prop="num" label="搜索次数" width="90" align="center" />
+    <el-table-column prop="num" label="搜索次数" width="90" align="center" sortable="custom" />
     <el-table-column prop="user_id" label="用户ID" min-width="100" />
     <el-table-column prop="create_time" label="创建时间" min-width="160" />
     <el-table-column label="搜索结果" min-width="100" align="center">
@@ -90,6 +90,7 @@ const selection = ref([])
 const filters = reactive({ time: [], word: '' })
 const exportDialogVisible = ref(false)
 const exportFilters = reactive({ time: [], word: '', hasResult: '', numMin: undefined, numMax: undefined })
+const sortState = ref({ prop: '', order: '' })
 
 // buildFilterParams：把时间与关键词整理成筛选参数，列表与导出共用
 function buildFilterParams() {
@@ -149,9 +150,27 @@ function openExportDialog() {
   exportDialogVisible.value = true
 }
 
-// buildParams：在筛选参数上补分页，供列表接口使用
+// buildParams：在筛选参数上补分页和搜索次数排序，供列表接口使用
 function buildParams() {
-  return { ...buildFilterParams(), page: page.value, limit: pageSize.value }
+  // 先带上原有筛选与分页参数，避免改排序时丢掉时间/搜索词
+  const params = { ...buildFilterParams(), page: page.value, limit: pageSize.value }
+  // 只有点过「搜索次数」表头且当前有排序方向时才下发排序参数
+  if (sortState.value.prop === 'num' && (sortState.value.order === 'ascending' || sortState.value.order === 'descending')) {
+    // Element Plus 的 ascending/descending 转成后端认识的 asc/desc，白名单值不会带来 SQL 注入风险
+    params.num_order = sortState.value.order === 'ascending' ? 'asc' : 'desc'
+  }
+  // 返回最终参数给列表请求
+  return params
+}
+
+// onSortChange：点「搜索次数」表头箭头时触发，记录排序方向并回到第 1 页重新加载
+function onSortChange({ prop, order }) {
+  // Element Plus 第三次点击会取消排序，order 变成 null，这里清空状态让列表回到默认顺序
+  sortState.value = { prop: prop || '', order: order || '' }
+  // 换排序必须回到第 1 页，否则停在第 5 页看到的是新排序的第 5 页，容易误以为排序没生效
+  page.value = 1
+  // 带上新的排序参数重新拉列表
+  loadRecords()
 }
 
 // loadRecords：拉取搜索记录明细分页；首次进入、查询、重置、翻页、删除后都会触发

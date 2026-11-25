@@ -225,11 +225,17 @@ class CensusService
         $where = $this->buildRecordWhere($param);
 
         $total = Db::name('user_search')->where($where)->count();
+        // num_order 只接受 asc/desc 两个白名单值，避免把前端参数直接拼进 SQL
+        $numOrder = strtolower(trim((string)($param['num_order'] ?? '')));
+        // 同词合并后 create_time 会被刷新成最近一次搜索时间，按它倒序才让刚搜过的词排前面（id 只反映词首次出现顺序）
+        $orderBy = 'create_time desc, id desc';
+        if ($numOrder === 'asc' || $numOrder === 'desc') {
+            $orderBy = 'num ' . $numOrder . ', create_time desc, id desc';
+        }
         $list = Db::name('user_search')
             ->where($where)
             ->field('id,word,user_id,create_time,has_result,num')
-            // 同词合并后 create_time 会被刷新成最近一次搜索时间，按它倒序才让刚搜过的词排前面（id 只反映词首次出现顺序）
-            ->order('create_time desc, id desc')
+            ->order($orderBy)
             ->page($page, $limit)
             ->select()
             ->toArray();
