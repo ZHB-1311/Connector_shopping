@@ -24,7 +24,7 @@
     </div>
 
     <!-- 盖楼导航：同一盖楼码(glm)下的商品按楼层平铺在同一页，点击滚动定位（与 test 旧站一致） -->
-    <nav v-if="hasFloors && !floorsHidden" class="gd-floors" aria-label="同款楼层">
+    <nav v-if="hasFloors && !floorsHidden" class="gd-floors" :class="{ 'is-footer-hidden': floorsAtFooter }" aria-label="同款楼层">
       <a class="gd-floors__close" href="javascript:;" title="收起楼层导航" @click.prevent="floorsHidden = true">✕</a>
       <a
         v-for="f in floors"
@@ -161,6 +161,8 @@ const catePath = computed<Array<{ id: number; name: string }>>(() => {
 
 /* ---------- 楼层导航：当前楼层跟踪 + 滚动定位 ---------- */
 const floorsHidden = ref(false)
+// floorsAtFooter：页脚是否进入视口；为 true 时收起楼层导航，避免固定定位压住页脚
+const floorsAtFooter = ref(false)
 const activeFloor = ref(1)
 const activeDetail = computed<any>(() => floors.value.find((f: any) => f.floor === activeFloor.value) || floors.value[0] || null)
 
@@ -254,6 +256,10 @@ function onScroll() {
     if (el && el.getBoundingClientRect().top <= 140) cur = f.floor
   }
   activeFloor.value = cur
+  // 取默认布局里的页脚节点；找不到时不当成遮挡，保持楼层导航可见
+  const foot = document.querySelector('footer.dk-foot')
+  // 页脚顶边距视口底部不足 24px 就算已进入视口，提前收起楼层导航
+  floorsAtFooter.value = !!foot && foot.getBoundingClientRect().top < window.innerHeight - 24
 }
 
 async function onDockBuy() {
@@ -284,6 +290,8 @@ onMounted(() => {
   window.addEventListener('wheel', markUserScrolled, { passive: true, once: true })
   window.addEventListener('touchstart', markUserScrolled, { passive: true, once: true })
   window.addEventListener('scroll', onScroll, { passive: true })
+  // 首屏渲染后先算一次遮挡状态，避免直接定位到页脚附近时楼层导航仍挡着
+  onScroll()
 
   nextTick(scrollToRouteFloor)
   setTimeout(scrollToRouteFloor, 400)
@@ -348,6 +356,13 @@ useHead(() => ({
   max-height: calc(100vh - 364px);
   overflow-y: auto;
   scrollbar-width: none;
+  transition: opacity 0.18s ease, visibility 0.18s;
+}
+/* 页脚进入视口时淡出并禁用点击，避免固定楼层的按钮压住页脚内容 */
+.gd-floors.is-footer-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 .gd-floors::-webkit-scrollbar {
   width: 0;
