@@ -118,7 +118,8 @@
                 <el-icon><Picture /></el-icon>
               </div>
               <div class="gcell__body">
-                <div class="gcell__name" :title="row.name">{{ row.name }}</div>
+                <!-- 商品名改成新标签页链接，直达前台对应商品的详情页 -->
+                <a class="gcell__name gcell__name--link" :href="goodsFrontUrl(row.id)" target="_blank" rel="noopener" :title="row.name">{{ row.name }}</a>
                 <div class="gcell__meta">
                   <span class="sku">{{ row.sku || '-' }}</span>
                   <el-tag v-if="Number(row.fl) === 0" size="small" type="warning" effect="plain">未设置参数</el-tag>
@@ -299,6 +300,16 @@ import { useRouter } from 'vue-router'
 
 // router：跳转到整页编辑器（列表页本身不缓存，回来会自动重新拉数据）
 const router = useRouter()
+
+// goodsFrontUrl：把后台列表的商品 id 拼成前台详情页地址，点商品名时新标签页打开
+function goodsFrontUrl(id) {
+  // 取当前站点域名，线上就是 https://new.dzyjzj.com，测试站也能复用
+  const origin = location.origin
+  // Nuxt 页面文件是 pages/goods/[id].vue，但真实路由是 /goods/:id，不带 .vue
+  const path = `/goods/${id}`
+  // 拼成完整地址，交给模板里 <a :href> 使用
+  return origin + path
+}
 
 const tabs = [
   { label: '销售中', type: 2, countKey: 'sellNum' },
@@ -819,6 +830,9 @@ onMounted(async () => {
 .gcell__img--ph { display: flex; align-items: center; justify-content: center; background: #f5f7fa; color: #c0c4cc; }
 .gcell__body { min-width: 0; }
 .gcell__name { color: #303133; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 商品名链接：保留原来的截断省略号，只加蓝色与悬停下划线提示可点 */
+.gcell__name--link { color: #1f6feb; text-decoration: none; }
+.gcell__name--link:hover { text-decoration: underline; }
 .gcell__meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .gcell__meta .sku { font-size: 12.5px; color: #909399; }
 
