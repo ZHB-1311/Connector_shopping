@@ -8,7 +8,7 @@
       :http-request="doUpload" accept="image/*" :disabled="uploading">
       <div class="add">
         <!-- 上传中显示环形进度，多图同时传时显示最近一个的进度 -->
-        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="36" :stroke-width="4" />
+        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="56" :stroke-width="5" />
         <el-icon v-else><Plus /></el-icon>
       </div>
     </el-upload>
@@ -89,4 +89,6 @@ function remove(i) {
 .add { width: 80px; height: 80px; border: 1px dashed #dcdfe6; border-radius: 4px;
   display: flex; align-items: center; justify-content: center; color: #909399; cursor: pointer; }
 .add:hover { border-color: #409eff; color: #409eff; }
+/* 环形进度里的百分比字体放大，上传时一眼能看清 */
+.add :deep(.el-progress__text) { font-size: 16px; font-weight: 600; }
 </style>

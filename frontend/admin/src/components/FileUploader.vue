@@ -10,7 +10,7 @@
     <el-upload v-else :show-file-list="false" :http-request="doUpload" :accept="accept" :disabled="uploading">
       <div class="add">
         <!-- 上传中显示环形进度：大文件几十 MB，没有进度会让人以为卡死 -->
-        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="36" :stroke-width="4" />
+        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="56" :stroke-width="5" />
         <el-icon v-else><Plus /></el-icon>
         <span class="tip">{{ uploading ? '上传中…' : tip }}</span>
       </div>
@@ -102,4 +102,6 @@ async function doUpload({ file }) {
   color: #909399; cursor: pointer; }
 .add:hover { border-color: #409eff; color: #409eff; }
 .tip { font-size: 12.5px; }
+/* 环形进度里的百分比字体放大，上传时一眼能看清 */
+.add :deep(.el-progress__text) { font-size: 16px; font-weight: 600; }
 </style>

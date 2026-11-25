@@ -13,7 +13,7 @@
       :http-request="doUpload" :accept="accept" :disabled="uploading">
       <div class="add">
         <!-- 上传中显示环形进度：3D 文件动辄几十 MB，没有进度会被误认为卡死 -->
-        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="36" :stroke-width="4" />
+        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="56" :stroke-width="5" />
         <el-icon v-else><Plus /></el-icon>
         <span class="tip">{{ uploading ? '上传中…' : tip }}</span>
       </div>
@@ -151,4 +151,6 @@ function onDragEnd() {
   color: #909399; cursor: pointer; text-align: center; }
 .add:hover { border-color: #409eff; color: #409eff; }
 .tip { font-size: 12.5px; line-height: 1.2; }
+/* 环形进度里的百分比字体放大，上传时一眼能看清 */
+.add :deep(.el-progress__text) { font-size: 16px; font-weight: 600; }
 </style>
