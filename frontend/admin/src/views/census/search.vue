@@ -23,7 +23,7 @@
     <el-table-column type="selection" width="46" />
     <el-table-column prop="id" label="ID" width="80" />
     <el-table-column prop="word" label="搜索词" min-width="180" show-overflow-tooltip />
-    <el-table-column prop="num" label="搜索次数" width="90" align="center" sortable="custom" />
+    <el-table-column prop="num" label="搜索次数" width="120" align="center" sortable="custom" label-class-name="sr-num-head" />
     <el-table-column prop="user_id" label="用户ID" min-width="100" />
     <el-table-column prop="create_time" label="创建时间" min-width="160" />
     <el-table-column label="搜索结果" min-width="100" align="center">
@@ -317,6 +317,15 @@ onMounted(loadRecords)
 /* 导出弹窗里的次数区间：两个数字框加中间的「至」横向排开 */
 .sr-num-range { display: flex; align-items: center; gap: 8px; width: 100%; }
 .sr-num-range :deep(.el-input-number) { width: 100%; }
+/* 搜索次数表头：固定图标在文字后面，并留 4px 间距，避免窄列把图标挤到字上 */
+.sr-num-head :deep(.cell) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 0 6px;
+}
 /* 强制日期范围框宽度：Element Plus 用 CSS 变量控制宽度，内联 style 不生效，需 !important 覆盖 */
 .sr-filters :deep(.el-date-editor.sr-date) {
   width: 120px !important;
