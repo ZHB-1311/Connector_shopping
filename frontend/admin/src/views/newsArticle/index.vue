@@ -1,0 +1,149 @@
+<template>
+  <el-card shadow="never">
+    <div class="bar">
+      <span class="title">新闻文章</span>
+      <div class="ops">
+        <el-button type="primary" :icon="Plus" @click="openNewsForm()">新增</el-button>
+        <el-input v-model="keyword" placeholder="标题" clearable style="width:200px"
+          @keyup.enter="reload" @clear="reload" />
+        <el-button type="primary" :icon="Search" @click="reload">查询</el-button>
+        <el-button :icon="Refresh" @click="reload">刷新</el-button>
+      </div>
+    </div>
+    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="img" label="封面" width="80">
+        <template #default="{ row }">
+          <el-image v-if="row.img" :src="row.img" style="width:48px;height:32px" fit="cover" :preview-src-list="[row.img]" preview-teleported />
+        </template>
+      </el-table-column>
+      <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+      <el-table-column prop="views" label="浏览" width="90" />
+      <el-table-column prop="pos" label="推荐位" width="100">
+        <template #default="{ row }">
+          <el-tag v-if="row.pos" type="warning">推荐</el-tag>
+          <span v-else style="color:#909399">-</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="status" label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.status === 0 ? 'success' : 'info'">{{ row.status === 0 ? '已发布' : '已隐藏' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="create_time" label="创建时间" width="170" />
+      <el-table-column label="操作" width="150" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openNewsForm(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+      <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
+    </el-table>
+    <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
+      :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
+      @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
+    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 新闻文章'" width="760px" destroy-on-close>
+      <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
+        <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
+        <el-form-item label="封面图" prop="img"><el-input v-model="form.img" placeholder="图片URL" /></el-form-item>
+        <el-form-item label="描述" prop="desc"><el-input v-model="form.desc" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item label="内容" prop="content">
+          <el-input v-model="form.content" type="textarea" :rows="8" placeholder="支持HTML" />
+        </el-form-item>
+        <el-form-item label="标签" prop="tag"><el-input v-model="form.tag" placeholder="多个用逗号分隔" /></el-form-item>
+        <el-form-item label="SEO标题" prop="seo_title"><el-input v-model="form.seo_title" /></el-form-item>
+        <el-form-item label="SEO描述" prop="seo_desc"><el-input v-model="form.seo_desc" /></el-form-item>
+        <el-form-item label="SEO关键词" prop="seo_keywords"><el-input v-model="form.seo_keywords" /></el-form-item>
+        <el-form-item label="推荐位" prop="pos">
+          <el-select v-model="form.pos" style="width:100%">
+            <el-option label="普通" :value="0" />
+            <el-option label="推荐" :value="1" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-select v-model="form.status" style="width:100%">
+            <el-option label="发布（前台可见）" :value="0" />
+            <el-option label="隐藏（前台不显示）" :value="1" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
+  </el-card>
+</template>
+
+<script setup>
+// 导入图标：新增、查询、刷新三个按钮用
+import { Plus, Search, Refresh } from '@element-plus/icons-vue'
+// 导入通用增删改壳：列表/分页/弹窗/保存/删除都由它提供，本页只固定分类
+import { useCrudPage } from '@/composables/useCrudPage'
+
+// 固定新闻分类为 2（行业新闻）：前台 /article 的新闻就是这个分类，写死避免选错
+const NEWS_CATE_ID = 2
+
+// 提交字段清单：与后端 /admin/article/add|edit 接收参数一一对应
+const fields = [
+  // 标题：必填，对应 sp_article.title
+  { key: 'title', label: '标题', type: 'text', required: true },
+  // 分类：必填但不在弹窗显示，默认行业新闻，保存时由 openNewsForm 再强制一次
+  { key: 'cate_id', label: '分类', type: 'number', required: true, default: NEWS_CATE_ID },
+  // 封面：必填，对应 sp_article.img
+  { key: 'img', label: '封面图', type: 'text', required: true, default: '' },
+  // 描述：必填，对应 sp_article.desc
+  { key: 'desc', label: '描述', type: 'text', required: true, default: '' },
+  // 正文：必填，后端 ArticleValidate 只强校验 title 与 content
+  { key: 'content', label: '内容', type: 'text', required: true, default: '' },
+  // 标签：必填但默认空串，因为数据库该列 NOT NULL
+  { key: 'tag', label: '标签', type: 'text', required: true, default: '' },
+  // SEO 标题：随文章一起提交，默认空串避免后端缺参
+  { key: 'seo_title', label: 'SEO标题', type: 'text', required: true, default: '' },
+  // SEO 描述：随文章一起提交，默认空串避免后端缺参
+  { key: 'seo_desc', label: 'SEO描述', type: 'text', required: true, default: '' },
+  // SEO 关键词：随文章一起提交，默认空串避免后端缺参
+  { key: 'seo_keywords', label: 'SEO关键词', type: 'text', required: true, default: '' },
+  // 推荐位：默认普通 0，1 为置顶推荐
+  { key: 'pos', label: '推荐位', type: 'number', required: true, default: 0 },
+  // 状态：前台列表只查 status=0，所以默认「发布」而不是旧后台页的 1
+  { key: 'status', label: '状态', type: 'number', required: true, default: 0 }
+]
+
+// 解构通用壳：表格、分页、搜索框、弹窗与保存/删除方法全部来自它
+const {
+  list, loading, total, page, pageSize, keyword,
+  dialogVisible, editing, saving, form, formRef, formRules,
+  load, reload, openForm, save, remove
+} = useCrudPage({
+  // 列表仍走文章接口，query 带 cate_id=2，后端 ArticleService::getList 已支持过滤
+  listUrl: '/admin/article/index?cate_id=2',
+  // 新增复用原文章接口，不需要写新后端
+  addUrl: '/admin/article/add',
+  // 编辑复用原文章接口
+  editUrl: '/admin/article/edit',
+  // 删除复用原文章接口
+  delUrl: '/admin/article/del',
+  // 走 GET ?id=...，对齐 useCrudPage 的 query 删除模式
+  delMethod: 'query',
+  // 顶部搜索框的关键字送到后端 title 参数做模糊匹配
+  searchKey: 'title',
+  // 把字段清单交给通用壳生成校验规则与提交数据
+  formFields: fields
+})
+
+// openNewsForm：点新增/编辑时打开弹窗，并保证分类只能是行业新闻
+function openNewsForm(row) {
+  // 先调用通用壳填表单初值并打开弹窗
+  openForm(row)
+  // 再把分类覆盖为 2，即使旧数据里 cate_id 异常也不会被改回其它分类
+  form.cate_id = NEWS_CATE_ID
+}
+</script>
+
+<style scoped>
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.title { font-size: 16.5px; font-weight: 600; }
+.ops { margin-left: auto; display: flex; gap: 8px; }
+.pager { margin-top: 12px; display: flex; justify-content: flex-end; }
+</style>

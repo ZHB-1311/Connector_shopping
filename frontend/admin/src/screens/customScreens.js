@@ -32,6 +32,7 @@ export const customScreens = {
   'menu/index': () => import('@/views/menu/index.vue'),
   'articleCate/index': () => import('@/views/articleCate/index.vue'),
   'article/index': () => import('@/views/article/index.vue'),
+  'newsArticle/index': () => import('@/views/newsArticle/index.vue'),
   'announcement/index': () => import('@/views/announcement/index.vue'),
   'map/index': () => import('@/views/sitemap/index.vue'),
   'partner/index': () => import('@/views/partner/index.vue'),
