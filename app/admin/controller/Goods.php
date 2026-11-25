@@ -237,6 +237,9 @@ class Goods extends Base
                     foreach ($service->storeImportZip($file, (string) ($relPaths[$i] ?? '')) as $item) {
                         $ok[] = $item;
                     }
+                } elseif (strtolower(pathinfo($origin, PATHINFO_EXTENSION)) === 'gz') {
+                    // 浏览器压好的单文件：服务器解压后按原名归档
+                    $ok[] = $service->storeImportGzip($file, (string) ($relPaths[$i] ?? ''));
                 } else {
                     $ok[] = $service->storeImportResource($file, (string) ($relPaths[$i] ?? ''));
                 }

@@ -1292,6 +1292,69 @@ class ProductExchangeService
     }
 
     /**
+     * storeImportGzip：接收浏览器压好的 `<原名>.gz`，在服务器解压后按原名归档
+     *
+     * 前端对 .igs/.step 这类文本工程图先 gzip（实测 37MB → 7MB），上传时间按体积缩短；
+     * 这里解开后走与 storeImportResource 完全相同的落盘/识别规则，导入逻辑不用改。
+     *
+     * @param array $file ThinkPHP 的 UploadedFile（或兼容数组）
+     * @return array{sku:string,field:string,name:string,url:string}
+     * @throws \RuntimeException 文件名不可识别 / 解压失败 / 落盘失败
+     */
+    public function storeImportGzip($file, string $relPath = ''): array
+    {
+        // 上传时的文件名（形如 HYC45D-05FPC04-100.igs.gz）
+        $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+        $base = basename(str_replace('\\', '/', $origin));
+        // 去掉末尾 .gz 才是真实文件名
+        $name = basename(substr($base, 0, -3));
+        // 按真实文件名识别字段（与未压缩时同一套规则）
+        $parsed = $this->parseResourceName($name);
+        if (!$parsed) {
+            throw new \RuntimeException('压缩文件名不可识别：' . $name);
+        }
+        // 归属仍看相对路径的第一段目录（路径也带着 .gz，去掉后再取）
+        $rel = (string) preg_replace('/\.gz$/i', '', $relPath);
+        $sku = $this->resourceOwner($rel);
+        if ($sku === '') {
+            throw new \RuntimeException('平铺在文件夹里的文件不导入：请放进以商品料号命名的子文件夹');
+        }
+        if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
+            throw new \RuntimeException('SKU 非法');
+        }
+
+        // 读上传的临时文件
+        $tmp = is_array($file) ? (string) ($file['tmp_name'] ?? '') : $file->getPathname();
+        $raw = ($tmp !== '' && is_file($tmp)) ? @file_get_contents($tmp) : false;
+        if ($raw === false) {
+            throw new \RuntimeException('压缩文件落盘失败');
+        }
+        // 解压（失败说明客户端压坏了/不是 gzip）
+        $data = @gzdecode($raw);
+        if ($data === false) {
+            throw new \RuntimeException('gz 文件解压失败');
+        }
+
+        // 写到与普通上传相同的位置
+        $dir = $this->resourceDir($sku);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new \RuntimeException('目录创建失败：' . $dir);
+        }
+        $dest = $dir . DIRECTORY_SEPARATOR . $name;
+        if (@file_put_contents($dest, $data) === false) {
+            throw new \RuntimeException('解压后写盘失败');
+        }
+        @chmod($dest, 0644);
+
+        return [
+            'sku' => $sku,
+            'field' => $parsed['field'],
+            'name' => $name,
+            'url' => '/storage/product/' . goods_safe_name($sku) . '/' . $name,
+        ];
+    }
+
+    /**
      * 把商品目录里的资源文件回填到字段。
      *
      * @param string $mode full  = 新插入的商品：按目录全量写（目录里没有轮播图就写 `[]`，与全库口径一致）

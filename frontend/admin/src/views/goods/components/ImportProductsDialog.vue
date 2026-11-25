@@ -594,6 +594,11 @@ const UPLOAD_CONCURRENCY = 3
 // 资源文件（按名识别）允许的扩展名——标准模式用
 // 资源文件（按名识别）允许的扩展名——zip 表示「料号.zip」整包，服务端会解压归档
 const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step|zip)$/i
+// GZIP_EXT：文本型工程图后缀——浏览器端先用 gzip 压一遍（实测 .igs 能小 5 倍左右），
+// 服务端收到 .gz 再解开。jpg/pdf 本身已压缩，压了几乎不变，不在此列。
+const GZIP_EXT = /\.(igs|iges|step|stp|dxf|stl|obj|3mf)$/i
+// GZIP_MIN_SIZE：小于这个体积不值得压（压缩头开销 + 浏览器算力），直接原样上传
+const GZIP_MIN_SIZE = 256 * 1024
 
 // 底部主按钮文案：标准模式「开始导入」；爬虫模式先预检后导入
 const mainActionLabel = computed(() => {
@@ -1017,6 +1022,17 @@ function createAndNext() {
   wizardStep.value++
 }
 
+// gzipFile：用浏览器原生 CompressionStream 把一个文件压成 gzip，返回带 .gz 后缀的新 File
+// 目的：.igs/.step 这类文本工程图压缩率约 5 倍，上传时间按体积线性缩短
+async function gzipFile(file) {
+  // 建立 gzip 压缩流
+  const cs = new CompressionStream('gzip')
+  // 文件流先穿过压缩流，再拼成 Blob（全程流式，不用把 37MB 整体读进字符串）
+  const blob = await new Response(file.stream().pipeThrough(cs)).blob()
+  // 名字加 .gz，服务端据此判断「收到的是压缩包，需要解开」
+  return new File([blob], file.name + '.gz', { type: 'application/gzip' })
+}
+
 /**
  * 先上传资源文件（标准模式专用，分批），返回失败清单
  */
@@ -1071,17 +1087,45 @@ async function uploadResources() {
     progressMsg.value = `已跳过 ${done} 个已存在的文件，正在上传其余 ${list.length - done} 个 …`
   }
 
+  // 预处理：文本型 3D 文件先用浏览器 gzip 压一遍再传（37MB 的 .igs 通常能压到 7MB 左右）
+  // 服务端收到 .gz 会自动解压成原文件名，导入逻辑完全不变
+  const uploadList = []
+  // 逐个检查待上传文件（已被跳过的不用处理）
+  for (const it of list) {
+    // 服务器上已有且大小一致 → 跳过
+    if (skipPaths.has(it.path)) continue
+    // 取原始体积
+    const size = it.file.size || 0
+    // 只有文本型工程图、体积够大、浏览器支持原生压缩时才压
+    if (GZIP_EXT.test(it.file.name) && size > GZIP_MIN_SIZE && typeof CompressionStream === 'function') {
+      // 让运营看到正在压缩哪一个大文件
+      progressMsg.value = `正在压缩 ${it.file.name} …`
+      try {
+        // 用原生 CompressionStream 压成 gzip
+        const gz = await gzipFile(it.file)
+        // 压完反而更大（极小文件/已压缩内容）就按原样传
+        if (gz.size < size) {
+          // 上传名与路径都加 .gz，服务端据此判断需要解压
+          uploadList.push({ file: gz, path: it.path + '.gz' })
+          continue
+        }
+      } catch (e) {
+        // 压缩失败不阻断：退回原文件上传
+      }
+    }
+    // 不压缩的文件原样进入待传列表
+    uploadList.push(it)
+  }
+
   // 先按体积/个数把文件切成若干批，避免边传边算
   const batches = []
   // 当前正在拼的一批
   let batch = []
   // 当前批已累计的字节数
   let bytes = 0
-  // 逐个文件决定放进当前批还是另起一批
-  for (const it of list) {
-    // 服务器上已有且大小一致的文件不再上传
-    if (skipPaths.has(it.path)) continue
-    // 取文件大小，取不到按 0 算
+  // 逐个文件决定放进当前批还是另起一批（用压缩后的列表）
+  for (const it of uploadList) {
+    // 取文件大小，取不到按 0 算（压缩后取的是 .gz 的体积）
     const size = it.file.size || 0
     // 当前批已有文件，且（数量满了 或 再加这个文件会超体积）就收尾并另起一批
     if (batch.length && (batch.length >= UPLOAD_BATCH || bytes + size > UPLOAD_BATCH_BYTES)) {
