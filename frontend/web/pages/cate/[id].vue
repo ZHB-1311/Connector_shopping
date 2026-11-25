@@ -361,10 +361,10 @@
               </p>
             </div>
 
-            <!-- 库存 + 包装规格：发货提示 → 现有数量 → 包装规格 -->
+            <!-- 库存 + 包装规格：发货提示 → 现货数量 → 包装规格 -->
             <div class="ct-row__stock">
               <p class="ct-row__delivery">现货最快4小时发货</p>
-              <span class="ct-row__stocknum num" :title="stockText(g)"><em class="ct-row__stocklabel">现有数量:</em>{{ fmtNum(g.stock) }}</span>
+              <span class="ct-row__stocknum num" :title="stockText(g)"><em class="ct-row__stocklabel">现货数量:</em>{{ fmtNum(g.stock) }}</span>
               <span v-if="packUnitText(g)" class="ct-row__packunit">包装:{{ packUnitText(g) }}</span>
             </div>
 
@@ -2858,7 +2858,7 @@ watch(
   letter-spacing: -0.2px;
 }
 
-/* ④ 库存：发货提示 → 现有数量 → 包装规格，顶对齐；三行之间 4px 拉开 */
+/* ④ 库存：发货提示 → 现货数量 → 包装规格，顶对齐；三行之间 4px 拉开 */
 .ct-row__stock {
   display: flex;
   min-height: 0;
@@ -2882,7 +2882,7 @@ watch(
   font-weight: 600;
   line-height: 20px;
 }
-/* 标签取代原圆点：更小更淡，避免「现有数量 12,345」把 92px 库存列挤爆 */
+/* 标签取代原圆点：更小更淡，避免「现货数量 12,345」把 92px 库存列挤爆 */
 .ct-row__stocklabel {
   margin-right: 3px;
   color: var(--c-label);
