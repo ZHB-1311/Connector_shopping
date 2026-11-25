@@ -7,14 +7,19 @@
       <span v-else class="file-link">{{ fileName }}</span>
       <el-icon class="del" @click="emit('update:modelValue', '')"><Close /></el-icon>
     </div>
-    <el-upload v-else :show-file-list="false" :http-request="doUpload" :accept="accept">
-      <div class="add"><el-icon><Plus /></el-icon><span class="tip">{{ tip }}</span></div>
+    <el-upload v-else :show-file-list="false" :http-request="doUpload" :accept="accept" :disabled="uploading">
+      <div class="add">
+        <!-- 上传中显示环形进度：大文件几十 MB，没有进度会让人以为卡死 -->
+        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="36" :stroke-width="4" />
+        <el-icon v-else><Plus /></el-icon>
+        <span class="tip">{{ uploading ? '上传中…' : tip }}</span>
+      </div>
     </el-upload>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -40,15 +45,30 @@ const fileName = computed(() => {
   return u.substring(u.lastIndexOf('/') + 1) || u
 })
 
+// uploading / percent：上传中状态与进度百分比（0~100），用于替换加号显示环形进度
+const uploading = ref(false)
+const percent = ref(0)
+
 // doUpload：el-upload 选完文件后真正发请求；单文件走 FormData，超时单独放宽
 async function doUpload({ file }) {
   // FormData 用来装文件，字段名必须叫 file（后端用 request()->file('file') 取）
   const fd = new FormData()
   // 把文件本体塞进去
   fd.append('file', file)
+  // 开始上传：进入进度态并清零
+  uploading.value = true
+  percent.value = 0
   // 单独放宽超时到 10 分钟：全局 30 秒对几十 MB 的 3D/PDF 文件太短，
   // 超时后浏览器会 abort，PHP 记录「文件只有部分被上传」，界面上就像没反应
-  const cfg = { timeout: 10 * 60 * 1000 }
+  const cfg = {
+    // 30 秒对几十 MB 远远不够，放到 10 分钟
+    timeout: 10 * 60 * 1000,
+    // axios 上传进度回调：驱动环形进度条
+    onUploadProgress: (e) => {
+      // total 有时拿不到，拿到才算百分比
+      if (e.total) percent.value = Math.round((e.loaded / e.total) * 100)
+    }
+  }
   try {
     // 发请求，后端返回 { url }；失败会自动重试 2 次（2 秒、5 秒后）
     const res = await withRetry(() => request.post(props.endpoint, fd, cfg))
@@ -63,7 +83,10 @@ async function doUpload({ file }) {
     emit('update:modelValue', url)
     // 到这里才算真的成功
     ElMessage.success('上传成功')
-  } catch (e) { /* 拦截器已提示 */ }
+  } catch (e) { /* 拦截器已提示 */ } finally {
+    // 无论成败都退出进度态，避免失败后一直卡在「上传中」
+    uploading.value = false
+  }
 }
 </script>
 

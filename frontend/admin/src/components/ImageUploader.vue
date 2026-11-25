@@ -5,14 +5,18 @@
       <el-icon class="del" @click="remove(i)"><Close /></el-icon>
     </div>
     <el-upload v-if="!limit || list.length < limit" :show-file-list="false" :multiple="multiple"
-      :http-request="doUpload" accept="image/*">
-      <div class="add"><el-icon><Plus /></el-icon></div>
+      :http-request="doUpload" accept="image/*" :disabled="uploading">
+      <div class="add">
+        <!-- 上传中显示环形进度，多图同时传时显示最近一个的进度 -->
+        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="36" :stroke-width="4" />
+        <el-icon v-else><Plus /></el-icon>
+      </div>
     </el-upload>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -27,14 +31,29 @@ const emit = defineEmits(['update:modelValue'])
 
 const list = computed(() => props.modelValue || [])
 
+// uploading / percent：上传中状态与进度百分比（驱动加号位置上的环形进度）
+const uploading = ref(false)
+const percent = ref(0)
+
 // doUpload：el-upload 选完图片后真正发请求；拿不到地址就不许报「成功」
 async function doUpload({ file }) {
   // FormData 装文件，字段名必须叫 file
   const fd = new FormData()
   // 把图片本体塞进去
   fd.append('file', file)
+  // 进入进度态并清零
+  uploading.value = true
+  percent.value = 0
   // 单独放宽超时：大图在弱上行下 30 秒传不完，abort 后 PHP 只收到半截
-  const cfg = { timeout: 10 * 60 * 1000 }
+  const cfg = {
+    // 30 秒太短，放到 10 分钟
+    timeout: 10 * 60 * 1000,
+    // 进度回调
+    onUploadProgress: (e) => {
+      // 有 total 才算百分比
+      if (e.total) percent.value = Math.round((e.loaded / e.total) * 100)
+    }
+  }
   try {
     // 调上传接口，后端返回 { url }
     const res = await request.post('/admin/attachment/upload', fd, cfg)
@@ -49,7 +68,10 @@ async function doUpload({ file }) {
     emit('update:modelValue', [...list.value, url])
     // 到这里才算真的成功
     ElMessage.success('上传成功')
-  } catch (e) { /* 拦截器已提示 */ }
+  } catch (e) { /* 拦截器已提示 */ } finally {
+    // 无论成败都退出进度态
+    uploading.value = false
+  }
 }
 function remove(i) {
   const next = list.value.slice()

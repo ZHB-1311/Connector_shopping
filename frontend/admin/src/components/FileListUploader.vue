@@ -10,8 +10,13 @@
       <el-icon class="del" @click="remove(i)"><Close /></el-icon>
     </div>
     <el-upload v-if="!limit || list.length < limit" :show-file-list="false" :multiple="multiple"
-      :http-request="doUpload" :accept="accept">
-      <div class="add"><el-icon><Plus /></el-icon><span class="tip">{{ tip }}</span></div>
+      :http-request="doUpload" :accept="accept" :disabled="uploading">
+      <div class="add">
+        <!-- 上传中显示环形进度：3D 文件动辄几十 MB，没有进度会被误认为卡死 -->
+        <el-progress v-if="uploading" type="circle" :percentage="percent" :width="36" :stroke-width="4" />
+        <el-icon v-else><Plus /></el-icon>
+        <span class="tip">{{ uploading ? '上传中…' : tip }}</span>
+      </div>
     </el-upload>
   </div>
 </template>
@@ -43,15 +48,30 @@ const list = computed(() => props.modelValue || [])
 const isImage = (u) => /\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(u || '')
 const fileName = (u) => (u || '').substring(u.lastIndexOf('/') + 1) || u
 
+// uploading / percent：上传中状态与进度百分比（多选时多个请求并发，显示最近一个的进度）
+const uploading = ref(false)
+const percent = ref(0)
+
 // doUpload：el-upload 选完文件后发请求；多值上传，成功后追加到列表末尾
 async function doUpload({ file }) {
   // FormData 装文件，字段名必须叫 file
   const fd = new FormData()
   // 把文件本体塞进去
   fd.append('file', file)
+  // 进入进度态并清零
+  uploading.value = true
+  percent.value = 0
   // 单独放宽超时到 10 分钟：3D 工程图动辄几十 MB，全局 30 秒会 abort
   // （PHP 侧表现为「文件只有部分被上传」，界面上就像点了没反应）
-  const cfg = { timeout: 10 * 60 * 1000 }
+  const cfg = {
+    // 30 秒对几十 MB 远远不够，放到 10 分钟
+    timeout: 10 * 60 * 1000,
+    // 进度回调：驱动环形进度条
+    onUploadProgress: (e) => {
+      // total 拿不到时不算百分比
+      if (e.total) percent.value = Math.round((e.loaded / e.total) * 100)
+    }
+  }
   try {
     // 调上传接口，返回 { url }；失败会自动重试 2 次（2 秒、5 秒后）
     const res = await withRetry(() => request.post('/admin/attachment/upload', fd, cfg))
@@ -66,7 +86,10 @@ async function doUpload({ file }) {
     emit('update:modelValue', [...list.value, url])
     // 到这里才算真的成功
     ElMessage.success('上传成功')
-  } catch (e) { /* 拦截器已提示 */ }
+  } catch (e) { /* 拦截器已提示 */ } finally {
+    // 无论成败都退出进度态
+    uploading.value = false
+  }
 }
 function remove(i) {
   const next = list.value.slice()
