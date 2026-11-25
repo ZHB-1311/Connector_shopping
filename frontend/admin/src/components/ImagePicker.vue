@@ -324,9 +324,10 @@ async function uploadFile(file, kind = 'img') {
     // 图片：attachment/upload 落盘 storage/files/<日期>/ 并写入 sp_com_images，上传完列表即可见
     // 视频：attachment/uploadFile 只落盘到 storage/video/（视频不进素材库列表）
     const url = kind === 'video' ? '/admin/attachment/uploadFile' : '/admin/attachment/upload'
-    // 直接提交 FormData，浏览器自动带 boundary
+    // 直接提交 FormData，浏览器自动带 boundary；超时放宽到 10 分钟（视频/大图会超 30 秒）
     const res = await request.post(url, fd, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 10 * 60 * 1000
     })
     // 上传成功，返回新资源的 url
     return res?.url || res?.data?.url

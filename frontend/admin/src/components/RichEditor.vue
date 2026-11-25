@@ -104,7 +104,8 @@ async function onFileChange(e) {
   const fd = new FormData()
   fd.append('file', file)
   try {
-    const res = await request.post('/admin/attachment/upload', fd)
+    // 编辑器插图同样放宽到 10 分钟：大图在弱上行下会超过全局 30 秒
+    const res = await request.post('/admin/attachment/upload', fd, { timeout: 10 * 60 * 1000 })
     if (res?.url) cmd('insertHTML', `<img src="${res.url}" style="max-width:100%" />`)
   } catch (err) { /* 拦截器已提示 */ }
 }
