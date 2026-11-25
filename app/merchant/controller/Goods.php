@@ -213,7 +213,14 @@ class Goods extends Base
         foreach (array_values($files) as $i => $file) {
             $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
             try {
-                $ok[] = $service->storeImportResource($file, (string) ($relPaths[$i] ?? ''));
+                // 压缩包：解到「压缩包名」对应的料号目录，返回包里每个文件（与后台同口径）
+                if (strtolower(pathinfo($origin, PATHINFO_EXTENSION)) === 'zip') {
+                    foreach ($service->storeImportZip($file, (string) ($relPaths[$i] ?? '')) as $item) {
+                        $ok[] = $item;
+                    }
+                } else {
+                    $ok[] = $service->storeImportResource($file, (string) ($relPaths[$i] ?? ''));
+                }
             } catch (\Throwable $e) {
                 $failed[] = ['name' => $origin, 'msg' => $e->getMessage()];
             }

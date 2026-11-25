@@ -45,7 +45,8 @@
             </el-link>
           </p>
           <p class="tip-note">图片<b>必须放进这样的子文件夹</b>里，平铺在 Excel 旁边的图片不会导入。
-            文件名前面的料号加不加都行、写错也没关系（归属只看文件夹）。</p>
+            文件名前面的料号加不加都行、写错也没关系（归属只看文件夹）。
+            3D 等大文件可以把这个料号目录压成 <code>料号.zip</code> 放在 Excel 旁边，上传体积约小 5 倍。</p>
           <p>③ 表里同一个 SKU 只导第一行；库里已存在的 SKU 按下面「库内已有同一 SKU」的选择处理（默认跳过，跳过就什么都不改）。</p>
 
           <div v-if="showRules" class="rules">
@@ -591,7 +592,8 @@ const UPLOAD_BATCH_BYTES = 8 * 1024 * 1024
 // 再多只会抢同一条上行带宽，反而互相拖慢
 const UPLOAD_CONCURRENCY = 3
 // 资源文件（按名识别）允许的扩展名——标准模式用
-const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step)$/i
+// 资源文件（按名识别）允许的扩展名——zip 表示「料号.zip」整包，服务端会解压归档
+const RESOURCE_EXT = /\.(jpe?g|png|gif|webp|bmp|pdf|dwg|dxf|igs|iges|stp|step|zip)$/i
 
 // 底部主按钮文案：标准模式「开始导入」；爬虫模式先预检后导入
 const mainActionLabel = computed(() => {
@@ -773,9 +775,17 @@ async function applyPickedFiles(items) {
     if (it.file === excel) continue
     // 扩展名不在资源白名单里的忽略（如 Excel 的缩略图）
     if (!RESOURCE_EXT.test(it.file.name)) continue
-    // rel 里没有 / 说明平铺在根目录，不导入
+    // zip 可以平铺在根目录：包名本身就是料号（如 HYC45D-05FPCXX-100.zip）
+    const isZip = /\.zip$/i.test(it.file.name)
+    // rel 里没有 / 说明平铺在根目录：普通图片不导入，zip 例外
     if (it.rel === '' || it.rel.indexOf('/') < 0) {
-      flatIgnored.value++
+      // 非 zip 的平铺文件按原规则忽略并计数
+      if (!isZip) {
+        flatIgnored.value++
+        continue
+      }
+      // zip 用文件名当 path，后端据此取料号
+      list.push({ file: it.file, path: it.file.name })
       continue
     }
     // 合格：收进资源列表

@@ -1194,6 +1194,104 @@ class ProductExchangeService
     }
 
     /**
+     * storeImportZip：把上传的压缩包解到 public/storage/product/<压缩包名>/ 下
+     *
+     * 用途：3D 的 .igs/.step 是文本，压缩后能小 5 倍左右（实测 126MB→24MB），
+     * 让运营把料号目录压成「料号.zip」再传，比逐个文件传快得多。
+     * 压缩包名 = 商品料号（如 HYC45D-05FPCXX-100.zip）；包内可以有子目录，只取文件名。
+     *
+     * @param array $file ThinkPHP 的 UploadedFile（或兼容数组）
+     * @return array 每个解出来的文件一条 {sku,field,name,url}
+     * @throws \RuntimeException 包名不合法 / 打不开 / 里面没有可识别的资源
+     */
+    public function storeImportZip($file, string $relPath = ''): array
+    {
+        // 原始文件名（含 .zip）
+        $origin = is_array($file) ? (string) ($file['name'] ?? '') : (string) $file->getOriginalName();
+        $base = basename(str_replace('\\', '/', $origin));
+        // 料号 = 去掉 .zip 的文件名；没有就用所在子目录名
+        $sku = trim((string) preg_replace('/\.zip$/i', '', $base));
+        if ($sku === '') {
+            $sku = $this->resourceOwner($relPath);
+        }
+        if ($sku === '') {
+            throw new \RuntimeException('压缩包名不可识别：请用商品料号命名，如 HYC45D-05FPCXX-100.zip');
+        }
+        if (strpos($sku, '..') !== false || strpos($sku, "\0") !== false) {
+            throw new \RuntimeException('压缩包名非法');
+        }
+
+        // 本地临时文件路径（ThinkPHP 上传对象已把临时文件放好）
+        $tmp = is_array($file) ? (string) ($file['tmp_name'] ?? '') : $file->getPathname();
+        if ($tmp === '' || !is_file($tmp)) {
+            throw new \RuntimeException('压缩包落盘失败');
+        }
+
+        // 打开 zip
+        $zip = new \ZipArchive();
+        if ($zip->open($tmp) !== true) {
+            throw new \RuntimeException('压缩包打不开（不是有效的 zip）');
+        }
+
+        // 目标目录
+        $dir = $this->resourceDir($sku);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            $zip->close();
+            throw new \RuntimeException('目录创建失败：' . $dir);
+        }
+
+        // 允许解出来的后缀：图片 + PDF + CAD/3D 工程图
+        $allowed = array_unique(array_merge(self::EXT_MEDIA, self::EXT_3D, self::EXT_IMAGE));
+        $out = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            // 包内原始路径
+            $entry = (string) $zip->getNameIndex($i);
+            // 目录项跳过
+            if ($entry === '' || substr($entry, -1) === '/') {
+                continue;
+            }
+            // macOS 打包产生的垃圾目录与隐藏文件跳过
+            if (strpos($entry, '__MACOSX') !== false) {
+                continue;
+            }
+            $name = basename(str_replace('\\', '/', $entry));
+            if ($name === '' || $name[0] === '.') {
+                continue;
+            }
+            // 后缀不在白名单里的忽略（如包里的 xlsx / txt）
+            $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed, true)) {
+                continue;
+            }
+            // 直接写文件，不用 extractTo，避免包内路径穿越写到目录外
+            $data = $zip->getFromIndex($i);
+            if ($data === false) {
+                continue;
+            }
+            $dest = $dir . DIRECTORY_SEPARATOR . $name;
+            if (@file_put_contents($dest, $data) === false) {
+                continue;
+            }
+            @chmod($dest, 0644);
+            // 按文件名识别它属于哪个字段（识别不了也保留文件，字段留空）
+            $parsed = $this->parseResourceName($name);
+            $out[] = [
+                'sku' => $sku,
+                'field' => $parsed['field'] ?? '',
+                'name' => $name,
+                'url' => '/storage/product/' . goods_safe_name($sku) . '/' . $name,
+            ];
+        }
+        $zip->close();
+
+        // 一个能认的文件都没有 → 当作失败，方便前端提示
+        if (!$out) {
+            throw new \RuntimeException('压缩包里没有可识别的图片/资料文件');
+        }
+        return $out;
+    }
+
+    /**
      * 把商品目录里的资源文件回填到字段。
      *
      * @param string $mode full  = 新插入的商品：按目录全量写（目录里没有轮播图就写 `[]`，与全库口径一致）
