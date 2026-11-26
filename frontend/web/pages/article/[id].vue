@@ -282,7 +282,8 @@ watch(id, async () => {
 }
 .ad-article__cover {
   overflow: hidden;
-  margin: 0 0 24px;
+  max-width: 760px;
+  margin: 0 auto 24px;
   border-radius: var(--r-md);
   background: var(--c-line-2);
 }
