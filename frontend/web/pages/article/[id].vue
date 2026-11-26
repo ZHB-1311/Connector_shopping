@@ -81,7 +81,7 @@
             <h2 class="ad-sideblock__title">热门文章</h2>
             <ol v-if="hotnews.length" class="ad-rank">
               <li v-for="(s, i) in hotnews.slice(0, 8)" :key="s.id" class="ad-rank__item">
-                <span class="ad-rank__no" :class="{ 'is-top': i < 3 }">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="ad-rank__no" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span>
                 <NuxtLink class="ad-rank__link" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
               </li>
             </ol>

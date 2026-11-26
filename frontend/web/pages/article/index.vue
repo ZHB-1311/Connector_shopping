@@ -116,7 +116,7 @@
             <h2 class="ar-sideblock__title">热门资讯</h2>
             <ol v-if="hlist.length" class="ar-rank">
               <li v-for="(s, i) in hlist.slice(0, 6)" :key="s.id" class="ar-rank__item">
-                <span class="ar-rank__no" :class="{ 'is-top': i < 3 }">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="ar-rank__no" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span>
                 <NuxtLink class="ar-rank__link" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
               </li>
             </ol>
