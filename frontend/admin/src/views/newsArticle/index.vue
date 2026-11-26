@@ -110,14 +110,14 @@ const fields = [
   { key: 'desc', label: '描述', type: 'text', required: true, default: '' },
   // 正文：必填，后端 ArticleValidate 只强校验 title 与 content
   { key: 'content', label: '内容', type: 'text', required: true, default: '' },
-  // 标签：必填但默认空串，因为数据库该列 NOT NULL
-  { key: 'tag', label: '标签', type: 'text', required: true, default: '' },
-  // SEO 标题：随文章一起提交，默认空串避免后端缺参
-  { key: 'seo_title', label: 'SEO标题', type: 'text', required: true, default: '' },
-  // SEO 描述：随文章一起提交，默认空串避免后端缺参
-  { key: 'seo_desc', label: 'SEO描述', type: 'text', required: true, default: '' },
-  // SEO 关键词：随文章一起提交，默认空串避免后端缺参
-  { key: 'seo_keywords', label: 'SEO关键词', type: 'text', required: true, default: '' },
+  // 标签：选填，默认空串；数据库该列 NOT NULL，空串可以正常入库
+  { key: 'tag', label: '标签', type: 'text', required: false, default: '' },
+  // SEO 标题：选填，默认空串避免后端缺参
+  { key: 'seo_title', label: 'SEO标题', type: 'text', required: false, default: '' },
+  // SEO 描述：选填，默认空串避免后端缺参
+  { key: 'seo_desc', label: 'SEO描述', type: 'text', required: false, default: '' },
+  // SEO 关键词：选填，默认空串避免后端缺参
+  { key: 'seo_keywords', label: 'SEO关键词', type: 'text', required: false, default: '' },
   // 推荐位：默认普通 0，1 为置顶推荐
   { key: 'pos', label: '推荐位', type: 'number', required: true, default: 0 },
   // 状态：前台列表只查 status=0，所以默认「发布」而不是旧后台页的 1
