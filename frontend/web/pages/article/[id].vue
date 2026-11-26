@@ -224,7 +224,8 @@ watch(id, async () => {
   box-shadow: var(--sh-soft);
 }
 .ad-article__head {
-  margin-bottom: 22px;
+  max-width: 760px;
+  margin: 0 auto 22px;
 }
 .ad-article__meta {
   display: flex;
@@ -293,7 +294,7 @@ watch(id, async () => {
 }
 .ad-article__lede {
   max-width: 760px;
-  margin: 0 0 24px;
+  margin: 0 auto 24px;
   padding: 14px 18px;
   border-left: 3px solid var(--c-accent);
   border-radius: var(--r-xs);
@@ -304,6 +305,7 @@ watch(id, async () => {
 }
 .ad-article__body {
   max-width: 760px;
+  margin: 0 auto;
   color: var(--c-ink-2);
   font-size: var(--fs-sm);
   line-height: 2;
@@ -394,7 +396,7 @@ watch(id, async () => {
 }
 .ad-article__foot {
   max-width: 760px;
-  margin-top: 30px;
+  margin: 30px auto 0;
   padding-top: 18px;
   border-top: 1px solid var(--c-line-2);
 }
