@@ -639,22 +639,22 @@ watch(
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  border-radius: var(--r-xs);
-  background: var(--c-line-2);
-  color: var(--c-label);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .ar-rank__no.is-top {
-  background: linear-gradient(135deg, var(--c-price), var(--c-warn));
+  background: linear-gradient(135deg, var(--c-hot) 0%, var(--c-price) 70%, var(--c-warn) 100%);
   color: var(--c-card);
-  font-weight: 700;
-  text-shadow: 0 1px 2px rgba(11, 31, 51, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 8px rgba(217, 45, 32, 0.28);
+  text-shadow: 0 1px 2px rgba(11, 31, 51, 0.28);
 }
 .ar-rank__link,
 .ar-latest__link {
