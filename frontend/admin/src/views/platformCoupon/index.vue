@@ -39,7 +39,7 @@
           <el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column label="操作" width="170" fixed="right" class-name="ops-cell">
         <template #default="{ row }">
           <el-button link type="primary" @click="onEdit(row)">编辑</el-button>
           <el-button link type="warning" @click="close(row)">作废</el-button>
@@ -257,4 +257,8 @@ async function del(row) {
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 .hint { font-size: 12px; color: #999; line-height: 1.4; margin-top: 4px; }
+/* ops-cell：三个操作按钮强制同行，防止「删除」被挤到第二行 */
+:deep(.ops-cell .cell) { white-space: nowrap; }
+/* 缩小按钮默认间距，避免为了放下三个按钮把列拉得过宽 */
+:deep(.ops-cell .el-button + .el-button) { margin-left: 6px; }
 </style>
