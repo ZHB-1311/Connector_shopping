@@ -9,6 +9,7 @@
       <button type="button" title="标题" @click="cmd('formatBlock', 'h2')">H2</button>
       <button type="button" title="小标题" @click="cmd('formatBlock', 'h3')">H3</button>
       <button type="button" title="正文" @click="cmd('formatBlock', 'p')">正文</button>
+      <button type="button" :class="{ active: indentEnabled }" title="一键给所有段落首行空两格，再点一次取消" @click="toggleIndent">首行缩进</button>
       <span class="sep" />
       <button type="button" title="无序列表" @click="cmd('insertUnorderedList')">• 列表</button>
       <button type="button" title="有序列表" @click="cmd('insertOrderedList')">1. 列表</button>
@@ -50,6 +51,10 @@ const bodyRef = ref()
 const fileRef = ref()
 const sourceMode = ref(false)
 const sourceText = ref('')
+// 段落选择器：contenteditable 回车生成的段落可能是 p 或 div，两种都要覆盖；h2/h3 标题不参与缩进
+const PARA_SELECTOR = 'p, div'
+// 首行缩进开关：记录是否已给全文段落加过缩进，决定按钮高亮和下次点击的方向
+const indentEnabled = ref(false)
 
 function currentHtml() {
   return bodyRef.value ? bodyRef.value.innerHTML : ''
@@ -62,6 +67,8 @@ onMounted(() => {
 // 外部换数据（重新加载/切换 tab）时才回写，避免输入过程中光标跳动
 watch(() => props.modelValue, (v) => {
   const val = v || ''
+  // 外部换数据时同步按钮高亮：内容里已有 text-indent 就认为已开启
+  indentEnabled.value = /text-indent\s*:/i.test(val)
   if (sourceMode.value) {
     if (sourceText.value !== val) sourceText.value = val
     return
@@ -113,6 +120,41 @@ function onPaste(e) {
   // 把清洗后的 HTML 插到当前光标处
   document.execCommand('insertHTML', false, doc.body.innerHTML)
   // 同步 v-model，让保存按钮拿到的是去黄框后的内容
+  onInput()
+}
+
+// toggleIndent：点工具栏「首行缩进」时，一键给全文段落加/去首行两格；写进内联 style，保存后前台也生效
+function toggleIndent() {
+  // 源码模式下操作不到 DOM，先提示用户切回普通模式，避免点了没反应
+  if (sourceMode.value) {
+    // 给用户明确提示，说明该按钮只在普通编辑模式可用
+    ElMessage.warning('请先点 </> 切回普通编辑模式')
+    // 直接结束，不改变任何内容
+    return
+  }
+  // 编辑区可能还没渲染出来，没有引用就什么都不做
+  if (!bodyRef.value) return
+  // 取出所有正文段落；contenteditable 里回车生成的标签可能是 p 或 div，两种都要覆盖
+  const paras = bodyRef.value.querySelectorAll(PARA_SELECTOR)
+  // 没有任何段落时提示用户先分段，避免误以为按钮坏了
+  if (!paras.length) {
+    // 用轻提示告诉用户原因
+    ElMessage.info('请先用回车把正文分段，再点首行缩进')
+    // 提前退出
+    return
+  }
+  // 根据按钮当前状态决定动作：已开启就取消，未开启就加上
+  const enable = !indentEnabled.value
+  // 逐段处理，保证每一段都被覆盖到
+  paras.forEach((p) => {
+    // 开启时用 2em：em 跟着字号走，中文排版下恰好等于当前字号的「两个字符」宽
+    if (enable) p.style.textIndent = '2em'
+    // 取消时移除该内联样式，段落恢复原来的缩进
+    else p.style.removeProperty('text-indent')
+  })
+  // 更新按钮高亮状态，让用户一眼看出当前是否已经缩进
+  indentEnabled.value = enable
+  // 把带缩进的 HTML 同步给 v-model，保存时才会写进数据库
   onInput()
 }
 
