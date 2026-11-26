@@ -46,7 +46,10 @@
     <el-dialog v-model="dialogVisible" class="news-dialog" :title="(editing ? '编辑' : '新增') + ' · 新闻文章'" width="1100px" top="5vh" destroy-on-close :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
-        <el-form-item label="封面图" prop="img"><el-input v-model="form.img" placeholder="图片URL" /></el-form-item>
+        <!-- 封面图：复用单文件上传组件，运营选图即可，不再手填 URL；存的仍是同一份 URL 字符串 -->
+        <el-form-item label="封面图" prop="img">
+          <FileUploader v-model="form.img" accept="image/*" tip="上传封面图" />
+        </el-form-item>
         <el-form-item label="描述" prop="desc"><el-input v-model="form.desc" type="textarea" :rows="2" /></el-form-item>
         <!-- 正文：复用公告页的 RichEditor（工具栏 + 500px 大编辑区 + HTML 源码切换） -->
         <el-form-item label="内容" prop="content">
@@ -85,6 +88,8 @@ import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { useCrudPage } from '@/composables/useCrudPage'
 // 导入现成的轻量富文本编辑器：公告页已在用，v-model 直接收发 HTML 字符串，避免重复造轮子
 import RichEditor from '@/components/RichEditor.vue'
+// 导入通用单文件上传组件：v-model 绑定 URL 字符串，与 form.img 的存量格式一致
+import FileUploader from '@/components/FileUploader.vue'
 
 // 固定新闻分类为 2（行业新闻）：前台 /article 的新闻就是这个分类，写死避免选错
 const NEWS_CATE_ID = 2
