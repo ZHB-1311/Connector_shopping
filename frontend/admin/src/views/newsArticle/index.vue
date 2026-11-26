@@ -12,13 +12,12 @@
     </div>
     <!-- 表格外包一层：原生 drag 事件委托在这里统一处理，不用给每个列绑事件 -->
     <div @dragover.prevent @drop="onTableDrop">
-      <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)"
-        :row-class-name="rowClassName">
-        <!-- 拖动手柄列：⠿ 按住即可拖动整行 -->
+      <el-table ref="tableRef" v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)"
+        :row-class-name="rowClassName" @dragstart="onRowDragStart" @dragend="dragId = -1">
+        <!-- 拖动手柄列：⠿ 仅作可拖动的视觉提示，实际整行都可拖 -->
         <el-table-column width="52" align="center" label="排序">
-          <template #default="{ row }">
-            <span class="drag-handle" draggable="true" title="按住拖动排序"
-              @dragstart="onDragStart(row, $event)" @dragend="dragId = -1">⠿</span>
+          <template #default>
+            <span class="drag-handle" title="按住行内任意位置拖动排序">⠿</span>
           </template>
         </el-table-column>
         <el-table-column prop="id" label="ID" width="80" />
@@ -29,7 +28,7 @@
       </el-table-column>
       <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip>
         <template #default="{ row }">
-          <a class="title-link" :href="`https://new.dzyjzj.com/article/${row.id}`" target="_blank" rel="noopener">{{ row.title }}</a>
+          <a class="title-link" :href="`https://new.dzyjzj.com/article/${row.id}`" target="_blank" rel="noopener" draggable="false">{{ row.title }}</a>
         </template>
       </el-table-column>
       <el-table-column prop="views" label="浏览" width="90" />
@@ -98,8 +97,8 @@
 </template>
 
 <script setup>
-// 导入 vue 的 ref：拖动状态需要响应式变量
-import { ref } from 'vue'
+// 导入 vue 的 ref / watch / nextTick：拖动状态、列表渲染后给行加可拖属性
+import { ref, watch, nextTick } from 'vue'
 // 导入请求工具：置顶与排序是两个独立接口，不在通用增删改壳里
 import request from '@/utils/request'
 // 导入消息提示：保存结果给运营反馈
@@ -117,6 +116,8 @@ import FileUploader from '@/components/FileUploader.vue'
 const NEWS_CATE_ID = 2
 // dragId：当前正被拖动的文章 id，-1 表示没有拖动
 const dragId = ref(-1)
+// tableRef：拿到 el-table 实例，列表渲染后给每一行 tr 加上原生 draggable
+const tableRef = ref(null)
 
 // 提交字段清单：与后端 /admin/article/add|edit 接收参数一一对应
 const fields = [
@@ -180,15 +181,36 @@ function rowClassName({ row }) {
   return `article-row-${row.id}`
 }
 
-// onDragStart：按住手柄开始拖动时记下源文章 id，并允许移动
-function onDragStart(row, e) {
-  // 记下源文章 id，drop 时要用
-  dragId.value = row.id
+// onRowDragStart：整行拖动开始时，从事件所在行解析出文章 id 并记下
+function onRowDragStart(e) {
+  // 从事件目标向上找到表格行
+  const tr = e.target.closest('tr')
+  // 从行的 class 里解析文章 id，和 rowClassName 约定一致
+  const m = tr?.className.match(/article-row-(\d+)/)
+  // 解析不到就放弃，避免误拖表头
+  if (!m) {
+    // 阻止默认拖动，防止浏览器拖文字造成选中高亮
+    e.preventDefault()
+    // 直接退出
+    return
+  }
+  // 记下源文章 id
+  dragId.value = Number(m[1])
   // 告诉浏览器这是移动操作，不是复制
   e.dataTransfer.effectAllowed = 'move'
   // 兼容部分浏览器：不设置 data 就不会触发 drag
-  e.dataTransfer.setData('text/plain', String(row.id))
+  e.dataTransfer.setData('text/plain', m[1])
 }
+
+// 监听列表变化：每次列表重新渲染后给每一行加上原生 draggable，实现整行可拖
+watch(list, async () => {
+  // 等 DOM 渲染完成再操作，否则拿到的还是旧行
+  await nextTick()
+  // 从表格实例里取出所有数据行
+  const rows = tableRef.value?.$el?.querySelectorAll('.el-table__body-wrapper tbody tr') || []
+  // 逐行设置可拖动；row 上有 rowClassName 加的 article-row-{id}，dragstart 会委托到表格上
+  rows.forEach((tr) => { tr.draggable = true })
+})
 
 // onTableDrop：松手时找到目标行，把源文章移到该位置并保存新顺序
 async function onTableDrop(e) {
