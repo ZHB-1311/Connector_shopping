@@ -116,7 +116,7 @@
             <h2 class="ar-sideblock__title">热门资讯</h2>
             <ol v-if="hlist.length" class="ar-rank">
               <li v-for="(s, i) in hlist.slice(0, 6)" :key="s.id" class="ar-rank__item">
-                <span class="ar-rank__no">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="ar-rank__no" :class="{ 'is-top': i < 3 }">{{ String(i + 1).padStart(2, '0') }}</span>
                 <NuxtLink class="ar-rank__link" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
               </li>
             </ol>
@@ -635,16 +635,26 @@ watch(
   padding: 7px 0;
 }
 .ar-rank__no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: var(--r-xs);
+  background: var(--c-line-2);
   color: var(--c-label);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
-  line-height: 1.6;
+  line-height: 1;
 }
-.ar-rank__item:first-child .ar-rank__no {
-  color: var(--c-accent);
+.ar-rank__no.is-top {
+  background: linear-gradient(135deg, var(--c-price), var(--c-warn));
+  color: var(--c-card);
   font-weight: 700;
+  text-shadow: 0 1px 2px rgba(11, 31, 51, 0.35);
 }
 .ar-rank__link,
 .ar-latest__link {

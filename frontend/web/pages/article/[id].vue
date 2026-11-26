@@ -81,7 +81,7 @@
             <h2 class="ad-sideblock__title">热门文章</h2>
             <ol v-if="hotnews.length" class="ad-rank">
               <li v-for="(s, i) in hotnews.slice(0, 8)" :key="s.id" class="ad-rank__item">
-                <span class="ad-rank__no">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="ad-rank__no" :class="{ 'is-top': i < 3 }">{{ String(i + 1).padStart(2, '0') }}</span>
                 <NuxtLink class="ad-rank__link" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
               </li>
             </ol>
@@ -503,16 +503,26 @@ watch(id, async () => {
   padding: 7px 0;
 }
 .ad-rank__no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: var(--r-xs);
+  background: var(--c-line-2);
   color: var(--c-label);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
-  line-height: 1.6;
+  line-height: 1;
 }
-.ad-rank__item:first-child .ad-rank__no {
-  color: var(--c-accent);
+.ad-rank__no.is-top {
+  background: linear-gradient(135deg, var(--c-price), var(--c-warn));
+  color: var(--c-card);
   font-weight: 700;
+  text-shadow: 0 1px 2px rgba(11, 31, 51, 0.35);
 }
 .ad-rank__link,
 .ad-latest__link {
