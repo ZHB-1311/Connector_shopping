@@ -53,9 +53,10 @@
           <el-input v-model="form.summary" type="textarea" :rows="3" />
         </el-form-item>
         <el-form-item label="品牌链接" prop="link"><el-input v-model="form.link" placeholder="https://" /></el-form-item>
-        <el-form-item label="Logo 地址" prop="logo">
-          <el-input v-model="form.logo" placeholder="/storage/hot_brands_logo/xxx.png" />
-          <el-image v-if="form.logo" :src="form.logo" style="width:80px;height:48px" fit="contain" />
+        <el-form-item label="Logo" prop="logo">
+          <!-- 运营上传图片：ImageUploader 输出 URL 数组，这里桥接回单字符串存进 logo 字段 -->
+          <ImageUploader :model-value="form.logo ? [form.logo] : []" :limit="1" :multiple="false"
+            @update:model-value="(v) => form.logo = v[0] || ''" />
         </el-form-item>
         <el-form-item label="排序" prop="sort"><el-input-number v-model="form.sort" style="width:100%" /></el-form-item>
         <el-form-item label="状态" prop="status">
@@ -78,6 +79,8 @@
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 // 复用通用 CRUD composable，列表/分页/弹窗/保存/删除的状态与方法都由它提供
 import { useCrudPage } from '@/composables/useCrudPage'
+// ImageUploader：通用图片上传组件，内部走 /admin/attachment/upload，用数组接口桥接 logo 字符串字段
+import ImageUploader from '@/components/ImageUploader.vue'
 
 // fields：弹窗要提交的字段清单，key 必须与后端白名单列名严格一致
 const fields = [
