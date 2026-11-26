@@ -1,129 +1,102 @@
 <template>
   <div class="ad-page">
-    <!-- 面包屑 -->
-    <div class="ad-bar">
-      <div class="container ad-bar__in">
+    <div class="container">
+      <!-- 面包屑：层级与旧版一致，便于用户回到分类 -->
+      <nav class="ad-crumb" aria-label="面包屑">
         <NuxtLink to="/">首页</NuxtLink>
-        <span class="ad-bar__sep">&gt;</span>
+        <span class="ad-crumb__sep">&gt;</span>
         <NuxtLink to="/article">新闻资讯</NuxtLink>
         <template v-if="cateinfo?.name">
-          <span class="ad-bar__sep">&gt;</span>
+          <span class="ad-crumb__sep">&gt;</span>
           <NuxtLink :to="`/article?cid=${cateinfo.id}`">{{ cateinfo.name }}</NuxtLink>
         </template>
         <template v-if="info?.title">
-          <span class="ad-bar__sep">&gt;</span>
-          <span class="ad-bar__cur">{{ info.title }}</span>
+          <span class="ad-crumb__sep">&gt;</span>
+          <span class="ad-crumb__cur">{{ info.title }}</span>
         </template>
-      </div>
-    </div>
+      </nav>
 
-    <div class="container ad-wrap">
-      <!-- 文章不存在 -->
-      <div v-if="!info" class="ad-empty">
-        <span class="ad-empty__ico">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5h9l4 4v11h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M14 4.5v4.5h4.5M8.5 12.5h7M8.5 16h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-        </span>
-        <p class="ad-empty__t">文章不存在或已删除</p>
-        <NuxtLink class="ad-empty__btn" to="/article">返回新闻资讯</NuxtLink>
+      <!-- 文章不存在或接口异常时的空态 -->
+      <div v-if="!info" class="ad-state">
+        <p class="ad-state__title">文章不存在或已删除</p>
+        <p class="ad-state__desc">可以回到资讯列表继续浏览。</p>
+        <NuxtLink class="ad-state__btn" to="/article">返回新闻资讯</NuxtLink>
       </div>
 
-      <div v-else class="ad-grid">
-        <!-- 正文 -->
+      <div v-else class="ad-layout">
+        <!-- 主栏：标题区、题图、正文与上下篇 -->
         <main class="ad-main">
-          <article class="ad-card">
-            <header class="ad-art__hd">
-              <h1 class="ad-art__ttl">{{ info.title }}</h1>
-
-              <div class="ad-art__meta">
-                <span class="ad-art__m">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-                  {{ info.create_time }}
-                </span>
-                <span class="ad-art__m">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12S6.4 5.8 12 5.8 21.2 12 21.2 12 17.6 18.2 12 18.2 2.8 12 2.8 12Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-                  <span class="num">{{ info.views }}</span>
-                </span>
-                <NuxtLink v-if="cateinfo?.name" class="ad-art__cate" :to="`/article?cid=${cateinfo.id}`">{{ cateinfo.name }}</NuxtLink>
+          <article class="ad-article">
+            <header class="ad-article__head">
+              <div class="ad-article__meta">
+                <NuxtLink v-if="cateinfo?.name" class="ad-article__cate" :to="`/article?cid=${cateinfo.id}`">{{ cateinfo.name }}</NuxtLink>
+                <time v-if="info.create_time">{{ info.create_time }}</time>
+                <span>阅读 <span class="num">{{ info.views }}</span></span>
               </div>
-
-              <div v-if="tags.length" class="ad-art__tags">
+              <h1 class="ad-article__title">{{ info.title }}</h1>
+              <div v-if="tags.length" class="ad-article__tags">
                 <NuxtLink v-for="(t, i) in tags" :key="i" class="ad-tag" :to="`/article?word=${encodeURIComponent(t)}`"># {{ t }}</NuxtLink>
               </div>
             </header>
 
-            <p v-if="info.desc" class="ad-art__desc">{{ info.desc }}</p>
+            <!-- 题图只取接口已有字段，失败时换占位图 -->
+            <figure v-if="info.img" class="ad-article__cover">
+              <img :src="cover" :alt="info.title" @error="coverFail = true" />
+            </figure>
 
-            <div class="ad-art__body" v-html="info.content || ''"></div>
+            <p v-if="info.desc" class="ad-article__lede">{{ info.desc }}</p>
 
-            <footer class="ad-art__ft">
-              <NuxtLink class="ad-art__back" to="/article">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                返回列表
-              </NuxtLink>
+            <div class="ad-article__body" v-html="info.content || ''"></div>
+
+            <footer class="ad-article__foot">
+              <NuxtLink class="ad-article__back" to="/article">返回资讯列表</NuxtLink>
             </footer>
           </article>
 
-          <!-- 上一篇 / 下一篇 -->
-          <nav class="ad-pn">
+          <!-- 上一篇 / 下一篇：无数据时保留占位卡，位置不跳动 -->
+          <nav class="ad-pn" aria-label="上下篇">
             <NuxtLink v-if="hasArticle(prev)" class="ad-pn__item" :to="`/article/${prev.id}`">
-              <span class="ad-pn__label">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                上一篇
-              </span>
-              <span class="ad-pn__ttl">{{ prev.title }}</span>
+              <span class="ad-pn__label">上一篇</span>
+              <span class="ad-pn__title">{{ prev.title }}</span>
             </NuxtLink>
             <span v-else class="ad-pn__item is-off">
               <span class="ad-pn__label">上一篇</span>
-              <span class="ad-pn__ttl">没有了</span>
+              <span class="ad-pn__title">没有了</span>
             </span>
 
             <NuxtLink v-if="hasArticle(next)" class="ad-pn__item is-next" :to="`/article/${next.id}`">
-              <span class="ad-pn__label">
-                下一篇
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </span>
-              <span class="ad-pn__ttl">{{ next.title }}</span>
+              <span class="ad-pn__label">下一篇</span>
+              <span class="ad-pn__title">{{ next.title }}</span>
             </NuxtLink>
             <span v-else class="ad-pn__item is-next is-off">
               <span class="ad-pn__label">下一篇</span>
-              <span class="ad-pn__ttl">没有了</span>
+              <span class="ad-pn__title">没有了</span>
             </span>
           </nav>
         </main>
 
-        <!-- 侧栏 -->
+        <!-- 侧栏：热门文章、最新文章，桌面端随页面滚动吸附 -->
         <aside class="ad-side">
-          <section class="ad-sidecard">
-            <h2 class="ad-sidecard__ttl">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c3.9 0 6.5-2.6 6.5-6.2 0-2.5-1.4-4.4-2.6-5.9-1.1-1.4-2.1-2.6-2.1-4.3 0-.9.3-1.7.8-2.4-3.1.7-5.6 3-5.6 6 0 1.2.3 2.1.8 2.9-1 .2-2-.5-2.6-1.4-.7 1.1-1.1 2.4-1.1 3.8C5.9 19.1 8.3 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
-              热门文章
-            </h2>
+          <section class="ad-sideblock">
+            <h2 class="ad-sideblock__title">热门文章</h2>
             <ol v-if="hotnews.length" class="ad-rank">
-              <li v-for="(s, i) in hotnews" :key="s.id" class="ad-rank__item">
-                <span class="ad-rank__no" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span>
-                <NuxtLink class="ad-rank__ttl" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
+              <li v-for="(s, i) in hotnews.slice(0, 8)" :key="s.id" class="ad-rank__item">
+                <span class="ad-rank__no">{{ String(i + 1).padStart(2, '0') }}</span>
+                <NuxtLink class="ad-rank__link" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
               </li>
             </ol>
-            <p v-else class="ad-sidecard__empty">暂无数据</p>
+            <p v-else class="ad-sideblock__empty">暂无数据</p>
           </section>
 
-          <section class="ad-sidecard">
-            <h2 class="ad-sidecard__ttl">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M12 7v5.2l3.4 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-              最新文章
-            </h2>
-            <ul v-if="newnews.length" class="ad-latest">
-              <li v-for="s in newnews" :key="s.id" class="ad-latest__item">
-                <NuxtLink class="ad-latest__ttl" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
+          <section class="ad-sideblock">
+            <h2 class="ad-sideblock__title">最新文章</h2>
+            <ol v-if="newnews.length" class="ad-latest">
+              <li v-for="s in newnews.slice(0, 8)" :key="s.id" class="ad-latest__item">
+                <NuxtLink class="ad-latest__link" :to="`/article/${s.id}`" :title="s.title">{{ s.title }}</NuxtLink>
               </li>
-            </ul>
-            <p v-else class="ad-sidecard__empty">暂无数据</p>
+            </ol>
+            <p v-else class="ad-sideblock__empty">暂无数据</p>
           </section>
-
-          <NuxtLink class="ad-sidebtn" to="/article">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4.5h9l4 4v11h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M14 4.5v4.5h4.5M8.5 12.5h7M8.5 16h4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
-            浏览全部资讯
-          </NuxtLink>
         </aside>
       </div>
     </div>
@@ -131,80 +104,111 @@
 </template>
 
 <script setup lang="ts">
-usePageCss('news', 'gong')
+// 详情页只用站点设计令牌与自有类名，不再加载旧主题 news.css / gong.css
+// 取当前路由，用于读取动态 id 参数
 const route = useRoute()
+// 从路由参数取文章 id 并转数字，路由参数本身是字符串
 const id = computed(() => Number(route.params.id))
-const { data } = await useAsyncData(`article-${id.value}`, async () => {
+// 取详情数据，SSR 首屏直接渲染，刷新函数留给同页切换文章
+const { data, refresh } = await useAsyncData(`article-${id.value}`, async () => {
+  // 接口异常不能让整页报错，返回空对象走空态
   try {
+    // 调详情接口，参数与旧版一致
     return await apiGet<any>('/api/article/detail', { id: id.value })
   } catch {
+    // 返回空对象，模板显示文章不存在
     return {}
   }
 })
+// 文章正文数据
 const info = computed(() => data.value?.info)
+// 文章分类信息
 const cateinfo = computed(() => data.value?.cateinfo)
+// 上一篇数据，接口无数据时是字符串
 const prev = computed(() => data.value?.prev)
+// 下一篇数据，接口无数据时是字符串
 const next = computed(() => data.value?.next)
+// 热门文章列表
 const hotnews = computed<any[]>(() => data.value?.hotnews || [])
+// 最新文章列表
 const newnews = computed<any[]>(() => data.value?.newnews || [])
+// 标签数组，接口里可能是字符串或 null
 const tags = computed<any[]>(() => {
+  // 先从正文数据里取 tag 字段
   const t = info.value?.tag
+  // 只有数组才渲染，并过滤掉空值
   return Array.isArray(t) ? t.filter(Boolean) : []
 })
+// 题图是否加载失败，失败后换占位图
+const coverFail = ref(false)
+// 占位图路径，接口没返回封面时使用
+const noPic = '/statics/home/default/image/no-pic.jpg'
+// 题图地址，失败后回退占位图
+const cover = computed(() => (!coverFail.value && info.value?.img) || noPic)
+// 判断上一篇或下一篇是否真有文章对象，避免把字符串「无」当链接
 function hasArticle(v: any): boolean {
+  // 必须是非空对象且带 id 才能生成详情页链接
   return !!v && typeof v === 'object' && !!v.id
 }
+// 页面标题沿用旧版，避免 SEO 波动
 useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之家` }))
+// 同页切换文章时重新取数，避免仍显示上一篇的正文
+watch(id, async () => {
+  // 切换文章时重置题图失败标记，让新封面有机会正常显示
+  coverFail.value = false
+  // 用新的 id 重新拉取详情数据
+  await refresh()
+})
 </script>
 
 <style scoped>
+/* ---------- 页面骨架 ---------- */
 .ad-page {
-  padding-bottom: 48px;
+  padding: 20px 0 56px;
   background: var(--c-bg);
+  color: var(--c-ink-2);
 }
 
 /* ---------- 面包屑 ---------- */
-.ad-bar {
-  background: var(--c-card);
-  border-bottom: 1px solid var(--c-line);
-}
-.ad-bar__in {
+.ad-crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 40px;
+  margin-bottom: 20px;
+  padding: 0 16px;
   overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-sm);
+  background: var(--c-card);
   color: var(--c-label);
-  font-size: 13px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
-.ad-bar__in a {
+.ad-crumb a {
   flex: 0 0 auto;
-  color: var(--c-label);
+  color: var(--c-muted);
   text-decoration: none;
+  transition: color 0.2s ease;
 }
-.ad-bar__in a:hover {
+.ad-crumb a:hover {
   color: var(--c-accent);
 }
-.ad-bar__sep {
+.ad-crumb__sep {
   flex: 0 0 auto;
   color: var(--c-line);
 }
-.ad-bar__cur {
+.ad-crumb__cur {
   overflow: hidden;
-  color: var(--c-muted);
+  color: var(--c-ink-2);
   text-overflow: ellipsis;
 }
 
-.ad-wrap {
-  padding-top: 20px;
-}
-
-/* ---------- 两栏 ---------- */
-.ad-grid {
+/* ---------- 两栏布局 ---------- */
+.ad-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
   align-items: start;
 }
 .ad-main {
@@ -212,67 +216,62 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 }
 
 /* ---------- 正文卡 ---------- */
-.ad-card {
-  padding: 30px 34px 28px;
+.ad-article {
+  padding: 32px 36px 28px;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background: var(--c-card);
   box-shadow: var(--sh-soft);
 }
-.ad-art__hd {
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--c-line-2);
+.ad-article__head {
+  margin-bottom: 22px;
 }
-.ad-art__ttl {
-  margin: 0 0 16px;
-  color: var(--c-ink);
-  font-size: 27.5px;
-  font-weight: 800;
-  line-height: 1.42;
-  letter-spacing: -0.015em;
-}
-.ad-art__meta {
+.ad-article__meta {
   display: flex;
-  align-items: center;
-  gap: 20px;
   flex-wrap: wrap;
-}
-.ad-art__m {
-  display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 16px;
+  margin-bottom: 16px;
   color: var(--c-label);
-  font-size: 13px;
+  font-size: var(--fs-xs);
 }
-.ad-art__m svg {
-  width: 14px;
-  height: 14px;
+.ad-article__meta .num {
+  font-variant-numeric: tabular-nums;
 }
-.ad-art__cate {
-  padding: 2px 12px;
+.ad-article__cate {
+  padding: 3px 12px;
   border-radius: var(--r-pill);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 12.5px;
+  font-weight: 600;
   text-decoration: none;
   transition: var(--ease);
 }
-.ad-art__cate:hover {
+.ad-article__cate:hover {
   background: var(--c-accent);
-  color: #fff;
+  color: var(--c-card);
 }
-.ad-art__tags {
+.ad-article__title {
+  max-width: 760px;
+  margin: 0;
+  color: var(--c-ink);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -0.015em;
+}
+.ad-article__tags {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 14px;
+  gap: 8px;
+  margin-top: 16px;
 }
 .ad-tag {
   padding: 3px 12px;
   border-radius: var(--r-pill);
   background: var(--c-line-2);
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
   text-decoration: none;
   transition: var(--ease);
 }
@@ -280,124 +279,135 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   background: var(--c-accent-soft);
   color: var(--c-accent);
 }
-
-.ad-art__desc {
-  margin: 22px 0 0;
+.ad-article__cover {
+  overflow: hidden;
+  margin: 0 0 24px;
+  border-radius: var(--r-md);
+  background: var(--c-line-2);
+}
+.ad-article__cover img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+}
+.ad-article__lede {
+  max-width: 760px;
+  margin: 0 0 24px;
   padding: 14px 18px;
   border-left: 3px solid var(--c-accent);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   background: var(--c-bg);
   color: var(--c-muted);
-  font-size: 14.5px;
+  font-size: var(--fs-sm);
   line-height: 1.85;
 }
-
-.ad-art__body {
-  margin-top: 22px;
+.ad-article__body {
+  max-width: 760px;
   color: var(--c-ink-2);
-  font-size: 15.5px;
-  line-height: 2.05;
+  font-size: var(--fs-sm);
+  line-height: 2;
   word-break: break-word;
 }
-.ad-art__body :deep(p) {
-  margin: 0 0 16px;
+.ad-article__body :deep(p) {
+  margin: 0 0 18px;
 }
-.ad-art__body :deep(img) {
+.ad-article__body :deep(img) {
+  display: block;
   max-width: 100%;
   height: auto;
-  margin: 8px 0;
+  margin: 10px 0;
   border-radius: var(--r-sm);
 }
-.ad-art__body :deep(h2),
-.ad-art__body :deep(h3),
-.ad-art__body :deep(h4) {
-  margin: 26px 0 12px;
+.ad-article__body :deep(h2),
+.ad-article__body :deep(h3),
+.ad-article__body :deep(h4) {
+  margin: 28px 0 12px;
   color: var(--c-ink);
   font-weight: 700;
   line-height: 1.5;
 }
-.ad-art__body :deep(h2) {
-  font-size: 20.5px;
+.ad-article__body :deep(h2) {
+  font-size: var(--fs-lg);
 }
-.ad-art__body :deep(h3) {
-  font-size: 17.5px;
+.ad-article__body :deep(h3) {
+  font-size: var(--fs-md);
 }
-.ad-art__body :deep(a) {
+.ad-article__body :deep(a) {
   color: var(--c-accent);
   text-decoration: none;
 }
-.ad-art__body :deep(a:hover) {
+.ad-article__body :deep(a:hover) {
   text-decoration: underline;
 }
-.ad-art__body :deep(ul),
-.ad-art__body :deep(ol) {
-  margin: 0 0 16px;
-  padding-left: 22px;
+.ad-article__body :deep(ul),
+.ad-article__body :deep(ol) {
+  margin: 0 0 18px;
+  padding-left: 24px;
 }
-.ad-art__body :deep(li) {
+.ad-article__body :deep(li) {
   margin-bottom: 6px;
 }
-.ad-art__body :deep(blockquote) {
-  margin: 0 0 16px;
+.ad-article__body :deep(blockquote) {
+  margin: 0 0 18px;
   padding: 12px 18px;
   border-left: 3px solid var(--c-line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   background: var(--c-bg);
   color: var(--c-muted);
 }
-.ad-art__body :deep(table) {
+.ad-article__body :deep(table) {
+  display: block;
   max-width: 100%;
-  margin: 0 0 16px;
+  margin: 0 0 18px;
+  overflow-x: auto;
   border-collapse: collapse;
 }
-.ad-art__body :deep(th),
-.ad-art__body :deep(td) {
+.ad-article__body :deep(th),
+.ad-article__body :deep(td) {
   padding: 8px 12px;
   border: 1px solid var(--c-line);
-  font-size: 14px;
+  font-size: var(--fs-xs);
 }
-.ad-art__body :deep(th) {
+.ad-article__body :deep(th) {
   background: var(--c-bg);
   color: var(--c-muted);
   font-weight: 600;
 }
-.ad-art__body :deep(pre) {
+.ad-article__body :deep(pre) {
   padding: 14px 16px;
-  border-radius: var(--r-sm);
-  background: var(--c-dark, #0b1f33);
-  color: #dbe6f0;
-  font-family: var(--font-mono);
-  font-size: 13.5px;
   overflow-x: auto;
+  border-radius: var(--r-sm);
+  background: var(--c-dark);
+  color: var(--c-dark-ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
 }
-.ad-art__body :deep(code) {
+.ad-article__body :deep(code) {
   font-family: var(--font-mono);
   font-size: 0.94em;
 }
-.ad-art__body :deep(hr) {
-  margin: 26px 0;
+.ad-article__body :deep(hr) {
+  margin: 28px 0;
   border: 0;
   border-top: 1px solid var(--c-line);
 }
-
-.ad-art__ft {
+.ad-article__foot {
+  max-width: 760px;
   margin-top: 30px;
   padding-top: 18px;
   border-top: 1px solid var(--c-line-2);
 }
-.ad-art__back {
+.ad-article__back {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   color: var(--c-accent);
-  font-size: 13.5px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   text-decoration: none;
+  transition: color 0.2s ease;
 }
-.ad-art__back svg {
-  width: 15px;
-  height: 15px;
-}
-.ad-art__back:hover {
+.ad-article__back:hover {
   color: var(--c-accent-dark);
 }
 
@@ -411,7 +421,8 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 .ad-pn__item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
@@ -424,78 +435,61 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
 }
 .ad-pn__item:not(.is-off):hover {
   border-color: var(--c-accent);
-  box-shadow: var(--sh-soft);
+  box-shadow: var(--sh-soft-hover);
 }
 .ad-pn__item.is-off {
   border-style: dashed;
-  background: var(--c-card);
   cursor: default;
 }
 .ad-pn__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   color: var(--c-label);
-  font-size: 12.5px;
+  font-size: var(--fs-xs);
 }
-.ad-pn__item.is-next .ad-pn__label {
-  justify-content: flex-end;
-}
-.ad-pn__label svg {
-  width: 14px;
-  height: 14px;
-}
-.ad-pn__ttl {
+.ad-pn__title {
   display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--c-ink-2);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
 }
-.ad-pn__item.is-off .ad-pn__ttl {
+.ad-pn__item.is-off .ad-pn__title {
   color: var(--c-label);
-  font-weight: 400;
 }
 
 /* ---------- 侧栏 ---------- */
 .ad-side {
+  position: sticky;
+  top: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
-.ad-sidecard {
-  padding: 18px 20px 20px;
+.ad-sideblock {
+  padding: 18px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
-  box-shadow: var(--sh-soft);
 }
-.ad-sidecard__ttl {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.ad-sideblock__title {
   margin: 0 0 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--c-line-2);
   color: var(--c-ink);
-  font-size: 15.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
-.ad-sidecard__ttl svg {
-  width: 17px;
-  height: 17px;
-  color: var(--c-hot);
-}
-.ad-sidecard__empty {
+.ad-sideblock__empty {
   margin: 0;
   color: var(--c-label);
-  font-size: 13.5px;
+  font-size: var(--fs-xs);
   text-align: center;
 }
-.ad-rank {
+.ad-rank,
+.ad-latest {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -507,156 +501,115 @@ useHead(() => ({ title: `${info.value?.title || '文章'} - 电子元器件之�
   padding: 7px 0;
 }
 .ad-rank__no {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  border-radius: var(--r-xs);
-  background: var(--c-line-2);
   color: var(--c-label);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+.ad-rank__item:first-child .ad-rank__no {
+  color: var(--c-accent);
   font-weight: 700;
 }
-.ad-rank__no.is-top {
-  background: var(--c-hot-soft);
-  color: var(--c-hot);
-}
-.ad-rank__ttl {
+.ad-rank__link,
+.ad-latest__link {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
-  color: var(--c-muted);
-  font-size: 14px;
-  line-height: 1.55;
+  color: var(--c-ink-2);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
   text-decoration: none;
-  transition: color 0.18s ease;
+  transition: color 0.2s ease;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
-.ad-rank__ttl:hover {
+.ad-rank__link:hover,
+.ad-latest__link:hover {
   color: var(--c-accent);
-}
-.ad-latest {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .ad-latest__item {
-  position: relative;
-  padding: 7px 0 7px 12px;
+  padding: 7px 0;
 }
-.ad-latest__item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 14px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--c-line);
-}
-.ad-latest__ttl {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--c-muted);
-  font-size: 14px;
-  line-height: 1.55;
-  text-decoration: none;
-  transition: color 0.18s ease;
-}
-.ad-latest__ttl:hover {
-  color: var(--c-accent);
-}
-.ad-sidebtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 46px;
-  border: 1px solid var(--c-accent);
-  border-radius: var(--r-md);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: var(--ease);
-}
-.ad-sidebtn svg {
-  width: 16px;
-  height: 16px;
-}
-.ad-sidebtn:hover {
-  background: var(--c-accent);
-  color: #fff;
-}
-
 /* ---------- 空态 ---------- */
-.ad-empty {
+.ad-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: 90px 20px 100px;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background: var(--c-card);
   text-align: center;
 }
-.ad-empty__ico {
-  display: inline-flex;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 14px;
-  color: var(--c-label);
-  opacity: 0.45;
-}
-.ad-empty__ico svg {
-  width: 100%;
-  height: 100%;
-}
-.ad-empty__t {
-  margin: 0 0 20px;
-  color: var(--c-ink-2);
-  font-size: 16.5px;
+.ad-state__title {
+  margin: 0 0 8px;
+  color: var(--c-ink);
+  font-size: var(--fs-md);
   font-weight: 700;
 }
-.ad-empty__btn {
+.ad-state__desc {
+  margin: 0 0 22px;
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+}
+.ad-state__btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   height: 38px;
   padding: 0 24px;
   border-radius: var(--r-pill);
   background: var(--c-accent);
-  color: #fff;
-  font-size: 14px;
+  color: var(--c-card);
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
-  transition: var(--ease);
+  transition: background 0.2s ease;
 }
-.ad-empty__btn:hover {
+.ad-state__btn:hover {
   background: var(--c-accent-dark);
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1000px) {
-  .ad-grid {
+@media (max-width: 1080px) {
+  .ad-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ad-side {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 760px) {
-  .ad-card {
-    padding: 18px 16px;
+  .ad-page {
+    padding-top: 12px;
   }
-  .ad-art__ttl {
-    font-size: 20.5px;
+  .ad-article {
+    padding: 20px 16px;
   }
-  .ad-art__body {
-    font-size: 15px;
+  .ad-article__title {
+    font-size: var(--fs-lg);
   }
   .ad-pn {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .ad-pn__item.is-next {
+    text-align: left;
+  }
+  .ad-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-crumb a,
+  .ad-article__cate,
+  .ad-tag,
+  .ad-pn__item,
+  .ad-state__btn {
+    transition: none;
   }
 }
 </style>
