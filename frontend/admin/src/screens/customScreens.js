@@ -39,6 +39,8 @@ export const customScreens = {
   'adv/index': () => import('@/views/adv/index.vue'),
   'slider/index': () => import('@/views/slider/index.vue'),
   'decoration/index': () => import('@/views/decoration/index.vue'),
+  // 热销品牌管理：component 与 sp_admin_node 登记值一致，漏登记会回退通用壳并 500
+  'hotBrand/index': () => import('@/views/hotBrand/index.vue'),
   'links/index': () => import('@/views/links/index.vue'),
   'goodsAdv/index': () => import('@/views/goodsAdv/index.vue'),
   'search/index': () => import('@/views/search/index.vue'),
