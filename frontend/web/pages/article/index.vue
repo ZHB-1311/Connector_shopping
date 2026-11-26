@@ -322,7 +322,7 @@ watch(
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.9) 34%, rgba(255, 255, 255, 0.2) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.88) 26%, rgba(255, 255, 255, 0.18) 50%, rgba(255, 255, 255, 0) 68%);
   pointer-events: none;
 }
 .ar-head__text {
@@ -768,7 +768,7 @@ watch(
     padding: 18px;
   }
   .ar-head::after {
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.78));
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.86) 52%, rgba(255, 255, 255, 0.12) 100%);
   }
   .ar-list,
   .ar-skeleton {
