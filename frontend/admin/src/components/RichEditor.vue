@@ -84,6 +84,19 @@ function onInput() {
 function onPaste(e) {
   // 拦下浏览器默认粘贴，先清洗再自己插入
   e.preventDefault()
+  // 剪贴板里若直接是图片文件（截图或复制图片本身），走上传转存，不进入 HTML 清洗分支
+  const imageFile = Array.from(e.clipboardData?.items || [])
+    // 只挑图片类型，其它文件交给浏览器默认行为处理
+    .find((item) => item.type.startsWith('image/'))
+    // 从 DataTransferItem 取出真正的 File 对象
+    ?.getAsFile()
+  // 找到图片文件就异步上传并插入，然后结束本次粘贴
+  if (imageFile) {
+    // 复用上传函数把图片存到本站，拿到稳定地址
+    uploadAndInsert(imageFile)
+    // 不继续走后面的 text/html 清洗逻辑
+    return
+  }
   // 优先取剪贴板里的 HTML；从记事本等纯文本来源复制时没有 HTML
   const html = e.clipboardData?.getData('text/html')
   // 没有 HTML 时退化为纯文本插入，保留用户复制的换行
@@ -116,6 +129,33 @@ function onPaste(e) {
     const children = Array.from(el.childNodes)
     // 用子节点替换 mark 本身，文字和内部标签都保留
     el.replaceWith(...children)
+  })
+  // 处理粘贴图文里的图片：补回懒加载真地址、去掉 Referer 绕开防盗链、丢掉无地址空图
+  doc.body.querySelectorAll('img').forEach((el) => {
+    // 网页懒加载把真地址放在这些属性里，src 往往只是 1x1 占位图
+    const lazySrc = el.getAttribute('data-src') || el.getAttribute('data-original') || el.getAttribute('data-echo') || ''
+    // 有懒加载真地址就覆盖 src，没有就沿用原来的地址
+    const src = lazySrc || el.getAttribute('src') || ''
+    // 两个都没有时再取 srcset 的第一段地址兜底
+    const finalSrc = src || (el.getAttribute('srcset') || '').trim().split(/\s+/)[0]
+    // 三种来源都没有地址就删掉这个空图，避免编辑区出现 broken icon
+    if (!finalSrc) {
+      // 只移除图片节点，旁边的文字不受影响
+      el.remove()
+      // 这张图处理完毕
+      return
+    }
+    // 把拿到的真实地址写回 src
+    el.setAttribute('src', finalSrc)
+    // 去掉 Referer：图床防盗链多半靠它判断，不带 Referer 通常就能正常显示
+    el.setAttribute('referrerpolicy', 'no-referrer')
+    // 清掉懒加载属性和 srcset，避免保存后 HTML 里残留无用标记
+    el.removeAttribute('data-src')
+    el.removeAttribute('data-original')
+    el.removeAttribute('data-echo')
+    el.removeAttribute('srcset')
+    // 限制宽度，防止大图撑破编辑区（这条内联样式保存后前台也生效）
+    el.style.maxWidth = '100%'
   })
   // 把清洗后的 HTML 插到当前光标处
   document.execCommand('insertHTML', false, doc.body.innerHTML)
@@ -156,6 +196,32 @@ function toggleIndent() {
   indentEnabled.value = enable
   // 把带缩进的 HTML 同步给 v-model，保存时才会写进数据库
   onInput()
+}
+
+// uploadAndInsert：把图片上传到附件接口，拿到本站地址后插到光标处；失败时明确提示，不静默吞掉
+async function uploadAndInsert(file) {
+  // 组装 multipart 表单，字段名 file 与后端 Attachment::upload 一致
+  const fd = new FormData()
+  // 把图片文件放进表单
+  fd.append('file', file)
+  // 上传接口可能返回失败，用 try 包住避免未捕获异常
+  try {
+    // 大图在弱上行可能超过全局 30 秒，放宽到 10 分钟
+    const res = await request.post('/admin/attachment/upload', fd, { timeout: 10 * 60 * 1000 })
+    // 后端没返回 url 时不要插入，否则又是一张坏图
+    if (!res?.url) {
+      // 明确告诉用户上传结果
+      ElMessage.error('图片上传失败：接口未返回地址')
+      // 提前退出
+      return
+    }
+    // 插入本站图片地址，并限制宽度不撑破编辑区
+    document.execCommand('insertHTML', false, `<img src="${res.url}" style="max-width:100%" />`)
+    // 同步 v-model，保证保存时这张图能写进数据库
+    onInput()
+  } catch (err) {
+    // 请求拦截器已经弹过错误提示，这里不重复打扰用户
+  }
 }
 
 function onSourceInput() {
