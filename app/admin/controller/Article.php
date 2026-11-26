@@ -79,8 +79,23 @@ class Article extends Base
     public function saveSort(ArticleService $articleService)
     {
         $param = input('post.');
+        // 前端可能把 id 数组序列化成字符串，统一转成 int 数组再交给 service
+        $ids = $param['ids'] ?? [];
+        if (is_string($ids)) {
+            // JSON 数组串（如 "[153,152]"）先按 JSON 解析
+            $decoded = json_decode($ids, true);
+            if (is_array($decoded)) {
+                // 解析成功就用解析后的数组
+                $ids = $decoded;
+            } else {
+                // 否则按逗号分隔串（如 "153,152,151"）切成数组
+                $ids = explode(',', trim($ids, ','));
+            }
+        }
+        // 逐项强转成 int，并去掉空值，避免字符串下标影响后续 array_splice
+        $ids = array_values(array_filter(array_map('intval', (array)$ids)));
         return json($articleService->saveSort(
-            $param['ids'] ?? [],
+            $ids,
             (int)($param['cate_id'] ?? 0),
             (int)($param['page'] ?? 1),
             (int)($param['limit'] ?? 20)
