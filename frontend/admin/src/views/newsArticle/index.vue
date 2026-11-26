@@ -17,7 +17,11 @@
           <el-image v-if="row.img" :src="row.img" style="width:48px;height:32px" fit="cover" :preview-src-list="[row.img]" preview-teleported />
         </template>
       </el-table-column>
-      <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+      <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip>
+        <template #default="{ row }">
+          <a class="title-link" :href="`https://new.dzyjzj.com/article/${row.id}`" target="_blank" rel="noopener">{{ row.title }}</a>
+        </template>
+      </el-table-column>
       <el-table-column prop="views" label="浏览" width="90" />
       <el-table-column prop="pos" label="推荐位" width="100">
         <template #default="{ row }">
@@ -160,4 +164,8 @@ function openNewsForm(row) {
 .news-dialog :deep(.el-dialog__body) { padding-top: 8px; max-height: calc(100vh - 190px); overflow-y: auto; }
 /* 编辑器下方提示：与业务字段说明同色，不抢正文注意力 */
 .editor-hint { margin: 6px 0 2px; color: #909399; font-size: 12.5px; line-height: 1.5; }
+/* 标题列链接：蓝色、无下划线，未访问与已访问同色，避免点过之后变紫影响阅读 */
+.title-link { color: #409eff; text-decoration: none; }
+/* 悬停加下划线，明确告诉运营这一列可以点击 */
+.title-link:hover { text-decoration: underline; }
 </style>
