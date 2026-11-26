@@ -27,7 +27,11 @@
     <textarea v-if="sourceMode" v-model="sourceText" class="re-source" :style="{ height: height + 'px' }"
       @input="onSourceInput" />
     <div v-else ref="bodyRef" class="re-body" contenteditable="true" :style="{ height: height + 'px' }"
-      @input="onInput" @blur="onInput" @paste="onPaste" />
+      @input="onInput" @blur="onInput" @paste="onPaste" @click="onEditorClick" @scroll="hideImgActions" />
+    <div v-if="imgActionVisible" class="img-actions" :style="imgActionStyle">
+      <button type="button" @click="replaceSelectedImg">替换</button>
+      <button type="button" @click="removeSelectedImg">删除</button>
+    </div>
     <input v-if="image" ref="fileRef" type="file" accept="image/*" class="hidden-file" @change="onFileChange">
   </div>
 </template>
@@ -55,6 +59,12 @@ const sourceText = ref('')
 const PARA_SELECTOR = 'p, div'
 // 首行缩进开关：记录是否已给全文段落加过缩进，决定按钮高亮和下次点击的方向
 const indentEnabled = ref(false)
+// 当前点中的图片节点、浮条是否显示、浮条定位；只存在内存，不写进保存的 HTML
+const selectedImg = ref(null)
+const imgActionVisible = ref(false)
+const imgActionStyle = ref({})
+// 标识这次选文件是「替换选中图片」还是「插入新图片」
+const replaceMode = ref(false)
 
 function currentHtml() {
   return bodyRef.value ? bodyRef.value.innerHTML : ''
@@ -74,6 +84,8 @@ watch(() => props.modelValue, (v) => {
     return
   }
   if (bodyRef.value && bodyRef.value.innerHTML !== val) bodyRef.value.innerHTML = val
+  // 外部换数据时收起浮条，避免它指向已被替换掉的旧图片节点
+  hideImgActions()
 })
 
 function onInput() {
@@ -224,6 +236,57 @@ async function uploadAndInsert(file) {
   }
 }
 
+// onEditorClick：点编辑区时判断是否点中图片，是则记下节点并把「替换/删除」浮条贴到图片上方
+function onEditorClick(e) {
+  // 点的是文字或空白处就收起浮条
+  if (e.target?.tagName !== 'IMG') {
+    // 收起并清理状态
+    hideImgActions()
+    // 结束
+    return
+  }
+  // 记下被点中的图片，供替换/删除使用
+  selectedImg.value = e.target
+  // 取图片在页面上的位置，浮条用 fixed 定位
+  const rect = e.target.getBoundingClientRect()
+  // 左边缘与图片对齐，上边缘放到图片上方；贴顶时下限留 4px 防止超出屏幕
+  imgActionStyle.value = { left: `${rect.left}px`, top: `${Math.max(rect.top - 34, 4)}px` }
+  // 显示浮条
+  imgActionVisible.value = true
+}
+
+// hideImgActions：收起浮条并清掉选中引用和替换标记，滚动/切换/点空白处时调用
+function hideImgActions() {
+  // 隐藏浮条
+  imgActionVisible.value = false
+  // 清空图片引用，避免误操作已移除的节点
+  selectedImg.value = null
+  // 复位替换标记，防止下次插入新图被误判成替换
+  replaceMode.value = false
+}
+
+// removeSelectedImg：点浮条「删除」时移除选中的图片，并同步表单
+function removeSelectedImg() {
+  // 没有选中图片就只收起浮条，避免空指针
+  if (!selectedImg.value) return hideImgActions()
+  // 从编辑区 DOM 里移除这张图片
+  selectedImg.value.remove()
+  // 收起浮条并清理状态
+  hideImgActions()
+  // 同步 v-model，保存后这张图才会真的从正文里消失
+  onInput()
+}
+
+// replaceSelectedImg：点浮条「替换」时打开选文件框，上传后把这张图换成新地址
+function replaceSelectedImg() {
+  // 没有选中图片就退出
+  if (!selectedImg.value) return
+  // 打上替换标记，让 onFileChange 走替换分支而不是插入新图
+  replaceMode.value = true
+  // 复用工具栏「图片」用的隐藏文件输入框
+  fileRef.value?.click()
+}
+
 function onSourceInput() {
   emit('update:modelValue', sourceText.value)
   if (bodyRef.value) bodyRef.value.innerHTML = sourceText.value
@@ -248,20 +311,56 @@ function pickImage() {
   fileRef.value?.click()
 }
 
+// onFileChange：用户选完文件后分流——替换模式换当前图，普通模式插入新图
 async function onFileChange(e) {
+  // 取选中的第一个文件
   const file = e.target.files?.[0]
+  // 清空 value，保证连续选同一个文件也能再次触发 change
   e.target.value = ''
+  // 没选文件就直接退出
   if (!file) return
+  // 替换模式：上传后改当前图片的地址
+  if (replaceMode.value && selectedImg.value) {
+    // 调用替换上传函数
+    await uploadAndReplace(file)
+    // 结束，不再插入新图
+    return
+  }
+  // 普通模式：上传后插入到光标处
+  await uploadAndInsert(file)
+}
+
+// uploadAndReplace：上传新图片并替换选中的那张，成功后收起浮条并同步表单
+async function uploadAndReplace(file) {
+  // 组装 multipart 表单，字段名与后端一致
   const fd = new FormData()
+  // 放入新图片
   fd.append('file', file)
+  // 上传失败由拦截器或下面的提示处理
   try {
-    // 编辑器插图同样放宽到 10 分钟：大图在弱上行下会超过全局 30 秒
+    // 大图在弱上行可能超过 30 秒，放宽到 10 分钟
     const res = await request.post('/admin/attachment/upload', fd, { timeout: 10 * 60 * 1000 })
-    if (res?.url) cmd('insertHTML', `<img src="${res.url}" style="max-width:100%" />`)
-  } catch (err) { /* 拦截器已提示 */ }
+    // 没拿到地址就别改原图，避免换成坏图
+    if (!res?.url) {
+      // 明确提示上传失败
+      ElMessage.error('图片上传失败：接口未返回地址')
+      // 提前退出
+      return
+    }
+    // 把新地址写到选中的图片上
+    selectedImg.value.src = res.url
+    // 收起浮条并清理状态
+    hideImgActions()
+    // 同步 v-model，保存后前台才是新图
+    onInput()
+  } catch (err) {
+    // 请求拦截器已经弹过错误提示，这里不重复打扰
+  }
 }
 
 async function toggleSource() {
+  // 切换模式前收起图片浮条，避免它悬在源码编辑框上
+  hideImgActions()
   if (!sourceMode.value) {
     sourceText.value = currentHtml()
     sourceMode.value = true
@@ -289,6 +388,18 @@ async function toggleSource() {
 /* 兜底：mark 标签的浏览器默认黄底也屏蔽，文字颜色回归正文 */
 .re-body :deep(mark) { background: transparent !important; color: inherit !important; }
 .re-body :deep(img) { max-width: 100%; }
+/* 图片 hover 提示可点击：纯 CSS 不写进 HTML，避免保存后图片带蓝框 */
+.re-body :deep(img:hover) { outline: 2px solid #409eff; cursor: pointer; }
+/* 图片操作条：fixed 贴在被点图片上方，深色底在各类图片上都看清 */
+.img-actions { position: fixed; z-index: 3000; display: flex; gap: 4px; padding: 4px; border-radius: 4px;
+  background: rgba(0,0,0,.75); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+/* 操作条按钮：白字小号，hover 高亮 */
+.img-actions button { padding: 2px 9px; border: 0; border-radius: 3px; background: transparent;
+  color: #fff; font-size: 12px; cursor: pointer; }
+/* 替换按钮 hover 用主色 */
+.img-actions button:first-child:hover { background: #409eff; }
+/* 删除按钮 hover 用红色，提示这是破坏性操作 */
+.img-actions button:last-child:hover { background: #f56c6c; }
 .re-source { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0;
   outline: none; resize: vertical; font-family: Consolas, Monaco, monospace; font-size: 12.5px; line-height: 1.6; }
 .hidden-file { display: none; }
