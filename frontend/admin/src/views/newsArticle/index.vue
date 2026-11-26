@@ -42,13 +42,16 @@
     <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
-    <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 新闻文章'" width="760px" destroy-on-close>
+    <!-- 内容编辑弹窗：加宽到 1100px 并上移，给正文富文本留出接近 135 编辑器的可视面积 -->
+    <el-dialog v-model="dialogVisible" class="news-dialog" :title="(editing ? '编辑' : '新增') + ' · 新闻文章'" width="1100px" top="5vh" destroy-on-close :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
         <el-form-item label="封面图" prop="img"><el-input v-model="form.img" placeholder="图片URL" /></el-form-item>
         <el-form-item label="描述" prop="desc"><el-input v-model="form.desc" type="textarea" :rows="2" /></el-form-item>
+        <!-- 正文：复用公告页的 RichEditor（工具栏 + 500px 大编辑区 + HTML 源码切换） -->
         <el-form-item label="内容" prop="content">
-          <el-input v-model="form.content" type="textarea" :rows="8" placeholder="支持HTML" />
+          <RichEditor v-model="form.content" :height="500" :image="true" />
+          <p class="editor-hint">支持标题、加粗、列表、对齐、链接与插图；点「&lt;/&gt;」可切换 HTML 源码。</p>
         </el-form-item>
         <el-form-item label="标签" prop="tag"><el-input v-model="form.tag" placeholder="多个用逗号分隔" /></el-form-item>
         <el-form-item label="SEO标题" prop="seo_title"><el-input v-model="form.seo_title" /></el-form-item>
@@ -80,6 +83,8 @@
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 // 导入通用增删改壳：列表/分页/弹窗/保存/删除都由它提供，本页只固定分类
 import { useCrudPage } from '@/composables/useCrudPage'
+// 导入现成的轻量富文本编辑器：公告页已在用，v-model 直接收发 HTML 字符串，避免重复造轮子
+import RichEditor from '@/components/RichEditor.vue'
 
 // 固定新闻分类为 2（行业新闻）：前台 /article 的新闻就是这个分类，写死避免选错
 const NEWS_CATE_ID = 2
@@ -146,4 +151,8 @@ function openNewsForm(row) {
 .title { font-size: 16.5px; font-weight: 600; }
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
+/* 弹窗本体限高：内容区再大也不顶出屏幕，超出部分在弹窗内滚动 */
+.news-dialog :deep(.el-dialog__body) { padding-top: 8px; max-height: calc(100vh - 190px); overflow-y: auto; }
+/* 编辑器下方提示：与业务字段说明同色，不抢正文注意力 */
+.editor-hint { margin: 6px 0 2px; color: #909399; font-size: 12.5px; line-height: 1.5; }
 </style>
