@@ -29,9 +29,13 @@
         <main class="ar-main">
           <template v-if="loading">
             <div class="ar-skeleton">
-              <div class="ar-skeleton__lead"></div>
-              <div class="ar-skeleton__grid">
-                <div v-for="i in 4" :key="i" class="ar-skeleton__card"></div>
+              <div v-for="i in 5" :key="i" class="ar-skeleton__row">
+                <div class="ar-skeleton__thumb"></div>
+                <div class="ar-skeleton__lines">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
               </div>
             </div>
           </template>
@@ -53,42 +57,21 @@
           </template>
 
           <template v-else>
-            <!-- 首条做导读大卡，图片直接使用接口返回的封面 -->
-            <article v-if="lead" class="ar-lead">
-              <NuxtLink class="ar-lead__pic" :to="`/article/${lead.id}`">
-                <img :src="picOf(lead)" :alt="lead.title" @error="markImgFail(lead.id)" />
-              </NuxtLink>
-              <div class="ar-lead__body">
-                <div class="ar-lead__labels">
-                  <span v-if="lead.pos == 1" class="ar-badge">置顶</span>
-                  <span v-if="cateName(lead.cate_id)" class="ar-lead__cate">{{ cateName(lead.cate_id) }}</span>
-                </div>
-                <h2 class="ar-lead__title">
-                  <NuxtLink :to="`/article/${lead.id}`">{{ lead.title }}</NuxtLink>
-                </h2>
-                <p v-if="lead.desc" class="ar-lead__desc">{{ lead.desc }}</p>
-                <div class="ar-meta">
-                  <time>{{ lead.create_time }}</time>
-                  <span>阅读 <span class="num">{{ lead.views }}</span></span>
-                </div>
-              </div>
-            </article>
-
-            <!-- 其余资讯按两列图文卡排列，手机端收成一列 -->
-            <div class="ar-grid">
-              <article v-for="l in rest" :key="l.id" class="ar-card">
-                <NuxtLink class="ar-card__pic" :to="`/article/${l.id}`">
+            <!-- 资讯统一按单列词条展示：左侧封面，右侧标题、摘要与元信息 -->
+            <div class="ar-list">
+              <article v-for="l in list" :key="l.id" class="ar-entry">
+                <NuxtLink class="ar-entry__pic" :to="`/article/${l.id}`">
                   <img :src="picOf(l)" :alt="l.title" loading="lazy" @error="markImgFail(l.id)" />
                 </NuxtLink>
-                <div class="ar-card__body">
-                  <div class="ar-card__labels">
+                <div class="ar-entry__body">
+                  <div class="ar-entry__labels">
                     <span v-if="l.pos == 1" class="ar-badge">置顶</span>
-                    <span v-if="cateName(l.cate_id)" class="ar-card__cate">{{ cateName(l.cate_id) }}</span>
+                    <span v-if="cateName(l.cate_id)" class="ar-entry__cate">{{ cateName(l.cate_id) }}</span>
                   </div>
-                  <h3 class="ar-card__title">
+                  <h2 class="ar-entry__title">
                     <NuxtLink :to="`/article/${l.id}`">{{ l.title }}</NuxtLink>
-                  </h3>
-                  <p v-if="l.desc" class="ar-card__desc">{{ l.desc }}</p>
+                  </h2>
+                  <p v-if="l.desc" class="ar-entry__desc">{{ l.desc }}</p>
                   <div class="ar-meta">
                     <time>{{ l.create_time }}</time>
                     <span>阅读 <span class="num">{{ l.views }}</span></span>
@@ -195,10 +178,6 @@ const lastPage = ref(1)
 const adFail = ref(false)
 // 每条资讯封面的失败标记，key 为文章 id
 const imgFail = ref<Record<number, boolean>>({})
-// 首条资讯作为导读大卡
-const lead = computed(() => list.value[0] || null)
-// 剩余资讯进入两列图文卡网格
-const rest = computed(() => list.value.slice(1))
 // 广告图地址优先取后台配置，失败后回退默认图
 const adImage = computed(() => (!adFail.value && adv.value[0]?.pic) || defaultAd)
 // 计算分页器上显示的页码，最多展示 7 个连续页码
@@ -403,50 +382,52 @@ watch(
   min-width: 0;
 }
 
-/* ---------- 导读大卡 ---------- */
-.ar-lead {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 24px;
-  padding: 16px;
+/* ---------- 单列词条列表 ---------- */
+.ar-list {
+  padding: 0 22px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-lg);
   background: var(--c-card);
   box-shadow: var(--sh-soft);
 }
-.ar-lead__pic {
+.ar-entry {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--c-line-2);
+}
+.ar-entry:last-child {
+  border-bottom: 0;
+}
+.ar-entry__pic {
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 10;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--c-line-2);
 }
-.ar-lead__pic img,
-.ar-card__pic img {
+.ar-entry__pic img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.35s ease;
 }
-.ar-lead:hover .ar-lead__pic img,
-.ar-card:hover .ar-card__pic img {
+.ar-entry:hover .ar-entry__pic img {
   transform: scale(1.03);
 }
-.ar-lead__body {
+.ar-entry__body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
   min-width: 0;
-  padding: 8px 10px 8px 0;
 }
-.ar-lead__labels,
-.ar-card__labels {
+.ar-entry__labels {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .ar-badge {
   padding: 2px 10px;
@@ -456,41 +437,38 @@ watch(
   font-size: var(--fs-xs);
   font-weight: 600;
 }
-.ar-lead__cate,
-.ar-card__cate {
+.ar-entry__cate {
   color: var(--c-label);
   font-size: var(--fs-xs);
 }
-.ar-lead__title {
-  margin: 0 0 12px;
+.ar-entry__title {
+  margin: 0 0 8px;
   color: var(--c-ink);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-md);
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.5;
 }
-.ar-lead__title a,
-.ar-card__title a,
+.ar-entry__title a,
 .ar-rank__link,
 .ar-latest__link {
   color: inherit;
   text-decoration: none;
   transition: color 0.2s ease;
 }
-.ar-lead__title a:hover,
-.ar-card__title a:hover,
+.ar-entry__title a:hover,
 .ar-rank__link:hover,
 .ar-latest__link:hover {
   color: var(--c-accent);
 }
-.ar-lead__desc {
+.ar-entry__desc {
   display: -webkit-box;
   overflow: hidden;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   color: var(--c-muted);
   font-size: var(--fs-sm);
-  line-height: 1.75;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  line-height: 1.7;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 .ar-meta {
@@ -503,56 +481,6 @@ watch(
 }
 .ar-meta .num {
   font-variant-numeric: tabular-nums;
-}
-
-/* ---------- 图文卡网格 ---------- */
-.ar-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-.ar-card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.ar-card:hover {
-  border-color: var(--c-accent-light);
-  box-shadow: var(--sh-hover);
-}
-.ar-card__pic {
-  display: block;
-  aspect-ratio: 16 / 9;
-  background: var(--c-line-2);
-}
-.ar-card__body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  padding: 16px 18px 18px;
-}
-.ar-card__title {
-  margin: 0 0 10px;
-  color: var(--c-ink);
-  font-size: var(--fs-md);
-  font-weight: 700;
-  line-height: 1.5;
-}
-.ar-card__desc {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0 0 14px;
-  color: var(--c-muted);
-  font-size: var(--fs-sm);
-  line-height: 1.7;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 
 /* ---------- 分页 ---------- */
@@ -712,7 +640,6 @@ watch(
 .ar-latest__link {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--c-ink-2);
   font-size: var(--fs-xs);
   line-height: 1.6;
   -webkit-line-clamp: 2;
@@ -724,25 +651,49 @@ watch(
 }
 
 /* ---------- 骨架与空态 ---------- */
-.ar-skeleton__lead {
-  height: 318px;
+.ar-skeleton {
+  padding: 0 22px;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-lg);
-  background: linear-gradient(100deg, var(--c-line-2) 20%, var(--c-card) 42%, var(--c-line-2) 64%);
-  background-size: 220% 100%;
-  animation: ar-shimmer 1.4s ease-in-out infinite;
+  background: var(--c-card);
 }
-.ar-skeleton__grid {
+.ar-skeleton__row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--c-line-2);
 }
-.ar-skeleton__card {
-  height: 260px;
-  border-radius: var(--r-md);
-  background: linear-gradient(100deg, var(--c-line-2) 20%, var(--c-card) 42%, var(--c-line-2) 64%);
+.ar-skeleton__row:last-child {
+  border-bottom: 0;
+}
+.ar-skeleton__thumb,
+.ar-skeleton__lines span {
+  border-radius: var(--r-xs);
+  background: linear-gradient(100deg, var(--c-line-2) 20%, var(--c-bg) 42%, var(--c-line-2) 64%);
   background-size: 220% 100%;
   animation: ar-shimmer 1.4s ease-in-out infinite;
+}
+.ar-skeleton__thumb {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--r-sm);
+}
+.ar-skeleton__lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.ar-skeleton__lines span {
+  display: block;
+  height: 14px;
+}
+.ar-skeleton__lines span:first-child {
+  width: 62%;
+  height: 20px;
+}
+.ar-skeleton__lines span:last-child {
+  width: 32%;
 }
 @keyframes ar-shimmer {
   from { background-position: 120% 0; }
@@ -812,32 +763,35 @@ watch(
   .ar-head__ad img {
     max-height: 96px;
   }
-  .ar-lead {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 12px;
+  .ar-list,
+  .ar-skeleton {
+    padding: 0 14px;
   }
-  .ar-lead__body {
-    padding: 0 6px 6px;
+  .ar-entry,
+  .ar-skeleton__row {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0;
   }
-  .ar-grid,
-  .ar-skeleton__grid {
-    grid-template-columns: minmax(0, 1fr);
+  .ar-entry__title {
+    font-size: var(--fs-sm);
   }
-  .ar-skeleton__lead {
-    height: 340px;
+  .ar-entry__desc {
+    margin-bottom: 8px;
+  }
+  .ar-meta {
+    gap: 10px;
   }
   .ar-side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ar-lead__pic img,
-  .ar-card__pic img {
+  .ar-entry__pic img {
     transition: none;
   }
-  .ar-skeleton__lead,
-  .ar-skeleton__card {
+  .ar-skeleton__thumb,
+  .ar-skeleton__lines span {
     animation: none;
   }
 }
