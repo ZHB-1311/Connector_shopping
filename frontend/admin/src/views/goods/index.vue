@@ -9,8 +9,6 @@
       <div class="page-head__ops">
         <el-button type="primary" :icon="Plus" @click="openEditor()">添加商品</el-button>
         <el-button :icon="Upload" @click="openImportDialog(load)">产品导入</el-button>
-        <el-button :icon="Document" @click="logVisible = true">操作日志</el-button>
-        <el-button :icon="Search" @click="skuVisible = true">SKU 查询</el-button>
       </div>
     </header>
 
@@ -194,8 +192,6 @@
 
     <WholesaleDialog v-model="wholesaleVisible" :goods-id="wholesaleId" :goods-name="wholesaleName" @saved="load" />
 
-    <LogDialog v-model="logVisible" />
-
     <el-dialog v-model="privilegeVisible" title="批量设置" width="420px" destroy-on-close>
       <el-form label-width="80px">
         <el-form-item label="字段">
@@ -262,20 +258,6 @@
     </el-dialog>
 
     <ExportProductsDialog v-model="exportVisible" :ids="exportIds" />
-
-    <el-dialog v-model="skuVisible" title="SKU 查询" width="520px">
-      <el-input v-model="skuKeyword" placeholder="输入 SKU / 料号后回车" clearable @keyup.enter="querySku">
-        <template #append><el-button :icon="Search" @click="querySku">查询</el-button></template>
-      </el-input>
-      <el-descriptions v-if="skuResult" :column="2" border style="margin-top:12px">
-        <el-descriptions-item label="ID">{{ skuResult.id }}</el-descriptions-item>
-        <el-descriptions-item label="SKU">{{ skuResult.sku }}</el-descriptions-item>
-        <el-descriptions-item label="商品名" :span="2">{{ skuResult.name }}</el-descriptions-item>
-        <el-descriptions-item label="售价">¥{{ skuResult.price }}</el-descriptions-item>
-        <el-descriptions-item label="库存">{{ skuResult.stock }}</el-descriptions-item>
-      </el-descriptions>
-      <el-empty v-else-if="skuSearched" description="未找到商品" :image-size="60" />
-    </el-dialog>
   </div>
 </template>
 
@@ -283,7 +265,7 @@
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  Plus, Search, Refresh, Download, Upload, Document, Delete, Operation, Picture, ArrowDown
+  Plus, Search, Refresh, Download, Upload, Delete, Operation, Picture, ArrowDown
 } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { pickList, pickTotal } from '@/utils/list'
@@ -291,7 +273,6 @@ import DataTable from '@/components/DataTable.vue'
 import DescriptionsDialog from '@/components/DescriptionsDialog.vue'
 import SellerSelect from '@/components/SellerSelect.vue'
 import WholesaleDialog from './components/WholesaleDialog.vue'
-import LogDialog from './components/LogDialog.vue'
 import ExportProductsDialog from './components/ExportProductsDialog.vue'
 // 产品导入弹窗已提升到 layout 全局挂载（切菜单不销毁），这里只调用打开方法
 import { openImportDialog } from '@/composables/useImportDialog'
@@ -351,8 +332,6 @@ const current = ref(null)
 const wholesaleVisible = ref(false)
 const wholesaleId = ref(0)
 const wholesaleName = ref('')
-
-const logVisible = ref(false)
 
 const privilegeVisible = ref(false)
 const privilege = reactive({ type: 'is_hot', status: 1 })
@@ -761,21 +740,6 @@ async function clearAll() {
     // 无论成功失败都刷新列表和 tab 计数
     load()
   }
-}
-
-const skuVisible = ref(false)
-const skuKeyword = ref('')
-const skuResult = ref(null)
-const skuSearched = ref(false)
-async function querySku() {
-  if (!skuKeyword.value) return
-  skuSearched.value = false
-  try {
-    const res = await request.get('/admin/goods/getBySku', { params: { sku: skuKeyword.value } })
-    const arr = pickList(res)
-    skuResult.value = Array.isArray(arr) ? arr[0] : (res?.id ? res : null)
-    skuSearched.value = true
-  } catch (e) { skuResult.value = null; skuSearched.value = true }
 }
 
 onMounted(async () => {
