@@ -322,7 +322,7 @@ watch(
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.88) 26%, rgba(255, 255, 255, 0.18) 50%, rgba(255, 255, 255, 0) 68%);
+  background: linear-gradient(90deg, rgba(11, 31, 51, 0.62) 0%, rgba(11, 31, 51, 0.32) 30%, rgba(11, 31, 51, 0) 62%);
   pointer-events: none;
 }
 .ar-head__text {
@@ -331,17 +331,19 @@ watch(
 }
 .ar-head__title {
   margin: 0 0 8px;
-  color: var(--c-ink);
+  color: var(--c-card);
   font-size: var(--fs-xl);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.02em;
+  text-shadow: 0 2px 10px rgba(11, 31, 51, 0.5);
 }
 .ar-head__desc {
   margin: 0;
-  color: var(--c-muted);
+  color: var(--c-dark-ink);
   font-size: var(--fs-sm);
   line-height: 1.6;
+  text-shadow: 0 1px 6px rgba(11, 31, 51, 0.55);
 }
 
 /* ---------- 分类标签 ---------- */
@@ -768,7 +770,7 @@ watch(
     padding: 18px;
   }
   .ar-head::after {
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.86) 52%, rgba(255, 255, 255, 0.12) 100%);
+    background: linear-gradient(90deg, rgba(11, 31, 51, 0.68) 0%, rgba(11, 31, 51, 0.42) 58%, rgba(11, 31, 51, 0.05) 100%);
   }
   .ar-list,
   .ar-skeleton {
