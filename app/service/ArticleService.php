@@ -37,7 +37,7 @@ class ArticleService
       }
       if($word){
            $where[] = ['title','like','%'.$word.'%'];
-           $list = $art->where($where)->order('pos desc , id desc')->paginate(
+           $list = $art->where($where)->order('pos desc , sort desc , id desc')->paginate(
                [
                    'list_rows'=>10,
                    'query'=>[
@@ -46,7 +46,7 @@ class ArticleService
                ]
            );
        }else{
-           $list = $art->where($where)->order('pos desc , id desc')->paginate(
+           $list = $art->where($where)->order('pos desc , sort desc , id desc')->paginate(
                [
                    'list_rows'=>10,
                    'query'=>[

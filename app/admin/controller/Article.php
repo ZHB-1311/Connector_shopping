@@ -72,5 +72,27 @@ class Article extends Base
     public function getCate(ArticleService $articleService){
         return json($articleService->getCate());
     }
+
+    /**
+     * 拖拽保存排序：接收本页文章 id 顺序，后端重排整个分类的 sort（事务）
+     */
+    public function saveSort(ArticleService $articleService)
+    {
+        $param = input('post.');
+        return json($articleService->saveSort(
+            $param['ids'] ?? [],
+            (int)($param['cate_id'] ?? 0),
+            (int)($param['page'] ?? 1),
+            (int)($param['limit'] ?? 20)
+        ));
+    }
+
+    /**
+     * 置顶 / 取消置顶：只改 pos，保持前台「pos==1 显示置顶徽标」语义
+     */
+    public function top(ArticleService $articleService)
+    {
+        return json($articleService->setTop((int)input('post.id'), (int)input('post.pos')));
+    }
 }
 

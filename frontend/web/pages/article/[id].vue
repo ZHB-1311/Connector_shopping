@@ -322,6 +322,12 @@ watch(id, async () => {
   margin: 10px 0;
   border-radius: var(--r-sm);
 }
+/* 后台「居中」按钮写在图片父级的 text-align 上；块级图片需左右 auto 才能真正居中 */
+.ad-article__body :deep([style*="text-align: center"] img),
+.ad-article__body :deep([align="center"] img) {
+  margin-left: auto;
+  margin-right: auto;
+}
 .ad-article__body :deep(h2),
 .ad-article__body :deep(h3),
 .ad-article__body :deep(h4) {

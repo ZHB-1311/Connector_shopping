@@ -10,8 +10,18 @@
         <el-button :icon="Refresh" @click="reload">刷新</el-button>
       </div>
     </div>
-    <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)">
-      <el-table-column prop="id" label="ID" width="80" />
+    <!-- 表格外包一层：原生 drag 事件委托在这里统一处理，不用给每个列绑事件 -->
+    <div @dragover.prevent @drop="onTableDrop">
+      <el-table v-loading="loading" :data="list" border stripe height="calc(100vh - 230px)"
+        :row-class-name="rowClassName">
+        <!-- 拖动手柄列：⠿ 按住即可拖动整行 -->
+        <el-table-column width="52" align="center" label="排序">
+          <template #default="{ row }">
+            <span class="drag-handle" draggable="true" title="按住拖动排序"
+              @dragstart="onDragStart(row, $event)" @dragend="dragId = -1">⠿</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="img" label="封面" width="80">
         <template #default="{ row }">
           <el-image v-if="row.img" :src="row.img" style="width:48px;height:32px" fit="cover" :preview-src-list="[row.img]" preview-teleported />
@@ -23,9 +33,9 @@
         </template>
       </el-table-column>
       <el-table-column prop="views" label="浏览" width="90" />
-      <el-table-column prop="pos" label="推荐位" width="100">
+      <el-table-column prop="pos" label="置顶" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.pos" type="warning">推荐</el-tag>
+          <el-tag v-if="row.pos === 1" type="danger" effect="dark">已置顶</el-tag>
           <span v-else style="color:#909399">-</span>
         </template>
       </el-table-column>
@@ -35,14 +45,16 @@
         </template>
       </el-table-column>
       <el-table-column prop="create_time" label="创建时间" width="170" />
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column label="操作" width="220" fixed="right">
         <template #default="{ row }">
+          <el-button link type="warning" @click="toggleTop(row)">{{ row.pos === 1 ? '取消置顶' : '置顶' }}</el-button>
           <el-button link type="primary" @click="openNewsForm(row)">编辑</el-button>
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
       <template #empty><el-empty description="暂无数据" :image-size="70" /></template>
-    </el-table>
+      </el-table>
+    </div>
     <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
@@ -86,6 +98,12 @@
 </template>
 
 <script setup>
+// 导入 vue 的 ref：拖动状态需要响应式变量
+import { ref } from 'vue'
+// 导入请求工具：置顶与排序是两个独立接口，不在通用增删改壳里
+import request from '@/utils/request'
+// 导入消息提示：保存结果给运营反馈
+import { ElMessage } from 'element-plus'
 // 导入图标：新增、查询、刷新三个按钮用
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 // 导入通用增删改壳：列表/分页/弹窗/保存/删除都由它提供，本页只固定分类
@@ -97,6 +115,8 @@ import FileUploader from '@/components/FileUploader.vue'
 
 // 固定新闻分类为 2（行业新闻）：前台 /article 的新闻就是这个分类，写死避免选错
 const NEWS_CATE_ID = 2
+// dragId：当前正被拖动的文章 id，-1 表示没有拖动
+const dragId = ref(-1)
 
 // 提交字段清单：与后端 /admin/article/add|edit 接收参数一一对应
 const fields = [
@@ -153,6 +173,98 @@ function openNewsForm(row) {
   // 再把分类覆盖为 2，即使旧数据里 cate_id 异常也不会被改回其它分类
   form.cate_id = NEWS_CATE_ID
 }
+
+// rowClassName：给每行加带文章 id 的 class，drop 事件靠它识别落在哪一行
+function rowClassName({ row }) {
+  // 返回形如 article-row-152 的 class 名
+  return `article-row-${row.id}`
+}
+
+// onDragStart：按住手柄开始拖动时记下源文章 id，并允许移动
+function onDragStart(row, e) {
+  // 记下源文章 id，drop 时要用
+  dragId.value = row.id
+  // 告诉浏览器这是移动操作，不是复制
+  e.dataTransfer.effectAllowed = 'move'
+  // 兼容部分浏览器：不设置 data 就不会触发 drag
+  e.dataTransfer.setData('text/plain', String(row.id))
+}
+
+// onTableDrop：松手时找到目标行，把源文章移到该位置并保存新顺序
+async function onTableDrop(e) {
+  // 没在拖动就什么都不做
+  if (dragId.value < 0) return
+  // 从事件目标向上找到表格行
+  const tr = e.target.closest('tr')
+  // 没找到行就直接退出
+  if (!tr) return
+  // 从行的 class 里解析出目标文章 id
+  const m = tr.className.match(/article-row-(\d+)/)
+  // 解析失败就退出
+  if (!m) return
+  // 转成数字
+  const targetId = Number(m[1])
+  // 源和目标相同就忽略
+  if (targetId === dragId.value) return
+  // 复制当前页列表，避免直接改原数组
+  const next = list.value.slice()
+  // 找源下标
+  const fromIdx = next.findIndex((r) => r.id === dragId.value)
+  // 找目标下标
+  const toIdx = next.findIndex((r) => r.id === targetId)
+  // 两边都要找到才继续
+  if (fromIdx < 0 || toIdx < 0) return
+  // 先取出源元素
+  const [moved] = next.splice(fromIdx, 1)
+  // 再插到目标位置
+  next.splice(toIdx, 0, moved)
+  // 乐观更新界面
+  list.value = next
+  // 清空拖动状态
+  dragId.value = -1
+  // 保存新顺序
+  await saveSort(next)
+}
+
+// saveSort：把当前页 id 顺序发给后端重排，失败就重拉真实顺序
+async function saveSort(rows) {
+  // 只把 id 按顺序取出来
+  const ids = rows.map((r) => r.id)
+  try {
+    // 带上页码和每页条数，后端据此算出本页在全局的位置
+    await request.post('/admin/article/saveSort', {
+      // 文章 id 顺序数组
+      ids,
+      // 固定行业新闻分类
+      cate_id: NEWS_CATE_ID,
+      // 当前页码
+      page: page.value,
+      // 每页条数
+      limit: pageSize.value
+    })
+    // 成功提示
+    ElMessage.success('排序已保存')
+  } catch (e) {
+    // 失败回滚：重新拉取真实顺序
+    load()
+  }
+}
+
+// toggleTop：切换置顶状态，成功后重拉列表让顺序立即反映变化
+async function toggleTop(row) {
+  // 算出目标状态：当前是 1 就改回 0，否则设为 1
+  const next = row.pos === 1 ? 0 : 1
+  try {
+    // 调后端置顶接口
+    await request.post('/admin/article/top', { id: row.id, pos: next })
+    // 成功提示
+    ElMessage.success(next ? '已置顶' : '已取消置顶')
+    // 重拉列表，置顶文章排到最前
+    load()
+  } catch (e) {
+    // 失败由请求拦截器提示，这里不重复弹窗
+  }
+}
 </script>
 
 <style scoped>
@@ -168,4 +280,8 @@ function openNewsForm(row) {
 .title-link { color: #409eff; text-decoration: none; }
 /* 悬停加下划线，明确告诉运营这一列可以点击 */
 .title-link:hover { text-decoration: underline; }
+/* 拖动手柄：灰色小图标，鼠标显示可抓取 */
+.drag-handle { display: inline-block; cursor: grab; color: #909399; font-size: 16px; line-height: 1; }
+/* 拖动中的手柄：光标变成抓取中 */
+.drag-handle:active { cursor: grabbing; }
 </style>

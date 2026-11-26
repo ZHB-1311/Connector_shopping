@@ -43,9 +43,59 @@ class ArticleService
 
 
         $articleModel = new Article();
-        $list = $articleModel->with('cateInfo')->where($where)->order('pos desc , id desc')->paginate($limit);
+        $list = $articleModel->with('cateInfo')->where($where)->order('pos desc , sort desc , id desc')->paginate($limit);
 
         return dataReturn(0, 'success', $list);
+    }
+
+    /**
+     * 拖拽保存排序：用本页顺序替换全局顺序后整体重排 sort，保证跨页相对顺序稳定
+     */
+    public function saveSort(array $ids, int $cateId, int $page, int $limit): array
+    {
+        // 参数不完整就不处理，避免误写全表
+        if (empty($ids) || $cateId <= 0 || $page < 1 || $limit < 1) {
+            return dataReturn(-1, '参数错误');
+        }
+        $model = new Article();
+        // 查出本分类当前完整顺序（与后台列表同序）
+        $all = $model->where('seller_id', 0)->where('cate_id', $cateId)
+            ->order('pos desc , sort desc , id desc')->column('id');
+        // 算出本页在全局的起始位置
+        $offset = ($page - 1) * $limit;
+        // 用本页新顺序替换对应区间
+        array_splice($all, $offset, count($ids), array_map('intval', $ids));
+        // 开启事务，整批要么全成功要么全回滚
+        $model->startTrans();
+        try {
+            // 越靠前 sort 越大，与 ORDER BY sort desc 一致
+            $n = count($all);
+            foreach ($all as $i => $id) {
+                $model->where('id', (int)$id)->update(['sort' => $n - $i, 'update_time' => time()]);
+            }
+            $model->commit();
+        } catch (\Exception $e) {
+            // 任一条失败就整体回滚，不留半截顺序
+            $model->rollback();
+            return dataReturn(-1, '排序保存失败');
+        }
+        return dataReturn(0, '排序已保存');
+    }
+
+    /**
+     * 置顶 / 取消置顶：pos 保持 0/1，不动 sort
+     */
+    public function setTop(int $id, int $pos): array
+    {
+        // 只接受 0 和 1，避免脏值
+        if (!in_array($pos, [0, 1], true)) return dataReturn(-1, '参数错误');
+        $model = new Article();
+        // 只操作平台文章，避免误改商户文章
+        $row = $model->where('id', $id)->where('seller_id', 0)->find();
+        if (!$row) return dataReturn(-1, '文章不存在');
+        // 更新置顶标记
+        $model->where('id', $id)->update(['pos' => $pos, 'update_time' => time()]);
+        return dataReturn(0, $pos ? '已置顶' : '已取消置顶');
     }
 
     /**
