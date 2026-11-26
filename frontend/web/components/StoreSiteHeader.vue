@@ -155,7 +155,7 @@ function onFav() {
 .ssh-brand__in {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
   padding: 16px 0;
 }
 .ssh-brand__logo {
@@ -163,7 +163,7 @@ function onFav() {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 190px;
+  width: auto;
   height: 72px;
 }
 .ssh-brand__logo img {

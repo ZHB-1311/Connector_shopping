@@ -1938,11 +1938,38 @@ $ins = arrayReturnString($cateStr);
         $goods = new Goods();
 
         $seller = new Seller();
+
+        // 富信息行批量取参数：规格勾选为准、attrs 补额外项，一次查完避免逐条 N+1
+        $ids = [];
+        foreach ($goodslist as $v) {
+            $ids[] = (int) ($v['goods_id'] ?? $v['id'] ?? 0);
+        }
+        $attrsMap = $ids ? goodsAttrRows($ids, [], true, true) : [];
+        // 类目名批量取，供列表行显示「一级 > 二级」
+        $cateIds = [];
+        foreach ($goodslist as $v) {
+            foreach (['cate_id', 'cate_pid'] as $cf) {
+                $cid = intval($v[$cf] ?? 0);
+                if ($cid > 0) $cateIds[] = $cid;
+            }
+        }
+        $cateNameMap = $cateIds ? \think\facade\Db::name('goods_cate')->whereIn('id', array_unique($cateIds))->column('name', 'id') : [];
+
         foreach ($goodslist as $k => $v) {
 
             // 商品属性
             $goodslist[$k]['sellername'] = $v['sellername'] ?? $v['name'];
             $goodslist[$k]['name'] = $goods->where('id',$v['goods_id'])->value('name')??'--';
+            $gid = (int) ($v['goods_id'] ?? $v['id'] ?? 0);
+            // arrs：与分类页同口径的参数行，品牌/包装由 goodsAttrRows 派生
+            $goodslist[$k]['arrs'] = $attrsMap[$gid] ?? [];
+            // 类目路径：列表行「类目: 一级 > 二级」直接拼接，缺级时只显示有的
+            $goodslist[$k]['cate_pname'] = (string) ($cateNameMap[intval($v['cate_pid'] ?? 0)] ?? '');
+            $goodslist[$k]['cate_name'] = (string) ($cateNameMap[intval($v['cate_id'] ?? 0)] ?? '');
+            // 数据手册：普通用户给水印缓存地址，员工保留原文件，不绕过水印
+            if (!empty($v['epdf']) && !goods_viewer_is_staff()) {
+                $goodslist[$k]['epdf'] = \app\service\WatermarkService::mapUrlFor((string) $v['epdf'], 'pdf');
+            }
 
             $base =  getConfByType('base');
 

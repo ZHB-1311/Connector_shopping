@@ -1,14 +1,5 @@
 <template>
   <div class="pc">
-    <!-- 位置条：产品中心当前所在店铺，点击回店铺首页 -->
-    <div class="pc-crumb">
-      <NuxtLink to="/store">店铺列表</NuxtLink>
-      <span>/</span>
-      <NuxtLink :to="`/store/${id}/about`">{{ shopName }}</NuxtLink>
-      <span>/</span>
-      <b>产品中心</b>
-    </div>
-
     <!-- 类目行：一级类目 + 选中类的二级类目，数量由 desc 接口给出 -->
     <section class="pc-card pc-cate">
       <div class="pc-cate__row">
@@ -133,7 +124,7 @@
       </div>
     </section>
 
-    <!-- 商品列表：图片网格或紧凑表格 -->
+    <!-- 商品列表：图片网格或富信息横排行 -->
     <section ref="listRef" class="pc-list" :class="{ 'is-busy': loading }">
       <p v-if="!list.length && !loading" class="pc-empty">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="m16.2 16.2 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -145,30 +136,8 @@
           <ProductTile v-for="g in list" :key="g.id" :goods="g" show-staff />
         </div>
 
-        <div v-else class="pc-table">
-          <div class="pc-table__hd">
-            <span>型号 / 名称</span><span>价格</span><span>库存</span><span>操作</span>
-          </div>
-          <article v-for="g in list" :key="g.id" class="pc-table__row">
-            <div class="pc-table__info">
-              <NuxtLink :to="`/goods/${g.id}`" class="pc-table__media">
-                <img v-if="imgOf(g)" :src="imgOf(g)" :alt="g.sku" loading="lazy">
-                <span v-else>暂无图片</span>
-              </NuxtLink>
-              <div>
-                <NuxtLink :to="`/goods/${g.id}`" class="pc-table__sku">{{ g.sku || '—' }}</NuxtLink>
-                <p>{{ g.name || '—' }}</p>
-              </div>
-            </div>
-            <div class="num pc-table__price">
-              <template v-if="(g.listprice || []).length">¥{{ g.listprice[g.listprice.length - 1].price }}</template>
-              <template v-else>{{ g.price > 0 ? `¥${g.price}` : '面议' }}</template>
-            </div>
-            <div class="pc-table__stock">{{ Number(g.stock) > 0 ? `现货 ${g.stock}` : '无货' }}</div>
-            <div class="pc-table__acts">
-              <NuxtLink :to="`/goods/${g.id}`">查看详情</NuxtLink>
-            </div>
-          </article>
+        <div v-else class="sr-list">
+          <StoreProductRow v-for="g in list" :key="g.id" :goods="g" />
         </div>
 
         <Pagination :page="pageNum" :last-page="lastPage" :size="size" :sizes="PAGE_SIZES" @change="go" @size-change="changeSize" />
@@ -388,11 +357,6 @@ function go(p: number) {
 // changeSize：切换每页条数，重置到第 1 页
 function changeSize(n: number) { setQuery({ size: n === PAGE_SIZES[0] ? undefined : n, page: 1 }) }
 
-// imgOf：列表视图取主图，兼容三种图片字段口径
-function imgOf(g: any) {
-  return String(g?.slider_image || '') || firstImage(g?.logoimg) || firstImage(g?.pic)
-}
-
 await loadList()
 watch([() => route.query, id], loadList)
 
@@ -401,10 +365,6 @@ useHead({ title: `${shopName.value} - 产品中心 - 电子元器件之家` })
 
 <style scoped>
 .pc { display: flex; flex-direction: column; gap: 12px; padding-bottom: 30px; }
-.pc-crumb { display: flex; align-items: center; gap: 8px; color: var(--c-label); font-size: 13px; }
-.pc-crumb a { color: var(--c-muted); text-decoration: none; }
-.pc-crumb a:hover { color: var(--c-accent); }
-.pc-crumb b { color: var(--c-ink-2); font-weight: 600; }
 .pc-card { border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); }
 
 /* 类目 */
@@ -484,25 +444,9 @@ useHead({ title: `${shopName.value} - 产品中心 - 电子元器件之家` })
 .pc-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .pc-empty { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 70px 0; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); color: var(--c-label); font-size: 14px; }
 .pc-empty svg { width: 18px; height: 18px; }
-.pc-table { overflow: hidden; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); }
-.pc-table__hd, .pc-table__row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px 100px; gap: 14px; align-items: center; padding: 10px 16px; }
-.pc-table__hd { border-bottom: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-label); font-size: 13px; }
-.pc-table__row { border-bottom: 1px solid var(--c-line-2); }
-.pc-table__row:last-child { border-bottom: 0; }
-.pc-table__info { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.pc-table__media { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--c-line-2); border-radius: var(--r-sm); color: var(--c-label); font-size: 11px; }
-.pc-table__media img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.pc-table__info > div { min-width: 0; }
-.pc-table__sku { display: block; overflow: hidden; color: var(--c-ink-2); font-size: 13.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; text-decoration: none; }
-.pc-table__sku:hover { color: var(--c-accent); }
-.pc-table__info p { overflow: hidden; margin: 3px 0 0; color: var(--c-muted); font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
-.pc-table__price { color: var(--c-price); font-weight: 700; }
-.pc-table__stock { color: var(--c-muted); font-size: 13px; }
-.pc-table__acts a { color: var(--c-accent); font-size: 13px; text-decoration: none; }
+.sr-list { display: flex; flex-direction: column; gap: 8px; }
 
 @media (max-width: 900px) {
   .pc-bar__right { width: 100%; margin-left: 0; }
-  .pc-table__hd, .pc-table__row { grid-template-columns: minmax(0, 1fr) 90px; }
-  .pc-table__hd span:nth-child(3), .pc-table__hd span:nth-child(4), .pc-table__stock, .pc-table__acts { display: none; }
 }
 </style>
