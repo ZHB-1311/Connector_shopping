@@ -26,7 +26,7 @@
     <textarea v-if="sourceMode" v-model="sourceText" class="re-source" :style="{ height: height + 'px' }"
       @input="onSourceInput" />
     <div v-else ref="bodyRef" class="re-body" contenteditable="true" :style="{ height: height + 'px' }"
-      @input="onInput" @blur="onInput" />
+      @input="onInput" @blur="onInput" @paste="onPaste" />
     <input v-if="image" ref="fileRef" type="file" accept="image/*" class="hidden-file" @change="onFileChange">
   </div>
 </template>
@@ -71,6 +71,49 @@ watch(() => props.modelValue, (v) => {
 
 function onInput() {
   emit('update:modelValue', currentHtml())
+}
+
+// onPaste：粘贴时洗掉网页带来的黄色高亮/背景色，避免编辑区刺眼、保存后前台也带黄框
+function onPaste(e) {
+  // 拦下浏览器默认粘贴，先清洗再自己插入
+  e.preventDefault()
+  // 优先取剪贴板里的 HTML；从记事本等纯文本来源复制时没有 HTML
+  const html = e.clipboardData?.getData('text/html')
+  // 没有 HTML 时退化为纯文本插入，保留用户复制的换行
+  if (!html) {
+    // 取纯文本，取不到就当空串，避免插入 undefined
+    const text = e.clipboardData?.getData('text/plain') || ''
+    // insertText 会把换行转成编辑器能识别的 <br>/<p>，不需要自己拼 HTML
+    document.execCommand('insertText', false, text)
+    // 插入后立即同步 v-model，保证表单拿到最新内容
+    onInput()
+    // 纯文本分支到此结束，不再走下面的 HTML 清洗
+    return
+  }
+  // 用 DOMParser 解析成 DOM，才能逐个元素剔除内联样式
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  // 遍历所有带 style 的元素（网页高亮通常写在内联 style 上）
+  doc.body.querySelectorAll('[style]').forEach((el) => {
+    // 按分号拆成一条条样式声明，方便逐条筛选
+    const styles = el.getAttribute('style').split(';')
+    // 过滤掉 background 系列和文字高亮色，保留字号/加粗/颜色等正常格式
+    const kept = styles.filter((s) => !/^\s*(background|highlight|-webkit-text-fill-color)\b/i.test(s))
+    // 还有保留项就写回元素
+    if (kept.length) el.setAttribute('style', kept.join(';'))
+    // 样式被全部洗掉时移除空属性，避免残留脏标记
+    else el.removeAttribute('style')
+  })
+  // 处理 <mark> 标签：浏览器默认给它黄色背景
+  doc.body.querySelectorAll('mark').forEach((el) => {
+    // 先固定子节点列表，replaceWith 过程中 live NodeList 会变化
+    const children = Array.from(el.childNodes)
+    // 用子节点替换 mark 本身，文字和内部标签都保留
+    el.replaceWith(...children)
+  })
+  // 把清洗后的 HTML 插到当前光标处
+  document.execCommand('insertHTML', false, doc.body.innerHTML)
+  // 同步 v-model，让保存按钮拿到的是去黄框后的内容
+  onInput()
 }
 
 function onSourceInput() {
@@ -133,6 +176,10 @@ async function toggleSource() {
 .re-toolbar button.active { background: #409eff; border-color: #409eff; color: #fff; }
 .sep { width: 1px; height: 16px; margin: 0 5px; background: #dcdfe6; }
 .re-body { padding: 10px 12px; overflow-y: auto; outline: none; font-size: 14.5px; line-height: 1.7; color: #303133; }
+/* 兜底：存量内容里已有的背景高亮在编辑区不显示，避免旧数据继续刺眼 */
+.re-body :deep([style*="background"]) { background: transparent !important; }
+/* 兜底：mark 标签的浏览器默认黄底也屏蔽，文字颜色回归正文 */
+.re-body :deep(mark) { background: transparent !important; color: inherit !important; }
 .re-body :deep(img) { max-width: 100%; }
 .re-source { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 0;
   outline: none; resize: vertical; font-family: Consolas, Monaco, monospace; font-size: 12.5px; line-height: 1.6; }

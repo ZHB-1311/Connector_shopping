@@ -42,8 +42,8 @@
     <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
-    <!-- 内容编辑弹窗：加宽到 1100px 并上移，给正文富文本留出接近 135 编辑器的可视面积 -->
-    <el-dialog v-model="dialogVisible" class="news-dialog" :title="(editing ? '编辑' : '新增') + ' · 新闻文章'" width="1100px" top="5vh" destroy-on-close :close-on-click-modal="false">
+    <!-- 内容编辑弹窗：加宽到 92vw 并上移，给正文富文本留出更大的可视面积 -->
+    <el-dialog v-model="dialogVisible" class="news-dialog" :title="(editing ? '编辑' : '新增') + ' · 新闻文章'" width="92vw" top="3vh" destroy-on-close :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" label-width="110px" :rules="formRules">
         <el-form-item label="标题" prop="title"><el-input v-model="form.title" /></el-form-item>
         <!-- 封面图：复用单文件上传组件，运营选图即可，不再手填 URL；存的仍是同一份 URL 字符串 -->
@@ -51,9 +51,9 @@
           <FileUploader v-model="form.img" accept="image/*" tip="上传封面图" />
         </el-form-item>
         <el-form-item label="描述" prop="desc"><el-input v-model="form.desc" type="textarea" :rows="2" /></el-form-item>
-        <!-- 正文：复用公告页的 RichEditor（工具栏 + 500px 大编辑区 + HTML 源码切换） -->
+        <!-- 正文：复用公告页的 RichEditor（工具栏 + 620px 大编辑区 + HTML 源码切换） -->
         <el-form-item label="内容" prop="content">
-          <RichEditor v-model="form.content" :height="500" :image="true" />
+          <RichEditor v-model="form.content" :height="620" :image="true" />
           <p class="editor-hint">支持标题、加粗、列表、对齐、链接与插图；点「&lt;/&gt;」可切换 HTML 源码。</p>
         </el-form-item>
         <el-form-item label="标签" prop="tag"><el-input v-model="form.tag" placeholder="多个用逗号分隔" /></el-form-item>
@@ -157,7 +157,9 @@ function openNewsForm(row) {
 .ops { margin-left: auto; display: flex; gap: 8px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
 /* 弹窗本体限高：内容区再大也不顶出屏幕，超出部分在弹窗内滚动 */
-.news-dialog :deep(.el-dialog__body) { padding-top: 8px; max-height: calc(100vh - 190px); overflow-y: auto; }
+.news-dialog :deep(.el-dialog__body) { padding-top: 8px; max-height: calc(100vh - 120px); overflow-y: auto; }
+/* 编辑器不再受组件默认 900px 限制，跟着加宽后的弹窗铺满；只作用于本页弹窗 */
+.news-dialog :deep(.rich-editor) { max-width: none; }
 /* 编辑器下方提示：与业务字段说明同色，不抢正文注意力 */
 .editor-hint { margin: 6px 0 2px; color: #909399; font-size: 12.5px; line-height: 1.5; }
 </style>
