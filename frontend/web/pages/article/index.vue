@@ -1,14 +1,12 @@
 <template>
   <div class="ar-page">
     <div class="container ar-wrap">
-      <!-- 页头：栏目标题 + 后台配置的广告通栏 -->
+      <!-- 页头：广告图铺满整个白框，栏目标题叠在图片上 -->
       <header class="ar-head">
+        <img v-if="adImage" class="ar-head__bg" :src="adImage" alt="" @error="adFail = true" />
         <div class="ar-head__text">
           <h1 class="ar-head__title">新闻资讯</h1>
           <p class="ar-head__desc">行业动态、技术资料与企业消息，持续更新。</p>
-        </div>
-        <div v-if="adImage" class="ar-head__ad">
-          <img :src="adImage" alt="资讯推荐" @error="adFail = true" />
         </div>
       </header>
 
@@ -300,20 +298,36 @@ watch(
 
 /* ---------- 页头 ---------- */
 .ar-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-  align-items: stretch;
-  gap: 28px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 132px;
+  overflow: hidden;
   padding: 22px 26px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-lg);
   background: var(--c-card);
   box-shadow: var(--sh-soft);
 }
+.ar-head__bg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ar-head::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.9) 34%, rgba(255, 255, 255, 0.2) 100%);
+  pointer-events: none;
+}
 .ar-head__text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  position: relative;
+  z-index: 1;
 }
 .ar-head__title {
   margin: 0 0 8px;
@@ -328,21 +342,6 @@ watch(
   color: var(--c-muted);
   font-size: var(--fs-sm);
   line-height: 1.6;
-}
-.ar-head__ad {
-  position: relative;
-  overflow: hidden;
-  min-height: 96px;
-  border-radius: var(--r-md);
-  background: var(--c-bg);
-}
-.ar-head__ad img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* ---------- 分类标签 ---------- */
@@ -765,12 +764,11 @@ watch(
     padding-top: 16px;
   }
   .ar-head {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    min-height: 104px;
     padding: 18px;
   }
-  .ar-head__ad {
-    min-height: 72px;
+  .ar-head::after {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.78));
   }
   .ar-list,
   .ar-skeleton {
