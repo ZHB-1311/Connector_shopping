@@ -157,8 +157,8 @@ const score = computed(() => Number(props.info?.score || 0))
 // ===== 派生地址 =====
 // id：店铺 id，拼接所有站内地址用
 const id = computed(() => Number(props.info?.id || 0))
-// catalogTo：产品中心（店铺目录页）
-const catalogTo = computed(() => `/store/${id.value}`)
+// catalogTo：产品中心（独立路由 /store/:id/product）
+const catalogTo = computed(() => `/store/${id.value}/product`)
 // newsTo：资讯列表页
 const newsTo = computed(() => `/store/${id.value}/news`)
 // webUrl：裸域名补协议；非 http(s) 一律丢弃，避免 javascript: 注入
@@ -295,7 +295,7 @@ const useCases = computed(() => {
     // 底图：找该类目下第一个商品的图，找不到留空用渐变
     img: cateCover(String(c.name || '').trim()),
     // 跳转产品中心并带上类目过滤
-    to: `/store/${id.value}?cid=${c.id}`
+    to: `/store/${id.value}/product?cid=${c.id}`
   }))
 })
 

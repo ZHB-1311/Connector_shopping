@@ -66,12 +66,13 @@ const name = computed(() => String(info.value?.name || '').trim())
 const logo = computed(() => String(info.value?.shop_logo || '').trim())
 const ys = computed(() => String(info.value?.ys || '').trim())
 
-// current：当前高亮哪个导航项（首页=about，公司介绍=about#company，产品中心=商家目录）
+// current：当前高亮哪个导航项（首页=about，公司介绍=about#company，产品中心=/product）
 const current = computed(() => {
   const p = route.path
   if (p.endsWith('/about')) return route.hash === '#company' ? 'company' : 'home'
   if (p.endsWith('/journal')) return 'journal'
   if (p.endsWith('/news')) return 'news'
+  if (p.endsWith('/product')) return 'catalog'
   return 'catalog'
 })
 
@@ -79,10 +80,11 @@ const current = computed(() => {
 const menus = computed(() => {
   // homeTo：首页地址固定为 about，官网化只是换版式，不换入口，避免老链接失效
   const homeTo = `/store/${id.value}/about`
-  // 产品中心始终是产品目录 /store/{id}，筛选链路不变
+  // catalogTo：产品中心独立路由，筛选链路不变
+  const catalogTo = `/store/${id.value}/product`
   return [
     { key: 'home', label: '首页', to: homeTo },
-    { key: 'catalog', label: '产品中心', to: `/store/${id.value}` },
+    { key: 'catalog', label: '产品中心', to: catalogTo },
     { key: 'company', label: '公司介绍', to: `${homeTo}#company` },
     { key: 'journal', label: '期刊', to: `/store/${id.value}/journal` },
     { key: 'news', label: '新闻资讯', to: `/store/${id.value}/news` }

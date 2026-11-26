@@ -19,7 +19,7 @@
           <section class="sh-card">
             <header class="sh-card__hd">
               <h2 class="u-section-title">热销产品</h2>
-              <NuxtLink class="sh-more" :to="`/store/${id}`">
+              <NuxtLink class="sh-more" :to="`/store/${id}/product`">
                 全部产品
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </NuxtLink>

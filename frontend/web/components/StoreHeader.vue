@@ -42,8 +42,8 @@ const { id, info, isFollow, refreshStoreDetail } = await useStoreDetail()
 const { loggedIn } = useAuth()
 
 // otherTo / otherLabel：商家目录页给「商家店铺」入口，商家店铺页给「商家目录」入口，保证两个页面能互相切换
-const otherLabel = computed(() => (props.active === 'desc' ? '商家店铺' : '商家目录'))
-const otherTo = computed(() => (props.active === 'desc' ? `/store/${id.value}/about` : `/store/${id.value}`))
+const otherLabel = computed(() => (props.active === 'desc' ? '商家店铺' : '产品中心'))
+const otherTo = computed(() => (props.active === 'desc' ? `/store/${id.value}/about` : `/store/${id.value}/product`))
 const logoFail = ref(false)
 const descOpen = ref(false)
 

@@ -126,8 +126,8 @@ const name = computed(() => String(props.info?.name || '').trim())
 const ys = computed(() => String(props.info?.ys || '').trim())
 // heroTitle：横幅覆盖的大标题——优先主营一句话，没有就用店名
 const heroTitle = computed(() => ys.value || name.value || '欢迎访问本店官网')
-// catalogTo：产品中心（店铺目录页）地址，首屏按钮与分类卡跳转都用它
-const catalogTo = computed(() => `/store/${props.info?.id}`)
+// catalogTo：产品中心（独立路由 /store/:id/product），首屏按钮与分类卡跳转都用它
+const catalogTo = computed(() => `/store/${props.info?.id}/product`)
 
 // ===== 图片资源 =====
 // spics：首页轮播图（后端已把 JSON 解码成数组，这里只做脏值兜底清洗）

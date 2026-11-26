@@ -64,11 +64,11 @@
           <b>现货专区</b>
           <span>仅看有库存型号</span>
         </NuxtLink>
-        <NuxtLink v-if="honor.length" class="tc-quick__item" :to="`${catalogTo}#honor`">
+        <NuxtLink v-if="honor.length" class="tc-quick__item" :to="`${homeTo}#honor`">
           <b>资质认证</b>
           <span>{{ honor.length }} 项证书</span>
         </NuxtLink>
-        <NuxtLink v-else class="tc-quick__item" :to="`${catalogTo}#contact`">
+        <NuxtLink v-else class="tc-quick__item" :to="`${homeTo}#contact`">
           <b>联系我们</b>
           <span>索取报价与样品</span>
         </NuxtLink>
@@ -215,7 +215,9 @@ const webUrl = computed(() => {
   return /^[\w-]+(\.[\w-]+)+/.test(w) ? `https://${w}` : ''
 })
 
-const catalogTo = computed(() => `/store/${props.info?.id}`)
+// catalogTo：产品中心；homeTo：店铺首页（资质/联系锚点落在首页）
+const catalogTo = computed(() => `/store/${props.info?.id}/product`)
+const homeTo = computed(() => `/store/${props.info?.id}/about`)
 
 // score：综合评分，0 分显示 —
 const score = computed(() => {

@@ -131,8 +131,8 @@ const ys = computed(() => String(info.value?.ys || '').trim())
 const followNum = computed(() => Number(info.value?.follow_num || 0))
 
 // homeTo / catalogTo：首页与产品中心的固定地址，模板内多处复用
-const homeTo = computed(() => `/store/${id.value}`)
-const catalogTo = computed(() => `/store/${id.value}`)
+const homeTo = computed(() => `/store/${id.value}/about`)
+const catalogTo = computed(() => `/store/${id.value}/product`)
 
 // webUrl：库里的官网可能是裸域名，补协议后再用；非 http(s) 一律视为无效（防止 javascript: 注入）
 const webUrl = computed(() => {
