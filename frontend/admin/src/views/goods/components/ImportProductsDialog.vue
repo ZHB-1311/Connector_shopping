@@ -252,6 +252,14 @@
       </div>
     </div>
 
+    <!-- 爬虫模式：盖楼码勾选，预检给出的起止号供运营核对后再勾 -->
+    <div v-if="mode === 'crawler' && !jobFinished && precheck && precheck.glm" class="glm-row">
+      <el-checkbox v-model="addGlm">添加盖楼码（按行顺序递增）</el-checkbox>
+      <span class="glm-hint">
+        当前最大 {{ precheck.glm.current }}；本次 {{ precheck.glm.count }} 行 → {{ precheck.glm.start }} ~ {{ precheck.glm.end }}
+      </span>
+    </div>
+
     <!-- 导入进度（两种模式共用） -->
     <el-progress v-if="importing" class="imp-progress" :percentage="progressPercent" :status="progressStatus" />
     <p v-if="importing && progressMsg" class="progress-msg">{{ progressMsg }}</p>
@@ -434,6 +442,8 @@ const showFields = ref(false)
 
 // 爬虫模式：PDF 是否一并下载（默认勾选）
 const downloadPdf = ref(true)
+// addGlm：是否按行顺序给本次导入商品递增写入盖楼码
+const addGlm = ref(false)
 
 // ---- 标准模式专用状态（原逻辑不动） ----
 const resourceFiles = ref([])
@@ -694,6 +704,8 @@ function reset() {
   showRules.value = false
   showFields.value = false
   downloadPdf.value = true
+  // 盖楼码勾选跟随整体重置，避免换模式后残留
+  addGlm.value = false
   precheckLoading.value = false
   precheckError.value = ''
   precheck.value = null
@@ -965,6 +977,8 @@ async function onCrawlerFilePicked(e) {
   summary.value = null
   precheck.value = null
   wizardStep.value = 0
+  // 换文件后盖楼码勾选复位，需运营重新确认新文件的起止号
+  addGlm.value = false
   batchId.value = ''
   batchProgress.value = null
   jobStage.value = ''
@@ -1355,6 +1369,8 @@ async function doCrawlerImport() {
     fd.append('product_source', source)
     fd.append('dup_action', dupAction.value)
     fd.append('download_pdf', downloadPdf.value ? '1' : '0')
+    // 勾选后由后端在作业启动时按实际写入行顺序分配盖楼码
+    fd.append('add_glm', addGlm.value ? '1' : '0')
     fd.append('sellers', JSON.stringify(sellerChoices.value.filter((s) => s.create && s.code).map((s) => ({ brand: s.brand, code: s.code.trim(), create: 1 }))))
     fd.append('cates', JSON.stringify(cateChoices.value.filter((c) => c.create && c.parent_id).map((c) => ({ path: c.path, create: 1 }))))
     fd.append('spec_items', JSON.stringify(specChoices.value.items.filter((i) => i.create).map((i) => ({ cate_id: i.cate_id, title: i.title, values: i.values || [], create: 1 }))))
@@ -1571,6 +1587,9 @@ defineExpose({ open })
 .imp-progress { margin: 4px 0 0; }
 .progress-msg { margin: 6px 0 0; font-size: 12.5px; color: #606266; }
 .pdf-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+
+.glm-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.glm-hint { font-size: 12.5px; color: #606266; }
 
 .source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .source-label { font-size: 13.5px; color: #606266; }

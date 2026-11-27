@@ -387,6 +387,7 @@ class Goods extends Base
                     ? input('post.seller_product_source') : input('post.product_source', 1)),
                 'dup_action'     => input('post.dup_action', 'skip') === 'update' ? 'update' : 'skip',
                 'download_pdf'   => input('post.download_pdf', '1') === '1',
+                'add_glm'        => input('post.add_glm', '0') === '1',
                 'sellers'        => json_decode((string) input('post.sellers', ''), true) ?: [],
                 'cates'          => json_decode((string) input('post.cates', ''), true) ?: [],
                 'spec_items'     => json_decode((string) input('post.spec_items', ''), true) ?: [],

@@ -101,6 +101,19 @@ class CrawlerImportService
         ['brand',        ['品牌']],
     ];
 
+    /** glmMax：非人工操作商品里最大的 HYC_ 数字后缀（没有返回 0） */
+    private function glmMax(): int
+    {
+        $row = Db::query("SELECT MAX(CAST(SUBSTRING(glm, 5) AS UNSIGNED)) AS n FROM sp_goods WHERE (Product_Source <> 1 OR Product_Source IS NULL) AND glm REGEXP '^HYC_[0-9]{6,}$'");
+        return (int) ($row[0]['n'] ?? 0);
+    }
+
+    /** formatGlm：数字后缀补零到 6 位，超过 6 位不截断 */
+    private function formatGlm(int $n): string
+    {
+        return 'HYC_' . str_pad((string) $n, 6, '0', STR_PAD_LEFT);
+    }
+
     /* ==================================================================== 预检 ==== */
 
     /**
@@ -200,12 +213,19 @@ class CrawlerImportService
             ];
         }
 
+        $glmMax = $this->glmMax();
         return [
             'total_rows'  => count($rows),
             'sheet_count' => $parsed['sheet_count'],
             'brands' => ['matched' => $brandMatched, 'missing' => $brandMissing],
             'cates'  => ['matched' => $cateMatched, 'missing' => $cateMissing],
             'specs'  => $specResult,
+            'glm'    => [
+                'current' => $this->formatGlm($glmMax),
+                'start'   => $this->formatGlm($glmMax + 1),
+                'end'     => $this->formatGlm($glmMax + count($rows)),
+                'count'   => count($rows),
+            ],
         ];
     }
 
@@ -231,6 +251,9 @@ class CrawlerImportService
         $productSource = (int) ($opt['product_source'] ?? 1);
         $dupAction = ($opt['dup_action'] ?? 'skip') === 'update' ? 'update' : 'skip';
         $downloadPdf = !empty($opt['download_pdf']);
+        // 盖楼码：勾选后按实际写入行顺序递增，作业启动时现取库内最大值避免用过期的预检值
+        $addGlm = !empty($opt['add_glm']);
+        $glmSeq = $addGlm ? $this->glmMax() + 1 : 0;
 
         $log = [];
         $summary = ['total' => 0, 'inserted' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
@@ -327,8 +350,15 @@ class CrawlerImportService
                     $summary['skipped']++;
                     continue;
                 }
+                if ($addGlm) {
+                    $p['glm'] = $this->formatGlm($glmSeq++);
+                }
                 $toUpdate[] = $p + ['built' => $built];
                 continue;
+            }
+            if ($addGlm) {
+                $p['glm'] = $this->formatGlm($glmSeq++);
+                $built['row']['glm'] = $p['glm'];
             }
             $toInsert[] = $p + ['built' => $built];
         }
@@ -1416,7 +1446,7 @@ class CrawlerImportService
             'rsku_hidden'    => $rskuHidden,
             'beizhu'         => '',
             'spu'            => '',
-            'glm'            => '',
+            'glm'            => $p['glm'] ?? '',
             'pin'            => '[]',
             'seo_title'      => $seo,
             'seo_keywords'   => mb_substr($seo, 0, 250),
@@ -1510,7 +1540,7 @@ class CrawlerImportService
             $packName = $this->resolvePackItemName($cateId, $specDict);
             $attrs[] = ['name' => $packName, 'value' => $this->normBzdw($p['bzdw'])];
         }
-        return [
+        $row = [
             'name'           => $p['name'],
             'seller_id'      => (int) $p['seller_id'],
             'price'          => $p['price'],
@@ -1534,6 +1564,11 @@ class CrawlerImportService
             'attrs'          => $attrs ? json_encode($attrs, JSON_UNESCAPED_UNICODE) : null,
             'update_time'    => now(),
         ];
+        // 只有勾选盖楼码时才覆盖，避免不勾选的更新把已有盖楼码清空
+        if (isset($p['glm']) && $p['glm'] !== '') {
+            $row['glm'] = $p['glm'];
+        }
+        return $row;
     }
 
     /* ==================================================================== 资源 ==== */
