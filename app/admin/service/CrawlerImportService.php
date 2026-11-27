@@ -25,7 +25,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *  2) 创建勾选的分类（挂到路径一级分类下）并写入 sp_cate_source_map（source_site=crawler），下次直接命中
  *  3) 补录勾选的规格项/值（sort_order 从 1000 起，排在原有筛选面之后）
  *  4) 商品批量入库：price=梯度最大数量档原价，highest_price=其 ×0.95，listprice 留空（前台自动生成梯度）；
- *     attrs=品牌首项+参数+包装/方式；rsku=|商品编号|替代型号…|；seo 三项=商品描述；weight/sales/moq/bzs/bzdw 随行
+ *     attrs=品牌首项+参数+包装/方式；rsku=|商品编号|；seo 三项=商品描述；weight/sales/moq/bzs/bzdw 随行
  *  5) 规格勾选表 sp_goods_rule_selected 批量写入（配不上的参数只记日志，不失败）
  *  6) 图片（行数≤100 时同步下载，否则进队列）与 PDF（勾选才下）交后台队列
  *     runtime/crawler_import/<批次>/tasks.jsonl，由 database/etl/crawler_resource_worker.php 每分钟消化
@@ -83,12 +83,9 @@ class CrawlerImportService
         ['brand_desc',   ['品牌简介']],
         ['company_logo', ['公司logo', 'logo']],
         ['company',      ['公司名称', '公司']],
-        ['replace',      ['替代']],
-        ['detail',       ['详情']],
         ['sku',          ['型号']],
         ['cate',         ['类目', '分类']],
         ['name',         ['商品描述', '描述']],
-        ['encap',        ['封装']],
         ['stock',        ['库存']],
         ['sales',        ['近期销量', '销量']],
         ['moq',          ['最小起订', '起订']],
@@ -100,7 +97,6 @@ class CrawlerImportService
         ['weight',       ['毛重', '重量']],
         ['img',          ['图片链接', '图片']],
         ['pdf',          ['pdf', '数据手册']],
-        ['beizhu',       ['简介', '备注']],
         ['params',       ['参数']],
         ['brand',        ['品牌']],
     ];
@@ -787,7 +783,7 @@ class CrawlerImportService
 
     private array $parsedCache = [];
 
-    /** matchHeader：表头识别（括号内容保留参与匹配，如「关联(替代产品)型号」要认出「替代」） */
+    /** matchHeader：表头识别（列名去空白、转小写后按关键字包含匹配） */
     private function matchHeader(string $title): ?string
     {
         $t = mb_strtolower(preg_replace('/\s+/u', '', $title));
@@ -841,9 +837,6 @@ class CrawlerImportService
             }
         }
 
-        // 替代型号列：竖线分隔，去空去重
-        $replaces = array_values(array_unique(array_filter(array_map('trim', explode('|', $get('replace'))), fn ($v) => $v !== '')));
-
         return [
             'seq'        => $seq,
             'sheet'      => $sheetTitle,
@@ -867,7 +860,6 @@ class CrawlerImportService
             'weight'     => max(0, $this->toNumber($get('weight'))),
             'img'        => $get('img'),
             'pdf'        => $get('pdf'),
-            'replaces'   => array_slice($replaces, 0, 50),
             'params'     => $params,
             'ladder_tiers' => $ladder['tiers'] ?? [],
         ];
@@ -1373,10 +1365,9 @@ class CrawlerImportService
             $attrs[] = ['name' => $packName, 'value' => $this->normBzdw($p['bzdw'])];
         }
 
-        // 替代料：|商品编号|替代型号…|（编号打头沿用历史惯例；rsku_hidden 只藏编号本身，替代型号照常展示）
-        $rskuParts = array_merge($p['cnum'] !== '' ? [$p['cnum']] : [], $p['replaces']);
-        $rsku = $rskuParts ? '|' . implode('|', $rskuParts) . '|' : '';
-        $rskuHidden = $p['cnum'] !== '' ? '|' . $p['cnum'] . '|' : '';
+        // rsku：只用「商品编号」列，不再读「关联(替代产品)型号」；rsku_hidden 与它同值
+        $rsku = $p['cnum'] !== '' ? '|' . $p['cnum'] . '|' : '';
+        $rskuHidden = $rsku;
 
         $seo = mb_substr($p['name'], 0, 150);
 
@@ -1519,8 +1510,6 @@ class CrawlerImportService
             $packName = $this->resolvePackItemName($cateId, $specDict);
             $attrs[] = ['name' => $packName, 'value' => $this->normBzdw($p['bzdw'])];
         }
-        $rskuParts = array_merge($p['cnum'] !== '' ? [$p['cnum']] : [], $p['replaces']);
-
         return [
             'name'           => $p['name'],
             'seller_id'      => (int) $p['seller_id'],
@@ -1538,7 +1527,7 @@ class CrawlerImportService
             'cate_ids'       => json_encode(array_values(array_unique([$catePid, $cateId])), JSON_UNESCAPED_SLASHES),
             'gid'            => $gid,
             'brand_id'       => $this->matchBrandId($p['brand']),
-            'rsku'           => $rskuParts ? '|' . implode('|', $rskuParts) . '|' : '',
+            'rsku'           => $p['cnum'] !== '' ? '|' . $p['cnum'] . '|' : '',
             'seo_title'      => mb_substr($p['name'], 0, 150),
             'seo_keywords'   => mb_substr($p['name'], 0, 250),
             'seo_desc'       => mb_substr($p['name'], 0, 250),
@@ -1857,22 +1846,22 @@ class CrawlerImportService
 
     /* ==================================================================== 模板 ==== */
 
-    /** buildCrawlerTemplateContent：爬虫数据模板（24 列表头 + 填写说明 sheet），列名与爬虫导出完全一致可回导 */
+    /** buildCrawlerTemplateContent：爬虫数据模板（20 列表头 + 填写说明 sheet），列名与爬虫导出完全一致可回导 */
     public function buildCrawlerTemplateContent(): string
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('爬虫数据');
 
-        $headers = ['商品编号', '型号', '品牌', '公司名称', '公司logo', '品牌网址', '品牌简介', '类目', '商品描述', '封装',
+        $headers = ['商品编号', '型号', '品牌', '公司名称', '公司logo', '品牌网址', '品牌简介', '类目', '商品描述',
             '库存', '近期销量', '最小起订', '包装方式', '包装规格', '单价', '价格梯度', '毛重', '图片链接',
-            '数据手册PDF链接', '关联(替代产品)型号', '详情链接', '简介/备注', '参数'];
+            '数据手册PDF链接', '参数'];
         foreach ($headers as $i => $h) {
             $letter = Coordinate::stringFromColumnIndex($i + 1);
             $sheet->setCellValue($letter . '1', $h);
             $sheet->getColumnDimension($letter)->setWidth(18);
         }
-        $sheet->getStyle('A1:X1')->applyFromArray([
+        $sheet->getStyle('A1:T1')->applyFromArray([
             'font' => ['color' => ['rgb' => 'FFFFFF'], 'size' => 12, 'bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
             'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'horizontal' => Alignment::HORIZONTAL_CENTER],
@@ -1887,7 +1876,7 @@ class CrawlerImportService
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F497D']],
         ]);
         $helpRows = [
-            ['商品编号', 'rsku / rsku_hidden', '竖线包裹存替代料首位 |C277696|…'],
+            ['商品编号', 'rsku / rsku_hidden', '竖线包裹存替代料 |C277696|'],
             ['型号', 'sku', '产品料号，重复判断键'],
             ['品牌', 'seller_id / brand_id / attrs', '匹配 sp_seller.name（决定商户）与 sp_goods_brands；attrs 首项'],
             ['公司名称', 'sp_seller.fname', '回填匹配商户的副标题（只填空）'],
@@ -1896,7 +1885,6 @@ class CrawlerImportService
             ['品牌简介', 'sp_seller.desc', '回填匹配商户的店铺简介（只填空）'],
             ['类目', 'cate_id / cate_pid / cate_ids', 'sp_cate_source_map 路径匹配 → 兜底叶子同名 → 都不中可预检新建'],
             ['商品描述', 'name / seo_*', '商品名称，并同步 SEO 三项'],
-            ['封装', '不入库', '—'],
             ['库存', 'stock', '整数'],
             ['近期销量', 'sales', '整数'],
             ['最小起订', 'moq', '整数'],
@@ -1907,9 +1895,6 @@ class CrawlerImportService
             ['毛重', 'weight', 'kg，提取数值'],
             ['图片链接', 'slider_image / logoimg / media', '服务器下载 /storage/product/<型号>/img_1.jpg，logoimg 走水印缓存'],
             ['数据手册PDF链接', 'epdf / ppdf / media', '后台队列下载 datasheet.pdf'],
-            ['关联(替代产品)型号', 'rsku', '竖线分隔追加进替代料'],
-            ['详情链接', '不入库', '—'],
-            ['简介/备注', '不入库', '—'],
             ['参数', 'attrs + sp_goods_rule_selected', '「项:值」分号分隔；尽力匹配分类规格模板进前台筛选'],
         ];
         $help->fromArray($helpRows, null, 'A2');

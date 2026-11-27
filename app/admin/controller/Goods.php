@@ -426,7 +426,7 @@ class Goods extends Base
     }
 
     /**
-     * 下载爬虫数据导入模板（24 列表头 + 「填写说明」工作表，列名与爬虫导出一致可回导）
+     * 下载爬虫数据导入模板（20 列表头 + 「填写说明」工作表，列名与爬虫导出一致可回导）
      */
     public function crawlerTemplate(\app\admin\service\CrawlerImportService $service)
     {

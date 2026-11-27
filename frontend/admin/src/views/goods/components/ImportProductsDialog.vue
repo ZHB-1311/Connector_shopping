@@ -82,7 +82,7 @@
           <p>② <b>不用准备本地图片</b>：商品图与数据手册 PDF 由<b>服务器自动下载</b>到 <code>/storage/product/&lt;型号&gt;/</code>。
             ≤100 行小批量图片当场下好；大批量与 PDF 走后台队列（每分钟一批，导入后点「刷新进度」查看）。下载失败不阻断导入，重导（选「更新」）即补。</p>
           <p>③ <b>价格自动落库</b>：数量最高一档价 ×0.95 写入最高价，前台梯度自动生成；参数自动写入并尽力匹配分类规格模板；
-            替代型号写入替代料。单次建议 ≤1 万行，数据入库约 1–3 分钟。
+            单次建议 ≤1 万行，数据入库约 1–3 分钟。
             <el-link type="primary" :underline="false" @click="showFields = !showFields">
               {{ showFields ? '收起字段对应表' : '查看字段对应表' }}
             </el-link>
@@ -92,7 +92,7 @@
           <div v-if="showFields" class="rules">
             <table class="rule-table">
               <tr><th>Excel 列</th><th>落库字段 / 去向</th></tr>
-              <tr><td>商品编号</td><td><code>rsku</code> + <code>rsku_hidden</code>，竖线包裹 <code>|C277696|替代型号…|</code>（打头）</td></tr>
+              <tr><td>商品编号</td><td><code>rsku</code> + <code>rsku_hidden</code>，竖线包裹 <code>|C277696|</code>（打头）</td></tr>
               <tr><td>型号</td><td><code>sku</code>（产品料号，重复判断键）</td></tr>
               <tr><td>品牌</td><td>匹配 <code>sp_seller.name</code>（决定 seller_id）＋ 匹配 <code>sp_goods_brands</code> → <code>brand_id</code> ＋ <code>attrs</code> 首项</td></tr>
               <tr><td>公司名称</td><td><code>sp_seller.fname</code>（副标题，只填空）</td></tr>
@@ -101,7 +101,6 @@
               <tr><td>品牌简介</td><td><code>sp_seller.desc</code>（只填空）</td></tr>
               <tr><td>类目</td><td><code>cate_id / cate_pid / cate_ids</code>（来源映射表 → 叶子同名兜底 → 预检可新建）</td></tr>
               <tr><td>商品描述</td><td><code>name</code>，并同步 <code>seo_title / seo_keywords / seo_desc</code></td></tr>
-              <tr><td>封装</td><td>未入库</td></tr>
               <tr><td>库存</td><td><code>stock</code></td></tr>
               <tr><td>近期销量</td><td><code>sales</code></td></tr>
               <tr><td>最小起订</td><td><code>moq</code></td></tr>
@@ -112,9 +111,6 @@
               <tr><td>毛重</td><td><code>weight</code>（kg，提取数值）</td></tr>
               <tr><td>图片链接</td><td>服务器下载 <code>/storage/product/&lt;型号&gt;/img_1.jpg</code> → <code>slider_image</code> + <code>logoimg</code>(水印) + <code>media</code></td></tr>
               <tr><td>数据手册PDF链接</td><td>后台队列下载 <code>datasheet.pdf</code> → <code>epdf</code>（<code>ppdf</code> 同值）</td></tr>
-              <tr><td>关联(替代产品)型号</td><td>追加进 <code>rsku</code>（竖线分隔）</td></tr>
-              <tr><td>详情链接</td><td>未入库</td></tr>
-              <tr><td>简介/备注</td><td>未入库</td></tr>
               <tr><td>参数</td><td><code>attrs</code>（品牌首项）＋ 尽力匹配 <code>sp_goods_rule_selected</code>（前台筛选）</td></tr>
             </table>
             <p class="rules-note">每行同时固定写入：Product_Source（弹窗选择）、status=2、is_show=1、is_del=2、type=1、unit='PCS'、code（型号首字母）。</p>
