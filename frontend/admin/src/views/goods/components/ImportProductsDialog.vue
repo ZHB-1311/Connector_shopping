@@ -162,7 +162,7 @@
       </span>
     </div>
 
-    <div v-if="mode === 'crawler' && precheck && wizardStep >= 1" class="wizard">
+    <div v-if="mode === 'crawler' && precheck && wizardStep >= 1 && !jobFinished" class="wizard">
       <el-steps :active="wizardStep - 1" simple finish-status="success" class="wizard-steps">
         <el-step title="① 商户" />
         <el-step title="② 分类" />
@@ -257,12 +257,12 @@
     <p v-if="importing && progressMsg" class="progress-msg">{{ progressMsg }}</p>
 
     <!-- 爬虫模式：PDF 下载勾选（仅爬虫模式显示） -->
-    <div v-if="mode === 'crawler'" class="pdf-row">
+    <div v-if="mode === 'crawler' && !jobFinished" class="pdf-row">
       <el-checkbox v-model="downloadPdf" :disabled="importing">同时下载PDF数据手册</el-checkbox>
       <span class="res-hint">不勾 = 只导数据，PDF 以后再补（重导选「更新」即补）</span>
     </div>
 
-    <div class="source-row">
+    <div v-if="!jobFinished" class="source-row">
       <span class="source-label">是否为人工操作？</span>
       <el-radio-group v-model="isManual" :disabled="importing">
         <el-radio :value="true">是（Product_Source = 1）</el-radio>
@@ -277,7 +277,7 @@
       />
     </div>
 
-    <div class="dup-row">
+    <div v-if="!jobFinished" class="dup-row">
       <span class="source-label">库内已有同一 {{ mode === 'crawler' ? '型号' : 'SKU' }}：</span>
       <el-radio-group v-model="dupAction" :disabled="importing">
         <el-radio value="skip">跳过</el-radio>
@@ -374,8 +374,8 @@
   <teleport to="body">
     <div v-if="minimized" class="mini-widget" @click="expand">
       <div class="mini-head">
-        <!-- 标题统一叫「批量导入」，不再只提爬虫模式 -->
-        <span class="mini-title">批量导入·后台进行中</span>
+        <!-- 标题统一叫「批量导入」，状态后缀跟作业阶段走，完成后不再写「进行中」 -->
+        <span class="mini-title">批量导入·{{ miniTitle }}</span>
         <span class="mini-batch">{{ batchId }}</span>
       </div>
       <div class="mini-stage">
@@ -387,13 +387,13 @@
           已入库 {{ batchProgress.inserted }}<template v-if="batchProgress.failed">·失败 {{ batchProgress.failed }}</template>
         </el-tag>
       </div>
-      <div v-if="batchProgress && batchProgress.total" class="mini-bars">
-        <div class="mini-line">
+      <div v-if="batchProgress && batchProgress.total && !jobFinished" class="mini-bars">
+        <div v-if="batchProgress.total_img" class="mini-line">
           <span class="mini-lab">图片</span>
           <el-progress class="mini-bar" :percentage="pctOf(batchProgress.ok_img, batchProgress.total_img)" :stroke-width="6" :show-text="false" />
           <span class="mini-num">{{ batchProgress.ok_img }}/{{ batchProgress.total_img }}</span>
         </div>
-        <div class="mini-line">
+        <div v-if="batchProgress.total_pdf" class="mini-line">
           <span class="mini-lab">PDF</span>
           <el-progress class="mini-bar" :percentage="pctOf(batchProgress.ok_pdf, batchProgress.total_pdf)" :stroke-width="6" :show-text="false" />
           <span class="mini-num">{{ batchProgress.ok_pdf }}/{{ batchProgress.total_pdf }}</span>
@@ -506,6 +506,25 @@ function onDialogClosed() {
 }
 // 作业排队/执行中：主按钮禁用，防止重复提交
 const jobRunning = computed(() => jobStage.value === 'queued' || jobStage.value === 'running')
+
+// jobFinished：后台作业是否已经进入终态（完成/失败/取消）
+const jobFinished = computed(() => {
+  // 只有这三个状态算结束；排队和执行中保持 false，向导与选项照常显示
+  return ['done', 'failed', 'cancelled'].includes(jobStage.value)
+})
+// miniTitle：悬浮卡标题的状态后缀，不能再固定写「后台进行中」
+const miniTitle = computed(() => {
+  // 排队中给运营看「排队中」
+  if (jobStage.value === 'queued') return '排队中'
+  // 执行中给运营看「进行中」
+  if (jobStage.value === 'running') return '进行中'
+  // 失败直接标失败，避免和成功标签混在一起
+  if (jobStage.value === 'failed') return '失败'
+  // 完成后标「已完成」，资源若还在下载由 jobOutcome 另行提示
+  if (jobStage.value === 'done') return '已完成'
+  // 其它未知状态兜底为「进行中」
+  return '进行中'
+})
 
 // jobOutcome：把「作业阶段 + 行导入结果 + 资源下载结果」合成一句准确的结论
 // 目的：不能只要 worker 跑完就显示「数据导入完成」——行全部失败、或图片/PDF 大量下载失败时
