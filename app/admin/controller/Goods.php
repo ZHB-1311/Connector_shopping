@@ -426,6 +426,22 @@ class Goods extends Base
         return json(['code' => 200, 'data' => $progress]);
     }
 
+    /** crawlerStopResources：运营点「停止下载」时给批次写停止标记，worker 立即中断剩余资源任务 */
+    public function crawlerStopResources(\app\admin\service\CrawlerImportService $service)
+    {
+        $batch = trim((string) input('post.batch', ''));
+        if ($batch === '' || !preg_match('/^\d{8}_\d{6}_\d{3}$/', $batch)) {
+            return json(['code' => 400, 'msg' => '批次号不合法']);
+        }
+        $dir = $service::batchDir($batch);
+        if (!is_dir($dir)) {
+            return json(['code' => 404, 'msg' => '批次不存在']);
+        }
+        @file_put_contents($dir . 'stop.json', json_encode(['requested_at' => now()], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        $service::writeProgress($dir, ['stop_requested' => 1, 'updated_at' => now()]);
+        return json(['code' => 200, 'msg' => '已提交停止请求']);
+    }
+
     /**
      * 下载爬虫数据导入模板（20 列表头 + 「填写说明」工作表，列名与爬虫导出一致可回导）
      */

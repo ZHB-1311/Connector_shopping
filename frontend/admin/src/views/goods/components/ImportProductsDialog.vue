@@ -319,6 +319,8 @@
           <el-tag v-if="batchProgress.failed" type="danger" effect="plain">失败 {{ batchProgress.failed }}</el-tag>
         </template>
         <el-button link type="primary" @click="pollProgress(true)">刷新进度</el-button>
+        <el-button v-if="batchProgress && Number(batchProgress.pending) > 0 && !batchProgress.stopped && !stopRequested" link type="danger" :loading="stopping" @click="stopDownloads">停止下载</el-button>
+        <el-tag v-if="batchProgress && (batchProgress.stopped || stopRequested)" type="info" effect="plain">{{ batchProgress.stopped ? '已停止下载' : '正在停止…' }}</el-tag>
       </div>
       <div v-if="batchProgress && batchProgress.total" class="res-progress">
         <div v-if="batchProgress.total_img" class="res-line">
@@ -331,6 +333,7 @@
           <el-progress class="res-bar" :percentage="pctOf(batchProgress.ok_pdf, batchProgress.total_pdf)" :stroke-width="8" :show-text="false" />
           <span class="res-num">{{ batchProgress.ok_pdf }}/{{ batchProgress.total_pdf }} 个<template v-if="batchProgress.fail_pdf">（失败 {{ batchProgress.fail_pdf }}）</template></span>
         </div>
+        <div v-if="batchProgress.cancelled" class="res-recent">已取消 {{ batchProgress.cancelled }} 个资源下载（半截文件已清理）</div>
         <div v-if="recentText" class="res-recent">最近完成：{{ recentText }}</div>
       </div>
     </div>
@@ -444,6 +447,10 @@ const showFields = ref(false)
 const downloadPdf = ref(true)
 // addGlm：是否按行顺序给本次导入商品递增写入盖楼码
 const addGlm = ref(false)
+// stopping：停止下载按钮的提交中状态，防连点
+const stopping = ref(false)
+// stopRequested：前端已提交停止请求，等 worker 落定期间也隐藏按钮
+const stopRequested = ref(false)
 
 // ---- 标准模式专用状态（原逻辑不动） ----
 const resourceFiles = ref([])
@@ -566,6 +573,14 @@ const jobOutcome = computed(() => {
   if (rowOk === 0 && rowFail > 0) return { type: 'danger', text: `导入失败：${rowFail} 行全部未入库` }
   // 有部分行失败 → 部分成功
   if (rowFail > 0) return { type: 'warning', text: `部分成功：入库 ${rowOk} 行，失败 ${rowFail} 行` }
+  // 手动停止优先显示：明确是人为中断，不是资源失败
+  if (batchProgress.value?.stopped || stopRequested.value) {
+    // 请求已发出但 worker 还没落定 → 先说正在停止，不提前报完成
+    if (!batchProgress.value?.stopped) return { type: 'info', text: '已提交停止请求，正在中断剩余下载…' }
+    // 已取消数量由 worker 写入 progress，前端只做展示
+    const cancelled = Number(batchProgress.value?.cancelled || 0)
+    return { type: 'info', text: `数据已入库，资源下载已停止（${cancelled} 个未下载）` }
+  }
   // 资源还在下载 → 不要说全部完成
   if (resPending > 0) return { type: 'warning', text: `数据已入库，资源还剩 ${resPending} 个在下载` }
   // 资源有失败 → 如实提示
@@ -706,6 +721,9 @@ function reset() {
   downloadPdf.value = true
   // 盖楼码勾选跟随整体重置，避免换模式后残留
   addGlm.value = false
+  // 停止下载状态跟随整体重置
+  stopping.value = false
+  stopRequested.value = false
   precheckLoading.value = false
   precheckError.value = ''
   precheck.value = null
@@ -979,6 +997,9 @@ async function onCrawlerFilePicked(e) {
   wizardStep.value = 0
   // 换文件后盖楼码勾选复位，需运营重新确认新文件的起止号
   addGlm.value = false
+  // 换文件后停止下载状态复位
+  stopping.value = false
+  stopRequested.value = false
   batchId.value = ''
   batchProgress.value = null
   jobStage.value = ''
@@ -1412,6 +1433,27 @@ const recentText = computed(() => {
     .map((r) => `${r.sku}·${r.type === 'img' ? '图片' : 'PDF'}${r.ok ? '✓' : '✗'}`)
     .join('、')
 })
+
+// stopDownloads：点「停止下载」时给批次写标记，worker 在当前波次内中断并清理半截文件
+async function stopDownloads() {
+  // 没有批次号就不发请求
+  if (!batchId.value) return
+  // 已提交过就不再重复请求
+  if (stopRequested.value) return
+  // 置提交中，防止运营连点
+  stopping.value = true
+  try {
+    // 后端写 stop.json，worker 每 0.5 秒检查一次
+    await request.post('/admin/goods/crawlerStopResources', { batch: batchId.value })
+    // 前端先标记已提交，按钮立即隐藏，不必等 worker 落定
+    stopRequested.value = true
+    // 立刻拉一次进度，界面尽快反映停止结果
+    await pollProgress(true)
+  } finally {
+    // 无论成功失败都恢复按钮状态
+    stopping.value = false
+  }
+}
 
 async function pollProgress(showTip = false) {
   if (!batchId.value) return

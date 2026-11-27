@@ -78,6 +78,45 @@ function file_looks_complete(string $file, bool $isImg): bool
     return strncmp($head, '%PDF-', 5) === 0 && strpos($tail, '%%EOF') !== false;
 }
 
+/** read_stop_requested：读取批次停止标记（stop.json 由后台接口写入） */
+function read_stop_requested(string $dir): bool
+{
+    return is_file($dir . 'stop.json');
+}
+
+/** remove_part_files：删除被取消任务对应的半截下载文件，避免强杀残留 */
+function remove_part_files(\app\admin\service\CrawlerImportService $service, array $tasks, array $ids): void
+{
+    foreach ($ids as $id) {
+        $t = $tasks[$id] ?? null;
+        if (!is_array($t)) {
+            continue;
+        }
+        $isImg = ($t['type'] ?? '') === 'img';
+        $target = $isImg
+            ? $service->imageTarget((string) $t['sku'], (string) $t['url'])
+            : $service->pdfTarget((string) $t['sku']);
+        @unlink($target['file'] . '.part');
+    }
+}
+
+/** cancel_pending：把剩余任务记成「已取消」写进 done.jsonl，并清掉半截文件 */
+function cancel_pending(\app\admin\service\CrawlerImportService $service, string $dir, array $tasks, array &$doneIds, array $ids): void
+{
+    $append = '';
+    foreach ($ids as $id) {
+        if (isset($doneIds[$id])) {
+            continue;
+        }
+        $append .= json_encode(['id' => $id, 'ok' => false, 'cancelled' => true, 'msg' => '运营手动停止下载'], JSON_UNESCAPED_UNICODE) . "\n";
+        $doneIds[$id] = true;
+    }
+    if ($append !== '') {
+        @file_put_contents($dir . 'done.jsonl', $append, FILE_APPEND | LOCK_EX);
+    }
+    remove_part_files($service, $tasks, $ids);
+}
+
 /**
  * process_batch_resources：一个批次目录的资源任务，本轮按并行波次消化
  *
@@ -115,6 +154,9 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
             $d = json_decode(trim($ln), true);
             if (is_array($d) && !empty($d['id'])) {
                 $doneIds[$d['id']] = true;
+                if (!empty($d['cancelled'])) {
+                    continue;
+                }
                 $t = $tasks[$d['id']] ?? null;
                 $recent[] = ['sku' => $t['sku'] ?? $d['id'], 'type' => $t['type'] ?? '', 'ok' => !empty($d['ok'])];
             }
@@ -130,6 +172,13 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
             $pendingIds[] = $id;
         }
     }
+    if (read_stop_requested($dir)) {
+        // 运营已点停止：剩余任务直接记取消，下一轮 cron 不再捡回去下载
+        cancel_pending($service, $dir, $tasks, $doneIds, $pendingIds);
+        \app\admin\service\CrawlerImportService::writeProgress($dir, ['stopped' => 1, 'stop_requested' => 0]);
+        flush_counters($dir, $tasks, $doneFile);
+        return false;
+    }
     if (!$pendingIds) {
         flush_counters($dir, $tasks, $doneFile);   // 补一次计数（保留 stage/summary）
         return false;
@@ -137,9 +186,16 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
 
     $doneAppend = '';
     $processed = 0;
+    $cancelledIds = [];   // 本波被运营中断的 in-flight 任务，单独记「已取消」
 
     // ---- 按 12 路一波并行消化，直到本轮额度用完或没有待处理 ---- //
     while ($processed < MAX_TASKS_PER_ROUND && $pendingIds) {
+        if (read_stop_requested($dir)) {
+            // 波次之间收到停止请求：取消全部剩余任务并退出本轮循环
+            cancel_pending($service, $dir, $tasks, $doneIds, $pendingIds);
+            \app\admin\service\CrawlerImportService::writeProgress($dir, ['stopped' => 1]);
+            break;
+        }
         // 取下一波：跳过本轮内失败过的任务（它们留在队列里，下次 cron 调用再试 = 天然退避）
         $wave = [];
         $rest = [];
@@ -253,6 +309,17 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 if ($sel === -1) {
                     usleep(10000);
                 }
+                // 运营点停止后 0.5 秒内生效：摘掉所有未完成句柄，半截文件走统一清理
+                if (read_stop_requested($dir)) {
+                    foreach ($handles as $hid => $hh) {
+                        if (!$hh['aborted']) {
+                            $handles[$hid]['aborted'] = true;
+                            $cancelledIds[$hid] = true;
+                            curl_multi_remove_handle($mh, $hh['ch']);
+                        }
+                    }
+                    break;
+                }
                 // 墙钟守卫：本波超过 WAVE_MAX_SECONDS 仍未结束 → 把未完成的句柄强制摘掉，
                 // 记失败让路给下次 cron，绝不允许一波卡死拖住整个队列（曾致队列冻结 5 分钟以上）
                 if (time() - $waveStart >= WAVE_MAX_SECONDS) {
@@ -321,7 +388,10 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                     $ok = false;
                 }
             }
-            if ($ok) {
+            if (isset($cancelledIds[$id])) {
+                // 运营手动中断：记「已取消」而不是失败，不触发重试
+                $doneAppend .= json_encode(['id' => $id, 'ok' => false, 'cancelled' => true, 'msg' => '运营手动停止下载'], JSON_UNESCAPED_UNICODE) . "\n";
+            } elseif ($ok) {
                 $doneAppend .= json_encode(['id' => $id, 'ok' => true], JSON_UNESCAPED_UNICODE) . "\n";
             } else {
                 // 失败：计数 +1；没到上限保持 pending（下次 cron 调用再试），到上限记永久失败
@@ -332,6 +402,10 @@ function process_batch_resources(\app\admin\service\CrawlerImportService $servic
                 }
             }
             $processed++;
+        }
+        // 被中断的任务再兜底清一次 .part（正常分支已 unlink，强杀残留也在这里扫掉）
+        if ($cancelledIds) {
+            remove_part_files($service, $tasks, array_keys($cancelledIds));
         }
 
         // ---- 每波落盘一次 + 刷计数（一波 12 个几秒内完成，进度条滚动流畅） ---- //
@@ -368,6 +442,9 @@ function flush_counters(string $dir, array $tasks, string $doneFile): void
             $d = json_decode(trim($ln), true);
             if (is_array($d) && !empty($d['id'])) {
                 $doneIds[$d['id']] = true;
+                if (!empty($d['cancelled'])) {
+                    continue;
+                }
                 $t = $tasks[$d['id']] ?? null;
                 $recent[] = ['sku' => $t['sku'] ?? $d['id'], 'type' => $t['type'] ?? '', 'ok' => !empty($d['ok'])];
             }
@@ -396,12 +473,25 @@ function write_counters(string $dir, array $tasks, array $doneIds, array $recent
             $isImg ? $okImg++ : $okPdf++;
         }
     }
-    // 永久失败单独数：done.jsonl 里带 final 标记的（从 ok 里扣除）
+    // 永久失败与手动取消单独数：从 ok 里扣除，取消不算失败
+    $cancelled = 0;
     if (is_file($dir . 'done.jsonl')) {
         foreach (preg_split('/\r?\n/', (string) @file_get_contents($dir . 'done.jsonl')) as $ln) {
             $d = json_decode(trim($ln), true);
-            if (is_array($d) && !empty($d['id']) && !empty($d['final'])) {
-                $t = $tasks[$d['id']] ?? ['type' => ''];
+            if (!is_array($d) || empty($d['id'])) {
+                continue;
+            }
+            $t = $tasks[$d['id']] ?? ['type' => ''];
+            if (!empty($d['cancelled'])) {
+                $cancelled++;
+                if (($t['type'] ?? '') === 'img') {
+                    $okImg--;
+                } else {
+                    $okPdf--;
+                }
+                continue;
+            }
+            if (!empty($d['final'])) {
                 if (($t['type'] ?? '') === 'img') {
                     $failImg++;
                     $okImg--;
@@ -414,8 +504,9 @@ function write_counters(string $dir, array $tasks, array $doneIds, array $recent
     }
     \app\admin\service\CrawlerImportService::writeProgress($dir, [
         'total'      => count($tasks),
-        'done_ok'    => max(0, $doneAll - $failImg - $failPdf),
+        'done_ok'    => max(0, $doneAll - $failImg - $failPdf - $cancelled),
         'done_fail'  => $failImg + $failPdf,
+        'cancelled'  => $cancelled,
         'pending'    => max(0, count($tasks) - $doneAll),
         'total_img'  => $totalImg,
         'ok_img'     => max(0, $okImg),
