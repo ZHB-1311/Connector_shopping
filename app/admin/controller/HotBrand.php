@@ -30,16 +30,14 @@ class HotBrand extends Base
     }
 
     /**
-     * buildRow：把表单提交值收敛为表内白名单字段；非 A-Z 首字母归 #，非法状态兜底为显示
+     * buildRow：把表单提交值收敛为表内白名单字段；首字母按品牌名自动推导（不再读表单 code），非法状态兜底为显示
      */
     private function buildRow(array $post): array
     {
         // 品牌名去掉首尾空格，空串会在调用方被拒绝
         $row['name'] = trim((string) ($post['name'] ?? ''));
-        // 首字母统一转大写并只留一个字符
-        $code = strtoupper(trim((string) ($post['code'] ?? '')));
-        // 数字/中文等非法首字母归到前台的 # 分组
-        $row['code'] = ($code >= 'A' && $code <= 'Z') ? $code : '#';
+        // 首字母不再手填：按名称自动推导（括号中文 > 中文跳省名/直辖市 > 英文首字母），推不出归 #
+        $row['code'] = hotBrandCode($row['name']);
         // 公司简介允许为空
         $row['summary'] = (string) ($post['summary'] ?? '');
         // 外链只接受字符串，防止前端传数组

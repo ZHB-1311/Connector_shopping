@@ -42,13 +42,10 @@
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="(s)=>{pageSize=s; page=1; load()}" @current-change="(p)=>{page=p; load()}" />
 
-    <!-- 弹窗：新增/编辑共用一套表单；首字母只允许 1 个字符，logo 用地址输入并实时预览 -->
+    <!-- 弹窗：新增/编辑共用一套表单；首字母由后端按名称自动推导（不提供手填），logo 用地址输入并实时预览 -->
     <el-dialog v-model="dialogVisible" :title="(editing ? '编辑' : '新增') + ' · 热销品牌'" width="560px" destroy-on-close>
       <el-form ref="formRef" :model="form" label-width="100px" :rules="formRules">
         <el-form-item label="品牌名称" prop="name"><el-input v-model="form.name" /></el-form-item>
-        <el-form-item label="首字母" prop="code">
-          <el-input v-model="form.code" maxlength="1" placeholder="A-Z，其它填 #" style="width:120px" />
-        </el-form-item>
         <el-form-item label="公司简介" prop="summary">
           <el-input v-model="form.summary" type="textarea" :rows="3" />
         </el-form-item>
@@ -83,11 +80,10 @@ import { useCrudPage } from '@/composables/useCrudPage'
 import ImageUploader from '@/components/ImageUploader.vue'
 
 // fields：弹窗要提交的字段清单，key 必须与后端白名单列名严格一致
+// 注意：首字母 code 不在提交清单里——后端按品牌名自动推导，表格里的首字母列展示的就是推导结果
 const fields = [
   // 品牌名必填，前台 A-Z 列表直接展示它
   { key: 'name', label: '品牌名称', type: 'text', required: true },
-  // 首字母 A-Z 单字符，数字/中文填 # 会归到前台最后一组
-  { key: 'code', label: '首字母', type: 'text', required: true, default: '#' },
   // 公司简介只在详情页使用，允许留空
   { key: 'summary', label: '公司简介', type: 'textarea' },
   // 外链是前台品牌名的点击目标

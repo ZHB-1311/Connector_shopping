@@ -1144,6 +1144,62 @@ function getEnFirstChars($string)
 
 
 /**
+ * hotBrandCode：按热销品牌名称推导首字母——括号里有中文取括号内中文；纯中文跳过省/市/直辖市前缀；英文取首字母；推不出来归 #
+ * 供后台 HotBrand::buildRow 与 scripts/backfill_hot_brand_code.php 共用（后者内嵌了一份拷贝，改动需两处同步）
+ * @param string $name 品牌名称
+ * @return string A-Z 单字母；空名/数字开头/生僻字等推不出来的返回 '#'
+ */
+function hotBrandCode(string $name): string
+{
+    // 去首尾空格；空名直接归前台最后一组 #
+    $name = trim($name);
+    // 空名没有可推导的内容
+    if ($name === '') return '#';
+
+    // 抓所有括号对（中英文括号都认），括号里含汉字的那段优先——规则3：ACES(宏致) 按「宏致」算而不是按 A
+    if (preg_match_all('/[（(]([^（）()]*)[）)]/u', $name, $ms)) {
+        // 多段都含中文时取最后一段（常见「英文名(中文别名)」中文在末尾）
+        $pick = '';
+        foreach ($ms[1] as $seg) {
+            // 去空格后再判断是否真含汉字，纯英文括号（如 AFSI(Amphenol...)）不切换
+            $seg = trim($seg);
+            // 含汉字才认定为中文别名
+            if ($seg !== '' && preg_match('/[\x{4e00}-\x{9fff}]/u', $seg)) {
+                // 循环覆盖成更靠后的中文段，保证取到最后一个
+                $pick = $seg;
+            }
+        }
+        // 找到了含中文的括号段就改用它参与后面的推导（括号里也可能带省名，继续走下面的剥离）
+        if ($pick !== '') $name = $pick;
+    }
+
+    // 规则1：首字符是英文字母 → 直接取大写首字母，逻辑与旧版一致
+    $first = mb_substr($name, 0, 1, 'utf-8');
+    // A-Z 或 a-z 开头都认作英文名
+    if (preg_match('/[A-Za-z]/u', $first)) {
+        // 统一大写，作为前台分组键
+        return strtoupper($first);
+    }
+
+    // 规则2：中文开头 → 循环剥掉开头的行政区划前缀，「广东省深圳市」这种叠加也能剥干净；直辖市短名一并剥
+    do {
+        // 每轮剥一段以「省/市/自治区/自治州/地区/盟/特别行政区」结尾的前缀，或上海/北京/天津/重庆四个直辖市
+        $name = preg_replace('/^(?:[\x{4e00}-\x{9fff}]{1,8}?(?:省|市|自治区|自治州|地区|盟|特别行政区)|上海|北京|天津|重庆)/u', '', $name, 1, $cnt);
+        //剥到没有可剥的前缀为止
+    } while ($cnt > 0);
+
+    // 剥完取第一个字
+    $ch = mb_substr(trim($name), 0, 1, 'utf-8');
+    // 不是汉字（数字、符号、空名等）不做拼音转换，直接归 #，也避开 getFirstCharter 里 gb2312 转换的坑
+    if ($ch === '' || !preg_match('/[\x{4e00}-\x{9fff}]/u', $ch)) return '#';
+    // 用 GB2312 区位表把汉字转成拼音首字母
+    $letter = getFirstCharter($ch);
+    // 生僻字转不出来时归 #，避免返回 null 破坏前台分组
+    return $letter ?: '#';
+}
+
+
+/**
  * @param $str
  * @return string
  */
