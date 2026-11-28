@@ -47,6 +47,16 @@ function db(): PDO
 
 // ===== 以下两个函数与 app/common.php 保持一致（2026-11-28 版）；common.php 若改规则，这里必须同步 =====
 
+// HOT_BRAND_REGIONS：行政区划前缀白名单（剥省名/市名用），与 app/common.php 保持一致，按字节长度倒序排列
+if (!defined('HOT_BRAND_REGIONS')) {
+    define('HOT_BRAND_REGIONS', ['新疆维吾尔自治区', '广西壮族自治区', '宁夏回族自治区', '香港特别行政区', '澳门特别行政区', '内蒙古自治区', '呼和浩特市', '乌鲁木齐市', '西藏自治区', '黑龙江省', '石家庄市', '呼和浩特', '哈尔滨市', '乌鲁木齐', '张家港市', '连云港市', '马鞍山市', '河北省', '山西省', '辽宁省', '吉林省', '黑龙江', '江苏省', '浙江省', '安徽省', '福建省', '江西省', '山东省', '河南省', '湖北省', '湖南省', '广东省', '海南省', '四川省', '贵州省', '云南省', '陕西省', '甘肃省', '青海省', '台湾省', '北京市', '上海市', '天津市', '重庆市', '石家庄', '太原市', '沈阳市', '长春市', '哈尔滨', '南京市', '杭州市', '合肥市', '福州市', '南昌市', '济南市', '郑州市', '武汉市', '长沙市', '广州市', '南宁市', '海口市', '成都市', '贵阳市', '昆明市', '拉萨市', '西安市', '兰州市', '西宁市', '银川市', '深圳市', '东莞市', '佛山市', '珠海市', '中山市', '惠州市', '汕头市', '江门市', '湛江市', '茂名市', '肇庆市', '潮州市', '揭阳市', '苏州市', '无锡市', '常州市', '南通市', '昆山市', '张家港', '徐州市', '扬州市', '泰州市', '镇江市', '淮安市', '盐城市', '连云港', '宁波市', '温州市', '绍兴市', '嘉兴市', '金华市', '义乌市', '余姚市', '慈溪市', '台州市', '诸暨市', '厦门市', '泉州市', '漳州市', '莆田市', '宁德市', '赣州市', '芜湖市', '马鞍山', '青岛市', '烟台市', '威海市', '潍坊市', '淄博市', '临沂市', '济宁市', '日照市', '大连市', '鞍山市', '丹东市', '营口市', '大庆市', '唐山市', '保定市', '廊坊市', '沧州市', '邯郸市', '大同市', '包头市', '洛阳市', '株洲市', '湘潭市', '岳阳市', '常德市', '桂林市', '柳州市', '遵义市', '绵阳市', '德阳市', '宜宾市', '宝鸡市', '咸阳市', '内蒙古', '河北', '山西', '辽宁', '吉林', '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南', '湖北', '湖南', '广东', '海南', '四川', '贵州', '云南', '陕西', '甘肃', '青海', '台湾', '北京', '上海', '天津', '重庆', '太原', '沈阳', '长春', '南京', '杭州', '合肥', '福州', '南昌', '济南', '郑州', '武汉', '长沙', '广州', '南宁', '海口', '成都', '贵阳', '昆明', '拉萨', '西安', '兰州', '西宁', '银川', '深圳', '东莞', '佛山', '珠海', '中山', '惠州', '汕头', '江门', '湛江', '茂名', '肇庆', '潮州', '揭阳', '苏州', '无锡', '常州', '南通', '昆山', '徐州', '扬州', '泰州', '镇江', '淮安', '盐城', '宁波', '温州', '绍兴', '嘉兴', '金华', '义乌', '余姚', '慈溪', '台州', '诸暨', '厦门', '泉州', '漳州', '莆田', '宁德', '赣州', '芜湖', '青岛', '烟台', '威海', '潍坊', '淄博', '临沂', '济宁', '日照', '大连', '鞍山', '丹东', '营口', '大庆', '唐山', '保定', '廊坊', '沧州', '邯郸', '大同', '包头', '洛阳', '株洲', '湘潭', '岳阳', '常德', '桂林', '柳州', '遵义', '绵阳', '德阳', '宜宾', '宝鸡', '咸阳', '广西', '西藏', '宁夏', '新疆', '香港', '澳门']);
+}
+
+// HOT_BRAND_L2_PINYIN：GB2312 二级字库逐字拼音首字母表（生成方式与 app/common.php 相同：pinyin-pro 逐字最常用读音）
+if (!defined('HOT_BRAND_L2_PINYIN')) {
+    define('HOT_BRAND_L2_PINYIN', 'CQWGNSPGCGN?GYPBTYYZDXYKYGTZJNNJQMBSGZSCYJSYYFPGKBZGYDYWJKGKLJYWKPJQHYJWRDZLSYMRYPYWWCCKZNKYYGTTNJJ?YKKZYTCJNMCYLQLYPYSFQRPZSLWBTGKJFYXJWZLTBNCXJJJJTXDTTSQZYCDXXHGCKBPHFFSSTYBGMXLPBYLLBHLXSMZMYJHS?JNGHDZQYKLGJHSGQZHXQGK?ZZWYSCSCJXY?YX?DZPMDSSMZJZQJYZCJJFWQJBYZBXGZNZCPWHWXHQKMWFBPBYDTJZZKXHYLYGCFPTYJYYZPSZLFCHMQSHGMXXSXJYKDCSBBQB?FSJYHXWGZKPYLQBGLDLCDTNM?YDDKSSNGYCSGXLYZ?YPNPTSDKDYLHGYMYLCXPY?JNDQJWXQXFYYFJL?JPZRXCCQWQQSBZKYMGPLBMJRQCFLNYMYQMTQYRBZJTHZTQFRXQHXMQJCJLYQGJMSHZKBSWY?MYLTXPSYDSWLYCJQXSJNQBSCTYHBFTDCYZDJWYGHQFSXWCKQKX?BPTLPXJZSRM?BWHJLBJSLYYSMDXLCLQKXLHXJRZJMFQHXHWYWSBHTRXXGLHQHFNMGYKLDYXZPWLGGSMTCFP?JJZYLJTY?NJGBJPLQGDZYQY?XBKYS?CJSZNSLYZHZXLZCGHPXZHZNYTDSBCJKDLZ?YFFYDL?BBGQYZKXGLDNDNYSKJSHDLYXBCGYXYPKDJMMZNGMMCLGWZSZXZJFZNMLZZTHCSYDBDLLSCDDNLKJYKJSYCJLKWHQ?SDKNHCSG??HD??SHTCPLCPQYBSDMPJLPZJ?QLCDHJJYSPRCHNWJNLHLYYQYHWZPTCZGWWMZFFJQQQQYX?CLBHKDJXDGMMYDQXZLLSYGXGKJRYWZWYCLZMSSJZLDBYDCPCXYHLXCHYZJQSQQ?GMNYXPFRKSSBJLYXYSYGLNSCMHCWWMNZJJLXXHCHSYZSTTXRYCYXBYHCSMXJSZNPWGPXXT?YBG?JCXLYXDCCWZ?CWKCCSBNHCPDYZNFCYYTYCKXKYBSQKKYTQQXFCWCHCYK?LZQBSQYJQCCLMTHSYWHMKTLKJLYCXWH?QQHTQKPPQSQSCFYMMDMGBWHWLGSLLYSDLMLXPTHMJHWLJZYHZJXHTXJLHXRSWLWZJCBXMHZQXSDZPMGFCSGLSXYMQSHXPJXWMYZKSMYPLRTHBXFTPMHYXLCHLHLZYLXGSSSSTCLSLDCLRPBHZHXYYFHBMGDMYCNQQWLQHJJCYWJZY?JJDHPBLQXTQKWHLCHQX?GTLXLJXMSLJHTZKZJ?CXJCJNMFBYCSFYWYBJZGNYSDZSQYRSLJPCLPWXSDW?JBJCBCN?YTWGMP?PCLYQPCLZXSBNMSGGFNZJJBZSFZYNDXHPLQKZCZW?LSPCCJXSYZHWKYPSGXFZFCDKHJGXTLQFSGDSLQWZKXTMHSBGZMJZRGLYJBPMLMSXLZJQQHZYJCZYDJWBMJKLDDPMJ?GXYHYLXHLQYQHKYCWCJMYYXN?TJHYCCXZPCQLBZWWYTWSQCMLPMYRJCCCXFPZNZZLJPLXXYZTZLGDLTCKLYRZZGQTGJHHGJLJ?XFGFJZSLCFDQZLCLGJDJCSNZLLJPJQDCCLCJXMYZFTSXGCGSBRZXJQQCCZHGYQTJQQLZXJYLYLBCY?MCSTYLPDJBYR?GKLZYZHLYSZQLZNWCZCLLWJQJJJKDGJZ?LBBZPPGLGHTGZXYJHZMYCNQSYCYHBHGXK?MTXYXNBSKYZZGJZLQJDFCJXDYGJQJJPMGWGJJJPKQSBGBMMCJSSCLPQPDXCDYYKYPCJDDYYGYWRHJRTGZNYQLDKLJSZZGZQZJGDYKSGPZMTLCPWNJYFYZDJCNMW?SCYGLBTZCGMSSLLYXQSXXBSJSBBSGGHFJLWPMZJNLYYWDQSHZXTYYWHMCYHYWDBXBTLMSYYYFSXJCHTXXLHJHFSSXZQHFZMZCZTQCXZXRTTDJHNNYZQQMTQDMMGYYTXMJGDHCDYZBFF?LLZTDLTFXMXQZDNGWQDBDCZJDXBZGSQQDDJCMBKZFFXMKDMDSYYSZCMLJDSYNSPRSKMKMPCKLGTBQTFZSWTFGGLYPLLJZHGJJGYPZLTCSMCNBTJBQFKTHBYZGKPBBYMTDSSXTBNPDKL?YCJNYDDYKZTDHQHSYZSCT?RLLTKZLG?CLLKJLQJ?QNBDKKGHPJTZQKS?CSH?LQFMMGJNLYJBBTMLYZXDTJPLDLPCQDHZYCBZSCZBZMSLJFLKRZJSNFRGJHXPDHYJYBZGDLQCS?ZGXLBLHYXTWM?BCH?CMWYJYZLLJJYHLGNDJLSLYGKDZPZXJYYZLWCXSZFGWYYDLYHCLJSCMBJHBLYZLYCBLYDPDQYSXQZBYTDKYXJYYCNRJMPDJGKLCLJBCTBJDDBBLBLCZQRPPXJCJLZCSHLT?LJNMDDDLNGK?QHQHJHYKH?ZNMSHRPHQQJCHGMFPRXHJGDYCHGKLYRZQLCYQJNZSQTKQJYMSZSWLCFQQQXYFGGYPTQWLMCRNFKKFSYYLYBMQ?MMMYXCTPSHCPTXXZZSMPHPSHMCLMLDQFYQXSZYJDJJZZHQPDSZGLSTJBCKBXYQZYSGPSXJZQZRQTBDKYXZKHHGFLBCSMDLDGDZDBLZYYCXNNCSYBZBFGLZZXSWMSCCMQNJQSBDQSJTXXMBLTXZCLZSHZCXRQJGJYLXZFJPHYMZQQYDFQJJLZZNZJCDGZYGCTXMZYSCTLKPHTXHTLBJXJLXSCDQXCBBTJFQZFSLTJBTKQBXXJJLJCHCZDBZJDCZJDCPRNPQCJPFCZLCLZXZDMXMPHJSGZGSZZQLYLWTJPFSY?XMCJBTZYYCWMYTZSJJLQCQLWZM?LBXYFBPNLSFHTGJW?JJXXGLLJSTGSHJQLZFKCGNNDSZFD?QFHBS?QTGYLBXMMYJSZLDYDQMJJRGBJTKHDHGKBLQKBDMBYLXWCXYTTYBKMRTJZXQJBHLMHMJJZMQ?SLDCYXYQDLQC?FYWYXQHZ');
+}
+
 // gbFirstCharter：取单个汉字的拼音首字母——GB2312 区位表法，与 common.php::getFirstCharter 同实现
 function gbFirstCharter(string $str): string
 {
@@ -134,24 +144,48 @@ function hotBrandCodeLocal(string $name): string
         return strtoupper($first);
     }
 
-    // 规则2：中文开头 → 循环剥掉开头的行政区划前缀，「广东省深圳市」叠加也能剥干净；直辖市短名一并剥
+    // 规则2：中文开头 → 循环剥掉开头的行政区划前缀（白名单法，可叠加如「广东省深圳市」），见 HOT_BRAND_REGIONS 注释
     do {
-        // 每轮剥一段以「省/市/自治区/自治州/地区/盟/特别行政区」结尾的前缀，或上海/北京/天津/重庆
-        $stripped = preg_replace('/^(?:[\x{4e00}-\x{9fff}]{1,8}?(?:省|市|自治区|自治州|地区|盟|特别行政区)|上海|北京|天津|重庆)/u', '', $name, 1, $cnt);
-        // /u 遇到非法 UTF-8 会返回 null，按剥不动处理并退出，防止死循环
-        if ($stripped === null) break;
-        // 用剥完的结果继续下一轮
-        $name = $stripped;
-        // 剥到没有可剥的前缀为止
-    } while ($cnt > 0);
+        // 记录本轮剥之前的内容，用于判断是否已剥到头
+        $before = $name;
+        // 逐个尝试白名单前缀（已按长度倒序，长名先命中）
+        foreach (HOT_BRAND_REGIONS as $p) {
+            // 以该行政区名开头就剥掉这一段
+            if (str_starts_with($name, $p)) {
+                // 剥掉命中的前缀（前缀本身是完整 UTF-8 字符串，按字节截不会截半个字）
+                $name = substr($name, strlen($p));
+                // 剥到一次就重开一轮，处理叠加前缀
+                break;
+            }
+        }
+        // 白名单全不命中（剥不动）就结束循环
+    } while ($name !== $before);
 
     // 剥完取第一个字
     $ch = mb_substr(trim($name), 0, 1, 'utf-8');
     // 不是汉字（数字、符号、空名等）不做拼音转换，直接归 #
     if ($ch === '' || !preg_match('/[\x{4e00}-\x{9fff}]/u', $ch)) return '#';
-    // 用 GB2312 区位表转拼音首字母
+    // 先用 GB2312 区间表（一级字库）转拼音首字母
     $letter = gbFirstCharter($ch);
-    // 生僻字转不出来归 #
+    // 区间表查不到（二级字库字，如 皓/鑫/瀚/钿）时走二级逐字表补查
+    if ($letter === '') {
+        // 把汉字转成 GB2312 双字节拿区位码
+        $gb = @iconv('UTF-8', 'gb2312', $ch);
+        // 转换成功、确为双字节、且行号落在二级区 0xD8-0xF7 才查逐字表
+        if ($gb !== false && strlen($gb) === 2) {
+            // hi=行号 lo=列号
+            $hi = ord($gb[0]);
+            $lo = ord($gb[1]);
+            // 行列都在二级字库范围内才合法
+            if ($hi >= 0xD8 && $hi <= 0xF7 && $lo >= 0xA1 && $lo <= 0xFE) {
+                // 按（行-0xD8）*94+（列-0xA1）索引取表内字母
+                $l2 = HOT_BRAND_L2_PINYIN[($hi - 0xD8) * 94 + ($lo - 0xA1)] ?? '?';
+                // '?' 或空都视为推不出来，保持空串让下面归 #
+                $letter = ($l2 !== '?' && $l2 !== '') ? $l2 : '';
+            }
+        }
+    }
+    // 推不出来归 #
     return $letter !== '' ? $letter : '#';
 }
 
