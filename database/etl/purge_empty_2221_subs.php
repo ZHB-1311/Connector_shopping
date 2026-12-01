@@ -1,5 +1,6 @@
 <?php
-// purge_empty_2221_subs：删除「连接器2(2221)」下前台可见商品数为 0 的二级分类（用户 2026-12-01 选 B）
+// purge_empty_root_subs：删除指定根下前台可见商品数为 0 的二级分类
+//   用法：php purge_empty_root_subs.php [--root=2443] [--backup|--apply]   （backup 用 root，apply 用 www）
 // 判定：cateLiveCounts 同口径（cate_ids 展开 + is_show=1 + is_del=2）为 0
 // 强制拦截：任何商品行（含隐藏/下架）仍引用该分类、或有三级子类、或被其它业务表引用 → 跳过不删
 // 用法：php purge_empty_2221_subs.php [--backup|--apply]   （backup 用 root，apply 用 www）
@@ -9,8 +10,10 @@ use think\facade\Db;
 $app = new \think\App('/www/wwwroot/new.dzyjzj.com/');
 $app->initialize();
 
-$ROOT = 2221;                                                     // 连接器2
-$args = getopt('', ['backup', 'apply']);
+$args = getopt('', ['root:', 'backup', 'apply']);
+$ROOT = (int)($args['root'] ?? 2221);                              // 目标根（默认 连接器2）
+$rootRow = Db::name('goods_cate')->where('id', $ROOT)->field('id,pid,name')->find();
+if (!$rootRow || (int)$rootRow['pid'] !== 0) { fwrite(STDERR, "根 $ROOT 不存在或不是一级根，停止\n"); exit(1); }
 $doBackup = isset($args['backup']);
 $doApply = isset($args['apply']);
 $dir = '/www/wwwroot/backups/new.dzyjzj.com/database';
@@ -45,7 +48,7 @@ foreach ($all as $c) {
     $zero[] = $c;                                                        // 安全可删
 }
 echo ($doApply ? "== APPLY ==\n" : "== DRY-RUN ==\n");
-echo "2221 二级总数: " . count($all) . "；零分类可删: " . count($zero) . "；跳过: " . count($skip) . "\n";
+echo "根 $ROOT 二级总数: " . count($all) . "；零分类可删: " . count($zero) . "；跳过: " . count($skip) . "\n";
 foreach ($skip as $id => $why) echo "  跳过 $id: $why\n";
 
 if (!$zero) exit;
@@ -53,12 +56,12 @@ if (!$zero) exit;
 if ($doBackup) {
     $pw = trim(shell_exec('docker exec mysql8-new printenv MYSQL_ROOT_PASSWORD'));
     $ids = implode(',', array_column($zero, 'id'));
-    $bk = "$dir/purge_2221_subs_{$ts}.sql.gz";
+    $bk = "$dir/purge_{$ROOT}_subs_{$ts}.sql.gz";
     shell_exec("docker exec mysql8-new mysqldump -uroot -p" . escapeshellarg($pw) . " --no-create-info --complete-insert --skip-extended-insert nshop_tp8_v2 sp_goods_cate --where=\"id IN ($ids)\" | gzip > $bk");
     $cnt = (int)trim(shell_exec("zcat $bk | grep -c '^INSERT INTO'"));
     echo "备份 $bk 行数=$cnt（期望 " . count($zero) . "）\n";
     if ($cnt !== count($zero)) { fwrite(STDERR, "备份行数不符，停止\n"); exit(2); }
-    $rb = "$dir/purge_2221_subs_rollback_{$ts}.sql";
+    $rb = "$dir/purge_{$ROOT}_subs_rollback_{$ts}.sql";
     file_put_contents($rb, "-- 回滚用：备份文件 $bk\n-- 恢复命令（root）：zcat $bk | docker exec -i mysql8-new mysql -uroot -p\"\$PW\" nshop_tp8_v2\n");
     echo "回滚说明 $rb\n";
 }
@@ -67,7 +70,7 @@ if ($doApply) {
     $ids = array_column($zero, 'id');
     Db::startTrans();
     try {
-        $n = Db::name('goods_cate')->whereIn('id', $ids)->where('pid', $ROOT)->delete();   // 只删 2221 下的，二次保护
+        $n = Db::name('goods_cate')->whereIn('id', $ids)->where('pid', $ROOT)->delete();   // 只删该根下的，二次保护
         Db::commit();
         echo "已删除 $n 个二级\n";
     } catch (\Throwable $e) {
