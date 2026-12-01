@@ -293,6 +293,31 @@ class CateService
             }
             $pid = (int) GoodsCate::where('id', $pid)->value('pid');
         }
+        // 分流根（连接器2~7）：模板是从源分类（409 等）复制来的，name 带 [fork:源模板id] 标记；
+        // 商品已选值仍挂在源模板的 item/val 上，而源模板不在本分类的父链里，
+        // 故把源模板及其「同源兄弟模板」（同一源分类下的其它子类模板）一并纳入，
+        // 否则面板全灰、筛选 0 结果。
+        $forkTplIds = [];
+        foreach ($tplIds as $tid) {
+            $tname = (string) GoodsRuleTpl::where('id', $tid)->value('name');
+            if (preg_match('/\[fork:(\d+)\]/', $tname, $m)) {
+                $forkTplIds[] = (int) $m[1];                           // 源模板 id
+            }
+        }
+        if ($forkTplIds) {
+            $srcCids = GoodsRuleTpl::whereIn('id', $forkTplIds)->column('cid');   // 源模板所属分类
+            if ($srcCids) {
+                // 源分类自身的模板 + 源分类的父类目模板 + 源分类下所有子类模板
+                $srcParents = GoodsCate::whereIn('id', $srcCids)->column('pid');
+                $srcGrand = GoodsCate::whereIn('pid', $srcCids)->column('id');
+                $tplCids = array_values(array_unique(array_filter(array_merge($srcCids, $srcGrand, $srcParents))));
+                foreach (GoodsRuleTpl::whereIn('cid', $tplCids)->column('id') as $t) {
+                    if (!in_array((int) $t, $tplIds, true)) {
+                        $tplIds[] = (int) $t;
+                    }
+                }
+            }
+        }
         // 向下：父类目页（连接器/端子/按键开关）要把子类模板一并纳入，
         // 否则商品的规格值挂在子类模板上，父页面按父模板的选项 id 统计恒为 0（筛不出、全灰）。
         $childCids = GoodsCate::where('pid', $cateId)->column('id');
@@ -1245,9 +1270,12 @@ class CateService
 
         if ($cateId == 0) {
 
+            // limit 必须显式给足：getAllList 默认只取 500 条，而分类总数已达 1,727
+            //（新增 连接器2~7 各带 237 个二级），默认值会把 id 较大的新一级/二级截断，
+            // 表现为「新分类不显示、子分类只挂出 39 个」。
             $alllist = $cateModel->getAllList([
                 'status' => 1,
-            ], 'id,name,pid,amount', 'sort asc, id asc')['data'];
+            ], 'id,name,pid,amount', 'sort asc, id asc', 5000)['data'];
 
             $cclist = $alllist->toArray();
             foreach ($cclist as &$row) {
@@ -3127,9 +3155,10 @@ private function calculateKeywordWeight($keywordLength)
     function getPosteCate()
     {
         $cateModel = new GoodsCate();
+        // 同 buildOneCateList：分类总数 1,727，默认 500 会截断新加的一级/二级
         $alllist = $cateModel->getAllList([
             'status' => 1,
-        ], 'id,name,pid,amount', 'sort asc, id asc')['data'];
+        ], 'id,name,pid,amount', 'sort asc, id asc', 5000)['data'];
 
         $cclist = $alllist->toArray();
         $blist = $this->buildCategoryTree($cclist, 0);
