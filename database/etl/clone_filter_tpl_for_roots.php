@@ -36,6 +36,11 @@ foreach (Db::name('goods_cate')->where('pid', $SRC)->field('id,name')->select()-
 // ② 收集待建模板：目标根下有商品的二级
 $plan = [];
 foreach ($ROOTS as $root) {
+    // 根自身也要建模板：proFilter 找不到本分类/父分类模板会直接返回空，一级页就显示「暂无可筛选条件」
+    if (!empty($srcTplByCid[$SRC])) {
+        $rc = Db::name('goods_cate')->where('id', $root)->field('id,name')->find();
+        $plan[] = ['root' => 0, 'cate' => (int)$root, 'name' => (string)$rc['name'], 'tpl' => $srcTplByCid[$SRC], 'isRoot' => true];
+    }
     $subs = Db::name('goods_cate')->where('pid', $root)->field('id,name')->select()->toArray();
     foreach ($subs as $s) {
         $n = Db::query("SELECT COUNT(*) c FROM sp_goods WHERE is_del=2 AND cate_id=?", [(int)$s['id']])[0]['c'];
@@ -49,7 +54,9 @@ foreach ($ROOTS as $root) {
 if ($limit > 0) $plan = array_slice($plan, 0, $limit);
 echo ($doApply ? "== APPLY ==\n" : "== DRY-RUN ==\n");
 echo "待建模板: " . count($plan) . "\n";
-foreach (array_slice($plan, 0, 8) as $p) echo "  根{$p['root']} 二级{$p['cate']} {$p['name']} ← tpl#{$p['tpl']['id']}(cid={$p['tpl']['cid']})\n";
+foreach (array_slice($plan, 0, 8) as $p) {
+    echo "  根" . $p['root'] . " 分类" . $p['cate'] . " " . $p['name'] . " ← tpl#" . $p['tpl']['id'] . "(cid=" . $p['tpl']['cid'] . ")\n";
+}
 
 // ③ 备份：记录每个目标分类的模板情况，便于回滚（回滚=删掉新建的 tpl/item/option）
 if ($doBackup) {
@@ -74,8 +81,8 @@ if ($doApply) {
             $tplId = Db::name('goods_rule_tpl')->insertGetId([
                 'seller_id' => 0,                                     // 平台模板
                 'name' => mb_substr($p['name'], 0, 40) . ' 筛选模板 ' . $mark,
-                'cid' => $p['cate'],                                  // 挂到新二级
-                'pid' => $p['root'],                                  // 父类目 id（后台建树要求）
+                'cid' => $p['cate'],                                  // 挂到新分类（根或二级）
+                'pid' => (int)$p['root'],                             // 父类目 id（后台建树要求；根为 0）
                 'status' => 1,
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),
