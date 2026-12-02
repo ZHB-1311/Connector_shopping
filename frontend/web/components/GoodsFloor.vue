@@ -143,10 +143,6 @@
                     <a v-if="dataSheetUrl" target="_blank" class="pdf" :href="dataSheetUrl">
                       <i class="fas fa-file-pdf"></i>数据手册
                     </a>
-                    <!-- 放大查看：与「数据手册」共用同一 PDF 地址，点开新标签页看原图 -->
-                    <a v-if="dataSheetUrl" target="_blank" rel="noopener" class="pdf" :href="dataSheetUrl" title="新窗口打开工程图 PDF">
-                      <i class="fas fa-search-plus"></i>放大查看
-                    </a>
                   </div>
                 </div>
               </div>
@@ -464,8 +460,9 @@
             @click.prevent="toggleEditTab"
             ><i class="layui-icon">&#xe642;</i></a
           >
-          <div v-if="activeTab === 5 && pdfUrl && isMember" class="bnt-pdf">
-            <a :href="pdfUrl" target="_blank">放大查看</a>
+          <!-- 放大查看：PDF工程图页签右侧入口，有 PDF 就显示，点开新标签看水印版工程图 -->
+          <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
+            <a :href="pdfUrl" target="_blank" rel="noopener">放大查看</a>
           </div>
         </h1>
 
@@ -2266,8 +2263,6 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   width: 100%;
   height: auto;
 }
-/* .pdf2：两个 PDF 入口并排显示，间距 8px，避免按钮贴在一起 */
-.pdf2 { display: flex; flex-wrap: wrap; gap: 8px; }
 /* 仅限制图文详情内图片，勿影响主图（.slide_imgs>li>img 需保持 max-width:94%） */
 .detailSpec :deep(img) {
   max-width: 100%;
