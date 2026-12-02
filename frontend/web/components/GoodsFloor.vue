@@ -2263,6 +2263,12 @@ defineExpose({ buyNow, unitPrice, moq, qty })
   width: 100%;
   height: auto;
 }
+/* 放大查看：旧主题把 .bnt-pdf 绝对定位且页签栏 overflow:hidden，容易被裁掉；改回文档流靠右稳显 */
+.bnt-pdf {
+  position: static;
+  float: right;
+  margin: 12px 16px 0 auto;
+}
 /* 仅限制图文详情内图片，勿影响主图（.slide_imgs>li>img 需保持 max-width:94%） */
 .detailSpec :deep(img) {
   max-width: 100%;
