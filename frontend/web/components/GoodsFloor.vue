@@ -460,8 +460,8 @@
             @click.prevent="toggleEditTab"
             ><i class="layui-icon">&#xe642;</i></a
           >
-          <!-- 放大查看：仅管理员可见的 PDF工程图页签右侧入口，点开新标签看工程图 -->
-          <div v-if="activeTab === 5 && pdfUrl && isAdmin" class="bnt-pdf">
+          <!-- 放大查看：PDF工程图页签右侧入口，所有人可见，点开新标签看工程图 -->
+          <div v-if="activeTab === 5 && pdfUrl" class="bnt-pdf">
             <a :href="pdfUrl" target="_blank" rel="noopener">放大查看</a>
           </div>
         </h1>
