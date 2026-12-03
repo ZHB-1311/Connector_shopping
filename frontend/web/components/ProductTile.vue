@@ -20,7 +20,8 @@
           <template v-else>{{ plain(goods.sku) || '—' }}</template>
         </span>
         <button class="pt-add" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
-          <i class="fas fa-shopping-cart" />
+          <i v-if="added" class="fas fa-shopping-cart" />
+          <i v-else class="far fa-shopping-cart" />
         </button>
       </p>
       <div class="pt-foot">
@@ -116,11 +117,15 @@ function highlighted(s: any) {
 const busy = ref(false)
 const tip = ref('')
 const tipErr = ref(false)
+// added：标记本次加购成功，用于把购物车图标从线性切成实心
+const added = ref(false)
 let tipTimer: ReturnType<typeof setTimeout> | null = null
 
 async function onAdd(e?: Event) {
   // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
   const source = e?.currentTarget
+  // 每次点击先清掉上次的实心状态，失败时保持线性图标
+  added.value = false
   if (busy.value) return
   busy.value = true
   const r = await addToCart(props.goods, Number(props.goods?.moq || 1))
@@ -128,10 +133,20 @@ async function onAdd(e?: Event) {
   if (!r.ok && !r.msg) return // 已跳登录页
   tipErr.value = !r.ok
   tip.value = r.ok ? '已加入购物车' : (r.msg || '加入购物车失败')
-  // 只有加购成功才飞角标，失败不播
-  if (r.ok) flyToCart(source, String(img.value || ''), '.hd-cart__ico')
+  // 只有加购成功才切实心并飞角标，失败不播
+  if (r.ok) {
+    // 成功后把线性图标切成实心图标
+    added.value = true
+    // 红色小角标飞入购物车
+    flyToCart(source, String(img.value || ''), '.hd-cart__ico')
+  }
   if (tipTimer) clearTimeout(tipTimer)
-  tipTimer = setTimeout(() => { tip.value = '' }, 1800)
+  tipTimer = setTimeout(() => {
+    // 提示消失时一并清掉文字
+    tip.value = ''
+    // 图标恢复线性默认态
+    added.value = false
+  }, 1800)
 }
 
 onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
@@ -292,13 +307,13 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: 18px;
   cursor: pointer;
   transition: color 0.18s ease;
 }
