@@ -381,7 +381,7 @@
                   <b class="num" :class="{ 'is-face': rowTotalOf(g) <= 0 }">{{ rowTotalText(g) }}</b>
                 </p>
               </div>
-              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g)">加入购物车</button>
+              <button type="button" class="ct-btn ct-btn--primary" @click="addCart(g, $event)">加入购物车</button>
               <button type="button" class="ct-btn ct-btn--ghost" @click="buyNow(g)">立即采购</button>
               <p v-if="Number(g.sales) > 0" class="ct-row__sold">已售 {{ fmtNum(g.sales) }}+</p>
             </div>
@@ -1242,14 +1242,20 @@ function clearSearch() {
 }
 
 const { addToCart } = useCart()
+// flyToCart：复用通用飞入动画，列表行加购成功后把红色角标飞到页头购物车
+const { flyToCart } = useFlyToCart()
 
-async function addCart(g: any) {
+async function addCart(g: any, e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   const r = await addToCart(g, qty[g.id] ?? Number(g.moq || 1))
   if (!r.ok) {
     if (r.msg) toast(r.msg, 'error')
     return false
   }
   toast('已加入购物车')
+  // 成功后飞红色角标到购物车，图片字段仅做兜底，飞行体本身不用图片
+  flyToCart(source, String(g._img || g.pic || ''), '.hd-cart__ico')
   return true
 }
 async function buyNow(g: any) {

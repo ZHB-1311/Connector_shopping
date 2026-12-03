@@ -46,7 +46,7 @@
         <button type="button" aria-label="增加" @click="inc">+</button>
       </div>
       <p class="sr-total">小计: <b class="num">{{ total }}</b></p>
-      <button type="button" class="sr-atc" @click="addCart">加入购物车</button>
+      <button type="button" class="sr-atc" @click="addCart($event)">加入购物车</button>
       <button type="button" class="sr-buy" @click="buyNow">立即采购</button>
       <p v-if="tip" class="sr-tip">{{ tip }}</p>
     </div>
@@ -56,6 +56,8 @@
 <script setup lang="ts">
 // props：一行商品由店铺列表传入，组件只认 goods，不耦合整页状态
 const props = defineProps<{ goods: any }>()
+// flyToCart：复用通用飞入动画，加购成功后把红色角标飞到页头购物车
+const { flyToCart } = useFlyToCart()
 // g：用计算属性包住 props，父组件换数据时模板自动跟随
 const g = computed(() => props.goods || {})
 // route：收藏未登录时要用当前完整路径做登录回跳
@@ -121,11 +123,15 @@ function dec() { const min = Number(g.value?.moq || 1) || 1; num.value = Math.ma
 const tip = ref('')
 let tipTimer: ReturnType<typeof setTimeout> | null = null
 // addCart：点「加入购物车」把本行商品和数量写进购物车，未登录由 addToCart 自己引导登录
-async function addCart() {
+async function addCart(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   const { addToCart } = useCart()
   const r = await addToCart(g.value, Number(num.value || 1))
   if (!r.ok && !r.msg) return false
   tip.value = r.ok ? '已加入购物车' : (r.msg || '加入购物车失败')
+  // 只有加购成功才飞红色角标，失败不播
+  if (r.ok) flyToCart(source, String(img.value || ''), '.hd-cart__ico')
   if (tipTimer) clearTimeout(tipTimer)
   tipTimer = setTimeout(() => { tip.value = '' }, 1800)
   return r.ok

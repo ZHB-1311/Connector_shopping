@@ -7,7 +7,7 @@
         <span v-else class="pt-noimg">暂无图片</span>
         <CardStaffActions v-if="showStaff" :goods="goods" />
       </NuxtLink>
-      <button class="pt-add" type="button" :disabled="busy" @click.prevent="onAdd">
+      <button class="pt-add" type="button" :disabled="busy" @click.prevent="onAdd($event)">
         {{ busy ? '加入中…' : '加入购物车' }}
       </button>
     </div>
@@ -50,6 +50,8 @@ const props = withDefaults(
 )
 
 const { addToCart } = useCart()
+// flyToCart：复用通用飞入动画，加购成功后把红色角标飞到页头购物车
+const { flyToCart } = useFlyToCart()
 
 const imgFail = ref(false)
 const img = computed(
@@ -114,7 +116,9 @@ const tip = ref('')
 const tipErr = ref(false)
 let tipTimer: ReturnType<typeof setTimeout> | null = null
 
-async function onAdd() {
+async function onAdd(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   if (busy.value) return
   busy.value = true
   const r = await addToCart(props.goods, Number(props.goods?.moq || 1))
@@ -122,6 +126,8 @@ async function onAdd() {
   if (!r.ok && !r.msg) return // 已跳登录页
   tipErr.value = !r.ok
   tip.value = r.ok ? '已加入购物车' : (r.msg || '加入购物车失败')
+  // 只有加购成功才飞角标，失败不播
+  if (r.ok) flyToCart(source, String(img.value || ''), '.hd-cart__ico')
   if (tipTimer) clearTimeout(tipTimer)
   tipTimer = setTimeout(() => { tip.value = '' }, 1800)
 }
