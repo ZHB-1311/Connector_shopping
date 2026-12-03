@@ -82,7 +82,19 @@ class ThumbService
         }
 
         $width = max(self::MIN_WIDTH, min(self::MAX_WIDTH, $width));
-        return self::URL_PREFIX . '/' . $width . '/' . self::encodePath($rel) . '.webp' . $suffix;
+        // 令牌追加缩略图自身 mtime：源图 mtime 不变时（如只重建了缩略图、或历史残留文件），
+        // 仅靠源图令牌 URL 不变，浏览器会吃满 30 天强缓存继续显示旧图。
+        // 缩略图文件每次重建 mtime 都会变，把它的 mtime 拼进去可保证「图一变地址就变」。
+        // 文件不存在时拼 0，生成后下一次渲染自然换成新值。
+        // 用进程内数组缓存 mtime，避免同一次请求里对同一文件反复 stat（列表页上百张图）。
+        static $mtimeCache = [];
+        $encodedRel = self::encodePath($rel);
+        $cacheKey = $width . '/' . $encodedRel;
+        if (!array_key_exists($cacheKey, $mtimeCache)) {
+            $mtimeCache[$cacheKey] = @filemtime(self::cachePath($width, $encodedRel . '.webp')) ?: 0;
+        }
+        $suffix .= ($suffix === '' ? '?' : '&') . 't=' . $mtimeCache[$cacheKey];
+        return self::URL_PREFIX . '/' . $width . '/' . $encodedRel . '.webp' . $suffix;
     }
 
     /**
