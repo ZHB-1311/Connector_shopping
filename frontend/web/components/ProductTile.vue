@@ -218,15 +218,14 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 .pt-media {
   position: relative;
   display: block;
-  /* 图区 1:1：与商品首图（统一归一化为 800×800 白底正方）比例一致，铺满不留白、不裁切 */
-  aspect-ratio: 1 / 1;
+  /* 图区 4:3（恢复之前的版式；1:1 会把卡片纵向撑高、图片区过大） */
+  aspect-ratio: 4 / 3;
   padding: 0;
   background: #fff;
 }
 .pt-media img {
   width: 100%;
   height: 100%;
-  /* 图本身就是正方形，用 cover 填满 1:1 容器不会有任何裁切 */
   object-fit: cover;
   transition: transform 0.3s ease;
 }
