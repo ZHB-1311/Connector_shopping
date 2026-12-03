@@ -111,9 +111,9 @@ async function addPoster(e?: Event) {
 .ct-staff__btn--poster {
   margin-left: auto;
 }
-/* 新版卡片图片底部有悬停「加入购物车」按钮，员工操作上移避免遮挡 */
+/* 购物车按钮已移到图片下方型号行，员工浮层直接贴图片底部即可 */
 .pt-card .ct-staff {
-  bottom: 42px;
+  bottom: 6px;
 }
 /* 悬停卡片才出现。最后一个选择器带 scoped 属性，能命中本组件内部元素；
    前面的 .pt-card / .ct-card / .ct-row 是分类页、搜索页、品牌页的卡片容器类名。 */
