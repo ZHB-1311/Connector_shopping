@@ -2267,7 +2267,7 @@ defineExpose({ buyNow, unitPrice, moq, qty })
 .bnt-pdf {
   position: static;
   float: right;
-  margin: 12px 16px 0 auto;
+  margin: -6px 16px 0 auto;
 }
 /* 仅限制图文详情内图片，勿影响主图（.slide_imgs>li>img 需保持 max-width:94%） */
 .detailSpec :deep(img) {
