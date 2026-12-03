@@ -9,25 +9,14 @@
     >
       {{ addingInfo ? '加入中…' : '加入信息单' }}
     </button>
-    <button
-      type="button"
-      class="ct-staff__btn ct-staff__btn--poster"
-      :disabled="addingPoster"
-      title="把商品加入海报（打开 /poster 时自动载入）"
-      @click.stop.prevent="addPoster($event)"
-    >
-      {{ addingPoster ? '加入中…' : '加入海报' }}
-    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-/* 商品卡片上的运营/管理员快捷操作（加入信息单 / 加入海报），鼠标悬停卡片时出现。
+/* 商品卡片上的运营/管理员快捷操作（加入信息单），鼠标悬停卡片时出现。
    只对 管理员(group_id=1) / 运维(group_id=2) 渲染，与商品详情页的同类按钮走同一套接口：
      · 加入信息单 POST /api/cart/add   { type: 2 }
-     · 加入海报   POST /api/goods/addPoster（写 saved_products，/poster 打开时自动载入）
-   浮层横跨卡片左右两侧：加入信息单固定在左侧，加入海报固定在右侧（原来是两个都挤在右下）；
-   列表视图同理，容器从整行最左延伸到右侧操作列之前。 */
+   浮层固定在图片左下角；列表视图同理，容器从整行最左延伸到右侧操作列之前。 */
 const props = defineProps<{ goods: any; column?: boolean }>()
 
 const { user, token, fetchUser } = useAuth()
@@ -45,7 +34,6 @@ onMounted(() => {
 })
 
 const addingInfo = ref(false)
-const addingPoster = ref(false)
 
 async function addInfoSheet(e?: Event) {
   // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
@@ -65,26 +53,6 @@ async function addInfoSheet(e?: Event) {
     addingInfo.value = false
   }
 }
-
-async function addPoster(e?: Event) {
-  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
-  const source = e?.currentTarget
-  const g = props.goods || {}
-  if (!g.id) return
-  addingPoster.value = true
-  try {
-    // 后端对「已经加入过」返回 exists=true（不是错误），这里提示「已在海报中」
-    const d = await apiPost<any>('/api/goods/addPoster', { id: g.id })
-    await loadSite(true)
-    toast(d?.exists ? '该商品已在海报中' : '已加入海报')
-    // 这次确实新增了海报条目才播动画，重复加入不播
-    if (!d?.exists) flyToCart(source, String(g._img || g.pic || ''), '.ft-item[title="我的海报"]')
-  } catch (e: any) {
-    toast(e?.message || '加入海报失败', 'error')
-  } finally {
-    addingPoster.value = false
-  }
-}
 </script>
 
 <style scoped>
@@ -95,7 +63,7 @@ async function addPoster(e?: Event) {
   bottom: 6px;
   z-index: 3;
   display: flex;
-  justify-content: space-between;  /* 加入信息单在最左、加入海报在最右 */
+  justify-content: flex-start;  /* 单按钮（加入信息单）固定在左侧 */
   gap: 6px;
   visibility: hidden;   /* 隐藏时连同子元素一起不接收点击，避免透明的按钮抢走卡片跳转 */
   opacity: 0;
@@ -106,11 +74,7 @@ async function addPoster(e?: Event) {
   flex-direction: column;
   align-items: flex-end;
 }
-/* 只把「加入信息单」挪到左侧：「加入海报」用 auto 外边距吸回右端并让出间隙，
-   使其停在原来两个按钮总宽度所对应的位置，而不是贴到卡片最右边缘 */
-.ct-staff__btn--poster {
-  margin-left: auto;
-}
+/* 只剩「加入信息单」一个按钮，不再需要把海报按钮吸回右端的外边距规则 */
 /* 购物车按钮已移到图片下方型号行，员工浮层直接贴图片底部即可 */
 .pt-card .ct-staff {
   bottom: 6px;
@@ -139,11 +103,11 @@ async function addPoster(e?: Event) {
   align-items: center;
   justify-content: center;
   pointer-events: auto;  /* 容器不接收点击，按钮单独接收（否则两个按钮都点不动） */
-  height: 26px;
-  padding: 0 10px;
+  height: 22px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
   color: #fff;
   white-space: nowrap;
