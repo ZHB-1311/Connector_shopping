@@ -7,9 +7,6 @@
         <span v-else class="pt-noimg">暂无图片</span>
         <CardStaffActions v-if="showStaff" :goods="goods" />
       </NuxtLink>
-      <button class="pt-add" type="button" :disabled="busy" @click.prevent="onAdd($event)">
-        {{ busy ? '加入中…' : '加入购物车' }}
-      </button>
     </div>
 
     <div class="pt-body">
@@ -18,8 +15,13 @@
         <template v-else>{{ plain(goods.name) || '—' }}</template>
       </NuxtLink>
       <p class="pt-sku" :title="plain(goods.sku)">
-        <span v-if="highlight" v-html="highlighted(goods.sku)" />
-        <template v-else>{{ plain(goods.sku) || '—' }}</template>
+        <span class="pt-sku-text">
+          <span v-if="highlight" v-html="highlighted(goods.sku)" />
+          <template v-else>{{ plain(goods.sku) || '—' }}</template>
+        </span>
+        <button class="pt-add" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
+          <i class="fas fa-shopping-cart" />
+        </button>
       </p>
       <div class="pt-foot">
         <span class="pt-price">
@@ -221,12 +223,18 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   font-style: normal;
 }
 .pt-sku {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 4px 0 0;
   color: var(--c-label);
   font-family: var(--font-mono);
   font-size: 14.5px;
   line-height: 20px;
+}
+.pt-sku-text {
+  flex: 1 1 auto;
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -280,30 +288,26 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   text-overflow: ellipsis;
 }
 .pt-add {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  left: 8px;
-  height: 30px;
-  border: 0;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--c-line);
   border-radius: var(--r-xs);
-  background: var(--c-accent);
-  color: #fff;
+  background: #f5f8fb;
+  color: var(--c-accent);
   font-size: 13px;
   cursor: pointer;
-  opacity: 0;
-  transform: translateY(6px);
-  pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
-.pt-media-wrap:hover .pt-add,
+.pt-add:hover,
 .pt-add:focus-visible {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-.pt-add:hover {
-  background: var(--c-accent-dark);
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #fff;
 }
 .pt-add:disabled {
   opacity: 0.6;
@@ -324,12 +328,5 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 }
 .pt-tip.is-err {
   background: rgba(217, 45, 32, 0.92);
-}
-@media (hover: none) {
-  .pt-add {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
 }
 </style>
