@@ -437,3 +437,24 @@ body { background: #f5f5f7; }
     gap: 10px;
   }
 }
+
+/* ========== 6. 加入购物车/信息单/海报：飞入角标动画 ========== */
+/* 飞行体：圆形商品缩略图，固定尺寸避免撑破布局 */
+.fly-to-cart-item {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid #d9e6f2;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+}
+/* 落点反馈：角标收到商品后短暂放大再回弹 */
+.fly-to-cart-pulse {
+  animation: fly-to-cart-pop 0.3s ease-out;
+}
+@keyframes fly-to-cart-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}

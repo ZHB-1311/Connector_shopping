@@ -5,7 +5,7 @@
       class="ct-staff__btn ct-staff__btn--info"
       :disabled="addingInfo"
       title="把商品加入信息单"
-      @click.stop.prevent="addInfoSheet"
+      @click.stop.prevent="addInfoSheet($event)"
     >
       {{ addingInfo ? '加入中…' : '加入信息单' }}
     </button>
@@ -14,7 +14,7 @@
       class="ct-staff__btn ct-staff__btn--poster"
       :disabled="addingPoster"
       title="把商品加入海报（打开 /poster 时自动载入）"
-      @click.stop.prevent="addPoster"
+      @click.stop.prevent="addPoster($event)"
     >
       {{ addingPoster ? '加入中…' : '加入海报' }}
     </button>
@@ -36,6 +36,9 @@ const { user, token, fetchUser } = useAuth()
 const { load: loadSite } = useSite()
 const isStaff = computed(() => [1, 2].includes(Number(user.value?.group_id || 0)))
 
+// flyToCart：复用通用飞入动画，加入成功后把卡片图飞到对应角标
+const { flyToCart } = useFlyToCart()
+
 // 列表页不会主动拉用户信息，这里按需拉一次（未登录直接跳过）
 onMounted(() => {
   if (token.value && !user.value) fetchUser()
@@ -44,7 +47,9 @@ onMounted(() => {
 const addingInfo = ref(false)
 const addingPoster = ref(false)
 
-async function addInfoSheet() {
+async function addInfoSheet(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   const g = props.goods || {}
   if (!g.id) return
   addingInfo.value = true
@@ -52,6 +57,8 @@ async function addInfoSheet() {
     await apiPost('/api/cart/add', { goods_id: g.id, num: Number(g.moq) > 0 ? Number(g.moq) : 1, type: 2 })
     await loadSite(true)
     toast('已加入信息单')
+    // 成功后把卡片图从按钮飞到右侧「信息单」角标
+    flyToCart(source, String(g._img || g.pic || ''), '.ft-item[title="信息单"]')
   } catch (e: any) {
     toast(e?.message || '加入信息单失败', 'error')
   } finally {
@@ -59,7 +66,9 @@ async function addInfoSheet() {
   }
 }
 
-async function addPoster() {
+async function addPoster(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   const g = props.goods || {}
   if (!g.id) return
   addingPoster.value = true
@@ -68,6 +77,8 @@ async function addPoster() {
     const d = await apiPost<any>('/api/goods/addPoster', { id: g.id })
     await loadSite(true)
     toast(d?.exists ? '该商品已在海报中' : '已加入海报')
+    // 这次确实新增了海报条目才播动画，重复加入不播
+    if (!d?.exists) flyToCart(source, String(g._img || g.pic || ''), '.ft-item[title="我的海报"]')
   } catch (e: any) {
     toast(e?.message || '加入海报失败', 'error')
   } finally {

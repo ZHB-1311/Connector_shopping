@@ -368,7 +368,7 @@
 
               <!-- 按「当前选中价 + 清仓可购买谓词」判断：面议只能咨询；清仓售罄/暂停销售禁用交易 -->
               <div v-if="unitPrice > 0 && canBuy" class="detailAdd_op clearfix">
-                <button type="button" class="btn btn-primary is-add addCart" :disabled="adding" @click="addCart">
+                <button type="button" class="btn btn-primary is-add addCart" :disabled="adding" @click="addCart($event)">
                   加入购物车
                 </button>
                 <button type="button" class="btn btn-primary-bd is-buy" :disabled="adding" @click="buyNow">
@@ -389,10 +389,10 @@
             </div>
 
             <div v-if="isAdmin" class="viewbnt">
-              <button type="button" class="btn btn-primary bjdbnt addCart" :disabled="addingInfo" @click="addInfoSheet">
+              <button type="button" class="btn btn-primary bjdbnt addCart" :disabled="addingInfo" @click="addInfoSheet($event)">
                 <i class="fas fa-qrcode"></i> 加入信息单
               </button>
-              <button type="button" class="btn btn-primary bjdbnt addPoster" :disabled="addingPoster" @click="addPoster">
+              <button type="button" class="btn btn-primary bjdbnt addPoster" :disabled="addingPoster" @click="addPoster($event)">
                 <i class="fas fa-plus-circle"></i>加入海报
               </button>
             </div>
@@ -1363,8 +1363,13 @@ const totalPrice = computed(() => (unitPrice.value > 0 ? qty.value * unitPrice.v
 const shownTotal = ref(0)
 const moreOps = ref(false)
 
+// flyToCart：复用通用飞入动画，加入成功后把主图飞到对应角标
+const { flyToCart } = useFlyToCart()
+
 const addingInfo = ref(false)
-async function addInfoSheet() {
+async function addInfoSheet(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   const d: any = props.detail || {}
   if (!d.id) return
   addingInfo.value = true
@@ -1372,6 +1377,8 @@ async function addInfoSheet() {
     await apiPost('/api/cart/add', { goods_id: d.id, num: qty.value || moq.value, name: pinName.value, type: 2 })
     showToast('已加入信息单')
     await loadSite(true)
+    // 成功后把主图从按钮飞到右侧「信息单」角标
+    flyToCart(source, String(mainImg.value || ''), '.ft-item[title="信息单"]')
   } catch (e: any) {
     showToast(e?.message || '加入信息单失败')
   } finally {
@@ -1381,7 +1388,9 @@ async function addInfoSheet() {
 
 /* 加入海报：写入 saved_products，可在 /poster 生成海报；已加入过则提示「已在海报中」 */
 const addingPoster = ref(false)
-async function addPoster() {
+async function addPoster(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   const d: any = props.detail || {}
   if (!d.id) return
   addingPoster.value = true
@@ -1389,6 +1398,8 @@ async function addPoster() {
     const res: any = await apiPost('/api/goods/addPoster', { id: d.id })
     await loadSite(true)
     showToast(res?.exists ? '该商品已在海报中' : '已加入海报')
+    // 这次确实新增了海报条目才播动画，重复加入不播
+    if (!res?.exists) flyToCart(source, String(mainImg.value || ''), '.ft-item[title="我的海报"]')
   } catch (e: any) {
     showToast(e?.message || '加入海报失败')
   } finally {
@@ -1843,9 +1854,15 @@ async function submitCart(): Promise<boolean> {
 }
 
 /* 加入购物车：留在当前页（旧逻辑会直接跳到购物车，属于误跳），只给一次轻提示 */
-async function addCart() {
+async function addCart(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
   if (!(await submitCart())) return
-  if (import.meta.client) showToast('已加入购物车')
+  if (import.meta.client) {
+    showToast('已加入购物车')
+    // 成功后把主图从按钮飞到页头购物车图标
+    flyToCart(source, String(mainImg.value || ''), '.hd-cart__ico')
+  }
 }
 
 /* 立即购买：直接进购物车结算 */
