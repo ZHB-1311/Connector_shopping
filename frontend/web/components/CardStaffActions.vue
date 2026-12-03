@@ -63,7 +63,7 @@ async function addInfoSheet(e?: Event) {
   bottom: 6px;
   z-index: 3;
   display: flex;
-  justify-content: flex-start;  /* 单按钮（加入信息单）固定在左侧 */
+  justify-content: flex-end;  /* 单按钮（加入信息单）固定在右侧 */
   gap: 6px;
   visibility: hidden;   /* 隐藏时连同子元素一起不接收点击，避免透明的按钮抢走卡片跳转 */
   opacity: 0;
