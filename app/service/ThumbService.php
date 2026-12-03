@@ -82,20 +82,55 @@ class ThumbService
         }
 
         $width = max(self::MIN_WIDTH, min(self::MAX_WIDTH, $width));
-        // 令牌直接用「缩略图文件内容的哈希」：内容一变地址必变，浏览器 30 天强缓存自动失效。
-        // 为什么不用 mtime：copy()/rsync 保留时间戳时 mtime 可能不变，会导致地址不变、旧图被继续缓存；
-        // 内容哈希没有这个漏洞。哈希按文件大小+mtime 做进程内缓存，避免列表页反复读整文件。
-        static $hashCache = [];
         $encodedRel = self::encodePath($rel);
-        $thumbPath = self::cachePath($width, $encodedRel . '.webp');
-        $stamp = is_file($thumbPath) ? (filesize($thumbPath) . '-' . filemtime($thumbPath)) : '0';
-        $cacheKey = $width . '/' . $encodedRel;
-        if (!isset($hashCache[$cacheKey]) || $hashCache[$cacheKey][0] !== $stamp) {
-            $hash = is_file($thumbPath) ? substr((string) md5_file($thumbPath), 0, 10) : '0';
-            $hashCache[$cacheKey] = [$stamp, $hash];
+        // 算哈希必须用「磁盘上的真实路径」（百分号还原成空格/# 等）：
+        // 历史上同一张图可能同时存在 A-USB%20A-E/ 与 A-USB A-E/ 两套目录，
+        // 若按编码路径取文件会读到旧目录里的旧图，导致哈希一直是旧值、页面永远显示旧图。
+        $diskRel = rawurldecode($encodedRel);
+        $hash = self::contentHash(self::cachePath($width, $diskRel . '.webp'));
+        // 内容哈希写进 URL 路径末尾：.../img_1_watermark.jpg.<hash>.webp
+        // 用路径而不是查询参数，是为了绕过所有「忽略查询串」的缓存层（部分 CDN/代理/浏览器云加速
+        // 会按路径缓存、把查询串丢掉），这类缓存是「换了图页面一直不变」的根因。
+        return self::URL_PREFIX . '/' . $width . '/' . $encodedRel . '.' . $hash . '.webp' . $suffix;
+    }
+
+    /**
+     * 缩略图内容哈希（10 位）：文件不存在返回 'p'（pending），生成后自动换成真实哈希。
+     * 进程内按「大小+mtime」缓存，避免列表页对同一文件反复读整文件算 md5。
+     */
+    private static function contentHash(string $thumbAbs): string
+    {
+        static $hashCache = [];
+        $stamp = is_file($thumbAbs) ? (filesize($thumbAbs) . '-' . filemtime($thumbAbs)) : '0';
+        if (!isset($hashCache[$thumbAbs]) || $hashCache[$thumbAbs][0] !== $stamp) {
+            $hash = is_file($thumbAbs) ? substr((string) md5_file($thumbAbs), 0, 10) : 'p';
+            $hashCache[$thumbAbs] = [$stamp, $hash];
         }
-        $suffix .= ($suffix === '' ? '?' : '&') . 'h=' . $hashCache[$cacheKey][1];
-        return self::URL_PREFIX . '/' . $width . '/' . $encodedRel . '.webp' . $suffix;
+        return $hashCache[$thumbAbs][1];
+    }
+
+    /**
+     * 把 URL 里的「<rel>.webp」或「<rel>.<hash>.webp」还原成源相对路径 + 宽度。
+     * 兼容带哈希与不带哈希两种形式，旧链接/旧缓存目录里的文件都能命中。
+     *
+     * @return array{0:int,1:string,2:string}|null  [宽, 缓存相对路径(<rel>.webp), 源相对路径]
+     */
+    private static function parseThumbPath(string $path)
+    {
+        if (strlen($path) <= 5 || strtolower(substr($path, -5)) !== '.webp') {
+            return null;
+        }
+        // 去掉 .webp 后，末尾若是一段哈希（中间用 . 分隔）就剥掉。
+        // 哈希两种形态都要认：10 位十六进制（已生成）与 'p'（pending，缩略图尚未生成时 url() 打的占位）。
+        // 漏掉 'p' 会让「首次访问、缩略图还没生成」的商品直接 404，列表显示「暂无图片」。
+        $base = substr($path, 0, -5);
+        if (preg_match('/^(.+)\.[0-9a-f]{10}$/', $base, $m) || preg_match('/^(.+)\.p$/', $base, $m)) {
+            $base = $m[1];
+        }
+        if ($base === '' || strpos($base, '..') !== false) {
+            return null;
+        }
+        return $base;
     }
 
     /**
@@ -113,19 +148,27 @@ class ThumbService
             $path = substr($path, 0, $pos);
         }
         $slash = strpos($path, '/');
-        if ($slash === false || strtolower(substr($path, -5)) !== '.webp') {
+        if ($slash === false) {
             return null;
         }
         $w = (int) substr($path, 0, $slash);
         $path = substr($path, $slash + 1);
-        $srcRel = substr($path, 0, -5);
-        if ($srcRel === '' || strpos($srcRel, '..') !== false) {
+        // 剥掉 URL 里的内容哈希，得到真实的缓存相对路径（磁盘文件名不含哈希）
+        $srcRel = self::parseThumbPath($path);
+        if ($srcRel === null) {
             return null;
         }
+        // 磁盘上始终用不带哈希的文件名，保证与旧文件、其它调用方一致
+        $cacheRel = $srcRel . '.webp';
 
-        $cacheAbs = self::cachePath($w, $path);
+        $cacheAbs = self::cachePath($w, $cacheRel);
         if (is_file($cacheAbs)) {
-            return $cacheAbs;
+            // 缓存存在且不比源图旧就直接用
+            $srcAbsForCheck = self::resolveSource($srcRel);
+            $stale = $srcAbsForCheck !== null && @filemtime($srcAbsForCheck) > @filemtime($cacheAbs);
+            if (!$stale) {
+                return $cacheAbs;
+            }
         }
         $srcAbs = self::resolveSource($srcRel);
         if ($srcAbs === null) {
@@ -163,16 +206,15 @@ class ThumbService
         $path = substr($rel, $slash + 1);
         $width = max(self::MIN_WIDTH, min(self::MAX_WIDTH, $width));
 
-        // 必须以 .webp 结尾；去掉后就是源相对路径
-        if (strlen($path) <= 5 || strtolower(substr($path, -5)) !== '.webp') {
+        // 必须以 .webp 结尾；剥掉 URL 里的内容哈希后得到源相对路径（磁盘文件名始终不含哈希）
+        $srcRel = self::parseThumbPath($path);
+        if ($srcRel === null) {
             self::abort404();
         }
-        $srcRel = substr($path, 0, -5);
-        if ($srcRel === '' || strpos($srcRel, '..') !== false) {
-            self::abort404();
-        }
+        // 磁盘缓存路径：与旧版完全一致（<rel>.webp），不用迁移任何历史文件
+        $cacheRel = $srcRel . '.webp';
 
-        $cacheAbs = self::cachePath($width, $path);
+        $cacheAbs = self::cachePath($width, $cacheRel);
         // 缓存存在且不比源图旧就直接输出；比源图旧说明源图被换过（换图脚本没清干净/手工覆盖），
         // 此时必须重建，否则页面会一直显示旧图 —— 这是「图片换了页面不变」最常见的根因。
         if (is_file($cacheAbs)) {
