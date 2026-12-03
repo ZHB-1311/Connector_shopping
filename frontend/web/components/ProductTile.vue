@@ -19,7 +19,7 @@
           <span v-if="highlight" v-html="highlighted(goods.sku)" />
           <template v-else>{{ plain(goods.sku) || '—' }}</template>
         </span>
-        <button class="pt-add" :class="{ 'is-added': added }" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
+        <button class="pt-add" :class="{ 'is-added': added }" type="button" :disabled="busy" :title="busy ? (added ? '移除中…' : '加入中…') : (added ? '从购物车移除' : '加入购物车')" :aria-label="added ? '从购物车移除' : '加入购物车'" @click.prevent="onToggleCart($event)">
           <svg v-if="added" class="pt-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z" fill="currentColor" />
           </svg>
@@ -58,7 +58,7 @@ const props = withDefaults(
   { href: '', showStaff: false, highlight: '' }
 )
 
-const { addToCart } = useCart()
+const { addToCart, removeFromCart } = useCart()
 // flyToCart：复用通用飞入动画，加购成功后把红色角标飞到页头购物车
 const { flyToCart } = useFlyToCart()
 
@@ -125,32 +125,69 @@ const tip = ref('')
 const tipErr = ref(false)
 // added：标记本次加购成功，用于把购物车图标从线性切成实心
 const added = ref(false)
+// cartId：加购成功后记住这条购物车记录的主键 id；取消加入时要靠它调移除接口
+const cartId = ref(0)
 let tipTimer: ReturnType<typeof setTimeout> | null = null
 
-async function onAdd(e?: Event) {
-  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
-  const source = e?.currentTarget
-  // 每次点击先清掉上次的实心状态，失败时保持线性图标
-  added.value = false
-  if (busy.value) return
-  busy.value = true
-  const r = await addToCart(props.goods, Number(props.goods?.moq || 1))
-  busy.value = false
-  if (!r.ok && !r.msg) return // 已跳登录页
-  tipErr.value = !r.ok
-  tip.value = r.ok ? '已加入购物车' : (r.msg || '加入购物车失败')
-  // 只有加购成功才切实心并飞角标，失败不播
-  if (r.ok) {
-    // 成功后把线性图标切成实心图标
-    added.value = true
-    // 红色小角标飞入购物车
-    flyToCart(source, String(img.value || ''), '.hd-cart__ico')
-  }
+// showTip：在卡片中央弹出提示文字，1.8 秒后自动消失；图标状态不受影响
+function showTip(err: boolean, text: string) {
+  tipErr.value = err
+  tip.value = text
+  // 先清掉上一次还没触发的定时器，避免连续操作时提示被旧定时器提前清掉
   if (tipTimer) clearTimeout(tipTimer)
   tipTimer = setTimeout(() => {
-    // 只清提示文字；实心图标保持到下次点击或页面刷新
+    // 只清提示文字；实心/线性图标保持到下次点击或页面刷新
     tip.value = ''
   }, 1800)
+}
+
+// onToggleCart：点购物车按钮时在「加入/取消」之间切换——没加过就加入，加过（本次会话内）就移除
+async function onToggleCart(e?: Event) {
+  // 先留住按钮元素：事件派发结束后 currentTarget 会变 null，动画就取不到起点
+  const source = e?.currentTarget
+  // 请求在飞时忽略重复点击，防止加入和移除交叉执行
+  if (busy.value) return
+  // 已加入状态：本次点击视为「取消加入」，用之前记住的 cartId 调移除接口
+  if (added.value && cartId.value) {
+    busy.value = true
+    // 调移除接口，成功后角标数字减少
+    const r = await removeFromCart(cartId.value)
+    busy.value = false
+    // 无 msg 的失败代表已跳登录页，不再弹提示
+    if (!r.ok && !r.msg) return
+    // 移除失败时弹出红色错误提示
+    if (!r.ok) {
+      showTip(true, r.msg || '移除失败')
+      return
+    }
+    // 移除成功：图标切回线性，并清掉记忆的 cartId，下次点击重新走加购
+    added.value = false
+    cartId.value = 0
+    showTip(false, '已从购物车移除')
+    return
+  }
+  // 未加入状态：先清掉上次的实心状态，失败时保持线性图标
+  added.value = false
+  busy.value = true
+  // 调加购接口；type=1 已在 useCart 里带上，成功后角标数字增加
+  const r = await addToCart(props.goods, Number(props.goods?.moq || 1))
+  busy.value = false
+  // 无 msg 的失败代表已跳登录页，不再弹提示
+  if (!r.ok && !r.msg) return
+  // 加购失败时弹出红色错误提示
+  if (!r.ok) {
+    showTip(true, r.msg || '加入购物车失败')
+    return
+  }
+  // 成功后把线性图标切成实心图标
+  added.value = true
+  // 后端 type=1 时会返回当前购物车全量 cartlist：按商品 id 找到本商品那条，记住主键 id 供下次取消用
+  const list = Array.isArray(r.data?.cartlist) ? r.data.cartlist : []
+  const row = list.find((c: any) => Number(c.goods_id) === Number(props.goods?.id))
+  cartId.value = Number(row?.id) || 0
+  // 红色小角标飞入购物车
+  flyToCart(source, String(img.value || ''), '.hd-cart__ico')
+  showTip(false, '已加入购物车')
 }
 
 onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
