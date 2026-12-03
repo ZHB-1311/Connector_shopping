@@ -84,9 +84,11 @@ class HomeService
 
         $cateModel = new GoodsCate();
 
+        // limit 显式给足 5000：分类总数已达 1,727（连接器2~7 各带 237 个二级），
+        // 默认 500 会把 id 较大的新一级截断，首页一级导航里看不到它们。
         $cateList = $cateModel->getAllList([
             [ ['status', '=', 1 ] ]
-        ], 'id,pid,name,icon,amount', 'sort asc,id asc','500')['data'];
+        ], 'id,pid,name,icon,amount', 'sort asc,id asc', 5000)['data'];
 
         // 分类商品数：sp_goods_cate.amount 是历史存量列（商品增删后不会自动更新，首页一直显示旧数字）。
         // 复用分类页同一套实时统计 CateService::cateLiveCounts()：按 sp_goods.cate_ids 统计可见商品

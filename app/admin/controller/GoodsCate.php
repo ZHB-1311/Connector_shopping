@@ -22,7 +22,8 @@ class GoodsCate extends Base
     public function index(GoodsCateModel $goodsCate)
     {
         // sort asc 与前台分类页（CateService 按 sort asc）及立创页面顺序一致；原 desc 会导致后台与前台顺序相反
-        $list = $goodsCate->getAllList([], "*", "sort asc , id asc");
+        // limit 显式给足 5000：getAllList 默认只取 500 条，分类总数已超 500 时会把 id 较大的分类截断
+        $list = $goodsCate->getAllList([], "*", "sort asc , id asc", 5000);
         return jsonReturn(0, 'success', makeTree($list['data']->toArray()));
     }
 

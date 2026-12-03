@@ -293,18 +293,31 @@ class CateService
             }
             $pid = (int) GoodsCate::where('id', $pid)->value('pid');
         }
-        // 分流根（连接器2~7）：模板是从源分类（409 等）复制来的，name 带 [fork:源模板id] 标记；
-        // 商品已选值仍挂在源模板的 item/val 上，而源模板不在本分类的父链里，
-        // 故把源模板及其「同源兄弟模板」（同一源分类下的其它子类模板）一并纳入，
-        // 否则面板全灰、筛选 0 结果。
-        $forkTplIds = [];
-        foreach ($tplIds as $tid) {
-            $tname = (string) GoodsRuleTpl::where('id', $tid)->value('name');
-            if (preg_match('/\[fork:(\d+)\]/', $tname, $m)) {
-                $forkTplIds[] = (int) $m[1];                           // 源模板 id
+        // 向下：父类目页（连接器/端子/按键开关）要把子类模板一并纳入，
+        // 否则商品的规格值挂在子类模板上，父页面按父模板的选项 id 统计恒为 0（筛不出、全灰）。
+        $childCids = GoodsCate::where('pid', $cateId)->column('id');
+        if ($childCids) {
+            $childTpls = GoodsRuleTpl::whereIn('cid', $childCids)->column('id');
+            foreach ($childTpls as $t) {
+                if (!in_array((int) $t, $tplIds, true)) {
+                    $tplIds[] = (int) $t;
+                }
             }
         }
-        if ($forkTplIds) {
+        // 分流根（连接器2~7）：模板是从源分类（409 等）复制来的，name 带 [fork:源模板id] 标记；
+        // 商品已选值仍挂在源模板的 item/val 上，而源模板不在本分类的父链里。
+        // ⚠ 必须放在「向下纳入子类模板」之后：根自身与子类副本都带 fork 标记，两层的源模板都要收进来，
+        // 否则面板全灰、筛选 0 结果。逐个迭代直到不再新增（源模板还可能再带 fork）。
+        for ($round = 0; $round < 3; $round++) {
+            $forkTplIds = [];
+            foreach ($tplIds as $tid) {
+                $tname = (string) GoodsRuleTpl::where('id', $tid)->value('name');
+                if (preg_match('/\[fork:(\d+)\]/', $tname, $m)) {
+                    $forkTplIds[] = (int) $m[1];                       // 源模板 id
+                }
+            }
+            if (!$forkTplIds) break;
+            $before = count($tplIds);
             $srcCids = GoodsRuleTpl::whereIn('id', $forkTplIds)->column('cid');   // 源模板所属分类
             if ($srcCids) {
                 // 源分类自身的模板 + 源分类的父类目模板 + 源分类下所有子类模板
@@ -317,17 +330,7 @@ class CateService
                     }
                 }
             }
-        }
-        // 向下：父类目页（连接器/端子/按键开关）要把子类模板一并纳入，
-        // 否则商品的规格值挂在子类模板上，父页面按父模板的选项 id 统计恒为 0（筛不出、全灰）。
-        $childCids = GoodsCate::where('pid', $cateId)->column('id');
-        if ($childCids) {
-            $childTpls = GoodsRuleTpl::whereIn('cid', $childCids)->column('id');
-            foreach ($childTpls as $t) {
-                if (!in_array((int) $t, $tplIds, true)) {
-                    $tplIds[] = (int) $t;
-                }
-            }
+            if (count($tplIds) === $before) break;                      // 本轮没有新增
         }
 
         $items = Db::name('goods_rule_item')->whereIn('rule_tpl_id', $tplIds)->field('id,title')->select();
