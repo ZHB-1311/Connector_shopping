@@ -40,7 +40,7 @@ class ThumbService
     /** WebP 质量 */
     private static $quality = 82;
 
-    /** 浏览器缓存时长（秒）：30 天（文件名带内容版本令牌，源图变了地址会变） */
+    /** 浏览器缓存时长（秒）：30 天。URL 带缩略图内容哈希，内容一变换图地址必变，可放心长缓存 */
     private static $maxAge = 2592000;
 
     /**
@@ -82,18 +82,19 @@ class ThumbService
         }
 
         $width = max(self::MIN_WIDTH, min(self::MAX_WIDTH, $width));
-        // 令牌追加缩略图自身 mtime：源图 mtime 不变时（如只重建了缩略图、或历史残留文件），
-        // 仅靠源图令牌 URL 不变，浏览器会吃满 30 天强缓存继续显示旧图。
-        // 缩略图文件每次重建 mtime 都会变，把它的 mtime 拼进去可保证「图一变地址就变」。
-        // 文件不存在时拼 0，生成后下一次渲染自然换成新值。
-        // 用进程内数组缓存 mtime，避免同一次请求里对同一文件反复 stat（列表页上百张图）。
-        static $mtimeCache = [];
+        // 令牌直接用「缩略图文件内容的哈希」：内容一变地址必变，浏览器 30 天强缓存自动失效。
+        // 为什么不用 mtime：copy()/rsync 保留时间戳时 mtime 可能不变，会导致地址不变、旧图被继续缓存；
+        // 内容哈希没有这个漏洞。哈希按文件大小+mtime 做进程内缓存，避免列表页反复读整文件。
+        static $hashCache = [];
         $encodedRel = self::encodePath($rel);
+        $thumbPath = self::cachePath($width, $encodedRel . '.webp');
+        $stamp = is_file($thumbPath) ? (filesize($thumbPath) . '-' . filemtime($thumbPath)) : '0';
         $cacheKey = $width . '/' . $encodedRel;
-        if (!array_key_exists($cacheKey, $mtimeCache)) {
-            $mtimeCache[$cacheKey] = @filemtime(self::cachePath($width, $encodedRel . '.webp')) ?: 0;
+        if (!isset($hashCache[$cacheKey]) || $hashCache[$cacheKey][0] !== $stamp) {
+            $hash = is_file($thumbPath) ? substr((string) md5_file($thumbPath), 0, 10) : '0';
+            $hashCache[$cacheKey] = [$stamp, $hash];
         }
-        $suffix .= ($suffix === '' ? '?' : '&') . 't=' . $mtimeCache[$cacheKey];
+        $suffix .= ($suffix === '' ? '?' : '&') . 'h=' . $hashCache[$cacheKey][1];
         return self::URL_PREFIX . '/' . $width . '/' . $encodedRel . '.webp' . $suffix;
     }
 
