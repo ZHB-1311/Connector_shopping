@@ -160,8 +160,14 @@ class ThumbService
         }
 
         $cacheAbs = self::cachePath($width, $path);
+        // 缓存存在且不比源图旧就直接输出；比源图旧说明源图被换过（换图脚本没清干净/手工覆盖），
+        // 此时必须重建，否则页面会一直显示旧图 —— 这是「图片换了页面不变」最常见的根因。
         if (is_file($cacheAbs)) {
-            self::output($cacheAbs);
+            $srcAbsForCheck = self::resolveSource($srcRel);
+            $stale = $srcAbsForCheck !== null && @filemtime($srcAbsForCheck) > @filemtime($cacheAbs);
+            if (!$stale) {
+                self::output($cacheAbs);
+            }
         }
 
         $srcAbs = self::resolveSource($srcRel);
