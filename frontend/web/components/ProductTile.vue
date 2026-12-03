@@ -19,7 +19,7 @@
           <span v-if="highlight" v-html="highlighted(goods.sku)" />
           <template v-else>{{ plain(goods.sku) || '—' }}</template>
         </span>
-        <button class="pt-add" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
+        <button class="pt-add" :class="{ 'is-added': added }" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
           <i v-if="added" class="fas fa-shopping-cart" />
           <i v-else class="far fa-shopping-cart" />
         </button>
@@ -312,13 +312,20 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--c-accent);
+  color: var(--c-label, #9aa5b1);
   font-size: 18px;
   cursor: pointer;
   transition: color 0.18s ease;
 }
 .pt-add:hover,
 .pt-add:focus-visible {
+  color: var(--c-accent-dark);
+}
+.pt-add.is-added {
+  color: var(--c-accent);
+}
+.pt-add.is-added:hover,
+.pt-add.is-added:focus-visible {
   color: var(--c-accent-dark);
 }
 .pt-add:disabled {
