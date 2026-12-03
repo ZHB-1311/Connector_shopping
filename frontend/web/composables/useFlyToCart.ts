@@ -1,13 +1,15 @@
-// useFlyToCart：加入购物车/信息单/海报成功后，把商品图从按钮飞到对应角标
+// useFlyToCart：加入购物车/信息单/海报成功后，把红色小角标从按钮飞到对应角标
 // 只负责动画，不碰接口和提示；接口失败或没有目标角标时静默退出，不影响主流程
 export function useFlyToCart() {
   // flyToCart：触发一次飞入动画
-  // fromEl 是触发按钮的事件对象，imgUrl 是商品图，target 是落点角标的选择器
+  // fromEl 是触发按钮的事件对象，imgUrl 保留兼容调用签名，target 是落点角标的选择器
   function flyToCart(fromEl: EventTarget | null, imgUrl: string, target: string) {
     // 服务端渲染阶段没有 window，直接退出，避免 SSR 报错
     if (!import.meta.client) return
     // 用户开启「减少动态效果」时不播动画，照顾晕动与无障碍设置
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // 飞行体是红色角标，图片参数这里用不上，显式标记避免编译期未使用告警
+    void imgUrl
     // 事件源可能是按钮里的 svg 或文字节点，只接受 HTMLElement 作为起点
     const btn = fromEl instanceof HTMLElement ? fromEl : null
     // 起点取按钮在视口中的位置，fixed 定位要用视口坐标而不是文档坐标
@@ -17,14 +19,12 @@ export function useFlyToCart() {
     // 角标可能 display:none，宽高为 0 时同样退出
     const to = toEl?.getBoundingClientRect()
     if (!from || !to || !to.width) return
-    // 创建一个临时图片元素作为飞行体
-    const flyer = document.createElement('img')
-    // 有商品图就显示商品图；没有图时用透明 gif，避免 src 为空请求当前页面
-    flyer.src = imgUrl || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
-    // 装饰性图片不读屏，避免无障碍软件误报
-    flyer.alt = ''
-    // 挂上 class，圆形外观和阴影统一写在 main.css
-    flyer.className = 'fly-to-cart-item'
+    // 创建一个红色小角标作为飞行体
+    const flyer = document.createElement('span')
+    // 挂上 class，红色胶囊外观写在 main.css
+    flyer.className = 'fly-to-cart-badge'
+    // 角标里放数字 1，和右侧栏的数量角标看起来一致
+    flyer.textContent = '1'
     // 固定定位在视口层，不跟随页面滚动
     flyer.style.position = 'fixed'
     // 左上角归零，实际位置全靠 transform 平移
@@ -46,23 +46,35 @@ export function useFlyToCart() {
     const ty = to.top + to.height / 2
     // 抛物线控制点横向取中点，让弧线左右对称
     const cx = (sx + tx) / 2
-    // 控制点纵向抬高 120px，形成先上后下的抛物线
-    const cy = Math.min(sy, ty) - 120
-    // 用 Web Animations API 播三段关键帧：起点、弧顶、终点
-    const anim = flyer.animate([
-      // 起点：原始大小、完全不透明
-      { transform: `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(1)`, opacity: 1 },
-      // 弧顶：略微缩小，仍清晰可见
-      { transform: `translate(${cx}px, ${cy}px) translate(-50%, -50%) scale(0.75)`, opacity: 1, offset: 0.5 },
-      // 终点：缩成小点并淡出，像落进角标里
-      { transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%) scale(0.2)`, opacity: 0 }
-    ], {
-      // 总时长 650ms，看得清又不拖沓
-      duration: 650,
-      // 缓入缓出模拟抛物线的重力感
-      easing: 'ease-in-out'
+    // 控制点纵向抬高 140px，形成先上后下的抛物线
+    const cy = Math.min(sy, ty) - 140
+    // 采样 20 段、共 21 帧，逐帧走二次贝塞尔曲线，避免三段折线的生硬拐角
+    const frames: any[] = []
+    // 循环 0 到 20，生成每一帧
+    for (let i = 0; i <= 20; i++) {
+      // 时间进度 0→1
+      const t = i / 20
+      // 缓入缓出：起步慢、中段快、落地慢
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
+      // 二次贝塞尔横坐标
+      const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cx + e * e * tx
+      // 二次贝塞尔纵坐标
+      const y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * cy + e * e * ty
+      // 从原尺寸缩到 0.6，保留角标可读性
+      const scale = 1 - 0.4 * e
+      // 轻微旋转让轨迹更自然
+      const rotate = e * 10
+      // 收集这一帧，offset 用缓动后的时间让关键帧分布贴合速度
+      frames.push({ transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale}) rotate(${rotate}deg)`, opacity: 1 - 0.15 * e, offset: e })
+    }
+    // 用采样帧播放动画，帧间线性插值即可呈现平滑曲线
+    const anim = flyer.animate(frames, {
+      // 总时长 720ms，看得清又不拖沓
+      duration: 720,
+      // 各帧已按缓动分布，这里用线性避免二次缓动
+      easing: 'linear'
     })
-    // 动画正常结束：移除飞行体并让目标角标跳一下
+    // 动画正常结束：移除飞行体并在落点画一圈扩散光环
     anim.onfinish = () => {
       // 飞行体任务完成，从 DOM 清掉
       flyer.remove()
@@ -73,18 +85,37 @@ export function useFlyToCart() {
     anim.oncancel = () => flyer.remove()
   }
 
-  // pulse：角标收到商品后短暂放大，给用户明确的落点反馈
+  // pulse：在落点画一圈扩散光环，不缩放原来的角标，避免视觉混淆
   function pulse(el: Element | null) {
     // 目标不存在就不用播
     if (!el) return
-    // 先移除旧 class，避免连续点击时动画不重播
-    el.classList.remove('fly-to-cart-pulse')
-    // 读一次布局强制回流，让浏览器接受 class 被移除
-    void (el as HTMLElement).offsetWidth
-    // 重新加上 class 触发心跳动画
-    el.classList.add('fly-to-cart-pulse')
-    // 300ms 后清掉 class，保持 DOM 干净
-    window.setTimeout(() => el.classList.remove('fly-to-cart-pulse'), 300)
+    // 取目标在视口里的位置
+    const r = el.getBoundingClientRect()
+    // 创建一个临时光环元素
+    const ring = document.createElement('span')
+    // 挂上 class，固定定位与蓝色描边写在 main.css
+    ring.className = 'fly-to-cart-ring'
+    // 光环中心对准目标中心
+    ring.style.left = `${r.left + r.width / 2}px`
+    ring.style.top = `${r.top + r.height / 2}px`
+    // 插入 body 后才能执行动画
+    document.body.appendChild(ring)
+    // 光环从小放大并淡出，给明确的落点反馈
+    const anim = ring.animate([
+      // 起始：小圈、不透明
+      { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0.9 },
+      // 结束：大圈、完全透明
+      { transform: 'translate(-50%, -50%) scale(1.4)', opacity: 0 }
+    ], {
+      // 总时长 360ms
+      duration: 360,
+      // ease-out 让扩散先快后慢
+      easing: 'ease-out'
+    })
+    // 动画结束移除光环，保持 DOM 干净
+    anim.onfinish = () => ring.remove()
+    // 动画被打断也要清理
+    anim.oncancel = () => ring.remove()
   }
 
   return { flyToCart }
