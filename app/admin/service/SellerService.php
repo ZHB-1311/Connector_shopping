@@ -304,12 +304,14 @@ public function getMaxCodeByFirstChar()
     }
 
     /**
-     * 获取所有的商户
+     * 获取所有的商户（商品编辑器「所属供应商」等下拉框的全量候选）
      * @return array
      */
+    // getAllSeller：商品编辑器「所属供应商」下拉的全部候选；只取真实商户(is_xn=0)，按简码升序
     public function getAllSeller(): array
     {
-        return $this->sellerModel->getAllList(['is_xn'=>0], 'id,name,code','code asc');
+        // 真实商户已过 1100 家，必须显式传大 limit，否则被 getAllList 默认 500 条截断（准誉 ZY15 曾排到 1153 位选不到）
+        return $this->sellerModel->getAllList(['is_xn'=>0], 'id,name,code','code asc', 5000);
     }
 
     /**
