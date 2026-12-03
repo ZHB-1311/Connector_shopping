@@ -40,10 +40,10 @@ export function useFlyToCart() {
     const sx = from.left + from.width / 2
     // 起点中心纵坐标
     const sy = from.top + from.height / 2
-    // 终点中心横坐标
-    const tx = to.left + to.width / 2
-    // 终点中心纵坐标
-    const ty = to.top + to.height / 2
+    // 终点中心横坐标：夹在视口内，避免横向飞出屏幕
+    const tx = Math.min(Math.max(to.left + to.width / 2, 24), window.innerWidth - 24)
+    // 终点中心纵坐标：页头购物车滚出视口时夹到顶部，否则角标会直接飞出屏幕看似没动画
+    const ty = Math.min(Math.max(to.top + to.height / 2, 24), window.innerHeight - 24)
     // 抛物线控制点横向取中点，让弧线左右对称
     const cx = (sx + tx) / 2
     // 控制点纵向抬高 140px，形成先上后下的抛物线
@@ -78,26 +78,23 @@ export function useFlyToCart() {
     anim.onfinish = () => {
       // 飞行体任务完成，从 DOM 清掉
       flyer.remove()
-      // 给落点加一次反馈动画
-      pulse(toEl)
+      // 给落点加一次反馈动画，用夹回视口后的坐标
+      pulse(tx, ty)
     }
     // 动画被打断也要清理，避免残留 DOM
     anim.oncancel = () => flyer.remove()
   }
 
   // pulse：在落点画一圈扩散光环，不缩放原来的角标，避免视觉混淆
-  function pulse(el: Element | null) {
-    // 目标不存在就不用播
-    if (!el) return
-    // 取目标在视口里的位置
-    const r = el.getBoundingClientRect()
+  function pulse(x: number, y: number) {
     // 创建一个临时光环元素
     const ring = document.createElement('span')
     // 挂上 class，固定定位与蓝色描边写在 main.css
     ring.className = 'fly-to-cart-ring'
-    // 光环中心对准目标中心
-    ring.style.left = `${r.left + r.width / 2}px`
-    ring.style.top = `${r.top + r.height / 2}px`
+    // 光环中心对准传入的落点横坐标
+    ring.style.left = `${x}px`
+    // 光环中心对准传入的落点纵坐标
+    ring.style.top = `${y}px`
     // 插入 body 后才能执行动画
     document.body.appendChild(ring)
     // 光环从小放大并淡出，给明确的落点反馈
