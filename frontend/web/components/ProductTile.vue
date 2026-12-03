@@ -19,7 +19,7 @@
           <span v-if="highlight" v-html="highlighted(goods.sku)" />
           <template v-else>{{ plain(goods.sku) || '—' }}</template>
         </span>
-        <button class="pt-add" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
+        <button class="pt-add" :class="{ 'is-added': added }" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
           <i class="fas fa-shopping-cart" />
         </button>
       </p>
@@ -116,6 +116,8 @@ function highlighted(s: any) {
 const busy = ref(false)
 const tip = ref('')
 const tipErr = ref(false)
+// added：标记本次加购成功，用于给图标短暂填充颜色，和提示语同进同出
+const added = ref(false)
 let tipTimer: ReturnType<typeof setTimeout> | null = null
 
 async function onAdd(e?: Event) {
@@ -129,9 +131,19 @@ async function onAdd(e?: Event) {
   tipErr.value = !r.ok
   tip.value = r.ok ? '已加入购物车' : (r.msg || '加入购物车失败')
   // 只有加购成功才飞角标，失败不播
-  if (r.ok) flyToCart(source, String(img.value || ''), '.hd-cart__ico')
+  if (r.ok) {
+    // 成功后给图标填充颜色，让用户一眼区分已经点过
+    added.value = true
+    // 红色小角标飞入购物车
+    flyToCart(source, String(img.value || ''), '.hd-cart__ico')
+  }
   if (tipTimer) clearTimeout(tipTimer)
-  tipTimer = setTimeout(() => { tip.value = '' }, 1800)
+  tipTimer = setTimeout(() => {
+    // 提示消失时一并清掉文字
+    tip.value = ''
+    // 图标恢复透明默认态
+    added.value = false
+  }, 1800)
 }
 
 onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
@@ -300,11 +312,20 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   color: var(--c-accent);
   font-size: 13px;
   cursor: pointer;
-  transition: color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 .pt-add:hover,
 .pt-add:focus-visible {
   color: var(--c-accent-dark);
+}
+.pt-add.is-added {
+  background: var(--c-accent);
+  color: #fff;
+}
+.pt-add.is-added:hover,
+.pt-add.is-added:focus-visible {
+  background: var(--c-accent-dark);
+  color: #fff;
 }
 .pt-add:disabled {
   opacity: 0.6;
