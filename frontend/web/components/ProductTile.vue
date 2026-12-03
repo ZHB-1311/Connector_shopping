@@ -295,19 +295,16 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-xs);
-  background: #f5f8fb;
+  border: 0;
+  background: transparent;
   color: var(--c-accent);
   font-size: 13px;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.18s ease;
 }
 .pt-add:hover,
 .pt-add:focus-visible {
-  border-color: var(--c-accent);
-  background: var(--c-accent);
-  color: #fff;
+  color: var(--c-accent-dark);
 }
 .pt-add:disabled {
   opacity: 0.6;
