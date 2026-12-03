@@ -21,12 +21,12 @@
         </span>
         <button class="pt-add" :class="{ 'is-added': added }" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
           <svg v-if="added" class="pt-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M16 6V4c0-1.1-.9-2-2-2h-4C8.9 2 8 2.9 8 4v2H2v2h1v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8h1V6h-4zM10 4h4v2h-4V4zm2 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm8 0c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z" fill="currentColor" />
+            <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z" fill="currentColor" />
           </svg>
-          <svg v-else class="pt-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" />
-            <circle cx="10" cy="20" r="1.6" fill="currentColor" stroke="none" />
-            <circle cx="17.5" cy="20" r="1.6" fill="currentColor" stroke="none" />
+          <svg v-else class="pt-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1z" />
+            <circle cx="7" cy="20" r="1.4" />
+            <circle cx="17" cy="20" r="1.4" />
           </svg>
         </button>
       </p>
@@ -148,10 +148,8 @@ async function onAdd(e?: Event) {
   }
   if (tipTimer) clearTimeout(tipTimer)
   tipTimer = setTimeout(() => {
-    // 提示消失时一并清掉文字
+    // 只清提示文字；实心图标保持到下次点击或页面刷新
     tip.value = ''
-    // 图标恢复线性默认态
-    added.value = false
   }, 1800)
 }
 
