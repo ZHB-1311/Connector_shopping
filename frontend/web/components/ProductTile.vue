@@ -20,8 +20,14 @@
           <template v-else>{{ plain(goods.sku) || '—' }}</template>
         </span>
         <button class="pt-add" :class="{ 'is-added': added }" type="button" :disabled="busy" :title="busy ? '加入中…' : '加入购物车'" :aria-label="busy ? '加入中' : '加入购物车'" @click.prevent="onAdd($event)">
-          <i v-if="added" class="fas fa-shopping-cart" />
-          <i v-else class="far fa-shopping-cart" />
+          <svg v-if="added" class="pt-cart-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 6V4c0-1.1-.9-2-2-2h-4C8.9 2 8 2.9 8 4v2H2v2h1v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8h1V6h-4zM10 4h4v2h-4V4zm2 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm8 0c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z" fill="currentColor" />
+          </svg>
+          <svg v-else class="pt-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" />
+            <circle cx="10" cy="20" r="1.6" fill="currentColor" stroke="none" />
+            <circle cx="17.5" cy="20" r="1.6" fill="currentColor" stroke="none" />
+          </svg>
         </button>
       </p>
       <div class="pt-foot">
@@ -331,6 +337,11 @@ onBeforeUnmount(() => { if (tipTimer) clearTimeout(tipTimer) })
 .pt-add:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.pt-cart-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 .pt-tip {
   position: absolute;
