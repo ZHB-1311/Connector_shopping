@@ -7,6 +7,7 @@ namespace app\api\controller;
 
 use app\service\PurchaseService;
 use app\service\QuotationService;
+use app\service\MarketService;
 use app\model\system\Purchase as PurchaseModel;
 
 class WebPurchase extends WebBase
@@ -33,6 +34,22 @@ class WebPurchase extends WebBase
     public function cates(PurchaseService $purchaseService)
     {
         return json($purchaseService->publicList(input('param.'), $this->uid));
+    }
+
+    /**
+     * 发布表单配置：单位、发票类型、采购类型、性别与默认截止时间
+     */
+    public function formConfig()
+    {
+        return json(dataReturn(0, 'success', [
+            'units' => MarketService::UNITS,
+            'invoice_types' => [0 => '不需要发票', 1 => '增值税专用发票', 2 => '增值税普通发票'],
+            'purchase_types' => [0 => '全新', 1 => '二手或回收'],
+            'gender' => [0 => '未选择', 1 => '先生', 2 => '女士'],
+            'max_items' => 20,
+            'max_pics' => 6,
+            'deadline_default' => date('Y-m-d\TH:i', time() + 30 * 86400),
+        ]));
     }
 
     /**

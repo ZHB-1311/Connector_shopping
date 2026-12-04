@@ -38,8 +38,16 @@
                 <td>{{ info.product_name || '—' }}</td>
               </tr>
               <tr v-if="!multiItems">
-                <th>品牌 / 型号</th>
-                <td>{{ info.brand || '—' }}<template v-if="info.model"> · {{ info.model }}</template></td>
+                <th>型号</th>
+                <td>{{ info.model || '—' }}</td>
+              </tr>
+              <tr>
+                <th>采购类型</th>
+                <td>{{ typeText(info.type) }}</td>
+              </tr>
+              <tr>
+                <th>是否需要发票</th>
+                <td>{{ invoiceText(info.fapiao) }}</td>
               </tr>
               <tr>
                 <th>成色要求</th>
@@ -47,21 +55,21 @@
               </tr>
               <tr v-if="!multiItems">
                 <th>需求数量</th>
-                <td>{{ info.qty }}{{ info.unit || '个' }}</td>
+                <td>{{ qtyText(info.qty, info.unit) }}</td>
               </tr>
               <tr v-else>
                 <th>料号明细</th>
                 <td>
                   <div class="pd-items">
                     <div class="pd-items__hd">
-                      <span>#</span><span>型号 / 料号</span><span>数量</span><span>品牌</span><span>备注</span>
+                      <span>#</span><span>型号 / 料号</span><span>数量</span><span>备注</span><span>图片</span>
                     </div>
                     <div v-for="(it, i) in info.items" :key="i" class="pd-items__r">
                       <span class="pd-items__idx">{{ i + 1 }}</span>
                       <span class="pd-items__model">{{ it.model }}</span>
-                      <span class="pd-items__qty">{{ it.qty }}{{ it.unit || '个' }}</span>
-                      <span>{{ it.brand || '—' }}</span>
+                      <span class="pd-items__qty">{{ qtyText(it.qty, it.unit) }}</span>
                       <span class="pd-items__remark">{{ it.remark || '—' }}</span>
+                      <span class="pd-items__pic"><img v-if="itemPic(it, i)" :src="itemPic(it, i)" :alt="`${it.model} 图片`" loading="lazy" /><template v-else>—</template></span>
                     </div>
                   </div>
                 </td>
@@ -77,9 +85,9 @@
             </tbody>
           </table>
 
-          <div v-if="info.pics && info.pics.length" class="pd-pics">
-            <a v-for="(img, i) in info.pics" :key="i" :href="img" target="_blank" rel="noopener" class="pd-pic">
-              <img :src="img" :alt="`参考图 ${i + 1}`" loading="lazy" />
+          <div v-if="itemPics.length" class="pd-pics">
+            <a v-for="(img, i) in itemPics" :key="i" :href="img" target="_blank" rel="noopener" class="pd-pic">
+              <img :src="img" :alt="`商品图 ${i + 1}`" loading="lazy" />
             </a>
           </div>
         </section>
@@ -87,14 +95,10 @@
         <section class="pd-card">
           <h2 class="pd-card__ttl">联系方式</h2>
           <template v-if="info.contacts && info.contacts.length">
-            <p v-if="info.is_owner" class="pd-owner-tip">以下为全部联系方式（含未公开项，仅你与管理员可见）</p>
             <ul class="pd-contacts">
               <li v-for="c in info.contacts" :key="c.type">
                 <span>{{ contactLabel(c.type) }}</span>
                 <b>{{ c.value }}</b>
-                <em v-if="info.is_owner" class="pd-contact-pub" :class="{ 'is-on': Number(c.is_public) === 1 }">
-                  {{ Number(c.is_public) === 1 ? '公开' : '未公开' }}
-                </em>
               </li>
             </ul>
           </template>
@@ -148,8 +152,31 @@ const route = useRoute()
 const { loggedIn } = useAuth()
 const id = computed(() => Number(route.params.id))
 const info = ref<any>(null)
-// multiItems：料号不少于 2 条时才切到明细表格；单条沿用原来的「品牌 / 型号」「需求数量」两行，视觉不变
+// multiItems：料号不少于 2 条时才切到明细表格；单条沿用原来的「型号」「需求数量」两行
 const multiItems = computed(() => Array.isArray(info.value?.items) && info.value.items.length > 1)
+// itemPics：收集每条产品行上传的图片，供详情页商品图片区展示
+const itemPics = computed(() => {
+  // 接口没返回产品行时返回空数组，避免模板报错
+  const rows = Array.isArray(info.value?.items) ? info.value.items : []
+  // 逐行取图：优先行级 pic，旧数据兜底整体 pics 按行下标取
+  const fromRows = rows.map((it: any, i: number) => itemPic(it, i))
+  // 过滤掉空值
+  const rowPics = fromRows.filter((src: string) => src !== '')
+  // 行级完全没有图时退回整体 pics，避免老数据图片不显示
+  return rowPics.length ? rowPics : (Array.isArray(info.value?.pics) ? info.value.pics : [])
+})
+
+// itemPic：取某一行的图片；新后端读行级 pic，未部署时按顺序兜底整体 pics
+function itemPic(it: any, i: number) {
+  // 行级 pic 有值就直接用
+  const own = String(it?.pic || '')
+  // 有行级图直接返回
+  if (own) return own
+  // 整体 pics 存在时按行下标取一张
+  const pics = Array.isArray(info.value?.pics) ? info.value.pics : []
+  // 没有对应下标就返回空串
+  return String(pics[i] || '')
+}
 
 async function load() {
   try {
@@ -161,6 +188,25 @@ async function load() {
 
 function conditionText(c: any) {
   return { 1: '全新', 2: '二手', 3: '不限' }[Number(c)] || '不限'
+}
+// typeText：把采购类型码转成中文；0 全新、1 二手或回收
+function typeText(t: any) {
+  // 用映射表兜底，未知值显示全新
+  return { 0: '全新', 1: '二手或回收' }[Number(t)] || '全新'
+}
+// invoiceText：把发票类型码转成中文；0 不需要、1 专票、2 普票
+function invoiceText(f: any) {
+  // 用映射表兜底，未知值显示不需要发票
+  return { 0: '不需要发票', 1: '增值税专用发票', 2: '增值税普通发票' }[Number(f)] || '不需要发票'
+}
+// qtyText：数量为空或 0 时显示「面议」，否则拼上单位
+function qtyText(q: any, u: any) {
+  // 后端用 0 表示未填数量
+  const n = Number(q)
+  // 0 或非法值直接显示面议
+  if (!n || n < 1) return '面议'
+  // 有数量就带上单位，单位缺省用「个」
+  return `${n}${u || '个'}`
 }
 
 async function toggleFav() {
@@ -661,7 +707,7 @@ await load()
 .pd-items__hd,
 .pd-items__r {
   display: grid;
-  grid-template-columns: 40px minmax(0, 2fr) 110px minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: 40px minmax(0, 2fr) 110px minmax(0, 1fr) 74px;
   gap: 10px;
   padding: 9px 12px;
   font-size: 13.5px;
@@ -687,5 +733,12 @@ await load()
 }
 .pd-items__remark {
   color: var(--c-muted);
+}
+.pd-items__pic img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-xs);
 }
 </style>

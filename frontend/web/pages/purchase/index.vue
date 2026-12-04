@@ -11,156 +11,48 @@
     </div>
 
     <div class="container pr-wrap">
-      <header class="pr-hero">
-        <div class="pr-hero__main">
-          <p class="pr-hero__eyebrow">PURCHASE REQUEST</p>
-          <h1 class="pr-hero__ttl">
-            求购需求
-            <span v-if="!loading" class="pr-hero__badge">共 {{ total }} 条</span>
-          </h1>
-          <p class="pr-hero__sub">真实采购需求 · 游客可浏览 · 请通过公开联系方式直接联系发布者</p>
-        </div>
-        <div class="pr-hero__side">
-          <form class="pr-srh" @submit.prevent="applyFilter">
-            <svg class="pr-srh__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
-              <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            </svg>
-            <input v-model.trim="form.keyword" class="pr-srh__input" type="text" placeholder="搜索标题 / 商品名 / 品牌 / 型号" />
-            <button class="pr-srh__btn" type="submit">搜索</button>
-          </form>
-          <div class="pr-hero__acts">
-            <NuxtLink class="pr-cta" to="/purchase/publish">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-              发布采购需求
-            </NuxtLink>
-            <NuxtLink class="pr-cta pr-cta--ghost" to="/market/sale">查看用户出售</NuxtLink>
-          </div>
-        </div>
+      <header class="pr-top">
+        <h1 class="pr-top__ttl">求购需求 <span v-if="!loading" class="pr-top__badge">{{ total }}</span></h1>
+        <form class="pr-srh" @submit.prevent="applyFilter">
+          <svg class="pr-srh__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <input v-model.trim="form.keyword" class="pr-srh__input" type="text" placeholder="搜索标题 / 商品名 / 品牌 / 型号" />
+          <button class="pr-srh__btn" type="submit">搜索</button>
+        </form>
+        <NuxtLink class="pr-cta" to="/purchase/publish">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          发布采购需求
+        </NuxtLink>
       </header>
-
-      <section class="pr-tools">
-        <div class="pr-tools__hd">
-          <h2 class="pr-tools__ttl">分类浏览</h2>
-          <button class="pr-tools__toggle" type="button" @click="cateOpen = !cateOpen">
-            {{ cateOpen ? '收起分类' : '展开全部分类' }}
-            <svg viewBox="0 0 24 24" aria-hidden="true" :class="{ 'is-up': cateOpen }">
-              <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
-        </div>
-        <div class="pr-cates" :class="{ 'is-open': cateOpen }">
-          <button class="pr-chip" :class="{ 'is-on': !form.cid }" type="button" @click="setCid(0)">全部</button>
-          <button
-            v-for="c in cateChips"
-            :key="c.id"
-            class="pr-chip"
-            :class="{ 'is-on': Number(form.cid) === Number(c.id) }"
-            type="button"
-            :title="c.name"
-            @click="setCid(c.id)"
-          >{{ c.name }}</button>
-        </div>
-
-        <div class="pr-filters">
-          <label class="pr-field">
-            <span class="pr-field__lb">成色</span>
-            <select v-model="form.condition" @change="applyFilter">
-              <option value="">不限</option>
-              <option value="1">全新</option>
-              <option value="2">二手</option>
-              <option value="3">不限（发布者）</option>
-            </select>
-          </label>
-          <div class="pr-field">
-            <span class="pr-field__lb">预算区间</span>
-            <span class="pr-range">
-              <input v-model="form.budget_min" type="number" min="0" placeholder="最低" @change="applyFilter" />
-              <span class="pr-range__sep">—</span>
-              <input v-model="form.budget_max" type="number" min="0" placeholder="最高" @change="applyFilter" />
-            </span>
-          </div>
-          <div class="pr-field pr-field--wide">
-            <span class="pr-field__lb">发布时间</span>
-            <span class="pr-range">
-              <input v-model="form.date_from" type="date" @change="applyFilter" />
-              <span class="pr-range__sep">—</span>
-              <input v-model="form.date_to" type="date" @change="applyFilter" />
-            </span>
-          </div>
-        </div>
-
-        <div class="pr-toolbar">
-          <p class="pr-count"><template v-if="loading">加载中…</template><template v-else>共 <b>{{ total }}</b> 条求购需求</template></p>
-          <div class="pr-toolbar__right">
-            <label class="pr-sort">
-              <span>排序</span>
-              <select v-model="form.sort" @change="applyFilter">
-                <option value="new">最新发布</option>
-                <option value="budget_asc">预算从低到高</option>
-              </select>
-            </label>
-            <button class="pr-reset" type="button" @click="resetFilter">清除筛选</button>
-          </div>
-        </div>
-      </section>
 
       <div v-if="error" class="pr-empty">加载失败，请稍后重试</div>
       <ul v-else-if="list.length" class="pr-list">
         <li v-for="p in list" :key="p.id" class="pr-row">
-          <!-- 左：图片 -->
-          <NuxtLink class="pr-row__media" :to="`/purchase/${p.id}`">
-            <img v-if="p.image" :src="p.image" :alt="p.product_name || p.title" loading="lazy" />
-            <span v-else class="pr-row__noimg">暂无图片</span>
-          </NuxtLink>
-
-          <!-- 中：标题 / 商品 / 标签 / 描述 -->
-          <div class="pr-row__main">
-            <div class="pr-row__hd">
-              <h3 class="pr-row__ttl">
-                <NuxtLink :to="`/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
-              </h3>
-              <span class="pr-row__date num">{{ fmtDate(p.creat_time) }} · {{ relTime(p.creat_time) }}</span>
-            </div>
-
-            <p v-if="p.product_name" class="pr-row__product">
-              {{ p.product_name }}<template v-if="p.model && !(p.item_count > 1)"> · {{ p.model }}</template>
-            </p>
-
-            <ul v-if="p.item_count > 1" class="pr-row__items">
-              <li v-for="(it, i) in p.items.slice(0, 3)" :key="i">
-                <span class="pr-row__item-model">{{ it.model }}</span>
-                <span class="pr-row__item-qty">× {{ it.qty }}{{ it.unit || '个' }}</span>
-              </li>
-              <li v-if="p.item_count > 3" class="pr-row__item-more">等 {{ p.item_count }} 条料号</li>
-            </ul>
-
-            <div class="pr-row__tags">
-              <span class="pr-tag is-source">用户求购</span>
-              <span class="pr-tag">{{ p.cate_name || '未分类' }}</span>
-              <span class="pr-tag">{{ conditionText(p.condition_require) }}</span>
-              <span v-if="p.item_count > 1" class="pr-tag">共 {{ p.item_count }} 条料号</span>
-              <span v-else class="pr-tag">数量 {{ p.qty }}{{ p.unit || '个' }}</span>
-              <span class="pr-tag">浏览 {{ p.views || 0 }} · 收藏 {{ p.collect_count || 0 }}</span>
-            </div>
-
-            <p v-if="p.description" class="pr-row__desc">{{ p.description }}</p>
-
-            <div class="pr-row__ft">
-              <span class="pr-buyer">
-                <span class="pr-buyer__tag">匿名采购</span>
-                {{ p.publisher_display_name }}
-              </span>
-              <NuxtLink v-if="p.is_owner" class="pr-row__manage" to="/user/market/purchase">管理我的求购</NuxtLink>
-            </div>
+          <div class="pr-row__buyer">
+            <span class="pr-tag is-source">匿名采购</span>
+            <strong>{{ p.publisher_display_name }}</strong>
+            <span class="pr-row__region">收货地：{{ p.region_text || '按 IP 属地' }}</span>
           </div>
 
-          <!-- 右：预算 + 报价按钮 -->
+          <div class="pr-row__main">
+            <h3 class="pr-row__ttl">
+              <NuxtLink :to="`/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
+              <span class="pr-row__flag">求购</span>
+            </h3>
+            <p class="pr-row__line">采购总量：<span>{{ p.qty_text || '面议' }}</span></p>
+            <p class="pr-row__line">目标单价：<span>{{ p.unitprice_text || p.budget_text || '面议' }}</span></p>
+          </div>
+
+          <div class="pr-row__date">发布时间：{{ fmtDate(p.creat_time) }}</div>
+
           <div class="pr-row__side">
-            <span class="pr-side__label">预算</span>
-            <span class="pr-side__budget">{{ budgetText(p) }}</span>
+            <span v-if="p.deadline_days !== null && p.deadline_days !== undefined" class="pr-row__deadline" :class="{ 'is-expired': p.deadline_expired }">
+              {{ p.deadline_text }}
+            </span>
             <NuxtLink v-if="p.is_owner" class="pr-row__btn is-manage" to="/user/market/purchase">管理</NuxtLink>
-            <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">查看联系方式</NuxtLink>
+            <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">立即联系</NuxtLink>
           </div>
         </li>
       </ul>
@@ -180,15 +72,10 @@ const route = useRoute()
 const router = useRouter()
 const page = computed(() => Math.max(1, Number(route.query.page || 1)))
 const list = ref<any[]>([])
-const clist = ref<any[]>([])
 const total = ref(0)
-const cateOpen = ref(false)
 const lastPage = ref(1)
 const loading = ref(false)
 const error = ref(false)
-
-/** 分类墙只展示业务分类，隐藏系统默认分类 */
-const cateChips = computed(() => clist.value.filter((c: any) => !/默认分类/.test(String(c.name || ''))))
 
 const form = reactive({
   keyword: String(route.query.keyword || ''),
@@ -213,7 +100,6 @@ async function load() {
     list.value = d.list || []
     total.value = Number(d.total || 0)
     lastPage.value = d.last_page || 1
-    clist.value = d.clist || []
   } catch {
     error.value = true
     list.value = []
@@ -240,10 +126,6 @@ function resetFilter() {
   form.date_to = ''
   form.sort = 'new'
   router.push({ path: '/purchase' })
-}
-function setCid(id: number) {
-  form.cid = id ? String(id) : ''
-  applyFilter()
 }
 function go(p: number) {
   if (p < 1 || p > lastPage.value) return
@@ -1004,5 +886,53 @@ watch(() => route.query, load)
 .pr-row__item-more {
   color: var(--c-muted);
   font-size: 12.5px;
+}
+</style>
+
+<style scoped>
+/* 顶部压成一行：标题 + 搜索 + 发布 */
+.pr-top { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 13px 18px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); }
+.pr-top__ttl { flex: 0 0 auto; margin: 0; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; }
+.pr-top__badge { padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-accent-soft); color: var(--c-accent-dark); font-size: 12.5px; font-weight: 600; }
+.pr-top .pr-srh { flex: 1 1 auto; max-width: 560px; height: 40px; margin-left: auto; border: 1px solid var(--c-line) !important; border-radius: var(--r-pill) !important; padding: 0 4px 0 14px !important; background: var(--c-card) !important; }
+.pr-top .pr-srh__input { border: 0 !important; outline: none !important; box-shadow: none !important; height: 100% !important; padding: 0 10px !important; background: transparent !important; }
+.pr-top .pr-srh__btn { height: 32px !important; }
+.pr-top .pr-cta { flex: 0 0 auto; height: 40px; }
+@media (max-width: 860px) {
+  .pr-top { flex-wrap: wrap; }
+  .pr-top .pr-srh { max-width: none; margin-left: 0; order: 3; flex-basis: 100%; }
+}
+
+/* 截图对齐：四栏式采购行，覆盖上面旧版图片卡布局 */
+.pr-list .pr-row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 152px 176px;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 18px;
+}
+.pr-list .pr-row__buyer { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.pr-list .pr-row__buyer strong { color: var(--c-ink-2); font-size: 13.5px; font-weight: 600; }
+.pr-list .pr-row__region { color: var(--c-label); font-size: 12.5px; }
+.pr-list .pr-row__main { gap: 6px; }
+.pr-list .pr-row__ttl { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pr-list .pr-row__ttl a { display: inline; }
+.pr-list .pr-row__flag { flex: 0 0 auto; padding: 1px 7px; border-radius: var(--r-xs); background: var(--c-hot-soft); color: var(--c-hot); font-size: 11px; font-weight: 600; }
+.pr-list .pr-row__line { margin: 0; color: var(--c-muted); font-size: 13px; }
+.pr-list .pr-row__line span { color: var(--c-ink-2); }
+.pr-list .pr-row__date { color: var(--c-label); font-size: 12.5px; text-align: center; white-space: nowrap; }
+.pr-list .pr-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-left: 16px; border-left: 1px dashed var(--c-line-2); }
+.pr-list .pr-row__deadline { color: var(--c-hot); font-size: 12.5px; }
+.pr-list .pr-row__deadline.is-expired { color: var(--c-label); }
+.pr-list .pr-row__btn { width: 132px; margin-top: 0; text-align: center; }
+@media (max-width: 900px) {
+  .pr-list .pr-row { grid-template-columns: minmax(0, 1fr) 150px; }
+  .pr-list .pr-row__buyer { grid-column: 1 / -1; flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .pr-list .pr-row__date { display: none; }
+}
+@media (max-width: 560px) {
+  .pr-list .pr-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pr-list .pr-row__side { align-items: flex-start; padding: 10px 0 0; border-left: 0; border-top: 1px dashed var(--c-line-2); }
+  .pr-list .pr-row__btn { width: 100%; }
 }
 </style>

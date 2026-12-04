@@ -565,3 +565,12 @@ useHead({ title: `${isEdit.value ? '编辑出售' : '发布出售'} - 供应求�
 .sp-aside ol { margin: 0; padding-left: 18px; color: var(--c-muted); font-size: var(--fs-xs); line-height: 2; }
 @media (max-width: 900px) { .sp-layout { grid-template-columns: 1fr; } .sp-aside { position: static; } }
 </style>
+
+<style scoped>
+/* 与采购单统一：分区标题左侧主色竖条，输入控件与主按钮视觉保持一致 */
+.sp-sec h2 { display: flex; align-items: center; gap: 8px; }
+.sp-sec h2::before { content: ''; width: 3px; height: 15px; border-radius: 2px; background: var(--c-accent); }
+.sp-sec { padding: 18px 20px 22px; }
+.sp-btn { border-radius: var(--r-sm); }
+.sp-btn--primary { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+</style>

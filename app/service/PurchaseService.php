@@ -68,8 +68,26 @@ class PurchaseService
         $unit = trim((string) ($param['unit'] ?? '个'));
         $budgetMin = $this->toDecimal($param['budget_min'] ?? null);
         $budgetMax = $this->toDecimal($param['budget_max'] ?? null);
-        $note = (string) ($param['note'] ?? ($param['content'] ?? ''));
+        // 富文本先做标签白名单过滤，再按纯文本长度校验，避免 HTML 标签占掉 2000 字额度
+        $note = $this->sanitizeRichText((string) ($param['note'] ?? ($param['content'] ?? '')));
+        if (mb_strlen(strip_tags($note), 'UTF-8') > 2000) {
+            return dataReturn(1001, '补充说明不能超过 2000 字');
+        }
         $name = trim((string) ($param['name'] ?? ''));
+        // 性别与发票类型来自发布表单，旧客户端不传时保持 0（未选择 / 不需要发票）
+        $sex = intval($param['sex'] ?? 0);
+        if (!in_array($sex, [0, 1, 2], true)) {
+            $sex = 0;
+        }
+        $fapiao = intval($param['fapiao'] ?? 0);
+        if (!in_array($fapiao, [0, 1, 2], true)) {
+            $fapiao = 0;
+        }
+        // 采购类型 0=全新 1=二手或回收；老客户端不传时沿用成色推导
+        $type = intval($param['type'] ?? ($condition === 2 ? 1 : 0));
+        if (!in_array($type, [0, 1], true)) {
+            $type = 0;
+        }
         $imgs = $param['pics'] ?? ($param['imgs'] ?? []);
         $market = new MarketService();
         $techFiles = $market->normalizeTechFiles($param['tech_files'] ?? []);
@@ -100,14 +118,19 @@ class PurchaseService
         if ($len($productName) < 2 || $len($productName) > 100) {
             return dataReturn(1001, '商品名称需 2–100 字');
         }
-        if ($cateId <= 0 || !Db::name('goods_cate')->where('id', $cateId)->count()) {
-            return dataReturn(1001, '请选择商品分类');
+        // 所属行业字段已从发布页去掉：未提交分类时按商品名匹配一个末级分类，匹配不到就用 0（未分类），不阻断发布
+        if ($cateId <= 0) {
+            $cateId = intval(Db::name('goods_cate')->where('name', $productName)->order('id desc')->value('id') ?? 0);
+        }
+        if ($cateId > 0 && !Db::name('goods_cate')->where('id', $cateId)->count()) {
+            $cateId = 0;
         }
         if (!in_array($condition, [1, 2, 3], true)) {
             $condition = 3;
         }
-        if ($qty < 1 || $qty > 999999999) {
-            return dataReturn(1001, '需求数量需为 1–999999999 的整数');
+        // 数量留空表示面议，存 0；有数量时仍限制 1–999999999
+        if ($qty < 0 || $qty > 999999999) {
+            return dataReturn(1001, '需求数量超出范围');
         }
         if (!in_array($unit, MarketService::UNITS, true)) {
             return dataReturn(1001, '数量单位不合法');
@@ -208,13 +231,16 @@ class PurchaseService
         if ($items) {
             foreach ($items as $it) {
                 $productItems[] = [
-                    'productname' => $productName,
-                    'cid' => (string) $cateId,
+                    'productname' => $it['productname'] !== '' ? $it['productname'] : $productName,
+                    'cid' => $it['cid'] > 0 ? (string) $it['cid'] : (string) $cateId,
                     'brand' => $it['brand'],
                     'model' => $it['model'],
                     'buynum' => $it['qty'],
                     'condition' => $condition,
                     'remark' => $it['remark'],
+                    'unit' => $it['unit'] !== '' ? $it['unit'] : $unit,
+                    'unitprice' => $it['unitprice'],
+                    'pic' => $it['pic'],
                 ];
             }
         } else {
@@ -251,6 +277,9 @@ class PurchaseService
             'pics' => json_encode($imgs, JSON_UNESCAPED_UNICODE),
             'tech_files' => json_encode($techFiles, JSON_UNESCAPED_UNICODE),
             'name' => $name,
+            'sex' => $sex,
+            'fapiao' => $fapiao,
+            'type' => $type,
             'tel' => $legacyContact[1],
             'wechat' => $legacyContact[2],
             'qq' => $legacyContact[3],
@@ -291,9 +320,6 @@ class PurchaseService
         $data['creat_time'] = (string) time();
         $data['ip'] = (string) request()->ip();
         $data['ord'] = 0;
-        $data['sex'] = 0;
-        $data['fapiao'] = 0;
-        $data['type'] = $condition === 2 ? 1 : 0;
         $data['note1'] = '';
         $data['prev_status'] = 0;
 
@@ -945,6 +971,9 @@ class PurchaseService
         $leaf = $cateIds ? end($cateIds) : 0;
         $pics = $this->decodePics($r['pics'] ?? '');
         $rowItems = $this->productItems($r);
+        // 倒计时只做展示：ctime 由服务端算成天数，前端不需要读客户端时钟
+        $deadline = $this->deadlineInfo((string) ($r['ctime'] ?? ''));
+        $firstPrice = $rowItems[0]['unitprice'] ?? null;
         return [
             'id' => intval($r['id']),
             'title' => (string) $r['title'],
@@ -956,7 +985,8 @@ class PurchaseService
             'condition_require' => intval($r['condition_require'] ?? 3),
             'qty' => intval($r['qty'] ?? 0),
             'unit' => (string) ($r['unit'] ?? '') ?: '个',
-            'qty_text' => intval($r['qty'] ?? 0) . ((string) ($r['unit'] ?? '') ?: '个'),
+            // 数量 0 表示面议，列表与详情统一显示「面议」
+            'qty_text' => intval($r['qty'] ?? 0) > 0 ? intval($r['qty']) . ((string) ($r['unit'] ?? '') ?: '个') : '面议',
             'budget_min' => $r['budget_min'] !== null ? (float) $r['budget_min'] : null,
             'budget_max' => $r['budget_max'] !== null ? (float) $r['budget_max'] : null,
             'budget_text' => $this->budgetText($r['budget_min'] ?? null, $r['budget_max'] ?? null),
@@ -967,11 +997,21 @@ class PurchaseService
             'up_time' => (string) ($r['up_time'] ?? ''),
             'status' => $status,
             'status_text' => $this->statusText($status),
-            'description' => mb_substr((string) ($r['note'] ?? ''), 0, 200, 'UTF-8'),
+            'description' => mb_substr(strip_tags((string) ($r['note'] ?? '')), 0, 200, 'UTF-8'),
             'image' => $pics[0] ?? '',
             'publisher_display_name' => $this->displayName($r['name'] ?? ''),
             'is_owner' => $isOwner,
             'num' => intval($r['qty'] ?? 0),
+            'type' => intval($r['type'] ?? 0),
+            'fapiao' => intval($r['fapiao'] ?? 0),
+            'sex' => intval($r['sex'] ?? 0),
+            'ctime' => (string) ($r['ctime'] ?? ''),
+            'deadline_days' => $deadline['days'],
+            'deadline_expired' => $deadline['expired'],
+            'deadline_text' => $deadline['text'],
+            'unitprice' => $firstPrice,
+            'unitprice_text' => $firstPrice === null ? '面议' : '¥' . number_format((float) $firstPrice, 2, '.', ''),
+            'productname' => (string) ($rowItems[0]['productname'] ?? ''),
             'items' => $rowItems,
             'item_count' => count($rowItems),
         ];
@@ -1100,9 +1140,10 @@ class PurchaseService
             if (mb_strlen($model, 'UTF-8') > 100) {
                 return ['__error' => '第 ' . $idx . ' 条型号不能超过 100 字'];
             }
+            // 数量留空表示面议，存 0；有数量时限制 1–999999999
             $itemQty = intval($it['qty'] ?? 0);
-            if ($itemQty < 1 || $itemQty > 999999999) {
-                return ['__error' => '第 ' . $idx . ' 条（' . $model . '）数量需为 1–999999999 的整数'];
+            if ($itemQty < 0 || $itemQty > 999999999) {
+                return ['__error' => '第 ' . $idx . ' 条（' . $model . '）数量超出范围'];
             }
             $itemBrand = trim((string) ($it['brand'] ?? ''));
             if (mb_strlen($itemBrand, 'UTF-8') > 50) {
@@ -1112,12 +1153,46 @@ class PurchaseService
             if (mb_strlen($itemRemark, 'UTF-8') > 200) {
                 return ['__error' => '第 ' . $idx . ' 条备注不能超过 200 字'];
             }
+            // 每行产品名与所属行业：老客户端不传时留空，由 save() 用全局字段兜底
+            $itemProduct = trim((string) ($it['productname'] ?? ''));
+            if (mb_strlen($itemProduct, 'UTF-8') > 100) {
+                return ['__error' => '第 ' . $idx . ' 条采购产品不能超过 100 字'];
+            }
+            $itemCid = intval($it['cid'] ?? 0);
+            $itemUnit = trim((string) ($it['unit'] ?? ''));
+            if ($itemUnit !== '' && !in_array($itemUnit, MarketService::UNITS, true)) {
+                $itemUnit = '';
+            }
+            // 目标单价留空表示面议；写 0 也视为面议，避免列表出现 ¥0.00
+            $unitPriceRaw = trim((string) ($it['unitprice'] ?? ''));
+            if ($unitPriceRaw !== '' && !is_numeric($unitPriceRaw)) {
+                return ['__error' => '第 ' . $idx . ' 条目标单价只能是数字'];
+            }
+            $unitPrice = $unitPriceRaw === '' ? null : round((float) $unitPriceRaw, 2);
+            if ($unitPrice !== null && ($unitPrice < 0 || $unitPrice > 99999999.99)) {
+                return ['__error' => '第 ' . $idx . ' 条目标单价超出范围'];
+            }
+            // 每行图片只存一个已上传的 URL，限制长度防止把整段 HTML 塞进 JSON
+            $itemPic = trim((string) ($it['pic'] ?? ''));
+            if (mb_strlen($itemPic, 'UTF-8') > 255) {
+                return ['__error' => '第 ' . $idx . ' 条图片地址过长'];
+            }
             $key = mb_strtolower($model, 'UTF-8');
             if (isset($seen[$key])) {
                 return ['__error' => '型号 ' . $model . ' 重复，请合并后再提交'];
             }
             $seen[$key] = true;
-            $out[] = ['model' => $model, 'qty' => $itemQty, 'brand' => $itemBrand, 'remark' => $itemRemark];
+            $out[] = [
+                'model' => $model,
+                'qty' => $itemQty,
+                'brand' => $itemBrand,
+                'remark' => $itemRemark,
+                'productname' => $itemProduct,
+                'cid' => $itemCid,
+                'unit' => $itemUnit,
+                'unitprice' => $unitPrice,
+                'pic' => $itemPic,
+            ];
         }
         if (!$out) {
             return ['__error' => '请至少填写一条料号明细'];
@@ -1157,9 +1232,13 @@ class PurchaseService
             $out[] = [
                 'model' => $m,
                 'qty' => intval($p['buynum'] ?? 0),
-                'unit' => $unit,
+                'unit' => (string) ($p['unit'] ?? '') ?: $unit,
                 'brand' => (string) ($p['brand'] ?? ''),
                 'remark' => (string) ($p['remark'] ?? ''),
+                'productname' => (string) ($p['productname'] ?? ''),
+                'cid' => intval($p['cid'] ?? 0),
+                'unitprice' => isset($p['unitprice']) && $p['unitprice'] !== '' ? (float) $p['unitprice'] : null,
+                'pic' => (string) ($p['pic'] ?? ''),
             ];
         }
         if (!$out && trim((string) ($r['model'] ?? '')) !== '') {
@@ -1169,6 +1248,10 @@ class PurchaseService
                 'unit' => $unit,
                 'brand' => (string) ($r['brand'] ?? ''),
                 'remark' => '',
+                'productname' => (string) ($r['product_name'] ?? ''),
+                'cid' => 0,
+                'unitprice' => null,
+                'pic' => '',
             ];
         }
         return $out;
@@ -1192,6 +1275,38 @@ class PurchaseService
             return $raw === '' ? [] : array_values(array_filter(explode(',', $raw)));
         }
         return is_array($raw) ? $raw : [];
+    }
+
+    // deadlineInfo：把 ctime 折算成剩余天数与展示文案；无截止时间时返回 null 天数，前端据此隐藏倒计时
+    private function deadlineInfo(string $raw): array
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return ['days' => null, 'expired' => false, 'text' => ''];
+        }
+        $ts = is_numeric($raw) ? intval($raw) : strtotime($raw);
+        if (!$ts) {
+            return ['days' => null, 'expired' => false, 'text' => ''];
+        }
+        $diff = $ts - time();
+        if ($diff <= 0) {
+            return ['days' => 0, 'expired' => true, 'text' => '报价已结束'];
+        }
+        $days = (int) ceil($diff / 86400);
+        return ['days' => $days, 'expired' => false, 'text' => '距报价结束还有 ' . $days . ' 天'];
+    }
+
+    // sanitizeRichText：富文本入库前做白名单过滤，去掉脚本、事件属性和 javascript: 链接，避免存储型 XSS
+    private function sanitizeRichText(string $html): string
+    {
+        if ($html === '') {
+            return '';
+        }
+        $html = preg_replace('/<\s*script\b[^>]*>.*?<\s*\/\s*script\s*>/is', '', $html) ?? '';
+        $html = preg_replace('/\bon[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? '';
+        $html = preg_replace('/href\s*=\s*("javascript:[^"]*"|\'javascript:[^\']*\'|javascript:[^\s>]+)/i', 'href="#"', $html) ?? '';
+        $allow = '<p><br><strong><b><em><i><u><s><strike><sub><sup><ul><ol><li><blockquote><h3><h4><div><span><a>';
+        return trim(strip_tags($html, $allow));
     }
 
     private function budgetText($min, $max): string
