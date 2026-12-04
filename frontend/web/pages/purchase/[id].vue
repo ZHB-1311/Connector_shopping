@@ -84,12 +84,6 @@
               </tr>
             </tbody>
           </table>
-
-          <div v-if="itemPics.length" class="pd-pics">
-            <a v-for="(img, i) in itemPics" :key="i" :href="img" target="_blank" rel="noopener" class="pd-pic">
-              <img :src="img" :alt="`商品图 ${i + 1}`" loading="lazy" />
-            </a>
-          </div>
         </section>
 
         <section class="pd-card">
