@@ -4,6 +4,7 @@ namespace app\service;
 use app\model\goods\Goods;
 use app\model\goods\GoodsBrands;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Style\Font;
 use app\model\system\CartList;
@@ -60,7 +61,7 @@ class ExcleService
                         $PHPExcel->getActiveSheet()->getStyle('A' . ($ppp + $i).':M'. ($ppp + $i))->getFont()->setSize(10);
                         $currentSheet->setCellValue('A' . ($ppp + $i), $i);  // 字符串内容
                         $currentSheet->setCellValue('C' . ($ppp + $i), $val['title']);
-                        $currentSheet->setCellValue('D' . ($ppp + $i), $val['sku']);
+                        $currentSheet->setCellValueExplicit('D' . ($ppp + $i), (string)$val['sku'], DataType::TYPE_STRING);
 
                         if (!empty($val['listprice'])) {
 
@@ -136,7 +137,7 @@ class ExcleService
                         $unj += $val['total_amount'];
                         $zunj += sprintf("%.2f", $val['price'] * 1.13) * $val['goods_num'];
                         $currentSheet->setCellValue('A' . ($ppp + $i), $i);  // 字符串内容
-                        $currentSheet->setCellValue('B' . ($ppp + $i), $val['sku']);
+                        $currentSheet->setCellValueExplicit('B' . ($ppp + $i), (string)$val['sku'], DataType::TYPE_STRING);
                         $currentSheet->setCellValue('C' . ($ppp + $i), $val['title']);
                         $currentSheet->setCellValue('D' . ($ppp + $i), $val['goods_num'] . ' ' . $val['unit']);
                         $currentSheet->setCellValue('E' . ($ppp + $i), "CNY");
@@ -252,7 +253,7 @@ class ExcleService
                     $PHPExcel->getActiveSheet()->getStyle('J' . ($ppp + $i))->getFont()->setSize(10);
                     $currentSheet->setCellValue('A' . ($ppp + $i), $i);  // 字符串内容
                     $currentSheet->setCellValue('D' . ($ppp + $i), $val['title']);
-                    $currentSheet->setCellValue('B' . ($ppp + $i), $val['sku']);
+                    $currentSheet->setCellValueExplicit('B' . ($ppp + $i), (string)$val['sku'], DataType::TYPE_STRING);
                     $currentSheet->setCellValue('E' . ($ppp + $i), $val['goods_num'] . " " . $val['unit']);
                     $currentSheet->setCellValue('F' . ($ppp + $i),1);
                     $currentSheet->setCellValue('G' . ($ppp + $i), 3);
@@ -318,7 +319,7 @@ class ExcleService
                     if (is_array($val)) {
                         $zunj += $val['total_amount'] * 1.13;
                         $currentSheet->setCellValue('A' . ($ppp + $i), $i);  // 字符串内容
-                        $currentSheet->setCellValue('B' . ($ppp + $i), $val['sku']);
+                        $currentSheet->setCellValueExplicit('B' . ($ppp + $i), (string)$val['sku'], DataType::TYPE_STRING);
                         $currentSheet->mergeCells('C' . ($ppp + $i) . ':D' . ($ppp + $i));
                         $currentSheet->setCellValue('C' . ($ppp + $i), $val["title"]);
 
@@ -432,7 +433,7 @@ class ExcleService
                         $currentSheet->setCellValue('A' . ($ppp + $i), $i);  // 字符串内容
                         $currentSheet->setCellValue('B' . ($ppp + $i), '');
                         $currentSheet->setCellValue('C' . ($ppp + $i), $val["title"]);
-                        $currentSheet->setCellValue('D' . ($ppp + $i), $val['sku']);
+                        $currentSheet->setCellValueExplicit('D' . ($ppp + $i), (string)$val['sku'], DataType::TYPE_STRING);
 
 
                         if (strlen($val['title']) > 29) {
