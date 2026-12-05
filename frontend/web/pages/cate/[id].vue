@@ -668,8 +668,8 @@ function removeBrand(v: any) {
 const selectedBrands = computed(() => (brandItem.value?.values || []).filter((v: any) => isSellerOn(v)))
 
 const page = computed(() => Number(route.query.page || 1))
-/* 每页条数：URL 的 limit 只接受 72/102/126，缺省 72（其它值一律按 72） */
-const PAGE_SIZES = [72, 102, 126]
+/* 每页条数：URL 的 limit 只接受 72/102/126/1500，缺省 72（其它值一律按 72）；1500 用于运营多看一些再人工筛选 */
+const PAGE_SIZES = [72, 102, 126, 1500]
 const pageSize = computed(() => {
   const n = Number(route.query.limit || 0)
   return PAGE_SIZES.includes(n) ? n : PAGE_SIZES[0]
