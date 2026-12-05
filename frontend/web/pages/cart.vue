@@ -350,13 +350,40 @@ async function copySku(sku: string) {
   }
 }
 
+// load：逐页拉取当前单据类型的全部记录，避免只显示第一页 100 条导致「全选」漏项
 async function load() {
+  // 未登录时接口会返回登录错误，直接跳过请求
   if (!loggedIn.value) return
+  // 先清空旧数据，防止切换 tab 时残留上一个类型的单据
+  list.value = []
+  // 记住本次加载的类型，切换 tab 后丢弃旧请求返回的数据
+  const loadType = cartType.value
+  // 每页固定 100 条，用后端返回的 last_page 判断是否还有下一页
+  const pageSize = 100
+  // 页码从第一页开始
+  let page = 1
+  // 总页数先按 1 页算，保证至少请求一次
+  let lastPage = 1
+  // 有请求失败就清空列表，避免显示半截数据
   try {
-    const d = await apiGet<any>('/api/cart/list', { limit: 100, type: cartType.value })
-    const p = d.list || d
-    list.value = p?.data || []
+    // 还有未拉取的页就继续循环
+    do {
+      // 请求当前页数据，page 会作为 query 参数传给后端 paginate
+      const d: any = await apiGet('/api/cart/list', { limit: pageSize, page, type: loadType })
+      // 兼容两种返回结构：d.list 是旧结构，d 本身是分页对象
+      const p = d.list || d
+      // 用户已经切到别的 tab，旧请求的结果直接丢弃
+      if (loadType !== cartType.value) return
+      // 把本页数据追加到列表，不能覆盖前面已经拉到的页
+      list.value.push(...(p?.data || []))
+      // 用后端返回的总页数做循环边界，条数变了也不用改这里
+      lastPage = Number(p?.last_page || 1)
+      // 页码前进一页
+      page += 1
+      // 还没到最后一页就继续拉
+    } while (page <= lastPage)
   } catch {
+    // 请求失败时清空列表，避免显示半截旧数据
     list.value = []
   }
 }
