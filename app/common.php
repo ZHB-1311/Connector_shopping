@@ -2660,6 +2660,34 @@ if (!function_exists('hiddenCateWhereSql')) {
         return "NOT ({$p}cate_id IN ({$list}) OR {$p}cate_pid IN ({$list}) OR JSON_OVERLAPS(IFNULL({$p}cate_ids, '[]'), '{$json}'))";
     }
 }
+// goodsVisibleInCate：判断商品在售且不属于任何隐藏分类，用于 HYC 快捷码直达与详情页的兜底校验
+if (!function_exists('goodsVisibleInCate')) {
+    function goodsVisibleInCate(int $goodsId): bool
+    {
+        if ($goodsId <= 0) {
+            return false;
+        }
+        $row = \think\facade\Db::name('goods')
+            ->field('cate_id,cate_pid,cate_ids')
+            ->where('id', $goodsId)
+            ->where('is_del', 2)
+            ->where('is_show', 1)
+            ->where('is_open', 0)
+            ->find();
+        if (!$row) {
+            return false;
+        }
+        $hidden = hiddenCateIds();
+        if (!$hidden) {
+            return true;
+        }
+        $ids = [(int) $row['cate_id'], (int) $row['cate_pid']];
+        foreach ((array) json_decode((string) ($row['cate_ids'] ?? ''), true) as $cid) {
+            $ids[] = (int) $cid;
+        }
+        return empty(array_intersect($ids, $hidden));
+    }
+}
 if (!function_exists("buildGoodsCateIds")) {
     /**
      * 由提交的分类结构 [[top]] 或 [[top,leaf]] 生成

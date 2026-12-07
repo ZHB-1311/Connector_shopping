@@ -262,8 +262,12 @@ class WebCate extends WebBase
         $merge    = intval($this->param('merge', 0)) === 1 ? 1 : 0;
 
         if (preg_match('/^HYC\d{6}$/i', $keywords)) {
-            UserSearchService::record($keywords, 1);
-            return json(dataReturn(0, 'success', ['goods_id' => (int) substr(strtoupper($keywords), 3)]));
+            $quickId = (int) substr(strtoupper($keywords), 3);
+            // 隐藏分类下的商品不能靠快捷码直达详情，校验不过就落到下面的正常搜索
+            if (goodsVisibleInCate($quickId)) {
+                UserSearchService::record($keywords, 1);
+                return json(dataReturn(0, 'success', ['goods_id' => $quickId]));
+            }
         }
 
         // 搜索结果缓存（5min，商品增删改后版本号变化自动失效）；key 含登录态与全部参数（含分页），

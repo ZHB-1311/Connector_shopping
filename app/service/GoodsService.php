@@ -60,7 +60,10 @@ class GoodsService
             if (empty($goodsDetail)) {
                 return dataReturn(-10, '商品不存在');
             }
-
+            // 隐藏分类下的商品按不存在处理，堵住手动拼 URL 或快捷码直达
+            if (!goodsVisibleInCate($goodsId)) {
+                return dataReturn(-10, '商品不存在');
+            }
 
 
             // 增加流量量
@@ -280,6 +283,10 @@ class GoodsService
                 'is_del' => 2
             ], 'name,spec,price,sales,slider_image,stock,unit,views,original_price,type,seller_id')['data'];
             if (empty($goodsDetail)) {
+                return dataReturn(-10, '商品不存在');
+            }
+            // 隐藏分类下的商品按不存在处理，堵住手动拼 URL 或快捷码直达
+            if (!goodsVisibleInCate($goodsId)) {
                 return dataReturn(-10, '商品不存在');
             }
 

@@ -1426,14 +1426,14 @@ class CateService
         
         
      if (preg_match('/^HYC\d{6}$/', $search)) {
-         
-         
         // 提取数字部分转整数
         $idd = (int) substr($search, 3);
-      
-        $url = '/index/goods/detail?id=' . $idd;
-        echo '<script>window.location.href = "' . $url . '";</script>';
-        exit;
+        // 隐藏分类下的商品不能靠快捷码直达详情，校验不过就落到下面的正常搜索
+        if (goodsVisibleInCate($idd)) {
+            $url = '/index/goods/detail?id=' . $idd;
+            echo '<script>window.location.href = "' . $url . '";</script>';
+            exit;
+        }
     }
          
              
