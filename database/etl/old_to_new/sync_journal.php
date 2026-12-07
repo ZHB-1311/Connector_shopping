@@ -193,16 +193,20 @@ foreach ($createCates as $c) {
 }
 
 // ---------- 2. 期刊 ----------
+// 默认「插入缺失 + 更新已有」：旧站 update_time 比新站晚就覆盖（--mode=insert 可关掉更新）
+$doUpdate = (($opts['mode'] ?? 'all') !== 'insert');
+
 $oldJournals = $old->query("SELECT * FROM sp_journal ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
-$newJournals = $new->query("SELECT id,name FROM sp_journal ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+$newJournals = $new->query("SELECT * FROM sp_journal ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
 $newById = [];
 $newByName = [];
 foreach ($newJournals as $j) {
-    $newById[(int)$j['id']] = trim($j['name']);
+    $newById[(int)$j['id']] = $j;
     $newByName[trim($j['name'])] = (int)$j['id'];
 }
 
-$todos = [];
+$todos = [];       // 需要插入
+$updates = [];     // 需要更新（旧站更新更晚）
 $skipped = 0;
 foreach ($oldJournals as $j) {
     $id = (int)$j['id'];
@@ -211,13 +215,22 @@ foreach ($oldJournals as $j) {
     if ($since !== '1970-01-01' && $ot !== '' && $ot < $since) {
         continue;                    // 早于批次的直接不看（--since 未指定则全量比对）
     }
-    if (isset($newById[$id]) || isset($newByName[$name])) {
-        $skipped++;
+    $exist = $newById[$id] ?? (isset($newByName[$name]) ? $newById[$newByName[$name]] : null);
+    if (!$exist) {
+        $todos[] = $j;
         continue;
     }
-    $todos[] = $j;
+    // 字符串时间戳按秒比较；空值当 0 处理
+    $oldTs = strtotime((string)$j['update_time']) ?: 0;
+    $newTs = strtotime((string)$exist['update_time']) ?: 0;
+    if ($doUpdate && $oldTs > $newTs) {
+        $updates[] = ['old' => $j, 'new' => $exist];
+        continue;
+    }
+    $skipped++;
 }
-pj("期刊：旧 " . count($oldJournals) . " / 已存在跳过 {$skipped} / 待插入 " . count($todos));
+pj("期刊：旧 " . count($oldJournals) . " / 已存在且无需更新 {$skipped} / 待插入 " . count($todos)
+    . " / 待更新 " . count($updates));
 
 // ---------- 3. 组装 + 复制图片 ----------
 $oldCols = [];
@@ -230,9 +243,10 @@ foreach ($new->query("SHOW COLUMNS FROM sp_journal")->fetchAll(PDO::FETCH_ASSOC)
 }
 $copyKeys = array_values(array_diff(array_intersect($oldCols, $newCols), ['id', 'cate_id', 'pic', 'address']));
 
-$plan = [];
 $failures = [];
-foreach ($todos as $j) {
+
+// buildJournalRow：把一条旧站期刊转成新站行（分类映射成新站 id、图片复制并改相对路径）
+$buildJournalRow = function (array $j) use ($copyKeys, $cateMap, &$failures): array {
     $row = [];
     foreach ($copyKeys as $k) {
         $row[$k] = $j[$k];
@@ -257,16 +271,36 @@ foreach ($todos as $j) {
             $failures[] = "{$j['name']} 图片 {$u}: {$err}";
         }
     }
+    return $row;
+};
 
-    $plan[] = ['old_id' => (int)$j['id'], 'name' => $j['name'], 'row' => $row];
+$plan = [];
+foreach ($todos as $j) {
+    $plan[] = ['old_id' => (int)$j['id'], 'name' => $j['name'], 'row' => $buildJournalRow($j)];
 }
 
-pj("待插入期刊行：" . count($plan) . "，文件问题：" . count($failures));
+$updPlan = [];
+foreach ($updates as $u) {
+    $updPlan[] = [
+        'new_id' => (int)$u['new']['id'],
+        'old_id' => (int)$u['old']['id'],
+        'name' => $u['old']['name'],
+        'row' => $buildJournalRow($u['old']),
+        'before' => $u['new'],
+        'old_update_time' => (string)$u['old']['update_time'],
+        'new_update_time' => (string)$u['new']['update_time'],
+    ];
+}
+
+pj("待插入期刊行：" . count($plan) . "，待更新：" . count($updPlan) . "，文件问题：" . count($failures));
 foreach (array_slice($failures, 0, 10) as $f) {
     pj("   ! {$f}");
 }
 foreach ($plan as $x) {
     pj("   + #{$x['old_id']} {$x['name']}  cate={$x['row']['cate_id']}");
+}
+foreach ($updPlan as $x) {
+    pj("   ~ #{$x['new_id']} {$x['name']}  {$x['new_update_time']} → {$x['old_update_time']}");
 }
 
 if ($mode === 'dry') {
@@ -301,6 +335,7 @@ foreach ($createCates as $c) {
 }
 
 $created = 0;
+$updated = 0;
 $new->beginTransaction();
 try {
     foreach ($plan as $item) {
@@ -322,6 +357,29 @@ try {
         rb("DELETE FROM sp_journal WHERE id = {$nid};");
         $created++;
     }
+
+    // 5.3 更新已有期刊（旧站 update_time 更晚）
+    $updated = 0;
+    foreach ($updPlan as $u) {
+        $row = $u['row'];
+        [$cids, ] = normCateIds((string)$row['cate_id'], $cateMap);
+        $row['cate_id'] = json_encode(array_map('strval', $cids), JSON_UNESCAPED_SLASHES);
+
+        $cols = array_keys($row);
+        $set  = implode(', ', array_map(fn ($k) => "`{$k}` = ?", $cols));
+        $vals = array_values($row);
+        $vals[] = $u['new_id'];
+
+        // 回滚：把这批列逐条还原成更新前的值
+        $rbSet = [];
+        foreach ($cols as $k) {
+            $rbSet[] = "`{$k}` = " . $new->quote((string)($u['before'][$k] ?? ''));
+        }
+        rb("UPDATE sp_journal SET " . implode(', ', $rbSet) . " WHERE id = {$u['new_id']};");
+
+        $new->prepare("UPDATE sp_journal SET {$set} WHERE id = ?")->execute($vals);
+        $updated++;
+    }
     $new->commit();
 } catch (\Throwable $e) {
     $new->rollBack();
@@ -333,6 +391,6 @@ try {
 
 pj();
 pj("=== RUN 完成 ===");
-pj("新建分类 {$createdCate} / 插入期刊 {$created}");
+pj("新建分类 {$createdCate} / 插入期刊 {$created} / 更新期刊 {$updated}");
 pj("回滚脚本: {$RB}");
 pj("新增文件清单: {$FILES}");

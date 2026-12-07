@@ -115,6 +115,39 @@
 
 脚本末尾已自动调用 `bumpCateCache()`；再跑一次 `dry` 应命中 0（幂等验证）。
 
+## 期刊海报图合并（sync_journal_address.php）
+
+新站 78 期期刊的图片已被**重新整理**到 `/storage/new_poster/<期刊名>/`，与旧站
+`/storage/local/<日期>/` 不再一一对应，**不能整段覆盖**。
+2026-12-07 起的口径：**只增不删** —— 新站已有条目原样保留，只把旧站多出来的图片按旧站页序插回。
+
+```bash
+[服务器·root] cd /www/wwwroot/new.dzyjzj.com
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_journal_address.php dry
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/sync_journal_address.php run
+```
+
+关键实现点（都踩过）：
+
+1. **旧库 address 是二次编码**：解码一次后仍残留字面量 `\/` 和 `\uXXXX`
+   （如 `2026\u7248\u300a...`），必须再解一层才等于磁盘上的中文文件名
+   `2026版《浙粤配件大全》书刊_页面_096.png`。不做这步会把同一张图当新图重复添加。
+2. **按文件名（basename）比对**，不按完整路径——两侧目录不同。
+3. **新缺失图插入到旧站的前一张之后**，保持期刊页序，而不是一律追加到末尾。
+4. **绝不覆盖**：目标目录已有同名但大小不同的文件时，改名为 `<名>_old.<ext>`。
+5. 回滚：`journal_address_<ts>.rollback.sql` 逐行 `UPDATE sp_journal SET address=旧值`，
+   文件按 `journal_address_<ts>.newfiles.txt` 逐条 `rm`。
+
+**2026-12-07 实测**：10 期需要补图，共 36 张（#11/110/117/126/134/190/191/193/194/196），
+补后条目数 104/102/101/66/104/42/103/102/108/99；再次 dry 命中 0；抽查新图 HTTP 200。
+
+## 海报相关（无需同步）
+
+- `sp_poster` 表：旧站 **0 行**，新站**没有这张表** → 无模板数据可搬。
+- 海报设置 `sp_sys_setting` type=`poster`（logo/二维码/联系方式等 17 项）：**两侧完全一致**。
+- `sp_saved_products`（生成海报时「已保存产品」）：旧 12 / 新 1，但 `product_id` 是旧站商品 id，
+  跨站点对不上，**没有搬**（用户确认这块不算「海报」的搬运范围）。
+
 ## 期刊（sync_journal.php）
 
 `sp_journal`（78 条）与 `sp_journal_cate`（11 条）新旧站**结构完全一致**，是纯行拷贝，
