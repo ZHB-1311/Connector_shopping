@@ -337,10 +337,10 @@
               </div>
 
               <div class="pd-actions">
-                <button class="pt-btn pd-quick-btn" :disabled="!categoryProducts.length" :title="`添加本页全部（当前 ${Math.min(PAGE_CAP, categoryProducts.length)} 个，最多 ${PAGE_CAP} 个）`" @click="addProductsByScope('page')">
+                <button class="pt-btn pd-quick-btn" :disabled="!categoryProducts.length" title="把当前页商品全部加入已选" @click="addProductsByScope('page')">
                   <i class="layui-icon layui-icon-add-1"></i> 添加本页全部（{{ Math.min(PAGE_CAP, categoryProducts.length) }}）
                 </button>
-                <button class="pt-btn pd-quick-btn" :disabled="!hasFilter" :title="`按当前分类/供应商添加全部（单次上限 ${fmtNum(ADD_LIMIT)} 个，逻辑同原「全部」）`" @click="addProductsByScope('all')">
+                <button class="pt-btn pd-quick-btn" :disabled="!hasFilter" title="按当前分类/供应商把全部商品加入已选" @click="addProductsByScope('all')">
                   <i class="layui-icon layui-icon-add-1"></i> 添加分类全部（{{ fmtNum(Math.min(ADD_LIMIT, totalProducts)) }}）
                 </button>
                 <button
@@ -2275,10 +2275,6 @@ onUnmounted(() => {
   white-space: nowrap;
   padding: 0 10px;
   font-size: 13.5px;
-}
-/* 清空已选固定在最右，和另外三个按钮拉开距离 */
-.pd-actions .pd-clear-btn {
-  margin-left: auto;
 }
 .pd-actions-flat {
   margin-top: 0;
