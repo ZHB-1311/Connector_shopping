@@ -109,7 +109,7 @@ class JournalService{
                 $u['pid']=$pid['pid'];
                 $where[] =  ['cate_id', 'regexp', '\\b'.$cid.'\\b'];
                 $ocount =$journalModel->where([ ['cate_id', 'regexp', '\\b'.$pid['pid'].'\\b'],['sid','=',0] ])->count();
-                $list =  $journalModel->where($where)->order('ord asc,id desc')->paginate(
+                $list =  $journalModel->where($where)->order('ord desc,id desc')->paginate(
                     [
                         'list_rows' => $limit,
                         'query' => [
@@ -121,7 +121,7 @@ class JournalService{
                 $u['pid']=$cid;
                 $where[] =  ['cate_id', 'regexp', '\\b'.$cid.'\\b'];
 
-                $list =  $journalModel->where($where)->order('ord asc,id desc')->paginate(
+                $list =  $journalModel->where($where)->order('ord desc,id desc')->paginate(
                     [
                         'list_rows' => $limit,
                         'query' => [
@@ -146,7 +146,7 @@ class JournalService{
             }
 
         }else{
-            $list =  $journalModel->where($where)->order('ord asc,id desc')->paginate(
+            $list =  $journalModel->where($where)->order('ord desc,id desc')->paginate(
                 [
                     'list_rows' => $limit,
                     'query' => [
