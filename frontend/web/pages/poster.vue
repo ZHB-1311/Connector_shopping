@@ -338,10 +338,10 @@
 
               <div class="pd-actions">
                 <button class="pt-btn pd-quick-btn" :disabled="!categoryProducts.length" :title="`添加本页全部（当前 ${Math.min(PAGE_CAP, categoryProducts.length)} 个，最多 ${PAGE_CAP} 个）`" @click="addProductsByScope('page')">
-                  <i class="layui-icon layui-icon-add-1"></i> 添加本页全部
+                  <i class="layui-icon layui-icon-add-1"></i> 添加本页全部（{{ Math.min(PAGE_CAP, categoryProducts.length) }}）
                 </button>
                 <button class="pt-btn pd-quick-btn" :disabled="!hasFilter" :title="`按当前分类/供应商添加全部（单次上限 ${fmtNum(ADD_LIMIT)} 个，逻辑同原「全部」）`" @click="addProductsByScope('all')">
-                  <i class="layui-icon layui-icon-add-1"></i> 添加分类全部
+                  <i class="layui-icon layui-icon-add-1"></i> 添加分类全部（{{ fmtNum(Math.min(ADD_LIMIT, totalProducts)) }}）
                 </button>
                 <button
                   class="pt-btn pd-quick-btn"
@@ -2261,7 +2261,7 @@ onUnmounted(() => {
 .pd-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   flex-wrap: nowrap;
   overflow-x: auto;
   margin-top: 12px;
