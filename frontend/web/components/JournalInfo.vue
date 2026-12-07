@@ -471,9 +471,9 @@ watch(() => props.info, () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 380px;
+  width: 320px;
   margin: 0 auto 8px;
-  padding: 0 12px;
+  padding: 0 10px;
   list-style: none;
   background: rgba(0, 0, 0, 0.62);
   border-radius: var(--r-md);
@@ -482,8 +482,8 @@ watch(() => props.info, () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 56px;
   background: none;
   color: #fff;
   opacity: 0.85;
