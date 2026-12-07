@@ -48,11 +48,16 @@ const router = createRouter({
 
 // 全局守卫：校验登录 + 确保后端菜单已还原并注册成动态路由
 router.beforeEach(async (to) => {
+  // 取用户 store：这里只用来清残留，不再拿它判断登录态
   const userStore = useUserStore()
-  const token = userStore.token || localStorage.getItem('backend_token')
+  // 只认 localStorage：401 拦截器会删它，内存里的旧 token 不能当登录凭证
+  const token = localStorage.getItem('backend_token')
+  // localStorage 已删但内存还留旧 token（过期/被踢）：清掉，防止 /login 被弹回首页
+  if (!token && userStore.token) userStore.logout()
 
-  // 未登录
+  // 目标不是登录页且没 token：强制去登录页
   if (to.path !== '/login' && !token) return '/login'
+  // 目标就是登录页却还有 token（正常已登录）：回首页，避免重复登录
   if (to.path === '/login' && token) return '/'
 
   // 已登录：还原内存态菜单并注册动态路由（新增的会被 addRoute 去重）

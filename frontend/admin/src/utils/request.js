@@ -52,7 +52,8 @@ service.interceptors.response.use(
         localStorage.removeItem('backend_token')
         if (!location.hash.includes('/login')) location.hash = '#/login'
       }
-      ElMessage.error(d.msg || '请求失败')
+      // 401 合并提示：并发接口同时过期时只显示一条，避免屏幕叠一排「登录过期」
+      ElMessage({ message: d.msg || '请求失败', type: 'error', grouping: true })
       return Promise.reject(d)
     }
     return d
