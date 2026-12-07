@@ -81,8 +81,8 @@
                 <NuxtLink v-if="l.seller_id" target="_blank" class="store-a" :to="`/store/${l.seller_id}`">店铺</NuxtLink>
               </div>
               <div class="name">
-                <NuxtLink v-if="l.seller_id" target="_blank" :to="`/store/${l.seller_id}`" :class="stateClass(l)"><span v-html="hl(l.txt)"></span></NuxtLink>
-                <a v-else href="javascript:;" :class="stateClass(l)" v-html="hl(l.txt)"></a>
+                <!-- 公司名点一下就复制纯文本；进店铺仍走图片上的「店铺」按钮 -->
+                <a href="javascript:;" class="copy-name" :class="stateClass(l)" :title="`点击复制：${l.txt}`" @click="copyText(l.txt)" v-html="hl(l.txt)"></a>
               </div>
             </li>
           </ul>
@@ -118,8 +118,10 @@
           @pointerdown.prevent="onDragStart"
         />
       </div>
-      <div class="viewer-footer">
-        <div class="viewer-title">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</div>
+      <!-- 底部整块阻止冒泡：在标题上拖选文字、松手时不会触发容器的关闭 -->
+      <div class="viewer-footer" @click.stop>
+        <!-- 右下角标题也点一下复制；复制的是 lbTitle，不含后面的 ( 3 / 36 ) -->
+        <div class="viewer-title copy-name" :title="`点击复制：${lbTitle}`" @click.stop="copyText(lbTitle)">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</div>
         <ul class="viewer-toolbar">
           <li class="viewer-prev" data-action="prev" title="上一张" @click.stop="lbGo(-1)">
             <svg viewBox="0 0 30 30"><path d="M20,3L8,15l12,12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
@@ -267,6 +269,66 @@ function hl(text: any): string {
   return safe.replace(re, (m) => `<span class="search-highlight">${m}</span>`)
 }
 
+// copyText：点公司名或大图右下角标题时把纯文本写进剪贴板，并弹统一的「复制成功」轻提示
+async function copyText(text: any) {
+  // 先转成字符串并剥掉高亮用的 HTML 标签，避免粘出 <span class="search-highlight">
+  let val = String(text ?? '').replace(/<[^>]*>/g, '')
+  // 还原尖括号实体，高亮里的 &lt;/&gt; 不能留在剪贴板
+  val = val.replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  // 还原 & 实体并去掉首尾空白，得到最终可粘贴的纯文本
+  val = val.replace(/&amp;/g, '&').trim()
+  // 空名字直接退出，避免误点弹出无意义提示
+  if (!val) return
+  // SSR 阶段没有剪贴板和 document，直接退出
+  if (!import.meta.client) return
+  // 先按失败算，只有真写成功才改成 true
+  let ok = false
+  // 优先用浏览器异步剪贴板 API（https 站点可用）
+  try {
+    // 只有存在 clipboard 且是安全上下文才调它，否则会直接抛错
+    if (navigator.clipboard && window.isSecureContext) {
+      // 等写入结束，成功才标记 ok
+      await navigator.clipboard.writeText(val)
+      // 写入成功，后面弹绿色成功提示
+      ok = true
+    }
+  } catch {
+    // 权限被拒等异常时保持 ok=false，交给下面的兼容方案
+    ok = false
+  }
+  // 异步 API 没成功时，用隐藏 textarea + execCommand 兜底（老浏览器/非安全上下文）
+  if (!ok) {
+    // 再包一层 try，兜底失败也不要把异常抛到页面上
+    try {
+      // 建一个临时输入框供浏览器选中文字
+      const ta = document.createElement('textarea')
+      // 把要复制的纯文本放进去
+      ta.value = val
+      // 设为只读，避免移动端点临时框时弹输入法
+      ta.setAttribute('readonly', '')
+      // 固定定位到屏幕外，不让临时框撑开页面
+      ta.style.position = 'fixed'
+      // 继续移到视口上方，确保用户看不见
+      ta.style.top = '-9999px'
+      // 必须先挂到 DOM 才能被 select() 选中
+      document.body.appendChild(ta)
+      // 选中文本，execCommand 只复制选区
+      ta.select()
+      // 执行复制并拿到布尔结果
+      ok = document.execCommand('copy')
+      // 立刻移除临时节点，不留垃圾 DOM
+      document.body.removeChild(ta)
+    } catch {
+      // 兜底也失败时保持失败态，提示用户手动复制
+      ok = false
+    }
+  }
+  // 成功用默认绿色轻提示，统一走 useToast（1.8 秒自动消失）
+  if (ok) toast('复制成功')
+  // 失败提示用户手动选择复制，避免以为没点上
+  else toast('复制失败，请手动选择复制', 'error')
+}
+
 function go(p: number) {
   if (p < 1 || p > lastPage.value) return
   page.value = p
@@ -336,6 +398,10 @@ watch(() => props.info, () => {
   background-color: yellow;
   font-weight: bold;
 }
+/* 可点复制的文本：只改鼠标样式，颜色仍由原有状态类控制 */
+.copy-name {
+  cursor: pointer;
+}
 /* 选中项 */
 .redc {
   font-size: 16.5px;
@@ -392,6 +458,9 @@ watch(() => props.info, () => {
   white-space: nowrap;
   text-overflow: ellipsis;
   border-radius: 15px;
+  /* 右下角标题允许手动拖选，且点击时显示手型 */
+  user-select: text;
+  cursor: pointer;
 }
 .viewer-toolbar {
   display: flex;
