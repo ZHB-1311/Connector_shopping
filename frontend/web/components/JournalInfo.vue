@@ -121,7 +121,10 @@
       <!-- 底部整块阻止冒泡：在标题上拖选文字、松手时不会触发容器的关闭 -->
       <div class="viewer-footer" @click.stop>
         <!-- 右下角标题也点一下复制；复制的是 lbTitle，不含后面的 ( 3 / 36 ) -->
-        <div class="viewer-title copy-name" :title="`点击复制：${lbTitle}`" @click.stop="copyText(lbTitle)">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</div>
+        <div class="viewer-title copy-name" :title="`点击复制：${lbTitle}`" @click.stop="copyText(lbTitle)">
+          <span class="viewer-title__hint">点击复制</span>
+          <span class="viewer-title__text">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</span>
+        </div>
         <ul class="viewer-toolbar">
           <li class="viewer-prev" data-action="prev" title="上一张" @click.stop="lbGo(-1)">
             <svg viewBox="0 0 30 30"><path d="M20,3L8,15l12,12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
@@ -423,8 +426,8 @@ watch(() => props.info, () => {
   top: 0;
   right: 0;
   left: 0;
-  /* 让出底部工具条高度：旧站 viewer.js 的适配区域是 (窗口宽, 窗口高 - footer 高度) */
-  bottom: 55px;
+  /* 让出底部工具条高度：图标放大后工具条变高，适配区域也要跟着抬高 */
+  bottom: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -446,62 +449,85 @@ watch(() => props.info, () => {
 .viewer-title {
   position: fixed;
   right: 10px;
-  bottom: 5px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   max-width: 86%;
-  height: 50px;
-  padding: 0 10px;
+  height: 56px;
+  padding: 0 12px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.7);
-  color: #ccc;
-  font-size: 20.5px;
-  line-height: 50px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  border-radius: 15px;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 600;
+  border-radius: var(--r-pill);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
   /* 右下角标题允许手动拖选，且点击时显示手型 */
   user-select: text;
   cursor: pointer;
+}
+.viewer-title:hover {
+  background: var(--c-accent-dark);
+}
+/* 「点击复制」提示胶囊：明确告诉运营这里能点，文字本身不参与拖选 */
+.viewer-title__hint {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  user-select: none;
+}
+/* 标题文本：flex 子项要 min-width:0 才能让超长公司名正常省略 */
+.viewer-title__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .viewer-toolbar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 280px;
-  margin: 0 auto 5px;
-  padding: 0 10px;
+  width: 380px;
+  margin: 0 auto 8px;
+  padding: 0 12px;
   list-style: none;
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.62);
+  border-radius: var(--r-md);
 }
 .viewer-toolbar li {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
+  width: 64px;
+  height: 64px;
   background: none;
   color: #fff;
-  opacity: 0.8;
+  opacity: 0.85;
   cursor: pointer;
 }
 .viewer-toolbar li:hover {
   opacity: 1;
 }
 .viewer-toolbar li svg {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
 }
-/* 左右翻页按钮固定在两侧（旧站 journal.css 规则） */
+/* 左右翻页按钮固定在两侧（旧站 journal.css 规则），图标同步放大 */
 .viewer-toolbar li.viewer-prev,
 .viewer-toolbar li.viewer-next {
   position: fixed;
   top: 44%;
-  width: 70px;
-  height: 70px;
+  width: 80px;
+  height: 80px;
   background: #656565;
   border-radius: 50%;
   opacity: 1;
-  line-height: 70px;
+  line-height: 80px;
 }
 .viewer-toolbar li.viewer-prev {
   left: 15%;
@@ -511,8 +537,8 @@ watch(() => props.info, () => {
 }
 .viewer-toolbar li.viewer-prev svg,
 .viewer-toolbar li.viewer-next svg {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
 }
 .viewer-toolbar li.viewer-prev:hover,
 .viewer-toolbar li.viewer-next:hover {
