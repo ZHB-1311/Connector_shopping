@@ -8,4 +8,4 @@ Disallow: /cart
 Disallow: /order
 
 # Sitemap
-Sitemap: https://new.dzyjzj.com/sitemap.xml
+Sitemap: https://www.dzyjzj.com/sitemap.xml

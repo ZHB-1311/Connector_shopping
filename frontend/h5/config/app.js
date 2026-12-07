@@ -15,7 +15,8 @@ module.exports = {
 	BASE_URL: window.location.protocol + '//' + window.location.host,
 	//#endif
 	//#ifndef H5
-	BASE_URL: `https://new.dzyjzj.com`,
+	// 小程序/App 没有 window，固定指向主域名（2026-12-07 新旧站域名互换）
+	BASE_URL: `https://www.dzyjzj.com`,
 	//#endif
 	// 以下配置在不做二开的前提下,不需要做任何的修改
 	HEADER: {

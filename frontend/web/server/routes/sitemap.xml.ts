@@ -1,8 +1,10 @@
 // 动态站点地图
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
-  const base = (config.public.apiBase as string) || 'https://new.dzyjzj.com'
-  const site = 'https://new.dzyjzj.com'
+  // apiBase 为空时回退到主域名；SSR 取数仍走同源
+  const base = (config.public.apiBase as string) || 'https://www.dzyjzj.com'
+  // sitemap 的 <loc> 必须用主域名，搜索引擎据此收录新站
+  const site = 'https://www.dzyjzj.com'
 
   // 求购 / 求购详情需要登录（noindex），不进 sitemap；/supply 已 301 到 /market
   const urls: string[] = ['/', '/brand', '/promo', '/article', '/journal', '/store', '/coupon', '/integral', '/seckill', '/market', '/clearance', '/bom', '/replace']

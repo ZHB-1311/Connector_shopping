@@ -71,7 +71,9 @@ import { pickList, pickTotal } from '@/utils/list'
 import { toThumb } from '@/utils/img'
 import DataTable from '@/components/DataTable.vue'
 
-const FRONT = 'https://www.dzyjzj.com/index/journal/info/?id='
+// FRONT：期刊前台链接前缀；用相对路径，切到哪个域名就在哪个域名打开（新站路由为 /journal/{id}）
+const FRONT = '/journal/'
+// frontUrl：拼出期刊详情页地址，后台列表点击标题时新窗口打开
 function frontUrl(row) { return FRONT + row.id }
 
 // coverSrc：封面展示用 220px 缩略图；缩略图缺失时回退原图，避免裂图

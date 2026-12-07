@@ -28,7 +28,7 @@
       </el-table-column>
       <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip>
         <template #default="{ row }">
-          <a class="title-link" :href="`https://new.dzyjzj.com/article/${row.id}`" target="_blank" rel="noopener" draggable="false">{{ row.title }}</a>
+          <a class="title-link" :href="`/article/${row.id}`" target="_blank" rel="noopener" draggable="false">{{ row.title }}</a>
         </template>
       </el-table-column>
       <el-table-column prop="views" label="浏览" width="90" />

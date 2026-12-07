@@ -9,6 +9,10 @@
     RewriteCond %{HTTP_HOST} ^dzyjzj\.com$ [NC]
     RewriteRule ^(.*)$ https://www.dzyjzj.com/$1 [L,R=301]
 
+    # 2026-12-07 域名互换：new 子域整体 301 到主域名（保留路径与查询串）
+    RewriteCond %{HTTP_HOST} ^new\.dzyjzj\.com$ [NC]
+    RewriteRule ^ https://www.dzyjzj.com%{REQUEST_URI} [L,R=301]
+
     # H5 SPA
     RewriteCond %{REQUEST_URI} ^/h5/
     RewriteCond %{REQUEST_FILENAME} !-f
