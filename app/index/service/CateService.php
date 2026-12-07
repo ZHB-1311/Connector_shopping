@@ -130,7 +130,7 @@ class CateService
 
             $order = 'id desc';
 
-            $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw')->where($where)->order($order)
+            $goodsList = $goodsModel->field('id,name,slider_image,logoimg,sales,collects,price,sku,sub_name,moq,bzs,bzdw')->where($where)->whereRaw(hiddenCateWhereSql())->order($order)
                 ->paginate([
                     'list_rows' => $limit,
                     'query' => [
@@ -1784,6 +1784,7 @@ class CateService
                 ->where('is_del', '=', 2)
                 ->where('is_show', '=', 1)
                 ->where('is_open', '=', 0)
+                ->whereRaw(hiddenCateWhereSql())
                 ->limit(2)
                 ->select()
                 ->toArray();
@@ -1804,6 +1805,7 @@ class CateService
             $goodsQuery = $goodsModel->field($fieldList)
                 ->alias('goods')
                 ->where($where)
+                ->whereRaw(hiddenCateWhereSql('goods'))
                 ->where($keywordWhere)
                 ->where(function ($q) use ($cid) {
                     $q->whereRaw(cateMemberWhere($cid, 'goods'));
@@ -1857,6 +1859,7 @@ class CateService
             $goodsQuery = $goodsModel->field($fieldList)
                 ->alias('goods')
                 ->where($where)
+                ->whereRaw(hiddenCateWhereSql('goods'))
                 ->where($keywordWhere);
             if (!empty($where1)) {
                 $goodsQuery->whereOr(function($query) use ($where1) {
@@ -1949,6 +1952,7 @@ class CateService
             $allGoodsCateQuery = $goodsModel->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
+                ->whereRaw(hiddenCateWhereSql('goods'))
                 ->where($keywordWhere);
 
             if (!empty($where1)) {
@@ -2086,6 +2090,7 @@ class CateService
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
+                ->whereRaw(hiddenCateWhereSql('goods'))
                 ->where($keywordAll)
                 ->where(function ($q) use ($cid) {
                     $q->whereRaw(cateMemberWhere($cid, 'goods'));
@@ -2098,6 +2103,7 @@ class CateService
                 ->alias('goods')
                 ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
                 ->where($where)
+                ->whereRaw(hiddenCateWhereSql('goods'))
                 ->where($keywordAll);
 
         }
@@ -2172,6 +2178,7 @@ class CateService
         $allGoodsCateQuery = $goodsModel->alias('goods')
             ->leftJoin([$seller->getTable() => 'seller'], 'goods.seller_id=seller.id')
             ->where($where)
+            ->whereRaw(hiddenCateWhereSql('goods'))
             ->where($keywordAll);
 
         if (!empty($where1)) {
@@ -2963,6 +2970,7 @@ private function calculateKeywordWeight($keywordLength)
                 // 要 0.6s+；实测可见商品（is_show=1 且 is_del=2 且 is_open=0）中无任何分类的为 0 行，
                 // 删掉后结果集完全一致（2026-11-14 校验 141,153=141,153）
                 ->where($where)
+                ->whereRaw(hiddenCateWhereSql('goods'))
                 ->order($orderBy)
                 // 合并态：全部产品页也按盖楼码分组，total/页数按组数算
                 ->group($zhedie == 1 ? $this->glmGroupKey() : 'goods.id')
@@ -2984,6 +2992,7 @@ private function calculateKeywordWeight($keywordLength)
                             $q->whereRaw(cateMemberWhere($cateId, 'goods'));
                         })
                         ->where($where)
+                        ->whereRaw(hiddenCateWhereSql('goods'))
                         ->order($orderBy)
                             ->group($this->glmGroupKey())
                         ->paginate([
@@ -3003,6 +3012,7 @@ private function calculateKeywordWeight($keywordLength)
                         $q->whereRaw(cateMemberWhere($cateId, 'goods'));
                     })
                     ->where($where)
+                    ->whereRaw(hiddenCateWhereSql('goods'))
                     ->order($this->anyValueOrder($orderBy))
                     ->group($this->glmGroupKey())
                     ->paginate([
@@ -3030,6 +3040,7 @@ private function calculateKeywordWeight($keywordLength)
                             $q->whereRaw(cateMemberWhere($cateId, 'goods'));
                         })
                         ->where($where)
+                        ->whereRaw(hiddenCateWhereSql('goods'))
                         ->order($orderBy)
                         ->paginate([
                             'list_rows' => $limit,
@@ -3049,6 +3060,7 @@ private function calculateKeywordWeight($keywordLength)
                             $q->whereRaw(cateMemberWhere($cateId, 'goods'));
                         })
                         ->where($where)
+                        ->whereRaw(hiddenCateWhereSql('goods'))
                         ->order($orderBy)
                         ->paginate([
                             'list_rows' => $limit,

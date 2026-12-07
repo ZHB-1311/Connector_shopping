@@ -2612,6 +2612,54 @@ if (!function_exists("cateMemberWhereIn")) {
         return $parts ? "(" . implode(" OR ", $parts) . ")" : "0";
     }
 }
+// hiddenCateIds：取「已隐藏分类 + 其所有子孙」的 id 集合，供商品查询排除用；按 cateCacheVer 缓存，后台切换开关后自动失效
+if (!function_exists('hiddenCateIds')) {
+    function hiddenCateIds(): array
+    {
+        $key = 'hidden_cate_ids_' . cateCacheVer();
+        $cached = cache($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $rows = Db::name('goods_cate')->field('id,pid,status')->select()->toArray();
+        $children = [];
+        $ids = [];
+        foreach ($rows as $r) {
+            $children[(int)$r['pid']][] = (int)$r['id'];
+            if ((int)$r['status'] === 2) {
+                $ids[] = (int)$r['id'];
+            }
+        }
+        // 后台只级联直接子级，孙级可能仍是 status=1，这里把整棵子树补齐
+        $queue = $ids;
+        while ($queue) {
+            $pid = array_pop($queue);
+            foreach ($children[$pid] ?? [] as $cid) {
+                if (!in_array($cid, $ids, true)) {
+                    $ids[] = $cid;
+                    $queue[] = $cid;
+                }
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        cache($key, $ids, 86400);
+        return $ids;
+    }
+}
+// hiddenCateWhereSql：生成「排除隐藏分类下商品」的 SQL 片段，AND 到商品查询即可；无隐藏分类时返回 1=1 不影响原查询
+if (!function_exists('hiddenCateWhereSql')) {
+    function hiddenCateWhereSql(string $alias = ''): string
+    {
+        $ids = hiddenCateIds();
+        if (!$ids) {
+            return '1=1';
+        }
+        $p = $alias !== '' ? rtrim($alias, '.') . '.' : '';
+        $list = implode(',', $ids);
+        $json = '[' . $list . ']';
+        return "NOT ({$p}cate_id IN ({$list}) OR {$p}cate_pid IN ({$list}) OR JSON_OVERLAPS(IFNULL({$p}cate_ids, '[]'), '{$json}'))";
+    }
+}
 if (!function_exists("buildGoodsCateIds")) {
     /**
      * 由提交的分类结构 [[top]] 或 [[top,leaf]] 生成
