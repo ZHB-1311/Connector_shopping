@@ -7,10 +7,18 @@
  * 用法（服务器上，root 身份跑，因为要写 /www/wwwroot/backups 和 storage 目录）：
  *   php database/etl/old_to_new/sync_goods.php dry
  *   php database/etl/old_to_new/sync_goods.php dry --since=2026-10-20 --limit=5
- *   php database/etl/old_to_new/sync_goods.php run
+ *   php database/etl/old_to_new/sync_goods.php run --dup=copy
+ *
+ * --dup 三种口径：
+ *   skip（默认）新站已有该 sku → 跳过
+ *   update      新站已有该 sku → 按旧站值覆盖业务字段
+ *   copy        新站已有该 sku → **不覆盖，另插一条副本**，允许同 SKU 并存；
+ *               副本的图片落到 public/storage/product/<SKU>_onepiece/，不碰原有目录。
+ *               （幂等：同 sku + 同 create_time + Product_Source=1 视为已搬过）
  *
  * 口径：
- *   - 新增判定：新站 sp_goods 里按 sku 查不到 → 插入；查得到 → 跳过（只插不改）
+ *   - 新增判定：默认按 sku 查不到才插；--dup=copy 时按「sku + create_time」判是否已搬
+ *   - Product_Source 一律写 1（旧站商品）
  *   - 分类：按「完整名字路径」匹配，缺的按旧站父子关系新建（pid 用新站分类 id）
  *   - 商户：按 sp_seller.id 命中且简码一致 → 复用；否则按 code 查；都没有 → 新建 + 建账号
  *   - 简码冲突：把 product_source != 1 的那一方改成 简码+序号，让旧站商户拿到原简码
@@ -210,6 +218,9 @@ function copyOne(string $url, string $field, int $index, string $sub, string $ol
 // ---------- 1. 旧站待同步商品 ----------
 // 同时取「新建」和「改过」两种：create_time 命中是新增，update_time 命中是老商品被编辑
 $dupUpdate = (($opts['dup'] ?? 'skip') === 'update');
+// copy 模式：新站已有该 SKU 时不更新、不跳过，而是另插一条副本，
+// 文件落到 product/<SKU>_onepiece/，允许同 SKU 并存（2026-12-07 用户要求）
+$copyMode = (($opts['dup'] ?? 'skip') === 'copy');
 $stmt = $old->prepare(
     $dupUpdate
         ? "SELECT * FROM sp_goods WHERE create_time >= ? OR update_time >= ? ORDER BY id"
@@ -231,9 +242,25 @@ $todos = [];
 $skipped = [];
 $existing = [];          // 新站已存在、且本次要按旧站值更新的行
 $skuRowStmt = $new->prepare("SELECT * FROM sp_goods WHERE sku = ? ORDER BY id LIMIT 1");
+// 同 SKU + 同 create_time + PS=1 视为「这条旧站记录已经搬过」，用于 copy 模式幂等
+$sameRowStmt = $new->prepare(
+    "SELECT id FROM sp_goods WHERE sku = ? AND create_time = ? AND Product_Source = 1 LIMIT 1"
+);
 foreach ($all as $g) {
     $skuRowStmt->execute([$g['sku']]);
     $existRow = $skuRowStmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($copyMode) {
+        $sameRowStmt->execute([$g['sku'], $g['create_time']]);
+        if ($sameRowStmt->fetchColumn()) {
+            $skipped[] = $g['sku'];          // 已搬过，重跑不重复插
+            continue;
+        }
+        $g['_sku_exists'] = (bool)$existRow;  // 决定文件目录是否加 _onepiece
+        $todos[] = $g;
+        continue;
+    }
+
     if ($existRow) {
         $skipped[] = $g['sku'];
         if ($dupUpdate) {
@@ -504,6 +531,10 @@ foreach ($todos as $g) {
     $gid = (int)$g['id'];
     $sku = (string)$g['sku'];
     $sub = safeSku($sku);
+    if (!empty($g['_sku_exists'])) {
+        // copy 模式：同 SKU 已在库，副本的图片单独放 <SKU>_onepiece，绝不覆盖原有目录
+        $sub .= '_onepiece';
+    }
     $gc = $goodsCates[$gid] ?? ['top' => 0, 'leaf' => 0];
 
     $row = [];
@@ -862,10 +893,15 @@ foreach ($updates as $u) {
 // 5.4 补漏：已存在的商品若没图、而旧站有 logoimg，补主图（幂等，已有图跳过）
 $fixedLogo = 0;
 $findNew = $new->prepare("SELECT id, logoimg FROM sp_goods WHERE sku = ? LIMIT 1");
+$cntSku  = $new->prepare("SELECT COUNT(*) FROM sp_goods WHERE sku = ?");
 $updLogo = $new->prepare("UPDATE sp_goods SET slider_image = ?, logoimg = ?, update_time = ? WHERE id = ?");
 foreach ($all as $g) {
     if (trim((string)($g['logoimg'] ?? '')) === '') continue;
     if (trim((string)($g['slider_image'] ?? '')) !== '') continue;
+    $cntSku->execute([(string)$g['sku']]);
+    if ((int)$cntSku->fetchColumn() > 1) {
+        continue;   // 同 SKU 多行（copy 模式）无法确定补哪一行，跳过避免误改
+    }
     $findNew->execute([(string)$g['sku']]);
     $r = $findNew->fetch(PDO::FETCH_ASSOC);
     if (!$r || trim((string)$r['logoimg']) !== '') continue;
@@ -902,6 +938,11 @@ foreach ($all as $g) {
         $top = $leaf;
     }
     $cids = json_encode(array_values(array_unique(array_filter([$top, $leaf]))), JSON_UNESCAPED_SLASHES);
+    // 同 SKU 多行时无法确定改哪一条（copy 模式会并存），跳过避免误改已存在的行
+    $cntSku->execute([(string)$g['sku']]);
+    if ((int)$cntSku->fetchColumn() > 1) {
+        continue;
+    }
     $findNewC->execute([(string)$g['sku']]);
     $r = $findNewC->fetch(PDO::FETCH_ASSOC);
     if (!$r) {
