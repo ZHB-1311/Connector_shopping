@@ -141,6 +141,29 @@
 **2026-12-07 实测**：10 期需要补图，共 36 张（#11/110/117/126/134/190/191/193/194/196），
 补后条目数 104/102/101/66/104/42/103/102/108/99；再次 dry 命中 0；抽查新图 HTTP 200。
 
+## 期刊缩略图（gen_journal_thumbs.php，**加图后必跑**）
+
+期刊页的 `<img>` 用的不是原图，而是 `JournalService` 拼出来的
+`/img_cache/220/<相对路径去掉扩展名>.webp`（220 宽缩略图）。
+这套缓存是**静态文件、没有按需生成机制**——新加的图不生成缩略图，页面上就是一块空白
+（2026-12-07 用户反馈「新加的海报图没有显示」就是这个原因）。
+
+```bash
+[服务器·root] cd /www/wwwroot/new.dzyjzj.com
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/gen_journal_thumbs.php dry
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/gen_journal_thumbs.php run
+[服务器·root] /www/server/php/82/bin/php -d memory_limit=512M database/etl/old_to_new/gen_journal_thumbs.php run --id=190
+```
+
+- 扫描所有 `sp_journal.address` 的 `img`，缺哪个 `.webp` 补哪个（幂等，已有跳过）。
+- 生成规格与既有缓存一致：宽 **220**、等比缩放、webp 质量 **80**、保留透明。
+- 输出目录镜像源路径：`/storage/new_poster/<期刊名>/x.jpg` → `public/img_cache/220/storage/new_poster/<期刊名>/x.webp`。
+- 顺带会报「源文件缺失」的条目（例如 `sp_journal#192` 第 94 条的 `/storage/new_poster/7.png`，
+  该文件在新站磁盘上不存在，属历史遗留，需人工补图）。
+
+**2026-12-07 实测**：补生成 **35** 张缩略图，6 张新海报图 `/img_cache/.../x.webp` 全部 200；
+再跑 dry 待生成 0。
+
 ## 海报相关（无需同步）
 
 - `sp_poster` 表：旧站 **0 行**，新站**没有这张表** → 无模板数据可搬。
