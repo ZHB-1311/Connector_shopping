@@ -462,6 +462,11 @@ watch(() => props.info, () => {
   user-select: text;
   cursor: pointer;
 }
+/* 选中右下角标题文字时用蓝底白字，和列表命中高亮一致，让选区一眼可见 */
+.viewer-title::selection {
+  background: var(--c-accent);
+  color: #fff;
+}
 .viewer-toolbar {
   display: flex;
   align-items: center;
