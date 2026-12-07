@@ -121,10 +121,7 @@
       <!-- 底部整块阻止冒泡：在标题上拖选文字、松手时不会触发容器的关闭 -->
       <div class="viewer-footer" @click.stop>
         <!-- 右下角标题也点一下复制；复制的是 lbTitle，不含后面的 ( 3 / 36 ) -->
-        <div class="viewer-title copy-name" :title="`点击复制：${lbTitle}`" @click.stop="copyText(lbTitle)">
-          <span class="viewer-title__hint">点击复制</span>
-          <span class="viewer-title__text">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</span>
-        </div>
+        <div class="viewer-title copy-name" :title="`点击复制：${lbTitle}`" @click.stop="copyText(lbTitle)">{{ lbTitle }} ( {{ lightboxIdx + 1 }} / {{ address.length }} )</div>
         <ul class="viewer-toolbar">
           <li class="viewer-prev" data-action="prev" title="上一张" @click.stop="lbGo(-1)">
             <svg viewBox="0 0 30 30"><path d="M20,3L8,15l12,12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
@@ -449,44 +446,21 @@ watch(() => props.info, () => {
 .viewer-title {
   position: fixed;
   right: 10px;
-  bottom: 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  bottom: 5px;
   max-width: 86%;
-  height: 56px;
-  padding: 0 12px;
+  height: 50px;
+  padding: 0 10px;
   overflow: hidden;
-  background: var(--c-accent);
-  color: #fff;
-  font-size: 19px;
-  font-weight: 600;
-  border-radius: var(--r-pill);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.7);
+  color: #ccc;
+  font-size: 20.5px;
+  line-height: 50px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: 15px;
   /* 右下角标题允许手动拖选，且点击时显示手型 */
   user-select: text;
   cursor: pointer;
-}
-.viewer-title:hover {
-  background: var(--c-accent-dark);
-}
-/* 「点击复制」提示胶囊：明确告诉运营这里能点，文字本身不参与拖选 */
-.viewer-title__hint {
-  flex: none;
-  padding: 3px 9px;
-  border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.22);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 18px;
-  user-select: none;
-}
-/* 标题文本：flex 子项要 min-width:0 才能让超长公司名正常省略 */
-.viewer-title__text {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .viewer-toolbar {
   display: flex;
