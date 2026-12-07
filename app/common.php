@@ -2621,7 +2621,7 @@ if (!function_exists('hiddenCateIds')) {
         if (is_array($cached)) {
             return $cached;
         }
-        $rows = Db::name('goods_cate')->field('id,pid,status')->select()->toArray();
+        $rows = \think\facade\Db::name('goods_cate')->field('id,pid,status')->select()->toArray();
         $children = [];
         $ids = [];
         foreach ($rows as $r) {
