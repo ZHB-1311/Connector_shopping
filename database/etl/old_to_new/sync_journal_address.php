@@ -4,8 +4,10 @@
  *
  * 背景：新站 78 期期刊的图片已被重新整理到 /storage/new_poster/<期刊名>/，
  * 与旧站 /storage/local/<日期>/ 不是一一对应，不能整段覆盖。
- * 口径（2026-12-07 用户确认）：**只增不删**——新站已有的条目原样保留，
+ * 口径（2026-12-07 用户确认）：**只补缺图**——新站已有的条目原样保留，
  * 只把旧站多出来的图片按旧站页序插回对应位置。
+ * **同名冲突就跳过**：目标目录已有同名文件时一律不动（同大小直接引用、大小不同放弃这张），
+ * 不改名、不覆盖（`<名>_old` 那套后缀只用于商品数据，海报不用）。
  *
  * 用法（服务器 root）：
  *   php database/etl/old_to_new/sync_journal_address.php dry
@@ -125,8 +127,9 @@ function buildEntry(string $newImg, array $oldEntry): array
 }
 
 // placeAsset：把旧站文件放进新站目录，返回 [最终文件名, 错误]。
-// 目标已存在同名文件且大小不同时**绝不覆盖**，改成 <名>_old.<扩展名>（再冲突就 _old2…），
-// 因为期刊里像 1.png / 100.jpg 这种通用名，两边可能各有一张内容不同的图。
+// 海报口径（2026-12-07 用户确认）：只补缺图，**同名冲突就跳过** ——
+// 目标目录已有同名文件时一律不动：大小相同视为同一个文件、直接引用；大小不同就放弃这张，
+// 不改名（`_old` 那套只用于商品数据）、也不覆盖。
 function placeAsset(string $oldRel, string $dirAbs, string $base): array
 {
     global $OLD_PUBLIC;
@@ -134,34 +137,27 @@ function placeAsset(string $oldRel, string $dirAbs, string $base): array
     if (!is_file($src)) {
         return ['', '源文件缺失'];
     }
-    $ext = pathinfo($base, PATHINFO_EXTENSION);
-    $stem = $ext === '' ? $base : substr($base, 0, -(strlen($ext) + 1));
-    $try = $base;
-    $n = 0;
-    while (is_file($dirAbs . '/' . $try) && filesize($dirAbs . '/' . $try) !== filesize($src)) {
-        $n++;
-        $try = $stem . '_old' . ($n > 1 ? $n : '') . ($ext === '' ? '' : '.' . $ext);
-        if ($n > 50) {
-            return ['', '同名文件冲突且无法改名'];
+    $dst = $dirAbs . '/' . $base;
+    if (is_file($dst)) {
+        if (filesize($dst) === filesize($src)) {
+            return [$base, ''];                // 同名同大小：同一个文件，直接引用
         }
+        return ['', '同名文件已存在且内容不同，跳过'];
     }
     if (!empty($GLOBALS['DRY'])) {
-        return [$try, ''];
+        return [$base, ''];
     }
     if (!is_dir($dirAbs) && !@mkdir($dirAbs, 0755, true) && !is_dir($dirAbs)) {
         return ['', '建目录失败'];
     }
-    $dst = $dirAbs . '/' . $try;
-    if (!(is_file($dst) && filesize($dst) === filesize($src))) {
-        $tmp = $dst . '.tmp' . getmypid();
-        if (!@copy($src, $tmp)) {
-            @unlink($tmp);
-            return ['', '复制失败'];
-        }
-        @rename($tmp, $dst);
-        logfile($dst);
+    $tmp = $dst . '.tmp' . getmypid();
+    if (!@copy($src, $tmp)) {
+        @unlink($tmp);
+        return ['', '复制失败'];
     }
-    return [$try, ''];
+    @rename($tmp, $dst);
+    logfile($dst);
+    return [$base, ''];
 }
 
 // ---------- 读取 ----------
