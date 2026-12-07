@@ -46,12 +46,44 @@ const router = createRouter({
   routes
 })
 
+// isTokenValid：本地预检 token 是否为合法且未过期的 JWT，避免等接口 401 才跳登录
+function isTokenValid(token) {
+  // 空 token 直接判无效
+  if (!token) return false
+  // JWT 固定三段「头.载荷.签名」，随意写的字符串过不了这关
+  const parts = token.split('.')
+  if (parts.length !== 3) return false
+  // 解析第二段载荷，失败说明不是合法 JWT
+  try {
+    // base64url 的 -/_ 先换回标准 base64 的 +/
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    // atob 要求长度是 4 的倍数，不足补 '='
+    const padded = b64.padEnd(Math.ceil(b64.length / 4) * 4, '=')
+    // 解出 JSON 载荷，拿到 exp（秒级过期时间戳）
+    const payload = JSON.parse(atob(padded))
+    // 没有 exp 的 token 不当地判断，交给后端 401 兜底
+    if (typeof payload.exp !== 'number') return true
+    // exp 是秒、Date.now() 是毫秒，换算后比较；过期就判无效
+    return payload.exp * 1000 > Date.now()
+  } catch (e) {
+    // 解码或解析异常一律按无效处理，不拿坏 token 去请求
+    return false
+  }
+}
+
 // 全局守卫：校验登录 + 确保后端菜单已还原并注册成动态路由
 router.beforeEach(async (to) => {
   // 取用户 store：这里只用来清残留，不再拿它判断登录态
   const userStore = useUserStore()
   // 只认 localStorage：401 拦截器会删它，内存里的旧 token 不能当登录凭证
   const token = localStorage.getItem('backend_token')
+  // 本地预检不过（格式错/JWT 已过期）：立刻清态跳登录，不等接口往返
+  if (token && !isTokenValid(token)) {
+    // 清掉内存态与本地残留，防止登录页被旧菜单/用户信息干扰
+    userStore.logout()
+    // 目标已是登录页就直接放行，否则重定向到登录页
+    return to.path === '/login' ? true : '/login'
+  }
   // localStorage 已删但内存还留旧 token（过期/被踢）：清掉，防止 /login 被弹回首页
   if (!token && userStore.token) userStore.logout()
 
