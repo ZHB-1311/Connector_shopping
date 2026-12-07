@@ -338,7 +338,7 @@
 
               <div class="pd-actions">
                 <button class="pt-btn pd-quick-btn" :disabled="!categoryProducts.length" title="把当前页商品全部加入已选" @click="addProductsByScope('page')">
-                  <i class="layui-icon layui-icon-add-1"></i> 添加本页全部（{{ Math.min(PAGE_CAP, categoryProducts.length) }}）
+                  <i class="layui-icon layui-icon-add-1"></i> 添加本页全部（{{ Math.min(pageSize, categoryProducts.length) }}）
                 </button>
                 <button class="pt-btn pd-quick-btn" :disabled="!hasFilter" title="按当前分类/供应商把全部商品加入已选" @click="addProductsByScope('all')">
                   <i class="layui-icon layui-icon-add-1"></i> 添加分类全部（{{ fmtNum(Math.min(ADD_LIMIT, totalProducts)) }}）
@@ -553,13 +553,11 @@ const sellerId = ref<number>(0)
 const hasFilter = computed(() => !!(selectedCategory.value || sellerId.value))
 
 const currentPage = ref(1)
-// PAGE_CAP：海报单页最多 42 个（6 列 × 7 行），「添加本页全部」按这个数截断
-const PAGE_CAP = 42
 // PAGE_SIZES：每页条数下拉，把原来的 48 改成 42，和海报单页容量对齐
 const PAGE_SIZES = [24, 42, 96, 200]
 // ADD_LIMIT：「添加分类全部」的单次上限，沿用原来的 2500，不改逻辑
 const ADD_LIMIT = 2500
-// pageSize：默认每页 42 条，点「添加本页全部」正好是一页海报量
+// pageSize：默认每页 42 条，「添加本页全部」按钮数量跟着它走，最后一页取剩余条数
 const pageSize = ref(42)
 // addScope：保留原变量，两个添加按钮只是把范围写回它，再复用原 addProducts
 const addScope = ref<'page' | 'all'>('page')
@@ -878,7 +876,7 @@ async function removeSelectedProduct1(product: any) {
   }
 }
 
-// addProducts：把「本页」或「当前筛选下全部」商品加入已选；本页最多只取 PAGE_CAP 条，避免一次超出海报单页容量
+// addProducts：把「本页」或「当前筛选下全部」商品加入已选；本页按当前分页整页加入，数量和按钮显示一致
 async function addProducts() {
   // 默认取当前页已经渲染出来的商品列表
   let list = categoryProducts.value
@@ -908,10 +906,8 @@ async function addProducts() {
       // 提前结束，避免继续用旧列表误加
       return
     }
-  } else {
-    // 「添加本页全部」按海报单页容量截断，最多 PAGE_CAP 条（原来是整页 48，现在改成 42）
-    list = list.slice(0, PAGE_CAP)
   }
+  // 「本页」直接用当前页列表：满页等于每页下拉值，末页就是剩余条数，和按钮上显示的数量一致
   // 计数器：本次真正新增了多少条
   let added = 0
   // 用 Set 记录已存在的 id，避免重复加入
