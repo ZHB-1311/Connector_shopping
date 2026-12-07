@@ -16,7 +16,8 @@ function ensureWrap(): HTMLElement {
 export function toast(msg: string, type: 'success' | 'error' = 'success') {
   if (import.meta.server || !msg) return
   const el = document.createElement('div')
-  const bar = type === 'error' ? '#f5222d' : '#0a6fd6'
+  // 成功提示改用绿色令牌（--c-green），失败仍用红色，避免左侧蓝条被误读成失败
+  const bar = type === 'error' ? '#f5222d' : 'var(--c-green)'
   el.textContent = msg
   el.style.cssText =
     `padding:9px 18px;border-radius:999px;background:rgba(17,24,39,.92);color:#fff;` +
