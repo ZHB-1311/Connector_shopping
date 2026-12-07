@@ -337,24 +337,25 @@
               </div>
 
               <div class="pd-actions">
-                <button class="pt-btn pt-btn--primary" :disabled="!categoryProducts.length" @click="addProducts">
-                  <i class="layui-icon layui-icon-add-1"></i> 添加产品
+                <button class="pt-btn pd-quick-btn" :disabled="!categoryProducts.length" :title="`添加本页全部（当前 ${Math.min(PAGE_CAP, categoryProducts.length)} 个，最多 ${PAGE_CAP} 个）`" @click="addProductsByScope('page')">
+                  <i class="layui-icon layui-icon-add-1"></i> 添加本页全部
                 </button>
-                <select v-model="addScope" class="pt-select-sm" :title="`添加范围（全部单次上限 ${fmtNum(ADD_LIMIT)} 个）`">
-                  <option value="page">本页（{{ Math.min(pageSize, categoryProducts.length) }} 个）</option>
-                  <option value="all">全部（{{ fmtNum(Math.min(ADD_LIMIT, totalProducts)) }} 个）</option>
-                </select>
-                <span class="pd-spacer"></span>
-                <button class="pt-btn pt-btn--danger" :disabled="!selectedProducts.length" @click="clearSelected">
+                <button class="pt-btn pd-quick-btn" :disabled="!hasFilter" :title="`按当前分类/供应商添加全部（单次上限 ${fmtNum(ADD_LIMIT)} 个，逻辑同原「全部」）`" @click="addProductsByScope('all')">
+                  <i class="layui-icon layui-icon-add-1"></i> 添加分类全部
+                </button>
+                <button
+                  class="pt-btn pd-quick-btn"
+                  :class="{ 'is-on': mergeStack }"
+                  :disabled="!selectedProducts.length"
+                  :title="mergeStack ? '点击取消叠层，恢复全部已选商品' : '点击合并同型号，海报上每个型号只留一条'"
+                  @click="toggleMergeStack"
+                >
+                  <i class="layui-icon layui-icon-add-1"></i> 全部合并叠层
+                </button>
+                <button class="pt-btn pt-btn--danger pd-clear-btn" :disabled="!selectedProducts.length" @click="clearSelected">
                   <i class="layui-icon layui-icon-delete"></i> 清空已选
                 </button>
               </div>
-
-              <label class="pd-check" :class="{ 'is-off': !selectedProducts.length }">
-                <input v-model="mergeStack" type="checkbox" :disabled="!selectedProducts.length" />
-                <span class="pd-check-title">合并同型号（叠层）</span>
-                <span class="pd-tip">海报上同一型号只保留一条；取消勾选即恢复，已选商品不会被删掉</span>
-              </label>
             </section>
 
           </div>
@@ -552,10 +553,15 @@ const sellerId = ref<number>(0)
 const hasFilter = computed(() => !!(selectedCategory.value || sellerId.value))
 
 const currentPage = ref(1)
-const PAGE_SIZES = [24, 48, 96, 200]
-// 「添加产品 → 全部」的单次上限：海报是 0.25 缩放的大画布，页数一多浏览器扛不住
+// PAGE_CAP：海报单页最多 42 个（6 列 × 7 行），「添加本页全部」按这个数截断
+const PAGE_CAP = 42
+// PAGE_SIZES：每页条数下拉，把原来的 48 改成 42，和海报单页容量对齐
+const PAGE_SIZES = [24, 42, 96, 200]
+// ADD_LIMIT：「添加分类全部」的单次上限，沿用原来的 2500，不改逻辑
 const ADD_LIMIT = 2500
-const pageSize = ref(48)
+// pageSize：默认每页 42 条，点「添加本页全部」正好是一页海报量
+const pageSize = ref(42)
+// addScope：保留原变量，两个添加按钮只是把范围写回它，再复用原 addProducts
 const addScope = ref<'page' | 'all'>('page')
 const price = ref(1)
 const cuname = ref('海报产品')
@@ -872,43 +878,81 @@ async function removeSelectedProduct1(product: any) {
   }
 }
 
-// 添加产品：范围取「本页」或「全部」（全部=当前筛选下的商品，最多 ADD_LIMIT 个）
+// addProducts：把「本页」或「当前筛选下全部」商品加入已选；本页最多只取 PAGE_CAP 条，避免一次超出海报单页容量
 async function addProducts() {
+  // 默认取当前页已经渲染出来的商品列表
   let list = categoryProducts.value
+  // 记录是否因为总数超过上限而被截断，稍后提示里要说明
   let capped = false
+  // 只有「添加分类全部」才走重新拉全量的老逻辑
   if (addScope.value === 'all') {
     try {
+      // 按当前分类/供应商请求，单次最多 ADD_LIMIT 条，和原来的「全部」完全一致
       const res = await api('/index/index/productFilter', {
+        // 分类 id 沿用当前筛选，不另起一套口径
         id: selectedCategory.value,
+        // 供应商 id 同样沿用当前筛选
         seller_id: sellerId.value,
+        // 全量从第 1 页开始取
         page: 1,
+        // 单次上限仍是原来的 ADD_LIMIT
         limit: ADD_LIMIT
       })
+      // 用接口返回的全量列表覆盖本页列表
       list = res?.data || []
+      // 筛选总数大于单次上限时，提示用户只取了前 ADD_LIMIT 条
       capped = totalProducts.value > ADD_LIMIT
     } catch (e) {
+      // 接口失败直接提示并退出，不改动已选商品
       toast('获取产品失败')
+      // 提前结束，避免继续用旧列表误加
       return
     }
+  } else {
+    // 「添加本页全部」按海报单页容量截断，最多 PAGE_CAP 条（原来是整页 48，现在改成 42）
+    list = list.slice(0, PAGE_CAP)
   }
+  // 计数器：本次真正新增了多少条
   let added = 0
+  // 用 Set 记录已存在的 id，避免重复加入
   const has = new Set(selectedProducts.value.map((p) => p.id))
+  // 逐个把不在已选里的商品追加进去
   list.forEach((product: any) => {
+    // id 没出现过才算新增
     if (!has.has(product.id)) {
+      // 复制一份再存，避免和商品网格里的对象互相影响
       selectedProducts.value.push({ ...product })
+      // 同步写进 Set，防止同一批里后面重复
       has.add(product.id)
+      // 新增计数加一
       added++
     }
   })
+  // 最终提示：新增条数 + 被上限截断的说明
   toast(
     `已添加 ${added} 个产品` +
+      // 只有「全部」被 ADD_LIMIT 截断时才补这句
       (capped ? `（该筛选共 ${fmtNum(totalProducts.value)} 个，仅取前 ${fmtNum(ADD_LIMIT)} 个）` : '')
   )
 }
 
-// 「合并同型号（叠层）」是一个**状态**而不是动作：勾上即生效（海报上同一型号只保留一条），
-// 取消勾选立刻回到完整集合，且与之后的增删商品互不影响（不再需要合并前快照）。
+// addProductsByScope：两个添加类按钮共用；先记下本次范围，再复用原来的 addProducts 逻辑
+async function addProductsByScope(scope: 'page' | 'all') {
+  // 把按钮传来的「本页 / 分类全部」写回原变量，老逻辑照旧按它分支
+  addScope.value = scope
+  // 等待原添加流程跑完（含接口请求、去重和 toast）
+  await addProducts()
+}
+
+// 「全部合并叠层」是一个状态开关：开=海报同型号只留一条，关=恢复完整已选，商品本身不会被删
 const mergeStack = ref(false)
+// toggleMergeStack：点按钮时翻转叠层状态；已选为空时按钮禁用，不会误触
+function toggleMergeStack() {
+  // 没有已选商品时直接退出，避免禁用状态下还出现「已合并」的空状态
+  if (!selectedProducts.value.length) return
+  // 取反即可，海报分组、分页、导出都读 posterProducts，会自动跟着变
+  mergeStack.value = !mergeStack.value
+}
 
 // 同 glm（同型号不同叠层）只留一条，保留 id 最小的
 function dedupeStack(list: any[]) {
@@ -952,12 +996,19 @@ async function removeSelectedProduct(index: number, id: any) {
   }
 }
 
-// 清空已选：服务器上「已加入海报」的商品一并清掉（否则下次打开本页又会被自动载入）
+// clearSelected：清空已选并同步服务器；同时把叠层开关复位，避免禁用态还亮着
 async function clearSelected() {
+  // 没有已选商品时什么都不做
   if (!selectedProducts.value.length) return
+  // 二次确认，避免误点把服务器记录也清掉
   if (!confirm('确定清空已选的商品？\n\n这会同时把它们从服务器的「已加入海报」列表里移除，下次打开本页不会再自动带进来。')) return
+  // 本地先清空，界面立刻响应
   selectedProducts.value = []
+  // 清空后叠层开关回到关闭，避免禁用状态下还显示「已合并」
+  mergeStack.value = false
+  // 海报页码回到第 1 页
   currentPosterPage.value = 1
+  // 清掉搜索定位高亮，免得指向已不存在的商品
   locatedProduct.value = null
   try {
     await apiPost('/api/goods/clearSavedProducts')
@@ -2210,53 +2261,40 @@ onUnmounted(() => {
 .pd-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   margin-top: 12px;
   padding-top: 12px;
+  padding-bottom: 2px;
   border-top: 1px solid #eef2f6;
+}
+/* 四个按钮都不压缩；左栏变窄时整行横向滚动，保证「清空已选」始终在同一行 */
+.pd-actions .pt-btn {
+  flex: none;
+  white-space: nowrap;
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+/* 清空已选固定在最右，和另外三个按钮拉开距离 */
+.pd-actions .pd-clear-btn {
+  margin-left: auto;
 }
 .pd-actions-flat {
   margin-top: 0;
   padding-top: 0;
   border-top: 0;
 }
-.pd-spacer {
-  flex: 1 1 auto;
+/* 「全部合并叠层」做成按钮：默认白底灰边，开启后主色实底表示当前是叠层状态 */
+.pd-quick-btn.is-on {
+  background: #409eff;
+  border-color: #409eff;
+  color: #fff;
 }
-
-/* 「合并同型号（叠层）」是状态开关而非动作，故用勾选框、独立成行，避免被当成「按范围合并」 */
-.pd-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-  padding: 9px 12px;
-  background: #fafbfc;
-  border: 1px solid #eef2f6;
-  border-radius: 4px;
-  font-size: 13.5px;
-  color: #5b6570;
-  cursor: pointer;
-}
-.pd-check input {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  accent-color: #409eff;
-  cursor: pointer;
-}
-.pd-check-title {
-  font-weight: 600;
-  color: #1f2329;
-}
-.pd-check.is-off {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.pd-check.is-off input {
-  cursor: not-allowed;
+.pd-quick-btn.is-on:hover {
+  background: #66b1ff;
+  border-color: #66b1ff;
+  color: #fff;
 }
 
 /* ---- 控件（el-input / el-input-number 观感）---- */
