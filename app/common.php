@@ -2642,7 +2642,8 @@ if (!function_exists('hiddenCateIds')) {
             }
         }
         $ids = array_values(array_unique($ids));
-        cache($key, $ids, 86400);
+        // 短 TTL 兜底：若 bumpCateCache 因 runtime 权限等原因静默失败，最多 60 秒后也能自动刷新隐藏集合
+        cache($key, $ids, 60);
         return $ids;
     }
 }
