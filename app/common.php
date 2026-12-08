@@ -2785,14 +2785,22 @@ if (!function_exists('hiddenCateIds')) {
 if (!function_exists('hiddenCateWhereSql')) {
     function hiddenCateWhereSql(string $alias = ''): string
     {
+        // 取「隐藏分类 + 所有子孙」的 id 集合（按 cateCacheVer 缓存，60 秒短 TTL 兜底刷新）
         $ids = hiddenCateIds();
+        // 没有隐藏分类就返回恒真条件，不改变原查询
         if (!$ids) {
             return '1=1';
         }
+        // 别名前缀：不同查询里商品表别名不同，传 'goods' 就拼成 goods.cate_id 这种形式
         $p = $alias !== '' ? rtrim($alias, '.') . '.' : '';
+        // 拼成 IN 列表，直接内联整数 id
         $list = implode(',', $ids);
-        $json = '[' . $list . ']';
-        return "NOT ({$p}cate_id IN ({$list}) OR {$p}cate_pid IN ({$list}) OR JSON_OVERLAPS(IFNULL({$p}cate_ids, '[]'), '{$json}'))";
+        // 只用 cate_id / cate_pid 判定归属，不再逐行 JSON_OVERLAPS(cate_ids)：
+        // cate_ids 是「cate_id + cate_pid」的冗余 JSON 数组（2026-12-08 全库 163,564 行核对：
+        // cate_ids 里没有 cate_id/cate_pid 之外的元素，也没有任何商品仅靠 JSON 命中隐藏分类），
+        // 原 JSON 条件每行都要解析一次，使 paginate 的 count 从 0.78s 涨到 8.86s，是翻页/跳分类卡顿主因。
+        // 若将来商品支持「一件挂多个分类」，必须把 JSON 条件加回来，或改成落库的隐藏标记位。
+        return "NOT ({$p}cate_id IN ({$list}) OR {$p}cate_pid IN ({$list}))";
     }
 }
 // goodsVisibleInCate：判断商品在售且不属于任何隐藏分类，用于 HYC 快捷码直达与详情页的兜底校验

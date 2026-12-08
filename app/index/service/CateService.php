@@ -1028,6 +1028,10 @@ class CateService
         $sellerIds = array_values(array_unique($sellerIds));
         $cateIds = array_values(array_unique($cateIds));
 
+        // 清仓配置批量预取：forDate 下面逐条调用 ClearanceService::config() 时默认一条 SQL 一次，
+        // 一页 72 条就是 72 次单查；preload 一次 IN 取回，之后 config() 直接命中类内静态缓存。
+        \app\service\ClearanceService::preload($ids);
+
         // 商品参数小标签：规格勾选为准，attrs 补额外参数（一次批量查，勿按商品逐条）
         $attrsMap = $ids ? goodsAttrRows($ids) : [];
         $sellerCodeMap = $sellerIds ? Db::name('seller')->whereIn('id', $sellerIds)->column('code', 'id') : [];
@@ -2963,7 +2967,12 @@ private function calculateKeywordWeight($keywordLength)
 
         if ($cateId == 0) {   //全部产品
 
-            $goodslist = $goodsModel->alias('goods')
+            // 非合并态不要 GROUP BY：goods 是单表无 join，id 天然唯一；
+            // 带上 GROUP BY goods.id 会让 paginate 的 count 变成
+            //   SELECT COUNT(*) FROM ( SELECT goods.* ... GROUP BY goods.id ) t
+            // 16 万行被物化，实测 13.75s，这就是 /cate/0 首屏 14s 的直接原因。
+            // 只有 merge=1（按盖楼码合并）才需要分组。
+            $query = $goodsModel->alias('goods')
                 // ->join([$gooosRuleModel->getTable() => 'rule'], 'goods.id=rule.goods_id')
                 ->field('goods.*, goods.id as goods_id')
                 // 不再写 JSON_LENGTH(cate_ids)>0：该条件无法走索引，paginate 的 count 在 14 万行上
@@ -2971,12 +2980,14 @@ private function calculateKeywordWeight($keywordLength)
                 // 删掉后结果集完全一致（2026-11-14 校验 141,153=141,153）
                 ->where($where)
                 ->whereRaw(hiddenCateWhereSql('goods'))
-                ->order($orderBy)
-                // 合并态：全部产品页也按盖楼码分组，total/页数按组数算
-                ->group($zhedie == 1 ? $this->glmGroupKey() : 'goods.id')
-                ->paginate([
-                    'list_rows' => $limit,
-                ]);
+                ->order($orderBy);
+            // 合并态：全部产品页也按盖楼码分组，total / 页数都按组数算
+            if ($zhedie == 1) {
+                $query->group($this->glmGroupKey());
+            }
+            $goodslist = $query->paginate([
+                'list_rows' => $limit,
+            ]);
 
         } else {
 
