@@ -42,28 +42,26 @@
       <div v-if="error" class="pr-empty">加载失败，请稍后重试</div>
       <div v-else-if="list.length" class="pr-cards">
         <article v-for="p in list" :key="p.id" class="pr-card">
-          <div class="pr-card__top">
-            <div class="pr-card__id">
-              <span class="pr-card__tag">{{ activeTab === 'supply' ? '现货供应' : '匿名采购' }}</span>
-              <strong>{{ activeTab === 'supply' ? (p.supplier_name || p.name || '供应商') : p.publisher_display_name }}</strong>
-            </div>
-            <p class="pr-card__region">{{ activeTab === 'supply' ? '发货地' : '收货地' }}：{{ activeTab === 'supply' ? supplyRegion(p) : (p.region_text || '按 IP 属地') }}</p>
+          <div class="pr-card__head">
+            <span class="pr-card__tag">{{ activeTab === 'supply' ? '供应' : '求购' }}</span>
+            <span class="pr-card__name">{{ activeTab === 'supply' ? (p.supplier_name || p.name || '供应商') : p.publisher_display_name }}</span>
           </div>
-          <div class="pr-card__body">
-            <h3 class="pr-card__ttl">
-              <NuxtLink :to="activeTab === 'supply' ? `/supply/${p.id}` : `/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
-            </h3>
-            <template v-if="activeTab === 'supply'">
-              <p class="pr-card__line">供应数量：<span>{{ supplyQty(p) }}</span></p>
-              <p class="pr-card__line">供应单价：<span>{{ Number(p.price) > 0 ? `¥${p.price}/${p.unit || '件'}` : '面议' }}</span></p>
-            </template>
-            <template v-else>
-              <p class="pr-card__line">采购总量：<span>{{ p.qty_text || '面议' }}</span></p>
-              <p class="pr-card__line">目标单价：<span>{{ p.unitprice_text || p.budget_text || '面议' }}</span></p>
-            </template>
+          <h3 class="pr-card__ttl">
+            <NuxtLink :to="activeTab === 'supply' ? `/supply/${p.id}` : `/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
+          </h3>
+          <div class="pr-card__facts">
+            <div class="pr-card__fact">
+              <span class="pr-card__fact-label">{{ activeTab === 'supply' ? '可供数量' : '采购总量' }}</span>
+              <strong>{{ activeTab === 'supply' ? supplyQty(p) : (p.qty_text || '面议') }}</strong>
+            </div>
+            <div class="pr-card__fact">
+              <span class="pr-card__fact-label">{{ activeTab === 'supply' ? '供应单价' : '目标单价' }}</span>
+              <strong>{{ activeTab === 'supply' ? (Number(p.price) > 0 ? `¥${p.price}/${p.unit || '件'}` : '面议') : (p.unitprice_text || p.budget_text || '面议') }}</strong>
+            </div>
           </div>
           <div class="pr-card__foot">
-            <span class="pr-card__date">发布时间：{{ fmtCardDate(p.creat_time) }}</span>
+            <span class="pr-card__meta">{{ activeTab === 'supply' ? '发货地' : '收货地' }}：{{ activeTab === 'supply' ? supplyRegion(p) : (p.region_text || '按 IP 属地') }}</span>
+            <span class="pr-card__meta">{{ fmtCardDate(p.creat_time) }}</span>
             <span v-if="activeTab === 'purchase' && p.deadline_days !== null && p.deadline_days !== undefined" class="pr-card__state" :class="{ 'is-expired': p.deadline_expired }">{{ p.deadline_text }}</span>
             <span v-else-if="activeTab === 'supply'" class="pr-card__state">有效期至：{{ (p.ctime || '').slice(0, 10) || '长期' }}</span>
             <NuxtLink v-else-if="activeTab === 'purchase' && p.is_owner" class="pr-card__state is-link" to="/user/market/purchase">管理</NuxtLink>
@@ -1036,71 +1034,52 @@ watch(() => route.query, load)
   .pr-top .pr-srh { max-width: none; margin-left: 0; order: 3; flex-basis: 100%; }
 }
 
-/* 卡片网格：采购与供应共用，宽屏四列，窄屏逐级收窄 */
+/* 卡片网格：三列起步，去掉灰底与阴影，靠字重和留白建立层级 */
 .pr-cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 .pr-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 176px;
-  overflow: hidden;
+  padding: 18px 20px 14px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
-  box-shadow: var(--sh-soft);
-  transition: var(--ease);
+  transition: border-color 0.2s ease;
 }
 .pr-card:hover {
-  border-color: var(--c-accent);
-  box-shadow: var(--sh-soft-hover);
+  border-color: var(--c-accent-soft);
 }
-.pr-card__top {
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--c-line);
-  background: var(--c-bg);
-}
-.pr-card__id {
+.pr-card__head {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  margin-bottom: 10px;
 }
 .pr-card__tag {
   flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: var(--r-xs);
-  background: var(--c-green-soft);
-  color: var(--c-green);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-dark);
   font-size: 11.5px;
-}
-.pr-card__id strong {
-  overflow: hidden;
-  color: var(--c-ink-2);
-  font-size: 12.5px;
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
-.pr-card__region {
+.pr-card__name {
   overflow: hidden;
-  margin: 6px 0 0;
-  color: var(--c-label);
-  font-size: 12px;
+  color: var(--c-muted);
+  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.pr-card__body {
-  flex: 1 1 auto;
-  padding: 12px 14px 6px;
 }
 .pr-card__ttl {
-  min-height: 40px;
-  margin: 0 0 8px;
-  font-size: 13.5px;
+  min-height: 48px;
+  margin: 0 0 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.5;
 }
@@ -1115,28 +1094,46 @@ watch(() => route.query, load)
 .pr-card__ttl a:hover {
   color: var(--c-accent);
 }
-.pr-card__line {
-  margin: 0 0 3px;
-  color: var(--c-muted);
-  font-size: 12.5px;
-  line-height: 1.6;
+.pr-card__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--c-line-2);
+  border-bottom: 1px solid var(--c-line-2);
 }
-.pr-card__line span {
+.pr-card__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pr-card__fact-label {
+  color: var(--c-label);
+  font-size: 11.5px;
+}
+.pr-card__fact strong {
+  overflow: hidden;
   color: var(--c-ink-2);
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .pr-card__foot {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 14px 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: auto;
 }
-.pr-card__date {
+.pr-card__meta {
   color: var(--c-label);
   font-size: 11.5px;
 }
 .pr-card__state {
-  flex: 0 0 auto;
+  margin-left: auto;
   color: var(--c-hot);
   font-size: 11.5px;
 }
@@ -1150,13 +1147,10 @@ watch(() => route.query, load)
 .pr-card__state.is-link:hover {
   text-decoration: underline;
 }
-@media (max-width: 1180px) {
-  .pr-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .pr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .pr-cards { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
