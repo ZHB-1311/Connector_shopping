@@ -17,16 +17,6 @@
 
         <section class="po-card">
           <h2 class="po-card__ttl">{{ pageText.product }}</h2>
-          <div v-if="isSupply" class="po-row">
-            <span class="po-label"><b>*</b>产品分类</span>
-            <div class="po-region">
-              <select v-model="form.cate_id" class="po-input po-input--date">
-                <option value="">请选择末级分类</option>
-                <option v-for="c in cateOptions" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
-              </select>
-              <p class="po-hint">只列出已启用二手市场的末级分类。</p>
-            </div>
-          </div>
           <div class="po-table">
             <div class="po-tr po-tr--head">
               <span>{{ pageText.product }}</span>
@@ -93,7 +83,6 @@
             <div class="po-name">
               <input v-model.trim="form.name" class="po-input po-input--name" maxlength="20" placeholder="联系人姓名" />
               <button v-for="g in genders" :key="g.value" type="button" class="po-opt" :class="{ 'is-on': form.sex === g.value }" @click="form.sex = g.value">{{ g.label }}</button>
-              <span class="po-hint">默认先生</span>
             </div>
           </div>
           <div class="po-row">
@@ -277,8 +266,10 @@ async function loadCates() {
       }
       // 从根节点开始收集
       walkCates(d?.cate_tree || [])
-      // 写回下拉选项
+      // 写回下拉选项，界面不再展示分类选择
       cateOptions.value = leaves
+      // 供应保存仍要带末级分类，这里自动取第一个可用分类
+      form.cate_id = leaves.length ? String(leaves[0].id) : ''
       // 供应模式不需要全站分类，直接结束
       return
     }
@@ -543,8 +534,8 @@ function validate() {
   if (isSupply.value) {
     // 供应标题按后端限制 2–60 字
     if (form.title.trim().length < 2 || form.title.trim().length > 60) return '供应标题需 2–60 字'
-    // 必须选择末级分类，否则后端直接拒绝
-    if (!form.cate_id) return '请选择产品分类'
+    // 分类由系统自动带出，拿不到说明配置接口异常，提示刷新重试
+    if (!form.cate_id) return '分类数据加载失败，请刷新页面重试'
     // 取第一行作为供应主体
     const main = form.items[0]
     // 产品名同时作为型号提交，必须 2–100 字
