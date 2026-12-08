@@ -1037,14 +1037,14 @@ watch(() => route.query, load)
 /* 卡片网格：三列起步，去掉灰底与阴影，靠字重和留白建立层级 */
 .pr-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 .pr-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 18px 20px 14px;
+  padding: 14px 16px 12px;
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
   background: var(--c-card);
@@ -1077,9 +1077,9 @@ watch(() => route.query, load)
   text-overflow: ellipsis;
 }
 .pr-card__ttl {
-  min-height: 48px;
-  margin: 0 0 14px;
-  font-size: 16px;
+  min-height: 44px;
+  margin: 0 0 12px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.5;
 }
@@ -1097,9 +1097,9 @@ watch(() => route.query, load)
 .pr-card__facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 12px 0;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 0;
   border-top: 1px solid var(--c-line-2);
   border-bottom: 1px solid var(--c-line-2);
 }
@@ -1115,8 +1115,8 @@ watch(() => route.query, load)
 }
 .pr-card__fact strong {
   overflow: hidden;
-  color: var(--c-ink-2);
-  font-size: 14.5px;
+  color: var(--c-hot);
+  font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1147,10 +1147,13 @@ watch(() => route.query, load)
 .pr-card__state.is-link:hover {
   text-decoration: underline;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
+  .pr-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
   .pr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 640px) {
+@media (max-width: 560px) {
   .pr-cards { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
