@@ -40,47 +40,38 @@
       </header>
 
       <div v-if="error" class="pr-empty">加载失败，请稍后重试</div>
-      <ul v-else-if="list.length" class="pr-list">
-        <li v-for="p in list" :key="p.id" class="pr-row">
-          <div v-if="activeTab === 'purchase'" class="pr-row__buyer">
-            <span class="pr-tag is-source">匿名采购</span>
-            <strong>{{ p.publisher_display_name }}</strong>
-            <span class="pr-row__region">收货地：{{ p.region_text || '按 IP 属地' }}</span>
+      <div v-else-if="list.length" class="pr-cards">
+        <article v-for="p in list" :key="p.id" class="pr-card">
+          <div class="pr-card__top">
+            <div class="pr-card__id">
+              <span class="pr-card__tag">{{ activeTab === 'supply' ? '现货供应' : '匿名采购' }}</span>
+              <strong>{{ activeTab === 'supply' ? (p.supplier_name || p.name || '供应商') : p.publisher_display_name }}</strong>
+            </div>
+            <p class="pr-card__region">{{ activeTab === 'supply' ? '发货地' : '收货地' }}：{{ activeTab === 'supply' ? supplyRegion(p) : (p.region_text || '按 IP 属地') }}</p>
           </div>
-          <div v-else class="pr-row__buyer">
-            <span class="pr-tag is-source">现货供应</span>
-            <strong>{{ p.supplier_name || p.name || '供应商' }}</strong>
-            <span class="pr-row__region">发货地：{{ supplyRegion(p) }}</span>
-          </div>
-
-          <div class="pr-row__main">
-            <h3 class="pr-row__ttl">
+          <div class="pr-card__body">
+            <h3 class="pr-card__ttl">
               <NuxtLink :to="activeTab === 'supply' ? `/supply/${p.id}` : `/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
-              <span class="pr-row__flag">{{ activeTab === 'supply' ? '供应' : '求购' }}</span>
             </h3>
             <template v-if="activeTab === 'supply'">
-              <p class="pr-row__line">供应数量：<span>{{ supplyQty(p) }}</span></p>
-              <p class="pr-row__line">供应单价：<span>{{ Number(p.price) > 0 ? `¥${p.price}/${p.unit || '件'}` : '面议' }}</span></p>
+              <p class="pr-card__line">供应数量：<span>{{ supplyQty(p) }}</span></p>
+              <p class="pr-card__line">供应单价：<span>{{ Number(p.price) > 0 ? `¥${p.price}/${p.unit || '件'}` : '面议' }}</span></p>
             </template>
             <template v-else>
-              <p class="pr-row__line">采购总量：<span>{{ p.qty_text || '面议' }}</span></p>
-              <p class="pr-row__line">目标单价：<span>{{ p.unitprice_text || p.budget_text || '面议' }}</span></p>
+              <p class="pr-card__line">采购总量：<span>{{ p.qty_text || '面议' }}</span></p>
+              <p class="pr-card__line">目标单价：<span>{{ p.unitprice_text || p.budget_text || '面议' }}</span></p>
             </template>
           </div>
-
-          <div class="pr-row__date">发布时间：{{ activeTab === 'supply' ? fmtSupplyDate(p.creat_time) : fmtDate(p.creat_time) }}</div>
-
-          <div class="pr-row__side">
-            <span v-if="activeTab === 'purchase' && p.deadline_days !== null && p.deadline_days !== undefined" class="pr-row__deadline" :class="{ 'is-expired': p.deadline_expired }">
-              {{ p.deadline_text }}
-            </span>
-            <span v-else-if="activeTab === 'supply'" class="pr-row__deadline">有效期至：{{ (p.ctime || '').slice(0, 10) || '长期' }}</span>
-            <NuxtLink v-if="activeTab === 'purchase' && p.is_owner" class="pr-row__btn is-manage" to="/user/market/purchase">管理</NuxtLink>
-            <NuxtLink v-else-if="activeTab === 'supply'" class="pr-row__btn" :to="`/supply/${p.id}`">查看详情</NuxtLink>
-            <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">立即联系</NuxtLink>
+          <div class="pr-card__foot">
+            <span class="pr-card__date">发布时间：{{ fmtCardDate(p.creat_time) }}</span>
+            <span v-if="activeTab === 'purchase' && p.deadline_days !== null && p.deadline_days !== undefined" class="pr-card__state" :class="{ 'is-expired': p.deadline_expired }">{{ p.deadline_text }}</span>
+            <span v-else-if="activeTab === 'supply'" class="pr-card__state">有效期至：{{ (p.ctime || '').slice(0, 10) || '长期' }}</span>
+            <NuxtLink v-else-if="activeTab === 'purchase' && p.is_owner" class="pr-card__state is-link" to="/user/market/purchase">管理</NuxtLink>
+            <NuxtLink v-else-if="activeTab === 'purchase'" class="pr-card__state is-link" :to="`/purchase/${p.id}`">立即联系</NuxtLink>
+            <NuxtLink v-else class="pr-card__state is-link" :to="`/supply/${p.id}`">查看详情</NuxtLink>
           </div>
-        </li>
-      </ul>
+        </article>
+      </div>
       <div v-else class="pr-empty">{{ loading ? '加载中…' : (activeTab === 'supply' ? '暂无供应信息' : '暂无开放的求购需求') }}</div>
 
       <footer v-if="lastPage > 1" class="pr-pager">
@@ -245,6 +236,28 @@ function fmtSupplyDate(v: any) {
   if (/^\d+$/.test(String(v || ''))) return fmtDate(v)
   // 日期字符串直接截取 YYYY-MM-DD
   return String(v || '').slice(0, 10)
+}
+// fmtCardDate：卡片发布时间统一显示成「YYYY年MM月DD日」，兼容时间戳与日期字符串
+function fmtCardDate(v: any) {
+  // 纯数字说明是秒级时间戳
+  if (/^\d+$/.test(String(v || ''))) {
+    // 用时间戳构造日期对象
+    const d = new Date(Number(v) * 1000)
+    // 取年份
+    const y = d.getFullYear()
+    // 取月份并补零
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    // 取日期并补零
+    const day = String(d.getDate()).padStart(2, '0')
+    // 拼成中文日期
+    return `${y}年${m}月${day}日`
+  }
+  // 日期字符串先截取 YYYY-MM-DD
+  const s = String(v || '').slice(0, 10)
+  // 按短横线拆成年月日
+  const [y, m, day] = s.split('-')
+  // 三段齐全才返回中文日期，否则留空
+  return y && m && day ? `${y}年${m}月${day}日` : ''
 }
 
 function conditionText(c: any) {
@@ -1023,36 +1036,127 @@ watch(() => route.query, load)
   .pr-top .pr-srh { max-width: none; margin-left: 0; order: 3; flex-basis: 100%; }
 }
 
-/* 截图对齐：四栏式采购行，覆盖上面旧版图片卡布局 */
-.pr-list .pr-row {
+/* 卡片网格：采购与供应共用，宽屏四列，窄屏逐级收窄 */
+.pr-cards {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr) 152px 176px;
-  gap: 16px;
-  align-items: center;
-  padding: 14px 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
-.pr-list .pr-row__buyer { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-.pr-list .pr-row__buyer strong { color: var(--c-ink-2); font-size: 13.5px; font-weight: 600; }
-.pr-list .pr-row__region { color: var(--c-label); font-size: 12.5px; }
-.pr-list .pr-row__main { gap: 6px; }
-.pr-list .pr-row__ttl { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.pr-list .pr-row__ttl a { display: inline; }
-.pr-list .pr-row__flag { flex: 0 0 auto; padding: 1px 7px; border-radius: var(--r-xs); background: var(--c-hot-soft); color: var(--c-hot); font-size: 11px; font-weight: 600; }
-.pr-list .pr-row__line { margin: 0; color: var(--c-muted); font-size: 13px; }
-.pr-list .pr-row__line span { color: var(--c-ink-2); }
-.pr-list .pr-row__date { color: var(--c-label); font-size: 12.5px; text-align: center; white-space: nowrap; }
-.pr-list .pr-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-left: 16px; border-left: 1px dashed var(--c-line-2); }
-.pr-list .pr-row__deadline { color: var(--c-hot); font-size: 12.5px; }
-.pr-list .pr-row__deadline.is-expired { color: var(--c-label); }
-.pr-list .pr-row__btn { width: 132px; margin-top: 0; text-align: center; }
+.pr-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 176px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  background: var(--c-card);
+  box-shadow: var(--sh-soft);
+  transition: var(--ease);
+}
+.pr-card:hover {
+  border-color: var(--c-accent);
+  box-shadow: var(--sh-soft-hover);
+}
+.pr-card__top {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-bg);
+}
+.pr-card__id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pr-card__tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  background: var(--c-green-soft);
+  color: var(--c-green);
+  font-size: 11.5px;
+}
+.pr-card__id strong {
+  overflow: hidden;
+  color: var(--c-ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pr-card__region {
+  overflow: hidden;
+  margin: 6px 0 0;
+  color: var(--c-label);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pr-card__body {
+  flex: 1 1 auto;
+  padding: 12px 14px 6px;
+}
+.pr-card__ttl {
+  min-height: 40px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.pr-card__ttl a {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--c-ink);
+  text-decoration: none;
+}
+.pr-card__ttl a:hover {
+  color: var(--c-accent);
+}
+.pr-card__line {
+  margin: 0 0 3px;
+  color: var(--c-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.pr-card__line span {
+  color: var(--c-ink-2);
+}
+.pr-card__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px 10px;
+}
+.pr-card__date {
+  color: var(--c-label);
+  font-size: 11.5px;
+}
+.pr-card__state {
+  flex: 0 0 auto;
+  color: var(--c-hot);
+  font-size: 11.5px;
+}
+.pr-card__state.is-expired {
+  color: var(--c-label);
+}
+.pr-card__state.is-link {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+.pr-card__state.is-link:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1180px) {
+  .pr-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
-  .pr-list .pr-row { grid-template-columns: minmax(0, 1fr) 150px; }
-  .pr-list .pr-row__buyer { grid-column: 1 / -1; flex-direction: row; align-items: center; flex-wrap: wrap; }
-  .pr-list .pr-row__date { display: none; }
+  .pr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .pr-list .pr-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .pr-list .pr-row__side { align-items: flex-start; padding: 10px 0 0; border-left: 0; border-top: 1px dashed var(--c-line-2); }
-  .pr-list .pr-row__btn { width: 100%; }
+  .pr-cards { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
