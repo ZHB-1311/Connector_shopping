@@ -742,9 +742,9 @@ function verify_goods_admin(): void
 if (!function_exists('goods_viewer_is_admin_side')) {
     function goods_viewer_is_admin_side(): bool
     {
-        // CLI（脚本/预热）没有请求身份，一律按普通用户处理，避免误放行
+        // CLI（脚本/缩略图预热）属于运维侧，跳过关图，避免去请求 404 的假 URL
         if (PHP_SAPI === 'cli') {
-            return false;
+            return true;
         }
         // 前台管理员/运维：复用已有 staff 判定（sp_user.group_id 1/2）
         if (goods_viewer_is_staff()) {
