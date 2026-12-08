@@ -6,57 +6,82 @@
         <span class="pr-bar__sep">&gt;</span>
         <NuxtLink to="/market">供应求购</NuxtLink>
         <span class="pr-bar__sep">&gt;</span>
-        <span class="pr-bar__cur">求购需求</span>
+        <span class="pr-bar__cur">{{ activeTab === 'supply' ? '最新供应' : '求购需求' }}</span>
       </div>
     </div>
 
     <div class="container pr-wrap">
       <header class="pr-top">
-        <h1 class="pr-top__ttl">求购需求 <span v-if="!loading" class="pr-top__badge">{{ total }}</span></h1>
+        <!-- 页签：写进 URL 的 tab 参数，刷新和后退都能保持当前口径 -->
+        <div class="pr-top__tabs">
+          <button class="pr-top__tab" :class="{ 'is-on': activeTab === 'purchase' }" type="button" @click="switchTab('purchase')">
+            求购需求 <span v-if="!loading && activeTab === 'purchase'" class="pr-top__badge">{{ total }}</span>
+          </button>
+          <button class="pr-top__tab" :class="{ 'is-on': activeTab === 'supply' }" type="button" @click="switchTab('supply')">
+            最新供应 <span v-if="!loading && activeTab === 'supply'" class="pr-top__badge">{{ total }}</span>
+          </button>
+        </div>
         <form class="pr-srh" @submit.prevent="applyFilter">
           <svg class="pr-srh__icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
             <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
-          <input v-model.trim="form.keyword" class="pr-srh__input" type="text" placeholder="搜索标题 / 商品名 / 品牌 / 型号" />
+          <input v-model.trim="form.keyword" class="pr-srh__input" type="text" :placeholder="activeTab === 'supply' ? '搜索供应标题 / 描述 / 型号 / 品牌' : '搜索标题 / 商品名 / 品牌 / 型号'" />
           <button class="pr-srh__btn" type="submit">搜索</button>
         </form>
-        <NuxtLink class="pr-cta" to="/purchase/publish">
+        <NuxtLink v-if="activeTab === 'purchase'" class="pr-cta" to="/purchase/publish">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           发布采购需求
+        </NuxtLink>
+        <NuxtLink v-else class="pr-cta" to="/user/supply/edit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          发布供应需求
         </NuxtLink>
       </header>
 
       <div v-if="error" class="pr-empty">加载失败，请稍后重试</div>
       <ul v-else-if="list.length" class="pr-list">
         <li v-for="p in list" :key="p.id" class="pr-row">
-          <div class="pr-row__buyer">
+          <div v-if="activeTab === 'purchase'" class="pr-row__buyer">
             <span class="pr-tag is-source">匿名采购</span>
             <strong>{{ p.publisher_display_name }}</strong>
             <span class="pr-row__region">收货地：{{ p.region_text || '按 IP 属地' }}</span>
           </div>
+          <div v-else class="pr-row__buyer">
+            <span class="pr-tag is-source">现货供应</span>
+            <strong>{{ p.supplier_name || p.name || '供应商' }}</strong>
+            <span class="pr-row__region">发货地：{{ supplyRegion(p) }}</span>
+          </div>
 
           <div class="pr-row__main">
             <h3 class="pr-row__ttl">
-              <NuxtLink :to="`/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
-              <span class="pr-row__flag">求购</span>
+              <NuxtLink :to="activeTab === 'supply' ? `/supply/${p.id}` : `/purchase/${p.id}`" :title="p.title">{{ p.title }}</NuxtLink>
+              <span class="pr-row__flag">{{ activeTab === 'supply' ? '供应' : '求购' }}</span>
             </h3>
-            <p class="pr-row__line">采购总量：<span>{{ p.qty_text || '面议' }}</span></p>
-            <p class="pr-row__line">目标单价：<span>{{ p.unitprice_text || p.budget_text || '面议' }}</span></p>
+            <template v-if="activeTab === 'supply'">
+              <p class="pr-row__line">供应数量：<span>{{ supplyQty(p) }}</span></p>
+              <p class="pr-row__line">供应单价：<span>{{ Number(p.price) > 0 ? `¥${p.price}/${p.unit || '件'}` : '面议' }}</span></p>
+            </template>
+            <template v-else>
+              <p class="pr-row__line">采购总量：<span>{{ p.qty_text || '面议' }}</span></p>
+              <p class="pr-row__line">目标单价：<span>{{ p.unitprice_text || p.budget_text || '面议' }}</span></p>
+            </template>
           </div>
 
-          <div class="pr-row__date">发布时间：{{ fmtDate(p.creat_time) }}</div>
+          <div class="pr-row__date">发布时间：{{ activeTab === 'supply' ? fmtSupplyDate(p.creat_time) : fmtDate(p.creat_time) }}</div>
 
           <div class="pr-row__side">
-            <span v-if="p.deadline_days !== null && p.deadline_days !== undefined" class="pr-row__deadline" :class="{ 'is-expired': p.deadline_expired }">
+            <span v-if="activeTab === 'purchase' && p.deadline_days !== null && p.deadline_days !== undefined" class="pr-row__deadline" :class="{ 'is-expired': p.deadline_expired }">
               {{ p.deadline_text }}
             </span>
-            <NuxtLink v-if="p.is_owner" class="pr-row__btn is-manage" to="/user/market/purchase">管理</NuxtLink>
+            <span v-else-if="activeTab === 'supply'" class="pr-row__deadline">有效期至：{{ (p.ctime || '').slice(0, 10) || '长期' }}</span>
+            <NuxtLink v-if="activeTab === 'purchase' && p.is_owner" class="pr-row__btn is-manage" to="/user/market/purchase">管理</NuxtLink>
+            <NuxtLink v-else-if="activeTab === 'supply'" class="pr-row__btn" :to="`/supply/${p.id}`">查看详情</NuxtLink>
             <NuxtLink v-else class="pr-row__btn" :to="`/purchase/${p.id}`">立即联系</NuxtLink>
           </div>
         </li>
       </ul>
-      <div v-else class="pr-empty">{{ loading ? '加载中…' : '暂无开放的求购需求' }}</div>
+      <div v-else class="pr-empty">{{ loading ? '加载中…' : (activeTab === 'supply' ? '暂无供应信息' : '暂无开放的求购需求') }}</div>
 
       <footer v-if="lastPage > 1" class="pr-pager">
         <Pagination :page="page" :last-page="lastPage" @change="go" />
@@ -76,6 +101,8 @@ const total = ref(0)
 const lastPage = ref(1)
 const loading = ref(false)
 const error = ref(false)
+// activeTab：当前页签，默认「求购需求」；URL 带 ?tab=supply 时为「最新供应」，刷新/后退都能保持状态
+const activeTab = computed(() => (route.query.tab === 'supply' ? 'supply' : 'purchase'))
 
 const form = reactive({
   keyword: String(route.query.keyword || ''),
@@ -88,49 +115,136 @@ const form = reactive({
   sort: String(route.query.sort || 'new')
 })
 
+// load：按当前页签取数；求购走 /api/webPurchase/index，供应走 /api/webSupply/search（只有它支持关键词）
 async function load() {
+  // 打开加载态，页面显示「加载中…」并隐藏数字角标
   loading.value = true
+  // 每次请求前把错误标记复位
   error.value = false
+  // 用 try/catch 兜住接口异常，避免整页白屏
   try {
+    // 两个接口共用分页参数，limit 20 与原页面一致
     const params: any = { page: page.value, limit: 20 }
-    for (const [k, v] of Object.entries(form)) {
-      if (v !== '') params[k] = v
+    // 供应页签：搜索词和分类映射到搜索接口的参数名
+    if (activeTab.value === 'supply') {
+      // 关键词非空才传，命中范围是 标题/描述/型号/品牌
+      if (form.keyword) params.keyword = form.keyword
+      // 页面统一用 cid，搜索接口认的是 category_id
+      if (form.cid) params.category_id = form.cid
+      // search 接口返回扁平的 total / list / pages
+      const d: any = await apiGet('/api/webSupply/search', params)
+      // 列表可能是数组或分页对象，两种结构都兼容
+      list.value = Array.isArray(d.list) ? d.list : (d.list?.data || [])
+      // 总数取 total
+      total.value = Number(d.total || 0)
+      // 末页取 pages（不是 last_page）
+      lastPage.value = Number(d.pages || 1)
+    } else {
+      // 求购页签沿用原筛选字段
+      for (const [k, v] of Object.entries(form)) {
+        // 空值不传给后端
+        if (v !== '') params[k] = v
+      }
+      // 求购接口返回扁平的 list / total / last_page
+      const d: any = await apiGet('/api/webPurchase/index', params)
+      // 写入求购列表
+      list.value = d.list || []
+      // 写入求购总数
+      total.value = Number(d.total || 0)
+      // 写入求购末页
+      lastPage.value = d.last_page || 1
     }
-    const d: any = await apiGet('/api/webPurchase/index', params)
-    list.value = d.list || []
-    total.value = Number(d.total || 0)
-    lastPage.value = d.last_page || 1
   } catch {
+    // 请求失败显示错误块并清空旧数据
     error.value = true
+    // 清空列表
     list.value = []
   } finally {
+    // 无论成功失败都关闭加载态
     loading.value = false
   }
 }
 
+// applyFilter：点搜索时提交表单；保留当前页签，搜索后回到第 1 页
 function applyFilter() {
+  // 先准备空 query，只放非空筛选条件
   const query: any = {}
+  // 遍历表单字段拼 URL 参数
   for (const [k, v] of Object.entries(form)) {
+    // 空值和默认的 sort=new 都不进 URL
     if (v !== '' && !(k === 'sort' && v === 'new')) query[k] = v
   }
+  // 搜索强制回到第一页
   query.page = 1
+  // 供应页签要带上 tab，否则搜索后被打回求购
+  if (activeTab.value === 'supply') query.tab = 'supply'
+  // 跳回本页，watch(route.query) 会自动重新取数
   router.push({ path: '/purchase', query })
 }
+// resetFilter：清空筛选；保留当前页签
 function resetFilter() {
+  // 搜索词清空
   form.keyword = ''
+  // 分类清空
   form.cid = ''
+  // 成色清空
   form.condition = ''
+  // 预算下限清空
   form.budget_min = ''
+  // 预算上限清空
   form.budget_max = ''
+  // 起始日期清空
   form.date_from = ''
+  // 结束日期清空
   form.date_to = ''
+  // 排序恢复默认「最新」
   form.sort = 'new'
-  router.push({ path: '/purchase' })
+  // 供应页签只保留 tab=supply，求购页签回到无参地址
+  router.push({ path: '/purchase', query: activeTab.value === 'supply' ? { tab: 'supply' } : {} })
 }
 function go(p: number) {
   if (p < 1 || p > lastPage.value) return
   router.push({ query: { ...route.query, page: p } })
   if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// switchTab：点顶部页签时切换口径；写进 URL 便于刷新/后退，并重置到第 1 页
+function switchTab(tab: 'purchase' | 'supply') {
+  // 点当前页签直接返回，避免无意义刷新
+  if (tab === activeTab.value) return
+  // 复制现有查询参数，保留搜索词等条件
+  const query: any = { ...route.query }
+  // 切换后回到第一页
+  query.page = 1
+  // 供应页签写入 tab=supply
+  if (tab === 'supply') query.tab = 'supply'
+  // 求购页签删掉可能残留的 tab，保证默认口径
+  else delete query.tab
+  // 跳回本页，由 watch(route.query) 触发重新取数
+  router.push({ path: '/purchase', query })
+}
+// supplyRegion：把供应的省/市拼成发货地；缺省市时用详细地址兜底
+function supplyRegion(p: any) {
+  // 只取有值的省、市字段
+  const parts = [p.province, p.city].filter(Boolean)
+  // 有省市就拼接展示
+  if (parts.length) return parts.join(' ')
+  // 否则退回到地址字段，再不然显示按 IP 属地
+  return p.address || '按 IP 属地'
+}
+// supplyQty：把供应数量与单位拼成展示文案；数量为 0 显示面议
+function supplyQty(p: any) {
+  // 数量大于 0 才拼单位
+  if (Number(p.num) > 0) return `${p.num}${p.unit || '件'}`
+  // 无有效数量返回面议
+  return '面议'
+}
+// fmtSupplyDate：供应表 creat_time 是日期字符串，求购表是秒级时间戳，这里两种都兼容
+function fmtSupplyDate(v: any) {
+  // 纯数字按原时间戳格式化函数处理
+  if (/^\d+$/.test(String(v || ''))) return fmtDate(v)
+  // 日期字符串直接截取 YYYY-MM-DD
+  return String(v || '').slice(0, 10)
 }
 
 function conditionText(c: any) {
@@ -159,8 +273,11 @@ function relTime(ts: any) {
   return `${Math.floor(diff / 86400)} 天前`
 }
 
+// useHead：标题跟随页签变化，供应页签显示「最新供应」
 useHead({
-  title: '求购需求 - 供应求购 | 电子元器件之家',
+  // 用 computed 让标题随 activeTab 自动更新
+  title: computed(() => (activeTab.value === 'supply' ? '最新供应 - 供应求购 | 电子元器件之家' : '求购需求 - 供应求购 | 电子元器件之家')),
+  // 列表页不进搜索索引
   meta: [{ name: 'robots', content: 'noindex,follow' }]
 })
 await load()
@@ -892,8 +1009,11 @@ watch(() => route.query, load)
 <style scoped>
 /* 顶部压成一行：标题 + 搜索 + 发布 */
 .pr-top { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 13px 18px; border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-card); box-shadow: var(--sh-soft); }
-.pr-top__ttl { flex: 0 0 auto; margin: 0; color: var(--c-ink); font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; }
-.pr-top__badge { padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-accent-soft); color: var(--c-accent-dark); font-size: 12.5px; font-weight: 600; }
+.pr-top__tabs { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.pr-top__tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--c-muted); font-family: inherit; font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; cursor: pointer; transition: var(--ease); }
+.pr-top__tab:hover { color: var(--c-accent); }
+.pr-top__tab.is-on { background: var(--c-accent-soft); color: var(--c-accent-dark); }
+.pr-top__badge { padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-card); color: var(--c-accent-dark); font-size: 12.5px; font-weight: 600; }
 .pr-top .pr-srh { flex: 1 1 auto; max-width: 560px; height: 40px; margin-left: auto; border: 1px solid var(--c-line) !important; border-radius: var(--r-pill) !important; padding: 0 4px 0 14px !important; background: var(--c-card) !important; }
 .pr-top .pr-srh__input { border: 0 !important; outline: none !important; box-shadow: none !important; height: 100% !important; padding: 0 10px !important; background: transparent !important; }
 .pr-top .pr-srh__btn { height: 32px !important; }
