@@ -16,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *（立创/华秋/其他站点的爬虫数据都是同一套列结构），列映射见 HEADER_RULES。
  *
  * 三步预检（precheck，纯只读）：
- *  ① 商户：品牌 → sp_seller.name 归一化匹配；缺失品牌给出「缩写+最小空缺序号」的预填简码
+ *  ① 商户：品牌 → sp_seller.name 归一化匹配；缺失品牌给出「缩写+本首字母段内最小空缺序号」的预填简码
  *  ② 分类：类目路径 → sp_cate_source_map（任意来源站点）→ 兜底叶子类目同名；缺失分类给出可新建建议
  *  ③ 参数规格：参数对（品牌/包装方式自动并入）逐对匹配该分类规格模板，列缺失的项/值
  *
@@ -149,10 +149,17 @@ class CrawlerImportService
                 'code'  => '',   // 取号在下面统一做，保证同批递增
             ];
         }
-        // 缺失品牌按「缩写 + 最小空缺序号」预填简码（同批递增、不与库内冲突）
+        // 缺失品牌取号：每个首字母一条独立号段，段内从 1 找最小空缺（A1..A60 都在 → 新号就是 61）
         foreach ($brandMissing as $i => $m) {
-            $code = $m['abbr'] . $this->nextFreeNumber($usedNums);
-            $usedNums[(int) substr($code, mb_strlen($m['abbr']))] = true;
+            // 号段键 = 缩写首字母：A 开头的只在 A 段里取号，不受其它字母已占号影响
+            $letter = mb_strtoupper(mb_substr($m['abbr'], 0, 1));
+            // 在该首字母号段里找最小未占用号（有空缺先补空缺，没空缺就是段内最大号 + 1）
+            $num = $this->nextFreeNumber($usedNums, $letter);
+            // 简码 = 缩写 + 号，缩写原样保留（SHOUHAN → SH61）
+            $code = $m['abbr'] . $num;
+            // 立刻占号，保证同批两个 A 开头品牌拿到相邻的两个号，不会撞号
+            $usedNums[$letter][$num] = true;
+            // 回填给前端表格展示（表格里还能人工改）
             $m['code'] = $code;
             $brandMissing[$i] = $m;
         }
@@ -1034,23 +1041,35 @@ class CrawlerImportService
         return (int) (self::BRAND_SELLER_MAP[$key] ?? 0);
     }
 
-    /** usedCodeNumbers：库内全部简码的尾部数字集合（取号时跳过这些） */
+    /** usedCodeNumbers：按首字母分组统计库内简码已占用的号（A1..A60 各成一段，取号只在自己段里找空缺） */
     private function usedCodeNumbers(): array
     {
+        // 结果形如 ['A' => [1 => true, 2 => true, …, 60 => true], 'B' => [1 => true]]
         $used = [];
+        // 逐个读库内已有简码（只读 code 一列，不做关联）
         foreach (Db::name('seller')->column('code') as $code) {
-            if (preg_match('/(\d+)\s*$/u', (string) $code, $m)) {
-                $used[(int) $m[1]] = true;
+            // 只认「纯字母前缀 + 末尾数字」的简码；中文/纯数字等脏数据跳过，避免算错号段
+            if (!preg_match('/^([A-Za-z]+)(\d+)\s*$/u', (string) $code, $m)) {
+                continue;
             }
+            // 号段键取前缀首字母并转大写（AA174 与 AC1 都归 A 段）
+            $letter = strtoupper($m[1][0]);
+            // 数字转 int 去掉前导零（A007 与 A7 算同一个号）
+            $num = (int) $m[2];
+            // 标记该首字母下这个号已被占用
+            $used[$letter][$num] = true;
         }
         return $used;
     }
 
-    /** nextFreeNumber：序号池里最小的未占用数字（1 起找；1-55 被占满时下一个就是 56） */
-    private function nextFreeNumber(array $used): int
+    /** nextFreeNumber：在指定首字母号段里从 1 找最小未占用号；1..max 全占满时自然落到 max+1 */
+    private function nextFreeNumber(array $used, string $letter): int
     {
+        // 该首字母已占用号的集合；该字母还没有商户时就是空数组
+        $set = $used[$letter] ?? [];
+        // 从 1 起逐个试，撞到已占用的就往后挪，第一个没被占用的就是答案
         $n = 1;
-        while (isset($used[$n])) {
+        while (isset($set[$n])) {
             $n++;
         }
         return $n;
