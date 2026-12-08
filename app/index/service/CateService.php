@@ -1192,7 +1192,7 @@ class CateService
     public function getSinfo($cateId)
     {
         // 分类页推荐/热卖/求购/供应：只与分类有关，按分类缓存
-        $ck = 'wcate_sinfo_' . cateCacheVer() . '_' . (int) $cateId . '_' . (goods_viewer_is_staff() ? 's' : 'n');
+        $ck = 'wcate_sinfo_' . cateCacheVer() . '_' . (int) $cateId . '_' . goods_viewer_cache_tag();
         $cached = cache($ck);
         if (is_array($cached)) {
             return $cached;
@@ -3139,7 +3139,7 @@ private function calculateKeywordWeight($keywordLength)
     public function getAllRealProductsByCate($cateId, $whe = [], $orderBy = 'goods.id asc')
     {
         // 生成缓存键
-        $cacheKey = 'cate_real_products_' . $cateId . '_' . md5(json_encode($whe) . $orderBy) . '_' . (goods_viewer_is_staff() ? 's' : 'n');
+        $cacheKey = 'cate_real_products_' . $cateId . '_' . md5(json_encode($whe) . $orderBy) . '_' . goods_viewer_cache_tag();
 
         // 尝试从缓存获取
         $cacheData = cache($cacheKey);

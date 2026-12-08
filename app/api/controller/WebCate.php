@@ -27,7 +27,7 @@ class WebCate extends WebBase
         // 首屏响应缓存（1h，商品增删改后版本号变化自动失效）。
         // 结果只与分类/层级有关（商品列表已改为前端单独请求），故缓存键不含 limit 等无关参数。
         // 键必须带员工/游客标记：员工看源图、游客看水印图，共用会把游客的水印地址发给管理员。
-        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . $cateId . '_' . $level . '_' . (goods_viewer_is_staff() ? 's' : 'n');
+        $cacheKey = 'wcate_index_' . cateCacheVer() . '_' . $cateId . '_' . $level . '_' . goods_viewer_cache_tag();
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
@@ -85,7 +85,7 @@ class WebCate extends WebBase
         // 末尾 s/n 区分员工/游客，避免游客缓存里的水印图地址发给管理员。
         $cacheParam = request()->param();
         ksort($cacheParam);
-        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode($cacheParam)) . '_' . (goods_viewer_is_staff() ? 's' : 'n');
+        $cacheKey = 'wcate_goods_' . cateCacheVer() . '_' . md5(json_encode($cacheParam)) . '_' . goods_viewer_cache_tag();
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             return json($cached);
@@ -274,7 +274,7 @@ class WebCate extends WebBase
         // 末尾 s/n 区分员工/游客（员工看源图、游客看水印图）。
         $cacheParam = request()->param();
         ksort($cacheParam);
-        $cacheKey = 'wcate_search_' . cateCacheVer() . '_' . (int) session('home_user_id') . '_' . md5(json_encode($cacheParam)) . '_' . (goods_viewer_is_staff() ? 's' : 'n');
+        $cacheKey = 'wcate_search_' . cateCacheVer() . '_' . (int) session('home_user_id') . '_' . md5(json_encode($cacheParam)) . '_' . goods_viewer_cache_tag();
         $cached = cache($cacheKey);
         if (is_array($cached)) {
             UserSearchService::record($keywords, UserSearchService::judgeHasResult($cached));

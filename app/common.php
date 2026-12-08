@@ -764,6 +764,21 @@ if (!function_exists('goods_viewer_is_admin_side')) {
     }
 }
 
+// goods_viewer_cache_tag：把「员工 / 后台登录态 / 游客」三种看图口径压成缓存键后缀。
+// 三种口径拿到的图片地址不同（员工=源图、后台登录=带水印原图、游客=带水印且关图拼 _nophotos），
+// 只分 s/n 会让后台登录态写进游客缓存，游客随后命中「未关图」的地址，隐藏图就泄漏了。
+if (!function_exists('goods_viewer_cache_tag')) {
+    function goods_viewer_cache_tag(): string
+    {
+        // 前台员工优先：取源图，口径最强
+        if (goods_viewer_is_staff()) {
+            return 's';
+        }
+        // 后台登录态：保留原图但关图后缀不拼，必须单列一档
+        return goods_viewer_is_admin_side() ? 'a' : 'n';
+    }
+}
+
 /** 水印缓存地址 → 源图地址（仅处理 /storage/watermark_image_cache/ 前缀） */
 function goods_unwatermark_url(string $url): string
 {
@@ -777,13 +792,21 @@ function goods_unwatermark_url(string $url): string
     return '/storage/' . $rel;
 }
 
-/** 列表/卡片单图（原尺寸）：staff 取源图，其余走水印缓存。海报等需要大图的链路用它 */
+// goods_viewer_image_raw：单图按角色给地址；staff 给源图，普通用户给水印图，
+// 命中「关闭商品图」分类的再拼 _nophotos（文件不存在→404），后台登录态保留原图。
 function goods_viewer_image_raw(string $url): string
 {
-    // staff 直接看源图；普通用户按后台「水印设置」开关决定走水印缓存还是原图
-    return goods_viewer_is_staff()
-        ? goods_unwatermark_url($url)
-        : \app\service\WatermarkService::mapUrlFor($url, 'image');
+    // 员工先返回源图，不参与关图
+    if (goods_viewer_is_staff()) {
+        return goods_unwatermark_url($url);
+    }
+    // 普通口径：先按水印开关映射成展示地址
+    $final = \app\service\WatermarkService::mapUrlFor($url, 'image');
+    // 后台登录态保留原图；游客/普通用户命中关图分类才拼后缀
+    if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($url)])) {
+        return goodsNoPhotosSuffix($final);
+    }
+    return $final;
 }
 
 /** 列表/卡片单图：在上面的基础上转成 400px 缩略图（列表卡片图区仅约 190px 高） */
@@ -792,11 +815,40 @@ function goods_viewer_image(string $url): string
     return \app\service\ThumbService::url(goods_viewer_image_raw($url));
 }
 
-/** 列表/卡片多图（数组 / JSON 数组字符串 / 单值）：staff 取源图，其余按水印开关走缓存或原图 */
+// goods_viewer_images：多图（数组 / JSON 数组字符串 / 单值）按角色给地址；
+// staff 取源图，普通用户先映射水印地址，命中关图分类再拼 _nophotos，后台登录态保留原图。
 function goods_viewer_images($value)
 {
     if (!goods_viewer_is_staff()) {
-        return \app\service\WatermarkService::mapValueFor($value, 'image');
+        // 数组 / JSON 字符串 / 单串统一递归：先映射水印地址，再按关图分类拼 _nophotos
+        $walk = function ($v) use (&$walk) {
+            // 数组逐项递归，保留原键（前端按索引取首图）
+            if (is_array($v)) {
+                foreach ($v as $k => $item) {
+                    $v[$k] = $walk($item);
+                }
+                return $v;
+            }
+            // 非字符串或空串原样返回，避免把 null 变成字符串
+            if (!is_string($v) || $v === '') {
+                return $v;
+            }
+            // 先得到普通用户可见的水印地址
+            $mapped = \app\service\WatermarkService::mapUrlFor($v, 'image');
+            // 后台登录态保留原图；游客/普通用户命中关图分类就拼后缀
+            if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($v)])) {
+                return goodsNoPhotosSuffix($mapped);
+            }
+            return $mapped;
+        };
+        // slider_image 常以 JSON 字符串存储：解码→递归→按原格式编码，前端解析逻辑不用改
+        if (is_string($value) && $value !== '' && $value[0] === '[') {
+            $arr = json_decode($value, true);
+            if (is_array($arr)) {
+                return json_encode($walk($arr), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        }
+        return $walk($value);
     }
     if (is_array($value)) {
         $out = [];
