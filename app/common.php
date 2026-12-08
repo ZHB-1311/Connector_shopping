@@ -811,7 +811,9 @@ function goods_logoimg($logoimg, $sliderImage = '')
         return '';
     }
     // 按角色/开关得到原尺寸地址，再统一转缩略图
-    return \app\service\ThumbService::url(goods_viewer_image_raw($src));
+    $final = \app\service\ThumbService::url(goods_viewer_image_raw($src));
+    // 分类关图：在最终返回地址上拼 _nophotos
+    return isset(noPhotoUrlMap()[md5($src)]) ? goodsNoPhotosSuffix($final) : $final;
 }
 
 /**
@@ -824,12 +826,17 @@ function goods_logoimg($logoimg, $sliderImage = '')
 function goods_display_img($logoimg, $sliderImage, $thumb = true){
     if (!empty($logoimg)) {
         $url = goods_viewer_image_raw((string)$logoimg);
-        return $thumb ? \app\service\ThumbService::url($url) : $url;
+        $final = $thumb ? \app\service\ThumbService::url($url) : $url;
+        // 分类关图：在最终返回地址上拼 _nophotos，让链接 404、真图不显示
+        return isset(noPhotoUrlMap()[md5((string)$logoimg)]) ? goodsNoPhotosSuffix($final) : $final;
     }
     $arr = @json_decode((string)$sliderImage, true);
     if (is_array($arr) && !empty($arr[0])) {
-        $url = goods_viewer_image_raw((string)$arr[0]);
-        return $thumb ? \app\service\ThumbService::url($url) : $url;
+        $src = (string)$arr[0];
+        $url = goods_viewer_image_raw($src);
+        $final = $thumb ? \app\service\ThumbService::url($url) : $url;
+        // 轮播首图命中关图分类时同样拼后缀
+        return isset(noPhotoUrlMap()[md5($src)]) ? goodsNoPhotosSuffix($final) : $final;
     }
     return '';
 }
@@ -2626,6 +2633,117 @@ if (!function_exists("cateMemberWhereIn")) {
             $parts[] = cateMemberWhere($cid, $alias);
         }
         return $parts ? "(" . implode(" OR ", $parts) . ")" : "0";
+    }
+}
+// noPhotoCateIds：取「商品图关闭的分类 + 其所有子孙」id 集合，按分类缓存版本号缓存；后台切开关后自动失效
+if (!function_exists('noPhotoCateIds')) {
+    function noPhotoCateIds(): array
+    {
+        $key = 'no_photo_cate_ids_' . cateCacheVer();
+        $cached = cache($key);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        $rows = \think\facade\Db::name('goods_cate')->field('id,pid,goods_pic_show')->select()->toArray();
+        $children = [];
+        $ids = [];
+        foreach ($rows as $r) {
+            $children[(int)$r['pid']][] = (int)$r['id'];
+            if ((int)($r['goods_pic_show'] ?? 1) === 0) {
+                $ids[] = (int)$r['id'];
+            }
+        }
+        $queue = $ids;
+        while ($queue) {
+            $pid = array_pop($queue);
+            foreach ($children[$pid] ?? [] as $cid) {
+                if (!in_array($cid, $ids, true)) {
+                    $ids[] = $cid;
+                    $queue[] = $cid;
+                }
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        cache($key, $ids, 60);
+        return $ids;
+    }
+}
+
+// noPhotoUrlMap：取「关闭商品图的分类下所有商品」原始图 URL 的 md5 指纹集合，让展示函数零改动地识别该拼后缀
+if (!function_exists('noPhotoUrlMap')) {
+    function noPhotoUrlMap(): array
+    {
+        static $local = null;
+        if ($local !== null) {
+            return $local;
+        }
+        $cateIds = noPhotoCateIds();
+        if (!$cateIds) {
+            return $local = [];
+        }
+        $key = 'no_photo_url_map_' . cateCacheVer();
+        $cached = cache($key);
+        if (is_array($cached)) {
+            return $local = $cached;
+        }
+        $in = implode(',', $cateIds);
+        $rows = \think\facade\Db::name('goods')
+            ->field('logoimg,slider_image')
+            ->whereRaw("(cate_id IN ($in) OR cate_pid IN ($in) OR JSON_OVERLAPS(IFNULL(cate_ids,'[]'), '[$in]'))")
+            ->select()->toArray();
+        $map = [];
+        foreach ($rows as $r) {
+            if (!empty($r['logoimg'])) {
+                $map[md5((string)$r['logoimg'])] = true;
+            }
+            $arr = @json_decode((string)$r['slider_image'], true);
+            if (is_array($arr)) {
+                foreach ($arr as $u) {
+                    if (is_string($u) && $u !== '') {
+                        $map[md5($u)] = true;
+                    }
+                }
+            }
+        }
+        $local = $map;
+        cache($key, $map, 300);
+        return $local;
+    }
+}
+
+// goodsNoPhotosSuffix：在最终图片 URL 扩展名前插入 _nophotos，让文件不存在从而 404；重复调用幂等
+if (!function_exists('goodsNoPhotosSuffix')) {
+    function goodsNoPhotosSuffix(string $url): string
+    {
+        if ($url === '') {
+            return $url;
+        }
+        $query = '';
+        $qpos = strpos($url, '?');
+        if ($qpos !== false) {
+            $query = substr($url, $qpos);
+            $url = substr($url, 0, $qpos);
+        }
+        if (strpos($url, '_nophotos.') !== false) {
+            return $url . $query;
+        }
+        $out = preg_replace('/(\.[^\.\/]+)$/i', '_nophotos$1', $url);
+        if ($out === null || $out === $url) {
+            $out = $url . '_nophotos';
+        }
+        return $out . $query;
+    }
+}
+
+// goodsCateNoPhotos：按商品所属 cate_id/cate_pid 判断是否命中关闭商品图的分类（含子孙分类）
+if (!function_exists('goodsCateNoPhotos')) {
+    function goodsCateNoPhotos($cateId = 0, $catePid = 0): bool
+    {
+        $ids = noPhotoCateIds();
+        if (!$ids) {
+            return false;
+        }
+        return in_array((int)$cateId, $ids, true) || in_array((int)$catePid, $ids, true);
     }
 }
 // hiddenCateIds：取「已隐藏分类 + 其所有子孙」的 id 集合，供商品查询排除用；按 cateCacheVer 缓存，后台切换开关后自动失效

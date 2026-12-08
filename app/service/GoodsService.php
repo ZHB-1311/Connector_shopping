@@ -1370,6 +1370,25 @@ class GoodsService
             $goodsDetail['img3dlist'] = \app\service\WatermarkService::mapValueFor($goodsDetail['img3dlist'], 'image');
         }
 
+        // 分类关闭商品图：详情主图/轮播/SGS/承诺书/3D 图集统一拼 _nophotos，让图片 404 不显示真图
+        if (goodsCateNoPhotos($goodsDetail['cate_id'] ?? 0, $goodsDetail['cate_pid'] ?? 0)) {
+            // 递归处理数组里的每个字符串，口径与水印 mapValueFor 的遍历一致
+            $noPhotoWalk = function ($v) use (&$noPhotoWalk) {
+                if (is_array($v)) {
+                    foreach ($v as $k => $item) {
+                        $v[$k] = $noPhotoWalk($item);
+                    }
+                    return $v;
+                }
+                return is_string($v) && $v !== '' ? goodsNoPhotosSuffix($v) : $v;
+            };
+            foreach (['logoimg', 'slider_image', 'sgsimg', 'comimg', 'img3dlist'] as $f) {
+                if (!empty($goodsDetail[$f])) {
+                    $goodsDetail[$f] = $noPhotoWalk($goodsDetail[$f]);
+                }
+            }
+        }
+
         // 自营清仓：只在商品可售且有生效配置时套用（价格梯度、单价同步折后价）
         $clearanceCfg = ClearanceService::config((int) $goodsId);
         if (ClearanceService::isPresent($clearanceCfg) && ClearanceService::goodsSellable($goodsDetail)) {

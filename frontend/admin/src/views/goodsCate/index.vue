@@ -78,6 +78,15 @@
       </template>
     </el-table-column>
 
+    <!-- 商品图显示：关闭后该分类下商品图链接拼 _nophotos，前台加载 404 不显示真图 -->
+    <el-table-column label="商品图" width="92" align="center">
+      <template #default="{ row }">
+        <span class="cell-stop" @click.stop>
+          <el-switch :model-value="Number(row.goods_pic_show ?? 1) === 1" @change="() => toggleGoodsPic(row)" />
+        </span>
+      </template>
+    </el-table-column>
+
     <el-table-column label="操作" width="140" align="center" fixed="right">
       <template #default="{ row }">
         <span class="cell-stop" @click.stop>
@@ -127,6 +136,10 @@
       <el-form-item label="发布需图片">
         <el-switch v-model="form.market_pic_required" :active-value="1" :inactive-value="0" />
         <span class="form-hint">该分类下发布出售/求购时至少上传 1 张图</span>
+      </el-form-item>
+      <el-form-item label="商品图显示">
+        <el-switch v-model="form.goods_pic_show" :active-value="1" :inactive-value="0" />
+        <span class="form-hint">关闭后该分类下商品图链接拼 _nophotos，前台图片不显示</span>
       </el-form-item>
       <el-form-item label="SEO标题" prop="seo_title"><el-input v-model="form.seo_title" /></el-form-item>
       <el-form-item label="SEO描述" prop="seo_desc"><el-input v-model="form.seo_desc" /></el-form-item>
@@ -254,7 +267,7 @@ function fillForm(row, presetPid) {
     pid: presetPid !== undefined ? presetPid : 0,
     name: '', sub_name: '', desc: '', icon: '', big_pic: '',
     sort: 100, is_recommend: 2, status: 1,
-    market_enabled: 1, market_pic_required: 0,
+    market_enabled: 1, market_pic_required: 0, goods_pic_show: 1,
     seo_title: '', seo_desc: '', seo_keywords: '',
     level: presetPid ? '' : 1
   }
@@ -291,7 +304,8 @@ function payloadOf(row) {
     id: row.id, pid: row.pid, name: row.name, sub_name: row.sub_name, desc: row.desc,
     icon: row.icon, big_pic: row.big_pic, sort: row.sort, is_recommend: row.is_recommend,
     status: row.status, seo_title: row.seo_title, seo_desc: row.seo_desc, seo_keywords: row.seo_keywords,
-    market_enabled: row.market_enabled ?? 1, market_pic_required: row.market_pic_required ?? 0
+    market_enabled: row.market_enabled ?? 1, market_pic_required: row.market_pic_required ?? 0,
+    goods_pic_show: row.goods_pic_show ?? 1
   }
 }
 
@@ -310,6 +324,23 @@ async function toggleStatus(row) {
     if (Number(row.level) === 1) cascade(row.children)
     ElMessage.success(next === 1 ? '已设为显示' : '已设为隐藏')
   } catch (e) { load() }
+}
+
+// toggleGoodsPic：点表格「商品图」开关时翻转该分类的商品图显示状态；保存后前台图片链接会拼 _nophotos 让图不显示
+async function toggleGoodsPic(row) {
+  // 先算下一状态：当前为 1（显示）就切成 0（不显示），否则切回 1
+  const next = Number(row.goods_pic_show ?? 1) === 1 ? 0 : 1
+  try {
+    // 必须带完整 payload，否则 edit 接口会把没提交的字段按空值处理
+    await request.post('/admin/goodsCate/edit', { ...payloadOf(row), goods_pic_show: next })
+    // 本地立即回写开关状态，避免整表重载把树展开状态重置
+    row.goods_pic_show = next
+    // 提示运营操作已生效
+    ElMessage.success(next === 1 ? '商品图已显示' : '商品图已关闭')
+  } catch (e) {
+    // 保存失败就重新拉列表，把开关恢复成库里的真实值
+    load()
+  }
 }
 
 async function remove(row) {
