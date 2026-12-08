@@ -1292,15 +1292,31 @@ function procode($str)
  */
 function bumpCateCache(): void
 {
+    $ver = (string) microtime(true);
     try {
-        cache('wcate_ver', microtime(true));
+        cache('wcate_ver', $ver);
     } catch (\Throwable $e) {
-        // 忽略缓存异常
+        // runtime 有 root 属主文件时 cache 写入会静默失败，下面用 /tmp 双写兜底
+    }
+    // /tmp 全局可写，www 用户一定能写；即使 runtime 缓存失效也能让版本号变化
+    try {
+        @file_put_contents('/tmp/dzyjzj_cate_ver', $ver);
+    } catch (\Throwable $e) {
+        // /tmp 不可写的极端情况下仍退回 cache 版本号
     }
 }
 
 function cateCacheVer(): string
 {
+    // 优先读 /tmp 双写的版本号，保证 bumpCateCache 在 runtime 权限异常时依然生效
+    try {
+        $fromFile = (string) @file_get_contents('/tmp/dzyjzj_cate_ver');
+        if ($fromFile !== '') {
+            return $fromFile;
+        }
+    } catch (\Throwable $e) {
+        // 读不到就退回 cache
+    }
     try {
         return (string) (cache('wcate_ver') ?: '0');
     } catch (\Throwable $e) {
