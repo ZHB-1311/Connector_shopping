@@ -33,7 +33,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           发布采购需求
         </NuxtLink>
-        <NuxtLink v-else class="pr-cta" to="/user/supply/edit">
+        <NuxtLink v-else class="pr-cta" to="/purchase/publish?type=supply">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           发布供应需求
         </NuxtLink>

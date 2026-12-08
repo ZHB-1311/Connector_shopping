@@ -3,33 +3,43 @@
     <div class="container po-wrap">
       <header class="po-head">
         <div>
-          <h1 class="po-head__ttl">{{ isEdit ? '编辑采购单' : '采购单' }}</h1>
-          <p class="po-head__sub">诚信发布，为了更方便地管理采购信息，请如实填写产品与联系方式。</p>
+          <h1 class="po-head__ttl">{{ isEdit ? `编辑${pageText.noun}单` : `${pageText.noun}单` }}</h1>
+          <p class="po-head__sub">诚信发布，为了更方便地管理{{ pageText.noun }}信息，请如实填写产品与联系方式。</p>
         </div>
-        <NuxtLink class="po-head__back" to="/purchase">返回求购列表</NuxtLink>
+        <NuxtLink class="po-head__back" :to="isSupply ? '/market' : '/purchase'">{{ isSupply ? '返回供应求购' : '返回求购列表' }}</NuxtLink>
       </header>
 
       <form class="po-form" @submit.prevent="submit">
         <section class="po-card">
-          <h2 class="po-card__ttl">采购标题</h2>
-          <input v-model.trim="form.title" class="po-input" maxlength="80" placeholder="输入采购的主要内容" />
+          <h2 class="po-card__ttl">{{ pageText.noun }}标题</h2>
+          <input v-model.trim="form.title" class="po-input" maxlength="80" :placeholder="isSupply ? '输入供应产品的主要内容' : '输入采购的主要内容'" />
         </section>
 
         <section class="po-card">
-          <h2 class="po-card__ttl">采购产品</h2>
+          <h2 class="po-card__ttl">{{ pageText.product }}</h2>
+          <div v-if="isSupply" class="po-row">
+            <span class="po-label"><b>*</b>产品分类</span>
+            <div class="po-region">
+              <select v-model="form.cate_id" class="po-input po-input--date">
+                <option value="">请选择末级分类</option>
+                <option v-for="c in cateOptions" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+              </select>
+              <p class="po-hint">只列出已启用二手市场的末级分类。</p>
+            </div>
+          </div>
           <div class="po-table">
             <div class="po-tr po-tr--head">
-              <span>采购产品</span>
-              <span>采购数量</span>
-              <span>目标单价(元)</span>
+              <span>{{ pageText.product }}</span>
+              <span>{{ pageText.qty }}</span>
+              <span>{{ pageText.price }}</span>
               <span>其他备注</span>
               <span>图片</span>
               <span></span>
             </div>
             <div v-for="(it, i) in form.items" :key="i" class="po-tr">
-              <input v-model.trim="it.productname" class="po-input" maxlength="100" placeholder="产品名称" />
-              <input v-model.trim="it.qty" class="po-input" type="number" min="0" max="999999999" placeholder="面议" />
-              <input v-model.trim="it.unitprice" class="po-input" type="number" min="0" step="0.01" placeholder="面议" />
+              <input v-model.trim="it.productname" class="po-input" maxlength="100" :placeholder="isSupply ? '产品名称或型号' : '产品名称'" />
+              <input v-model.trim="it.qty" class="po-input" type="number" min="0" max="999999999" :placeholder="isSupply ? '必填' : '面议'" />
+              <input v-model.trim="it.unitprice" class="po-input" type="number" min="0" step="0.01" :placeholder="isSupply ? '留空为面议' : '面议'" />
               <textarea v-model.trim="it.remark" class="po-input po-remark" maxlength="200" placeholder="选填"></textarea>
               <label class="po-pic">
                 <input type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onPickItemPic(i, $event)" />
@@ -43,13 +53,13 @@
         </section>
 
         <section class="po-card">
-          <h2 class="po-card__ttl">采购需求</h2>
+          <h2 class="po-card__ttl">{{ pageText.section }}</h2>
           <div class="po-row">
-            <span class="po-label">报价截止日期</span>
+            <span class="po-label">{{ isSupply ? '有效期至' : '报价截止日期' }}</span>
             <input v-model="form.ctime" class="po-input po-input--date" type="datetime-local" />
           </div>
           <div class="po-row">
-            <span class="po-label">采购类型</span>
+            <span class="po-label">{{ pageText.type }}</span>
             <div class="po-opts">
               <button v-for="t in purchaseTypes" :key="t.value" type="button" class="po-opt" :class="{ 'is-on': form.type === t.value }" @click="form.type = t.value">{{ t.label }}</button>
             </div>
@@ -61,7 +71,7 @@
             </div>
           </div>
           <div class="po-row">
-            <span class="po-label">收货地</span>
+            <span class="po-label">{{ isSupply ? '发货地' : '收货地' }}</span>
             <div class="po-region">
               <RegionCascader v-model="region" placeholder="请选择省份 / 城市 / 区县" />
               <p class="po-hint">不填也可以，默认按手机 IP 属地显示。</p>
@@ -71,7 +81,7 @@
             <span class="po-label">补充说明</span>
             <div class="po-editor">
               <RichTextEditor v-model="form.content" />
-              <p class="po-hint">写明详细要求，供应商能更快了解您的采购需求。</p>
+              <p class="po-hint">{{ isSupply ? '写明详细要求，采购方能更快了解您的供应信息。' : '写明详细要求，供应商能更快了解您的采购需求。' }}</p>
             </div>
           </div>
         </section>
@@ -123,6 +133,14 @@ const route = useRoute()
 const isEdit = computed(() => Number(route.query.id || 0) > 0)
 // 编辑记录 id：新建时为 0
 const editId = computed(() => Number(route.query.id || 0))
+// isSupply：地址带 ?type=supply 时切换到供应发布口径，表单结构不变只换字段与保存接口
+const isSupply = computed(() => route.query.type === 'supply')
+// pageText：求购/供应两种口径的界面文案，避免模板里散落大量三元判断
+const pageText = computed(() => (isSupply.value
+  // 供应口径文案
+  ? { noun: '供应', product: '供应产品', qty: '可供数量', price: '单价(元)', section: '供应需求', type: '供应类型' }
+  // 求购口径文案，保持原页面不变
+  : { noun: '采购', product: '采购产品', qty: '采购数量', price: '目标单价(元)', section: '采购需求', type: '采购类型' }))
 
 // 单位默认兜底，拿到接口配置后会被替换
 const units = ref<string[]>(['颗', '个', '片', '盘', '卷', '盒', '包', '管', '托', '批'])
@@ -151,8 +169,10 @@ function newItem() {
 
 // 表单主体：字段与 sp_purchase 列一一对应，产品行写在 items 里随 JSON 提交
 const form = reactive<any>({
-  // 采购标题
+  // 标题：求购采购标题 / 供应标题共用
   title: '',
+  // 供应发布必填的末级分类，求购模式不使用
+  cate_id: '',
   // 报价截止时间，datetime-local 需要 YYYY-MM-DDTHH:mm 格式
   ctime: '',
   // 采购类型：0 全新，1 二手或回收
@@ -239,6 +259,29 @@ async function loadForm() {
 // loadCates：取全站分类并只保留末级节点，作为每行的「所属行业」下拉
 async function loadCates() {
   try {
+    // 供应模式：只取已启用二手市场的末级分类，否则供应保存接口会拒绝
+    if (isSupply.value) {
+      // 供应发布元数据接口返回分类树
+      const d: any = await apiGet('/api/webMarket/saleForm')
+      // 收集末级分类的数组
+      const leaves: any[] = []
+      // walkCates：深度优先遍历分类树，把没有子节点的末级分类放进下拉
+      const walkCates = (nodes: any[]) => {
+        // 逐个节点处理
+        for (const n of (Array.isArray(nodes) ? nodes : [])) {
+          // 有子节点就继续往下找
+          if (Array.isArray(n.children) && n.children.length) walkCates(n.children)
+          // 没有子节点就是可选末级分类
+          else leaves.push({ id: Number(n.id), name: String(n.name || '') })
+        }
+      }
+      // 从根节点开始收集
+      walkCates(d?.cate_tree || [])
+      // 写回下拉选项
+      cateOptions.value = leaves
+      // 供应模式不需要全站分类，直接结束
+      return
+    }
     // 分类接口返回扁平 pid 列表
     const rows: any = await apiGet('/api/goodsCate/index')
     // 不是数组就当没有分类
@@ -283,6 +326,63 @@ async function loadEdit() {
   // 新建态不用请求
   if (!editId.value) return
   try {
+    // 供应编辑走市场接口，字段结构与求购不同
+    if (isSupply.value) {
+      // 只返回本人记录，后端会校验 uid
+      const d: any = await apiGet('/api/webMarket/saleMyEdit', { id: editId.value })
+      // 标题
+      form.title = d.title || ''
+      // 末级分类
+      form.cate_id = String(d.cate_id || '')
+      // 有效期仅作展示，供应接口不保存该字段
+      form.ctime = toLocalInput(d.ctime)
+      // 供应类型
+      form.type = Number(d.type || 0)
+      // 发票类型沿用默认值
+      form.fapiao = Number(d.fapiao || 0)
+      // 联系人姓名兜底取供应记录里的 name
+      form.name = d.name || ''
+      // 补充说明优先富文本，老数据退回纯文本
+      form.content = d.content || d.description || ''
+      // 整体图片
+      form.pics = Array.isArray(d.pics) ? d.pics : []
+      // 省
+      form.province = d.province || ''
+      // 市
+      form.city = d.city || ''
+      // 区
+      form.county = d.county || ''
+      // 详细地址
+      form.address = d.address || ''
+      // 供应只有一条产品主体，回填成表格第一行
+      form.items = [{
+        // 产品名称用型号兜底
+        productname: String(d.sku || d.title || ''),
+        // 分类
+        cid: String(d.cate_id || ''),
+        // 可供数量，0 时留空
+        qty: Number(d.num) > 0 ? String(d.num) : '',
+        // 单位
+        unit: String(d.unit || '个'),
+        // 面议时单价留空
+        unitprice: Number(d.quote_type) === 3 || !Number(d.price) ? '' : String(d.price),
+        // 备注用商品描述
+        remark: String(d.miaoshu || d.description || ''),
+        // 第一张图作为行图
+        pic: String((Array.isArray(d.pics) ? d.pics[0] : '') || '')
+      }]
+      // 联系方式按类型分别回填
+      for (const c of (Array.isArray(d.contacts) ? d.contacts : [])) {
+        // 电话
+        if (Number(c.type) === 1) form.tel = c.value || ''
+        // 微信
+        if (Number(c.type) === 2) form.wechat = c.value || ''
+        // QQ
+        if (Number(c.type) === 3) form.qq = c.value || ''
+      }
+      // 供应回填完毕，不再走求购逻辑
+      return
+    }
     // 只返回本人记录，后端会校验 uid
     const d: any = await apiGet('/api/webPurchase/myEdit', { id: editId.value })
     // 标题
@@ -439,6 +539,27 @@ function buildContacts() {
 
 // validate：提交前逐项校验，返回第一处错误文案，空串表示通过
 function validate() {
+  // 供应口径单独校验，后端 saleSave 的必填项与求购不同
+  if (isSupply.value) {
+    // 供应标题按后端限制 2–60 字
+    if (form.title.trim().length < 2 || form.title.trim().length > 60) return '供应标题需 2–60 字'
+    // 必须选择末级分类，否则后端直接拒绝
+    if (!form.cate_id) return '请选择产品分类'
+    // 取第一行作为供应主体
+    const main = form.items[0]
+    // 产品名同时作为型号提交，必须 2–100 字
+    if (String(main?.productname || '').trim().length < 2) return '请填写供应产品名称（至少 2 字）'
+    // 可供数量必须大于 0
+    if (!(Number(main?.qty) > 0)) return '请填写可供数量（大于 0）'
+    // 单价留空代表面议，填了必须大于 0
+    if (main?.unitprice !== '' && !(Number(main?.unitprice) > 0)) return '单价需大于 0，留空表示面议'
+    // 至少留一种联系方式
+    if (!buildContacts().length) return '请至少填写电话、QQ 或微信中的一项'
+    // 补充说明按纯文本算字数
+    if (String(form.content || '').replace(/<[^>]*>/g, '').length > 2000) return '补充说明不能超过 2000 字'
+    // 供应校验通过
+    return ''
+  }
   // 标题长度 2–80
   if (form.title.trim().length < 2 || form.title.trim().length > 80) return '采购标题需 2–80 字'
   // 去掉产品名为空的行
@@ -475,6 +596,62 @@ async function submit() {
   // 标记提交中
   saving.value = true
   try {
+    // 供应口径：字段与求购不同，单独组装并走市场保存接口
+    if (isSupply.value) {
+      // 第一行就是供应主体
+      const main = form.items[0]
+      // 单价留空表示面议，后端用 quote_type=3 表达
+      const price = main.unitprice === '' ? 0 : Number(main.unitprice)
+      // 组装供应保存请求体
+      const body: any = {
+        // 供应标题
+        title: form.title.trim(),
+        // 已选末级分类
+        cate_id: String(form.cate_id),
+        // 产品名同时作为型号提交，后端要求 2–100 字
+        sku: String(main.productname).trim(),
+        // 品牌界面未收集，留空
+        brand: '',
+        // 简单描述用备注列
+        miaoshu: String(main.remark || '').trim(),
+        // 供应类型：0 全新，1 二手或回收
+        type: Number(form.type),
+        // 可供数量
+        num: Number(main.qty),
+        // 库存单位固定个
+        unit: '个',
+        // 有价按单价报价，无价按面议
+        quote_type: price > 0 ? 1 : 3,
+        // 面议时价格写 0
+        price: price > 0 ? price : 0,
+        // 计价单位与库存单位一致
+        price_unit: price > 0 ? '个' : '',
+        // 补充说明
+        content: form.content,
+        // 行图同步到整体图片
+        pics: [...new Set([...form.pics, ...form.items.map((it: any) => String(it.pic || '')).filter(Boolean)])],
+        // 技术资料保持空数组
+        tech_files: [],
+        // 省
+        province: form.province,
+        // 市
+        city: form.city,
+        // 区
+        county: form.county,
+        // 详细地址
+        address: form.address,
+        // 联系方式数组
+        contacts: buildContacts()
+      }
+      // 编辑态带上记录 id
+      if (isEdit.value) body.id = editId.value
+      // 调用市场保存接口
+      const d: any = await apiPost('/api/webMarket/saleSave', body)
+      // 保存成功跳供应详情页
+      await navigateTo(d?.id ? `/supply/${d.id}` : '/market')
+      // 供应分支结束，不执行后面的求购提交
+      return
+    }
     // 取所有非空的目标单价，用来生成列表上的预算区间
     const prices = form.items
       // 过滤掉没填单价的行
@@ -566,8 +743,8 @@ async function submit() {
 
 // 页面标题与 SEO：发布/编辑页不需要被搜索引擎收录
 useHead({
-  // 标题按新建或编辑切换
-  title: `${isEdit.value ? '编辑采购单' : '发布采购单'} - 供应求购 | 电子元器件之家`,
+  // 标题按求购/供应与新建/编辑切换
+  title: `${isEdit.value ? '编辑' : '发布'}${pageText.value.noun}单 - 供应求购 | 电子元器件之家`,
   // 不索引但允许跟随链接
   meta: [{ name: 'robots', content: 'noindex,follow' }]
 })
