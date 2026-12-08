@@ -1370,8 +1370,8 @@ class GoodsService
             $goodsDetail['img3dlist'] = \app\service\WatermarkService::mapValueFor($goodsDetail['img3dlist'], 'image');
         }
 
-        // 分类关闭商品图：详情主图/轮播/SGS/承诺书/3D 图集统一拼 _nophotos，让图片 404 不显示真图
-        if (goodsCateNoPhotos($goodsDetail['cate_id'] ?? 0, $goodsDetail['cate_pid'] ?? 0)) {
+        // 分类关闭商品图：仅普通用户拼 _nophotos；管理员侧保留原图
+        if (!goods_viewer_is_admin_side() && goodsCateNoPhotos($goodsDetail['cate_id'] ?? 0, $goodsDetail['cate_pid'] ?? 0)) {
             // 递归处理数组里的每个字符串，口径与水印 mapValueFor 的遍历一致
             $noPhotoWalk = function ($v) use (&$noPhotoWalk) {
                 if (is_array($v)) {

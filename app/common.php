@@ -738,6 +738,32 @@ function verify_goods_admin(): void
     }
 }
 
+// goods_viewer_is_admin_side：判断是否管理员侧请求（前台 staff 或后台登录态），用于关图开关只对普通用户生效
+if (!function_exists('goods_viewer_is_admin_side')) {
+    function goods_viewer_is_admin_side(): bool
+    {
+        // CLI（脚本/预热）没有请求身份，一律按普通用户处理，避免误放行
+        if (PHP_SAPI === 'cli') {
+            return false;
+        }
+        // 前台管理员/运维：复用已有 staff 判定（sp_user.group_id 1/2）
+        if (goods_viewer_is_staff()) {
+            return true;
+        }
+        // 后台页面走 cookie，接口直连走 Authorization 头
+        $token = cookie('admin_token');
+        if (empty($token)) {
+            $token = getHeaderToken();
+        }
+        if (empty($token)) {
+            return false;
+        }
+        $admin = getJWT($token);
+        // 后台 JWT 带 role_id；前台用户 JWT 只有 id/group_id，不能据此放行
+        return is_array($admin) && !empty($admin['role_id']);
+    }
+}
+
 /** 水印缓存地址 → 源图地址（仅处理 /storage/watermark_image_cache/ 前缀） */
 function goods_unwatermark_url(string $url): string
 {
@@ -812,8 +838,11 @@ function goods_logoimg($logoimg, $sliderImage = '')
     }
     // 按角色/开关得到原尺寸地址，再统一转缩略图
     $final = \app\service\ThumbService::url(goods_viewer_image_raw($src));
-    // 分类关图：在最终返回地址上拼 _nophotos
-    return isset(noPhotoUrlMap()[md5($src)]) ? goodsNoPhotosSuffix($final) : $final;
+    // 分类关图：仅普通用户拼后缀；管理员侧直接返回原图，不触发指纹查询
+    if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($src)])) {
+        return goodsNoPhotosSuffix($final);
+    }
+    return $final;
 }
 
 /**
@@ -827,16 +856,22 @@ function goods_display_img($logoimg, $sliderImage, $thumb = true){
     if (!empty($logoimg)) {
         $url = goods_viewer_image_raw((string)$logoimg);
         $final = $thumb ? \app\service\ThumbService::url($url) : $url;
-        // 分类关图：在最终返回地址上拼 _nophotos，让链接 404、真图不显示
-        return isset(noPhotoUrlMap()[md5((string)$logoimg)]) ? goodsNoPhotosSuffix($final) : $final;
+        // 分类关图：仅普通用户拼后缀；管理员侧保留原图，不触发指纹查询
+        if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5((string)$logoimg)])) {
+            return goodsNoPhotosSuffix($final);
+        }
+        return $final;
     }
     $arr = @json_decode((string)$sliderImage, true);
     if (is_array($arr) && !empty($arr[0])) {
         $src = (string)$arr[0];
         $url = goods_viewer_image_raw($src);
         $final = $thumb ? \app\service\ThumbService::url($url) : $url;
-        // 轮播首图命中关图分类时同样拼后缀
-        return isset(noPhotoUrlMap()[md5($src)]) ? goodsNoPhotosSuffix($final) : $final;
+        // 轮播首图命中关图分类时同样只对普通用户拼后缀
+        if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($src)])) {
+            return goodsNoPhotosSuffix($final);
+        }
+        return $final;
     }
     return '';
 }
