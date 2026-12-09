@@ -4,7 +4,7 @@
       <span class="title">用户日志</span>
       <span class="hint">按用户查看购物车、资料下载与浏览历史；勾选商品后点「生成信息单」</span>
       <div class="ops">
-        <el-button type="primary" :icon="Document" :disabled="!selectedRows.length || addingInfo"
+        <el-button type="primary" :icon="Document" :disabled="(!selectedRows.length && !lastSheetIds.length) || addingInfo"
           :loading="addingInfo" @click="openInfoSheet">
           生成信息单{{ selectedRows.length ? '（' + selectedRows.length + '）' : '' }}
         </el-button>
@@ -189,6 +189,10 @@ const page = ref(1)
 const pageSize = ref(20)
 // 表格里勾选的行，用于批量加入信息单；切 Tab/翻页/重查时清空
 const selectedRows = ref([])
+// 上次成功生成的信息单行ID，弹窗关闭后仍可重开且不重复写库
+const lastSheetIds = ref([])
+// 上次生成时的勾选指纹，用来判断勾选是否变化
+const lastSelectedKey = ref('')
 // 批量加入请求中，防止重复点击
 const addingInfo = ref(false)
 // 筛选条件对象，四个字段分别对应四种输入控件
@@ -236,6 +240,10 @@ async function load() {
   loading.value = true
   // 重查后旧行对象已失效，先清空勾选，避免误加到别的记录上
   selectedRows.value = []
+  // 旧的弹窗数据也失效，清掉后下次点击按新勾选重新写入
+  lastSheetIds.value = []
+  // 勾选指纹同步清空
+  lastSelectedKey.value = ''
   // try/finally 保证请求失败时也能关掉遮罩
   try {
     // 发 POST 请求，URLSearchParams 会被 axios 原样发送为表单编码
@@ -255,10 +263,29 @@ async function load() {
   }
 }
 
-// onSelectionChange：表格勾选变化时记录当前选中的行，供批量加入信息单使用
+// selectionKey：把当前勾选按「用户ID+商品ID」排序拼成指纹，用来判断勾选是否变化
+function selectionKey() {
+  // 收集去重后的键
+  const keys = []
+  // 遍历勾选行
+  for (const row of selectedRows.value) {
+    // 缺ID就跳过
+    if (!row.user_id || !row.goods_id) continue
+    // 拼出去重用的键
+    const key = row.user_id + '_' + row.goods_id
+    // 同一用户同一商品只记一次
+    if (!keys.includes(key)) keys.push(key)
+  }
+  // 排序后拼接，避免勾选顺序不同被误判为变化
+  return keys.sort().join(',')
+}
+
+// onSelectionChange：表格勾选变化时记录当前选中的行；勾选变化就清掉上次弹窗结果
 function onSelectionChange(rows) {
   // el-table 回传的是行对象数组，直接保存引用即可
   selectedRows.value = rows
+  // 指纹和上次不同就清掉旧弹窗ID，下次点击按新勾选重新写入
+  if (selectionKey() !== lastSelectedKey.value) lastSheetIds.value = []
 }
 
 // addInfoSheet：把勾选的日志记录批量写入后台信息单（type=5），返回本次写入的行ID给弹窗精确取数
@@ -319,9 +346,7 @@ async function addInfoSheet() {
     else ElMessage.warning(`写入失败${fail ? '：' + (res?.errors?.[0] || fail + ' 个') : ''}`)
     // 没有成功或后端没回行ID，就不打开弹窗
     if (!ok || !ids.length) return []
-    // 成功后清空勾选，避免重复点击再次写入
-    selectedRows.value = []
-    // 返回行ID供弹窗精确取数
+    // 返回行ID供弹窗精确取数；勾选保留，关闭弹窗后仍可重开
     return ids
   } catch (e) {
     // 拦截器已经提示过错误，这里不重复弹
@@ -475,19 +500,15 @@ const sheetTotal = computed(() => {
   return picked.reduce((sum, r) => sum + Number(r.price || 0) * Number(r.goods_num || 0), 0).toFixed(2)
 })
 
-// openInfoSheet：点「生成信息单」时先把勾选行写入后台信息单，再按本次行ID打开弹窗，避免混入历史数据
-async function openInfoSheet() {
-  // 先写入信息单，拿到本次写入的行ID；写入失败时返回空数组
-  const ids = await addInfoSheet()
-  // 没有可用行ID就不打开弹窗
-  if (!ids.length) return
+// showSheet：按信息单行ID打开弹窗并回填表单，不写入数据，首次生成和重复打开共用
+async function showSheet(ids) {
   // 打开弹窗
   sheetVisible.value = true
   // 打开加载态
   sheetLoading.value = true
   // try/finally 保证失败也能关掉加载态
   try {
-    // 按本次写入的行ID请求列表，同时取上次保存的表单
+    // 按给定的行ID请求列表，同时取上次保存的表单
     const res = await request.post('/admin/userLog/infoSheetList', { ids: ids.join(',') })
     // 写入列表
     sheetList.value = Array.isArray(res?.list) ? res.list : []
@@ -515,6 +536,29 @@ async function openInfoSheet() {
     // 关掉加载态
     sheetLoading.value = false
   }
+}
+
+// openInfoSheet：点「生成信息单」时优先重开上次弹窗，勾选变化才重新写入并打开
+async function openInfoSheet() {
+  // 已有上次生成结果就直接重开，避免重复写入 type=5
+  if (lastSheetIds.value.length) {
+    // 按旧ID打开弹窗
+    await showSheet(lastSheetIds.value)
+    // 结束本次点击，不再写入
+    return
+  }
+  // 记录本次勾选指纹，供下次判断是否变化
+  const key = selectionKey()
+  // 先写入信息单，拿到本次写入的行ID；写入失败时返回空数组
+  const ids = await addInfoSheet()
+  // 没有可用行ID就不打开弹窗
+  if (!ids.length) return
+  // 记住本次结果，关闭弹窗后按钮还能重开
+  lastSheetIds.value = ids
+  // 记住本次勾选指纹
+  lastSelectedKey.value = key
+  // 按本次ID打开弹窗
+  await showSheet(ids)
 }
 
 // syncSheetAll：根据勾选数量同步「全选」与半选状态，让表头复选框反映当前选择
