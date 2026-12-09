@@ -5,6 +5,7 @@
 
 namespace app\admin\controller;
 
+use app\service\CartService as FrontCartService;
 use think\facade\Db;
 
 class UserLog extends Base
@@ -70,9 +71,9 @@ class UserLog extends Base
         } elseif ($type === 'down') {
             // 下载记录主表 sp_down：用户字段是 uid，且 create_time 存的是 Unix 时间戳字符串
             $downTime = "IF(d.create_time REGEXP '^[0-9]+$', FROM_UNIXTIME(CAST(d.create_time AS UNSIGNED)), d.create_time)";
-            // 查询时把时间戳转成可读时间，同时带出用户与商品名称
+            // 查询时把时间戳转成可读时间，同时带出用户与商品名称；pid 统一成 goods_id 供前端勾选加购
             $query = Db::name('down')->alias('d')
-                ->field("d.*, d.uid AS user_id, {$downTime} AS time_text, u.nickname, u.phone, u.username, g.name AS goods_name")
+                ->field("d.*, d.pid AS goods_id, d.uid AS user_id, {$downTime} AS time_text, u.nickname, u.phone, u.username, g.name AS goods_name")
                 // 联用户表
                 ->leftJoin('user u', 'u.id = d.uid')
                 // 联商品表，pid 就是商品ID
@@ -157,5 +158,85 @@ class UserLog extends Base
         $query->order($idField, 'desc');
         // 交回 index 做分页
         return $query;
+    }
+
+    /**
+     * addInfoSheet：把日志里勾选的商品批量加入指定用户的信息单
+     * 复用前台 CartService::addCart（type=2 会按现有规则同时写入信息单/样品单/采购单）
+     * 参数：items=JSON 数组，每项 {user_id, goods_id}；items 为空或超过 100 条直接拒绝
+     */
+    public function addInfoSheet()
+    {
+        // 从 POST 读取勾选行，前端用 JSON 字符串传数组（后台接口是表单编码）
+        $raw = input('post.items', '');
+        // 兼容直接传数组的情况
+        $items = is_array($raw) ? $raw : json_decode((string)$raw, true);
+        // 必须是非空数组，否则不让调用
+        if (!is_array($items) || empty($items)) {
+            // 没勾商品直接返回错误
+            return jsonReturn(-1, '请先勾选要加入的商品');
+        }
+        // 一次最多 100 条，避免运营误操作把整页几千条灌进信息单
+        if (count($items) > 100) {
+            // 超量直接拒绝
+            return jsonReturn(-1, '一次最多加入 100 个商品');
+        }
+
+        // 复用前台加购服务，保证价格/单据规则与用户自己加购完全一致
+        $cartService = new FrontCartService();
+        // 成功条数
+        $ok = 0;
+        // 失败条数
+        $fail = 0;
+        // 失败原因样例（最多留 3 条，避免响应体过大）
+        $errors = [];
+        // 逐条处理，单条失败不影响其它商品
+        foreach ($items as $item) {
+            // 目标用户ID，必须是正整数
+            $uid = intval($item['user_id'] ?? 0);
+            // 商品ID，必须是正整数
+            $gid = intval($item['goods_id'] ?? 0);
+            // 任一 ID 非法就计数失败并跳过
+            if ($uid <= 0 || $gid <= 0) {
+                // 失败数加一
+                $fail++;
+                // 继续处理下一条
+                continue;
+            }
+            // 按信息单规则加购：num 用 1（信息单固定 1 个），name 留空表示不指定 pin 位
+            $res = $cartService->addCart([
+                // 商品ID
+                'goods_id' => $gid,
+                // 数量：信息单固定 1，样品单/采购单按同一数量写入
+                'num' => 1,
+                // 单据类型：2=信息单（内部同时写 2/3/4）
+                'type' => 2,
+                // pin 位留空，按商品自身梯度价
+                'name' => ''
+            ], $uid);
+            // 前台服务返回 code=0 表示成功
+            if (isset($res['code']) && $res['code'] === 0) {
+                // 成功数加一
+                $ok++;
+            } else {
+                // 失败数加一
+                $fail++;
+                // 只留前 3 条失败原因
+                if (count($errors) < 3) {
+                    // 记下商品ID和失败文案，方便运营定位
+                    $errors[] = $gid . ':' . ($res['msg'] ?? '加入失败');
+                }
+            }
+        }
+
+        // 返回统计结果，前端据此提示成功/失败条数
+        return jsonReturn(0, 'success', [
+            // 成功加入的商品数
+            'ok' => $ok,
+            // 失败的商品数
+            'fail' => $fail,
+            // 失败原因样例
+            'errors' => $errors
+        ]);
     }
 }

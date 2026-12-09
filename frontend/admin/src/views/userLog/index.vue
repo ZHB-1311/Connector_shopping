@@ -2,7 +2,13 @@
   <el-card shadow="never">
     <div class="bar">
       <span class="title">用户日志</span>
-      <span class="hint">按用户查看购物车、资料下载与浏览历史；数据只读</span>
+      <span class="hint">按用户查看购物车、资料下载与浏览历史；勾选记录可批量加入信息单</span>
+      <div class="ops">
+        <el-button type="primary" :icon="DocumentAdd" :disabled="!selectedRows.length || addingInfo"
+          :loading="addingInfo" @click="addInfoSheet">
+          加入信息单{{ selectedRows.length ? '（' + selectedRows.length + '）' : '' }}
+        </el-button>
+      </div>
     </div>
 
     <el-tabs v-model="activeTab" class="tabs" @tab-change="onTabChange">
@@ -24,7 +30,9 @@
       <el-button :icon="Refresh" @click="resetFilters">重置</el-button>
     </div>
 
-    <el-table :key="activeTab" v-loading="loading" :data="list" border stripe height="calc(100vh - 330px)">
+    <el-table :key="activeTab" v-loading="loading" :data="list" border stripe height="calc(100vh - 330px)"
+      @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="50" />
       <template v-if="activeTab === 'cart'">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="user_id" label="用户ID" width="90" />
@@ -119,8 +127,10 @@
 <script setup>
 // 引入 Vue 的响应式 API 与挂载钩子，页面状态和初始化都靠它们
 import { ref, reactive, onMounted } from 'vue'
-// 引入 Element Plus 的查询/重置图标，按钮上显示
-import { Search, Refresh } from '@element-plus/icons-vue'
+// 引入 Element Plus 的查询/重置/加入信息单图标，按钮上显示
+import { Search, Refresh, DocumentAdd } from '@element-plus/icons-vue'
+// 引入消息提示与确认弹窗，批量加入前要二次确认、完成后要反馈结果
+import { ElMessage, ElMessageBox } from 'element-plus'
 // 引入统一请求封装：拦截器已剥掉外层 code/data，只返回业务数据
 import request from '@/utils/request'
 // 引入列表解析工具，兼容后端分页的多种嵌套形态
@@ -138,6 +148,10 @@ const total = ref(0)
 const page = ref(1)
 // 每页条数，可切换 10/20/50/100
 const pageSize = ref(20)
+// 表格里勾选的行，用于批量加入信息单；切 Tab/翻页/重查时清空
+const selectedRows = ref([])
+// 批量加入请求中，防止重复点击
+const addingInfo = ref(false)
 // 筛选条件对象，四个字段分别对应四种输入控件
 const filters = reactive({
   // 用户ID，精确匹配三类日志的用户字段
@@ -181,6 +195,8 @@ function buildBody() {
 async function load() {
   // 打开加载遮罩
   loading.value = true
+  // 重查后旧行对象已失效，先清空勾选，避免误加到别的记录上
+  selectedRows.value = []
   // try/finally 保证请求失败时也能关掉遮罩
   try {
     // 发 POST 请求，URLSearchParams 会被 axios 原样发送为表单编码
@@ -197,6 +213,76 @@ async function load() {
   } finally {
     // 关闭加载遮罩
     loading.value = false
+  }
+}
+
+// onSelectionChange：表格勾选变化时记录当前选中的行，供批量加入信息单使用
+function onSelectionChange(rows) {
+  // el-table 回传的是行对象数组，直接保存引用即可
+  selectedRows.value = rows
+}
+
+// addInfoSheet：把勾选的日志记录批量加入对应用户的信息单；先去重再二次确认，防止重复写入
+async function addInfoSheet() {
+  // 没勾选任何行就直接提示，不发请求
+  if (!selectedRows.value.length) return ElMessage.warning('请先勾选要加入的记录')
+  // 按「用户ID+商品ID」去重：同一用户多次浏览同一商品只加一次
+  const seen = new Set()
+  // 整理成后端需要的 {user_id, goods_id} 数组
+  const items = []
+  // 遍历勾选的行
+  for (const row of selectedRows.value) {
+    // 用户ID和商品ID缺一就跳过，避免后端写入脏数据
+    if (!row.user_id || !row.goods_id) continue
+    // 拼出去重用的键
+    const key = row.user_id + '_' + row.goods_id
+    // 已出现过就跳过
+    if (seen.has(key)) continue
+    // 记下这个键
+    seen.add(key)
+    // 收集一条待加购项
+    items.push({ user_id: Number(row.user_id), goods_id: Number(row.goods_id) })
+  }
+  // 去重后没有有效项就提示
+  if (!items.length) return ElMessage.warning('勾选的记录缺少商品ID')
+  // 一次最多 100 条，和后端限制保持一致
+  if (items.length > 100) return ElMessage.warning('一次最多加入 100 个商品，请缩小勾选范围')
+  // 二次确认，避免误操作往用户账号里写数据
+  try {
+    // 弹确认框说明写入范围：信息单会同时写入样品单/采购单
+    await ElMessageBox.confirm(
+      `将 ${items.length} 个商品加入对应用户的信息单？（按系统规则会同时写入样品单和采购单）`,
+      '确认加入信息单',
+      { type: 'warning' }
+    )
+  } catch (e) {
+    // 用户点取消就直接退出，不发请求
+    return
+  }
+  // 打开提交中状态
+  addingInfo.value = true
+  // try/finally 保证失败也能恢复按钮
+  try {
+    // 发批量加入请求，items 用 JSON 字符串传（后台接口是表单编码）
+    const res = await request.post('/admin/userLog/addInfoSheet', {
+      // 序列化成 JSON，后端再解码
+      items: JSON.stringify(items)
+    })
+    // 成功条数
+    const ok = res?.ok || 0
+    // 失败条数
+    const fail = res?.fail || 0
+    // 只要有成功就提示成功数，失败一并带出来
+    if (ok) ElMessage.success(`已加入 ${ok} 个商品${fail ? '，' + fail + ' 个失败' : ''}`)
+    // 全失败就给警告，并带上第一条失败原因
+    else ElMessage.warning(`加入失败${fail ? '：' + (res?.errors?.[0] || fail + ' 个') : ''}`)
+    // 成功后清空勾选，避免重复点击再次写入
+    if (ok) selectedRows.value = []
+  } catch (e) {
+    // 拦截器已经提示过错误，这里不重复弹
+  } finally {
+    // 恢复按钮可点
+    addingInfo.value = false
   }
 }
 
@@ -287,9 +373,10 @@ onMounted(load)
 </script>
 
 <style scoped>
-.bar { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .title { font-size: 16.5px; font-weight: 600; }
 .hint { font-size: 12.5px; color: #909399; }
+.ops { margin-left: auto; display: flex; gap: 8px; }
 .tabs { margin-top: 4px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; }
