@@ -122,7 +122,7 @@
           <div v-if="sheetList.length" class="sheet-list">
             <div v-for="r in sheetList" :key="r.id" class="sheet-row">
               <el-checkbox v-model="sheetSelected" :value="r.id" />
-              <el-image v-if="sheetImage(r)" :src="sheetImage(r)" fit="cover" class="sheet-pic" />
+              <el-image v-if="cartImage(r)" :src="cartImage(r)" fit="cover" class="sheet-pic" />
               <span v-else class="sheet-pic sheet-ph">无图</span>
               <div class="sheet-info">
                 <a class="g-link" :href="goodsFrontUrl(r.goods_id)" target="_blank" rel="noopener">{{ r.goods_name || r.title }}</a>
