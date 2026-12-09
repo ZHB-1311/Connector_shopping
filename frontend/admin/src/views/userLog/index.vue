@@ -168,8 +168,8 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 // 引入 Element Plus 的查询/重置/生成信息单图标，按钮上显示
 import { Search, Refresh, Document } from '@element-plus/icons-vue'
-// 引入消息提示与确认弹窗，写入信息单前要二次确认、完成后要反馈结果
-import { ElMessage, ElMessageBox } from 'element-plus'
+// 引入消息提示，写入成功或失败后给用户反馈结果
+import { ElMessage } from 'element-plus'
 // 引入统一请求封装：拦截器已剥掉外层 code/data，只返回业务数据
 import request from '@/utils/request'
 // 引入列表解析工具，兼容后端分页的多种嵌套形态
@@ -296,18 +296,6 @@ async function addInfoSheet() {
   if (items.length > 100) {
     // 提示并返回空数组
     ElMessage.warning('一次最多生成 100 个商品，请缩小勾选范围')
-    return []
-  }
-  // 二次确认，避免误操作往后台信息单里写数据
-  try {
-    // 弹确认框说明结果：写入后直接进入生成报价单弹窗
-    await ElMessageBox.confirm(
-      `将 ${items.length} 个商品写入后台信息单并生成报价单？`,
-      '确认生成信息单',
-      { type: 'warning' }
-    )
-  } catch (e) {
-    // 用户点取消就返回空数组，不打开弹窗
     return []
   }
   // 打开提交中状态
@@ -489,7 +477,7 @@ const sheetTotal = computed(() => {
 
 // openInfoSheet：点「生成信息单」时先把勾选行写入后台信息单，再按本次行ID打开弹窗，避免混入历史数据
 async function openInfoSheet() {
-  // 先写入信息单，拿到本次写入的行ID；取消或全部失败时返回空数组
+  // 先写入信息单，拿到本次写入的行ID；写入失败时返回空数组
   const ids = await addInfoSheet()
   // 没有可用行ID就不打开弹窗
   if (!ids.length) return
