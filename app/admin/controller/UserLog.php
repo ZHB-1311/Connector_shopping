@@ -233,8 +233,8 @@ class UserLog extends Base
                 // 处理下一条
                 continue;
             }
-            // 取价格：后台信息单按商品当前售价
-            $price = (float)$goods['price'];
+            // 取价格：后台信息单默认按商品 10+ 档单价，与前台口径一致
+            $price = (float)goodsLadderPrice($goods->toArray(), 10, '');
             // 先查该用户是否已有同商品的 type=5 行
             $exist = Db::name('cart')->where([
                 // 目标用户
@@ -309,6 +309,49 @@ class UserLog extends Base
             // 本次写入的信息单行ID，去重后给弹窗精确取数
             'ids' => array_values(array_unique($ids))
         ]);
+    }
+
+    /**
+     * saveInfoSheetItem：后台信息单（type=5）行改价/改数量，小计按单价×数量同步重算
+     */
+    public function saveInfoSheetItem()
+    {
+        // 从 POST 读取行ID并转整数
+        $id = intval(input('post.id', 0));
+        // 从 POST 读取单价并转浮点
+        $price = floatval(input('post.price', 0));
+        // 从 POST 读取数量并转整数
+        $num = intval(input('post.num', 0));
+        // 单价不能为负，避免异常金额
+        if ($price < 0) {
+            // 直接返回错误
+            return jsonReturn(-1, '单价不能小于 0');
+        }
+        // 数量至少为 1，避免出现空行
+        if ($num < 1) {
+            // 直接返回错误
+            return jsonReturn(-1, '数量至少为 1');
+        }
+        // 只查 type=5 行，避免误改前台单据
+        $row = Db::name('cart')->where(['id' => $id, 'type' => 5])->find();
+        // 找不到就报错
+        if (empty($row)) {
+            // 直接返回错误
+            return jsonReturn(-1, '信息单商品不存在');
+        }
+        // 更新单价、数量、小计与更新时间
+        Db::name('cart')->where('id', $id)->update([
+            // 新单价
+            'price' => $price,
+            // 新数量
+            'goods_num' => $num,
+            // 小计按新单价×新数量重算
+            'total_amount' => $price * $num,
+            // 更新时间
+            'update_time' => now()
+        ]);
+        // 返回成功
+        return jsonReturn(0, 'success');
     }
 
     /**

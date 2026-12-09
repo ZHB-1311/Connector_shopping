@@ -66,4 +66,17 @@ class Cart extends Base
 
         return json($cartService->changeNum($param));
     }
+
+    /**
+     * 更新信息单（type=2）商品单价与数量
+     */
+    public function updateInfoSheet(CartService $cartService)
+    {
+        // 读取 POST 参数
+        $param = input('post.');
+        // 固定为信息单类型，防止误改其它单据
+        $param['type'] = 2;
+        // 交给 service 校验并保存
+        return json($cartService->updateInfoSheetItem($param, $this->user['id']));
+    }
 }

@@ -58,7 +58,9 @@
             </div>
 
             <div class="ct-card__price">
-              <span class="ct-price"><i>¥</i>{{ money(c.price) }}</span>
+              <input v-if="cartType === 2" class="ct-price-input num" type="number" min="0" step="0.01" :value="c.price"
+                @change="onPriceInput(c, $event)" />
+              <span v-else class="ct-price"><i>¥</i>{{ money(c.price) }}</span>
               <span class="ct-price__label">单价</span>
             </div>
 
@@ -68,6 +70,8 @@
                 <input type="number" :value="c.goods_num" @change="onNumInput(c, $event)" />
                 <button type="button" aria-label="增加" @click="changeNum(c, 1)">+</button>
               </div>
+              <input v-else-if="cartType === 2" class="ct-qty-input num" type="number" min="1" step="1" :value="c.goods_num"
+                @change="onQtyInput(c, $event)" />
               <span v-else class="ct-qty-ro num">{{ c.goods_num }}</span>
             </div>
 
@@ -408,6 +412,52 @@ async function onNumInput(c: any, e: any) {
     /* ignore */
   }
 }
+
+// saveInfoItem：前台信息单行改单价或数量时保存，小计按单价×数量重算
+async function saveInfoItem(c: any, price: number, num: number) {
+  // 发保存请求，后端限定当前用户与 type=2 信息单
+  await apiPost('/api/cart/updateInfoSheet', { id: c.id, price, num })
+  // 成功后更新本地单价，界面立即反映新值
+  c.price = price
+  // 同步本地数量
+  c.goods_num = num
+  // 同步小计字段，保持与后端存储一致
+  c.total_amount = price * num
+  // 刷新全局购物车角标等状态
+  await refreshCart()
+}
+
+// onPriceInput：单价输入框变化时触发，数量沿用当前行
+async function onPriceInput(c: any, e: any) {
+  // 取输入值并转数字，空串按 0 处理
+  const price = Math.max(0, Number(e.target.value) || 0)
+  // 数量沿用当前行的值
+  const num = Number(c.goods_num) || 1
+  // try/catch 避免保存失败时页面报错
+  try {
+    // 调用统一保存函数
+    await saveInfoItem(c, price, num)
+  } catch (e: any) {
+    // 弹出后端返回的错误提示
+    alert(e?.message || '保存失败')
+  }
+}
+
+// onQtyInput：数量输入框变化时触发，单价沿用当前行
+async function onQtyInput(c: any, e: any) {
+  // 取输入值并转数字，至少为 1
+  const num = Math.max(1, Number(e.target.value) || 1)
+  // 单价沿用当前行的值
+  const price = Number(c.price) || 0
+  // try/catch 避免保存失败时页面报错
+  try {
+    // 调用统一保存函数
+    await saveInfoItem(c, price, num)
+  } catch (e: any) {
+    // 弹出后端返回的错误提示
+    alert(e?.message || '保存失败')
+  }
+}
 async function remove(c: any) {
   try {
     await apiGet('/api/cart/remove', { id: c.id })
@@ -691,6 +741,35 @@ onMounted(() => {
 .ct-price__label {
   color: var(--c-label);
   font-size: 11.5px;
+}
+.ct-price-input,
+.ct-qty-input {
+  width: 76px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-xs);
+  outline: 0;
+  background: #fff;
+  color: var(--c-price);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.ct-qty-input {
+  width: 56px;
+  text-align: center;
+  color: var(--c-ink-2);
+}
+.ct-price-input::-webkit-outer-spin-button,
+.ct-price-input::-webkit-inner-spin-button,
+.ct-qty-input::-webkit-outer-spin-button,
+.ct-qty-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
 }
 .ct-card__qty {
   display: flex;

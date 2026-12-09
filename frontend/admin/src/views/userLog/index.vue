@@ -54,7 +54,6 @@
         <el-table-column prop="price" label="单价" width="100">
           <template #default="{ row }">¥{{ row.price || 0 }}</template>
         </el-table-column>
-        <el-table-column prop="goods_num" label="数量" width="80" />
         <el-table-column prop="create_time" label="加购时间" width="170" />
       </template>
 
@@ -128,9 +127,11 @@
                 <a class="g-link" :href="goodsFrontUrl(r.goods_id)" target="_blank" rel="noopener">{{ r.goods_name || r.title }}</a>
                 <div class="sub">{{ r.goods_sku || r.sku || '-' }}</div>
               </div>
-              <span class="sheet-price">¥{{ r.price || 0 }}</span>
-              <span class="sheet-num">{{ r.goods_num }}</span>
-              <span class="sheet-amount">¥{{ r.total_amount || 0 }}</span>
+              <el-input-number v-model="r.price" :min="0" :precision="2" :controls="false" class="sheet-price"
+                @change="saveSheetItem(r)" />
+              <el-input-number v-model="r.goods_num" :min="1" :precision="0" :controls="false" class="sheet-num"
+                @change="saveSheetItem(r)" />
+              <span class="sheet-amount">¥{{ sheetRowTotal(r) }}</span>
             </div>
           </div>
           <el-empty v-else description="暂无商品，请先勾选日志并点「生成信息单」" :image-size="60" />
@@ -492,13 +493,42 @@ const sheetForm = reactive({
   ctype: 1
 })
 
+// sheetRowTotal：按当前单价×数量算单行小计，供列表展示与合计共用
+function sheetRowTotal(row) {
+  // 字符串数字先转 Number 再相乘，避免拼成字符串
+  return Number(row.price || 0) * Number(row.goods_num || 0)
+}
+
 // sheetTotal：按勾选行的「单价 × 数量」累计金额，给右侧报价单信息展示
 const sheetTotal = computed(() => {
   // 只累加勾选的行
   const picked = sheetList.value.filter((r) => sheetSelected.value.includes(r.id))
   // 逐行算小计再求和，保留两位小数
-  return picked.reduce((sum, r) => sum + Number(r.price || 0) * Number(r.goods_num || 0), 0).toFixed(2)
+  return picked.reduce((sum, r) => sum + sheetRowTotal(r), 0).toFixed(2)
 })
+
+// saveSheetItem：后台弹窗里改单价或数量时保存，并同步该行小计
+async function saveSheetItem(row) {
+  // 用 URLSearchParams 组装表单编码请求体
+  const body = new URLSearchParams()
+  // 写入行ID
+  body.append('id', row.id)
+  // 写入修改后的单价
+  body.append('price', String(row.price ?? 0))
+  // 写入修改后的数量
+  body.append('num', String(row.goods_num ?? 1))
+  // try/catch 避免保存失败时抛错中断页面
+  try {
+    // 发保存请求，后端同步重算小计
+    await request.post('/admin/userLog/saveInfoSheetItem', body)
+    // 成功后同步本地小计，界面立即刷新
+    row.total_amount = sheetRowTotal(row)
+    // 提示运营已保存
+    ElMessage.success('已保存')
+  } catch (e) {
+    // 请求拦截器已提示错误，这里不重复弹
+  }
+}
 
 // showSheet：按信息单行ID打开弹窗并回填表单，不写入数据，首次生成和重复打开共用
 async function showSheet(ids) {
@@ -686,8 +716,9 @@ onMounted(load)
 .sheet-pic { width: 52px; height: 52px; flex: none; border-radius: 4px; }
 .sheet-ph { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #909399; background: #f3f4f6; }
 .sheet-info { flex: 1; min-width: 0; }
-.sheet-price, .sheet-amount { width: 70px; text-align: right; color: #e11d48; }
-.sheet-num { width: 36px; text-align: center; }
+.sheet-price { width: 86px; }
+.sheet-num { width: 60px; }
+.sheet-amount { width: 70px; text-align: right; color: #e11d48; }
 .sheet-form-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
 .sheet-rowstat { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #606266; padding: 4px 0; }
 .sheet-rowstat b { font-size: 15px; }
