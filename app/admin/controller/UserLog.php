@@ -1,11 +1,13 @@
 <?php
 // +----------------------------------------------------------------------
-// | 用户日志：只读查询购物车 / 下载记录 / 浏览足迹（nshop_tp8_v2）
+// | 用户日志：购物车 / 下载记录 / 浏览历史（nshop_tp8_v2）
+// | 后台独立信息单用 sp_cart.type=5，与前台 type=1/2/3/4 隔离
 // +----------------------------------------------------------------------
 
 namespace app\admin\controller;
 
-use app\service\CartService as FrontCartService;
+use app\service\ExcleService;
+use app\model\goods\Goods;
 use think\facade\Db;
 
 class UserLog extends Base
@@ -54,12 +56,26 @@ class UserLog extends Base
     {
         // 先按类型分支设置主表、别名、时间表达式与商品ID字段
         if ($type === 'cart') {
-            // 购物车主表 sp_cart，用户字段是 user_id，商品自带 title/images/price
+            // 购物车主表 sp_cart：只看 type=1 购物车与 type=5 后台信息单，和前台 2/3/4 隔离
+            $inner = Db::name('cart')->alias('ci')
+                // 取需要的列，max(id) 用于同用户同商品只留最新一条
+                ->field('ci.user_id, ci.goods_id, MAX(ci.id) AS max_id')
+                // 只查购物车与后台信息单
+                ->whereIn('ci.type', [1, 5])
+                // 按用户+商品去重，同一用户同一商品只保留一条
+                ->group('ci.user_id, ci.goods_id')
+                // 构建子查询
+                ->buildSql();
+            // 外层用子查询关联回主表，拿到完整行；group by 后仍需把 type=5 的信息单排在前面
             $query = Db::name('cart')->alias('c')
-                // 带出用户昵称/手机号/用户名，便于运营识别是谁
-                ->field('c.*, u.nickname, u.phone, u.username');
-            // 联用户表
-            $query->leftJoin('user u', 'u.id = c.user_id');
+                // 带出用户昵称/手机号/用户名与商品图片/料号
+                ->field('c.*, u.nickname, u.phone, u.username, g.name AS goods_name, g.sku AS goods_sku, g.slider_image AS goods_image')
+                // 联去重后的子查询，保证同用户同商品只有一条
+                ->join([$inner => 'd'], 'd.max_id = c.id', 'inner')
+                // 联用户表取用户身份
+                ->leftJoin('user u', 'u.id = c.user_id')
+                // 联商品表取商品名/料号/图片
+                ->leftJoin('goods g', 'g.id = c.goods_id');
             // 时间筛选按加购时间
             $timeField = 'c.create_time';
             // 商品ID字段
@@ -161,8 +177,8 @@ class UserLog extends Base
     }
 
     /**
-     * addInfoSheet：把日志里勾选的商品批量加入指定用户的信息单
-     * 复用前台 CartService::addCart（type=2 会按现有规则同时写入信息单/样品单/采购单）
+     * addInfoSheet：把日志里勾选的商品批量加入指定用户的后台信息单（type=5）
+     * 直接写 sp_cart 的 type=5，与前台 type=2/3/4 隔离；同用户同商品只累加数量
      * 参数：items=JSON 数组，每项 {user_id, goods_id}；items 为空或超过 100 条直接拒绝
      */
     public function addInfoSheet()
@@ -182,8 +198,8 @@ class UserLog extends Base
             return jsonReturn(-1, '一次最多加入 100 个商品');
         }
 
-        // 复用前台加购服务，保证价格/单据规则与用户自己加购完全一致
-        $cartService = new FrontCartService();
+        // 商品模型，用于校验商品存在并取价格/料号/图片
+        $goodsModel = new Goods();
         // 成功条数
         $ok = 0;
         // 失败条数
@@ -203,30 +219,76 @@ class UserLog extends Base
                 // 继续处理下一条
                 continue;
             }
-            // 按信息单规则加购：num 用 1（信息单固定 1 个），name 留空表示不指定 pin 位
-            $res = $cartService->addCart([
-                // 商品ID
-                'goods_id' => $gid,
-                // 数量：信息单固定 1，样品单/采购单按同一数量写入
-                'num' => 1,
-                // 单据类型：2=信息单（内部同时写 2/3/4）
-                'type' => 2,
-                // pin 位留空，按商品自身梯度价
-                'name' => ''
-            ], $uid);
-            // 前台服务返回 code=0 表示成功
-            if (isset($res['code']) && $res['code'] === 0) {
-                // 成功数加一
-                $ok++;
-            } else {
+            // 商品必须存在且未删除，避免写入脏数据
+            $goods = $goodsModel->where('id', $gid)->where('is_del', 2)->find();
+            // 找不到商品就记失败
+            if (empty($goods)) {
                 // 失败数加一
                 $fail++;
-                // 只留前 3 条失败原因
-                if (count($errors) < 3) {
-                    // 记下商品ID和失败文案，方便运营定位
-                    $errors[] = $gid . ':' . ($res['msg'] ?? '加入失败');
-                }
+                // 记下失败原因
+                if (count($errors) < 3) $errors[] = $gid . ':商品不存在';
+                // 处理下一条
+                continue;
             }
+            // 取价格：后台信息单按商品当前售价
+            $price = (float)$goods['price'];
+            // 先查该用户是否已有同商品的 type=5 行
+            $exist = Db::name('cart')->where([
+                // 目标用户
+                'user_id' => $uid,
+                // 商品ID
+                'goods_id' => $gid,
+                // 后台信息单
+                'type' => 5
+            ])->find();
+            // 已有就累加数量与总价
+            if ($exist) {
+                // 数量加一
+                Db::name('cart')->where('id', $exist['id'])->update([
+                    // 累加数量
+                    'goods_num' => intval($exist['goods_num']) + 1,
+                    // 按单价重算小计
+                    'total_amount' => $price * (intval($exist['goods_num']) + 1),
+                    // 更新时间
+                    'update_time' => now()
+                ]);
+            } else {
+                // 没有就插入一条 type=5 记录
+                Db::name('cart')->insert([
+                    // 目标用户
+                    'user_id' => $uid,
+                    // 商品ID
+                    'goods_id' => $gid,
+                    // 商品名
+                    'title' => $goods['name'],
+                    // 料号
+                    'sku' => $goods['sku'],
+                    // 封面图
+                    'images' => goods_display_img($goods['logoimg'] ?? '', $goods['slider_image']),
+                    // 原价
+                    'original_price' => $goods['original_price'],
+                    // 单价
+                    'price' => $price,
+                    // 数量
+                    'goods_num' => 1,
+                    // 小计
+                    'total_amount' => $price,
+                    // 规格id
+                    'rule_id' => 0,
+                    // 规格文本
+                    'rule_text' => '',
+                    // 创建时间
+                    'create_time' => now(),
+                    // 更新时间
+                    'update_time' => now(),
+                    // 后台信息单类型
+                    'type' => 5,
+                    // pin 位留空
+                    'pin' => ''
+                ]);
+            }
+            // 成功数加一
+            $ok++;
         }
 
         // 返回统计结果，前端据此提示成功/失败条数
@@ -238,5 +300,170 @@ class UserLog extends Base
             // 失败原因样例
             'errors' => $errors
         ]);
+    }
+
+    /**
+     * infoSheetList：读取后台信息单（type=5）商品列表，供生成信息单弹窗展示
+     * 参数：user_id 用户ID（可选）；不传则返回全部 type=5 行
+     */
+    public function infoSheetList()
+    {
+        // 读取用户ID筛选
+        $uid = intval(input('param.user_id', 0));
+        // 组装查询：只查 type=5
+        $query = Db::name('cart')->alias('c')
+            // 带出商品名/料号/图片
+            ->field('c.*, g.name AS goods_name, g.sku AS goods_sku, g.slider_image AS goods_image')
+            // 联商品表
+            ->leftJoin('goods g', 'g.id = c.goods_id')
+            // 后台信息单
+            ->where('c.type', 5);
+        // 传了用户ID就按用户过滤
+        if ($uid > 0) {
+            // 精确匹配用户
+            $query->where('c.user_id', $uid);
+        }
+        // 按 id 倒序取，最多 200 条
+        $list = $query->order('c.id', 'desc')->limit(200)->select()->toArray();
+        // 查当前操作人上次保存的表单，回填弹窗
+        $adminId = intval(request()->adminUserId ?? 0);
+        // 按操作人取最近一条表单
+        $form = Db::name('userlog_info_sheet')->where('admin_id', $adminId)->order('id', 'desc')->find();
+        // 没保存过就返回空对象
+        $form = $form ?: [];
+        // 返回列表与表单
+        return jsonReturn(0, 'success', [
+            // 商品列表
+            'list' => $list,
+            // 表单数据
+            'form' => $form
+        ]);
+    }
+
+    /**
+     * saveInfoSheetForm：保存生成信息单弹窗里的表单数据（公司名称/联系人等）
+     * 每个操作人保留最新一条，下次打开弹窗自动回填
+     */
+    public function saveInfoSheetForm()
+    {
+        // 直接取 POST 参数
+        $param = input('post.');
+        // 操作人ID来自 JWT 上下文
+        $adminId = intval(request()->adminUserId ?? 0);
+        // 关联的用户ID
+        $uid = intval($param['user_id'] ?? 0);
+        // 组装表单字段，全部用字符串兜底
+        $data = [
+            // 关联用户
+            'user_id' => $uid,
+            // 操作人
+            'admin_id' => $adminId,
+            // 公司名称
+            'name' => (string)($param['name'] ?? ''),
+            // 联系人
+            'username' => (string)($param['username'] ?? ''),
+            // 联系电话
+            'tel' => (string)($param['tel'] ?? ''),
+            // 传真电话
+            'fax' => (string)($param['fax'] ?? ''),
+            // 联系地址
+            'address' => (string)($param['address'] ?? ''),
+            // 网络联系方式
+            'po' => (string)($param['po'] ?? ''),
+            // 交货地址
+            'address1' => (string)($param['address1'] ?? ''),
+            // 付款地址
+            'address2' => (string)($param['address2'] ?? ''),
+            // 模板：只允许 1/2
+            'ctype' => in_array(intval($param['ctype'] ?? 1), [1, 2], true) ? intval($param['ctype']) : 1,
+            // 更新时间
+            'update_time' => now()
+        ];
+        // 查该操作人是否已保存过表单
+        $exist = Db::name('userlog_info_sheet')->where('admin_id', $adminId)->find();
+        // 有就更新
+        if ($exist) {
+            // 按主键更新
+            Db::name('userlog_info_sheet')->where('id', $exist['id'])->update($data);
+            // 记下表单ID
+            $formId = $exist['id'];
+        } else {
+            // 没有就插入，补创建时间
+            $data['create_time'] = now();
+            // 插入并取主键
+            $formId = Db::name('userlog_info_sheet')->insertGetId($data);
+        }
+        // 返回保存结果
+        return jsonReturn(0, 'success', ['id' => $formId]);
+    }
+
+    /**
+     * exportInfoSheet：按图2表单导出后台信息单 Excel（type=5）
+     * 复用前台 ExcleService 的报价单模板（bjd1/bjd2.xls），不写 sp_cart
+     */
+    public function exportInfoSheet(ExcleService $excleService)
+    {
+        // 取勾选的 sp_cart 行 id（弹窗里勾了哪些就导哪些）
+        $rawIds = input('post.ids', '');
+        // 兼容数组与逗号串
+        $ids = is_array($rawIds) ? $rawIds : array_filter(explode(',', (string)$rawIds));
+        // 没勾商品就报错
+        if (empty($ids)) {
+            // 直接返回错误
+            return jsonReturn(-1, '请先勾选要生成信息单的商品');
+        }
+        // 查这些行，必须是 type=5，避免误把前台数据导进来
+        $rows = Db::name('cart')->whereIn('id', $ids)->where('type', 5)->select()->toArray();
+        // 没有有效行就报错
+        if (empty($rows)) {
+            // 直接返回错误
+            return jsonReturn(-1, '没有可导出的后台信息单商品');
+        }
+        // 取商品详情，补 quota 模板需要的 listprice/unit/sku
+        $goodsModel = new Goods();
+        // 组装导出数据
+        $exportData = [];
+        // 逐行补齐商品字段
+        foreach ($rows as $row) {
+            // 取商品资料
+            $goods = $goodsModel->findOne(['id' => $row['goods_id']], 'listprice,sku,unit,attrs')['data'];
+            // 拼一条导出行
+            $item = $row;
+            // 价格梯度
+            $item['listprice'] = json_decode($goods['listprice'] ?? '', true) ?: [];
+            // 料号
+            $item['sku'] = $goods['sku'] ?? $row['sku'];
+            // 单位
+            $item['unit'] = $goods['unit'] ?? '';
+            // 加入导出数组
+            $exportData[] = $item;
+        }
+        // 表单参数按 ExcleService 的键名透传
+        $formParam = [
+            // 公司名称
+            'name' => input('post.name', ''),
+            // 联系人
+            'username' => input('post.username', ''),
+            // 联系电话
+            'tel' => input('post.tel', ''),
+            // 传真
+            'fax' => input('post.fax', ''),
+            // 联系地址
+            'address' => input('post.address', ''),
+            // 网络联系方式
+            'po' => input('post.po', ''),
+            // 交货地址
+            'address1' => input('post.address1', ''),
+            // 付款地址
+            'address2' => input('post.address2', ''),
+            // 模板
+            'ctype' => intval(input('post.ctype', 1))
+        ];
+        // 顺手保存表单，方便下次回填
+        $this->saveInfoSheetForm();
+        // 文件名按前台口径
+        $fname = '华宇创-报价单' . date('Y.m.dHis', time());
+        // 调用前台同一套模板导出
+        $excleService->exportExcel($exportData, $fname, '报价单', $formParam['ctype'], $formParam);
     }
 }

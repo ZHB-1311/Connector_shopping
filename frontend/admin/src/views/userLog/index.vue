@@ -8,6 +8,7 @@
           :loading="addingInfo" @click="addInfoSheet">
           加入信息单{{ selectedRows.length ? '（' + selectedRows.length + '）' : '' }}
         </el-button>
+        <el-button type="success" plain :icon="Document" @click="openInfoSheet">生成信息单</el-button>
       </div>
     </div>
 
@@ -37,39 +38,25 @@
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="user_id" label="用户ID" width="90" />
         <el-table-column prop="nickname" label="昵称" width="130" show-overflow-tooltip />
-        <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column label="商品" min-width="260">
+        <el-table-column label="商品图" width="90">
           <template #default="{ row }">
-            <div class="cell-goods">
-              <el-image v-if="row.images" :src="row.images" :preview-src-list="[row.images]"
-                fit="cover" class="thumb" />
-              <div>
-                <div>{{ row.title || '-' }}</div>
-                <div class="sub">商品ID {{ row.goods_id }} · {{ row.sku || '无料号' }}</div>
-              </div>
-            </div>
+            <el-image v-if="cartImage(row)" :src="cartImage(row)" :preview-src-list="[cartImage(row)]"
+              fit="cover" class="thumb" />
+            <span v-else class="sub">-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="rule_text" label="规格" width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.rule_text || '-' }}</template>
+        <el-table-column label="商品" min-width="280">
+          <template #default="{ row }">
+            <a class="g-link" :href="goodsFrontUrl(row.goods_id)" target="_blank" rel="noopener"
+              :title="row.goods_name || row.title">{{ row.goods_name || row.title || '-' }}</a>
+            <div class="sub">料号 {{ row.goods_sku || row.sku || '-' }}</div>
+          </template>
         </el-table-column>
         <el-table-column prop="price" label="单价" width="100">
           <template #default="{ row }">¥{{ row.price || 0 }}</template>
         </el-table-column>
         <el-table-column prop="goods_num" label="数量" width="80" />
-        <el-table-column prop="total_amount" label="小计" width="110">
-          <template #default="{ row }">¥{{ row.total_amount || 0 }}</template>
-        </el-table-column>
-        <el-table-column prop="type" label="单据类型" width="110">
-          <template #default="{ row }">
-            <el-tag size="small" :type="cartTypeTag(row.type)">{{ cartTypeLabel(row.type) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="pin" label="PIN" width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.pin || '-' }}</template>
-        </el-table-column>
         <el-table-column prop="create_time" label="加购时间" width="170" />
-        <el-table-column prop="update_time" label="更新时间" width="170" />
       </template>
 
       <template v-else-if="activeTab === 'down'">
@@ -121,14 +108,67 @@
     <el-pagination class="pager" background layout="total, sizes, prev, pager, next"
       :total="total" :page-size="pageSize" :current-page="page" :page-sizes="[10,20,50,100]"
       @size-change="onSizeChange" @current-change="onPageChange" />
+
+    <!-- 生成信息单弹窗：仿前台信息单界面，数据来自后台独立 type=5 -->
+    <el-dialog v-model="sheetVisible" title="生成信息单" width="1100px" top="4vh"
+      :close-on-click-modal="false" destroy-on-close>
+      <div v-loading="sheetLoading" class="sheet-wrap">
+        <div class="sheet-left">
+          <div class="sheet-head">
+            <span class="sheet-title">信息单 <em>{{ sheetList.length }} 件商品</em></span>
+            <label class="sheet-checkall">
+              <el-checkbox v-model="sheetAll" :indeterminate="sheetSome" @change="onSheetAll">全选</el-checkbox>
+            </label>
+          </div>
+          <div v-if="sheetList.length" class="sheet-list">
+            <div v-for="r in sheetList" :key="r.id" class="sheet-row">
+              <el-checkbox v-model="sheetSelected" :value="r.id" />
+              <el-image v-if="sheetImage(r)" :src="sheetImage(r)" fit="cover" class="sheet-pic" />
+              <span v-else class="sheet-pic sheet-ph">无图</span>
+              <div class="sheet-info">
+                <a class="g-link" :href="goodsFrontUrl(r.goods_id)" target="_blank" rel="noopener">{{ r.goods_name || r.title }}</a>
+                <div class="sub">{{ r.goods_sku || r.sku || '-' }}</div>
+              </div>
+              <span class="sheet-price">¥{{ r.price || 0 }}</span>
+              <span class="sheet-num">{{ r.goods_num }}</span>
+              <span class="sheet-amount">¥{{ r.total_amount || 0 }}</span>
+            </div>
+          </div>
+          <el-empty v-else description="后台信息单为空，请先勾选日志加入" :image-size="60" />
+        </div>
+        <div class="sheet-right">
+          <div class="sheet-form-title">报价单信息</div>
+          <div class="sheet-rowstat"><span>已选件数</span><b>{{ sheetSelected.length }}</b></div>
+          <div class="sheet-rowstat"><span>累计金额</span><b class="amount">¥{{ sheetTotal }}</b></div>
+          <el-form label-position="top" class="sheet-form">
+            <el-form-item label="公司名称"><el-input v-model="sheetForm.name" placeholder="输入公司名" /></el-form-item>
+            <el-form-item label="联系人"><el-input v-model="sheetForm.username" /></el-form-item>
+            <el-form-item label="联系电话"><el-input v-model="sheetForm.tel" /></el-form-item>
+            <el-form-item label="传真电话"><el-input v-model="sheetForm.fax" /></el-form-item>
+            <el-form-item label="联系地址"><el-input v-model="sheetForm.address" type="textarea" :rows="2" /></el-form-item>
+            <el-form-item label="网络联系方式"><el-input v-model="sheetForm.po" /></el-form-item>
+            <el-form-item label="交货地址"><el-input v-model="sheetForm.address1" type="textarea" :rows="2" /></el-form-item>
+            <el-form-item label="付款地址"><el-input v-model="sheetForm.address2" type="textarea" :rows="2" /></el-form-item>
+            <el-form-item label="模板">
+              <el-radio-group v-model="sheetForm.ctype">
+                <el-radio :value="1">模板一</el-radio>
+                <el-radio :value="2">模板二</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-form>
+          <el-button type="primary" class="sheet-gen" :disabled="!sheetSelected.length || sheetSaving"
+            :loading="sheetSaving" @click="generateInfoSheet">生成报价单</el-button>
+        </div>
+      </div>
+    </el-dialog>
   </el-card>
 </template>
 
 <script setup>
 // 引入 Vue 的响应式 API 与挂载钩子，页面状态和初始化都靠它们
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 // 引入 Element Plus 的查询/重置/加入信息单图标，按钮上显示
-import { Search, Refresh, DocumentAdd } from '@element-plus/icons-vue'
+import { Search, Refresh, DocumentAdd, Document } from '@element-plus/icons-vue'
 // 引入消息提示与确认弹窗，批量加入前要二次确认、完成后要反馈结果
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 引入统一请求封装：拦截器已剥掉外层 code/data，只返回业务数据
@@ -368,6 +408,204 @@ function firstImage(raw) {
   }
 }
 
+// cartImage：购物车行取封面图；优先用行上的 images，其次从商品轮播图取第一张
+function cartImage(row) {
+  // 行上有图片就直接用
+  if (row.images) return row.images
+  // 否则从商品轮播图 JSON 里取
+  return firstImage(row.goods_image)
+}
+
+// goodsFrontUrl：商品ID拼成前台详情页地址，和后台商品列表的商品名链接保持一致
+function goodsFrontUrl(id) {
+  // 取当前站点域名，线上就是 https://new.dzyjzj.com
+  const origin = location.origin
+  // Nuxt 文件是 pages/goods/[id].vue，真实路由不带 .vue
+  return origin + '/goods/' + id
+}
+
+// ============ 生成信息单弹窗（后台独立 type=5） ============
+// 弹窗开关
+const sheetVisible = ref(false)
+// 弹窗加载中
+const sheetLoading = ref(false)
+// 导出中
+const sheetSaving = ref(false)
+// 弹窗里的商品列表
+const sheetList = ref([])
+// 弹窗里勾选的商品ID
+const sheetSelected = ref([])
+// 全选状态
+const sheetAll = ref(false)
+// 半选状态
+const sheetSome = ref(false)
+// 报价单表单
+const sheetForm = reactive({
+  // 公司名称
+  name: '',
+  // 联系人
+  username: '',
+  // 联系电话
+  tel: '',
+  // 传真
+  fax: '',
+  // 联系地址
+  address: '',
+  // 网络联系方式
+  po: '',
+  // 交货地址
+  address1: '',
+  // 付款地址
+  address2: '',
+  // 模板
+  ctype: 1
+})
+
+// sheetTotal：按勾选行的「单价 × 数量」累计金额，给右侧报价单信息展示
+const sheetTotal = computed(() => {
+  // 只累加勾选的行
+  const picked = sheetList.value.filter((r) => sheetSelected.value.includes(r.id))
+  // 逐行算小计再求和，保留两位小数
+  return picked.reduce((sum, r) => sum + Number(r.price || 0) * Number(r.goods_num || 0), 0).toFixed(2)
+})
+
+// openInfoSheet：点「生成信息单」时打开弹窗，读取后台独立 type=5 列表和上次保存的表单
+async function openInfoSheet() {
+  // 打开弹窗
+  sheetVisible.value = true
+  // 打开加载态
+  sheetLoading.value = true
+  // 用当前筛选的用户ID过滤；没填就展示全部后台信息单
+  const uid = filters.userId || ''
+  // try/finally 保证失败也能关掉加载态
+  try {
+    // 请求 type=5 列表与表单
+    const res = await request.post('/admin/userLog/infoSheetList', { user_id: uid })
+    // 写入列表
+    sheetList.value = Array.isArray(res?.list) ? res.list : []
+    // 默认全选所有商品
+    sheetSelected.value = sheetList.value.map((r) => r.id)
+    // 回填上次保存的表单
+    const f = res?.form || {}
+    // 逐字段回填，空值给默认
+    sheetForm.name = f.name || ''
+    sheetForm.username = f.username || ''
+    sheetForm.tel = f.tel || ''
+    sheetForm.fax = f.fax || ''
+    sheetForm.address = f.address || ''
+    sheetForm.po = f.po || ''
+    sheetForm.address1 = f.address1 || ''
+    sheetForm.address2 = f.address2 || ''
+    sheetForm.ctype = Number(f.ctype || 1)
+    // 同步全选状态
+    syncSheetAll()
+  } catch (e) {
+    // 失败时清空列表
+    sheetList.value = []
+    sheetSelected.value = []
+  } finally {
+    // 关掉加载态
+    sheetLoading.value = false
+  }
+}
+
+// syncSheetAll：根据勾选数量同步「全选」与半选状态，让表头复选框反映当前选择
+function syncSheetAll() {
+  // 总数
+  const total = sheetList.value.length
+  // 勾选中数
+  const picked = sheetSelected.value.length
+  // 全选：有数据且全部勾选
+  sheetAll.value = total > 0 && picked === total
+  // 半选：勾了部分
+  sheetSome.value = picked > 0 && picked < total
+}
+
+// onSheetAll：点表头「全选」时，把当前页所有商品设为选中或取消
+function onSheetAll(val) {
+  // 勾选就取全部ID，取消就清空
+  sheetSelected.value = val ? sheetList.value.map((r) => r.id) : []
+  // 同步半选状态
+  syncSheetAll()
+}
+
+// generateInfoSheet：按勾选商品与表单导出报价单 Excel；复用前台模板，数据来自后台 type=5
+async function generateInfoSheet() {
+  // 没勾商品就提示
+  if (!sheetSelected.value.length) return ElMessage.warning('请先勾选要生成的商品')
+  // 打开导出中状态
+  sheetSaving.value = true
+  // 组装请求体，用 URLSearchParams 传表单编码
+  const body = new URLSearchParams()
+  // 勾选的商品ID，逗号串
+  body.append('ids', sheetSelected.value.join(','))
+  // 关联的用户ID
+  body.append('user_id', filters.userId || '')
+  // 逐项写入表单字段
+  for (const key of Object.keys(sheetForm)) {
+    // 每项转成字符串
+    body.append(key, String(sheetForm[key]))
+  }
+  // try/finally 保证按钮恢复
+  try {
+    // 用原生 fetch 下载：公共 request 拦截器会拆 JSON，不适合 blob 文件流
+    const resp = await fetch('/admin/userLog/exportInfoSheet', {
+      // POST 提交表单数据
+      method: 'POST',
+      // 带 JWT token，和 request 拦截器保持一致
+      headers: {
+        // 后台 token
+        Authorization: 'Bearer ' + (localStorage.getItem('backend_token') || ''),
+        // 表单编码
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      // 请求体
+      body
+    })
+    // HTTP 错误直接抛，交给下面的 catch 提示
+    if (!resp.ok) throw new Error('导出失败（HTTP ' + resp.status + '）')
+    // 先从响应头判断是不是 JSON 错误（业务错误时后端返回 JSON）
+    const ctype = resp.headers.get('content-type') || ''
+    // JSON 说明出错了，读出来取 msg
+    if (ctype.includes('application/json')) {
+      // 解析错误体
+      const err = await resp.json()
+      // 弹出后端给的错误文案
+      throw new Error(err?.msg || '导出失败')
+    }
+    // 正常情况拿二进制流
+    const blob = await resp.blob()
+    // 从响应头取文件名，取不到就用默认名
+    const disposition = resp.headers.get('content-disposition') || ''
+    // 匹配 filename 或 filename*，兼容中文名
+    const matched = disposition.match(/filename\*?=(?:UTF-8''|\"?)([^\";]+)/i)
+    // 解码文件名
+    const fname = matched ? decodeURIComponent(matched[1]) : '华宇创-报价单.xls'
+    // 创建临时下载链接
+    const url = URL.createObjectURL(blob)
+    // 用 a 标签触发下载
+    const a = document.createElement('a')
+    // 设置下载链接
+    a.href = url
+    // 设置文件名
+    a.download = fname
+    // 触发点击
+    a.click()
+    // 释放临时 URL
+    URL.revokeObjectURL(url)
+    // 提示成功
+    ElMessage.success('报价单已生成')
+    // 导出成功关掉弹窗
+    sheetVisible.value = false
+  } catch (e) {
+    // 网络错误和 JSON 业务错误都在这里提示
+    ElMessage.error(e?.message || '导出失败')
+  } finally {
+    // 恢复按钮
+    sheetSaving.value = false
+  }
+}
+
 // 页面挂载后立即加载第一页购物车数据
 onMounted(load)
 </script>
@@ -383,4 +621,26 @@ onMounted(load)
 .cell-goods { display: flex; align-items: center; gap: 8px; }
 .thumb { width: 40px; height: 40px; flex: none; border-radius: 4px; }
 .sub { font-size: 12px; color: #909399; }
+.g-link { color: #2563eb; text-decoration: none; font-weight: 600; }
+.g-link:hover { text-decoration: underline; }
+.sheet-wrap { display: flex; gap: 16px; min-height: 460px; }
+.sheet-left { flex: 1; min-width: 0; }
+.sheet-right { width: 300px; flex: none; border-left: 1px solid #e5e7eb; padding-left: 16px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 12px; }
+.sheet-title { font-size: 16px; font-weight: 600; }
+.sheet-title em { font-size: 12px; font-style: normal; color: #909399; font-weight: 400; margin-left: 4px; }
+.sheet-list { display: flex; flex-direction: column; gap: 8px; }
+.sheet-row { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #e5e7eb; border-radius: 6px; }
+.sheet-pic { width: 52px; height: 52px; flex: none; border-radius: 4px; }
+.sheet-ph { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #909399; background: #f3f4f6; }
+.sheet-info { flex: 1; min-width: 0; }
+.sheet-price, .sheet-amount { width: 70px; text-align: right; color: #e11d48; }
+.sheet-num { width: 36px; text-align: center; }
+.sheet-form-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+.sheet-rowstat { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #606266; padding: 4px 0; }
+.sheet-rowstat b { font-size: 15px; }
+.sheet-rowstat b.amount { color: #e11d48; }
+.sheet-form :deep(.el-form-item) { margin-bottom: 10px; }
+.sheet-form :deep(.el-form-item__label) { padding-bottom: 2px; }
+.sheet-gen { width: 100%; margin-top: 6px; }
 </style>
