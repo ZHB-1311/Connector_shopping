@@ -144,7 +144,7 @@
                 @change="saveSheetItem(r)" />
               <el-input-number v-model="r.goods_num" :min="1" :precision="0" class="sheet-num"
                 @change="saveSheetItem(r)" />
-              <span class="sheet-amount">¥{{ sheetRowTotal(r) }}</span>
+              <span class="sheet-amount">¥{{ roundTotal(sheetRowTotal(r)).toFixed(1) }}</span>
             </div>
           </div>
           <el-empty v-else description="暂无商品，请先勾选日志并点「生成信息单」" :image-size="60" />
@@ -536,6 +536,12 @@ const sheetForm = reactive({
   ctype: 1
 })
 
+// roundTotal：金额四舍五入到一位小数，去掉浮点尾数，只用于显示
+function roundTotal(n) {
+  // 先乘 10 取整再除回，避免 19.200000000000003 这种尾数
+  return Math.round((Number(n) || 0) * 10) / 10
+}
+
 // sheetRowTotal：按当前单价×数量算单行小计，供列表展示与合计共用
 function sheetRowTotal(row) {
   // 字符串数字先转 Number 再相乘，避免拼成字符串
@@ -546,8 +552,8 @@ function sheetRowTotal(row) {
 const sheetTotal = computed(() => {
   // 只累加勾选的行
   const picked = sheetList.value.filter((r) => sheetSelected.value.includes(r.id))
-  // 逐行算小计再求和，保留两位小数
-  return picked.reduce((sum, r) => sum + sheetRowTotal(r), 0).toFixed(2)
+  // 逐行算小计再求和，四舍五入保留一位小数
+  return roundTotal(picked.reduce((sum, r) => sum + sheetRowTotal(r), 0)).toFixed(1)
 })
 
 // saveSheetItem：后台弹窗里改单价或数量时保存，并同步该行小计

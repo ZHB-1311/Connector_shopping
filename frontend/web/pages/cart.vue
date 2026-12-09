@@ -86,7 +86,7 @@
             </div>
 
             <div class="ct-card__total">
-              <span class="ct-total num" :class="{ 'ct-total--info': cartType !== 1 }">¥{{ money(Number(c.price) * c.goods_num) }}</span>
+              <span class="ct-total num" :class="{ 'ct-total--info': cartType !== 1 }">¥{{ cartType === 1 ? money(Number(c.price) * c.goods_num) : money1(Number(c.price) * c.goods_num) }}</span>
             </div>
 
             <button class="ct-card__del" type="button" title="删除" @click="remove(c)">
@@ -341,9 +341,20 @@ const all = computed({
 
 const selectedRows = computed(() => list.value.filter((c) => selected.value.includes(c.id)))
 const selectedCount = computed(() => selectedRows.value.reduce((s, c) => s + Number(c.goods_num || 0), 0))
-const selectedTotal = computed(() =>
-  selectedRows.value.reduce((s, c) => s + Number(c.price) * Number(c.goods_num || 0), 0).toFixed(2)
-)
+// money1：金额四舍五入到一位小数，只用于信息单总价显示
+function money1(n: any) {
+  // 先乘 10 取整再除回，去掉浮点尾数
+  const v = Math.round((Number(n) || 0) * 10) / 10
+  // 固定一位小数输出，例如 19.2
+  return v.toFixed(1)
+}
+
+const selectedTotal = computed(() => {
+  // 先累加勾选行的单价×数量
+  const sum = selectedRows.value.reduce((s: number, c: any) => s + Number(c.price) * Number(c.goods_num || 0), 0)
+  // 信息单按一位小数，普通购物车仍按两位
+  return cartType.value === 1 ? money(sum) : money1(sum)
+})
 
 function picOf(c: any): string {
   if (failMap.value[c.id]) return ''
