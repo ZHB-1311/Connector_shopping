@@ -52,12 +52,14 @@ export const customScreens = {
   'goods/index': () => import('@/views/goods/index.vue'),
   'poster/index': () => import('@/views/poster/index.vue'),
 
-  // ============ 用户（6） ============
+  // ============ 用户（7） ============
   'userGroup/index': () => import('@/views/userGroup/index.vue'),
   'userLevel/index': () => import('@/views/userLevel/index.vue'),
   'label/index': () => import('@/views/label/index.vue'),
   'user/index': () => import('@/views/user/index.vue'),
   'message/index': () => import('@/views/message/index.vue'),
+  // 用户日志：key 必须与 sp_admin_node.component 完全一致，漏登记会回退通用壳并 500
+  'userLog/index': () => import('@/views/userLog/index.vue'),
 
   // ============ 商户（6） ============
   // 每个 key 与 sp_admin_node.component 严格一致，漏登记会回退通用壳并 500
