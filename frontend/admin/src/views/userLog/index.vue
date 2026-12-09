@@ -2,13 +2,12 @@
   <el-card shadow="never">
     <div class="bar">
       <span class="title">用户日志</span>
-      <span class="hint">按用户查看购物车、资料下载与浏览历史；勾选记录可批量加入信息单</span>
+      <span class="hint">按用户查看购物车、资料下载与浏览历史；勾选商品后点「生成信息单」</span>
       <div class="ops">
-        <el-button type="primary" :icon="DocumentAdd" :disabled="!selectedRows.length || addingInfo"
-          :loading="addingInfo" @click="addInfoSheet">
-          加入信息单{{ selectedRows.length ? '（' + selectedRows.length + '）' : '' }}
+        <el-button type="primary" :icon="Document" :disabled="!selectedRows.length || addingInfo"
+          :loading="addingInfo" @click="openInfoSheet">
+          生成信息单{{ selectedRows.length ? '（' + selectedRows.length + '）' : '' }}
         </el-button>
-        <el-button type="success" plain :icon="Document" @click="openInfoSheet">生成信息单</el-button>
       </div>
     </div>
 
@@ -134,7 +133,7 @@
               <span class="sheet-amount">¥{{ r.total_amount || 0 }}</span>
             </div>
           </div>
-          <el-empty v-else description="后台信息单为空，请先勾选日志加入" :image-size="60" />
+          <el-empty v-else description="暂无商品，请先勾选日志并点「生成信息单」" :image-size="60" />
         </div>
         <div class="sheet-right">
           <div class="sheet-form-title">报价单信息</div>
@@ -167,9 +166,9 @@
 <script setup>
 // 引入 Vue 的响应式 API 与挂载钩子，页面状态和初始化都靠它们
 import { ref, reactive, computed, onMounted } from 'vue'
-// 引入 Element Plus 的查询/重置/加入信息单图标，按钮上显示
-import { Search, Refresh, DocumentAdd, Document } from '@element-plus/icons-vue'
-// 引入消息提示与确认弹窗，批量加入前要二次确认、完成后要反馈结果
+// 引入 Element Plus 的查询/重置/生成信息单图标，按钮上显示
+import { Search, Refresh, Document } from '@element-plus/icons-vue'
+// 引入消息提示与确认弹窗，写入信息单前要二次确认、完成后要反馈结果
 import { ElMessage, ElMessageBox } from 'element-plus'
 // 引入统一请求封装：拦截器已剥掉外层 code/data，只返回业务数据
 import request from '@/utils/request'
@@ -262,11 +261,15 @@ function onSelectionChange(rows) {
   selectedRows.value = rows
 }
 
-// addInfoSheet：把勾选的日志记录批量加入对应用户的信息单；先去重再二次确认，防止重复写入
+// addInfoSheet：把勾选的日志记录批量写入后台信息单（type=5），返回本次写入的行ID给弹窗精确取数
 async function addInfoSheet() {
-  // 没勾选任何行就直接提示，不发请求
-  if (!selectedRows.value.length) return ElMessage.warning('请先勾选要加入的记录')
-  // 按「用户ID+商品ID」去重：同一用户多次浏览同一商品只加一次
+  // 没勾选任何行就提示并退出，不发请求
+  if (!selectedRows.value.length) {
+    // 提示并返回空数组，调用方据此不打开弹窗
+    ElMessage.warning('请先勾选要生成的记录')
+    return []
+  }
+  // 按「用户ID+商品ID」去重：同一用户多次勾选同一商品只写入一次
   const seen = new Set()
   // 整理成后端需要的 {user_id, goods_id} 数组
   const items = []
@@ -280,30 +283,38 @@ async function addInfoSheet() {
     if (seen.has(key)) continue
     // 记下这个键
     seen.add(key)
-    // 收集一条待加购项
+    // 收集一条待写入项
     items.push({ user_id: Number(row.user_id), goods_id: Number(row.goods_id) })
   }
   // 去重后没有有效项就提示
-  if (!items.length) return ElMessage.warning('勾选的记录缺少商品ID')
+  if (!items.length) {
+    // 提示并返回空数组
+    ElMessage.warning('勾选的记录缺少商品ID')
+    return []
+  }
   // 一次最多 100 条，和后端限制保持一致
-  if (items.length > 100) return ElMessage.warning('一次最多加入 100 个商品，请缩小勾选范围')
-  // 二次确认，避免误操作往用户账号里写数据
+  if (items.length > 100) {
+    // 提示并返回空数组
+    ElMessage.warning('一次最多生成 100 个商品，请缩小勾选范围')
+    return []
+  }
+  // 二次确认，避免误操作往后台信息单里写数据
   try {
-    // 弹确认框说明写入范围：信息单会同时写入样品单/采购单
+    // 弹确认框说明结果：写入后直接进入生成报价单弹窗
     await ElMessageBox.confirm(
-      `将 ${items.length} 个商品加入对应用户的信息单？（按系统规则会同时写入样品单和采购单）`,
-      '确认加入信息单',
+      `将 ${items.length} 个商品写入后台信息单并生成报价单？`,
+      '确认生成信息单',
       { type: 'warning' }
     )
   } catch (e) {
-    // 用户点取消就直接退出，不发请求
-    return
+    // 用户点取消就返回空数组，不打开弹窗
+    return []
   }
   // 打开提交中状态
   addingInfo.value = true
   // try/finally 保证失败也能恢复按钮
   try {
-    // 发批量加入请求，items 用 JSON 字符串传（后台接口是表单编码）
+    // 发批量写入请求，items 用 JSON 字符串传（后台接口是表单编码）
     const res = await request.post('/admin/userLog/addInfoSheet', {
       // 序列化成 JSON，后端再解码
       items: JSON.stringify(items)
@@ -312,14 +323,21 @@ async function addInfoSheet() {
     const ok = res?.ok || 0
     // 失败条数
     const fail = res?.fail || 0
+    // 本次写入的信息单行ID，弹窗只取这些行，避免混入历史数据
+    const ids = Array.isArray(res?.ids) ? res.ids : []
     // 只要有成功就提示成功数，失败一并带出来
-    if (ok) ElMessage.success(`已加入 ${ok} 个商品${fail ? '，' + fail + ' 个失败' : ''}`)
+    if (ok) ElMessage.success(`已写入 ${ok} 个商品${fail ? '，' + fail + ' 个失败' : ''}`)
     // 全失败就给警告，并带上第一条失败原因
-    else ElMessage.warning(`加入失败${fail ? '：' + (res?.errors?.[0] || fail + ' 个') : ''}`)
+    else ElMessage.warning(`写入失败${fail ? '：' + (res?.errors?.[0] || fail + ' 个') : ''}`)
+    // 没有成功或后端没回行ID，就不打开弹窗
+    if (!ok || !ids.length) return []
     // 成功后清空勾选，避免重复点击再次写入
-    if (ok) selectedRows.value = []
+    selectedRows.value = []
+    // 返回行ID供弹窗精确取数
+    return ids
   } catch (e) {
     // 拦截器已经提示过错误，这里不重复弹
+    return []
   } finally {
     // 恢复按钮可点
     addingInfo.value = false
@@ -469,18 +487,20 @@ const sheetTotal = computed(() => {
   return picked.reduce((sum, r) => sum + Number(r.price || 0) * Number(r.goods_num || 0), 0).toFixed(2)
 })
 
-// openInfoSheet：点「生成信息单」时打开弹窗，读取后台独立 type=5 列表和上次保存的表单
+// openInfoSheet：点「生成信息单」时先把勾选行写入后台信息单，再按本次行ID打开弹窗，避免混入历史数据
 async function openInfoSheet() {
+  // 先写入信息单，拿到本次写入的行ID；取消或全部失败时返回空数组
+  const ids = await addInfoSheet()
+  // 没有可用行ID就不打开弹窗
+  if (!ids.length) return
   // 打开弹窗
   sheetVisible.value = true
   // 打开加载态
   sheetLoading.value = true
-  // 用当前筛选的用户ID过滤；没填就展示全部后台信息单
-  const uid = filters.userId || ''
   // try/finally 保证失败也能关掉加载态
   try {
-    // 请求 type=5 列表与表单
-    const res = await request.post('/admin/userLog/infoSheetList', { user_id: uid })
+    // 按本次写入的行ID请求列表，同时取上次保存的表单
+    const res = await request.post('/admin/userLog/infoSheetList', { ids: ids.join(',') })
     // 写入列表
     sheetList.value = Array.isArray(res?.list) ? res.list : []
     // 默认全选所有商品

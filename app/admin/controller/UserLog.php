@@ -180,6 +180,7 @@ class UserLog extends Base
      * addInfoSheet：把日志里勾选的商品批量加入指定用户的后台信息单（type=5）
      * 直接写 sp_cart 的 type=5，与前台 type=2/3/4 隔离；同用户同商品只累加数量
      * 参数：items=JSON 数组，每项 {user_id, goods_id}；items 为空或超过 100 条直接拒绝
+     * 返回 ids：本次写入或累加的 type=5 行ID，前端据此只展示本次生成的商品
      */
     public function addInfoSheet()
     {
@@ -206,6 +207,8 @@ class UserLog extends Base
         $fail = 0;
         // 失败原因样例（最多留 3 条，避免响应体过大）
         $errors = [];
+        // 本次写入或累加的 type=5 行ID，回给弹窗精确取数
+        $ids = [];
         // 逐条处理，单条失败不影响其它商品
         foreach ($items as $item) {
             // 目标用户ID，必须是正整数
@@ -243,6 +246,8 @@ class UserLog extends Base
             ])->find();
             // 已有就累加数量与总价
             if ($exist) {
+                // 记下本次累加的行ID
+                $ids[] = intval($exist['id']);
                 // 数量加一
                 Db::name('cart')->where('id', $exist['id'])->update([
                     // 累加数量
@@ -253,8 +258,8 @@ class UserLog extends Base
                     'update_time' => now()
                 ]);
             } else {
-                // 没有就插入一条 type=5 记录
-                Db::name('cart')->insert([
+                // 没有就插入一条 type=5 记录，并取新行ID给弹窗用
+                $newId = Db::name('cart')->insertGetId([
                     // 目标用户
                     'user_id' => $uid,
                     // 商品ID
@@ -286,6 +291,8 @@ class UserLog extends Base
                     // pin 位留空
                     'pin' => ''
                 ]);
+                // 记下本次插入的行ID
+                $ids[] = intval($newId);
             }
             // 成功数加一
             $ok++;
@@ -298,18 +305,22 @@ class UserLog extends Base
             // 失败的商品数
             'fail' => $fail,
             // 失败原因样例
-            'errors' => $errors
+            'errors' => $errors,
+            // 本次写入的信息单行ID，去重后给弹窗精确取数
+            'ids' => array_values(array_unique($ids))
         ]);
     }
 
     /**
      * infoSheetList：读取后台信息单（type=5）商品列表，供生成信息单弹窗展示
-     * 参数：user_id 用户ID（可选）；不传则返回全部 type=5 行
+     * 参数：ids=本次写入的行ID逗号串（可选，优先）；user_id 用户ID（可选，仅在无 ids 时生效）
      */
     public function infoSheetList()
     {
-        // 读取用户ID筛选
-        $uid = intval(input('param.user_id', 0));
+        // 读取本次写入的行ID，兼容逗号串与数组两种传法
+        $rawIds = input('param.ids', '');
+        // 统一转成正整数并丢掉空值/0，避免非法值进 SQL
+        $ids = array_values(array_filter(array_map('intval', is_array($rawIds) ? $rawIds : explode(',', (string)$rawIds))));
         // 组装查询：只查 type=5
         $query = Db::name('cart')->alias('c')
             // 带出商品名/料号/图片
@@ -318,10 +329,18 @@ class UserLog extends Base
             ->leftJoin('goods g', 'g.id = c.goods_id')
             // 后台信息单
             ->where('c.type', 5);
-        // 传了用户ID就按用户过滤
-        if ($uid > 0) {
-            // 精确匹配用户
-            $query->where('c.user_id', $uid);
+        // 传了行ID就只取本次生成的商品，避免弹窗混入历史信息单
+        if (!empty($ids)) {
+            // 按ID精确取，仍然限定 type=5
+            $query->whereIn('c.id', $ids);
+        } else {
+            // 没传行ID才按用户ID过滤，兼容旧调用
+            $uid = intval(input('param.user_id', 0));
+            // 传了用户ID就按用户过滤
+            if ($uid > 0) {
+                // 精确匹配用户
+                $query->where('c.user_id', $uid);
+            }
         }
         // 按 id 倒序取，最多 200 条
         $list = $query->order('c.id', 'desc')->limit(200)->select()->toArray();
