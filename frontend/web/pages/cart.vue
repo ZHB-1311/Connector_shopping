@@ -31,6 +31,13 @@
           </div>
         </header>
 
+        <div v-if="list.length" class="ct-list-head">
+          <span class="ct-list-head__goods">商品信息</span>
+          <span>单价</span>
+          <span>数量</span>
+          <span>总价</span>
+        </div>
+
         <ul v-if="list.length" class="ct-list">
           <li v-for="c in list" :key="c.id" class="ct-card">
             <label class="ct-card__check">
@@ -598,6 +605,31 @@ onMounted(() => {
   padding: 0;
   list-style: none;
 }
+.ct-list-head {
+  display: grid;
+  grid-template-columns: 24px 80px minmax(0, 1fr) 96px 116px 108px 44px;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 0 20px;
+  color: var(--c-label);
+  font-size: 12.5px;
+}
+.ct-list-head__goods {
+  grid-column: 1 / 4;
+}
+.ct-list-head > span:nth-child(2) {
+  grid-column: 4;
+  text-align: right;
+}
+.ct-list-head > span:nth-child(3) {
+  grid-column: 5;
+  text-align: center;
+}
+.ct-list-head > span:nth-child(4) {
+  grid-column: 6;
+  text-align: right;
+}
 .ct-card {
   display: grid;
   grid-template-columns: 24px 80px minmax(0, 1fr) 96px 116px 108px 44px;
@@ -1001,6 +1033,9 @@ onMounted(() => {
   }
 }
 @media (max-width: 900px) {
+  .ct-list-head {
+    display: none;
+  }
   .ct-card {
     grid-template-columns: 24px 64px minmax(0, 1fr) 44px;
     row-gap: 10px;

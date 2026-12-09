@@ -118,6 +118,12 @@
               <el-checkbox v-model="sheetAll" :indeterminate="sheetSome" @change="onSheetAll">全选</el-checkbox>
             </label>
           </div>
+          <div v-if="sheetList.length" class="sheet-thead">
+            <span>商品信息</span>
+            <span>单价</span>
+            <span>数量</span>
+            <span>总价</span>
+          </div>
           <div v-if="sheetList.length" class="sheet-list">
             <div v-for="r in sheetList" :key="r.id" class="sheet-row">
               <el-checkbox v-model="sheetSelected" :value="r.id" />
@@ -711,6 +717,11 @@ onMounted(load)
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 12px; }
 .sheet-title { font-size: 16px; font-weight: 600; }
 .sheet-title em { font-size: 12px; font-style: normal; color: #909399; font-weight: 400; margin-left: 4px; }
+.sheet-thead { display: flex; align-items: center; gap: 10px; padding: 0 8px 6px; color: #909399; font-size: 12px; }
+.sheet-thead span:first-child { flex: 1; }
+.sheet-thead span:nth-child(2) { width: 86px; text-align: right; }
+.sheet-thead span:nth-child(3) { width: 60px; text-align: center; }
+.sheet-thead span:nth-child(4) { width: 70px; text-align: right; }
 .sheet-list { display: flex; flex-direction: column; gap: 8px; }
 .sheet-row { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #e5e7eb; border-radius: 6px; }
 .sheet-pic { width: 52px; height: 52px; flex: none; border-radius: 4px; }
