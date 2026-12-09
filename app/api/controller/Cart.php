@@ -74,8 +74,10 @@ class Cart extends Base
     {
         // 读取 POST 参数
         $param = input('post.');
-        // 固定为信息单类型，防止误改其它单据
-        $param['type'] = 2;
+        // 只接受 2/3/4 三类单据，非法值按信息单处理
+        $type = intval($param['type'] ?? 2);
+        // 写回参数交给 service 校验
+        $param['type'] = in_array($type, [2, 3, 4], true) ? $type : 2;
         // 交给 service 校验并保存
         return json($cartService->updateInfoSheetItem($param, $this->user['id']));
     }

@@ -460,11 +460,15 @@ class UserLog extends Base
     }
 
     /**
-     * exportInfoSheet：按图2表单导出后台信息单 Excel（type=5）
-     * 复用前台 ExcleService 的报价单模板（bjd1/bjd2.xls），不写 sp_cart
+     * exportInfoSheet：按当前选择的单据模板导出后台信息单 Excel（type=5）
+     * docType=2 报价单 / 3 样品单 / 4 采购单，复用 ExcleService 对应模板，不写 sp_cart
      */
     public function exportInfoSheet(ExcleService $excleService)
     {
+        // 读取要导出的单据类型：2 报价单 / 3 样品单 / 4 采购单
+        $docType = intval(input('post.docType', 2));
+        // 按类型取模板标题，非法值按报价单处理
+        $docTitle = [2 => '报价单', 3 => '样品单', 4 => '采购单'][$docType] ?? '报价单';
         // 取勾选的 sp_cart 行 id（弹窗里勾了哪些就导哪些）
         $rawIds = input('post.ids', '');
         // 兼容数组与逗号串
@@ -523,9 +527,9 @@ class UserLog extends Base
         ];
         // 顺手保存表单，方便下次回填
         $this->saveInfoSheetForm();
-        // 文件名按前台口径
-        $fname = '华宇创-报价单' . date('Y.m.dHis', time());
+        // 文件名按所选单据口径
+        $fname = '华宇创-' . $docTitle . date('Y.m.dHis', time());
         // 调用前台同一套模板导出
-        $excleService->exportExcel($exportData, $fname, '报价单', $formParam['ctype'], $formParam);
+        $excleService->exportExcel($exportData, $fname, $docTitle, $formParam['ctype'], $formParam);
     }
 }

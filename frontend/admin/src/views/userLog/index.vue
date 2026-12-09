@@ -112,6 +112,13 @@
       :close-on-click-modal="false" destroy-on-close>
       <div v-loading="sheetLoading" class="sheet-wrap">
         <div class="sheet-left">
+          <div class="sheet-doctabs">
+            <el-radio-group v-model="sheetDocType" size="small">
+              <el-radio-button :value="2">报价单</el-radio-button>
+              <el-radio-button :value="3">样品单</el-radio-button>
+              <el-radio-button :value="4">采购单</el-radio-button>
+            </el-radio-group>
+          </div>
           <div class="sheet-head">
             <span class="sheet-title">信息单 <em>{{ sheetList.length }} 件商品</em></span>
             <label class="sheet-checkall">
@@ -143,7 +150,7 @@
           <el-empty v-else description="暂无商品，请先勾选日志并点「生成信息单」" :image-size="60" />
         </div>
         <div class="sheet-right">
-          <div class="sheet-form-title">报价单信息</div>
+          <div class="sheet-form-title">{{ sheetDocTitle }}信息</div>
           <div class="sheet-rowstat"><span>已选件数</span><b>{{ sheetSelected.length }}</b></div>
           <div class="sheet-rowstat"><span>累计金额</span><b class="amount">¥{{ sheetTotal }}</b></div>
           <el-form label-position="top" class="sheet-form">
@@ -163,7 +170,7 @@
             </el-form-item>
           </el-form>
           <el-button type="primary" class="sheet-gen" :disabled="!sheetSelected.length || sheetSaving"
-            :loading="sheetSaving" @click="generateInfoSheet">生成报价单</el-button>
+            :loading="sheetSaving" @click="generateInfoSheet">生成{{ sheetDocTitle }}</el-button>
         </div>
       </div>
     </el-dialog>
@@ -469,6 +476,10 @@ const sheetVisible = ref(false)
 const sheetLoading = ref(false)
 // 导出中
 const sheetSaving = ref(false)
+// 当前导出的单据类型：2 报价单 / 3 样品单 / 4 采购单
+const sheetDocType = ref(2)
+// sheetDocTitle：把单据类型翻成标题，供表单标题和按钮文案使用
+const sheetDocTitle = computed(() => ({ 2: '报价单', 3: '样品单', 4: '采购单' })[sheetDocType.value] || '报价单')
 // 弹窗里的商品列表
 const sheetList = ref([])
 // 弹窗里勾选的商品ID
@@ -629,6 +640,8 @@ async function generateInfoSheet() {
   body.append('ids', sheetSelected.value.join(','))
   // 关联的用户ID
   body.append('user_id', filters.userId || '')
+  // 写入当前选中的单据类型，后端据此选模板
+  body.append('docType', String(sheetDocType.value))
   // 逐项写入表单字段
   for (const key of Object.keys(sheetForm)) {
     // 每项转成字符串
@@ -668,7 +681,7 @@ async function generateInfoSheet() {
     // 匹配 filename 或 filename*，兼容中文名
     const matched = disposition.match(/filename\*?=(?:UTF-8''|\"?)([^\";]+)/i)
     // 解码文件名
-    const fname = matched ? decodeURIComponent(matched[1]) : '华宇创-报价单.xls'
+    const fname = matched ? decodeURIComponent(matched[1]) : '华宇创-' + sheetDocTitle.value + '.xls'
     // 创建临时下载链接
     const url = URL.createObjectURL(blob)
     // 用 a 标签触发下载
@@ -714,6 +727,7 @@ onMounted(load)
 .sheet-wrap { display: flex; gap: 16px; min-height: 460px; }
 .sheet-left { flex: 1; min-width: 0; }
 .sheet-right { width: 300px; flex: none; border-left: 1px solid #e5e7eb; padding-left: 16px; }
+.sheet-doctabs { margin-bottom: 10px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 12px; }
 .sheet-title { font-size: 16px; font-weight: 600; }
 .sheet-title em { font-size: 12px; font-style: normal; color: #909399; font-weight: 400; margin-left: 4px; }

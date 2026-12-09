@@ -370,7 +370,7 @@ class CartService
     }
 
     /**
-     * updateInfoSheetItem：前台信息单行改单价/数量，小计按单价×数量同步重算
+     * updateInfoSheetItem：前台 2/3/4 单据行改单价/数量，小计按单价×数量同步重算
      */
     public function updateInfoSheetItem(array $param, int $userId): array
     {
@@ -380,6 +380,10 @@ class CartService
         $price = floatval($param['price'] ?? 0);
         // 从参数取数量并转整数
         $num = intval($param['num'] ?? 0);
+        // 从参数取单据类型，只接受 2/3/4
+        $type = intval($param['type'] ?? 2);
+        // 非法类型按信息单处理，避免改到购物车
+        $type = in_array($type, [2, 3, 4], true) ? $type : 2;
         // 单价不能为负，避免异常金额
         if ($price < 0) {
             // 直接返回错误
@@ -390,8 +394,8 @@ class CartService
             // 直接返回错误
             return dataReturn(-1, '数量至少为 1');
         }
-        // 只改当前用户的信息单行，限定 type=2
-        $where = ['id' => $id, 'user_id' => $userId, 'type' => 2];
+        // 只改当前用户指定单据类型的行
+        $where = ['id' => $id, 'user_id' => $userId, 'type' => $type];
         // 先确认这行存在，避免误更新
         $row = (new Cart())->where($where)->find();
         // 找不到就报错

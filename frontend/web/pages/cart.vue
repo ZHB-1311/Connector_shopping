@@ -16,7 +16,7 @@
       <div class="ct-main">
         <header class="ct-main__head">
           <h1 class="ct-main__ttl">
-            {{ cartType === 2 ? '信息单' : '购物车' }}
+            {{ cartType === 1 ? '购物车' : '信息单' }}
             <span class="ct-count">{{ list.length }} 件商品</span>
           </h1>
           <div class="ct-main__acts">
@@ -64,8 +64,8 @@
               </div>
             </div>
 
-            <div class="ct-card__price" :class="{ 'ct-card__price--edit': cartType === 2 }">
-              <input v-if="cartType === 2" class="ct-price-input num" type="number" min="0" step="0.01" :value="c.price"
+            <div class="ct-card__price" :class="{ 'ct-card__price--edit': cartType !== 1 }">
+              <input v-if="cartType !== 1" class="ct-price-input num" type="number" min="0" step="0.01" :value="c.price"
                 @change="onPriceInput(c, $event)" />
               <span v-else class="ct-price"><i>¥</i>{{ money(c.price) }}</span>
               <span class="ct-price__label">单价</span>
@@ -77,7 +77,7 @@
                 <input type="number" :value="c.goods_num" @change="onNumInput(c, $event)" />
                 <button type="button" aria-label="增加" @click="changeNum(c, 1)">+</button>
               </div>
-              <div v-else-if="cartType === 2" class="ct-step">
+              <div v-else-if="cartType !== 1" class="ct-step">
                 <button type="button" aria-label="减少" @click="onQtyStep(c, -1)">−</button>
                 <input type="number" min="1" step="1" :value="c.goods_num" @change="onQtyInput(c, $event)" />
                 <button type="button" aria-label="增加" @click="onQtyStep(c, 1)">+</button>
@@ -100,7 +100,7 @@
           <span class="ct-empty__ico">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /><circle cx="10" cy="20" r="1.4" fill="currentColor" /><circle cx="17.5" cy="20" r="1.4" fill="currentColor" /></svg>
           </span>
-          <p>{{ cartType === 2 ? '信息单为空' : '购物车为空' }}</p>
+          <p>{{ cartType === 1 ? '购物车为空' : '信息单为空' }}</p>
           <NuxtLink class="ct-empty__btn" to="/cate/cates">去选购商品</NuxtLink>
         </div>
       </div>
@@ -423,10 +423,10 @@ async function onNumInput(c: any, e: any) {
   }
 }
 
-// saveInfoItem：前台信息单行改单价或数量时保存，小计按单价×数量重算
+// saveInfoItem：前台 2/3/4 单据行改单价或数量时保存，小计按单价×数量重算
 async function saveInfoItem(c: any, price: number, num: number) {
-  // 发保存请求，后端限定当前用户与 type=2 信息单
-  await apiPost('/api/cart/updateInfoSheet', { id: c.id, price, num })
+  // 发保存请求，带上行自己的类型，后端限定当前用户与对应单据
+  await apiPost('/api/cart/updateInfoSheet', { id: c.id, price, num, type: c.type })
   // 成功后更新本地单价，界面立即反映新值
   c.price = price
   // 同步本地数量
