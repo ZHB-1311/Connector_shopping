@@ -522,6 +522,10 @@ class UserLog extends Base
             'address1' => input('post.address1', ''),
             // 付款地址
             'address2' => input('post.address2', ''),
+            // 税务选项，仅本次导出用，不写表单表
+            'tax' => input('post.tax', ''),
+            // 付款选项，仅本次导出用，不写表单表
+            'pay' => input('post.pay', ''),
             // 模板
             'ctype' => intval(input('post.ctype', 1))
         ];

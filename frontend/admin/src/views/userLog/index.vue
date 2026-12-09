@@ -155,13 +155,35 @@
           <div class="sheet-rowstat"><span>累计金额</span><b class="amount">¥{{ sheetTotal }}</b></div>
           <el-form label-position="top" class="sheet-form">
             <el-form-item label="公司名称"><el-input v-model="sheetForm.name" placeholder="输入公司名" /></el-form-item>
-            <el-form-item label="联系人"><el-input v-model="sheetForm.username" /></el-form-item>
+            <el-form-item v-if="sheetDocType === 4" label="订单编号"><el-input v-model="sheetForm.po" /></el-form-item>
+            <el-form-item :label="sheetDocType === 3 ? '申请人' : '联系人'"><el-input v-model="sheetForm.username" /></el-form-item>
             <el-form-item label="联系电话"><el-input v-model="sheetForm.tel" /></el-form-item>
             <el-form-item label="传真电话"><el-input v-model="sheetForm.fax" /></el-form-item>
             <el-form-item label="联系地址"><el-input v-model="sheetForm.address" type="textarea" :rows="2" /></el-form-item>
-            <el-form-item label="网络联系方式"><el-input v-model="sheetForm.po" /></el-form-item>
-            <el-form-item label="交货地址"><el-input v-model="sheetForm.address1" type="textarea" :rows="2" /></el-form-item>
-            <el-form-item label="付款地址"><el-input v-model="sheetForm.address2" type="textarea" :rows="2" /></el-form-item>
+            <el-form-item v-if="sheetDocType !== 4" label="网络联系方式"><el-input v-model="sheetForm.po" /></el-form-item>
+            <template v-if="sheetDocType === 2">
+              <el-form-item label="交货地址"><el-input v-model="sheetForm.address1" type="textarea" :rows="2" /></el-form-item>
+              <el-form-item label="付款地址"><el-input v-model="sheetForm.address2" type="textarea" :rows="2" /></el-form-item>
+            </template>
+            <template v-if="sheetDocType === 4">
+              <el-form-item label="税务选项">
+                <el-select v-model="sheetForm.tax" clearable placeholder="--请选择--">
+                  <el-option label="含13%增值税" value="1" />
+                  <el-option label="未税" value="2" />
+                  <el-option label="含税普通发票" value="3" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="付款选项">
+                <el-select v-model="sheetForm.pay" clearable placeholder="--请选择--">
+                  <el-option label="款到发货" value="1" />
+                  <el-option label="货到验收合格后支付全款" value="2" />
+                  <el-option label="合同生效后3天内预付70%，验收后7个工作日内付尾款" value="3" />
+                  <el-option label="其他 月结30天" value="4" />
+                  <el-option label="其他 月结60天" value="5" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="收货地址"><el-input v-model="sheetForm.address1" type="textarea" :rows="2" /></el-form-item>
+            </template>
             <el-form-item label="模板">
               <el-radio-group v-model="sheetForm.ctype">
                 <el-radio :value="1">模板一</el-radio>
@@ -506,6 +528,10 @@ const sheetForm = reactive({
   address1: '',
   // 付款地址
   address2: '',
+  // 税务选项，仅导出使用不入库
+  tax: '',
+  // 付款选项，仅导出使用不入库
+  pay: '',
   // 模板
   ctype: 1
 })
@@ -573,6 +599,10 @@ async function showSheet(ids) {
     sheetForm.address1 = f.address1 || ''
     sheetForm.address2 = f.address2 || ''
     sheetForm.ctype = Number(f.ctype || 1)
+    // 税务选项不入库，每次打开都清空
+    sheetForm.tax = ''
+    // 付款选项不入库，每次打开都清空
+    sheetForm.pay = ''
     // 同步全选状态
     syncSheetAll()
   } catch (e) {
