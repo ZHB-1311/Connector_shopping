@@ -135,7 +135,7 @@
               </div>
               <el-input-number v-model="r.price" :min="0" :precision="2" :controls="false" class="sheet-price"
                 @change="saveSheetItem(r)" />
-              <el-input-number v-model="r.goods_num" :min="1" :precision="0" :controls="false" class="sheet-num"
+              <el-input-number v-model="r.goods_num" :min="1" :precision="0" class="sheet-num"
                 @change="saveSheetItem(r)" />
               <span class="sheet-amount">¥{{ sheetRowTotal(r) }}</span>
             </div>
@@ -720,7 +720,7 @@ onMounted(load)
 .sheet-thead { display: flex; align-items: center; gap: 10px; padding: 0 8px 6px; color: #909399; font-size: 12px; }
 .sheet-thead span:first-child { flex: 1; }
 .sheet-thead span:nth-child(2) { width: 86px; text-align: right; }
-.sheet-thead span:nth-child(3) { width: 60px; text-align: center; }
+.sheet-thead span:nth-child(3) { width: 92px; text-align: center; }
 .sheet-thead span:nth-child(4) { width: 70px; text-align: right; }
 .sheet-list { display: flex; flex-direction: column; gap: 8px; }
 .sheet-row { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #e5e7eb; border-radius: 6px; }
@@ -728,8 +728,12 @@ onMounted(load)
 .sheet-ph { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #909399; background: #f3f4f6; }
 .sheet-info { flex: 1; min-width: 0; }
 .sheet-price { width: 86px; }
-.sheet-num { width: 60px; }
-.sheet-amount { width: 70px; text-align: right; color: #e11d48; }
+.sheet-price :deep(.el-input__wrapper) { box-shadow: none; background: transparent; }
+.sheet-price :deep(.el-input__inner) { text-align: right; color: #e11d48; }
+.sheet-price:hover :deep(.el-input__wrapper),
+.sheet-price:focus-within :deep(.el-input__wrapper) { box-shadow: 0 0 0 1px #dcdfe6 inset; background: #fff; }
+.sheet-num { width: 92px; }
+.sheet-amount { width: 80px; text-align: right; color: #e11d48; font-size: 15px; font-weight: 700; }
 .sheet-form-title { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
 .sheet-rowstat { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #606266; padding: 4px 0; }
 .sheet-rowstat b { font-size: 15px; }

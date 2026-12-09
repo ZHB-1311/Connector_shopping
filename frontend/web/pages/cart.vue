@@ -64,7 +64,7 @@
               </div>
             </div>
 
-            <div class="ct-card__price">
+            <div class="ct-card__price" :class="{ 'ct-card__price--edit': cartType === 2 }">
               <input v-if="cartType === 2" class="ct-price-input num" type="number" min="0" step="0.01" :value="c.price"
                 @change="onPriceInput(c, $event)" />
               <span v-else class="ct-price"><i>¥</i>{{ money(c.price) }}</span>
@@ -77,13 +77,16 @@
                 <input type="number" :value="c.goods_num" @change="onNumInput(c, $event)" />
                 <button type="button" aria-label="增加" @click="changeNum(c, 1)">+</button>
               </div>
-              <input v-else-if="cartType === 2" class="ct-qty-input num" type="number" min="1" step="1" :value="c.goods_num"
-                @change="onQtyInput(c, $event)" />
+              <div v-else-if="cartType === 2" class="ct-step">
+                <button type="button" aria-label="减少" @click="onQtyStep(c, -1)">−</button>
+                <input type="number" min="1" step="1" :value="c.goods_num" @change="onQtyInput(c, $event)" />
+                <button type="button" aria-label="增加" @click="onQtyStep(c, 1)">+</button>
+              </div>
               <span v-else class="ct-qty-ro num">{{ c.goods_num }}</span>
             </div>
 
             <div class="ct-card__total">
-              <span class="ct-total num">¥{{ money(Number(c.price) * c.goods_num) }}</span>
+              <span class="ct-total num" :class="{ 'ct-total--info': cartType !== 1 }">¥{{ money(Number(c.price) * c.goods_num) }}</span>
             </div>
 
             <button class="ct-card__del" type="button" title="删除" @click="remove(c)">
@@ -465,6 +468,24 @@ async function onQtyInput(c: any, e: any) {
     alert(e?.message || '保存失败')
   }
 }
+
+// onQtyStep：信息单数量加减按钮点击时触发，按步长算出新数量并保存
+async function onQtyStep(c: any, delta: number) {
+  // 当前数量转数字，空值按 1 处理
+  const current = Number(c.goods_num) || 1
+  // 加上步长，且至少为 1
+  const num = Math.max(1, current + delta)
+  // 单价沿用当前行的值
+  const price = Number(c.price) || 0
+  // try/catch 避免保存失败时页面报错
+  try {
+    // 调用统一保存函数
+    await saveInfoItem(c, price, num)
+  } catch (e: any) {
+    // 弹出后端返回的错误提示
+    alert(e?.message || '保存失败')
+  }
+}
 async function remove(c: any) {
   try {
     await apiGet('/api/cart/remove', { id: c.id })
@@ -758,6 +779,12 @@ onMounted(() => {
   align-items: flex-end;
   gap: 2px;
 }
+.ct-card__price--edit {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
 .ct-price {
   color: var(--c-price);
   font-size: 18.5px;
@@ -779,10 +806,10 @@ onMounted(() => {
   width: 76px;
   height: 30px;
   padding: 0 6px;
-  border: 1px solid var(--c-line-2);
+  border: 1px solid transparent;
   border-radius: var(--r-xs);
   outline: 0;
-  background: #fff;
+  background: transparent;
   color: var(--c-price);
   font-size: 15px;
   font-weight: 600;
@@ -790,6 +817,16 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;
   appearance: textfield;
+}
+.ct-price-input:hover,
+.ct-price-input:focus,
+.ct-qty-input:hover,
+.ct-qty-input:focus {
+  border-color: var(--c-line);
+  background: #fff;
+}
+.ct-price-input {
+  width: 64px;
 }
 .ct-qty-input {
   width: 56px;
@@ -860,6 +897,10 @@ onMounted(() => {
   color: var(--c-ink-2);
   font-size: 16.5px;
   font-weight: 700;
+}
+.ct-total--info {
+  color: #e11d48;
+  font-size: 19px;
 }
 .ct-card__del {
   position: relative;
