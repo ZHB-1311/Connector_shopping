@@ -759,6 +759,7 @@ CREATE TABLE `sp_goods` (
   `arr` text NOT NULL COMMENT '绑定的属性内容',
   `logoimg` varchar(255) NOT NULL COMMENT '产品logo',
   `epdf` varchar(255) NOT NULL COMMENT 'PDF工程图',
+  `is_drawing` int NOT NULL DEFAULT '0' COMMENT '是否存在图纸 0:无 1:有',
   `ppdf` varchar(255) NOT NULL COMMENT 'PDF产品图',
   `img2d` varchar(255) NOT NULL COMMENT '2D图',
   `img3d` varchar(255) NOT NULL COMMENT '3D图',
