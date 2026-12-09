@@ -86,22 +86,22 @@ class UserLog extends Base
             // 排序主键
             $idField = 'd.id';
         } else {
-            // 浏览足迹主表 sp_user_footprint，goods_id 是商品ID
-            $query = Db::name('user_footprint')->alias('f')
+            // 浏览历史主表 sp_user_pv：商品详情浏览事件写这里，sp_user_footprint 无调用方故为空表
+            $query = Db::name('user_pv')->alias('pv')
                 // 带出用户身份、商品名/价格/轮播图，前端取第一张做缩略图
-                ->field('f.*, u.nickname, u.phone, u.username, g.name AS goods_name, g.price AS goods_price, g.slider_image AS goods_image')
+                ->field('pv.*, u.nickname, u.phone, u.username, g.name AS goods_name, g.price AS goods_price, g.slider_image AS goods_image')
                 // 联用户表
-                ->leftJoin('user u', 'u.id = f.user_id')
+                ->leftJoin('user u', 'u.id = pv.user_id')
                 // 联商品表
-                ->leftJoin('goods g', 'g.id = f.goods_id');
+                ->leftJoin('goods g', 'g.id = pv.goods_id');
             // 时间筛选按创建时间
-            $timeField = 'f.create_time';
+            $timeField = 'pv.create_time';
             // 商品ID字段
-            $goodsField = 'f.goods_id';
+            $goodsField = 'pv.goods_id';
             // 用户ID字段
-            $userField = 'f.user_id';
+            $userField = 'pv.user_id';
             // 排序主键
-            $idField = 'f.id';
+            $idField = 'pv.id';
         }
 
         // 传了用户ID才加条件，强转整数避免空串与非数字

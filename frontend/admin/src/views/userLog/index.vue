@@ -2,13 +2,13 @@
   <el-card shadow="never">
     <div class="bar">
       <span class="title">用户日志</span>
-      <span class="hint">按用户查看购物车、资料下载与浏览足迹；数据只读</span>
+      <span class="hint">按用户查看购物车、资料下载与浏览历史；数据只读</span>
     </div>
 
     <el-tabs v-model="activeTab" class="tabs" @tab-change="onTabChange">
       <el-tab-pane label="购物车" name="cart" />
       <el-tab-pane label="下载记录" name="down" />
-      <el-tab-pane label="浏览足迹" name="footprint" />
+      <el-tab-pane label="浏览历史" name="footprint" />
     </el-tabs>
 
     <div class="filters">
@@ -100,9 +100,11 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="date" label="浏览日期" width="120" />
-        <el-table-column prop="create_time" label="首次浏览" width="170" />
-        <el-table-column prop="update_time" label="最近浏览" width="170" />
+        <el-table-column prop="count" label="访问次数" width="100" />
+        <el-table-column prop="ip" label="IP" width="130" />
+        <el-table-column prop="date" label="访问日期" width="120" />
+        <el-table-column prop="create_time" label="首次访问" width="170" />
+        <el-table-column prop="update_time" label="最近访问" width="170" />
       </template>
 
       <template #empty><el-empty description="暂无数据" :image-size="70" /></template>

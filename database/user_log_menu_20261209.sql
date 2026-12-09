@@ -21,7 +21,7 @@ START TRANSACTION;
 -- ② 插入可见叶子：挂 pid=10（用户），sort=6 排在「用户等级」之后
 INSERT INTO `sp_admin_node`
   (`pid`, `type`, `name`, `path`, `icon`, `auth`, `component`, `is_menu`, `hidden`, `sort`, `status`, `create_time`, `update_time`)
-SELECT 10, 'system', '用户日志', '/userLog/index', 'el-icon-Tickets',
+SELECT 10, 'system', '用户日志', '/userLog/index', 'el-icon-Memo',
        'userLog/index', 'userLog/index', 2, 2, 6, 1, NOW(), NOW()
 FROM DUAL
 WHERE NOT EXISTS (
@@ -29,16 +29,19 @@ WHERE NOT EXISTS (
                  WHERE component = 'userLog/index' OR path = '/userLog/index') t
 );
 
--- ③ 校验：应返回 1 行；0 行说明节点已存在，立即 ROLLBACK
-SELECT ROW_COUNT() AS inserted_rows;
-SELECT id, pid, name, path, auth, component, is_menu, hidden, sort, status
+-- ③ 图标修正：icon 必须在 utils/icon.js 白名单内，Tickets 不生效，Memo 才渲染
+UPDATE `sp_admin_node` SET `icon` = 'el-icon-Memo', `update_time` = NOW()
+WHERE `component` = 'userLog/index' AND `icon` <> 'el-icon-Memo';
+
+-- ④ 校验：应返回 1 行且 icon=el-icon-Memo；0 行说明父节点没找到，立即 ROLLBACK
+SELECT id, pid, name, path, auth, component, icon, is_menu, hidden, sort, status
 FROM sp_admin_node WHERE component = 'userLog/index';
 
 COMMIT;
 
--- ④ 非超管角色授权（role_id=1 跳过）：把上面查到的 id 数字填进下面两处再执行
+-- ⑤ 非超管角色授权（role_id=1 跳过）：把上面查到的 id 数字填进下面两处再执行
 -- UPDATE sp_admin_role SET role_node = CONCAT(role_node, ',', 上面查到的id)
 -- WHERE id = 2 AND FIND_IN_SET(上面查到的id, role_node) = 0;
 
--- 回滚（先把下面 SELECT 换成 ③ 同款 SELECT 核对命中 1 行，再执行 DELETE）：
+-- 回滚（先执行 ④ 的 SELECT 核对命中 1 行，再执行 DELETE）：
 -- DELETE FROM sp_admin_node WHERE component = 'userLog/index' AND auth = 'userLog/index';
