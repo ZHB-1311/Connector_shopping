@@ -103,30 +103,28 @@ class GoodsRuleService
                 ->toArray()
             : [];
 
-        // 规格值数量按规格项聚合，避免把值本身取出来
-        $itemIds = array_column($items, 'id');
-        $valueCounts = [];
-        if ($itemIds) {
-            $countRows = GoodsRuleValues::whereIn('rule_item_id', $itemIds)
-                ->field('rule_item_id, COUNT(*) AS cnt')
-                ->group('rule_item_id')
+        // tplValueCounts：按规格模板统计规格值数量，只绑定模板 id，避免上千个 whereIn 参数拖慢 SQL 拼装
+        $tplValueCounts = [];
+        if ($ruleIds) {
+            $countRows = GoodsRuleValues::whereIn('rule_tpl_id', $ruleIds)
+                ->field('rule_tpl_id, COUNT(*) AS cnt')
+                ->group('rule_tpl_id')
                 ->select()
                 ->toArray();
             foreach ($countRows as $cr) {
-                $valueCounts[(int) $cr['rule_item_id']] = (int) $cr['cnt'];
+                $tplValueCounts[(int) $cr['rule_tpl_id']] = (int) $cr['cnt'];
             }
         }
 
-        // 按规格模板归拢项名与计数
+        // 按规格模板归拢项名与项数；值数改吃上面的模板级预聚合结果
         $bundle = [];
         foreach ($items as $it) {
             $rid = (int) $it['rule_tpl_id'];
             if (!isset($bundle[$rid])) {
-                $bundle[$rid] = ['titles' => [], 'items_count' => 0, 'values_count' => 0];
+                $bundle[$rid] = ['titles' => [], 'items_count' => 0];
             }
             $bundle[$rid]['titles'][] = $it['title'];
             $bundle[$rid]['items_count']++;
-            $bundle[$rid]['values_count'] += $valueCounts[(int) $it['id']] ?? 0;
         }
 
         foreach ($rows as &$row) {
@@ -134,7 +132,8 @@ class GoodsRuleService
             $row['cate'] = $cateMap[$row['cid']] ?? null;
             $row['item_titles'] = $bundle[$rid]['titles'] ?? [];
             $row['items_count'] = $bundle[$rid]['items_count'] ?? 0;
-            $row['values_count'] = $bundle[$rid]['values_count'] ?? 0;
+            // values_count 直接使用模板级统计，避免按规格项逐条累加
+            $row['values_count'] = $tplValueCounts[$rid] ?? 0;
         }
         unset($row);
 

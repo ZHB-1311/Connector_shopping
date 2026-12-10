@@ -15,7 +15,7 @@
 
     <el-table
       v-loading="loading"
-      :data="filteredTree"
+      :data="pagedTree"
       row-key="id"
       border
       stripe
@@ -96,6 +96,15 @@
       </el-table-column>
       <template #empty><el-empty description="暂无规格模板" :image-size="70" /></template>
     </el-table>
+    <el-pagination
+      v-model:current-page="currentPage"
+      v-model:page-size="pageSize"
+      :page-sizes="[20, 50, 100]"
+      :total="filteredTree.length"
+      layout="total, sizes, prev, pager, next"
+      class="spec-pager"
+      background
+    />
     <div class="pager">共 {{ totalCount }} 条规格</div>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="820px" top="6vh" destroy-on-close>
@@ -362,6 +371,25 @@ const filteredTree = computed(() => {
   return (tree.value || []).map(apply).filter(Boolean)
 })
 
+// pageSize：表格每页展示多少个顶级规格模板，避免一次把全部行渲染进 DOM
+const pageSize = ref(50)
+// currentPage：当前页码；筛选或重新加载后回到第一页
+const currentPage = ref(1)
+
+// pagedTree：按当前页截取过滤后的顶级模板，el-table 只渲染这一页的数据
+const pagedTree = computed(() => {
+  // 先算出当前页第一条在整个列表里的起始下标
+  const start = (currentPage.value - 1) * pageSize.value
+  // slice 遇到越界下标会返回空数组，所以这里不需要额外判断
+  return filteredTree.value.slice(start, start + pageSize.value)
+})
+
+// watchFilters：筛选条件变化时回到第一页，避免停在高页却只筛出少量结果
+watch([keyword, filterCid], () => {
+  // 页码归 1 后 pagedTree 自动变成第一页数据
+  currentPage.value = 1
+})
+
 async function load() {
   loading.value = true
   try {
@@ -377,6 +405,8 @@ async function load() {
     const wrap = res?.list?.data
     const payload = wrap && wrap.data ? wrap.data : wrap
     tree.value = Array.isArray(payload) ? payload : []
+    // 重新加载后回到第一页，避免新数据下停在没有内容的旧页
+    currentPage.value = 1
     // 明细缓存与展开态跟列表数据同生命周期，重载后失效
     for (const k of Object.keys(detailMap)) delete detailMap[k]
     for (const k of Object.keys(expandedMap)) delete expandedMap[k]
@@ -580,6 +610,7 @@ onMounted(() => {
 .ops { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .tip-text { color: #909399; font-size: 12.5px; }
 .pager { margin-top: 12px; display: flex; justify-content: flex-end; color: #909399; font-size: 13.5px; }
+.spec-pager { margin-top: 12px; justify-content: flex-end; }
 
 /* 一级行左侧主色竖条 */
 :deep(.el-table__body tr.row-parent > td.el-table__cell:first-child) {
