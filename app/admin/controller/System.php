@@ -11,6 +11,7 @@
 
 namespace app\admin\controller;
 
+use app\admin\service\CacheService;
 use app\admin\service\SystemService;
 use app\model\user\UserAgreement;
 use app\model\system\Temp;
@@ -234,6 +235,40 @@ class System extends Base
             'qiniu' => getConfByType('store_qiniu'),
             'qcloud' => getConfByType('store_tencent'),
         ]);
+    }
+
+    /**
+     * 缓存设置：缓存清单与体积（GET）。
+     * 体积统计缓存 10 分钟；fresh=1 时强制重新扫描。
+     */
+    public function cacheInfo()
+    {
+        // fresh=1：运营点「刷新状态」时跳过体积缓存
+        $fresh = (int) input('get.fresh', 0) === 1;
+        return jsonReturn(0, 'success', ['groups' => CacheService::inventory($fresh)]);
+    }
+
+    /**
+     * 缓存设置：按勾选项清理（POST keys=逗号分隔）。
+     * 只接受 CacheService 白名单里的 key；水印目录可能耗时几分钟，解除脚本超时。
+     */
+    public function clearCache()
+    {
+        // 前端用 URLSearchParams 提交，数组会被转成 "a,b" 字符串，这里按逗号拆开
+        $raw = (string) input('post.keys', '');
+        // 去空白、去空项、去重，避免同一项被重复清理
+        $keys = array_values(array_unique(array_filter(array_map('trim', explode(',', $raw)))));
+        // 一项都没选时直接返回提示，不执行任何删除
+        if (!$keys) {
+            return jsonReturn(-1, '请先选择要清理的缓存');
+        }
+        // 是否提升图片版本号：默认 1（让用户端不再用旧缓存）；运营只想释放磁盘时可传 0
+        $bumpWmVer = (int) input('post.bump_ver', 1) === 1;
+        // 水印缓存 23 万+ 文件，删除时间可能超过 30 秒；解除 PHP 脚本超时限制
+        @set_time_limit(0);
+        // 交给服务层按白名单清理，并返回逐项结果
+        $results = CacheService::clear($keys, $bumpWmVer);
+        return jsonReturn(0, '清理完成', ['results' => $results]);
     }
 
     public function miniapp(SystemService $systemService)

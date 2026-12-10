@@ -131,13 +131,58 @@ class WatermarkService
     }
 
     /**
-     * 版本令牌：取原图 mtime。原图被替换（例如缩略图升级为高清图）后地址随之变化，
-     * 客户端不会继续命中 30 天强缓存里的旧图；服务端按同一路径出图（查询串会被忽略）。
+     * 版本令牌：原图 mtime + 代码水印版本 + 运营清缓存后写入的运行时版本。
+     * 三者任一变化都会换 URL，让图片 30 天强缓存（max-age=2592000）失效。
      */
     private static function versionToken(string $rel): string
     {
+        // 原图 mtime：换图后地址必变
         $ver = @filemtime(self::sourcePath(rawurldecode($rel)));
-        return $ver ? '?v=' . $ver . self::WM_VERSION : '';
+        // 原图不存在就不带令牌，保持改造前的行为
+        if (!$ver) {
+            return '';
+        }
+        // ?v=<原图mtime><代码版本><清缓存版本>
+        return '?v=' . $ver . self::WM_VERSION . self::cacheVerSuffix();
+    }
+
+    /**
+     * cacheVerSuffix：读「清空水印缓存时写入的版本号」，拼成 -c<ver>。
+     * 文件固定放 runtime/wm_cache_ver，不会随 runtime/cache 一起被清掉；不存在时返回空串。
+     */
+    private static function cacheVerSuffix(): string
+    {
+        // 进程内只读一次，避免列表页对每张图都读文件
+        static $suffix = null;
+        // 第一次调用时读取版本文件
+        if ($suffix === null) {
+            // 路径与 bumpCacheVersion 保持一致
+            $file = rtrim(app()->getRootPath(), '/\\') . '/runtime/wm_cache_ver';
+            // 文件存在才读，读完去掉首尾空白
+            $ver = is_file($file) ? trim((string) @file_get_contents($file)) : '';
+            // 只保留安全字符，防止文件被写坏后拼出非法 URL
+            $ver = preg_replace('/[^0-9A-Za-z]/', '', $ver);
+            // 有值拼 -c<ver>，没有就空串（未清理过时与改造前完全一致）
+            $suffix = $ver !== '' ? '-c' . $ver : '';
+        }
+        // 返回本次请求内复用的后缀
+        return $suffix;
+    }
+
+    /**
+     * bumpCacheVersion：运营清空水印缓存后调用，写一个新版本号。
+     * 写入后所有水印图/PDF/缩略图 URL 都会变化，用户浏览器不会再命中 30 天旧缓存。
+     */
+    public static function bumpCacheVersion(): string
+    {
+        // 时间戳天然递增且可读
+        $ver = (string) time();
+        // 与 cacheVerSuffix 使用同一个路径
+        $file = rtrim(app()->getRootPath(), '/\\') . '/runtime/wm_cache_ver';
+        // 写失败也不抛异常：清缓存本身已完成，最多是旧图多留一会儿
+        @file_put_contents($file, $ver);
+        // 返回版本号，便于写进清理结果给运营看
+        return $ver;
     }
 
     /**
@@ -157,7 +202,8 @@ class WatermarkService
         // encodePath 对已是 `%xx` 的序列幂等，不会二次编码。
         $base = self::CACHE_URL_PREFIX . '/' . self::encodePath($path);
         $ver = @filemtime(self::sourcePath($srcRel));
-        return $ver ? $base . '?v=' . $ver . self::WM_VERSION : $base;
+        // 令牌同样带清缓存版本，保证存量 logoimg 地址也会换代
+        return $ver ? $base . '?v=' . $ver . self::WM_VERSION . self::cacheVerSuffix() : $base;
     }
 
     /**

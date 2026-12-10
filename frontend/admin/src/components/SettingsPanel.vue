@@ -10,10 +10,14 @@
     <div v-loading="loading">
       <el-tabs v-if="sections.length > 1" v-model="activeKey">
         <el-tab-pane v-for="sec in sections" :key="sec.key" :label="sec.label" :name="sec.key">
-          <SettingsSection :section="sec" :form="forms[sec.key]" :saving="!!savingMap[sec.key]"
+          <!-- component：整块自定义面板（如缓存设置），设置后不再渲染通用表单 -->
+          <component v-if="sec.component" :is="sec.component" />
+          <SettingsSection v-else :section="sec" :form="forms[sec.key]" :saving="!!savingMap[sec.key]"
             @save="save(sec)" />
         </el-tab-pane>
       </el-tabs>
+      <!-- 单段页面同样支持自定义组件 -->
+      <component v-else-if="sections.length && sections[0].component" :is="sections[0].component" />
       <SettingsSection v-else-if="sections.length" :section="sections[0]" :form="forms[sections[0].key]"
         :saving="!!savingMap[sections[0].key]" @save="save(sections[0])" />
       <el-empty v-else description="无配置项" :image-size="60" />
@@ -32,6 +36,7 @@ import SettingsSection from './SettingsSection.vue'
 //
 // section = {
 //   key, label, labelWidth?, saveText?, noSave?, tips?: string[],
+//   component?: Component,     // 整块自定义面板（如缓存设置），设置后不再渲染通用表单
 //   dataKey?: string,          // 从接口返回的哪个分组取数据（缺省 = key）
 //   scalar?: boolean,          // 接口返回 data[key] 是字符串（如协议/站内信），映射到 content 字段
 //   fields: [{ key, label, type?, options?, width?, rows?, hint?, suffix?, showIf?, valueType? }],

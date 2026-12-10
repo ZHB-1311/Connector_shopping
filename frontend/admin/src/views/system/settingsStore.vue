@@ -4,6 +4,8 @@
 
 <script setup>
 import SettingsPanel from '@/components/SettingsPanel.vue'
+// CacheSettings：缓存设置面板；自带勾选、二次确认、清理后自动刷新
+import CacheSettings from './CacheSettings.vue'
 
 const sections = [
   {
@@ -60,4 +62,15 @@ const sections = [
     ]
   }
 ]
+
+// 缓存设置（2026-12-10）：列出项目全部可清理缓存（接口缓存/水印/缩略图/模板/opcache 等），
+// 勾选后两次确认再清理；清理完成自动 bump 分类版本号并刷新体积。
+sections.push({
+  // key 只用于页签标识；component 段不走通用表单，不会提交到 /admin/system/store
+  key: 'cache',
+  // 页签标题
+  label: '缓存设置',
+  // 自定义面板组件
+  component: CacheSettings
+})
 </script>
