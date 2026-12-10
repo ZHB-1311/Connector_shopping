@@ -209,6 +209,49 @@ class Goods extends BaseController
     }
 
     /**
+     * downLog：Nuxt 静态直链下载后补写 sp_down，让后台「下载记录」继续更新
+     */
+    public function downLog()
+    {
+        // 从 JWT 取当前用户信息
+        $u = getJWT(getHeaderToken());
+        // 用户ID转整数，避免字符串ID误判
+        $uid = intval($u['id'] ?? 0);
+        // 匿名请求不记录，按项目习惯返回未登录
+        if (!$uid) {
+            // 直接返回 403
+            return json(dataReturn(403, '请登录'));
+        }
+        // 取商品ID并转整数
+        $goodsId = intval(input('post.goods_id', 0));
+        // 取资料类型并去掉首尾空格
+        $type = trim((string)input('post.type', ''));
+        // 商品ID无效就忽略，不打断用户下载
+        if ($goodsId <= 0) {
+            // 直接返回成功
+            return json(dataReturn(0, 'success'));
+        }
+        // 只接受后台已定义的资料类型，防止写入脏 proid
+        if (!in_array($type, ['ppdf', '2d', '3d', 'sgs', 'comimg'], true)) {
+            // 直接返回成功
+            return json(dataReturn(0, 'success'));
+        }
+        // 写入下载记录，字段与旧 GoodsService::down() 保持一致
+        Db::name('down')->insert([
+            // 下载用户
+            'uid' => $uid,
+            // 商品ID对应旧表的 pid
+            'pid' => $goodsId,
+            // 资料类型
+            'proid' => $type,
+            // Unix 时间戳，与旧入口一致
+            'create_time' => time()
+        ]);
+        // 返回成功
+        return json(dataReturn(0, 'success'));
+    }
+
+    /**
      * 校验权限：前台 管理员(group_id=1) / 运维(group_id=2)，或后台登录态 + goods/edit 节点
      */
     private function verifyAdmin()

@@ -64,7 +64,10 @@
         <el-table-column prop="phone" label="手机号" width="130" />
         <el-table-column prop="pid" label="商品ID" width="90" />
         <el-table-column prop="goods_name" label="商品名称" min-width="240" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.goods_name || '-' }}</template>
+          <template #default="{ row }">
+            <a class="g-link" :href="goodsFrontUrl(row.goods_id || row.pid)" target="_blank" rel="noopener"
+              :title="row.goods_name || '-'">{{ row.goods_name || '-' }}</a>
+          </template>
         </el-table-column>
         <el-table-column prop="proid" label="资料类型" width="120">
           <template #default="{ row }">
@@ -87,7 +90,10 @@
               <el-image v-if="firstImage(row.goods_image)" :src="firstImage(row.goods_image)"
                 :preview-src-list="[firstImage(row.goods_image)]" fit="cover" class="thumb" />
               <div>
-                <div>{{ row.goods_name || ('商品ID ' + row.goods_id) }}</div>
+                <div>
+                  <a class="g-link" :href="goodsFrontUrl(row.goods_id)" target="_blank" rel="noopener">{{
+                    row.goods_name || ('商品ID ' + row.goods_id) }}</a>
+                </div>
                 <div class="sub">商品ID {{ row.goods_id }} · ¥{{ row.goods_price || 0 }}</div>
               </div>
             </div>

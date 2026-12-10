@@ -504,15 +504,15 @@
                 <tbody>
                   <tr v-if="downloadPdf">
                     <th width="80">PDF产品图</th>
-                    <td><a :href="downloadPdf" target="_blank" download @click="onDownloadClick">下载</a></td>
+                    <td><a :href="downloadPdf" target="_blank" download @click="onDownloadClick($event, 'ppdf')">下载</a></td>
                   </tr>
                   <tr v-if="detail.img2d">
                     <th width="70">2D图</th>
-                    <td><a :href="detail.img2d" target="_blank" download @click="onDownloadClick">下载</a></td>
+                    <td><a :href="detail.img2d" target="_blank" download @click="onDownloadClick($event, '2d')">下载</a></td>
                   </tr>
                   <tr v-if="detail.img3d">
                     <th width="70">3D图</th>
-                    <td><a :href="detail.img3d" target="_blank" download @click="onDownloadClick">下载</a></td>
+                    <td><a :href="detail.img3d" target="_blank" download @click="onDownloadClick($event, '3d')">下载</a></td>
                   </tr>
                   <tr v-if="img3dlist.length">
                     <th width="70">3D多图</th>
@@ -523,6 +523,7 @@
                         :href="li"
                         target="_blank"
                         download
+                        @click="onDownloadClick($event, '3d')"
                         style="float: left; margin-bottom: 2px; margin-right: 3px"
                         >{{ fileName(li) }}</a
                       >
@@ -530,11 +531,11 @@
                   </tr>
                   <tr v-if="sgsUrl">
                     <th width="70">完整SGS</th>
-                    <td><a :href="sgsUrl" target="_blank" download @click="onDownloadClick">下载</a></td>
+                    <td><a :href="sgsUrl" target="_blank" download @click="onDownloadClick($event, 'sgs')">下载</a></td>
                   </tr>
                   <tr v-if="comUrl">
                     <th width="70">完整承认书</th>
-                    <td><a :href="comUrl" target="_blank" download @click="onDownloadClick">下载</a></td>
+                    <td><a :href="comUrl" target="_blank" download @click="onDownloadClick($event, 'comimg')">下载</a></td>
                   </tr>
                 </tbody>
               </table>
@@ -1456,15 +1457,34 @@ const storeUrl = computed(() => `/store/${props.detail?.seller_id || 0}`)
 /* isMember:资料下载是否解锁——管理员/运维或会员(VIP 分组/付费会员卡生效中)直接可见,普通用户看毛玻璃 */
 const isMember = computed(() => props.isAdmin || props.isVip)
 
-/* onDownloadClick:非会员点「资料下载」里的下载按钮时触发——拦下默认跳转/下载，改为弹会员提示；
-   会员/管理员直接放行，保持原来的下载行为。真正的权限仍以后端为准，这里只是入口层体验 */
-function onDownloadClick(e?: Event) {
-  // 会员/管理员放行，不拦截
-  if (isMember.value) return
-  // 拦掉 <a download> 的跳转与下载
-  e?.preventDefault?.()
-  // 弹顶部提示（2.2 秒后自动消失），并带一个红色「开通会员」跳转链接
-  showToast('开通会员后可下载全部资料', { text: '开通会员', to: '/vip' })
+/* onDownloadClick：资料下载按钮点击时触发；非会员拦下下载弹会员提示，会员放行并异步记一笔下载记录 */
+function onDownloadClick(e: Event | undefined, type: string) {
+  // 非会员先拦掉 <a download> 的跳转与下载
+  if (!isMember.value) {
+    // 阻止默认下载行为
+    e?.preventDefault?.()
+    // 弹顶部提示，带「开通会员」跳转链接
+    showToast('开通会员后可下载全部资料', { text: '开通会员', to: '/vip' })
+    // 非会员不记录，直接结束
+    return
+  }
+  // 会员/管理员放行下载，同时异步补写下载记录
+  logDown(type)
+}
+
+// logDown：异步补写资料下载记录，失败不影响用户正常下载
+async function logDown(type: string) {
+  // 取当前商品ID，用于写 sp_down.pid
+  const goodsId = Number(props.detail?.id || 0)
+  // 没有商品ID就不记录，避免写入脏数据
+  if (!goodsId) return
+  // try/catch 保证接口失败不打断浏览器下载
+  try {
+    // 调用 API 补写后台下载记录
+    await apiPost('/api/goods/downLog', { goods_id: goodsId, type })
+  } catch (e) {
+    // 记录失败不打扰用户，下载优先
+  }
 }
 
 /* 资料下载：管理员/运维用原始 PDF(ppdf)，普通用户用水印版(epdf) */
