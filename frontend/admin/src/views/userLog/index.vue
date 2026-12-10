@@ -62,11 +62,18 @@
         <el-table-column prop="user_id" label="用户ID" width="90" />
         <el-table-column prop="nickname" label="昵称" width="130" show-overflow-tooltip />
         <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column prop="pid" label="商品ID" width="90" />
-        <el-table-column prop="goods_name" label="商品名称" min-width="240" show-overflow-tooltip>
+        <el-table-column label="商品图" width="90">
+          <template #default="{ row }">
+            <el-image v-if="cartImage(row)" :src="cartImage(row)" :preview-src-list="[cartImage(row)]"
+              fit="cover" class="thumb" />
+            <span v-else class="sub">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品" min-width="280">
           <template #default="{ row }">
             <a class="g-link" :href="goodsFrontUrl(row.goods_id || row.pid)" target="_blank" rel="noopener"
               :title="row.goods_name || '-'">{{ row.goods_name || '-' }}</a>
+            <div class="sub">料号 {{ row.goods_sku || row.sku || '-' }}</div>
           </template>
         </el-table-column>
         <el-table-column prop="proid" label="资料类型" width="120">
@@ -83,20 +90,18 @@
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="user_id" label="用户ID" width="90" />
         <el-table-column prop="nickname" label="昵称" width="130" show-overflow-tooltip />
-        <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column label="商品" min-width="260">
+        <el-table-column label="商品图" width="90">
           <template #default="{ row }">
-            <div class="cell-goods">
-              <el-image v-if="firstImage(row.goods_image)" :src="firstImage(row.goods_image)"
-                :preview-src-list="[firstImage(row.goods_image)]" fit="cover" class="thumb" />
-              <div>
-                <div>
-                  <a class="g-link" :href="goodsFrontUrl(row.goods_id)" target="_blank" rel="noopener">{{
-                    row.goods_name || ('商品ID ' + row.goods_id) }}</a>
-                </div>
-                <div class="sub">商品ID {{ row.goods_id }} · ¥{{ row.goods_price || 0 }}</div>
-              </div>
-            </div>
+            <el-image v-if="cartImage(row)" :src="cartImage(row)" :preview-src-list="[cartImage(row)]"
+              fit="cover" class="thumb" />
+            <span v-else class="sub">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品" min-width="280">
+          <template #default="{ row }">
+            <a class="g-link" :href="goodsFrontUrl(row.goods_id)" target="_blank" rel="noopener"
+              :title="row.goods_name || '-'">{{ row.goods_name || ('商品ID ' + row.goods_id) }}</a>
+            <div class="sub">料号 {{ row.goods_sku || row.sku || '-' }}</div>
           </template>
         </el-table-column>
         <el-table-column prop="count" label="访问次数" width="100" />

@@ -87,9 +87,9 @@ class UserLog extends Base
         } elseif ($type === 'down') {
             // 下载记录主表 sp_down：用户字段是 uid，且 create_time 存的是 Unix 时间戳字符串
             $downTime = "IF(d.create_time REGEXP '^[0-9]+$', FROM_UNIXTIME(CAST(d.create_time AS UNSIGNED)), d.create_time)";
-            // 查询时把时间戳转成可读时间，同时带出用户与商品名称；pid 统一成 goods_id 供前端勾选加购
+            // 查询时把时间戳转成可读时间，同时带出用户、商品名/料号/图片；pid 统一成 goods_id 供前端展示与加购
             $query = Db::name('down')->alias('d')
-                ->field("d.*, d.pid AS goods_id, d.uid AS user_id, {$downTime} AS time_text, u.nickname, u.phone, u.username, g.name AS goods_name")
+                ->field("d.*, d.pid AS goods_id, d.uid AS user_id, {$downTime} AS time_text, u.nickname, u.phone, u.username, g.name AS goods_name, g.sku AS goods_sku, g.slider_image AS goods_image")
                 // 联用户表
                 ->leftJoin('user u', 'u.id = d.uid')
                 // 联商品表，pid 就是商品ID
@@ -105,8 +105,8 @@ class UserLog extends Base
         } else {
             // 浏览历史主表 sp_user_pv：商品详情浏览事件写这里，sp_user_footprint 无调用方故为空表
             $query = Db::name('user_pv')->alias('pv')
-                // 带出用户身份、商品名/价格/轮播图，前端取第一张做缩略图
-                ->field('pv.*, u.nickname, u.phone, u.username, g.name AS goods_name, g.price AS goods_price, g.slider_image AS goods_image')
+                // 带出用户身份、商品名/料号/价格/轮播图，前端统一按商品单元格展示
+                ->field('pv.*, u.nickname, u.phone, u.username, g.name AS goods_name, g.sku AS goods_sku, g.price AS goods_price, g.slider_image AS goods_image')
                 // 联用户表
                 ->leftJoin('user u', 'u.id = pv.user_id')
                 // 联商品表
