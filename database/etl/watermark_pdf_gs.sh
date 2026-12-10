@@ -37,6 +37,12 @@ flock -n 9 || exit 0
 
 log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 
+# 日志防爆：gs 的 openjpeg 警告会直接写进日志，曾把文件灌到 709MB。
+# 超过 20MB 就原地清空（保留 inode，正在写日志的进程不会丢句柄）
+if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 20971520 ]; then
+  : > "$LOG"
+fi
+
 # GS_TIMEOUT：单次 gs 调用超时秒数（原为 180s）；超时会被 SIGTERM 杀掉，gs 来不及删自己的临时文件
 GS_TIMEOUT="${GS_TIMEOUT:-60}"
 
