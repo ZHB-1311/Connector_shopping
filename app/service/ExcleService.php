@@ -523,8 +523,14 @@ class ExcleService
             header('Content-Type: application/vnd.ms-excel');
         }
 
-        header("Content-Disposition: attachment;filename="
-            . $filename . '.' . strtolower($format));
+        // 中文文件名不能直接写进响应头，否则 Windows 下载框会按 Latin-1 显示乱码
+        $ext = strtolower($format);
+        // ASCII 兜底名只保留安全字符，确保老浏览器也能解析
+        $asciiName = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'export';
+        // RFC5987 编码名让新浏览器按 UTF-8 还原中文
+        $utf8Name = rawurlencode($filename . '.' . $ext);
+        // 两个名字同时输出：新浏览器用 filename*，老浏览器用 filename
+        header("Content-Disposition: attachment; filename=\"{$asciiName}.{$ext}\"; filename*=UTF-8''{$utf8Name}");
         header('Cache-Control: max-age=0');
         $objWriter = IOFactory::createWriter($newExcel, $format);
 

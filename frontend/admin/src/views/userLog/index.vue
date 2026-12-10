@@ -725,10 +725,16 @@ async function generateInfoSheet() {
     const blob = await resp.blob()
     // 从响应头取文件名，取不到就用默认名
     const disposition = resp.headers.get('content-disposition') || ''
-    // 匹配 filename 或 filename*，兼容中文名
-    const matched = disposition.match(/filename\*?=(?:UTF-8''|\"?)([^\";]+)/i)
-    // 解码文件名
-    const fname = matched ? decodeURIComponent(matched[1]) : '华宇创-' + sheetDocTitle.value + '.xls'
+    // 优先匹配 RFC5987 编码的 filename*，里面是 URL 编码后的中文名
+    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i)
+    // 再兼容旧的 filename= 写法
+    const plainMatch = disposition.match(/filename=\"?([^\";]+)\"?/i)
+    // 默认名先按当前单据类型拼好
+    let fname = '华宇创-' + sheetDocTitle.value + '.xls'
+    // 有编码名就优先用它，浏览器能正确显示中文
+    if (utf8Match) fname = decodeURIComponent(utf8Match[1].trim())
+    // 没有编码名就退回普通 filename
+    else if (plainMatch) fname = decodeURIComponent(plainMatch[1])
     // 创建临时下载链接
     const url = URL.createObjectURL(blob)
     // 用 a 标签触发下载
