@@ -246,21 +246,17 @@ class ThumbService
     }
 
     /**
-     * 源图绝对路径；水印缓存图缺失时先触发水印合成。
+     * 源图绝对路径；水印缓存路径统一交给 WatermarkService::ensureCacheFile() 判断新鲜度。
      * @return string|null
      */
     private static function resolveSource(string $srcRel)
     {
-        $abs = self::storagePath($srcRel);
-        if (is_file($abs)) {
-            return $abs;
-        }
-
-        // 水印缓存图尚未生成：交给 WatermarkService 现合成（同时保证缩略图带水印）
+        // 水印缓存路径：ensureCacheFile 会比对「缓存是否比源图旧」，旧的重建、新的直接命中，
+        // 这样缩略图不会基于一份过期水印副本生成（原先只在缓存文件不存在时才合成）
         $wmPrefix = 'watermark_image_cache/';
-        // 后台「水印设置」关闭图片水印时不再触发合成，直接退到原图（关着就不该再产生缓存文件）
+        // 后台「水印设置」关闭图片水印时不再触发合成，直接退原图（关着就不该再产生缓存文件）
         if (strpos($srcRel, $wmPrefix) === 0 && WatermarkService::switchOpen('image')) {
-            // 缓存名带 _watermark 后缀，WatermarkService::ensureCacheFile() 收的是「原图」相对路径
+            // 缓存名带 _watermark 后缀，ensureCacheFile() 收的是「原图」相对路径
             $origRel = preg_replace('/_watermark(\.[^.]+)?$/i', '$1', substr($srcRel, strlen($wmPrefix)));
             $made = WatermarkService::ensureCacheFile($origRel);
             if ($made !== null && is_file($made)) {
@@ -271,7 +267,9 @@ class ThumbService
             return is_file($origAbs) ? $origAbs : null;
         }
 
-        return null;
+        // 普通源图直接命中
+        $abs = self::storagePath($srcRel);
+        return is_file($abs) ? $abs : null;
     }
 
     private static function generate(string $srcAbs, string $cacheAbs, int $width): void

@@ -425,9 +425,13 @@ class WatermarkService
         // PDF/大图合成可能较慢（ghostscript 逐页重绘），放宽脚本时限
         @set_time_limit(180);
 
-        // 命中缓存 → 直接输出
+        // 命中缓存才输出；但缓存比源图旧（源图被替换过）必须重建，
+        // 否则同路径的静态文件会一直把旧图发出去（「换了图页面不变」的根因）
         if (is_file($cacheAbs)) {
-            self::output($cacheAbs);
+            if (!is_file($sourceAbs) || @filemtime($cacheAbs) >= @filemtime($sourceAbs)) {
+                self::output($cacheAbs);
+            }
+            @unlink($cacheAbs);
         }
 
         // 旧地址（未带 _watermark 后缀）：301 到新命名，避免在缓存里重建未加后缀的副本
@@ -491,10 +495,14 @@ class WatermarkService
             return null;
         }
         $cacheAbs = self::cachePath(self::watermarkName($rel));
-        if (is_file($cacheAbs)) {
-            return $cacheAbs;
-        }
         $sourceAbs = self::sourcePath($rel);
+        // 缓存存在且不比源图旧 → 直接命中；源图被换过 → 删旧缓存重建
+        if (is_file($cacheAbs)) {
+            if (!is_file($sourceAbs) || @filemtime($cacheAbs) >= @filemtime($sourceAbs)) {
+                return $cacheAbs;
+            }
+            @unlink($cacheAbs);
+        }
         if (!is_file($sourceAbs)) {
             return null;
         }

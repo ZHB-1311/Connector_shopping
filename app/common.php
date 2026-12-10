@@ -779,17 +779,93 @@ if (!function_exists('goods_viewer_cache_tag')) {
     }
 }
 
-/** 水印缓存地址 → 源图地址（仅处理 /storage/watermark_image_cache/ 前缀） */
+/** 水印缓存地址 → 源图地址（仅处理 /storage/watermark_image_cache/ 前缀）；返回地址带 ?v=mtime */
 function goods_unwatermark_url(string $url): string
 {
     $url = trim($url);
     $prefix = '/storage/watermark_image_cache/';
     if (strpos($url, $prefix) !== 0) {
-        return $url;
+        // 不是水印缓存地址：源图地址也补版本令牌（staff 列表/图廊直接吃原图）
+        return storage_versioned_url($url);
     }
     $rel = substr($url, strlen($prefix));
     $rel = preg_replace('/_watermark(\.[^.]+)$/i', '$1', $rel);
-    return '/storage/' . $rel;
+    // staff 侧看的是源图，同样要带版本令牌，否则换图后浏览器 30 天强缓存里一直是旧图
+    return storage_versioned_url('/storage/' . $rel);
+}
+
+/**
+ * storage_versioned_url：给 /storage 资源地址追加 ?v=<文件mtime>，换图后地址必变，
+ * 用来绕开浏览器 30 天强缓存；非 /storage 地址原样返回，文件不存在时不拼（避免 404 地址漂移）。
+ */
+function storage_versioned_url($url)
+{
+    // 只处理本站 /storage 相对地址，绝对 URL / data URI 不动
+    $url = (string) $url;
+    if ($url === '' || strpos($url, '/storage/') !== 0) {
+        return $url;
+    }
+    // 去掉已有查询串，版本一律按磁盘文件重新算（幂等）
+    $path = $url;
+    if (($pos = strpos($path, '?')) !== false) {
+        $path = substr($path, 0, $pos);
+    }
+    // 转成磁盘路径取 mtime（URL 里的 %20/中文要还原）
+    $rel = rawurldecode(substr($path, strlen('/storage/')));
+    if ($rel === '' || strpos($rel, '..') !== false) {
+        return $path;
+    }
+    $abs = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public'
+        . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel);
+    // 文件不存在就不拼令牌，否则每次统计到的 mtime 都是 0/变化的 404 地址
+    $ver = is_file($abs) ? @filemtime($abs) : 0;
+    return $ver ? $path . '?v=' . $ver : $path;
+}
+
+/**
+ * goods_purge_image_caches：删掉某张源图对应的派生缓存（实时水印副本 + 各宽度缩略图）。
+ * 覆盖/换图后调用，下一次访问按新图重新生成；只删派生文件，不动源图与数据库。
+ * $storageUrl 形如 /storage/product/<目录>/<文件>.jpg（编码/未编码都行）。
+ */
+function goods_purge_image_caches($storageUrl): void
+{
+    // 取 /storage 之后的相对路径，并还原成磁盘上的真实文件名
+    $rel = goods_storage_rel((string) $storageUrl);
+    if ($rel === '' || strpos($rel, '..') !== false) {
+        return;
+    }
+    $rel = rawurldecode($rel);
+    $public = rtrim(app()->getRootPath(), '/\\') . DIRECTORY_SEPARATOR . 'public';
+    $info = pathinfo($rel);
+    // 水印缓存命名规则：<name>_watermark.<ext>
+    $wmRel = ($info['dirname'] !== '.' ? $info['dirname'] . '/' : '')
+        . $info['filename'] . '_watermark'
+        . (!empty($info['extension']) ? '.' . $info['extension'] : '');
+    // 1) 删水印副本（命名沿用源文件扩展名的大小写，Linux 下大小写敏感）
+    $wmBase = $public . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'watermark_image_cache'
+        . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $wmRel);
+    if (is_file($wmBase)) {
+        @unlink($wmBase);
+    }
+    // 2) 删缩略图：普通用户缩略图基于水印副本、staff 缩略图基于源图，两种都清
+    $thumbRoot = $public . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'thumb';
+    if (!is_dir($thumbRoot)) {
+        return;
+    }
+    $thumbRels = ['watermark_image_cache/' . $wmRel . '.webp', $rel . '.webp'];
+    foreach (scandir($thumbRoot) ?: [] as $wDir) {
+        // 只认数字宽度目录（80~1200）
+        if (!ctype_digit($wDir)) {
+            continue;
+        }
+        foreach ($thumbRels as $tr) {
+            $f = $thumbRoot . DIRECTORY_SEPARATOR . $wDir . DIRECTORY_SEPARATOR
+                . str_replace('/', DIRECTORY_SEPARATOR, $tr);
+            if (is_file($f)) {
+                @unlink($f);
+            }
+        }
+    }
 }
 
 // goods_viewer_image_raw：单图按角色给地址；staff 给源图，普通用户给水印图，
@@ -1016,7 +1092,9 @@ function goods_archive_one(string $field, int $index, $url, string $sub, bool $r
         return $url;
     }
 
-    if (!(is_file($dst) && filesize($dst) === filesize($src))) {
+    // 目标已存在且内容完全一致才跳过；只比大小会漏掉「同尺寸换图」，导致新图根本写不进去
+    $same = is_file($dst) && filesize($dst) === filesize($src) && md5_file($dst) === md5_file($src);
+    if (!$same) {
         $tmp = $dst . '.tmp' . getmypid();
         if (!@copy($src, $tmp)) {
             @unlink($tmp);
@@ -1026,6 +1104,8 @@ function goods_archive_one(string $field, int $index, $url, string $sub, bool $r
             @unlink($tmp);
             return $url;
         }
+        // 源图内容变了：立刻删掉旧的水印副本与缩略图，下一次请求按新图重建
+        goods_purge_image_caches('/storage/product/' . $sub . '/' . $target);
     }
 
     return '/storage/product/' . $sub . '/' . $target;

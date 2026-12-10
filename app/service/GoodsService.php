@@ -1389,6 +1389,13 @@ class GoodsService
             }
         }
 
+        // 轮播原图（Nuxt 详情图廊、H5 图廊都直接用 slider_image）不走水印映射，
+        // 这里补 ?v=mtime：换图后地址变化，绕开 30 天浏览器强缓存。
+        // 必须放在 noPhoto 分支之后，避免 _nophotos 后缀拼到查询串后面。
+        if (!empty($goodsDetail['slider_image']) && is_array($goodsDetail['slider_image'])) {
+            $goodsDetail['slider_image'] = array_map('storage_versioned_url', $goodsDetail['slider_image']);
+        }
+
         // 自营清仓：只在商品可售且有生效配置时套用（价格梯度、单价同步折后价）
         $clearanceCfg = ClearanceService::config((int) $goodsId);
         if (ClearanceService::isPresent($clearanceCfg) && ClearanceService::goodsSellable($goodsDetail)) {
