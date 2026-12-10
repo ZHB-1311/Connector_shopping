@@ -31,6 +31,12 @@ class WebBase extends BaseController
 
         // 反爬校验：缺约定头/脚本 UA 直接 403（放在登录解析之后、游客也会过这道）
         $this->antiScrape();
+
+        // 前台数据接口一律禁止缓存：图片地址含「隐藏商品图」推导结果（_nophotos）、
+        // 且按 员工/后台登录/游客 三种口径不同；任何中间层（浏览器启发式缓存、代理、CDN、WAF 缓存）
+        // 复用旧 JSON 都会让隐藏/水印失效，所以每次都取最新。
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
     }
 
     protected function mergeJsonBody(): void
