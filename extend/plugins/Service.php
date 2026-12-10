@@ -106,22 +106,38 @@ class Service extends \think\Service
      */
     private function loadSubscribe()
     {
-        $finalHooks = Cache::get('hooks', []);
-        if (empty($finalHooks)) {
-            $hooks = (array)Config::get('addons.hooks', []);
+        // 配置里的钩子定义，结构：[钩子名 => [插件目录名或类名...]]
+        $hooksConfig = (array)Config::get('addons.hooks', []);
+        // 给当前钩子配置算指纹：只有配置变化才重建缓存，避免每个请求都删写同名缓存文件
+        $configHash = md5(json_encode($hooksConfig));
+        // 读缓存；并发读写时可能读出 false，统一按数组处理
+        $cached = Cache::get('hooks', []);
+        // 只认数组形式的缓存内容
+        $cachedList = is_array($cached) ? $cached : [];
+        // 缓存里存的指纹（旧格式没有这个键，视为过期需要重建）
+        $cachedHash = is_array($cached) ? (string)($cached['_hash'] ?? '') : '';
 
+        if (empty($cachedList) || $cachedHash !== $configHash) {
             $finalHooks = [];
             // 初始化钩子
-            foreach ($hooks as $hook) {
-                foreach ($hook as $values) {
+            foreach ($hooksConfig as $hook) {
+                foreach ((array)$hook as $values) {
                     if (class_exists($values)) {
                         $finalHooks[] = $values;
                     }
                 }
             }
 
+            // 指纹一起写进缓存，供下次比对
+            $finalHooks['_hash'] = $configHash;
             Cache::set('hooks', $finalHooks);
+        } else {
+            // 命中缓存，直接用，不再写盘
+            $finalHooks = $cachedList;
         }
+
+        // 指纹不是订阅者，订阅前摘掉
+        unset($finalHooks['_hash']);
 
         Event::subscribe($finalHooks);
     }
@@ -211,9 +227,14 @@ class Service extends \think\Service
             }
         }
 
-        // 更新缓存
+        // 更新缓存：hooks 缓存统一由 loadSubscribe() 维护。
+        // 旧逻辑拿 array_keys($config['hooks'])（钩子名）去比 array_keys($hooks)（类名列表），
+        // 两者恒不相等 → 每个请求都 unlink + 重写同一个缓存文件；20 多个 fpm 进程并发读写时
+        // 会读到残缺内容（返回 false），随后的 array_keys(false) 在框架启动阶段致命报错、整站 500
+        // （2026-12-10 排查修复）。下面只清理损坏的文件，命中缓存时不再删写。
         $hooks = Cache::get('hooks', []);
-        if (!empty(array_diff(array_keys($config['hooks']), array_keys($hooks)))) {
+        // 读出来不是数组说明缓存文件损坏，删掉让 loadSubscribe 重建
+        if (!is_array($hooks)) {
             Cache::delete('hooks');
         }
 
