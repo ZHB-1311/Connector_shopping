@@ -34,7 +34,15 @@
 └── start_swoole.php        # Swoole 导出任务服务（可选）
 ```
 
-##成品展示
+## 成品展示
+
+| 前台首页 | 前台分类筛选 |
+| --- | --- |
+| ![前台商城首页](docs/screenshots/front-home.png) | ![前台分类筛选页](docs/screenshots/front-cate-filter.png) |
+
+| 后台首页概览 | 后台新增商品 |
+| --- | --- |
+| ![后台首页概览](docs/screenshots/admin-dashboard.png) | ![后台新增商品页](docs/screenshots/admin-goods-add.png) |
 
 ## 环境要求
 
