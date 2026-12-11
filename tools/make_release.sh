@@ -26,6 +26,7 @@ mkdir -p "$OUT"
 echo "[1/4] 收集文件 -> $STAGE"
 tar -cf - -C "$SRC" \
   --exclude='./.git' --exclude='./.zcode' --exclude='./.idea' --exclude='./.vscode' \
+  --exclude='./.codeartsdoer' --exclude='./.zcodeignore' --exclude='./.security' \
   --exclude='./.env' --exclude='*/.env' --exclude='*/.env.*' \
   --exclude='./.user.ini' --exclude='*/.user.ini' --exclude='./public/.user.ini' \
   --exclude='./runtime' \
