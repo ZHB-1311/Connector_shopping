@@ -10,8 +10,8 @@ use addons\chat\model\ChatCustomer;
 use addons\chat\model\ChatLog;
 use addons\chat\model\ChatNowService;
 use addons\chat\model\ChatServiceLog;
-use app\model\order\Order;
-use app\model\user\User;
+use app\common\model\order\Order;
+use app\common\model\user\User;
 use app\PluginBaseController;
 use think\facade\Filesystem;
 

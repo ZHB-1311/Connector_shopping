@@ -12,16 +12,16 @@
 namespace app\index\service;
 
 use addons\coupon\service\CouponService;
-use app\model\goods\Goods;
-use app\model\goods\GoodsBrands;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsRuleItem;
-use app\model\goods\GoodsRuleTpl;
-use app\model\goods\GoodsRuleValue;
-use app\model\seller\Seller;
-use app\model\system\Purchase;
-use app\model\system\Supply;
-use app\service\UserService;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsRuleItem;
+use app\common\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsRuleValue;
+use app\common\model\seller\Seller;
+use app\common\model\system\Purchase;
+use app\common\model\system\Supply;
+use app\common\service\UserService;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
@@ -29,7 +29,7 @@ use think\db\Query;
 use think\facade\Db;
 use think\Model;
 use think\model\Collection;
-use app\model\system\WebsiteHot;
+use app\common\model\system\WebsiteHot;
 
 class CateService
 {
@@ -1030,7 +1030,7 @@ class CateService
 
         // 清仓配置批量预取：forDate 下面逐条调用 ClearanceService::config() 时默认一条 SQL 一次，
         // 一页 72 条就是 72 次单查；preload 一次 IN 取回，之后 config() 直接命中类内静态缓存。
-        \app\service\ClearanceService::preload($ids);
+        \app\common\service\ClearanceService::preload($ids);
 
         // 商品参数小标签：规格勾选为准，attrs 补额外参数（一次批量查，勿按商品逐条）
         $attrsMap = $ids ? goodsAttrRows($ids) : [];
@@ -1056,7 +1056,7 @@ class CateService
             $goodslist[$k]['cate_pname'] = $l1Id > 0 ? (string) ($cateNameMap[$l1Id] ?? '') : '';
             // 数据手册：普通用户给水印缓存地址，员工保持原文件（与详情页 epdf 同口径）
             if (!empty($v['epdf']) && !goods_viewer_is_staff()) {
-                $goodslist[$k]['epdf'] = \app\service\WatermarkService::mapUrlFor((string) $v['epdf'], 'pdf');
+                $goodslist[$k]['epdf'] = \app\common\service\WatermarkService::mapUrlFor((string) $v['epdf'], 'pdf');
             }
 
 
@@ -1112,26 +1112,26 @@ class CateService
             }
 
             // 自营清仓：列表卡片价格与详情口径一致（D-10），并带清仓标识
-            $clearanceCfg = \app\service\ClearanceService::config($gid);
-            if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+            $clearanceCfg = \app\common\service\ClearanceService::config($gid);
+            if (\app\common\service\ClearanceService::isPresent($clearanceCfg)) {
                 $rate = (float) $clearanceCfg['discount_rate'];
                 $px = (float) $goodslist[$k]['pricex'];
                 if ($px > 0) {
                     $goodslist[$k]['pricex_original'] = $goodslist[$k]['pricex'];
-                    $goodslist[$k]['pricex'] = \app\service\ClearanceService::trimPrice(
-                        \app\service\ClearanceService::calc($px, $rate)
+                    $goodslist[$k]['pricex'] = \app\common\service\ClearanceService::trimPrice(
+                        \app\common\service\ClearanceService::calc($px, $rate)
                     );
                 }
                 $goodslist[$k]['clearance'] = [
                     'rate' => number_format($rate, 4, '.', ''),
-                    'discount_text' => \app\service\ClearanceService::discountText($rate),
+                    'discount_text' => \app\common\service\ClearanceService::discountText($rate),
                     'is_featured' => intval($clearanceCfg['is_featured'] ?? 0),
                     'allow_purchase' => intval($clearanceCfg['allow_purchase'] ?? 0),
                     'original_price' => $goodslist[$k]['pricex_original'] ?? '',
                     'clearance_price' => $goodslist[$k]['pricex'],
                 ];
                 if (!empty($goodslist[$k]['listprice']) && is_array($goodslist[$k]['listprice'])) {
-                    $goodslist[$k]['listprice'] = \app\service\ClearanceService::applyLadder($goodslist[$k]['listprice'], $clearanceCfg);
+                    $goodslist[$k]['listprice'] = \app\common\service\ClearanceService::applyLadder($goodslist[$k]['listprice'], $clearanceCfg);
                 }
             }
 

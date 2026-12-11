@@ -8,9 +8,9 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\marketing;
+namespace app\common\model\marketing;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class SeckillActivityGoods extends BaseModel
 {

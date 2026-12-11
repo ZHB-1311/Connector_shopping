@@ -9,9 +9,10 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\system;
 
-use app\model\system\ComImages;
+use app\common\model\system\ComImages;
 
 class Ueditor extends Base
 {

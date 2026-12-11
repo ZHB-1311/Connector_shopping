@@ -5,9 +5,9 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\ClearanceService;
-use app\service\MarketService;
-use app\service\PurchaseService;
+use app\common\service\ClearanceService;
+use app\common\service\MarketService;
+use app\common\service\PurchaseService;
 use think\facade\Db;
 
 class WebMarket extends WebBase

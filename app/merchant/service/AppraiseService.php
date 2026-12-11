@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\order\OrderComment;
+use app\common\model\order\OrderComment;
 use think\db\exception\DbException;
 
 class AppraiseService

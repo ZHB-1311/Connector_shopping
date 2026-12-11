@@ -3,13 +3,13 @@
 namespace app\admin\service;
 
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
-use app\model\goods\Poster;
-use app\model\seller\Seller;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\Poster;
+use app\common\model\seller\Seller;
 use Exception;
 use think\facade\Db;
-use app\model\system\ComImages;
+use app\common\model\system\ComImages;
 
 class PosterService
 {

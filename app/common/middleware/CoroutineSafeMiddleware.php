@@ -1,5 +1,5 @@
 <?php
-namespace app\middleware;
+namespace app\common\middleware;
 
 use think\facade\Log;
 

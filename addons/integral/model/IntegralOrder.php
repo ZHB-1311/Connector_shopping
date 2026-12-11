@@ -10,8 +10,8 @@
 // +----------------------------------------------------------------------
 namespace addons\integral\model;
 
-use app\model\BaseModel;
-use app\model\seller\Seller;
+use app\common\model\BaseModel;
+use app\common\model\seller\Seller;
 
 class IntegralOrder extends BaseModel
 {

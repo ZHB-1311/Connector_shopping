@@ -5,7 +5,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\DecorationValidate;
-use app\model\system\Decoration;
+use app\common\model\system\Decoration;
 use think\exception\ValidateException;
 
 class DecorationService

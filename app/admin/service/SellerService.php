@@ -10,16 +10,16 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\goods\Goods;
-use app\model\seller\Seller;
-use app\model\seller\SellerCate;
-use app\model\seller\SellerType;
-use app\model\seller\SellerWithdrawLog;
-use app\model\system\SellerNode;
-use app\model\seller\SellerReg;
-use app\model\order\Order;
-use app\model\seller\SellerLog;
-use app\model\seller\SellerJoinApply;
+use app\common\model\goods\Goods;
+use app\common\model\seller\Seller;
+use app\common\model\seller\SellerCate;
+use app\common\model\seller\SellerType;
+use app\common\model\seller\SellerWithdrawLog;
+use app\common\model\system\SellerNode;
+use app\common\model\seller\SellerReg;
+use app\common\model\order\Order;
+use app\common\model\seller\SellerLog;
+use app\common\model\seller\SellerJoinApply;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use think\facade\Db;
 use think\facade\Filesystem;

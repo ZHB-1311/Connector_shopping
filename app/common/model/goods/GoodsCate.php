@@ -9,9 +9,9 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\model\goods;
+namespace app\common\model\goods;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class GoodsCate extends BaseModel
 {

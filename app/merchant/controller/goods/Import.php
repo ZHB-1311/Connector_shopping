@@ -1,11 +1,12 @@
 <?php
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\goods;
 
 use think\facade\Request;
 use think\Response;
 use app\merchant\service\ImportService;
 use think\facade\Filesystem;
-use app\model\goods\Goods;
+use app\common\model\goods\Goods;
 
 
 

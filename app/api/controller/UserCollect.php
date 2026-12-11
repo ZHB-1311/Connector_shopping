@@ -11,7 +11,7 @@
 
 namespace app\api\controller;
 
-use app\service\UserCollectService;
+use app\common\service\UserCollectService;
 
 class UserCollect extends Base
 {

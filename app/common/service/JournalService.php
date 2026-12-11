@@ -1,10 +1,10 @@
 <?php
-namespace  app\service;
-use app\model\goods\Goods;
-use app\model\goods\Journal;
-use app\model\goods\GoodsCate;
-use app\model\goods\JournalCate;
-use app\model\seller\Seller;
+namespace  app\common\service;
+use app\common\model\goods\Goods;
+use app\common\model\goods\Journal;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\JournalCate;
+use app\common\model\seller\Seller;
 
 class JournalService{
 

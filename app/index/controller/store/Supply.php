@@ -1,15 +1,16 @@
 <?php
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\store;
 
 use app\index\validate\SupplyValidate;
-use app\model\goods\GoodsCate;
-use app\model\seller\Seller;
-use app\model\system\SetCity;
-use app\model\system\Supply as SupplyModel;
-use app\model\user\User;
-use app\service\SupplyService;
-use app\service\TempService;
+use app\common\model\goods\GoodsCate;
+use app\common\model\seller\Seller;
+use app\common\model\system\SetCity;
+use app\common\model\system\Supply as SupplyModel;
+use app\common\model\user\User;
+use app\common\service\SupplyService;
+use app\common\service\TempService;
 use Exception;
 use think\exception\ValidateException;
 use think\facade\Cache;
@@ -1214,7 +1215,7 @@ private function getMockSuppliers($productType)
 
         try {
             // Get the purchase information (assuming entityId is the purchase ID)
-            $supply = \app\model\system\Supply::find($entityId);
+            $supply = \app\common\model\system\Supply::find($entityId);
             if (!$supply) {
                 return json(['success' => false, 'message' => '信息不存在']);
             }
@@ -1265,7 +1266,7 @@ private function getMockSuppliers($productType)
             return json(['success' => false, 'message' => '请输入有效的手机号码']);
         }
 
-        $supply = \app\model\system\Supply::find($entityId);
+        $supply = \app\common\model\system\Supply::find($entityId);
 
         try {
             // 获取网站配置

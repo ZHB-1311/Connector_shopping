@@ -10,9 +10,9 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\goods\SellerGoodsAttrTpl;
-use app\model\seller\Seller;
-use app\service\GoodsAttrTplService;
+use app\common\model\goods\SellerGoodsAttrTpl;
+use app\common\model\seller\Seller;
+use app\common\service\GoodsAttrTplService;
 use think\db\exception\DbException;
 
 class GoodsAttrService

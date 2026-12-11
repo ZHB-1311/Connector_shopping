@@ -10,11 +10,11 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\order\Order;
-use app\model\seller\Seller;
-use app\model\seller\SellerPreSettle;
-use app\model\seller\SellerSettleDetail;
-use app\model\seller\SellerWithdrawLog;
+use app\common\model\order\Order;
+use app\common\model\seller\Seller;
+use app\common\model\seller\SellerPreSettle;
+use app\common\model\seller\SellerSettleDetail;
+use app\common\model\seller\SellerWithdrawLog;
 use think\facade\Db;
 use think\facade\Log;
 

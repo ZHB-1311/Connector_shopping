@@ -10,7 +10,7 @@ return [
     // 允许跨域
     \think\middleware\AllowCrossDomain::class,
     \think\middleware\LoadLangPack::class,
-      \app\middleware\CoroutineSafeMiddleware::class,
+      \app\common\middleware\CoroutineSafeMiddleware::class,
     // Zipkin 全链路追踪（设置 ZIPKIN_ENDPOINT 环境变量后生效）
-    \app\middleware\ZipkinTraceMiddleware::class,
+    \app\common\middleware\ZipkinTraceMiddleware::class,
 ];

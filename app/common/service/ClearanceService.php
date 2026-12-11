@@ -5,7 +5,7 @@
 // | 规则：清仓价 = 梯度价 × discount_rate（4 位），单价 3 位 half-up，
 // |       最低 0.001（原价 > 0 时），面议（0）不参与折扣。
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 

@@ -9,7 +9,8 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\goods;
 
 
 use app\merchant\service\PosterService;

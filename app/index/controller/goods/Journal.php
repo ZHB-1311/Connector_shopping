@@ -1,10 +1,11 @@
 <?php
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
 
-use app\service\JournalService;
-use app\service\ExcleService;
+use app\common\service\JournalService;
+use app\common\service\ExcleService;
 use think\facade\View;
 
 class Journal extends Base

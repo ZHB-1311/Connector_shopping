@@ -5,7 +5,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\AnnouncementService;
+use app\common\service\AnnouncementService;
 
 class WebAnnouncement extends WebBase
 {

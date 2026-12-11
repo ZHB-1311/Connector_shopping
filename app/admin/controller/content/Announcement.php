@@ -2,9 +2,10 @@
 // +----------------------------------------------------------------------
 // | 商城公告（后台管理接口）
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\content;
 
-use app\service\AnnouncementService;
+use app\common\service\AnnouncementService;
 
 class Announcement extends Base
 {

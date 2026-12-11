@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace strategy\pay\impl;
 
-use app\model\user\User;
+use app\common\model\user\User;
 use strategy\pay\PayInterface;
 use Yansongda\Pay\Pay;
 

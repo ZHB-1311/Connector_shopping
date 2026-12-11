@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\user;
 
 use app\admin\service\UserGroupService;
-use app\model\user\UserGroup as UserGroupModel;
+use app\common\model\user\UserGroup as UserGroupModel;
 
 class UserGroup extends Base
 {

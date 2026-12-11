@@ -1,15 +1,16 @@
 <?php
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
-use app\service\QuotationService;
+use app\common\service\QuotationService;
 use Exception;
 use think\facade\View;
 use think\Request;
 use think\facade\Filesystem;
-use app\model\info\Quotation as QuotationModel;
-use app\service\TempService;
-use app\model\system\Purchase;
+use app\common\model\info\Quotation as QuotationModel;
+use app\common\service\TempService;
+use app\common\model\system\Purchase;
 
 class Quotation extends Base
 {

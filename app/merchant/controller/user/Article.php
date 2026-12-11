@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\user;
 
 use app\merchant\service\ArticleService;
-use app\model\system\Article as ArticleModel;
+use app\common\model\system\Article as ArticleModel;
 
 class Article extends Base
 {

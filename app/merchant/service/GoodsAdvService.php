@@ -2,8 +2,8 @@
 
 namespace app\merchant\service;
 
-use app\model\system\WebsiteHot;
-use app\model\goods\Goods;
+use app\common\model\system\WebsiteHot;
+use app\common\model\goods\Goods;
 use think\facade\Db;
 
 class GoodsAdvService

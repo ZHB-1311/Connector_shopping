@@ -8,13 +8,14 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
-use app\service\OrderRefundService;
-use app\service\UserOrderService;
+use app\common\service\OrderRefundService;
+use app\common\service\UserOrderService;
 use think\facade\View;
-use app\service\MessageService;
-use app\model\user\UserMessage;
+use app\common\service\MessageService;
+use app\common\model\user\UserMessage;
 
 class UserOrder extends Base
 {
@@ -22,7 +23,7 @@ class UserOrder extends Base
     {
         parent::initialize();
         pcLoginCheck();
-        $userModel = new \app\model\user\User();
+        $userModel = new \app\common\model\user\User();
         $info = $userModel->findOne([
             'id' => session('home_user_id')
         ])['data'];

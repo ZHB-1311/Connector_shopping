@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\user\UserFootprint;
-use app\model\user\UserPv;
+use app\common\model\user\UserFootprint;
+use app\common\model\user\UserPv;
 
 class FootprintService
 {

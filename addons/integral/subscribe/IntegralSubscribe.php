@@ -11,9 +11,9 @@
 
 namespace addons\integral\subscribe;
 
-use app\model\order\Order;
-use app\model\user\User;
-use app\model\user\UserIntegralLog;
+use app\common\model\order\Order;
+use app\common\model\user\User;
+use app\common\model\user\UserIntegralLog;
 
 class IntegralSubscribe
 {

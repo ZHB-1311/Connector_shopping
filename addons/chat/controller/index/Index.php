@@ -14,9 +14,9 @@ namespace addons\chat\controller\index;
 use addons\chat\model\ChatLog;
 use addons\chat\service\CustomerService;
 use app\BaseController;
-use app\model\goods\Goods;
-use app\model\system\Customer;
-use app\model\user\User;
+use app\common\model\goods\Goods;
+use app\common\model\system\Customer;
+use app\common\model\user\User;
 
 class Index extends BaseController
 {

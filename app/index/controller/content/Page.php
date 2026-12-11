@@ -8,13 +8,14 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\content;
 
-use app\service\StoreService;
+use app\common\service\StoreService;
 use think\facade\View;
-use app\service\TempService;
+use app\common\service\TempService;
 use think\Request;
-use app\model\seller\SellerReg;
+use app\common\model\seller\SellerReg;
 
 class Page extends Base
 {

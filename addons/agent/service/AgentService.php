@@ -13,8 +13,8 @@ namespace addons\agent\service;
 
 use addons\agent\model\AgentUser;
 use addons\agent\validate\AgentSettingValidate;
-use app\model\system\SysSetting;
-use app\model\user\User;
+use app\common\model\system\SysSetting;
+use app\common\model\user\User;
 use EasyWeChat\Factory;
 use EasyWeChat\Kernel\Http\StreamResponse;
 use think\db\exception\DbException;

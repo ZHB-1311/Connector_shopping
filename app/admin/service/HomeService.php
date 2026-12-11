@@ -10,9 +10,9 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\order\Order;
-use app\model\user\User;
-use app\model\user\UserPv;
+use app\common\model\order\Order;
+use app\common\model\user\User;
+use app\common\model\user\UserPv;
 use think\facade\Db;
 
 class HomeService

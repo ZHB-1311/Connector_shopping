@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\LabelService;
-use app\model\user\UserLabel;
+use app\common\model\user\UserLabel;
 
 class Label extends Base
 {

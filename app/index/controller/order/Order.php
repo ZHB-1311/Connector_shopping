@@ -9,9 +9,10 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\order;
 
-use app\service\OrderService;
+use app\common\service\OrderService;
 use think\facade\View;
 
 class Order extends Base

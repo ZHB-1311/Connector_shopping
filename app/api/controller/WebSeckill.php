@@ -6,7 +6,7 @@ namespace app\api\controller;
 
 use addons\seckill\service\OrderService;
 use addons\seckill\service\SeckillService;
-use app\model\goods\Goods;
+use app\common\model\goods\Goods;
 use think\facade\Db;  
 
 class WebSeckill extends WebBase

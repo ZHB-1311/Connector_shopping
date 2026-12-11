@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\order\Order;
+use app\common\model\order\Order;
 use think\facade\Db;
 
 class HomeService

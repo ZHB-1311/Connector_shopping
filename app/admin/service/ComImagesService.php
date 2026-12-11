@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\system\ComImages;
+use app\common\model\system\ComImages;
 use strategy\store\StoreProvider;
 use think\db\exception\DbException;
 

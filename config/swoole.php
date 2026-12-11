@@ -1,5 +1,10 @@
 <?php
 
+// 无 swoole 扩展的环境（如 Windows 本地、php-fpm）返回空配置，避免未定义常量报错；仅 swoole 常驻进程实际使用本文件
+if (!extension_loaded('swoole')) {
+    return [];
+}
+
 return [
     'server' => [
         'host' => '0.0.0.0',

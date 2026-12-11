@@ -9,10 +9,10 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\service;
+namespace app\common\service;
 
 use app\api\validate\UserCollectionValidate;
-use app\model\user\UserCollection;
+use app\common\model\user\UserCollection;
 use think\exception\ValidateException;
 
 

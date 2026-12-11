@@ -8,13 +8,14 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\goods;
 use app\merchant\service\GoodsService;
 use app\merchant\service\ImportService;
 use app\merchant\service\ExportService;
 use app\merchant\service\ProductExchangeService;
-use app\model\goods\Goods as GoodsModel;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\Goods as GoodsModel;
+use app\common\model\goods\GoodsCate;
 use think\facade\Filesystem;
 use think\facade\Request;
 

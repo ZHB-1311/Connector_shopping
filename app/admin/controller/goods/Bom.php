@@ -2,7 +2,8 @@
 // +----------------------------------------------------------------------
 // | BOM 配单管理（后台）
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\BomService;
 

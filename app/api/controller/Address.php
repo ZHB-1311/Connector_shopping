@@ -11,7 +11,7 @@
 namespace app\api\controller;
 
 use app\admin\service\CityService;
-use app\service\AddressService;
+use app\common\service\AddressService;
 
 class Address extends Base
 {

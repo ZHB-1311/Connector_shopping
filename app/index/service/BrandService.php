@@ -11,12 +11,12 @@
 
 namespace app\index\service;
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
 use think\facade\Route;
-use app\model\goods\GoodsRuleTpl;
-use app\model\goods\GoodsRule;
-use app\model\goods\GoodsBrands  as goodsBrandsModel;
+use app\common\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsRule;
+use app\common\model\goods\GoodsBrands  as goodsBrandsModel;
 
 
 class BrandService

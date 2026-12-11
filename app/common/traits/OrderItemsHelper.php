@@ -9,10 +9,10 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\traits;
+namespace app\common\traits;
 
-use app\model\order\Order;
-use app\model\order\OrderItem;
+use app\common\model\order\Order;
+use app\common\model\order\OrderItem;
 
 /**
  * 订单商品明细 / 收货地址 JSON 读写助手

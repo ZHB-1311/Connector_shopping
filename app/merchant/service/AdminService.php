@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\system\SellerRole;
+use app\common\model\system\SellerRole;
 
 /**
  * 商户端「管理员（子账号）」管理

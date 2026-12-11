@@ -8,11 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 
-use app\model\user\User;
-use app\model\user\UserBalanceLog;
+use app\common\model\user\User;
+use app\common\model\user\UserBalanceLog;
 use think\db\exception\DbException;
 
 class BalanceLogService

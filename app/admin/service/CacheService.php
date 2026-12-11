@@ -213,7 +213,7 @@ class CacheService
                     // 水印缓存清理后同步换 URL，否则浏览器 30 天强缓存会继续显示旧图
                     if ($key === 'watermark_cache' && $bumpWmVer) {
                         // 写入 runtime/wm_cache_ver，全站图片/PDF/缩略图地址随之变化
-                        $newVer = \app\service\WatermarkService::bumpCacheVersion();
+                        $newVer = \app\common\service\WatermarkService::bumpCacheVersion();
                         $item['msg'] = "已删除 {$deleted} 个文件；图片版本号已更新为 {$newVer}，用户端会重新拉取";
                     } else {
                         $item['msg'] = "已删除 {$deleted} 个文件";
@@ -406,7 +406,7 @@ class CacheService
         // 真正删除时才需要提升版本号 / 清体积统计缓存
         if (!$dry) {
             if ($bumpWmVer && in_array('watermark_cache', $keys, true)) {
-                \app\service\WatermarkService::bumpCacheVersion();
+                \app\common\service\WatermarkService::bumpCacheVersion();
                 // 版本号变了，含图片 URL 的接口缓存也要一起失效
                 bumpCateCache();
             }

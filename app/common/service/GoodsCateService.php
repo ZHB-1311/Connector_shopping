@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
 
 class GoodsCateService
 {

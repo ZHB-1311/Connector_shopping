@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\goods\GoodsEnsure;
+use app\common\model\goods\GoodsEnsure;
 use think\facade\Db;
 
 class GoodsEnsureService

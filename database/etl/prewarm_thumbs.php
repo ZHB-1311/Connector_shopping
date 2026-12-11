@@ -82,7 +82,7 @@ while (true) {
         }
 
         // 普通用户视角的展示地址（水印缓存地址）
-        $mapped = \app\service\WatermarkService::mapUrl($url);
+        $mapped = \app\common\service\WatermarkService::mapUrl($url);
         if ($mapped === '') {
             $stats['skip_other']++;
             continue;
@@ -101,7 +101,7 @@ while (true) {
             }
         }
 
-        $thumbUrl = \app\service\ThumbService::url($mapped, WIDTH);
+        $thumbUrl = \app\common\service\ThumbService::url($mapped, WIDTH);
         $cacheAbs = thumbCachePath($thumbUrl);
         if ($cacheAbs === null) {
             $stats['skip_other']++;
@@ -116,7 +116,7 @@ while (true) {
             continue;
         }
 
-        $made = \app\service\ThumbService::ensureFile($mapped, WIDTH);
+        $made = \app\common\service\ThumbService::ensureFile($mapped, WIDTH);
         if ($made !== null && is_file($made)) {
             $stats['made']++;
         } else {
@@ -155,7 +155,7 @@ printf(
 /** /storage/thumb/400/xxx.webp → public/storage/thumb/400/xxx.webp */
 function thumbCachePath(string $thumbUrl)
 {
-    $prefix = \app\service\ThumbService::URL_PREFIX . '/';
+    $prefix = \app\common\service\ThumbService::URL_PREFIX . '/';
     if (strpos($thumbUrl, $prefix) !== 0) {
         return null;
     }

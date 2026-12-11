@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\WebsiteSliderValidate;
-use app\model\system\WebsiteSlider;
+use app\common\model\system\WebsiteSlider;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

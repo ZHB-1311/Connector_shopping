@@ -3,7 +3,8 @@
 // | 后台：信息管理
 // | 文档：docs/prd/电子元件交易模块-PRD.md 第 13、17.3 章
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\seller;
 
 use app\admin\service\MarketAdminService;
 use think\facade\Db;

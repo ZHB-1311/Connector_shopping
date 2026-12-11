@@ -13,7 +13,7 @@ namespace addons\coupon\subscribe;
 
 use addons\coupon\model\Coupon;
 use addons\coupon\model\CouponReceiveLog;
-use app\model\order\Order;
+use app\common\model\order\Order;
 use think\facade\Db;
 use think\facade\Log;
 

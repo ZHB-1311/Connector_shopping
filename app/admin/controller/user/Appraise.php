@@ -8,10 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\user;
 
 use app\admin\service\AppraiseService;
-use app\model\order\OrderComment;
+use app\common\model\order\OrderComment;
 
 class Appraise extends Base
 {

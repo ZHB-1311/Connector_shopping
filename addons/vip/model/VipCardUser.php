@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\vip\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class VipCardUser extends BaseModel
 {

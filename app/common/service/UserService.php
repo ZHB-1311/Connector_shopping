@@ -8,32 +8,32 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use addons\coupon\model\CouponReceiveLog;
 use addons\vip\model\VipCardUser;
-use app\model\goods\GoodsCate;
-use app\model\order\Order;
-use app\model\order\OrderRefund;
-use app\model\seller\SellerJoinApply;
-use app\model\system\Plugins;
-use app\model\user\User;
-use app\model\user\UserCollection;
-use app\model\user\UserIntegralLog;
-use app\model\user\UserLevel;
-use app\model\user\UserGroup;
+use app\common\model\goods\GoodsCate;
+use app\common\model\order\Order;
+use app\common\model\order\OrderRefund;
+use app\common\model\seller\SellerJoinApply;
+use app\common\model\system\Plugins;
+use app\common\model\user\User;
+use app\common\model\user\UserCollection;
+use app\common\model\user\UserIntegralLog;
+use app\common\model\user\UserLevel;
+use app\common\model\user\UserGroup;
 use think\db\exception\DataNotFoundException;
 use think\facade\Db;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
-use app\model\info\CompanyLicense;
-use app\model\user\UserMessage;
-use app\model\user\UserPv;
-use app\model\goods\Goods;
-use app\model\seller\Seller;
-use app\model\system\SellerNode;
-use app\model\system\BomTemp;
-use app\model\user\Invoice;
+use app\common\model\info\CompanyLicense;
+use app\common\model\user\UserMessage;
+use app\common\model\user\UserPv;
+use app\common\model\goods\Goods;
+use app\common\model\seller\Seller;
+use app\common\model\system\SellerNode;
+use app\common\model\system\BomTemp;
+use app\common\model\user\Invoice;
 
 class UserService
 {

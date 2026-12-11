@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use app\api\validate\AddressValidate;
-use app\model\user\UserAddress;
+use app\common\model\user\UserAddress;
 use think\exception\ValidateException;
 
 class AddressService

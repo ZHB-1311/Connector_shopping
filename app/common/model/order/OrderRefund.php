@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\order;
+namespace app\common\model\order;
 
-use app\model\BaseModel;
-use app\model\seller\Seller;
+use app\common\model\BaseModel;
+use app\common\model\seller\Seller;
 
 class OrderRefund extends BaseModel
 {

@@ -1,12 +1,13 @@
 <?php
 
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
 
 use think\facade\Request;
-use app\model\user\UserMessage;
-use app\service\MessageService;
+use app\common\model\user\UserMessage;
+use app\common\service\MessageService;
 
 class Message extends Base
 {

@@ -12,8 +12,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\PluginValidate;
-use app\model\system\AdminNode;
-use app\model\system\Plugins;
+use app\common\model\system\AdminNode;
+use app\common\model\system\Plugins;
 use think\exception\ValidateException;
 use think\facade\App;
 use utils\SparkTools;

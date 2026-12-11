@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\OrderService;
+use app\common\service\OrderService;
 
 class Order extends Base
 {

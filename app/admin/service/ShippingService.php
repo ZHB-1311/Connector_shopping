@@ -11,12 +11,12 @@
 namespace app\admin\service;
 
 use app\admin\validate\ShippingTemplatesValidate;
-use app\model\system\ShippingTemplates;
+use app\common\model\system\ShippingTemplates;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 use think\exception\ValidateException;
-use app\model\system\SetCity;
+use app\common\model\system\SetCity;
 use think\facade\Db;
 
 class ShippingService

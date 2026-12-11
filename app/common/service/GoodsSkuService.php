@@ -10,7 +10,7 @@
 // | id 缺省时以数组下标代替（历史表为空，尚无真实数据）。
 // | 详见 docs/db/README.md
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 

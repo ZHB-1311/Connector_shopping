@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\GoodsCateService;
-use app\model\goods\GoodsCate as GoodsCateModel;
+use app\common\model\goods\GoodsCate as GoodsCateModel;
 use think\facade\Db;
 class GoodsCate extends Base
 {

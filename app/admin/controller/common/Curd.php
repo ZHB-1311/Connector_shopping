@@ -8,9 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\common;
 
-use app\model\system\AdminNode;
+use app\common\model\system\AdminNode;
 use think\facade\Db;
 use think\facade\View;
 

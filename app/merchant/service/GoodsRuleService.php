@@ -10,12 +10,12 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\goods\Goods;
-use app\service\GoodsSkuService;
-use app\model\goods\GoodsRuleTpl;
+use app\common\model\goods\Goods;
+use app\common\service\GoodsSkuService;
+use app\common\model\goods\GoodsRuleTpl;
 use think\db\exception\DbException;
-use app\model\goods\GoodsRuleItem;
-use app\model\goods\GoodsRuleValues;
+use app\common\model\goods\GoodsRuleItem;
+use app\common\model\goods\GoodsRuleValues;
 
 class GoodsRuleService
 {

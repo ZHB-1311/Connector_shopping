@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\wechat\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class WechatReply extends BaseModel
 {

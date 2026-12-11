@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\MessageService;
+use app\common\service\MessageService;
 
 class WebMessage extends WebBase
 {

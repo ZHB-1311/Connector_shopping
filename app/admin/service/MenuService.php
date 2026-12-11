@@ -12,7 +12,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\AdminNodeValidate;
-use app\model\system\AdminNode;
+use app\common\model\system\AdminNode;
 use think\exception\ValidateException;
 
 class MenuService

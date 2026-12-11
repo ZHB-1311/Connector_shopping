@@ -11,7 +11,7 @@
 namespace app\api\controller;
 
 use app\BaseController;
-use app\service\GoodsCateService;
+use app\common\service\GoodsCateService;
 use think\App;
 
 class GoodsCate extends BaseController

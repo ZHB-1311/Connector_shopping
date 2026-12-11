@@ -8,7 +8,7 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+namespace app\merchant\controller\user;
 
 use app\BaseController;
 use app\merchant\service\LoginService;

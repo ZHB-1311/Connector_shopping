@@ -2,8 +2,8 @@
 
 namespace app\admin\service;
 
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsRuleTpl;
 use think\facade\Db;
 
 /**

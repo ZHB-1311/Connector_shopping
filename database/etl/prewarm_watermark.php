@@ -114,7 +114,7 @@ foreach ($dirs as $i => $dir) {
         $cacheName = ($dirPart !== '.' ? $dirPart . '/' : '')
             . pathinfo($rel, PATHINFO_FILENAME) . '_watermark'
             . ($extRaw !== '' ? '.' . $extRaw : '');
-        if (is_file(\app\service\WatermarkService::cachePath($cacheName))) {
+        if (is_file(\app\common\service\WatermarkService::cachePath($cacheName))) {
             $stats['have']++;
             continue;
         }
@@ -136,7 +136,7 @@ foreach ($dirs as $i => $dir) {
 
         try {
             // ensureCacheFileRaw：传「原图原始路径」，缓存缺失就合成（图片 GD / PDF FPDI，失败回退复制原文件）
-            $made = \app\service\WatermarkService::ensureCacheFileRaw($rel);
+            $made = \app\common\service\WatermarkService::ensureCacheFileRaw($rel);
             if ($made !== null && is_file($made)) {
                 $stats['made']++;
             } else {

@@ -11,22 +11,22 @@
 
 namespace app\index\service;
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
-use app\model\seller\Seller;
-use app\model\seller\SellerCate;
-use app\model\seller\SellerType;
-use app\model\system\Article;
-use app\model\system\ArticleCate;
-use app\model\goods\GoodsBrands;
-use app\model\system\WebsiteSlider;
-use app\model\system\WebsiteAdv;
-use app\model\user\UserAgreement;
-use app\model\system\Purchase;
-use app\model\system\Supply;
-use app\model\BaseModel;
-use app\model\system\Partner;
-use app\model\user\User;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
+use app\common\model\seller\Seller;
+use app\common\model\seller\SellerCate;
+use app\common\model\seller\SellerType;
+use app\common\model\system\Article;
+use app\common\model\system\ArticleCate;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\system\WebsiteSlider;
+use app\common\model\system\WebsiteAdv;
+use app\common\model\user\UserAgreement;
+use app\common\model\system\Purchase;
+use app\common\model\system\Supply;
+use app\common\model\BaseModel;
+use app\common\model\system\Partner;
+use app\common\model\user\User;
 
 
 

@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\LabelValidate;
-use app\model\system\HotSearch;
-use app\model\user\UserLabel;
+use app\common\model\system\HotSearch;
+use app\common\model\user\UserLabel;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

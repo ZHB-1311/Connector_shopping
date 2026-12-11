@@ -11,7 +11,7 @@
 namespace app\merchant\service;
 
 use app\merchant\validate\SellerRoleValidate;
-use app\model\system\SellerRole;
+use app\common\model\system\SellerRole;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

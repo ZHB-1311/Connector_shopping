@@ -8,27 +8,27 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use addons\coupon\model\CouponReceiveLog;
 use app\index\validate\ApplyValidate;
-use app\model\goods\Goods;
-use app\model\system\Article;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsBrands;
-use app\model\goods\SellerGoodsCate;
-use app\model\goods\SellerGoodsCateRelation;
-use app\model\marketing\Coupon;
-use app\model\seller\Seller;
-use app\model\seller\SellerCate;
-use app\model\seller\SellerFollowUser;
-use app\model\seller\SellerJoinApply;
-use app\model\seller\SellerType;
-use app\model\goods\Journal;
+use app\common\model\goods\Goods;
+use app\common\model\system\Article;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\goods\SellerGoodsCate;
+use app\common\model\goods\SellerGoodsCateRelation;
+use app\common\model\marketing\Coupon;
+use app\common\model\seller\Seller;
+use app\common\model\seller\SellerCate;
+use app\common\model\seller\SellerFollowUser;
+use app\common\model\seller\SellerJoinApply;
+use app\common\model\seller\SellerType;
+use app\common\model\goods\Journal;
 use think\exception\ValidateException;
 use think\facade\Db;
 use think\facade\Log;
-use app\model\user\UserMessage;
+use app\common\model\user\UserMessage;
 
 
 
@@ -1968,7 +1968,7 @@ $ins = arrayReturnString($cateStr);
             $goodslist[$k]['cate_name'] = (string) ($cateNameMap[intval($v['cate_id'] ?? 0)] ?? '');
             // 数据手册：普通用户给水印缓存地址，员工保留原文件，不绕过水印
             if (!empty($v['epdf']) && !goods_viewer_is_staff()) {
-                $goodslist[$k]['epdf'] = \app\service\WatermarkService::mapUrlFor((string) $v['epdf'], 'pdf');
+                $goodslist[$k]['epdf'] = \app\common\service\WatermarkService::mapUrlFor((string) $v['epdf'], 'pdf');
             }
 
             $base =  getConfByType('base');
@@ -1976,19 +1976,19 @@ $ins = arrayReturnString($cateStr);
             $goodslist[$k]['pricex'] = sprintf("%.2f", $v['price']*$base['price1'])??'面议';
 
             // 自营清仓：店铺列表价格与详情一致（D-10）
-            $clearanceCfg = \app\service\ClearanceService::config((int) ($v['goods_id'] ?? $v['id'] ?? 0));
-            if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+            $clearanceCfg = \app\common\service\ClearanceService::config((int) ($v['goods_id'] ?? $v['id'] ?? 0));
+            if (\app\common\service\ClearanceService::isPresent($clearanceCfg)) {
                 $rate = (float) $clearanceCfg['discount_rate'];
                 $px = (float) $goodslist[$k]['pricex'];
                 if ($px > 0) {
                     $goodslist[$k]['pricex_original'] = $goodslist[$k]['pricex'];
-                    $goodslist[$k]['pricex'] = \app\service\ClearanceService::trimPrice(
-                        \app\service\ClearanceService::calc($px, $rate)
+                    $goodslist[$k]['pricex'] = \app\common\service\ClearanceService::trimPrice(
+                        \app\common\service\ClearanceService::calc($px, $rate)
                     );
                 }
                 $goodslist[$k]['clearance'] = [
                     'rate' => number_format($rate, 4, '.', ''),
-                    'discount_text' => \app\service\ClearanceService::discountText($rate),
+                    'discount_text' => \app\common\service\ClearanceService::discountText($rate),
                     'is_featured' => intval($clearanceCfg['is_featured'] ?? 0),
                     'allow_purchase' => intval($clearanceCfg['allow_purchase'] ?? 0),
                 ];

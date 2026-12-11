@@ -8,10 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\order;
 
 use app\merchant\service\OrderService;
-use app\model\order\OrderStatusChange;
+use app\common\model\order\OrderStatusChange;
 use think\facade\Db;
 
 class Order extends Base
@@ -71,7 +72,7 @@ class Order extends Base
     /**
      * 删除订单
      */
-    public function del(\app\model\order\Order $orderModel)
+    public function del(\app\common\model\order\Order $orderModel)
     {
         $orderModel->where('id', input('param.id'))->update([
             'is_del' => 2

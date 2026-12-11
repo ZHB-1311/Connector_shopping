@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\content;
 
 use app\admin\service\ArticleService;
-use app\model\system\Article as ArticleModel;
+use app\common\model\system\Article as ArticleModel;
 
 class Article extends Base
 {
@@ -27,7 +28,7 @@ class Article extends Base
     /**
      * 添加
      */
-    public function add(ArticleService $articleService, \app\model\system\ArticleCate $articleCateModel)
+    public function add(ArticleService $articleService, \app\common\model\system\ArticleCate $articleCateModel)
     {
         if (request()->isPost()) {
 
@@ -42,7 +43,7 @@ class Article extends Base
     /**
      * 编辑
      */
-    public function edit(ArticleService $articleService, \app\model\system\ArticleCate $articleCateModel, ArticleModel $articleModel)
+    public function edit(ArticleService $articleService, \app\common\model\system\ArticleCate $articleCateModel, ArticleModel $articleModel)
     {
         if (request()->isPost()) {
 

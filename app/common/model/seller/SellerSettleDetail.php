@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\seller;
+namespace app\common\model\seller;
 
-use app\model\BaseModel;
-use app\model\order\Order;
+use app\common\model\BaseModel;
+use app\common\model\order\Order;
 
 class SellerSettleDetail extends BaseModel
 {

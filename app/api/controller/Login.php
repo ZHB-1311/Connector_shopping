@@ -12,7 +12,7 @@ namespace app\api\controller;
 
 use app\api\service\LoginService;
 use app\BaseController;
-use app\model\user\UserAgreement;
+use app\common\model\user\UserAgreement;
 
 class Login extends BaseController
 {

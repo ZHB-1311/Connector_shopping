@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\order;
 
 use app\admin\service\ExpressService;
-use app\model\system\SetExpress;
+use app\common\model\system\SetExpress;
 
 class Express extends Base
 {

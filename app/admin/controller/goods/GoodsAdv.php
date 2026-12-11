@@ -1,9 +1,10 @@
 <?php
 
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 use app\admin\service\GoodsAdvService;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\GoodsCate;
 
 class goodsAdv extends Base
 {

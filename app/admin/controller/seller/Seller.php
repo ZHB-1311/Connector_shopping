@@ -8,7 +8,8 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\admin\controller;//商户管理
+use app\admin\controller\Base;
+namespace app\admin\controller\seller;//商户管理
 
 use app\admin\service\SellerJoinApplyService;//入驻申请
 use app\admin\service\SellerExchangeService;//商户兑换服务

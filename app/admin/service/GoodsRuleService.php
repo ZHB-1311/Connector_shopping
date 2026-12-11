@@ -2,10 +2,10 @@
 
 namespace app\admin\service;
 
-use app\model\goods\GoodsRuleTpl;
-use app\model\goods\GoodsRuleItem;
-use app\model\goods\GoodsRuleValues;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsRuleItem;
+use app\common\model\goods\GoodsRuleValues;
+use app\common\model\goods\GoodsCate;
 use think\facade\Db;
 
 class GoodsRuleService

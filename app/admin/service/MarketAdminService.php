@@ -5,8 +5,8 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\service\MarketService;
-use app\service\PurchaseService;
+use app\common\service\MarketService;
+use app\common\service\PurchaseService;
 use think\facade\Db;
 use think\facade\Log;
 

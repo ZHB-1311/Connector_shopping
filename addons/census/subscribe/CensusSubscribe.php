@@ -12,10 +12,10 @@ namespace addons\census\subscribe;
 
 use addons\census\model\CensusGoods;
 use addons\census\model\CensusGoodsDetail;
-use app\model\goods\Goods;
-use app\model\order\OrderRefund;
-use app\model\user\UserPv;
-use app\service\GoodsSkuService;
+use app\common\model\goods\Goods;
+use app\common\model\order\OrderRefund;
+use app\common\model\user\UserPv;
+use app\common\service\GoodsSkuService;
 
 class CensusSubscribe
 {

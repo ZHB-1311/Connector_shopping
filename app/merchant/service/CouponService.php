@@ -11,10 +11,10 @@
 namespace app\merchant\service;
 
 use app\merchant\validate\CouponValidate;
-use app\model\goods\Goods;
-use app\model\marketing\Coupon;
-use app\model\marketing\CouponGoods;
-use app\model\marketing\CouponReceiveLog;
+use app\common\model\goods\Goods;
+use app\common\model\marketing\Coupon;
+use app\common\model\marketing\CouponGoods;
+use app\common\model\marketing\CouponReceiveLog;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\facade\Db;

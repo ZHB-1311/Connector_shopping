@@ -8,11 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\system\Article;
-use app\model\system\ArticleCate;
-use app\model\system\WebsiteAdv;
+use app\common\model\system\Article;
+use app\common\model\system\ArticleCate;
+use app\common\model\system\WebsiteAdv;
 class ArticleService
 {
 

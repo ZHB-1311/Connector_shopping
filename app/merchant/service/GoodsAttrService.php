@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\goods\SellerGoodsAttrTpl;
+use app\common\model\goods\SellerGoodsAttrTpl;
 use think\db\exception\DbException;
 
 class GoodsAttrService

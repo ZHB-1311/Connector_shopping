@@ -1,5 +1,5 @@
 <?php
-namespace app\model\info;
+namespace app\common\model\info;
 
 use think\Model;
 

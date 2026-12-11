@@ -11,7 +11,7 @@
 
 namespace app\api\subscribe;
 
-use app\model\seller\SellerPreSettle;
+use app\common\model\seller\SellerPreSettle;
 
 class EventSubscribe
 {

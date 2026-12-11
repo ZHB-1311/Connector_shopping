@@ -2,7 +2,8 @@
 // +----------------------------------------------------------------------
 // | 平台后台「待办提醒」接口
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\user;
 
 use app\admin\service\NoticeService;
 

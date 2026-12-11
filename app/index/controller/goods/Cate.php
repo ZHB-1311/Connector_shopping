@@ -8,13 +8,14 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
 use app\index\service\CateService;
-use app\model\goods\GoodsBrands;
-use app\model\seller\Seller;
-use app\model\goods\GoodsCate;
-use app\service\UserService;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\seller\Seller;
+use app\common\model\goods\GoodsCate;
+use app\common\service\UserService;
 use think\facade\View;
 
 class Cate extends Base

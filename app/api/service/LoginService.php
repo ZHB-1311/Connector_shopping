@@ -12,7 +12,7 @@ namespace app\api\service;
 
 use app\admin\validate\LoginValidate;
 use app\api\validate\UserValidate;
-use app\model\user\User;
+use app\common\model\user\User;
 use EasyWeChat\Factory;
 use EasyWeChat\Kernel\Exceptions\HttpException;
 use EasyWeChat\Kernel\Exceptions\InvalidArgumentException;
@@ -311,13 +311,13 @@ class LoginService
             $url = "https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=$token";
 
             $curl = curl_init();
-            $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
+            $httpSpan = \app\common\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
             curl_setopt($curl, CURLOPT_URL, $url);
             curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
             curl_setopt($curl, CURLOPT_POST, true);
             curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode(['code' => $code]));
-            curl_setopt($curl, CURLOPT_HTTPHEADER, \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([
+            curl_setopt($curl, CURLOPT_HTTPHEADER, \app\common\middleware\ZipkinTraceMiddleware::injectHeaderLines([
                 'Content-Type: application/json'
             ], $httpSpan));
             curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);

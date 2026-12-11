@@ -4,10 +4,10 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\model\system\BomTemp;
-use app\service\BomService;
-use app\service\ExcleService;
-use app\service\UserService;
+use app\common\model\system\BomTemp;
+use app\common\service\BomService;
+use app\common\service\ExcleService;
+use app\common\service\UserService;
 use think\facade\Filesystem;
 
 class WebBom extends WebBase

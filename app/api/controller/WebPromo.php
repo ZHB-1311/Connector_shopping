@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\PromoService;
+use app\common\service\PromoService;
 
 class WebPromo extends WebBase
 {

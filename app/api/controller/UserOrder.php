@@ -10,8 +10,8 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\OrderService;
-use app\service\UserOrderService;
+use app\common\service\OrderService;
+use app\common\service\UserOrderService;
 
 class UserOrder extends Base
 {

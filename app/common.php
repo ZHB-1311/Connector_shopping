@@ -1,6 +1,6 @@
 <?php
 // 应用公共文件
-use app\model\system\SysSetting;
+use app\common\model\system\SysSetting;
 use think\facade\App;
 use think\facade\Event;
 use think\facade\Route;
@@ -877,7 +877,7 @@ function goods_viewer_image_raw(string $url): string
         return goods_unwatermark_url($url);
     }
     // 普通口径：先按水印开关映射成展示地址
-    $final = \app\service\WatermarkService::mapUrlFor($url, 'image');
+    $final = \app\common\service\WatermarkService::mapUrlFor($url, 'image');
     // 后台登录态保留原图；游客/普通用户命中关图分类才拼后缀
     if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($url)])) {
         return goodsNoPhotosSuffix($final);
@@ -888,7 +888,7 @@ function goods_viewer_image_raw(string $url): string
 /** 列表/卡片单图：在上面的基础上转成 400px 缩略图（列表卡片图区仅约 190px 高） */
 function goods_viewer_image(string $url): string
 {
-    return \app\service\ThumbService::url(goods_viewer_image_raw($url));
+    return \app\common\service\ThumbService::url(goods_viewer_image_raw($url));
 }
 
 // goods_viewer_images：多图（数组 / JSON 数组字符串 / 单值）按角色给地址；
@@ -910,7 +910,7 @@ function goods_viewer_images($value)
                 return $v;
             }
             // 先得到普通用户可见的水印地址
-            $mapped = \app\service\WatermarkService::mapUrlFor($v, 'image');
+            $mapped = \app\common\service\WatermarkService::mapUrlFor($v, 'image');
             // 后台登录态保留原图；游客/普通用户命中关图分类就拼后缀
             if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($v)])) {
                 return goodsNoPhotosSuffix($mapped);
@@ -965,7 +965,7 @@ function goods_logoimg($logoimg, $sliderImage = '')
         return '';
     }
     // 按角色/开关得到原尺寸地址，再统一转缩略图
-    $final = \app\service\ThumbService::url(goods_viewer_image_raw($src));
+    $final = \app\common\service\ThumbService::url(goods_viewer_image_raw($src));
     // 分类关图：仅普通用户拼后缀；管理员侧直接返回原图，不触发指纹查询
     if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($src)])) {
         return goodsNoPhotosSuffix($final);
@@ -983,7 +983,7 @@ function goods_logoimg($logoimg, $sliderImage = '')
 function goods_display_img($logoimg, $sliderImage, $thumb = true){
     if (!empty($logoimg)) {
         $url = goods_viewer_image_raw((string)$logoimg);
-        $final = $thumb ? \app\service\ThumbService::url($url) : $url;
+        $final = $thumb ? \app\common\service\ThumbService::url($url) : $url;
         // 分类关图：仅普通用户拼后缀；管理员侧保留原图，不触发指纹查询
         if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5((string)$logoimg)])) {
             return goodsNoPhotosSuffix($final);
@@ -994,7 +994,7 @@ function goods_display_img($logoimg, $sliderImage, $thumb = true){
     if (is_array($arr) && !empty($arr[0])) {
         $src = (string)$arr[0];
         $url = goods_viewer_image_raw($src);
-        $final = $thumb ? \app\service\ThumbService::url($url) : $url;
+        $final = $thumb ? \app\common\service\ThumbService::url($url) : $url;
         // 轮播首图命中关图分类时同样只对普通用户拼后缀
         if (!goods_viewer_is_admin_side() && isset(noPhotoUrlMap()[md5($src)])) {
             return goodsNoPhotosSuffix($final);
@@ -2336,8 +2336,8 @@ function curlPost($url, $data)
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0); // 从证书中检查SSL加密算法是否存在
     curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
     // 链路追踪：出站 CLIENT span，并把该 span 的上下文以 B3 头透传给下游
-    $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
-    $traceHeaders = \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([], $httpSpan);
+    $httpSpan = \app\common\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
+    $traceHeaders = \app\common\middleware\ZipkinTraceMiddleware::injectHeaderLines([], $httpSpan);
     if ($traceHeaders) {
         curl_setopt($ch, CURLOPT_HTTPHEADER, $traceHeaders);
     }
@@ -2364,8 +2364,8 @@ function curlGet($url, $data)
     curl_setopt($ch, CURLOPT_HEADER, 0);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);;
     // 链路追踪：出站 CLIENT span，并把该 span 的上下文以 B3 头透传给下游
-    $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan('GET', $url);
-    $traceHeaders = \app\middleware\ZipkinTraceMiddleware::injectHeaderLines([], $httpSpan);
+    $httpSpan = \app\common\middleware\ZipkinTraceMiddleware::clientSpan('GET', $url);
+    $traceHeaders = \app\common\middleware\ZipkinTraceMiddleware::injectHeaderLines([], $httpSpan);
     if ($traceHeaders) {
         curl_setopt($ch, CURLOPT_HTTPHEADER, $traceHeaders);
     }
@@ -3049,7 +3049,7 @@ if (!function_exists('goodsCatePath')) {
         if (!$ids) {
             return [];
         }
-        $names = \app\model\goods\GoodsCate::whereIn('id', $ids)->column('name', 'id');
+        $names = \app\common\model\goods\GoodsCate::whereIn('id', $ids)->column('name', 'id');
         $out = [];
         foreach ($ids as $id) {
             if (isset($names[$id])) {

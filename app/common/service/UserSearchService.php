@@ -8,9 +8,9 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\user\UserSearch;
+use app\common\model\user\UserSearch;
 
 class UserSearchService
 {

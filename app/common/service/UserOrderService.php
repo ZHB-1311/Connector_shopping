@@ -8,19 +8,19 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\order\Order;
-use app\model\order\OrderComment;
-use app\model\order\OrderExpress;
-use app\model\order\OrderRefund;
-use app\model\order\OrderStatusChange;
-use app\model\seller\Seller;
-use app\model\user\User;
-use app\model\user\UserExperienceLog;
-use app\model\user\UserLevel;
-use app\traits\OrderItemsHelper;
-use app\traits\UserOrderTrait;
+use app\common\model\order\Order;
+use app\common\model\order\OrderComment;
+use app\common\model\order\OrderExpress;
+use app\common\model\order\OrderRefund;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\seller\Seller;
+use app\common\model\user\User;
+use app\common\model\user\UserExperienceLog;
+use app\common\model\user\UserLevel;
+use app\common\traits\OrderItemsHelper;
+use app\common\traits\UserOrderTrait;
 use strategy\express\ExpressProvider;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;

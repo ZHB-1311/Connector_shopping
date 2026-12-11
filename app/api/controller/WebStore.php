@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\StoreService;
+use app\common\service\StoreService;
 
 class WebStore extends WebBase
 {

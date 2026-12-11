@@ -8,9 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
-use app\service\BalanceLogService;
+use app\common\service\BalanceLogService;
 
 class BalanceLog extends Base
 {

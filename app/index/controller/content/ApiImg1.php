@@ -1,5 +1,6 @@
 <?php
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\content;
 
 class ApiImg extends Base
 {

@@ -8,7 +8,8 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
 use utils\SparkTools;
 
@@ -49,7 +50,7 @@ class Captcha extends Base
 
         // 注册校验手机号
         if ($type == 'reg_sms_code') {
-            $userModel = new \app\model\user\User();
+            $userModel = new \app\common\model\user\User();
             $has = $userModel->findOne(['phone' => $phone], 'id')['data'];
 
             if (!empty($has)) {

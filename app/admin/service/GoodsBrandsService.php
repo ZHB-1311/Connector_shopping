@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsBrands;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsBrands;
 use think\exception\ValidateException;
 
 class goodsBrandsService

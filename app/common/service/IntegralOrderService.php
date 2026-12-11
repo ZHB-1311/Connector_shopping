@@ -1,11 +1,11 @@
 <?php
 
 
-namespace app\service;
+namespace app\common\service;
 
-use app\model\marketing\IntegralOrder;
-use app\model\marketing\IntegralActivity;
-use app\model\user\UserAddress;
+use app\common\model\marketing\IntegralOrder;
+use app\common\model\marketing\IntegralActivity;
+use app\common\model\user\UserAddress;
 use think\db\exception\DbException;
 use think\facade\Db;
 use think\Model;

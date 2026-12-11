@@ -10,9 +10,9 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\seller\Seller;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsBrands;
+use app\common\model\seller\Seller;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsBrands;
 
 class SystemService
 {

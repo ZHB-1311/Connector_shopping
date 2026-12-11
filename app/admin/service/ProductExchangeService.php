@@ -1426,7 +1426,7 @@ class ProductExchangeService
         if (!empty($grouped['slider_image']) && !in_array('slider_image', $skipped, true)) {
             $first = json_decode($updates['slider_image'], true)[0] ?? '';
             if ($first !== '') {
-                $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
+                $updates['logoimg'] = \app\common\service\WatermarkService::cacheUrlFor($first) ?: $first;
             }
         } elseif ($mode === 'full') {
             // 全库口径：没有轮播图时 slider_image 是 []，不是空串（存量 13.2 万行无空串）

@@ -13,13 +13,13 @@ namespace app\index\controller;
 
 use app\index\service\CateService;
 use app\index\service\HomeService;
-use app\service\StoreService;
-use app\service\UserService;
+use app\common\service\StoreService;
+use app\common\service\UserService;
 use think\facade\View;
-use app\service\ArticleService;
-use app\model\info\CompanyLicense;
+use app\common\service\ArticleService;
+use app\common\model\info\CompanyLicense;
 use think\facade\Db;
-use app\service\UserSearchService;
+use app\common\service\UserSearchService;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 

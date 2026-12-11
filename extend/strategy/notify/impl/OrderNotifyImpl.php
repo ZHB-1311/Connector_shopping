@@ -11,13 +11,13 @@
 
 namespace strategy\notify\impl;
 
-use app\model\order\Order;
-use app\model\order\OrderOriginal;
-use app\model\order\OrderOverdue;
-use app\model\order\OrderPayLog;
-use app\model\order\OrderStatusChange;
-use app\model\user\UserSellerRelation;
-use app\service\OrderService;
+use app\common\model\order\Order;
+use app\common\model\order\OrderOriginal;
+use app\common\model\order\OrderOverdue;
+use app\common\model\order\OrderPayLog;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\user\UserSellerRelation;
+use app\common\service\OrderService;
 use strategy\notify\NotifyInterface;
 use strategy\stock\StockProvider;
 use think\facade\Db;

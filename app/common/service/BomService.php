@@ -8,15 +8,15 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsBrands;
-use app\model\system\Bom;
-use app\model\system\BomTemp;
-use app\model\system\BomTempList;
-use app\service\CartService;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\system\Bom;
+use app\common\model\system\BomTemp;
+use app\common\model\system\BomTempList;
+use app\common\service\CartService;
 use Exception;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;

@@ -3,7 +3,7 @@
 // | 商城公告：前台展示 + 后台管理共用业务层
 // +----------------------------------------------------------------------
 
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 use think\facade\Log;

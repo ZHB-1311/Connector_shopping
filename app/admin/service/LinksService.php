@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\WebsiteLinksValidate;
-use app\model\system\WebsiteLinks;
+use app\common\model\system\WebsiteLinks;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

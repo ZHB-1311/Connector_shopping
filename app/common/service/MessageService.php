@@ -1,9 +1,9 @@
 <?php
 
 
-namespace app\service;
+namespace app\common\service;
 
-use app\model\user\UserMessage;
+use app\common\model\user\UserMessage;
 use think\facade\Db;
 
 class MessageService

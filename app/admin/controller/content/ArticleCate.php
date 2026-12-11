@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\content;
 
 use app\admin\service\ArticleCateService;
-use app\model\system\ArticleCate as ArticleCateModel;
+use app\common\model\system\ArticleCate as ArticleCateModel;
 
 class ArticleCate extends Base
 {
@@ -49,7 +50,7 @@ class ArticleCate extends Base
     /**
      * 删除
      */
-    public function del(\app\model\system\Article $articleModel, ArticleCateModel $articleCateModel)
+    public function del(\app\common\model\system\Article $articleModel, ArticleCateModel $articleCateModel)
     {
         $id = input('param.id');
 

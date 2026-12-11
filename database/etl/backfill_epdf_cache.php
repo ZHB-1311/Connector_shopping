@@ -89,7 +89,7 @@ if ($mode === 'dry') {
     printf("命中（epdf 仍是原图路径）: %d 行\n", count($rows));
     $i = 0;
     foreach ($rows as $r) {
-        $new = \app\service\WatermarkService::cacheUrlFor((string) $r['epdf']);
+        $new = \app\common\service\WatermarkService::cacheUrlFor((string) $r['epdf']);
         if ($new === '') {
             continue;
         }
@@ -134,7 +134,7 @@ $skipped = 0;
 foreach (array_chunk($rows, CHUNK) as $chunk) {
     $pairs = [];
     foreach ($chunk as $r) {
-        $new = \app\service\WatermarkService::cacheUrlFor((string) $r['epdf']);
+        $new = \app\common\service\WatermarkService::cacheUrlFor((string) $r['epdf']);
         if ($new === '' || $new === $r['epdf']) {
             $skipped++;      // 不可水印（非 storage 路径等）→ 不动，保证幂等
             continue;

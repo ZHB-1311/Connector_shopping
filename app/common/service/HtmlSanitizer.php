@@ -4,7 +4,7 @@
 // | 只保留排版标签与安全属性，阻断脚本、事件属性、危险协议
 // +----------------------------------------------------------------------
 
-namespace app\service;
+namespace app\common\service;
 
 class HtmlSanitizer
 {

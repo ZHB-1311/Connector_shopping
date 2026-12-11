@@ -1,8 +1,8 @@
 <?php
 namespace app\admin\service;
 
-use app\model\user\UserMessage;
-use app\model\user\User;
+use app\common\model\user\UserMessage;
+use app\common\model\user\User;
 use think\facade\Db;
 use think\exception\ValidateException;
 

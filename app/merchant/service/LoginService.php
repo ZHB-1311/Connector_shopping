@@ -11,8 +11,8 @@
 namespace app\merchant\service;
 
 use app\merchant\validate\LoginValidate;
-use app\model\seller\Seller;
-use app\model\system\SellerNode;
+use app\common\model\seller\Seller;
+use app\common\model\system\SellerNode;
 use think\exception\ValidateException;
 use think\facade\Db;
 use utils\Captcha;

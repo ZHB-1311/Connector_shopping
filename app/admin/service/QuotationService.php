@@ -4,10 +4,10 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\info\Quotation;
-use app\model\info\QuotationProduct;
-use app\model\info\QuotationAttachment;
-use app\model\system\Purchase;
+use app\common\model\info\Quotation;
+use app\common\model\info\QuotationProduct;
+use app\common\model\info\QuotationAttachment;
+use app\common\model\system\Purchase;
 
 class QuotationService
 {

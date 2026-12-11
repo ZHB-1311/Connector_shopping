@@ -10,9 +10,9 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\FootprintService;
-use app\service\StoreService;
-use app\service\UserService;
+use app\common\service\FootprintService;
+use app\common\service\StoreService;
+use app\common\service\UserService;
 use think\facade\Log;
 
 class User extends Base

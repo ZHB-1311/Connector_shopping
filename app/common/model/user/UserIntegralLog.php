@@ -8,9 +8,9 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\user;
+namespace app\common\model\user;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class UserIntegralLog extends BaseModel
 {

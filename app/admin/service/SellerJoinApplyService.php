@@ -10,18 +10,18 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\seller\SellerCate;
-use app\model\seller\SellerJoinApply;
-use app\model\seller\SellerType;
-use app\model\seller\Seller;
-use app\model\system\ComImagesCate;
-use app\model\system\SellerRole;
-use app\model\system\ShippingTemplates;
-use app\model\user\User;
+use app\common\model\seller\SellerCate;
+use app\common\model\seller\SellerJoinApply;
+use app\common\model\seller\SellerType;
+use app\common\model\seller\Seller;
+use app\common\model\system\ComImagesCate;
+use app\common\model\system\SellerRole;
+use app\common\model\system\ShippingTemplates;
+use app\common\model\user\User;
 use think\facade\Db;
 use utils\SparkTools;
-use app\model\info\CompanyLicense;
-use app\service\TempService;
+use app\common\model\info\CompanyLicense;
+use app\common\service\TempService;
 
 class SellerJoinApplyService
 {

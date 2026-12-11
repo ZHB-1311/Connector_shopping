@@ -11,15 +11,15 @@
 namespace app\merchant\service;
 
 use addons\coupon\model\CouponReceiveLog;
-use app\model\order\Order;
-use app\model\order\OrderOriginal;
-use app\model\order\OrderPayLog;
-use app\model\order\OrderRefund;
-use app\model\order\OrderStatusChange;
-use app\model\user\User;
-use app\model\user\UserExperienceLog;
-use app\model\user\UserLevel;
-use app\traits\OrderTrait;
+use app\common\model\order\Order;
+use app\common\model\order\OrderOriginal;
+use app\common\model\order\OrderPayLog;
+use app\common\model\order\OrderRefund;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\user\User;
+use app\common\model\user\UserExperienceLog;
+use app\common\model\user\UserLevel;
+use app\common\traits\OrderTrait;
 use strategy\pay\PayProvider;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
@@ -119,7 +119,7 @@ class RefundService
             ->where('seller_id', $this->sellerBase['seller_id'])
             ->where('id', $orderId)->find()->toArray();
         $info['detail'] = array_map(function ($vo) {
-            return $vo instanceof \app\model\order\OrderItem ? $vo->toArray() : (array)$vo;
+            return $vo instanceof \app\common\model\order\OrderItem ? $vo->toArray() : (array)$vo;
         }, $info['detail'] ?? []);
 
         // 退款信息

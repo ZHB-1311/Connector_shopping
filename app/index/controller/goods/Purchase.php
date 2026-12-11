@@ -9,16 +9,17 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
 use app\index\service\HomeService;
-use app\service\StoreService;
-use app\service\UserService;
-use app\service\PurchaseService;
-use app\service\QuotationService;
+use app\common\service\StoreService;
+use app\common\service\UserService;
+use app\common\service\PurchaseService;
+use app\common\service\QuotationService;
 use think\facade\View;
-use app\model\info\CompanyLicense;
-use app\model\system\Purchase as PurchaseModel;
+use app\common\model\info\CompanyLicense;
+use app\common\model\system\Purchase as PurchaseModel;
 
 
 class Purchase extends Base

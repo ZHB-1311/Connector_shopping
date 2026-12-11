@@ -12,13 +12,13 @@
 namespace addons\diy\controller\api;
 
 use app\BaseController;
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
-use app\model\system\Article;
-use app\model\system\ArticleCate;
-use app\model\system\WebsiteSlider;
-use app\service\HotSearchService;
-use app\service\UserSearchService;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
+use app\common\model\system\Article;
+use app\common\model\system\ArticleCate;
+use app\common\model\system\WebsiteSlider;
+use app\common\service\HotSearchService;
+use app\common\service\UserSearchService;
 use think\facade\Log;
 
 class Index extends BaseController

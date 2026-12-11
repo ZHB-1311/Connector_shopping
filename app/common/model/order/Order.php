@@ -9,14 +9,14 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\model\order;
+namespace app\common\model\order;
 
-use app\model\BaseModel;
-use app\model\seller\Seller;
-use app\model\user\User;
+use app\common\model\BaseModel;
+use app\common\model\seller\Seller;
+use app\common\model\user\User;
 
 /**
- * Class app\model\order\Order
+ * Class app\common\model\order\Order
  *
  * 订单商品明细与收货地址已合并进本表的 details / address JSON 列
  * （原 sp_order_detail / sp_order_address 表已废弃）。
@@ -70,9 +70,9 @@ use app\model\user\User;
  * @property string $source 订单来源
  * @property string $third_code 第三方支付订单号
  * @property string $update_time 更新时间
- * @property-read \app\model\order\OrderItem[] $detail
- * @property-read \app\model\order\OrderRefund $refund
- * @property-read \app\model\user\User $user
+ * @property-read \app\common\model\order\OrderItem[] $detail
+ * @property-read \app\common\model\order\OrderRefund $refund
+ * @property-read \app\common\model\user\User $user
  */
 class Order extends BaseModel
 {

@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\BalanceLogService;
+use app\common\service\BalanceLogService;
 
 class BalanceLog extends Base
 {

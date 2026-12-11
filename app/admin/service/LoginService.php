@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\LoginValidate;
-use app\model\system\AdminNode;
-use app\model\user\User;
+use app\common\model\system\AdminNode;
+use app\common\model\user\User;
 use think\exception\ValidateException;
 use utils\Captcha;
 

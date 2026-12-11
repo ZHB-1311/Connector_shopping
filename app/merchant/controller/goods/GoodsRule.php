@@ -8,10 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\goods;
 
 use app\merchant\service\GoodsRuleService;
-use app\model\goods\GoodsRuleTpl as GoodsRuleTplModel;
+use app\common\model\goods\GoodsRuleTpl as GoodsRuleTplModel;
 
 class GoodsRule extends Base
 {

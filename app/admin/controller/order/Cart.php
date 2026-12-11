@@ -2,7 +2,8 @@
 // +----------------------------------------------------------------------
 // | 信息单管理（后台）
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\order;
 
 use app\admin\service\CartService;
 

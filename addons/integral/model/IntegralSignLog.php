@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\integral\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class IntegralSignLog extends BaseModel
 {

@@ -11,18 +11,18 @@
 namespace app\admin\service;
 
 use addons\vip\model\VipGoods;
-use app\model\goods\Goods;
-use app\model\goods\Goods as GoodsModel;
-use app\model\goods\GoodsBrands;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsRuleTpl;
-use app\model\goods\GoodsRuleItem;
-use app\model\goods\GoodsRuleValue;
-use app\model\goods\GoodsRuleValues;
-use app\service\GoodsAttrTplService;
-use app\model\seller\Seller;
-use app\model\system\ShippingTemplates;
-use app\model\user\UserLabel;
+use app\common\model\goods\Goods;
+use app\common\model\goods\Goods as GoodsModel;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsRuleItem;
+use app\common\model\goods\GoodsRuleValue;
+use app\common\model\goods\GoodsRuleValues;
+use app\common\service\GoodsAttrTplService;
+use app\common\model\seller\Seller;
+use app\common\model\system\ShippingTemplates;
+use app\common\model\user\UserLabel;
 use Exception;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -287,7 +287,7 @@ class GoodsService
             // 首图存在才映射，空轮播给空串，前端按真值判断是否渲染图片
             $firstImg = is_array($sliderArr) && !empty($sliderArr[0]) ? (string) $sliderArr[0] : '';
             // thumb_img 只供列表小图使用；点击放大预览仍走 slider_image 原图
-            $item->thumb_img = \app\service\ThumbService::url($firstImg);
+            $item->thumb_img = \app\common\service\ThumbService::url($firstImg);
 
             $item->fl = isset($flSet[$item->id]) ? 1 : 0;
 
@@ -2090,7 +2090,7 @@ class GoodsService
         $slider = json_decode((string) ($updates['slider_image'] ?? ($values['slider_image'] ?? '')), true);
         if (is_array($slider) && !empty($slider[0])) {
             $first = (string) $slider[0];
-            $updates['logoimg'] = \app\service\WatermarkService::cacheUrlFor($first) ?: $first;
+            $updates['logoimg'] = \app\common\service\WatermarkService::cacheUrlFor($first) ?: $first;
         }
 
         if (!empty($updates)) {

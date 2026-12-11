@@ -12,11 +12,11 @@ namespace app\merchant\service;
 
 use addons\coupon\model\Coupon;
 use addons\coupon\model\CouponReceiveLog;
-use app\model\order\Order;
-use app\model\user\User;
-use app\model\user\UserLabel;
-use app\model\user\UserLabelRelation;
-use app\model\user\UserSellerRelation;
+use app\common\model\order\Order;
+use app\common\model\user\User;
+use app\common\model\user\UserLabel;
+use app\common\model\user\UserLabelRelation;
+use app\common\model\user\UserSellerRelation;
 use think\facade\Db;
 
 class UserService

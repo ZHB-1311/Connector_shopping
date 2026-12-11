@@ -8,7 +8,8 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
 use addons\coupon\service\CouponService;
 use think\facade\View;

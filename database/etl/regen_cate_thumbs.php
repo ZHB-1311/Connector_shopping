@@ -149,18 +149,18 @@ while (true) {
             continue;
         }
         // 普通用户视角地址：WatermarkService 会映射到水印缓存地址
-        $mapped = \app\service\WatermarkService::mapUrl($url);
+        $mapped = \app\common\service\WatermarkService::mapUrl($url);
         // 映射结果为空或不是本站 storage 地址（外链图/data URI）→ 不会有缩略图
-        $thumbUrl = \app\service\ThumbService::url($mapped, WIDTH);
+        $thumbUrl = \app\common\service\ThumbService::url($mapped, WIDTH);
         // 不是 /storage/thumb/ 开头说明该图不走缩略图链路
-        if (strpos($thumbUrl, \app\service\ThumbService::URL_PREFIX . '/') !== 0) {
+        if (strpos($thumbUrl, \app\common\service\ThumbService::URL_PREFIX . '/') !== 0) {
             // 记录并跳过
             fputcsv($fp, [$r['id'], $mapped, '', 'not_storage', 0, 0]);
             // 下一件
             continue;
         }
         // 去掉宽度前缀，得到 <源相对路径>.webp[?v=...]
-        $rel = substr($thumbUrl, strlen(\app\service\ThumbService::URL_PREFIX . '/'));
+        $rel = substr($thumbUrl, strlen(\app\common\service\ThumbService::URL_PREFIX . '/'));
         // 截掉查询串（版本令牌）
         if (($q = strpos($rel, '?')) !== false) {
             // 只保留路径
@@ -239,7 +239,7 @@ while (true) {
         }
 
         // 源图缺失时 ensureFile 会尝试再造水印；失败返回 null
-        $made = \app\service\ThumbService::ensureFile($mapped, WIDTH);
+        $made = \app\common\service\ThumbService::ensureFile($mapped, WIDTH);
         // rotate 模式下无论成败都把 .bak 删掉，恢复「路径存在即有图」
         if ($mode === 'rotate' && is_file($old . '.regen')) {
             // 生成成功：删旧图

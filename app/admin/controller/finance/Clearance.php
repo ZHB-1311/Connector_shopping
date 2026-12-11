@@ -2,7 +2,8 @@
 // +----------------------------------------------------------------------
 // | 后台清仓管理
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\finance;
 
 use app\admin\service\ClearanceService;
 

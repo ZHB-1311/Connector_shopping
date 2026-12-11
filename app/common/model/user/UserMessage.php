@@ -1,6 +1,6 @@
 <?php
 
-namespace app\model\user;
+namespace app\common\model\user;
 
 
 use think\Model;

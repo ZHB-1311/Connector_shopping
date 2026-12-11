@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 
-use app\model\system\WebsiteAdv;
+use app\common\model\system\WebsiteAdv;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

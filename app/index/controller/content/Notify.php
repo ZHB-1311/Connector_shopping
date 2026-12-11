@@ -8,7 +8,7 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\content;
 
 use app\BaseController;
 use strategy\notify\NotifyProvider;

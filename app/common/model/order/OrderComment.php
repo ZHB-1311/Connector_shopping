@@ -8,9 +8,9 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\order;
+namespace app\common\model\order;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class OrderComment extends BaseModel
 {

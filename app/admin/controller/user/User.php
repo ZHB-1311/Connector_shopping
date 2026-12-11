@@ -9,11 +9,12 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\user;
 
 use app\admin\service\UserService;
-use app\model\user\User as UserModel;
-use app\model\user\UserLabel;
+use app\common\model\user\User as UserModel;
+use app\common\model\user\UserLabel;
 
 class User extends Base
 {

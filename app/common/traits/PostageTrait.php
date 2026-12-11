@@ -9,11 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\traits;
+namespace app\common\traits;
 
-use app\model\system\SetCity;
-use app\model\system\ShippingTemplates;
-use app\model\user\UserAddress;
+use app\common\model\system\SetCity;
+use app\common\model\system\ShippingTemplates;
+use app\common\model\user\UserAddress;
 
 trait PostageTrait
 {

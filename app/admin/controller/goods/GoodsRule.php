@@ -9,17 +9,18 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\GoodsRuleService;
-use app\model\goods\GoodsRuleTpl as GoodsRuleTplModel;
+use app\common\model\goods\GoodsRuleTpl as GoodsRuleTplModel;
 
 class GoodsRule extends Base
 {
     /**
      * 获取列表
      */
-    public function index(GoodsRuleService $goodsRuleService, \app\model\goods\GoodsCate $goodsCateModel)
+    public function index(GoodsRuleService $goodsRuleService, \app\common\model\goods\GoodsCate $goodsCateModel)
 
     {
 

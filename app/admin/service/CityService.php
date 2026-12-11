@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\SetCityValidate;
-use app\model\system\SetCity;
+use app\common\model\system\SetCity;
 use think\exception\ValidateException;
 use think\response\Json;
 

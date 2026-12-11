@@ -9,9 +9,10 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
-use app\service\BalanceRechargeService;
+use app\common\service\BalanceRechargeService;
 
 class Balance extends Base
 {

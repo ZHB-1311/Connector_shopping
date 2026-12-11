@@ -4,9 +4,9 @@
 // | （1热门店铺/2热门推荐/3品牌专区/4首页轮播）。不做全局作用域，
 // | 因为筛选靠 position 显式传入，避免和 WebsiteSlider 的 blockType 作用域混淆。
 // +----------------------------------------------------------------------
-namespace app\model\system;
+namespace app\common\model\system;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class Decoration extends BaseModel
 {

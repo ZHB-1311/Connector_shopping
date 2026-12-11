@@ -8,11 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\common;
 
 use app\admin\controller\Base;
-use app\model\goods\Poster;
-use app\model\system\ComImages;
+use app\common\model\goods\Poster;
+use app\common\model\system\ComImages;
 use think\facade\App;
 use think\facade\Filesystem;
 use utils\SparkTools;

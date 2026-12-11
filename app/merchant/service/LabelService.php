@@ -11,8 +11,8 @@
 namespace app\merchant\service;
 
 use app\admin\validate\LabelValidate;
-use app\model\user\UserLabel;
-use app\model\user\UserLabelRelation;
+use app\common\model\user\UserLabel;
+use app\common\model\user\UserLabelRelation;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

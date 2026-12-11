@@ -8,11 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
 use app\index\service\BrandsService;
-use app\model\goods\GoodsBrands;
-use app\model\seller\Seller;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\seller\Seller;
 use think\facade\View;
 
 class Brands extends Base

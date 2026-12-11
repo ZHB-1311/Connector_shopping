@@ -11,7 +11,7 @@
 
 namespace curd;
 
-use app\model\system\AdminNode;
+use app\common\model\system\AdminNode;
 use Symfony\Component\VarExporter\VarExporter;
 use think\facade\App;
 use think\facade\Db;

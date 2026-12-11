@@ -8,12 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\order\Order;
-use app\model\order\OrderItem;
-use app\model\order\OrderRefund;
-use app\traits\OrderItemsHelper;
+use app\common\model\order\Order;
+use app\common\model\order\OrderItem;
+use app\common\model\order\OrderRefund;
+use app\common\traits\OrderItemsHelper;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;

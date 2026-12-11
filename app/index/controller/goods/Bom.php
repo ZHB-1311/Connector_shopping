@@ -1,10 +1,11 @@
 <?php
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
-use app\model\system\BomTemp;
-use app\service\BomService;
-use app\service\ExcleService;
+use app\common\model\system\BomTemp;
+use app\common\service\BomService;
+use app\common\service\ExcleService;
 use think\facade\View;
 
 class Bom extends Base

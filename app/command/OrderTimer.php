@@ -11,10 +11,10 @@
 namespace app\command;
 
 use addons\integral\model\IntegralOrder;
-use app\model\BaseModel;
-use app\model\order\Order;
-use app\model\order\OrderOverdue;
-use app\model\user\UserBalanceRecharge;
+use app\common\model\BaseModel;
+use app\common\model\order\Order;
+use app\common\model\order\OrderOverdue;
+use app\common\model\user\UserBalanceRecharge;
 use think\console\Command;
 use think\console\Input;
 use think\console\Output;

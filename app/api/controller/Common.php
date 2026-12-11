@@ -11,7 +11,7 @@
 namespace app\api\controller;
 
 use app\BaseController;
-use app\service\GoodsService;
+use app\common\service\GoodsService;
 use think\facade\Filesystem;
 use utils\SparkTools;
 

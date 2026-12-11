@@ -8,10 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
-use app\model\user\UserAddress;
-use app\service\AddressService;
+use app\common\model\user\UserAddress;
+use app\common\service\AddressService;
 use think\facade\View;
 
 class Address extends Base

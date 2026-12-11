@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\UserService;
+use app\common\service\UserService;
 
 class WebUser extends WebBase
 {

@@ -11,7 +11,7 @@
 namespace app\api\controller;
 
 use app\BaseController;
-use app\service\ArticleService;
+use app\common\service\ArticleService;
 
 class Article extends BaseController
 {

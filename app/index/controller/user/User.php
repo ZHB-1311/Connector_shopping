@@ -9,29 +9,30 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\user;
 
-use app\model\system\Supply;
-use app\service\BomService;
-use app\service\OrderService;
-use app\service\UserService;
-use app\service\UserCollectService;
-use app\service\GoodsCateService;
-use app\service\SupplyService;
+use app\common\model\system\Supply;
+use app\common\service\BomService;
+use app\common\service\OrderService;
+use app\common\service\UserService;
+use app\common\service\UserCollectService;
+use app\common\service\GoodsCateService;
+use app\common\service\SupplyService;
 use think\App;
 use think\facade\View;
 use utils\SparkTools;
 use think\captcha\facade\Captcha;
-use app\service\PurchaseService;
-use app\model\system\Purchase;
+use app\common\service\PurchaseService;
+use app\common\model\system\Purchase;
 use think\facade\Db;
-use app\service\MessageService;
-use app\model\user\UserMessage;
-use app\model\info\CompanyLicense;
+use app\common\service\MessageService;
+use app\common\model\user\UserMessage;
+use app\common\model\info\CompanyLicense;
 use app\index\service\HomeService;
-use app\service\StoreService;
-use app\service\IntegralOrderService;
-use app\model\seller\SellerJoinApply;
+use app\common\service\StoreService;
+use app\common\service\IntegralOrderService;
+use app\common\model\seller\SellerJoinApply;
 
 
 
@@ -44,7 +45,7 @@ class User extends Base
     {
         parent::initialize();
         pcLoginCheck();
-        $userModel = new \app\model\user\User();
+        $userModel = new \app\common\model\user\User();
         $info = $userModel->findOne([
             'id' => session('home_user_id')
         ])['data'];
@@ -205,7 +206,7 @@ class User extends Base
             return jsonReturn(0, "编辑成功");
         }
 
-        $userModel = new \app\model\user\User();
+        $userModel = new \app\common\model\user\User();
         $info = $userModel->findOne([
             'id' => session('home_user_id')
         ])['data'];

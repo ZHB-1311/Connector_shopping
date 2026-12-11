@@ -5,12 +5,12 @@
 namespace app\api\controller;
 
 use app\index\service\CateService;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsBrands;
-use app\model\seller\Seller;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\seller\Seller;
 use think\facade\Db;
 use think\db\Raw;
-use app\service\UserSearchService;
+use app\common\service\UserSearchService;
 
 class WebCate extends WebBase
 {

@@ -1,9 +1,9 @@
 <?php
 
 
-namespace app\service;
-use app\model\user\UserMessage;
-use app\model\system\Temp;
+namespace app\common\service;
+use app\common\model\user\UserMessage;
+use app\common\model\system\Temp;
 
 
 class TempService

@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\SellerTypeValidate;
-use app\model\seller\Seller;
-use app\model\seller\SellerType;
+use app\common\model\seller\Seller;
+use app\common\model\seller\SellerType;
 use think\exception\ValidateException;
 
 class SellerTypeService

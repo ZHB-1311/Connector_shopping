@@ -11,10 +11,10 @@
 
 namespace strategy\notify\impl;
 
-use app\model\order\OrderOverdue;
-use app\model\user\User;
-use app\model\user\UserBalanceLog;
-use app\model\user\UserBalanceRecharge;
+use app\common\model\order\OrderOverdue;
+use app\common\model\user\User;
+use app\common\model\user\UserBalanceLog;
+use app\common\model\user\UserBalanceRecharge;
 use strategy\notify\NotifyInterface;
 use think\facade\Db;
 use Yansongda\Pay\Log;

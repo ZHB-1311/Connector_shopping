@@ -11,9 +11,9 @@
 namespace addons\integral\service;
 
 use addons\integral\model\IntegralActivity;
-use app\model\system\WebsiteSlider;
-use app\model\user\User;
-use app\model\user\UserIntegralLog;
+use app\common\model\system\WebsiteSlider;
+use app\common\model\user\User;
+use app\common\model\user\UserIntegralLog;
 
 class IntegralService
 {

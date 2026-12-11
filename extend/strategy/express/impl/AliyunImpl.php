@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace strategy\express\impl;
 
-use app\model\order\OrderExpress;
+use app\common\model\order\OrderExpress;
 use strategy\express\ExpressInterface;
 
 class AliyunImpl implements ExpressInterface

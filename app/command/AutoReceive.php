@@ -10,10 +10,10 @@
 // +----------------------------------------------------------------------
 namespace app\command;
 
-use app\model\order\Order;
-use app\model\seller\SellerPreSettle;
-use app\model\user\User;
-use app\service\UserOrderService;
+use app\common\model\order\Order;
+use app\common\model\seller\SellerPreSettle;
+use app\common\model\user\User;
+use app\common\service\UserOrderService;
 use think\console\Command;
 use think\console\Input;
 use think\console\Output;

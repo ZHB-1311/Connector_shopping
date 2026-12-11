@@ -9,11 +9,12 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
-use app\service\GoodsService;
-use app\model\goods\GoodsCate;
-use app\service\UserService;
-use app\service\UserCollectService;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
+use app\common\service\GoodsService;
+use app\common\model\goods\GoodsCate;
+use app\common\service\UserService;
+use app\common\service\UserCollectService;
 use think\facade\View;
 
 class Goods extends Base

@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\chat\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class ChatServiceLog extends BaseModel
 {

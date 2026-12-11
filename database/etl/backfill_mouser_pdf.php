@@ -32,7 +32,7 @@ foreach ($list as $g) {
         continue;
     }
     $pdfPath = '/storage/product/' . $dir . '/datasheet.pdf';
-    $epdf = \app\service\WatermarkService::cacheUrlFor($pdfPath) ?: $pdfPath;
+    $epdf = \app\common\service\WatermarkService::cacheUrlFor($pdfPath) ?: $pdfPath;
     // media：保留已有 image 条目，追加 pdf 条目
     $media = json_decode((string) $g['media'], true);
     if (!is_array($media)) {

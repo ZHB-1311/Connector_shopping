@@ -2,7 +2,7 @@
 
 namespace app\admin\service;
 
-use app\model\system\WebsiteHot;
+use app\common\model\system\WebsiteHot;
 use think\facade\Db;
 
 class GoodsAdvService

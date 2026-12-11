@@ -8,16 +8,16 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use app\index\validate\SupplyValidate;
-use app\model\goods\GoodsCate;
-use app\model\info\CompanyLicense;
-use app\model\seller\Seller;
-use app\model\system\Purchase;
-use app\model\system\Supply;
-use app\model\system\WebsiteAdv;
-use app\model\user\User;
+use app\common\model\goods\GoodsCate;
+use app\common\model\info\CompanyLicense;
+use app\common\model\seller\Seller;
+use app\common\model\system\Purchase;
+use app\common\model\system\Supply;
+use app\common\model\system\WebsiteAdv;
+use app\common\model\user\User;
 use Exception;
 use think\captcha\facade\Captcha;
 use think\db\exception\DbException;

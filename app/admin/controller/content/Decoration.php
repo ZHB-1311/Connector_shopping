@@ -2,12 +2,13 @@
 // +----------------------------------------------------------------------
 // | 后台 Logo墙管理控制器：四块展示位统一增删改 + 拖拽排序保存
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\content;
 
 use app\admin\service\DecorationService;
 // 模型必须起别名：本控制器类名也叫 Decoration，直接 use 同名类会触发
 // 「Cannot declare class app\admin\controller\Decoration because the name is already in use」
-use app\model\system\Decoration as DecorationModel;
+use app\common\model\system\Decoration as DecorationModel;
 
 class Decoration extends Base
 {

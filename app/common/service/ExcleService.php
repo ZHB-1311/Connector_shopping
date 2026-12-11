@@ -1,13 +1,13 @@
 <?php
-namespace app\service;
+namespace app\common\service;
 
-use app\model\goods\Goods;
-use app\model\goods\GoodsBrands;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsBrands;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Style\Font;
-use app\model\system\CartList;
+use app\common\model\system\CartList;
 
 class ExcleService
 {

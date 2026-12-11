@@ -637,7 +637,7 @@ foreach ($todos as $g) {
     }
     $row['epdf'] = $row['ppdf'];
     if ($slider) {
-        $row['logoimg'] = \app\service\WatermarkService::cacheUrlFor($slider[0]);
+        $row['logoimg'] = \app\common\service\WatermarkService::cacheUrlFor($slider[0]);
     } elseif (trim((string)($g['logoimg'] ?? '')) !== '') {
         // 旧站有 logoimg 但没轮播图（3 条），把它当主图搬过来
         [$nu, $err] = copyOne((string)$g['logoimg'], 'slider_image', 0, $sub, $OLD_STORAGE, $NEW_STORAGE);
@@ -646,7 +646,7 @@ foreach ($todos as $g) {
             $row['logoimg'] = '';
         } else {
             $row['slider_image'] = json_encode([$nu], JSON_UNESCAPED_SLASHES);
-            $row['logoimg'] = \app\service\WatermarkService::cacheUrlFor($nu);
+            $row['logoimg'] = \app\common\service\WatermarkService::cacheUrlFor($nu);
         }
     } else {
         $row['logoimg'] = '';
@@ -912,7 +912,7 @@ foreach ($all as $g) {
     }
     $updLogo->execute([
         json_encode([$nu], JSON_UNESCAPED_SLASHES),
-        \app\service\WatermarkService::cacheUrlFor($nu),
+        \app\common\service\WatermarkService::cacheUrlFor($nu),
         date('Y-m-d H:i:s'),
         (int)$r['id'],
     ]);

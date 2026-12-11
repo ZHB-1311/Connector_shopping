@@ -8,7 +8,7 @@
 // |
 // | 设计见 docs/db/README.md；ETL 见 database/etl/media_index.php
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 
@@ -192,9 +192,9 @@ class GoodsMediaService
             if (!\goods_viewer_is_staff()) {
                 // 按扩展名判定类型：PDF 素材走 PDF 开关，图片素材走图片开关
                 // （原来这里写死 'image'，导致关掉 PDF 水印后素材工程图仍被映射成水印版）
-                $kind = \app\service\WatermarkService::kindOf($encoded, 'image');
+                $kind = \app\common\service\WatermarkService::kindOf($encoded, 'image');
                 // 按对应开关映射；已是缓存地址/不可水印的地址原样返回
-                $mapped = \app\service\WatermarkService::mapUrlFor($encoded, $kind);
+                $mapped = \app\common\service\WatermarkService::mapUrlFor($encoded, $kind);
                 // mapUrl 对不可映射的地址原样返回，此时保持逐段编码的结果
                 if ($mapped !== '' && $mapped !== $encoded) {
                     return $mapped;

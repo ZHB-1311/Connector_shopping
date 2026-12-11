@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\user;
+namespace app\common\model\user;
 
-use app\model\BaseModel;
-use app\model\goods\Goods;
+use app\common\model\BaseModel;
+use app\common\model\goods\Goods;
 
 class UserPv extends BaseModel
 {

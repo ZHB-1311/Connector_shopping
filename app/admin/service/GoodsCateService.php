@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\goodsCateValidate;
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
 use think\exception\ValidateException;
 use think\facade\Db;
 

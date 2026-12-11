@@ -13,8 +13,8 @@ namespace addons\agent\service;
 
 use addons\agent\model\AgentOrder;
 use addons\agent\model\AgentUser;
-use app\model\order\Order;
-use app\model\user\User;
+use app\common\model\order\Order;
+use app\common\model\user\User;
 use think\facade\Db;
 
 class AgentUserService

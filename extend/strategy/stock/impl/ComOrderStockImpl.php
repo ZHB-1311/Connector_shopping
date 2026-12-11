@@ -11,10 +11,10 @@
 
 namespace strategy\stock\impl;
 
-use app\model\goods\Goods;
-use app\service\GoodsSkuService;
-use app\model\order\Order;
-use app\model\order\OrderItem;
+use app\common\model\goods\Goods;
+use app\common\service\GoodsSkuService;
+use app\common\model\order\Order;
+use app\common\model\order\OrderItem;
 use strategy\stock\StockInterface;
 
 class ComOrderStockImpl implements StockInterface

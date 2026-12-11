@@ -8,7 +8,7 @@
 // |   [{"id":20,"name":"SD卡连接器","value":{"id":0,"item":[...],"value":[...]},"cid":0,"sort":0}, ...]
 // | 详见 docs/db/README.md
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 

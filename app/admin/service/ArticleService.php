@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\ArticleValidate;
-use app\model\system\Article;
-use app\model\system\ArticleCate;
+use app\common\model\system\Article;
+use app\common\model\system\ArticleCate;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\response\Json;

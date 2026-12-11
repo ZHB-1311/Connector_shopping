@@ -14,8 +14,8 @@ namespace addons\coupon\service;
 use addons\coupon\model\CouponGoods;
 use addons\coupon\model\CouponUseType;
 use addons\coupon\validate\CouponValidate;
-use app\model\marketing\Coupon;
-use app\model\seller\SellerType;
+use app\common\model\marketing\Coupon;
+use app\common\model\seller\SellerType;
 use think\exception\ValidateException;
 
 class CouponPlatformService

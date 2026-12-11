@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\coupon\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class CouponGoods extends BaseModel
 {

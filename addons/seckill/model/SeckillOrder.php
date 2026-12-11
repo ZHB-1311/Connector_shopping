@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\seckill\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class SeckillOrder extends BaseModel
 {

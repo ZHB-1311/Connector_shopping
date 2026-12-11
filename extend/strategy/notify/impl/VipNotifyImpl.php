@@ -15,7 +15,7 @@ use addons\vip\model\VipCard;
 use addons\vip\model\VipCardUser;
 use addons\vip\model\VipOrder;
 use addons\vip\service\VipOrderService;
-use app\model\user\User;
+use app\common\model\user\User;
 use strategy\notify\NotifyInterface;
 use think\facade\Db;
 use Yansongda\Pay\Log;

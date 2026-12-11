@@ -8,12 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\traits;
+namespace app\common\traits;
 
-use app\model\order\Order;
-use app\model\order\OrderPayLog;
-use app\model\order\OrderRefund;
-use app\traits\OrderItemsHelper;
+use app\common\model\order\Order;
+use app\common\model\order\OrderPayLog;
+use app\common\model\order\OrderRefund;
+use app\common\traits\OrderItemsHelper;
 use strategy\pay\PayProvider;
 use think\facade\Db;
 

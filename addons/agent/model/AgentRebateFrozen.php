@@ -11,7 +11,7 @@
 
 namespace addons\agent\model;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class AgentRebateFrozen extends BaseModel
 {

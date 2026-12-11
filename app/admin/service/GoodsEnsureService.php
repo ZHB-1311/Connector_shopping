@@ -10,8 +10,8 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\goods\GoodsEnsure;
-use app\model\goods\GoodsEnsureRelation;
+use app\common\model\goods\GoodsEnsure;
+use app\common\model\goods\GoodsEnsureRelation;
 use think\facade\Db;
 
 class GoodsEnsureService

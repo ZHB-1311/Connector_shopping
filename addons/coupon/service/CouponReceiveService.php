@@ -13,7 +13,7 @@ namespace addons\coupon\service;
 
 use addons\coupon\model\Coupon;
 use addons\coupon\model\CouponReceiveLog;
-use app\model\user\User;
+use app\common\model\user\User;
 use think\db\exception\DbException;
 use think\facade\Db;
 

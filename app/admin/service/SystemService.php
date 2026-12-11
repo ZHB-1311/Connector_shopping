@@ -10,8 +10,8 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\system\SysSetting;
-use app\model\goods\Goods;
+use app\common\model\system\SysSetting;
+use app\common\model\goods\Goods;
 
 class SystemService
 {

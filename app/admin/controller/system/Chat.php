@@ -8,7 +8,8 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\system;
 
 use app\admin\service\ChatService;
 use addons\chat\model\ChatCustomer;

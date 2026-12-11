@@ -5,10 +5,10 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\PurchaseService;
-use app\service\QuotationService;
-use app\service\MarketService;
-use app\model\system\Purchase as PurchaseModel;
+use app\common\service\PurchaseService;
+use app\common\service\QuotationService;
+use app\common\service\MarketService;
+use app\common\model\system\Purchase as PurchaseModel;
 
 class WebPurchase extends WebBase
 {

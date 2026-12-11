@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\CartService;
+use app\common\service\CartService;
 
 class Cart extends Base
 {

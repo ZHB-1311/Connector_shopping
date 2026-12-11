@@ -12,7 +12,7 @@
 namespace addons\chat\controller\api;
 
 use app\api\controller\Base;
-use app\model\goods\Goods;
+use app\common\model\goods\Goods;
 use think\facade\Filesystem;
 use utils\SparkTools;
 

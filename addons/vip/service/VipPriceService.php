@@ -11,8 +11,8 @@
 namespace addons\vip\service;
 
 use addons\vip\model\VipGoods;
-use app\model\goods\Goods;
-use app\service\GoodsSkuService;
+use app\common\model\goods\Goods;
+use app\common\service\GoodsSkuService;
 use think\facade\Db;
 
 class VipPriceService

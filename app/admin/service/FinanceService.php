@@ -11,8 +11,8 @@
 
 namespace app\admin\service;
 
-use app\model\seller\SellerWithdrawLog;
-use app\model\user\UserBalanceRecharge;
+use app\common\model\seller\SellerWithdrawLog;
+use app\common\model\user\UserBalanceRecharge;
 
 class FinanceService
 {

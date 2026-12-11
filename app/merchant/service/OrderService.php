@@ -10,22 +10,22 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\goods\Goods;
-use app\model\order\Order;
-use app\model\order\OrderExpress;
-use app\model\order\OrderOriginal;
-use app\model\order\OrderRefund;
-use app\model\order\OrderStatusChange;
-use app\model\system\SetExpress;
-use app\model\user\User;
-use app\model\system\Supply;
+use app\common\model\goods\Goods;
+use app\common\model\order\Order;
+use app\common\model\order\OrderExpress;
+use app\common\model\order\OrderOriginal;
+use app\common\model\order\OrderRefund;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\system\SetExpress;
+use app\common\model\user\User;
+use app\common\model\system\Supply;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 use think\facade\Db;
 use think\facade\Log;
 use utils\WechatShipping;
-use app\traits\OrderItemsHelper;
+use app\common\traits\OrderItemsHelper;
 
 class OrderService
 {
@@ -339,7 +339,7 @@ class OrderService
         $info = $this->orderModel->with(['user'])
             ->where('seller_id', $this->sellerBase['seller_id'])->where('id', $orderId)->find()->toArray();
         $info['detail'] = array_map(function ($vo) {
-            return $vo instanceof \app\model\order\OrderItem ? $vo->toArray() : (array)$vo;
+            return $vo instanceof \app\common\model\order\OrderItem ? $vo->toArray() : (array)$vo;
         }, $info['detail'] ?? []);
 
         // 商品是否有退款信息

@@ -10,16 +10,16 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\marketing\SeckillActivity;
-use app\model\marketing\SeckillActivityGoods;
-use app\model\marketing\SeckillOrder;
-use app\model\marketing\SeckillTime;
-use app\model\order\Order;
-use app\model\order\OrderOverdue;
-use app\model\order\OrderPayLog;
-use app\model\order\OrderStatusChange;
-use app\model\user\User;
-use app\model\user\UserAddress;
+use app\common\model\marketing\SeckillActivity;
+use app\common\model\marketing\SeckillActivityGoods;
+use app\common\model\marketing\SeckillOrder;
+use app\common\model\marketing\SeckillTime;
+use app\common\model\order\Order;
+use app\common\model\order\OrderOverdue;
+use app\common\model\order\OrderPayLog;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\user\User;
+use app\common\model\user\UserAddress;
 use strategy\pay\PayProvider;
 use think\facade\Db;
 use utils\SparkTools;

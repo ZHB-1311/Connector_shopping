@@ -11,7 +11,7 @@
 namespace addons\integral\controller\admin;
 
 use addons\integral\service\AdminOrderService;
-use app\model\system\SetExpress;
+use app\common\model\system\SetExpress;
 use app\PluginBaseController;
 use think\response\Json;
 

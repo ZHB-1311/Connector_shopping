@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace addons\seckill;
 
-use app\model\system\AdminNode;
+use app\common\model\system\AdminNode;
 use plugins\Addons;
 use utils\SqlTool;
 

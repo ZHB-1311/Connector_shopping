@@ -9,7 +9,7 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\model;
+namespace app\common\model;
 
 use think\Model;
 

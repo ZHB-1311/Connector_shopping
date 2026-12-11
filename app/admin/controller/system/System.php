@@ -9,12 +9,13 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\system;
 
 use app\admin\service\CacheService;
 use app\admin\service\SystemService;
-use app\model\user\UserAgreement;
-use app\model\system\Temp;
+use app\common\model\user\UserAgreement;
+use app\common\model\system\Temp;
 use strategy\sms\SmsProvider;
 use think\facade\Db;
 

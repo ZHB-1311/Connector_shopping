@@ -28,7 +28,7 @@ foreach ($map as $sku => $idx) {
     $file = $dir . '/img_1.jpg';
     if (!is_file($file)) { copy($src, $file); @chmod($file, 0644); }
     $rel = '/storage/product/' . $dirName . '/img_1.jpg';
-    $newLogo = \app\service\WatermarkService::cacheUrlFor($rel) ?: $rel;
+    $newLogo = \app\common\service\WatermarkService::cacheUrlFor($rel) ?: $rel;
     $newSlider = json_encode([$rel], JSON_UNESCAPED_SLASHES);
     $media = json_decode((string) $row['media'], true) ?: [];
     $hasImg = false;

@@ -10,20 +10,20 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\goods\Goods;
-use app\model\order\Order;
-use app\model\order\OrderExpress;
-use app\model\order\OrderRefund;
-use app\model\order\OrderStatusChange;
-use app\model\system\SetExpress;
-use app\model\user\User;
+use app\common\model\goods\Goods;
+use app\common\model\order\Order;
+use app\common\model\order\OrderExpress;
+use app\common\model\order\OrderRefund;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\system\SetExpress;
+use app\common\model\user\User;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 use think\facade\Db;
 use think\facade\Log;
 use think\Model;
-use app\traits\OrderItemsHelper;
+use app\common\traits\OrderItemsHelper;
 use utils\WechatShipping;
 
 class OrderService

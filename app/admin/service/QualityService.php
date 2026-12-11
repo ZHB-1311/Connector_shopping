@@ -1,11 +1,11 @@
 <?php
 
 namespace app\admin\service;
-use app\model\info\CompanyLicense;
-use app\model\user\User;
+use app\common\model\info\CompanyLicense;
+use app\common\model\user\User;
 use think\facade\Db;
-use app\model\system\Purchase;
-use app\service\TempService;
+use app\common\model\system\Purchase;
+use app\common\service\TempService;
 
 class QualityService{
     public $qualityModel;

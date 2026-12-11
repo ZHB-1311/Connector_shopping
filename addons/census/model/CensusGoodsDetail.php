@@ -10,8 +10,8 @@
 // +----------------------------------------------------------------------
 namespace addons\census\model;
 
-use app\model\BaseModel;
-use app\model\goods\Goods;
+use app\common\model\BaseModel;
+use app\common\model\goods\Goods;
 
 class CensusGoodsDetail extends BaseModel
 {

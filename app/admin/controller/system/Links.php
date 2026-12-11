@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\system;
 
 use app\admin\service\LinksService;
-use app\model\system\WebsiteLinks;
+use app\common\model\system\WebsiteLinks;
 
 class Links extends Base
 {

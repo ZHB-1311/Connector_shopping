@@ -9,9 +9,9 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\model\system;
+namespace app\common\model\system;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class WebsiteAdv extends BaseModel
 {

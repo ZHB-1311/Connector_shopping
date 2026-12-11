@@ -3,30 +3,30 @@
 // | SparkShop 坚持做优秀的商城系统
 // +----------------------------------------------------------------------
 // | Copyright (c) 2022~2099 http://sparkshop.cn All rights reserved.
-// +-----------------------------------------------------use app\model\goods\Goods;
-//use app\model\goods\GoodsAttr;
-//use app\model\goods\GoodsCate;
-//use app\model\goods\GoodsContent;
-//use app\model\goods\GoodsEnsureRelation;
-//use app\model\goods\GoodsRule;
-//use app\model\goods\GoodsRuleExtend;-----------------
+// +-----------------------------------------------------use app\common\model\goods\Goods;
+//use app\common\model\goods\GoodsAttr;
+//use app\common\model\goods\GoodsCate;
+//use app\common\model\goods\GoodsContent;
+//use app\common\model\goods\GoodsEnsureRelation;
+//use app\common\model\goods\GoodsRule;
+//use app\common\model\goods\GoodsRuleExtend;-----------------
 // | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 
-use app\model\goods\GoodsBrands;
-use app\model\order\OrderComment;
-use app\model\seller\Seller;
-use app\model\user\UserCollection;
-use app\model\system\Purchase;
-use app\model\system\Supply;
-use app\model\system\Down;
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
-use app\service\UserService;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\order\OrderComment;
+use app\common\model\seller\Seller;
+use app\common\model\user\UserCollection;
+use app\common\model\system\Purchase;
+use app\common\model\system\Supply;
+use app\common\model\system\Down;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
+use app\common\service\UserService;
 use addons\coupon\service\CouponService;
 use Exception;
 use think\db\exception\DataNotFoundException;
@@ -34,11 +34,11 @@ use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;
 use think\facade\Log;
 use think\Model;
-use app\model\goods\GoodsRuleTpl;
-use app\model\goods\GoodsRuleItem;
-use app\model\goods\GoodsRuleValue;
-use app\model\goods\GoodsRuleValues;
-use app\model\goods\GoodsEnsure;
+use app\common\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsRuleItem;
+use app\common\model\goods\GoodsRuleValue;
+use app\common\model\goods\GoodsRuleValues;
+use app\common\model\goods\GoodsEnsure;
 use think\facade\Db;
 
 class GoodsService
@@ -1349,12 +1349,12 @@ class GoodsService
         // 管理员侧原图字段（slider_image / ppdf）保持原样。须放在所有 xxxtxt/ext 派生之后。
         // 水印开关（后台「系统设置 → 水印设置」）：开着给水印缓存地址，关着还原成原图地址
         if (!empty($goodsDetail['logoimg'])) {
-            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrlFor((string)$goodsDetail['logoimg'], 'image');
+            $goodsDetail['logoimg'] = \app\common\service\WatermarkService::mapUrlFor((string)$goodsDetail['logoimg'], 'image');
         } elseif (!empty($goodsDetail['slider_image'][0])) {
-            $goodsDetail['logoimg'] = \app\service\WatermarkService::mapUrlFor((string)$goodsDetail['slider_image'][0], 'image');
+            $goodsDetail['logoimg'] = \app\common\service\WatermarkService::mapUrlFor((string)$goodsDetail['slider_image'][0], 'image');
         }
         if (!empty($goodsDetail['epdf'])) {
-            $goodsDetail['epdf'] = \app\service\WatermarkService::mapUrlFor((string)$goodsDetail['epdf'], 'pdf');
+            $goodsDetail['epdf'] = \app\common\service\WatermarkService::mapUrlFor((string)$goodsDetail['epdf'], 'pdf');
         }
 
         // SGS图 / 承诺书 / 3D图集 同样按普通用户口径映射水印地址；原图另以 *_raw 返回给 staff
@@ -1362,12 +1362,12 @@ class GoodsService
         foreach (['sgsimg', 'comimg'] as $field) {
             if (!empty($goodsDetail[$field])) {
                 $goodsDetail[$field . '_raw'] = (string) $goodsDetail[$field];
-                $goodsDetail[$field] = \app\service\WatermarkService::mapUrlFor((string) $goodsDetail[$field], 'image');
+                $goodsDetail[$field] = \app\common\service\WatermarkService::mapUrlFor((string) $goodsDetail[$field], 'image');
             }
         }
         if (!empty($goodsDetail['img3dlist']) && is_array($goodsDetail['img3dlist'])) {
             $goodsDetail['img3dlist_raw'] = $goodsDetail['img3dlist'];
-            $goodsDetail['img3dlist'] = \app\service\WatermarkService::mapValueFor($goodsDetail['img3dlist'], 'image');
+            $goodsDetail['img3dlist'] = \app\common\service\WatermarkService::mapValueFor($goodsDetail['img3dlist'], 'image');
         }
 
         // 分类关闭商品图：仅普通用户拼 _nophotos；管理员侧保留原图

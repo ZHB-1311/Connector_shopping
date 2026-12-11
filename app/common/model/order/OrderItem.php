@@ -9,7 +9,7 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\model\order;
+namespace app\common\model\order;
 
 /**
  * 订单商品明细对象

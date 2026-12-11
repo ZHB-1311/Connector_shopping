@@ -9,7 +9,7 @@
 // | Author: NickBai
 // +----------------------------------------------------------------------
 
-namespace app\index\controller;
+namespace app\index\controller\user;
 
 use app\BaseController;
 use app\index\service\LoginService;

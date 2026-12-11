@@ -1,5 +1,5 @@
 <?php
-namespace app\merchant\controller;
+namespace app\merchant\controller\store;
 
 use app\merchant\service\SupplyService;
 

@@ -4,12 +4,12 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\SupplyService;
-use app\service\TempService;
-use app\model\goods\GoodsCate;
-use app\model\system\SetCity;
-use app\model\system\Purchase;
-use app\model\system\Supply as SupplyModel;
+use app\common\service\SupplyService;
+use app\common\service\TempService;
+use app\common\model\goods\GoodsCate;
+use app\common\model\system\SetCity;
+use app\common\model\system\Purchase;
+use app\common\model\system\Supply as SupplyModel;
 use think\facade\Db;
 
 class WebSupply extends WebBase
@@ -171,25 +171,25 @@ class WebSupply extends WebBase
     public function myList(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json((new \app\service\MarketService())->mySaleList($this->uid, input('param.')));
+        return json((new \app\common\service\MarketService())->mySaleList($this->uid, input('param.')));
     }
 
     public function myEdit(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json((new \app\service\MarketService())->mySaleEdit(intval($this->param('id', 0)), $this->uid));
+        return json((new \app\common\service\MarketService())->mySaleEdit(intval($this->param('id', 0)), $this->uid));
     }
 
     public function mySave(SupplyService $supplyService)
     {
         $this->needLogin();
-        return json((new \app\service\MarketService())->saleSave(input('post.'), $this->uid));
+        return json((new \app\common\service\MarketService())->saleSave(input('post.'), $this->uid));
     }
 
     public function myDel(SupplyService $supplyService)
     {
         $this->needLogin();
         // 新口径：下架，不物理删除
-        return json((new \app\service\MarketService())->saleOff(intval($this->param('id', 0)), $this->uid, '发布者下架'));
+        return json((new \app\common\service\MarketService())->saleOff(intval($this->param('id', 0)), $this->uid, '发布者下架'));
     }
 }

@@ -1,5 +1,6 @@
 <?php
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\order;
 
 use addons\seckill\service\SeckillService;
 

@@ -8,13 +8,14 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\store;
 
-use app\service\StoreService;
+use app\common\service\StoreService;
 use think\facade\View;
-use app\service\TempService;
+use app\common\service\TempService;
 use think\Request;
-use app\service\UserService;
+use app\common\service\UserService;
 
 class Store extends Base
 {

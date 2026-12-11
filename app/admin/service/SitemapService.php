@@ -2,10 +2,10 @@
 
 namespace app\admin\service;
 
-use app\model\system\SystemSitemap;
-use app\model\system\Article;
-use app\model\goods\GoodsCate;
-use app\model\goods\Goods;
+use app\common\model\system\SystemSitemap;
+use app\common\model\system\Article;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\Goods;
 use think\facade\Db;
 use think\facade\Request;
 

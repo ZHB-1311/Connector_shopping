@@ -90,7 +90,7 @@ foreach ($plan as $p) {
     }
 
     // 先写回滚（逐行），再改库
-    $newLogo = \app\service\WatermarkService::cacheUrlFor($p['rel']) ?: $p['rel'];
+    $newLogo = \app\common\service\WatermarkService::cacheUrlFor($p['rel']) ?: $p['rel'];
     $newSlider = json_encode([$p['rel']], JSON_UNESCAPED_SLASHES);
     $media = json_decode($p['old_media'], true) ?: [];
     $hasImg = false;

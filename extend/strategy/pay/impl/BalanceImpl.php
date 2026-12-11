@@ -10,16 +10,16 @@
 // +----------------------------------------------------------------------
 namespace strategy\pay\impl;
 
-use app\model\order\Order;
-use app\model\order\OrderOriginal;
-use app\model\order\OrderPayLog;
-use app\model\order\OrderRefund;
-use app\model\order\OrderStatusChange;
-use app\model\user\User;
-use app\model\user\UserBalanceLog;
-use app\model\user\UserSellerRelation;
-use app\service\OrderService;
-use app\model\system\Supply;
+use app\common\model\order\Order;
+use app\common\model\order\OrderOriginal;
+use app\common\model\order\OrderPayLog;
+use app\common\model\order\OrderRefund;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\user\User;
+use app\common\model\user\UserBalanceLog;
+use app\common\model\user\UserSellerRelation;
+use app\common\service\OrderService;
+use app\common\model\system\Supply;
 use strategy\pay\PayInterface;
 use strategy\stock\StockProvider;
 use think\facade\Db;

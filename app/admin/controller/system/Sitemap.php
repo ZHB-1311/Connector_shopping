@@ -1,7 +1,7 @@
 <?php
 
 
-namespace app\admin\controller;
+namespace app\admin\controller\system;
 use app\admin\service\SitemapService;
 
 

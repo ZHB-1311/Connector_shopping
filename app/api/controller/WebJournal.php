@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\JournalService;
+use app\common\service\JournalService;
 
 class WebJournal extends WebBase
 {

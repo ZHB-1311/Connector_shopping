@@ -11,7 +11,7 @@
 namespace app\merchant\service;
 
 use app\merchant\validate\ArticleValidate;
-use app\model\system\Article;
+use app\common\model\system\Article;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\response\Json;

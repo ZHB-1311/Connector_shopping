@@ -1,6 +1,7 @@
 <?php
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\QualityService;
 

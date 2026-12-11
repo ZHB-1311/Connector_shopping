@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\GoodsBrandsService;
-use app\model\goods\GoodsBrands as GoodsBrandsModel;
+use app\common\model\goods\GoodsBrands as GoodsBrandsModel;
 
 class GoodsBrands extends Base
 {

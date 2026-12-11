@@ -5,7 +5,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\ClearanceService;
+use app\common\service\ClearanceService;
 use think\facade\Db;
 
 class WebClearance extends WebBase

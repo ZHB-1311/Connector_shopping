@@ -10,11 +10,11 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\marketing\IntegralActivity;
-use app\model\marketing\IntegralActivityGoods;
+use app\common\model\marketing\IntegralActivity;
+use app\common\model\marketing\IntegralActivityGoods;
 use addons\integral\validate\IntegralGoodsValidate;
-use app\model\goods\Goods;
-use app\service\GoodsSkuService;
+use app\common\model\goods\Goods;
+use app\common\service\GoodsSkuService;
 use think\exception\ValidateException;
 use think\facade\Db;
 

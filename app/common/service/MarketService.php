@@ -3,7 +3,7 @@
 // | 电子元件交易模块服务（用户出售 / 收藏 / 屏蔽 / 处罚 / 日志 / 混合搜索）
 // | 文档：docs/prd/电子元件交易模块-PRD.md V1.2.1
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 use think\facade\Log;

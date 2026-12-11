@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\seller;
 
 use app\admin\service\CustomerService;
-use app\model\system\Customer as CustomerModel;
+use app\common\model\system\Customer as CustomerModel;
 
 class Customer extends Base
 {

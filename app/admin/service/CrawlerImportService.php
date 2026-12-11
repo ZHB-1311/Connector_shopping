@@ -1689,7 +1689,7 @@ class CrawlerImportService
     /** applyImageFields：图片就位后的字段回填（slider_image + logoimg 水印缓存 + media 元数据） */
     public function applyImageFields(int $goodsId, string $sku, string $dbPath): void
     {
-        $logoimg = \app\service\WatermarkService::cacheUrlFor($dbPath) ?: $dbPath;
+        $logoimg = \app\common\service\WatermarkService::cacheUrlFor($dbPath) ?: $dbPath;
         $media = $this->mergeMedia($goodsId, ['type' => 'image', 'name' => basename($dbPath), 'path' => ltrim($dbPath, '/'), 'main' => 1, 'sort' => 0]);
         Db::name('goods')->where('id', $goodsId)->update([
             'slider_image' => json_encode([$dbPath], JSON_UNESCAPED_SLASHES),
@@ -1717,7 +1717,7 @@ class CrawlerImportService
         //   （/storage/watermark_image_cache/<子目录>/datasheet_watermark.pdf），
         //   这样任何漏调 mapUrl() 的出口也不会把原图地址露出去；
         //   缓存实体由 WatermarkService::serve() 按需生成，mapUrl() 对缓存地址幂等（只重算版本令牌）
-        $epdf = \app\service\WatermarkService::cacheUrlFor($dbPath) ?: $dbPath;
+        $epdf = \app\common\service\WatermarkService::cacheUrlFor($dbPath) ?: $dbPath;
         $media = $this->mergeMedia($goodsId, ['type' => 'pdf', 'name' => 'datasheet.pdf', 'path' => ltrim($dbPath, '/'), 'main' => 1, 'sort' => 1]);
         Db::name('goods')->where('id', $goodsId)->update([
             'epdf'        => $epdf,

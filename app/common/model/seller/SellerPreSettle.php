@@ -8,9 +8,9 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\model\seller;
+namespace app\common\model\seller;
 
-use app\model\BaseModel;
+use app\common\model\BaseModel;
 
 class SellerPreSettle extends BaseModel
 {

@@ -4,10 +4,11 @@
 // | 后台独立信息单用 sp_cart.type=5，与前台 type=1/2/3/4 隔离
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\user;
 
-use app\service\ExcleService;
-use app\model\goods\Goods;
+use app\common\service\ExcleService;
+use app\common\model\goods\Goods;
 use think\facade\Db;
 
 class UserLog extends Base

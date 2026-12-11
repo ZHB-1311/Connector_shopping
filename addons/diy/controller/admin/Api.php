@@ -12,11 +12,11 @@
 namespace addons\diy\controller\admin;
 
 use app\BaseController;
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
-use app\model\system\Article;
-use app\model\system\ArticleCate;
-use app\model\system\WebsiteSlider;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
+use app\common\model\system\Article;
+use app\common\model\system\ArticleCate;
+use app\common\model\system\WebsiteSlider;
 
 class Api extends BaseController
 {

@@ -4,10 +4,10 @@
 // | 文档：docs/prd/二手市场-PRD.md 第 4 章
 // | 要点：公开侧字段白名单（联系方式永不 JOIN）、状态机、筛选、操作日志。
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\goods\GoodsCate;
-use app\model\system\Purchase;
+use app\common\model\goods\GoodsCate;
+use app\common\model\system\Purchase;
 use think\facade\Db;
 use think\facade\Log;
 

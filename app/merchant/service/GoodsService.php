@@ -11,27 +11,27 @@
 namespace app\merchant\service;
 
 use addons\vip\model\VipGoods;
-use app\model\goods\Goods;
-use app\model\goods\Goods as GoodsModel;
-use app\model\goods\GoodsCard;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsBrands;
-use app\model\goods\GoodsEnsure;
-use app\model\goods\GoodsRuleTpl;
-use app\model\goods\GoodsRuleItem;
-use app\model\goods\GoodsRuleValue;
-use app\model\goods\GoodsRuleValues;
-use app\model\goods\SellerGoodsAttrTpl;
-use app\model\goods\SellerGoodsCate;
-use app\model\goods\SellerGoodsCateRelation;
-use app\model\system\ShippingTemplates;
-use app\model\user\UserLabel;
+use app\common\model\goods\Goods;
+use app\common\model\goods\Goods as GoodsModel;
+use app\common\model\goods\GoodsCard;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsBrands;
+use app\common\model\goods\GoodsEnsure;
+use app\common\model\goods\GoodsRuleTpl;
+use app\common\model\goods\GoodsRuleItem;
+use app\common\model\goods\GoodsRuleValue;
+use app\common\model\goods\GoodsRuleValues;
+use app\common\model\goods\SellerGoodsAttrTpl;
+use app\common\model\goods\SellerGoodsCate;
+use app\common\model\goods\SellerGoodsCateRelation;
+use app\common\model\system\ShippingTemplates;
+use app\common\model\user\UserLabel;
 use think\db\exception\DbException;
 use think\facade\Db;
-use app\model\seller\Seller;
+use app\common\model\seller\Seller;
 use think\Model;
-use app\model\seller\SellerLog;
-use app\service\GoodsAttrTplService;
+use app\common\model\seller\SellerLog;
+use app\common\service\GoodsAttrTplService;
 
 class GoodsService
 {

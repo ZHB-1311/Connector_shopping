@@ -8,21 +8,21 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\traits;
+namespace app\common\traits;
 
-use app\model\goods\Goods;
-use app\service\GoodsSkuService;
-use app\model\order\Order;
-use app\model\order\OrderOriginal;
-use app\model\order\OrderOverdue;
-use app\model\order\OrderPayLog;
-use app\model\order\OrderStatusChange;
-use app\model\seller\Seller;
-use app\model\system\Supply;
-use app\model\user\User;
-use app\model\user\UserAddress;
-use app\model\user\UserSellerRelation;
-use app\service\OrderService;
+use app\common\model\goods\Goods;
+use app\common\service\GoodsSkuService;
+use app\common\model\order\Order;
+use app\common\model\order\OrderOriginal;
+use app\common\model\order\OrderOverdue;
+use app\common\model\order\OrderPayLog;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\seller\Seller;
+use app\common\model\system\Supply;
+use app\common\model\user\User;
+use app\common\model\user\UserAddress;
+use app\common\model\user\UserSellerRelation;
+use app\common\service\OrderService;
 use strategy\stock\StockProvider;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
@@ -1657,18 +1657,18 @@ trait OrderTrait
         }
 
         // 自营清仓：试算/下单统一重算（不信任购物车落库价），并执行暂停销售/售罄判定
-        $clearanceCfg = \app\service\ClearanceService::config((int) $vo['id']);
-        if (\app\service\ClearanceService::isEnabled($clearanceCfg) && intval($clearanceCfg['is_show'] ?? 0) !== 1) {
+        $clearanceCfg = \app\common\service\ClearanceService::config((int) $vo['id']);
+        if (\app\common\service\ClearanceService::isEnabled($clearanceCfg) && intval($clearanceCfg['is_show'] ?? 0) !== 1) {
             return dataReturn(-10, $vo['name'] . '商品不存在');
         }
-        if (\app\service\ClearanceService::isPresent($clearanceCfg)) {
+        if (\app\common\service\ClearanceService::isPresent($clearanceCfg)) {
             if (intval($clearanceCfg['allow_purchase'] ?? 0) !== 1) {
                 return dataReturn(1003, $vo['name'] . '（清仓）暂停销售');
             }
             if (intval($vo['stock']) <= 0) {
                 return dataReturn(1004, $vo['name'] . '已售罄');
             }
-            $price = \app\service\ClearanceService::unitPrice($clearanceCfg, $price);
+            $price = \app\common\service\ClearanceService::unitPrice($clearanceCfg, $price);
         }
 
         $sellerGoodsOrder[$sellerId]['goodsList'][] = [

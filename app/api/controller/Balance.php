@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\BalanceRechargeService;
+use app\common\service\BalanceRechargeService;
 
 class Balance extends Base
 {

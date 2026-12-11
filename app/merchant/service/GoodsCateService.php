@@ -11,8 +11,8 @@
 namespace app\merchant\service;
 
 use app\merchant\validate\GoodsCateValidate;
-use app\model\goods\SellerGoodsCate;
-use app\model\goods\SellerGoodsCateRelation;
+use app\common\model\goods\SellerGoodsCate;
+use app\common\model\goods\SellerGoodsCateRelation;
 use think\exception\ValidateException;
 
 class GoodsCateService

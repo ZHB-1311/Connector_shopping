@@ -10,7 +10,7 @@
 // |
 // | 索引定义与同步见 database/etl/es_sync.php
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 class GoodsSearchService
 {
@@ -98,14 +98,14 @@ class GoodsSearchService
         }
         $url = "http://{$this->host}:{$this->port}{$path}";
         $ch = curl_init($url);
-        $httpSpan = \app\middleware\ZipkinTraceMiddleware::clientSpan($method, $url);
+        $httpSpan = \app\common\middleware\ZipkinTraceMiddleware::clientSpan($method, $url);
         $httpSpan->tag('db.system', 'elasticsearch');
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_CONNECTTIMEOUT => 2,
             CURLOPT_TIMEOUT        => 5,
-            CURLOPT_HTTPHEADER     => \app\middleware\ZipkinTraceMiddleware::injectHeaderLines(['Content-Type: application/json'], $httpSpan),
+            CURLOPT_HTTPHEADER     => \app\common\middleware\ZipkinTraceMiddleware::injectHeaderLines(['Content-Type: application/json'], $httpSpan),
         ]);
         if ($body !== null) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));

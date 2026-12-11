@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\ComImageCateService;
-use app\model\system\ComImagesCate;
+use app\common\model\system\ComImagesCate;
 
 class ComImageCate extends Base
 {

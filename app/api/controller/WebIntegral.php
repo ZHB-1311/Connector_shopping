@@ -4,8 +4,8 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\IntegralService;
-use app\service\IntegralOrderService;
+use app\common\service\IntegralService;
+use app\common\service\IntegralOrderService;
 
 class WebIntegral extends WebBase
 {

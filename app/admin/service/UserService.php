@@ -11,11 +11,11 @@
 namespace app\admin\service;
 
 use app\admin\validate\UserValidate;
-use app\model\user\User;
-use app\model\user\UserBalanceLog;
-use app\model\user\UserGroup;
-use app\model\user\UserLabelRelation;
-use app\model\user\UserLevel;
+use app\common\model\user\User;
+use app\common\model\user\UserBalanceLog;
+use app\common\model\user\UserGroup;
+use app\common\model\user\UserLabelRelation;
+use app\common\model\user\UserLevel;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\facade\Db;

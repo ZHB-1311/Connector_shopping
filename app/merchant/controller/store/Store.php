@@ -2,7 +2,8 @@
 // +----------------------------------------------------------------------
 // | 店铺官网化装修（商户端接口）
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\store;
 
 use app\merchant\service\StoreSiteService;
 

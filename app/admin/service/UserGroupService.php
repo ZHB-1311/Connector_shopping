@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\UserGroupValidate;
-use app\model\user\UserGroup;
+use app\common\model\user\UserGroup;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

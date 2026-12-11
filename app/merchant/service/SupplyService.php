@@ -10,11 +10,11 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\system\Supply;
+use app\common\model\system\Supply;
 
-use app\model\seller\Seller;
+use app\common\model\seller\Seller;
 
-use app\model\goods\GoodsCate;
+use app\common\model\goods\GoodsCate;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
 use think\db\exception\ModelNotFoundException;

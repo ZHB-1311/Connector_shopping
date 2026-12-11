@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\seller\Seller;
+use app\common\model\seller\Seller;
 
 class StoreSiteService
 {

@@ -9,11 +9,12 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\order;
 
 use app\admin\service\OrderService;
-use app\model\order\OrderStatusChange;
-use app\model\system\SetExpress;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\system\SetExpress;
 use think\facade\Db;
 
 class Order extends Base

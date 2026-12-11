@@ -1,9 +1,10 @@
 <?php
 
 
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\goods;
 use app\merchant\service\GoodsAdvService;
-use app\model\goods\GoodsCate;
+use app\common\model\goods\GoodsCate;
 
 class goodsAdv extends Base
 {

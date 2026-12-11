@@ -11,10 +11,10 @@
 
 namespace app\api\service;
 
-use app\model\goods\Goods;
-use app\model\user\UserSearch;
+use app\common\model\goods\Goods;
+use app\common\model\user\UserSearch;
 use app\index\service\CateService;
-use app\service\UserSearchService;
+use app\common\service\UserSearchService;
 
 class IndexService
 {

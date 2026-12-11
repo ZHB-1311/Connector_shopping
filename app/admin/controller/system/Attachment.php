@@ -9,12 +9,13 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
-use app\model\goods\Poster;
-use app\model\system\ComImages;
-use app\model\goods\Goods;
-use app\model\goods\GoodsCate;
-use app\model\goods\GoodsRuleTpl;
+use app\admin\controller\Base;
+namespace app\admin\controller\system;
+use app\common\model\goods\Poster;
+use app\common\model\system\ComImages;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\GoodsRuleTpl;
 use Exception;
 use think\facade\App;
 use think\facade\Filesystem;

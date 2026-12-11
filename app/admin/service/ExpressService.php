@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 use app\admin\validate\SetExpressValidate;
-use app\model\system\SetExpress;
+use app\common\model\system\SetExpress;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 

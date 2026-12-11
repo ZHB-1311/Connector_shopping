@@ -1,8 +1,9 @@
 <?php
 
 
-namespace app\index\controller;
-use app\service\IntegralService;
+use app\index\controller\Base;
+namespace app\index\controller\user;
+use app\common\service\IntegralService;
 use think\facade\View;
 
 

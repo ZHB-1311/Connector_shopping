@@ -11,8 +11,8 @@
 namespace app\api\controller;
 
 use app\BaseController;
-use app\model\user\User;
-use app\service\GoodsService;
+use app\common\model\user\User;
+use app\common\service\GoodsService;
 use app\index\service\CateService;
 use think\facade\Db;
 
@@ -31,7 +31,7 @@ class Goods extends BaseController
         $res = $goodsService->getMobileGoodsDetail(intval(input('param.id')));
         // 实时匹配 public/storage/public/<型号目录> 下的图片/PDF，供前台详情页展示
         if (($res['code'] ?? -1) === 0 && !empty($res['data']['goodsDetail'])) {
-            $mediaService = new \app\service\GoodsMediaService();
+            $mediaService = new \app\common\service\GoodsMediaService();
             $media = $mediaService->matchForGoods($res['data']['goodsDetail']);
             $res['data']['goodsDetail']['mediaImages'] = $media['images'];
             $res['data']['goodsDetail']['mediaPdfs'] = $media['pdfs'];

@@ -2,11 +2,11 @@
 
 namespace app\admin\service;
 
-use app\model\goods\GoodsCate;
-use app\model\goods\Journal;
-use app\service\ApiImgService;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\Journal;
+use app\common\service\ApiImgService;
 use think\facade\Db;
-use app\model\goods\JournalCate;
+use app\common\model\goods\JournalCate;
 
 class JournalService
 {

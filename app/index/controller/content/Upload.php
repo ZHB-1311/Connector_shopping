@@ -8,12 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+namespace app\index\controller\content;
 
 use app\BaseController;
 use think\facade\Filesystem;
-use app\service\ExcleService;
-use app\service\BomService;
+use app\common\service\ExcleService;
+use app\common\service\BomService;
 use utils\SparkTools;
 
 class Upload extends BaseController

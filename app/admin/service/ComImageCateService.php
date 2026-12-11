@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\ComImagesCateValidate;
-use app\model\system\ComImages;
-use app\model\system\ComImagesCate;
+use app\common\model\system\ComImages;
+use app\common\model\system\ComImagesCate;
 use think\exception\ValidateException;
 
 class ComImageCateService

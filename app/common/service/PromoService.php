@@ -3,7 +3,7 @@
 // | 宣传栏（新款 / 热卖商品）前台数据
 // +----------------------------------------------------------------------
 
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Db;
 

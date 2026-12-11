@@ -11,7 +11,7 @@
 namespace app\admin\service;
 
 
-use app\model\system\Partner;
+use app\common\model\system\Partner;
 
 use think\db\exception\DbException;
 use think\exception\ValidateException;

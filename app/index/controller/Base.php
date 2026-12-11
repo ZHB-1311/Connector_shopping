@@ -12,16 +12,16 @@
 namespace app\index\controller;
 
 use app\BaseController;
-use app\model\system\WebsiteAdv;
-use app\model\system\WebsiteLinks;
-use app\service\CartService;
-use app\service\HotSearchService;
+use app\common\model\system\WebsiteAdv;
+use app\common\model\system\WebsiteLinks;
+use app\common\service\CartService;
+use app\common\service\HotSearchService;
 use think\facade\App;
 use think\facade\View;
-use app\model\system\Customer;
-use app\service\UserService;
-use app\service\ArticleService;
-use app\model\goods\GoodsCate;
+use app\common\model\system\Customer;
+use app\common\service\UserService;
+use app\common\service\ArticleService;
+use app\common\model\goods\GoodsCate;
 use app\index\service\CateService;
 
 class Base extends BaseController

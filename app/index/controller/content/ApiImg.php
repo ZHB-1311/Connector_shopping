@@ -1,5 +1,6 @@
 <?php
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\content;
 
 class ApiImg extends Base
 {
@@ -72,7 +73,7 @@ class ApiImg extends Base
         if (($q = strpos($uri, '?')) !== false) {
             $uri = substr($uri, 0, $q);
         }
-        $prefix = \app\service\WatermarkService::CACHE_URL_PREFIX . '/';
+        $prefix = \app\common\service\WatermarkService::CACHE_URL_PREFIX . '/';
         $rel = '';
         if (stripos($uri, $prefix) === 0) {
             // 路径里的 `+` 是字面量（RFC 3986 sub-delim），只能用 rawurldecode：
@@ -85,14 +86,14 @@ class ApiImg extends Base
         // 后台「水印设置」已关闭该类（图片 / PDF）水印：请求水印缓存地址时 302 回原图，
         // 不再现合成、不再写缓存；已存在的缓存文件保留，重新开启时立即可用。
         $isPdf = strtolower(pathinfo($rel, PATHINFO_EXTENSION)) === 'pdf';
-        if (!\app\service\WatermarkService::switchOpen($isPdf ? 'pdf' : 'image')) {
-            $srcUrl = \app\service\WatermarkService::sourceUrlFor($rel);
+        if (!\app\common\service\WatermarkService::switchOpen($isPdf ? 'pdf' : 'image')) {
+            $srcUrl = \app\common\service\WatermarkService::sourceUrlFor($rel);
             if ($srcUrl !== '') {
                 header('Location: ' . $srcUrl, true, 302);
                 exit;
             }
         }
-        \app\service\WatermarkService::serve($rel);
+        \app\common\service\WatermarkService::serve($rel);
     }
 
     /**
@@ -108,12 +109,12 @@ class ApiImg extends Base
         if (($q = strpos($uri, '?')) !== false) {
             $uri = substr($uri, 0, $q);
         }
-        $prefix = \app\service\ThumbService::URL_PREFIX . '/';
+        $prefix = \app\common\service\ThumbService::URL_PREFIX . '/';
         $rel = '';
         if (stripos($uri, $prefix) === 0) {
             $rel = rawurldecode(substr($uri, strlen($prefix)));
         }
-        \app\service\ThumbService::serve($rel);
+        \app\common\service\ThumbService::serve($rel);
     }
 
     /**

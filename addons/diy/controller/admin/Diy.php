@@ -11,7 +11,7 @@
 
 namespace addons\diy\controller\admin;
 
-use app\model\system\SysSetting;
+use app\common\model\system\SysSetting;
 use app\PluginBaseController;
 use think\facade\View;
 

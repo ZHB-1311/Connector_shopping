@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\system\Cart;
+use app\common\model\system\Cart;
 
 class CartService
 {

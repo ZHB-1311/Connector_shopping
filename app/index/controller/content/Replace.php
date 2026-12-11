@@ -8,9 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\content;
 
-use app\service\GoodsService;
+use app\common\service\GoodsService;
 use think\facade\View;
 
 class Replace extends Base

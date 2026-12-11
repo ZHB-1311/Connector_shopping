@@ -10,10 +10,10 @@
 // +----------------------------------------------------------------------
 namespace utils;
 
-use app\model\system\AdminNode;
-use app\model\system\SysSetting;
-use app\model\user\User;
-use app\model\user\UserAgreement;
+use app\common\model\system\AdminNode;
+use app\common\model\system\SysSetting;
+use app\common\model\user\User;
+use app\common\model\user\UserAgreement;
 use strategy\sms\SmsProvider;
 use strategy\store\StoreProvider;
 

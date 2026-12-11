@@ -1,12 +1,12 @@
 <?php
-namespace app\admin\controller;
+namespace app\admin\controller\goods;
 
 use think\facade\Request;
 use think\Response;
 use app\admin\service\ImportService;
 use think\facade\Filesystem;
-use app\model\goods\Goods;
-use app\model\ImportTask;
+use app\common\model\goods\Goods;
+use app\common\model\ImportTask;
 
 
 class Import

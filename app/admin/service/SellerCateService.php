@@ -11,8 +11,8 @@
 namespace app\admin\service;
 
 use app\admin\validate\SellerCateValidate;
-use app\model\seller\Seller;
-use app\model\seller\SellerCate;
+use app\common\model\seller\Seller;
+use app\common\model\seller\SellerCate;
 use think\exception\ValidateException;
 
 class SellerCateService

@@ -2,8 +2,8 @@
 
 namespace app\merchant\service;
 
-use app\model\goods\GoodsCate;
-use app\model\goods\Journal;
+use app\common\model\goods\GoodsCate;
+use app\common\model\goods\Journal;
 use think\facade\Db;
 
 class JournalService

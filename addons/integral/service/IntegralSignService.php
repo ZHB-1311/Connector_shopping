@@ -12,8 +12,8 @@ namespace addons\integral\service;
 
 use addons\integral\model\IntegralSign;
 use addons\integral\model\IntegralSignLog;
-use app\model\user\User;
-use app\model\user\UserIntegralLog;
+use app\common\model\user\User;
+use app\common\model\user\UserIntegralLog;
 use think\facade\Db;
 
 class IntegralSignService

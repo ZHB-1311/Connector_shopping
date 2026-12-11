@@ -69,8 +69,8 @@ foreach (array_chunk($ids, 200) as $chunk) {
         }
         $imgPath = '/storage/product/' . $dir . '/img_1.jpg';
         $pdfPath = '/storage/product/' . $dir . '/datasheet.pdf';
-        $logo = \app\service\WatermarkService::cacheUrlFor($imgPath) ?: $imgPath;
-        $epdf = \app\service\WatermarkService::cacheUrlFor($pdfPath) ?: $pdfPath;
+        $logo = \app\common\service\WatermarkService::cacheUrlFor($imgPath) ?: $imgPath;
+        $epdf = \app\common\service\WatermarkService::cacheUrlFor($pdfPath) ?: $pdfPath;
         $media = json_encode([
             ['type' => 'image', 'name' => 'img_1.jpg', 'path' => ltrim($imgPath, '/'), 'main' => 1, 'sort' => 0],
             ['type' => 'pdf',   'name' => 'datasheet.pdf', 'path' => ltrim($pdfPath, '/'), 'main' => 1, 'sort' => 1],

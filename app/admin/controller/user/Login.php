@@ -9,7 +9,7 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+namespace app\admin\controller\user;
 
 use app\admin\service\LoginService;
 use app\BaseController;

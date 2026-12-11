@@ -11,12 +11,12 @@
 namespace addons\integral\service;
 
 use addons\integral\model\IntegralActivity;
-use app\model\goods\Goods;
-use app\model\goods\GoodsAttr;
-use app\model\goods\GoodsContent;
-use app\model\marketing\IntegralActivityGoods;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsAttr;
+use app\common\model\goods\GoodsContent;
+use app\common\model\marketing\IntegralActivityGoods;
 use think\facade\Db;
-use app\model\system\SysSetting;
+use app\common\model\system\SysSetting;
 
 class IntegralGoodsService
 {

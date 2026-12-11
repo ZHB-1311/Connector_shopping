@@ -8,7 +8,7 @@ use think\facade\Log;
 use think\facade\Filesystem; // 添加这行
 use app\admin\service\ImportService; // 添加这行
 use think\facade\Db; // 添加这行
-use app\model\ImportTask; // 添加这行
+use app\common\model\ImportTask; // 添加这行
 
 
 
@@ -425,7 +425,7 @@ private function handleFolderProgress($request, $response)
         }
         
         // 直接查询数据库获取实时进度
-        $task = \app\model\ImportTask::where('import_id', $importId)->find();
+        $task = \app\common\model\ImportTask::where('import_id', $importId)->find();
         
         if (!$task) {
             $response->header('Content-Type', 'application/json');
@@ -443,19 +443,19 @@ private function handleFolderProgress($request, $response)
         $progress = $total > 0 ? round(($processed / $total) * 100) : 0;
         
         $statusMap = [
-            \app\model\ImportTask::STATUS_PENDING => 'pending',
-            \app\model\ImportTask::STATUS_PROCESSING => 'processing',
-            \app\model\ImportTask::STATUS_COMPLETED => 'completed',
-            \app\model\ImportTask::STATUS_FAILED => 'failed'
+            \app\common\model\ImportTask::STATUS_PENDING => 'pending',
+            \app\common\model\ImportTask::STATUS_PROCESSING => 'processing',
+            \app\common\model\ImportTask::STATUS_COMPLETED => 'completed',
+            \app\common\model\ImportTask::STATUS_FAILED => 'failed'
         ];
         
         $status = $statusMap[$task->status] ?? 'unknown';
         
         // 生成实时进度消息
         $message = "等待开始...";
-        if ($task->status == \app\model\ImportTask::STATUS_COMPLETED) {
+        if ($task->status == \app\common\model\ImportTask::STATUS_COMPLETED) {
             $message = "处理完成！成功：{$task->success_count}，失败：{$task->failed_count}";
-        } elseif ($task->status == \app\model\ImportTask::STATUS_PROCESSING) {
+        } elseif ($task->status == \app\common\model\ImportTask::STATUS_PROCESSING) {
             $message = "正在处理... ({$processed}/{$total}) - 成功: {$task->success_count}, 失败: {$task->failed_count}";
         }
         

@@ -8,10 +8,10 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
-use app\model\goods\Goods;
-use app\model\system\Cart;
+use app\common\model\goods\Goods;
+use app\common\model\system\Cart;
 use think\db\exception\DbException;
 use think\Model;
 

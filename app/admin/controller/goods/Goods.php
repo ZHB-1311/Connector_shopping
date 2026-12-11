@@ -9,12 +9,13 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\goods;
 
 use app\admin\service\GoodsService;
 use app\admin\service\ExportService;
 use app\admin\service\ProductExchangeService;
-use app\model\goods\Goods as GoodsModel;
+use app\common\model\goods\Goods as GoodsModel;
 use think\facade\Db;
 use think\facade\Filesystem;
 use think\facade\Request;
@@ -24,7 +25,7 @@ class Goods extends Base
     /**
      * 获取列表
      */
-    public function index(GoodsService $goodsService, \app\model\goods\GoodsCate $goodsCateModel)
+    public function index(GoodsService $goodsService, \app\common\model\goods\GoodsCate $goodsCateModel)
     {
 
         $isxian = input('param.isxian')?input('param.isxian'):0;

@@ -8,10 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\merchant\controller;
+use app\merchant\controller\Base;
+namespace app\merchant\controller\finance;
 
 use app\merchant\service\IntegralOrderService;
-use app\model\system\SetExpress;
+use app\common\model\system\SetExpress;
 
 class IntegralOrder extends Base
 {

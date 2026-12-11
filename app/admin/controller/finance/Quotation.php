@@ -2,7 +2,8 @@
 // +----------------------------------------------------------------------
 // | 报价单管理（后台）
 // +----------------------------------------------------------------------
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\finance;
 
 use app\admin\service\QuotationService;
 

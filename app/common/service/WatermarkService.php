@@ -1,6 +1,6 @@
 <?php
 
-namespace app\service;
+namespace app\common\service;
 
 use think\facade\Log;
 use TCPDF;

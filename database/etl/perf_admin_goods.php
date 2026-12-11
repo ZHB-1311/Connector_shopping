@@ -15,7 +15,7 @@ $app->initialize();
 
 use think\facade\Db;
 use app\admin\service\GoodsService;
-use app\model\goods\Goods;
+use app\common\model\goods\Goods;
 
 $svc = new GoodsService();
 

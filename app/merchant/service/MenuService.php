@@ -10,7 +10,7 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\system\SellerNode;
+use app\common\model\system\SellerNode;
 
 class MenuService
 {

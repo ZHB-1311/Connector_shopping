@@ -13,9 +13,9 @@ namespace addons\seckill\service;
 use addons\seckill\model\SeckillActivity;
 use addons\seckill\model\SeckillActivityGoods;
 use app\merchant\validate\SeckillValidate;
-use app\model\goods\Goods;
-use app\model\marketing\SeckillTime;
-use app\service\GoodsSkuService;
+use app\common\model\goods\Goods;
+use app\common\model\marketing\SeckillTime;
+use app\common\service\GoodsSkuService;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
 use think\facade\Db;
@@ -477,7 +477,7 @@ class SeckillService
             ]));
 
             // 写入活动商品
-            $seckillActivityGoodsModel = new \app\model\marketing\SeckillActivityGoods();
+            $seckillActivityGoodsModel = new \app\common\model\marketing\SeckillActivityGoods();
             $res = $seckillActivityGoodsModel->insertBatch($activityGoods);
             if ($res['code'] != 0) {
                 throw new \Exception($res['msg']);

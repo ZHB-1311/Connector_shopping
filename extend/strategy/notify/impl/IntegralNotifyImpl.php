@@ -14,7 +14,7 @@ namespace strategy\notify\impl;
 use addons\integral\model\IntegralActivity;
 use addons\integral\model\IntegralActivityGoods;
 use addons\integral\model\IntegralOrder;
-use app\model\order\OrderOverdue;
+use app\common\model\order\OrderOverdue;
 use strategy\notify\NotifyInterface;
 use think\facade\Db;
 use Yansongda\Pay\Log;

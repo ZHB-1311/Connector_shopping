@@ -9,11 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\traits;
+namespace app\common\traits;
 
-use app\model\user\User;
-use app\model\user\UserLabelRelation;
-use app\model\user\UserLevel;
+use app\common\model\user\User;
+use app\common\model\user\UserLabelRelation;
+use app\common\model\user\UserLevel;
 
 trait UserVipTrait
 {

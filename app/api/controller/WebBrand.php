@@ -5,7 +5,7 @@
 namespace app\api\controller;
 
 use app\index\service\BrandService;
-use app\model\goods\Goods;
+use app\common\model\goods\Goods;
 
 class WebBrand extends WebBase
 {

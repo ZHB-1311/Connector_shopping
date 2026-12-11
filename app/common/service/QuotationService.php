@@ -1,14 +1,14 @@
 <?php
-namespace app\service;
+namespace app\common\service;
 
-use app\model\info\Quotation;
-use app\model\info\QuotationProduct;
-use app\model\info\QuotationAttachment;
+use app\common\model\info\Quotation;
+use app\common\model\info\QuotationProduct;
+use app\common\model\info\QuotationAttachment;
 use think\facade\Db;
 use think\exception\ValidateException;
-use app\model\system\Purchase;
-use app\service\TempService;
-use app\model\info\CompanyLicense;
+use app\common\model\system\Purchase;
+use app\common\service\TempService;
+use app\common\model\info\CompanyLicense;
 
 class QuotationService
 {

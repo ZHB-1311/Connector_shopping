@@ -8,11 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\content;
 
 use think\facade\View;
-use \app\service\ArticleService;
-use app\model\system\Article as am;
+use \app\common\service\ArticleService;
+use app\common\model\system\Article as am;
 
 class Article extends Base
 {

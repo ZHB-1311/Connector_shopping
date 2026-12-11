@@ -58,11 +58,11 @@ class ClearanceService
             $rows[$k]['after_sales'] = is_array($after) ? $after : [];
             $rows[$k]['is_deleted_goods'] = intval($r['goods_is_del'] ?? 2) !== 2;
             $rows[$k]['image'] = goods_display_img($r['logoimg'] ?? '', $r['slider_image'] ?? '');
-            $rows[$k]['original_price'] = \app\service\ClearanceService::trimPrice((float) $r['goods_price'] * $price1);
-            $rows[$k]['clearance_price'] = \app\service\ClearanceService::trimPrice(
-                \app\service\ClearanceService::calc((float) $r['goods_price'] * $price1, (float) $r['discount_rate'])
+            $rows[$k]['original_price'] = \app\common\service\ClearanceService::trimPrice((float) $r['goods_price'] * $price1);
+            $rows[$k]['clearance_price'] = \app\common\service\ClearanceService::trimPrice(
+                \app\common\service\ClearanceService::calc((float) $r['goods_price'] * $price1, (float) $r['discount_rate'])
             );
-            $rows[$k]['discount_text'] = \app\service\ClearanceService::discountText((float) $r['discount_rate']);
+            $rows[$k]['discount_text'] = \app\common\service\ClearanceService::discountText((float) $r['discount_rate']);
         }
 
         return [
@@ -161,7 +161,7 @@ class ClearanceService
         Db::name('goods')->where('id', $goodsId)->update(['is_discount' => 1]);
 
         // 价格/展示变化后清理前台缓存
-        \app\service\ClearanceService::clearCache();
+        \app\common\service\ClearanceService::clearCache();
         try {
             bumpCateCache();
         } catch (\Throwable $e) {
@@ -190,7 +190,7 @@ class ClearanceService
             'updated_by' => $this->operatorId(),
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
-        \app\service\ClearanceService::clearCache();
+        \app\common\service\ClearanceService::clearCache();
         try {
             bumpCateCache();
         } catch (\Throwable $e) {
@@ -212,7 +212,7 @@ class ClearanceService
         ]);
         // 解除关联后退出清仓，取消折扣标记
         Db::name('goods')->where('id', intval($row['goods_id'] ?? 0))->update(['is_discount' => 0]);
-        \app\service\ClearanceService::clearCache();
+        \app\common\service\ClearanceService::clearCache();
         try {
             bumpCateCache();
         } catch (\Throwable $e) {

@@ -12,7 +12,7 @@
 namespace app\index\service;
 
 use app\index\validate\LoginValidate;
-use app\model\user\User;
+use app\common\model\user\User;
 use think\exception\ValidateException;
 use think\captcha\facade\Captcha;
 

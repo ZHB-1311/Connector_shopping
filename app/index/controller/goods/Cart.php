@@ -8,10 +8,11 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
-use app\service\CartService;
-use app\service\ExcleService;
+use app\common\service\CartService;
+use app\common\service\ExcleService;
 use think\facade\View;
 use think\facade\Db;
 

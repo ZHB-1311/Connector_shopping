@@ -18,9 +18,9 @@ use addons\agent\model\AgentUser;
 use addons\agent\service\AgentLevelUp;
 use addons\agent\service\AgentOrderService;
 use addons\agent\service\AgentUserService;
-use app\model\order\Order;
-use app\model\order\OrderItem;
-use app\model\user\User;
+use app\common\model\order\Order;
+use app\common\model\order\OrderItem;
+use app\common\model\user\User;
 
 class AgentSubscribe
 {

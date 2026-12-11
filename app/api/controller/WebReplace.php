@@ -4,7 +4,7 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\service\GoodsService;
+use app\common\service\GoodsService;
 
 class WebReplace extends WebBase
 {

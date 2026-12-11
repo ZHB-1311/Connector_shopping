@@ -4,12 +4,12 @@
 // +----------------------------------------------------------------------
 namespace app\api\controller;
 
-use app\model\system\WebsiteAdv;
-use app\model\system\WebsiteLinks;
-use app\model\system\Customer;
-use app\service\ArticleService;
-use app\service\HotSearchService;
-use app\service\CartService;
+use app\common\model\system\WebsiteAdv;
+use app\common\model\system\WebsiteLinks;
+use app\common\model\system\Customer;
+use app\common\service\ArticleService;
+use app\common\service\HotSearchService;
+use app\common\service\CartService;
 
 class WebCommon extends WebBase
 {

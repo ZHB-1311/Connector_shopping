@@ -1,15 +1,15 @@
 <?php
 
 
-namespace app\service;
-use app\model\marketing\IntegralActivity;
-use app\model\marketing\IntegralSign;
-use app\model\marketing\IntegralSignLog;
-use app\model\user\UserIntegralLog;
-use app\model\marketing\IntegralOrder;
-use app\model\marketing\IntegralOrderExpress;
-use app\model\user\UserAddress;
-use app\model\user\User;
+namespace app\common\service;
+use app\common\model\marketing\IntegralActivity;
+use app\common\model\marketing\IntegralSign;
+use app\common\model\marketing\IntegralSignLog;
+use app\common\model\user\UserIntegralLog;
+use app\common\model\marketing\IntegralOrder;
+use app\common\model\marketing\IntegralOrderExpress;
+use app\common\model\user\UserAddress;
+use app\common\model\user\User;
 use think\facade\Db;
 use think\Model;
 

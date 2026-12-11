@@ -8,23 +8,23 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
-namespace app\service;
+namespace app\common\service;
 
 use addons\vip\model\VipCardUser;
-use app\model\goods\Goods;
-use app\model\goods\GoodsCard;
-use app\model\goods\GoodsRuleExtend;
-use app\model\order\Order;
-use app\model\order\OrderDetail;
-use app\model\order\OrderRefund;
-use app\model\order\OrderOriginal;
-use app\model\order\OrderOverdue;
-use app\model\order\OrderStatusChange;
-use app\model\system\Cart;
-use app\model\system\SysSetting;
-use app\model\user\User;
-use app\model\user\UserIntegralLog;
-use app\traits\OrderTrait;
+use app\common\model\goods\Goods;
+use app\common\model\goods\GoodsCard;
+use app\common\model\goods\GoodsRuleExtend;
+use app\common\model\order\Order;
+use app\common\model\order\OrderDetail;
+use app\common\model\order\OrderRefund;
+use app\common\model\order\OrderOriginal;
+use app\common\model\order\OrderOverdue;
+use app\common\model\order\OrderStatusChange;
+use app\common\model\system\Cart;
+use app\common\model\system\SysSetting;
+use app\common\model\user\User;
+use app\common\model\user\UserIntegralLog;
+use app\common\traits\OrderTrait;
 use strategy\pay\PayProvider;
 use think\db\exception\DataNotFoundException;
 use think\db\exception\DbException;
@@ -118,7 +118,7 @@ class OrderService
         foreach ($details as $key => $vo) {
             $logo = $vo['logo'] ?? '';
             if (!empty($logo)) {
-                $vo['logo'] = \app\service\WatermarkService::mapUrlFor((string)$logo, 'image');
+                $vo['logo'] = \app\common\service\WatermarkService::mapUrlFor((string)$logo, 'image');
             }
             $details[$key] = $vo;
         }

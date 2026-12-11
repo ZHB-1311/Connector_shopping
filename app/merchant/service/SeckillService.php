@@ -10,12 +10,12 @@
 // +----------------------------------------------------------------------
 namespace app\merchant\service;
 
-use app\model\marketing\SeckillActivity;
-use app\model\marketing\SeckillActivityGoods;
-use app\model\marketing\SeckillTime;
+use app\common\model\marketing\SeckillActivity;
+use app\common\model\marketing\SeckillActivityGoods;
+use app\common\model\marketing\SeckillTime;
 use app\merchant\validate\SeckillValidate;
-use app\model\goods\Goods;
-use app\service\GoodsSkuService;
+use app\common\model\goods\Goods;
+use app\common\service\GoodsSkuService;
 use think\exception\ValidateException;
 use think\facade\Db;
 

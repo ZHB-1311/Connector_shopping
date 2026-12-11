@@ -9,10 +9,11 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-namespace app\admin\controller;
+use app\admin\controller\Base;
+namespace app\admin\controller\content;
 
 use app\admin\service\AdvService;
-use app\model\system\WebsiteAdv;
+use app\common\model\system\WebsiteAdv;
 
 class Adv extends Base
 {

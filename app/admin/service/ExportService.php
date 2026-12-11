@@ -5,7 +5,7 @@ use think\facade\Cache;
 use think\facade\Filesystem;
 use think\facade\Db;
 use think\facade\Log;
-use app\model\seller\Seller;
+use app\common\model\seller\Seller;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;

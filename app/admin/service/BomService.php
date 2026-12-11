@@ -4,8 +4,8 @@
 // +----------------------------------------------------------------------
 namespace app\admin\service;
 
-use app\model\system\BomTemp;
-use app\model\system\BomTempList;
+use app\common\model\system\BomTemp;
+use app\common\model\system\BomTempList;
 
 class BomService
 {

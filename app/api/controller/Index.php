@@ -12,8 +12,8 @@ namespace app\api\controller;
 
 use app\api\service\IndexService;
 use app\BaseController;
-use app\service\CartService;
-use app\service\OrderService;
+use app\common\service\CartService;
+use app\common\service\OrderService;
 
 class Index extends BaseController
 {

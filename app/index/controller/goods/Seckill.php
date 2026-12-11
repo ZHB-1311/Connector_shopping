@@ -8,11 +8,12 @@
 // +----------------------------------------------------------------------
 // | Author: NickBai
 // +----------------------------------------------------------------------
-namespace app\index\controller;
+use app\index\controller\Base;
+namespace app\index\controller\goods;
 
 use addons\seckill\service\OrderService;
 use addons\seckill\service\SeckillService;
-use app\model\goods\Goods;
+use app\common\model\goods\Goods;
 use think\facade\View;
 
 class Seckill extends Base
