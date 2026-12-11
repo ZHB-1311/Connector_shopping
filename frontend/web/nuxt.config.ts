@@ -32,9 +32,28 @@ export default defineNuxtConfig({
     // 这个键必须在 runtimeConfig 里显式声明，否则 Nitro 不会注入 NUXT_WEB_API_TOKEN_SECRET，
     // 中间件会用空串签名 → 所有 /api 请求被 PHP 判 403（首页因此全空白）。
     webApiTokenSecret: process.env.NUXT_WEB_API_TOKEN_SECRET || '',
+    // SSR 服务端取数专用：nitro 内部 $fetch 相对路径会被当成前端路由而非 devProxy，
+    // 必须给完整后端地址；默认本地开发地址，生产部署用 NUXT_SERVER_API_BASE 覆盖
+    serverApiBase: process.env.NUXT_SERVER_API_BASE || 'http://127.0.0.1:8000',
     public: {
       // 生产同源；如需指向独立域名可覆盖
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || ''
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
+      // 站点自身地址（sitemap 等用）；留空则取当前请求 origin
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || ''
+    }
+  },
+  nitro: {
+    devProxy: {
+      // 全部指向本地后端（php think run），本地运行与线上完全独立，无任何线上回退；
+      // devProxy 会剥掉 /api 等前缀，target 需带上同名后缀
+      '/api': { target: (process.env.DEV_PROXY_TARGET || 'http://127.0.0.1:8000') + '/api', changeOrigin: true },
+      // /index 是旧 PC 应用（海报生成页的取数/计数接口都在 /index/index/*，不经 /api），
+      // 不代理的话本地这张页面取不到分类与商品，只能看到空壳
+      '/index': { target: (process.env.DEV_PROXY_TARGET || 'http://127.0.0.1:8000') + '/index', changeOrigin: true },
+      // /storage（后台上传图片）与 /statics（主题 CSS/JS/图片）由本地后端的 public/ 目录直接服务；
+      // 这两个目录是部署产物不在 git 里，需从既有部署拷贝到 public/ 下，否则样式与图片 404
+      '/storage': { target: (process.env.DEV_PROXY_TARGET || 'http://127.0.0.1:8000') + '/storage', changeOrigin: true },
+      '/statics': { target: (process.env.DEV_PROXY_TARGET || 'http://127.0.0.1:8000') + '/statics', changeOrigin: true }
     }
   },
   nitro: {
@@ -43,12 +62,17 @@ export default defineNuxtConfig({
       // /storage 是后台上传的图片，本地没有文件，同样代理到线上便于本地预览；
       // /statics 是旧主题页面级 CSS（usePageCss 按页加载），不代理的话本地全部 404，
       // 会导致本地与线上渲染不一致、旧样式冲突类问题（如商品页购买按钮溢出）在开发期暴露不出来
-      '/api': { target: 'https://new.dzyjzj.com/api', changeOrigin: true },
+      // 本地联调：在 frontend/web/.env 设 DEV_PROXY_TARGET=http://127.0.0.1:8000 即指向本地后端；
+      // 未设置时保持指向线上。devProxy 会剥掉 /api 等前缀，target 需带上同名后缀
+      '/api': { target: (process.env.DEV_PROXY_TARGET || 'https://new.dzyjzj.com') + '/api', changeOrigin: true },
       // /index 是旧 PC 应用（海报生成页的取数/计数接口都在 /index/index/*，不经 /api），
       // 不代理的话本地这张页面取不到分类与商品，只能看到空壳
-      '/index': { target: 'https://new.dzyjzj.com/index', changeOrigin: true },
-      '/storage': { target: 'https://new.dzyjzj.com/storage', changeOrigin: true },
-      '/statics': { target: 'https://new.dzyjzj.com/statics', changeOrigin: true }
+      '/index': { target: (process.env.DEV_PROXY_TARGET || 'https://new.dzyjzj.com') + '/index', changeOrigin: true },
+      // /storage（后台上传图片）与 /statics（旧主题页面级 CSS，usePageCss 按页加载）是只读静态资源，
+      // 本地仓库没有这些文件（gitignore 排除），必须回退到线上才能正常显示样式与图片；
+      // 不代理的话本地全部 404，会导致本地与线上渲染不一致、旧样式冲突类问题（如商品页购买按钮溢出）在开发期暴露不出来
+      '/storage': { target: (process.env.DEV_STATIC_TARGET || 'https://new.dzyjzj.com') + '/storage', changeOrigin: true },
+      '/statics': { target: (process.env.DEV_STATIC_TARGET || 'https://new.dzyjzj.com') + '/statics', changeOrigin: true }
     }
   },
   app: {

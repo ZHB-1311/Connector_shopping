@@ -9,7 +9,13 @@ function base(): string {
   if (cachedBase !== undefined) return cachedBase
   try {
     const c = useRuntimeConfig()
-    cachedBase = (c.public.apiBase as string) || ''
+    // 服务端渲染必须用完整地址（NUXT_SERVER_API_BASE）：nitro 内部 $fetch 相对路径
+    // 会被当成前端路由（日志报 No match found for location with path "/api/..."）→ SSR 数据全空
+    if (import.meta.server) {
+      cachedBase = ((c as any).serverApiBase as string) || (c.public.apiBase as string) || ''
+    } else {
+      cachedBase = (c.public.apiBase as string) || ''
+    }
     return cachedBase
   } catch {
     return ''

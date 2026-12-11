@@ -1,6 +1,7 @@
 <?php
-use app\index\controller\Base;
 namespace app\index\controller\content;
+
+use app\index\controller\Base;
 
 class ApiImg extends Base
 {
@@ -177,7 +178,15 @@ class ApiImg extends Base
 {
     // 验证URL安全性
     $parsed = parse_url($url);
-    if (!in_array($parsed['host'] ?? '', $this->allowedDomains)) {
+    // 白名单始终放行本站域名（该代理主要服务站内图片缩放）；额外域名可用 .env 的 API_IMG_DOMAINS（逗号分隔）追加
+    $allowed = $this->allowedDomains;
+    $allowed[] = (string) request()->host();
+    foreach (explode(',', (string) env('API_IMG_DOMAINS', '')) as $extraDomain) {
+        if (trim($extraDomain) !== '') {
+            $allowed[] = trim($extraDomain);
+        }
+    }
+    if (!in_array($parsed['host'] ?? '', $allowed)) {
         throw new \Exception('Image source not allowed');
     }
 

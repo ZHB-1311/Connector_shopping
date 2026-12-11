@@ -2315,7 +2315,7 @@ class GoodsService
 
         // 对新文件添加水印
         $image = \think\Image::open($newFilePath);
-        $image->water('/www/wwwroot/test.dzyjzj.com/public/statics/home/default/image/shuiyin.png')->save($newFilePath);
+        $image->water(public_path('statics/home/default/image/shuiyin.png'))->save($newFilePath);
 
 
     }

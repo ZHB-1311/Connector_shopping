@@ -86,7 +86,7 @@ class ExcleService
                             $currentSheet->setCellValue('B' . ($ppp + $i), procode($val['goods_id']));
                             $currentSheet->setCellValue('E' . ($ppp + $i), $val['unit']);
                             $currentSheet->setCellValue('F' . ($ppp + $i), "CNY");
-                            $currentSheet->getCell('M' . ($ppp + $i))->getHyperlink()->setUrl("https://test.dzyjzj.com/index/goods/detail/?id=" . $val['goods_id']);
+                            $currentSheet->getCell('M' . ($ppp + $i))->getHyperlink()->setUrl(request()->domain() . "/index/goods/detail/?id=" . $val['goods_id']);
                             $currentSheet->setCellValue('M' . ($ppp + $i), "点此打开网页");
                         }
 
@@ -157,7 +157,7 @@ class ExcleService
                         $currentSheet->setCellValue('H' . ($ppp + $i), $txt);
 
 
-                        $currentSheet->getCell('I' . ($ppp + $i))->getHyperlink()->setUrl("https://test.dzyjzj.com/index/goods/detail/?id=" . $val['goods_id']);
+                        $currentSheet->getCell('I' . ($ppp + $i))->getHyperlink()->setUrl(request()->domain() . "/index/goods/detail/?id=" . $val['goods_id']);
                         $currentSheet->setCellValue('I' . ($ppp + $i), "点此打开网页");
 
 

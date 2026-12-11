@@ -71,8 +71,8 @@ if (!function_exists('add_watermark')) {
                 case 'text':
                     // 文字水印
                     if (empty($options['text_font'])) {
-                        // 默认使用系统字体（需要确保服务器有中文字体）
-                        $options['text_font'] ='/www/wwwroot/test.dzyjzj.com/public/statics/font/simhei.ttf';
+                        // 默认使用项目内置字体（public/statics/font）
+                        $options['text_font'] = public_path('statics/font/simhei.ttf');
                     }
 
 
@@ -300,6 +300,7 @@ function stripHtmlAndSubstr($str, $length, $suffix = '...') {
 
 
 function dataComName($str) {
+    $str = (string) $str; // null → ''，规避 PHP 8.2 mb_strlen(null) 弃用告警
     $len = mb_strlen($str, 'UTF-8');
 
     if ($len > 1 && $len <= 3) {
@@ -2604,7 +2605,7 @@ function checkIllegal($image)
 
 
 function write_log($filename, $content) {
-    $log_dir = '/www/wwwroot/test.dzyjzj.com/';
+    $log_dir = runtime_path();
     $full_path = $log_dir . $filename;
 
     // 检查目录是否可写

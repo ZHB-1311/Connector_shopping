@@ -1142,7 +1142,7 @@ class ImportService
         try {
             if (in_array($extension, ['jpg', 'jpeg', 'png', 'gif'])) {
                 $image = \think\Image::open($filePath);
-                $image->water('/www/wwwroot/test.dzyjzj.com/public/statics/home/default/image/shuiyin.png')->save($tempPath);
+                $image->water(public_path('statics/home/default/image/shuiyin.png'))->save($tempPath);
 
 
             } elseif ($extension === 'pdf') {

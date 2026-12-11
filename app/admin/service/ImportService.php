@@ -2611,7 +2611,7 @@ class ImportService extends Base
                 //  $image->text('电子元件之家', '/www/wwwroot/test.dzyjzj.com/public/statics/font/simhei.ttf', 20, '#ffffff', 9,5,2)
                 //     ->save($tempPath);
 
-                $image->water('/www/wwwroot/test.dzyjzj.com/public/statics/home/default/image/shuiyin.png')->save($tempPath);
+                $image->water(public_path('statics/home/default/image/shuiyin.png'))->save($tempPath);
 
                 //  $image->water('D:\phpstudy_pro\WWW\nshop\api\public\statics/home/default/image/shuiyin.png')->save($tempPath);
 

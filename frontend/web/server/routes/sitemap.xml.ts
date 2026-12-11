@@ -1,10 +1,10 @@
 // 动态站点地图
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
-  // apiBase 为空时回退到主域名；SSR 取数仍走同源
-  const base = (config.public.apiBase as string) || 'https://www.dzyjzj.com'
-  // sitemap 的 <loc> 必须用主域名，搜索引擎据此收录新站
-  const site = 'https://www.dzyjzj.com'
+  // apiBase 为空时回退到当前请求的 origin；SSR 取数仍走同源
+  const base = (config.public.apiBase as string) || getRequestURL(event).origin
+  // sitemap 的 <loc> 用站点自身地址：优先 NUXT_PUBLIC_SITE_URL，其次当前请求 origin
+  const site = (config.public.siteUrl as string) || getRequestURL(event).origin
 
   // 求购 / 求购详情需要登录（noindex），不进 sitemap；/supply 已 301 到 /market
   const urls: string[] = ['/', '/brand', '/promo', '/article', '/journal', '/store', '/coupon', '/integral', '/seckill', '/market', '/clearance', '/bom', '/replace']

@@ -3,6 +3,8 @@
 *.log
 .env
 .env.*
+!.env.example
+!frontend/web/.env.example
 runtime/
 vendor/
 public/storage/
@@ -12,7 +14,7 @@ public/img_cache/
 public/update/
 public/upload/
 public/uploads/
-public/statics/
+# statics（主题 CSS/JS/图片）随仓库交付：clone 即有完整样式，不再 gitignore
 public/merchant/
 public/h5/
 public/qrcode/

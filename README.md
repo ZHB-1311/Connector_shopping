@@ -6,7 +6,7 @@
 
 | 层 | 技术 |
 | --- | --- |
-| 后端 | PHP >= 8.0、ThinkPHP 8（多应用模式）、think-orm 3 |
+| 后端 | PHP >= 8.1（建议 8.2+，低版本对 null 传参行为告警不同）、ThinkPHP 8（多应用模式）、think-orm 3 |
 | 数据库 | MySQL 8.0（InnoDB，utf8mb4），表前缀 `sp_` |
 | 缓存/队列 | Redis（必需） |
 | 搜索 | Elasticsearch（可选，不配置不影响主流程） |
@@ -118,6 +118,22 @@ php start_swoole.php   # 监听 9501 端口
 | 平台后台 | `frontend/admin` | `npm install && npm run build` | `public/backend` |
 | 商户后台 | `frontend/merchant` | `npm install && npm run build` | `public/merchant` |
 | Web 前台 | `frontend/web` | `npm install && npm run build` | `frontend/web/.output`（部署时上传） |
+
+## Web 前台本地开发
+
+Web 前台（`frontend/web`）除构建外也可本地起 dev server 直接调试：
+
+```bash
+cd frontend/web
+cp .env.example .env      # 关键：NUXT_WEB_API_TOKEN_SECRET 必须与后端 .env 的 WEB_API_TOKEN_SECRET 一致
+npm install
+npm run dev               # http://localhost:3000，/api 等请求经 devProxy 转发到本地后端 8000
+```
+
+注意：
+- 两端密钥不一致时，所有 `/api` 请求会被后端反爬校验判 403，页面只渲染壳、无数据
+- 本地无商品图片文件（`public/storage` 不随仓库分发），商品图显示占位属预期；主题样式在 `public/statics`，随仓库分发
+- 低内存机器上 dev server 的 esbuild 可能因内存不足崩溃（报 "The service was stopped"），重启 `npm run dev` 即可
 
 ## 发布打包
 

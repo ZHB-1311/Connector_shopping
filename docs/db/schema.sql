@@ -889,6 +889,7 @@ CREATE TABLE `sp_goods_cate` (
   `language` varchar(20) NOT NULL,
   `amount` int unsigned NOT NULL COMMENT '普通产品数',
   `enname` varchar(255) DEFAULT NULL,
+  `goods_pic_show` tinyint NOT NULL DEFAULT '1' COMMENT '是否显示分类图片[0否1是]',
   `bmount` int NOT NULL COMMENT '品牌产品数',
   PRIMARY KEY (`id`) USING BTREE,
   KEY `idx_level` (`level`) USING BTREE
