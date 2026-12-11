@@ -8,7 +8,7 @@
 // | ES 不可用时所有方法返回 null，调用方走 MySQL 兜底（ngram 全文索引 +
 // | aliases 多值索引），保证检索功能不会因为 ES 挂掉而失效。
 // |
-// | 索引定义与同步见 database/etl/es_sync.php
+// | 索引定义与同步见 database/maintenance/es_sync.php
 // +----------------------------------------------------------------------
 namespace app\common\service;
 

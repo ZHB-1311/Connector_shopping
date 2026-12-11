@@ -28,7 +28,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
  *     attrs=品牌首项+参数+包装/方式；rsku=|商品编号|；seo 三项=商品描述；weight/sales/moq/bzs/bzdw 随行
  *  5) 规格勾选表 sp_goods_rule_selected 批量写入（配不上的参数只记日志，不失败）
  *  6) 图片（行数≤100 时同步下载，否则进队列）与 PDF（勾选才下）交后台队列
- *     runtime/crawler_import/<批次>/tasks.jsonl，由 database/etl/crawler_resource_worker.php 每分钟消化
+ *     runtime/crawler_import/<批次>/tasks.jsonl，由 database/maintenance/crawler_resource_worker.php 每分钟消化
  */
 class CrawlerImportService
 {

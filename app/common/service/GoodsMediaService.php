@@ -6,7 +6,7 @@
 // | 兜底：  若该商品尚无媒体记录，回退到「扫 storage/public 目录」逻辑，
 // |         保证未入库的商品依旧可展示。
 // |
-// | 设计见 docs/db/README.md；ETL 见 database/etl/media_index.php
+// | 设计见 docs/db/README.md；ETL 见 database/maintenance/media_index.php
 // +----------------------------------------------------------------------
 namespace app\common\service;
 
@@ -46,7 +46,7 @@ class GoodsMediaService
      * 从 sp_goods.media（JSON 列）读取；无记录返回 null（触发兜底）
      *
      * 元素形如：{"type":"image","name":"1.JPG","path":"storage/public/xxx/1.JPG","main":1,"sort":0}
-     * 由 database/etl/media_index.php 一次性生成。
+     * 由 database/maintenance/media_index.php 一次性生成。
      */
     protected function fromTable(int $goodsId): ?array
     {

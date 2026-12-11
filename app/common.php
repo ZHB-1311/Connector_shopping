@@ -1006,7 +1006,7 @@ function goods_display_img($logoimg, $sliderImage, $thumb = true){
 
 /**
  * 商品资源文件名/目录名安全化：非法字符替换为 -
- * 与 database/etl/product_source1_normalize 迁移脚本保持同一规则。
+ * 与 2026-10 的 product_source1 迁移脚本保持同一规则。
  */
 function goods_safe_name(string $s): string
 {
