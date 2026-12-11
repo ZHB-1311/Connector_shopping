@@ -75,19 +75,25 @@ PORT = 6379
 
 ### 3. 初始化数据库
 
-1. 创建数据库：
+**方式一（推荐）：导入项目数据源**（含全部表结构、16 万商品示例数据、管理后台账号）：
 
-   ```sql
-   CREATE DATABASE nshop_tp8_v2 DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-   ```
+```bash
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS nshop_tp8_v2 DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+gunzip -c database/seed/nshop_seed_20261211.sql.gz | mysql -u root -p --default-character-set=utf8mb4 nshop_tp8_v2
+```
 
-2. 导入表结构：
+> Windows 下用 git-bash 执行；如遇 max_allowed_packet 报错，给 mysql 追加 `--max-allowed-packet=512M`。
+> 数据源说明与清洗内容见 `database/seed/README.md`。
 
-   ```bash
-   mysql -u root -p nshop_tp8_v2 < docs/db/schema.sql
-   ```
+**方式二（空库）：仅导入表结构**，数据后续自行录入：
 
-> 若发布包附带 `db/*.sql.gz` 备份（含初始数据），直接解压导入即可，跳过上述建表步骤。
+```bash
+mysql -u root -p nshop_tp8_v2 < docs/db/schema.sql
+```
+
+> 若发布包附带 `db/*.sql.gz` 备份（含初始数据），解压导入即可，同样跳过建表步骤。
+>
+> **管理后台账号：`admin` / `admin`**（登录入口 `/admin`，账号存于 `sp_user` 表 `group_id = 1`）。
 
 ### 4. 启动
 

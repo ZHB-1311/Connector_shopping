@@ -8,14 +8,13 @@
 runtime/
 vendor/
 public/storage/
-public/backend/
+# backend/merchant 为前端构建产物，随仓库交付：clone 即可直接打开后台，不再 gitignore
 public/runtime/
 public/img_cache/
 public/update/
 public/upload/
 public/uploads/
-# statics（主题 CSS/JS/图片）随仓库交付：clone 即有完整样式，不再 gitignore
-public/merchant/
+# statics（主题 CSS/JS/图片）与 backend/merchant（后台构建产物）随仓库交付
 public/h5/
 public/qrcode/
 public/sitemap/

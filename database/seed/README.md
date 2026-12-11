@@ -33,6 +33,6 @@ gunzip -c database/seed/nshop_seed_20261211.sql.gz | mysql -u root -p --default-
 
 ## 注意
 
-- 管理后台账号在 `sp_user` 表中 `group_id = 1` 的记录，密码为哈希值
+- **管理后台账号：用户名 `admin`、密码 `admin`**（`sp_user` 中 `group_id = 1`，密码哈希按 `config/shop.php` 的 salt 用 `makePassword` 生成；登录入口 `/admin`）
 - 商品图片文件不在交付范围（`public/storage` 不随仓库分发），页面图片显示占位属预期
 - 主题样式位于 `public/statics`，随仓库分发
