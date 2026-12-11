@@ -38,6 +38,13 @@
         </template>
       </el-table-column>
       <el-table-column prop="files" label="文件数" width="90" align="right" />
+      <!-- 水印缓存 / 缩略图缓存支持只清理某个分类下的商品缓存 -->
+      <el-table-column label="按分类清理" width="120" align="center">
+        <template #default="{ row }">
+          <el-button v-if="row.cate" link type="primary" @click="openCate(row)">按分类清理</el-button>
+          <span v-else>—</span>
+        </template>
+      </el-table-column>
     </el-table>
 
     <!-- 第一次确认：逐项列出将清理的内容与影响，必须勾选「我已了解」 -->
@@ -59,6 +66,40 @@
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :disabled="!ack" @click="confirmAgain">下一步</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 按分类清理：先选分类 → 统计 → 二次确认 → 只删这些分类下商品的缓存 -->
+    <el-dialog v-model="cateDialogVisible" :title="cateTitle" width="720px"
+      :close-on-click-modal="false" :close-on-press-escape="false">
+      <div class="cp-dialog">
+        <p class="cp-warn">选择要清理的分类（选父分类会自动包含其下所有子分类）：</p>
+        <!-- 级联多选：checkStrictly 允许单独选某一个子分类，父分类由后端展开子孙 -->
+        <el-cascader v-model="cateSel" :options="cateTree" :props="cateCascaderProps"
+          clearable filterable collapse-tags collapse-tags-tooltip
+          placeholder="请选择分类（可多选）" style="width: 100%" @change="onCateSelChange" />
+        <p class="cp-hint">只删除这些分类下商品的图片/PDF/缩略图派生缓存；源图与数据库不动，缓存会在下次访问时自动重建。同一目录被多个商品共用时会一起清理。</p>
+        <!-- 分类清理默认不换全站图片地址；需要用户端立即换图时才勾 -->
+        <el-checkbox v-if="cateRowKey === 'watermark_cache'" v-model="cateBump">
+          同时更换全站图片地址，让用户浏览器立即看到新图（会影响所有商品，谨慎）
+        </el-checkbox>
+        <el-checkbox v-model="cateAck">我已了解上述影响，确认继续</el-checkbox>
+
+        <!-- 统计结果：dry-run 只统计不删除，运营核对数量后再执行 -->
+        <div v-if="catePreview" class="cp-preview">
+          <div>命中商品：{{ catePreview.goods }} 个</div>
+          <div>缓存子目录：{{ catePreview.subs }} 个（实际存在 {{ catePreview.dirs }} 个）</div>
+          <div>将删除文件：{{ catePreview.files }} 个，约 {{ fmtSize(catePreview.bytes) }}</div>
+          <div v-if="catePreview.sample && catePreview.sample.length" class="cp-sample">
+            样例：{{ catePreview.sample.join('；') }}
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="cateDialogVisible = false">取消</el-button>
+        <el-button :loading="catePreviewing" @click="previewCate">统计将清理的文件</el-button>
+        <el-button type="primary" :disabled="!catePreview || !cateAck" :loading="cateSubmitting"
+          @click="clearCate">确认清理</el-button>
       </template>
     </el-dialog>
   </div>
@@ -87,6 +128,43 @@ const ack = ref(false)
 // swapVer：清空水印缓存时是否同时更换图片地址；默认开，保证用户端不继续用旧图
 const swapVer = ref(true)
 
+// cateTree：后端下发的分类树，供「按分类清理」的级联选择器使用
+const cateTree = ref([])
+// cateDialogVisible：按分类清理弹窗是否打开
+const cateDialogVisible = ref(false)
+// cateRowKey：当前正在按分类清理的缓存 key（watermark_cache / thumb_cache）
+const cateRowKey = ref('')
+// cateTitle：弹窗标题，带上缓存项名称方便运营确认
+const cateTitle = ref('按分类清理')
+// cateSel：级联选择器选中的分类 id 数组
+const cateSel = ref([])
+// catePreview：dry-run 统计结果（商品数/目录数/文件数/体积）
+const catePreview = ref(null)
+// cateAck：按分类清理的「我已了解」勾选
+const cateAck = ref(false)
+// cateBump：分类清理时是否同时更换全站图片地址；默认不换，避免影响所有商品
+const cateBump = ref(false)
+// catePreviewing：是否正在统计（大分类可能耗时几十秒）
+const catePreviewing = ref(false)
+// cateSubmitting：是否正在执行分类清理
+const cateSubmitting = ref(false)
+
+// cateCascaderProps：级联配置；emitPath:false 让 v-model 直接是分类 id 数组
+const cateCascaderProps = {
+  // 后端分类字段名
+  value: 'id',
+  // 展示名称
+  label: 'name',
+  // 子分类字段
+  children: 'children',
+  // 允许多选
+  multiple: true,
+  // 允许只选父分类或只选子分类（父分类由后端展开子孙）
+  checkStrictly: true,
+  // 只返回 id，不返回整条路径
+  emitPath: false
+}
+
 // selectedSize：把已选行的 size 累加，用于显示涉及体积
 const selectedSize = computed(() => {
   // reduce：从 0 开始累加每一项的 size（opcache 没有体积，按 0 处理）
@@ -108,6 +186,8 @@ async function load(fresh = false) {
     })
     // 兜底成数组，避免后端异常时表格报错
     groups.value = Array.isArray(data?.groups) ? data.groups : []
+    // 分类树用于「按分类清理」；接口异常时保持空数组，弹窗里会提示没有分类
+    cateTree.value = Array.isArray(data?.cate_tree) ? data.cate_tree : []
     // 数据整体刷新后旧勾选已失效，清空选择，避免拿旧对象去提交
     selected.value = []
     // 选择变了，第 1 步的「我已了解」也要重新确认
@@ -212,6 +292,122 @@ async function doClear() {
   }
 }
 
+// openCate：点「按分类清理」时打开分类级联弹窗，并重置上一次的选择/统计
+function openCate(row) {
+  // 记住要对哪个缓存项做分类清理
+  cateRowKey.value = row.key
+  // 标题带上缓存项名称，避免在弹窗里搞错对象
+  cateTitle.value = `按分类清理：${row.name}`
+  // 清空分类选择
+  cateSel.value = []
+  // 清空旧统计，必须先重新统计才能清理
+  catePreview.value = null
+  // 重置「我已了解」
+  cateAck.value = false
+  // 分类清理默认不换全站图片地址
+  cateBump.value = false
+  // 打开弹窗
+  cateDialogVisible.value = true
+}
+
+// onCateSelChange：分类选择变化后旧统计失效，必须重新点「统计将清理的文件」
+function onCateSelChange() {
+  // 清掉旧统计结果
+  catePreview.value = null
+  // 防止沿用上一次的「我已了解」
+  cateAck.value = false
+}
+
+// previewCate：dry-run 统计所选分类会命中多少商品/目录/文件，不删除任何东西
+async function previewCate() {
+  // 没选分类就提示并停住
+  if (!cateSel.value.length) {
+    // 明确告诉运营缺什么
+    ElMessage.warning('请先选择要清理的分类')
+    // 结束函数
+    return
+  }
+  // 进入统计中状态
+  catePreviewing.value = true
+  try {
+    // dry=1：后端只统计不删除；大分类可能几十秒，超时放宽到 10 分钟
+    const data = await request.post('/admin/system/clearCateCache', {
+      keys: cateRowKey.value,
+      cate_ids: cateSel.value.join(','),
+      dry: 1
+    }, { timeout: 600000 })
+    // 保存统计结果供弹窗展示
+    catePreview.value = data || null
+    // 命中 0 个文件时提示运营可能选错了分类
+    if (data && Number(data.files || 0) === 0) {
+      // 不阻断，只提醒
+      ElMessage.warning('所选分类下没有找到可清理的缓存文件')
+    }
+  } catch (e) {
+    // 错误提示由 request 拦截器统一弹出
+  } finally {
+    // 退出统计中状态
+    catePreviewing.value = false
+  }
+}
+
+// clearCate：统计完成且勾选确认后，二次确认再真正删除
+async function clearCate() {
+  // 没统计过不允许直接删，避免没看清范围就动手
+  if (!catePreview.value) {
+    // 提示先统计
+    ElMessage.warning('请先点「统计将清理的文件」')
+    // 结束函数
+    return
+  }
+  // 没勾「我已了解」就提示并停住
+  if (!cateAck.value) {
+    // 明确告诉运营还差哪一步
+    ElMessage.warning('请先勾选「我已了解上述影响」')
+    // 结束函数
+    return
+  }
+  // 第二次确认：把命中数量再说一遍，防止误点
+  try {
+    // await 用户点确认；点取消会抛异常进入 catch
+    await ElMessageBox.confirm(
+      `即将删除 ${catePreview.value.files} 个缓存文件（约 ${fmtSize(catePreview.value.bytes)}），删除后无法撤销，是否继续？`,
+      '再次确认',
+      { type: 'warning', confirmButtonText: '确认清理', cancelButtonText: '取消' }
+    )
+  } catch (e) {
+    // 用户点了取消，什么都不做
+    return
+  }
+  // 进入执行中状态
+  cateSubmitting.value = true
+  try {
+    // dry=0 真正删除；bump_ver 只在运营勾选时传 1
+    const data = await request.post('/admin/system/clearCateCache', {
+      keys: cateRowKey.value,
+      cate_ids: cateSel.value.join(','),
+      dry: 0,
+      bump_ver: cateBump.value ? 1 : 0
+    }, { timeout: 600000 })
+    // 关闭弹窗，避免停在旧数据上
+    cateDialogVisible.value = false
+    // 展示实际删除结果
+    await ElMessageBox.alert(
+      `已删除 ${data?.files || 0} 个文件，约 ${fmtSize(data?.bytes || 0)}。` +
+        (cateBump.value ? ' 全站图片地址已换代，用户端会重新拉取。' : ' 未更换图片地址，用户浏览器可能继续用已缓存的旧图。'),
+      '分类清理完成',
+      { confirmButtonText: '知道了' }
+    )
+    // 刷新整项体积与分类树
+    await load(true)
+  } catch (e) {
+    // 错误提示由 request 拦截器统一弹出
+  } finally {
+    // 无论成功失败都退出执行中状态
+    cateSubmitting.value = false
+  }
+}
+
 // fmtSize：把字节数转成运营看得懂的 B/KB/MB/GB，保留一位小数
 function fmtSize(bytes) {
   // 强制转数字，null/undefined 按 0 处理
@@ -241,4 +437,8 @@ onMounted(() => load(false))
 .cp-warn { color: #e6a23c; font-weight: 600; margin-bottom: 8px; }
 .cp-list { margin: 0 0 12px; padding-left: 20px; }
 .cp-list li { margin-bottom: 4px; }
+.cp-hint { color: #909399; font-size: 12.5px; line-height: 1.6; margin: 6px 0 12px; }
+.cp-preview { margin-top: 12px; padding: 10px 14px; background: #f4f8ff; border: 1px solid #d9ecff;
+  border-radius: 4px; color: #303133; line-height: 1.9; }
+.cp-sample { color: #909399; font-size: 12.5px; word-break: break-all; }
 </style>

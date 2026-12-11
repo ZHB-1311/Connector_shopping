@@ -26,7 +26,8 @@ return [
         'index/password' => 1,
         // 缓存设置：在「存储配置」页签内，登录后的管理员/运营即可使用
         'system/cacheInfo' => 1,
-        'system/clearCache' => 1
+        'system/clearCache' => 1,
+        'system/clearCateCache' => 1
     ],
 
     // 系统表不允许自动修改

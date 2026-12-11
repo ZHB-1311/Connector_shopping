@@ -46,6 +46,8 @@ class CacheService
                 'path'   => 'public/storage/watermark_image_cache',
                 'mode'   => 'dir',
                 'level'  => 'caution',
+                // 支持按分类只清理该分类商品下的缓存
+                'cate'   => true,
             ],
             'thumb_cache' => [
                 'name'   => '商品列表缩略图缓存',
@@ -54,6 +56,8 @@ class CacheService
                 'path'   => 'public/storage/thumb',
                 'mode'   => 'dir',
                 'level'  => 'safe',
+                // 支持按分类只清理该分类商品下的缓存
+                'cate'   => true,
             ],
             'img_cache' => [
                 'name'   => '期刊/店铺缩略图（img_cache）',
@@ -244,6 +248,8 @@ class CacheService
             'level'      => $def['level'] ?? 'info',
             'mode'       => $def['mode'] ?? 'info',
             'selectable' => ($def['mode'] ?? 'info') !== 'info',
+            // 是否支持「按分类清理」（水印缓存、缩略图缓存）
+            'cate'       => !empty($def['cate']),
             'size'       => $stat['size'] ?? 0,
             'files'      => $stat['files'] ?? 0,
             'extra'      => '',
@@ -288,7 +294,7 @@ class CacheService
     }
 
     /** clearDir：递归删除目录内容并保留目录本身（避免下次写入还要重建权限） */
-    private static function clearDir(string $dir, int &$deleted): void
+    private static function clearDir(string $dir, int &$deleted, ?int &$bytes = null): void
     {
         if (!is_dir($dir)) {
             return;
@@ -303,6 +309,10 @@ class CacheService
                 @rmdir($path);
                 continue;
             }
+            // 删除前先累计字节数，供「按分类清理」返回实际释放量
+            if ($bytes !== null) {
+                $bytes += (int) @filesize($path);
+            }
             if (@unlink($path)) {
                 $deleted++;
             }
@@ -310,6 +320,215 @@ class CacheService
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
         }
+    }
+
+    /**
+     * cateCache：按分类统计/清理水印缓存与缩略图缓存。
+     * 只删商品目录 product/<sub>/ 下的派生缓存，源图与数据库不动；缓存会按需自动重建。
+     * $dry=true 只统计不删除；$bumpWmVer=true 时同时提升全站图片 URL 版本（影响所有用户）。
+     */
+    public static function cateCache(array $cateIds, array $keys, bool $dry = true, bool $bumpWmVer = false): array
+    {
+        // 只允许这两个缓存项走分类清理，避免误删接口缓存/日志
+        $allow = ['watermark_cache', 'thumb_cache'];
+        $keys = array_values(array_intersect($keys, $allow));
+        // 分类或缓存项为空时直接返回可读错误
+        if (!$keys) {
+            return ['ok' => false, 'msg' => '请选择要清理的缓存类型'];
+        }
+        if (!$cateIds) {
+            return ['ok' => false, 'msg' => '请选择分类'];
+        }
+
+        // 展开所选分类的全部子孙分类（选父分类即包含子分类）
+        $ids = self::expandCateIds($cateIds);
+        // 从这些分类的商品记录里解析出缓存子目录 product/<sub>，同时记录命中商品数
+        $goods = 0;
+        $subs = self::collectCateSubDirs($ids, $goods);
+
+        // 缩略图宽度目录（220/400/...）
+        $thumbRoot = self::absPath('public/storage/thumb');
+        $widths = [];
+        if (is_dir($thumbRoot)) {
+            foreach ((array) @scandir($thumbRoot) as $d) {
+                if ($d === '.' || $d === '..' || !ctype_digit((string) $d)) {
+                    continue;
+                }
+                if (is_dir($thumbRoot . '/' . $d)) {
+                    $widths[] = (string) $d;
+                }
+            }
+        }
+
+        // 统计/删除共用同一套目录遍历，避免先物化几十万个路径占用内存
+        $files = 0;
+        $bytes = 0;
+        $dirs = 0;
+        $sample = [];
+        $root = rtrim(app()->getRootPath(), '/\\') . '/public';
+
+        // 单个目录的处理：dry 只统计，run 直接删除
+        $handle = function (string $dir) use ($dry, &$files, &$bytes, &$dirs, &$sample, $root): void {
+            if (!is_dir($dir)) {
+                return;
+            }
+            // 命中目录计数（运营可据此判断清理范围）
+            $dirs++;
+            // 预览时给前 5 个样例，方便核对子目录是否对得上
+            if ($dry && count($sample) < 5) {
+                $sample[] = ltrim(str_replace('\\', '/', substr($dir, strlen($root))), '/');
+            }
+            if ($dry) {
+                $st = self::dirStats($dir);
+                $files += $st['files'];
+                $bytes += $st['bytes'];
+                return;
+            }
+            self::clearDir($dir, $files, $bytes);
+        };
+
+        foreach (array_keys($subs) as $sub) {
+            // 水印缓存：product/<sub>
+            if (in_array('watermark_cache', $keys, true)) {
+                $handle($root . '/storage/watermark_image_cache/product/' . $sub);
+            }
+            // 缩略图：每个宽度下都可能有「水印图缩略图」和「原图缩略图」两套
+            if (in_array('thumb_cache', $keys, true)) {
+                foreach ($widths as $w) {
+                    $handle($thumbRoot . '/' . $w . '/watermark_image_cache/product/' . $sub);
+                    $handle($thumbRoot . '/' . $w . '/product/' . $sub);
+                }
+            }
+        }
+
+        // 真正删除时才需要提升版本号 / 清体积统计缓存
+        if (!$dry) {
+            if ($bumpWmVer && in_array('watermark_cache', $keys, true)) {
+                \app\service\WatermarkService::bumpCacheVersion();
+                // 版本号变了，含图片 URL 的接口缓存也要一起失效
+                bumpCateCache();
+            }
+            cache('admin_cache_sizes_v1', null);
+            clearstatcache(true);
+        }
+
+        return [
+            'ok'    => true,
+            'dry'   => $dry,
+            'goods' => $goods,
+            'subs'  => count($subs),
+            'dirs'  => $dirs,
+            'files' => $files,
+            'bytes' => $bytes,
+            'sample' => $sample,
+        ];
+    }
+
+    /** expandCateIds：把选中分类展开为自身 + 全部子孙分类 id */
+    private static function expandCateIds(array $cateIds): array
+    {
+        // 一次取全部分类，在内存里建 pid → children 索引
+        $rows = \think\facade\Db::name('goods_cate')->field('id,pid')->select()->toArray();
+        $children = [];
+        foreach ($rows as $r) {
+            $children[(int) $r['pid']][] = (int) $r['id'];
+        }
+        // BFS 展开，用 id 作键天然去重
+        $seen = [];
+        $queue = array_map('intval', $cateIds);
+        while ($queue) {
+            $id = array_pop($queue);
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            foreach ($children[$id] ?? [] as $cid) {
+                $queue[] = $cid;
+            }
+        }
+        return array_keys($seen);
+    }
+
+    /** collectCateSubDirs：分块扫描分类下商品，解析出 /storage/(watermark_image_cache/)?product/<sub>/ 的子目录名 */
+    private static function collectCateSubDirs(array $ids, int &$goods = 0): array
+    {
+        $subs = [];
+        // 分类 id 全部转整数后拼 IN，避免注入
+        $in = implode(',', array_map('intval', $ids));
+        // 只取可能带 /storage/product/ 路径的字段，避免拉 attrs/content 等大字段
+        $fields = 'id,logoimg,slider_image,imglist,img3dlist,img2d,img3d,sgsimg,comimg,epdf,ppdf';
+        \think\facade\Db::name('goods')
+            ->field($fields)
+            ->whereRaw("(cate_id IN ($in) OR cate_pid IN ($in))")
+            ->order('id asc')
+            ->chunk(1000, function ($rows) use (&$subs, &$goods) {
+                foreach ($rows as $row) {
+                    // 每行代表一个商品，只计一次
+                    $goods++;
+                    foreach ($row as $k => $v) {
+                        // id 是数字，其余字段都可能是单值/JSON 数组
+                        if ($k === 'id' || $v === null || $v === '') {
+                            continue;
+                        }
+                        self::collectSubsFromValue($v, $subs);
+                    }
+                }
+            });
+        return $subs;
+    }
+
+    /** collectSubsFromValue：从单值 / JSON 数组里提取 product/<sub> 子目录（递归） */
+    private static function collectSubsFromValue($value, array &$subs): void
+    {
+        if (is_array($value)) {
+            foreach ($value as $v) {
+                self::collectSubsFromValue($v, $subs);
+            }
+            return;
+        }
+        if (!is_string($value) || $value === '') {
+            return;
+        }
+        $value = trim($value);
+        // JSON 数组字符串先解码再递归
+        if ($value !== '' && $value[0] === '[') {
+            $arr = json_decode($value, true);
+            if (is_array($arr)) {
+                self::collectSubsFromValue($arr, $subs);
+                return;
+            }
+        }
+        // 同时兼容水印缓存地址与源图地址（用 ~ 作分隔符，避免和字符类里的 # 冲突）
+        if (preg_match('~/storage/(?:watermark_image_cache/)?product/([^/?#]+)/~i', $value, $m)) {
+            // DB 里可能是 %23/%28 编码，磁盘目录是解码后的 #/(
+            $sub = rawurldecode($m[1]);
+            // 拒绝空值与目录穿越
+            if ($sub !== '' && strpos($sub, '..') === false && strpos($sub, '/') === false) {
+                $subs[$sub] = true;
+            }
+        }
+    }
+
+    /** dirStats：统计单个目录的文件数与字节数（只统计文件，不含目录本身） */
+    private static function dirStats(string $dir): array
+    {
+        $files = 0;
+        $bytes = 0;
+        try {
+            $it = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::LEAVES_ONLY
+            );
+            foreach ($it as $f) {
+                if ($f->isFile()) {
+                    $files++;
+                    $bytes += $f->getSize();
+                }
+            }
+        } catch (\Throwable $e) {
+            // 目录不可读时按 0 处理，不阻断其它目录
+        }
+        return ['files' => $files, 'bytes' => $bytes];
     }
 
     /** deleteOldFiles：只删除 mtime 早于 $limit 的文件，水印转码/上传不受影响 */

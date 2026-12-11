@@ -245,7 +245,19 @@ class System extends Base
     {
         // fresh=1：运营点「刷新状态」时跳过体积缓存
         $fresh = (int) input('get.fresh', 0) === 1;
-        return jsonReturn(0, 'success', ['groups' => CacheService::inventory($fresh)]);
+        // 分类树供「按分类清理」的级联选择器使用；status=2 的隐藏分类标注出来
+        $cates = Db::name('goods_cate')->field('id,pid,name,status')->order('sort asc, id asc')->select()->toArray();
+        foreach ($cates as &$c) {
+            if ((int) ($c['status'] ?? 1) === 2) {
+                $c['name'] = (string) $c['name'] . '（已隐藏）';
+            }
+            unset($c['status']);
+        }
+        unset($c);
+        return jsonReturn(0, 'success', [
+            'groups' => CacheService::inventory($fresh),
+            'cate_tree' => makeTree($cates),
+        ]);
     }
 
     /**
@@ -269,6 +281,36 @@ class System extends Base
         // 交给服务层按白名单清理，并返回逐项结果
         $results = CacheService::clear($keys, $bumpWmVer);
         return jsonReturn(0, '清理完成', ['results' => $results]);
+    }
+
+    /**
+     * 缓存设置：按分类统计/清理水印缓存与缩略图缓存。
+     * dry=1 只统计预览；dry=0 真正删除；bump_ver=1 时同时更换全站图片地址（默认 0）。
+     */
+    public function clearCateCache()
+    {
+        // 前端用 URLSearchParams 提交，数组会变成 "a,b" 字符串，这里统一按逗号拆
+        $rawKeys = (string) input('post.keys', '');
+        $keys = array_values(array_unique(array_filter(array_map('trim', explode(',', $rawKeys)))));
+        // 分类 id 只保留正整数
+        $rawCates = (string) input('post.cate_ids', '');
+        $cateIds = array_values(array_unique(array_filter(array_map('intval', explode(',', $rawCates)))));
+        // 缓存类型或分类为空时不执行任何操作
+        if (!$keys || !$cateIds) {
+            return jsonReturn(-1, '请选择分类和缓存类型');
+        }
+        // dry 默认 1：没明确传 0 一律只统计，避免误删
+        $dry = (int) input('post.dry', 1) === 1;
+        // 分类清理默认不换全站图片地址，运营明确勾选才传 1
+        $bumpWmVer = (int) input('post.bump_ver', 0) === 1;
+        // 大分类可能命中十几万目录，解除脚本超时限制
+        @set_time_limit(0);
+        // 交给服务层处理，返回统计或清理结果
+        $res = CacheService::cateCache($cateIds, $keys, $dry, $bumpWmVer);
+        if (empty($res['ok'])) {
+            return jsonReturn(-1, $res['msg'] ?? '处理失败');
+        }
+        return jsonReturn(0, $dry ? '统计完成' : '清理完成', $res);
     }
 
     public function miniapp(SystemService $systemService)
