@@ -36,13 +36,10 @@
 
 ## 成品展示
 
-| 前台首页 | 前台分类筛选 |
+| ![](docs/screenshots/front-home.png) | ![](docs/screenshots/front-cate-filter.png) |
 | --- | --- |
-| ![前台商城首页](docs/screenshots/front-home.png) | ![前台分类筛选页](docs/screenshots/front-cate-filter.png) |
-
-| 后台首页概览 | 后台新增商品 |
-| --- | --- |
-| ![后台首页概览](docs/screenshots/admin-dashboard.png) | ![后台新增商品页](docs/screenshots/admin-goods-add.png) |
+| ![](docs/screenshots/front-goods-detail.png) | ![](docs/screenshots/admin-category-manage.png) |
+| ![](docs/screenshots/admin-dashboard.png) | ![](docs/screenshots/admin-goods-add.png) |
 
 ## 环境要求
 
