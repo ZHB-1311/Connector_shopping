@@ -1,1 +1,0 @@
-<block wx:if="{{$root.g0>0}}"><logistics vue-id="f2370180-1" wlInfo="{{wlInfo}}" bind:__l="__l"></logistics></block><block wx:else><xw-empty vue-id="f2370180-2" isShow="{{$root.g1==0}}" text="暂无物流信息" textColor="#777777" bind:__l="__l"></xw-empty></block>

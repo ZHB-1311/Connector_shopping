@@ -1,9 +1,0 @@
-{
-  "navigationBarTitleText": "商品评价",
-  "usingComponents": {
-    "uni-rate": "/uni_modules/uni-rate/components/uni-rate/uni-rate",
-    "uni-file-picker": "/uni_modules/uni-file-picker/components/uni-file-picker/uni-file-picker",
-    "uni-tag": "/uni_modules/uni-tag/components/uni-tag/uni-tag",
-    "empty": "/components/empty"
-  }
-}

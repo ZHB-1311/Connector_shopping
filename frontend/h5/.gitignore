@@ -1,9 +1,0 @@
-.hbuilderx
-# unpackage 构建中间物不入库；但发行产物 mp-weixin 入库，供微信开发者工具直接打开
-unpackage/*
-!unpackage/dist/
-!unpackage/dist/build/
-!unpackage/dist/build/mp-weixin/
-.DS_Store
-
-node_modules

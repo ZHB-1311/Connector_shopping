@@ -1,1 +1,0 @@
-<view class="component-item _div"><view class="line-box _div"><view class="box _div" style="{{'border-bottom:'+(item.height+'px '+(item.lineType==1?'dashed ':item.lineType==2?'solid ':'dotted ')+item.lineColor)+';'+('margin-left:'+(item.margin+'px')+';')+('margin-right:'+(item.margin+'px')+';')+('margin-top:'+(item.padding+'px')+';')}}"></view></view></view>

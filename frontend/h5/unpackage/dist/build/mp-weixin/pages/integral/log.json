@@ -1,8 +1,0 @@
-{
-  "enablePullDownRefresh": true,
-  "navigationBarTitleText": "积分明细",
-  "usingComponents": {
-    "xw-empty": "/components/xw-empty/xw-empty",
-    "uni-load-more": "/components/uni-load-more/uni-load-more"
-  }
-}

@@ -1,7 +1,0 @@
-{
-  "navigationBarTitleText": "物流信息",
-  "usingComponents": {
-    "xw-empty": "/components/xw-empty/xw-empty",
-    "logistics": "/components/xinyu-logistics/xinyu-logistics"
-  }
-}
