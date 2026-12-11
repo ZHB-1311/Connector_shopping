@@ -145,8 +145,6 @@ UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = '2' WHERE `type` = 'wechat_pay'
 UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = ''
   WHERE `type` = 'wechat' AND `key` IN ('wechat_appid','wechat_app_secret','wechat_token');
 UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = ''
-  WHERE `type` = 'miniapp' AND `key` = 'miniapp_app_secret';
-UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = ''
   WHERE `type` = 'express' AND `key` IN ('app_key','app_secret','app_code');
 UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = ''
   WHERE `type` IN ('store_oss','store_qiniu','store_tencent');
@@ -156,7 +154,7 @@ UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = '演示环境（本地）'
   WHERE `type` = 'base' AND `key` = 'website_desc';
 UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = 'http://localhost:8080'
   WHERE `type` = 'base' AND `key` = 'website_url';
-UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = 'http://localhost:8080/h5/'
+UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = 'http://localhost:8080'
   WHERE `type` = 'base' AND `key` = 'h5_domain';
 UPDATE `__DEMO__`.`sp_sys_setting` SET `value` = ''
   WHERE `type` = 'base' AND `key` IN ('icp_no','police_no','census_code');

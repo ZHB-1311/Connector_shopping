@@ -1652,11 +1652,7 @@ function platform()
     $platform = 'h5';
     $agent = strtolower($_SERVER['HTTP_USER_AGENT']);
     if (strpos($agent, "micromessenger")) { // 公众号MicroMessenger
-        if (strpos($agent, "miniprogram")) { // 小程序
-            $platform = 'mpapp';
-        } else
-            $platform = 'wxapp';
-
+        $platform = 'wxapp';
     } elseif (strpos($agent, "uni-app") || strpos($agent, "Html5Plus")) { // app
         $platform = 'app';
     }

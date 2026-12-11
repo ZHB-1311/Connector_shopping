@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # 生成交接用发布包（在本地开发机执行，不动服务器）
 #
-# 包含：PHP 源码、前端构建产物（public/backend|merchant|h5|statics）、
+# 包含：PHP 源码、前端构建产物（public/backend|merchant|statics）、
 #       Nuxt 部署产物（frontend-web-deploy/.output）、vendor、前端源码
 # 排除：.env、.git、node_modules、构建中间物、运行时缓存、public/storage 资源、
 #       本地调试脚本
@@ -33,7 +33,6 @@ tar -cf - -C "$SRC" \
   --exclude='*/node_modules' \
   --exclude='./frontend/web/.output' --exclude='./frontend/web/.nuxt' \
   --exclude='./frontend/admin/dist' --exclude='./frontend/merchant/dist' \
-  --exclude='./frontend/h5/unpackage/dist/build/h5' \
   --exclude='./frontend-web-deploy/.output.bak*' \
   --exclude='./public/storage' \
   --exclude='./public/logs' --exclude='./public/img_cache' --exclude='./public/runtime' \

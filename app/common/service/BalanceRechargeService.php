@@ -83,7 +83,7 @@ class BalanceRechargeService
                 'total_amount' => $param['amount'],
                 'subject' => '余额充值',
                 'user_id' => $userInfo['id'],
-                'return_url' => $config['h5_domain'] . '/pages/order/order'
+                'return_url' => rtrim($config['h5_domain'], '/')
             ];
 
             $platform = $param['platform'] ?? '';

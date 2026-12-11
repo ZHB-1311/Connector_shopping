@@ -23,14 +23,6 @@ class Index extends BaseController
     }
 
     /**
-     * 小程序首页
-     */
-    public function index(IndexService $indexService)
-    {
-        return json($indexService->getIndexData());
-    }
-
-    /**
      * 搜索
      */
     public function search(IndexService $indexService)

@@ -96,7 +96,7 @@ class CacheService
             'session_cache' => [
                 'name'   => '用户会话缓存',
                 'desc'   => 'runtime 下各应用的 session 文件',
-                'impact' => '会让旧 PC/H5 用户退出登录；后台与商户端使用 JWT，不受影响。',
+                'impact' => '会让旧前台用户退出登录；后台与商户端使用 JWT，不受影响。',
                 'paths'  => ['runtime/admin/session', 'runtime/api/session', 'runtime/index/session', 'runtime/merchant/session'],
                 'mode'   => 'dir',
                 'level'  => 'caution',

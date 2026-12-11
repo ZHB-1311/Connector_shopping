@@ -26,7 +26,7 @@ class WebDecoration extends WebBase
 
     /**
      * 按展示位返回启用列表：GET ?position=1..4 &sub_position=2
-     * 首页轮播(position=4)默认只取 PC(2)，可传 sub_position=1 取小程序。
+     * 首页轮播(position=4)只取 PC(2)。
      */
     public function index()
     {
@@ -39,7 +39,7 @@ class WebDecoration extends WebBase
             ['position', '=', $position],
             ['status', '=', 1],
         ];
-        // 首页轮播需区分小程序/PC，其它位不区分
+        // 首页轮播只取 PC 展示位
         if ($position === 4) {
             $sub = (int) $this->param('sub_position', 2);
             $where[] = ['sub_position', '=', $sub ?: 2];

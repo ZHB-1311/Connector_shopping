@@ -242,7 +242,7 @@ class UserService
 
         // 优惠券是否开启
         $config['coupon'] = 1;
-        // 积分入口开关：兑换或签到任一开启即展示积分入口（H5/小程序用户页积分卡与菜单用）
+        // 积分入口开关：兑换或签到任一开启即展示积分入口（前台用户页积分卡与菜单用）
         $integralConf = getConfByType('integral');
         $config['integral'] = (($integralConf['exchange_open'] ?? 2) == 1 || ($integralConf['sign_open'] ?? 2) == 1) ? 1 : 0;
         $userInfo['couponNum'] = (new CouponReceiveLog())->where('user_id', $userId)->where('status', 1)->count('id');

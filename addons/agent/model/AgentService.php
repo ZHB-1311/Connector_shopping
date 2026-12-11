@@ -16,11 +16,8 @@ use addons\agent\model\AgentUser;
 use addons\agent\validate\AgentSettingValidate;
 use app\common\model\system\SysSetting;
 use app\common\model\user\User;
-use EasyWeChat\Factory;
-use EasyWeChat\Kernel\Http\StreamResponse;
 use think\db\exception\DbException;
 use think\exception\ValidateException;
-use think\facade\App;
 use utils\SparkTools;
 
 class AgentService
@@ -80,42 +77,6 @@ class AgentService
         }
 
         return dataReturn(0, '保存成功');
-    }
-
-    /**
-     * 生成海报
-     * @param array $param
-     * @return array
-     */
-    public function getQrcode(array $param): array
-    {
-        $appConfig = getConfByType('miniapp');
-        $config = [
-            'app_id' => $appConfig['miniapp_app_id'],
-            'secret' => $appConfig['miniapp_app_secret']
-        ];
-
-        $app = Factory::miniProgram($config);
-
-        $scene = 'id=' . $param['goods_id'] . '&spId=' . $param['spId'];
-        $response = $app->app_code->getUnlimit($scene, [
-            'width' => 220,
-            'page'  => 'pages/product/product'
-        ]);
-
-        // 保存小程序码到文件
-        if ($response instanceof StreamResponse) {
-            $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
-            $fileName = md5($scene) . '.png';
-            $response->save($qrcodeSrc, $fileName);
-            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
-        }
-
-        if (isset($response['errcode'])) {
-            return dataReturn(-5, '生成海报错误，请确认小程序是否发布');
-        }
-
-        return dataReturn(0);
     }
 
     /**
@@ -183,48 +144,6 @@ class AgentService
 
         return dataReturn(0, 'success', $list);
     }
-   /**
-     * 显示推广码
-     * @return array
-     */
-    public function getUserCode()
-    {
-        $userInfo = getUserInfo();
-
-        $appConfig = getConfByType('miniapp');
-        $config = [
-            'app_id' => $appConfig['miniapp_app_id'],
-            'secret' => $appConfig['miniapp_app_secret']
-        ];
-
-        $app = Factory::miniProgram($config);
-
-        $scene = 'spId=' . $userInfo['id'];
-        $fileName = md5($scene) . '.png';
-        $path = App::getRootPath() . 'public' . DS . 'qrcode' . DS . $fileName;
-        if (file_exists($path)) {
-            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
-        }
-
-        $response = $app->app_code->getUnlimit($scene, [
-            'width' => 220,
-            'page'  => 'pages/index/index'
-        ]);
-
-        // 保存小程序码到文件
-        if ($response instanceof StreamResponse) {
-            $qrcodeSrc = App::getRootPath() . 'public' . DS . 'qrcode';
-            $response->save($qrcodeSrc, $fileName);
-            return dataReturn(0, 'success', request()->domain() . '/qrcode/' . $fileName);
-        }
-
-        if (isset($response['errcode'])) {
-            return dataReturn(-5, '生成海报错误，请确认小程序是否发布');
-        }
-
-        return dataReturn(0);
-    }
-
     /**
      * 获取分销订单
      * @param array $param

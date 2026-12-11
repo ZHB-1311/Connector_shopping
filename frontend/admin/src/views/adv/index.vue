@@ -20,7 +20,7 @@
       <el-table-column prop="name" label="标题" min-width="160" show-overflow-tooltip />
       <el-table-column prop="pos" label="广告位置" min-width="120" show-overflow-tooltip />
       <el-table-column prop="position" label="位置" width="90">
-        <template #default="{ row }">{{ row.position === 1 ? '小程序' : 'PC' }}</template>
+        <template #default>PC</template>
       </el-table-column>
       <el-table-column prop="type" label="链接方式" width="100">
         <template #default="{ row }">{{ row.type === 1 ? '商品' : '自定义' }}</template>
@@ -50,7 +50,6 @@
         <el-form-item label="建议尺寸" prop="size"><el-input v-model="form.size" placeholder="如 750x300" /></el-form-item>
         <el-form-item label="位置" prop="position">
           <el-select v-model="form.position" style="width:100%">
-            <el-option label="小程序" :value="1" />
             <el-option label="PC" :value="2" />
           </el-select>
         </el-form-item>

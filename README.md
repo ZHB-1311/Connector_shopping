@@ -1,6 +1,6 @@
 # Connector Shopping 商城系统
 
-基于 **ThinkPHP 8** 的多前台共用一套 MVC 的商城系统，支持平台后台、商户后台、Web 前台、移动 H5 与微信小程序多端形态，内置商品、订单、营销（优惠券/秒杀/积分）、商户入驻、内容期刊等完整业务模块。
+基于 **ThinkPHP 8** 的多前台共用一套 MVC 的商城系统，支持平台后台、商户后台与 Web 前台，内置商品、订单、营销（优惠券/秒杀/积分）、商户入驻、内容期刊等完整业务模块。
 
 ## 技术栈
 
@@ -12,17 +12,16 @@
 | 搜索 | Elasticsearch（可选，不配置不影响主流程） |
 | Web 前台 | Nuxt（`frontend/web`） |
 | 管理后台 / 商户后台 | Vue（`frontend/admin`、`frontend/merchant`，构建产物在 `public/backend`、`public/merchant`） |
-| H5 / 小程序 | uni-app（`frontend/h5`，一套源码产出两平台） |
 
 ## 目录结构
 
 ```
 ├── app/                    # 后端应用（admin 平台后台 / merchant 商户后台 / index 前台 / api 接口 / common 共享层）
-├── addons/                 # 业务插件（diy 装修、seckill 秒杀、coupon 优惠券、agent 分销、chat 客服等）
+├── addons/                 # 业务插件（seckill 秒杀、coupon 优惠券、agent 分销、chat 客服等）
 ├── config/                 # 框架与业务配置（database.php 等）
 ├── extend/                 # 扩展类库
-├── frontend/               # 前端源码（admin / merchant / web / h5）
-├── public/                 # 站点根目录（入口 index.php，backend|merchant|h5 为各端构建产物）
+├── frontend/               # 前端源码（admin / merchant / web）
+├── public/                 # 站点根目录（入口 index.php，backend|merchant 为各端构建产物）
 ├── database/
 │   ├── maintenance/        # 运维定时脚本（ES 同步、日志清理等）
 │   ├── etl/                # 数据处理脚本（watermark、filter_rebuild 等）
@@ -119,7 +118,6 @@ php start_swoole.php   # 监听 9501 端口
 | 平台后台 | `frontend/admin` | `npm install && npm run build` | `public/backend` |
 | 商户后台 | `frontend/merchant` | `npm install && npm run build` | `public/merchant` |
 | Web 前台 | `frontend/web` | `npm install && npm run build` | `frontend/web/.output`（部署时上传） |
-| H5 / 小程序 | `frontend/h5` | HBuilderX 发行（详见 `docs/miniapp.md`） | `public/h5` / `unpackage/dist/build/mp-weixin` |
 
 ## 发布打包
 
@@ -139,5 +137,4 @@ OUT=/d/other bash tools/make_release.sh
 ## 文档
 
 - 数据库表结构：`docs/db/schema.sql`，字段说明：`docs/db/mapping.md`
-- 小程序 / H5 构建说明：`docs/miniapp.md`
 - 需求文档：`docs/prd/`

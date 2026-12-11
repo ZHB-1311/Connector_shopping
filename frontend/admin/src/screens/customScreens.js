@@ -23,7 +23,6 @@ export const customScreens = {
   'system/express': () => import('@/views/system/settingsExpress.vue'),
   'system/agreement': () => import('@/views/system/settingsAgreement.vue'),
   'system/store': () => import('@/views/system/settingsStore.vue'),
-  'system/miniapp': () => import('@/views/system/settingsMiniapp.vue'),
   'system/temp': () => import('@/views/system/settingsTemp.vue'),
 
   // ============ 网站（13） ============
@@ -134,11 +133,6 @@ export const customScreens = {
   'wechat/menu': () => import('@/views/wechat/menu.vue'),
   'wechat/reply': () => import('@/views/wechat/reply.vue'),
   'wechat/imageText': () => import('@/views/wechatImageText/index.vue'),
-
-  // ============ 装修（3） ============
-  'diy/edit': () => import('@/views/diy/edit.vue'),
-  'diy/cate': () => import('@/views/diy/cate.vue'),
-  'diy/theme': () => import('@/views/diy/theme.vue'),
 
   // ============ 统计（2） ============
   'census/goods': () => import('@/views/census/index.vue'),

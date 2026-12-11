@@ -24,7 +24,6 @@ use think\facade\Db;
 use think\facade\Log;
 use think\Model;
 use app\common\traits\OrderItemsHelper;
-use utils\WechatShipping;
 
 class OrderService
 {
@@ -300,7 +299,6 @@ class OrderService
             $param['delivery_no'] = '';
         }
 
-        $wechatShipping = new WechatShipping();
         Db::startTrans();
         try {
 
@@ -312,20 +310,6 @@ class OrderService
             ])->find();
             if (empty($orderInfo)) {
                 throw new \Exception('该订单异常，发货失败。');
-            }
-
-            // 微信支付应该同步物流
-            if ($orderInfo['pay_way'] == 1 && $orderInfo['source'] == 'miniapp' && $orderInfo['pay_price'] > 0) {
-                $res = $wechatShipping->tradeManaged();
-                if ($res['code'] != 0) {
-                    Log::error('微信同步异常1:' . json_encode($res));
-                    //throw new \Exception($res['msg']);
-                }
-
-                if (!$res['data']['is_trade_managed']) {
-                    Log::error('微信同步异常2:' . json_encode($res));
-                    //throw new \Exception('开通小程序订单管理服务后重试');
-                }
             }
 
             // 是否有售后未处理
@@ -344,53 +328,6 @@ class OrderService
                 $this->splitOrder($param, $orderInfo);
             } else { // 正常发货
                 $this->expressAll($param);
-            }
-
-            // 同步微信物流信息
-            try {
-
-                if ($orderInfo['pay_way'] == 1 && $orderInfo['source'] == 'miniapp'
-                    && $orderInfo['pay_price'] > 0) {
-                    // 设置跳转地址
-                    $wechatShipping->setMsgJumpPath('pages/order/detail?id=' . $orderInfo['id'] . '&order_no=' . $orderInfo['order_no']);
-                    // 发货信息录入接口
-                    $userInfo = (new User())->where('id', $orderInfo['user_id'])->find();
-                    $addressInfo = $orderInfo->address;
-                    $payInfo = getConfByType('wechat_pay');
-                    $logisticsType = 1;
-                    $orderDetail = array_values(array_filter($orderInfo->detail, function ($vo) use ($orderInfo) {
-                        return intval($vo['seller_id']) == intval($orderInfo['seller_id']);
-                    }));
-                    if (count($orderDetail) > 1) {
-                        $desc = $orderDetail[0]['goods_name'] . '等商品';
-                    } else {
-                        $desc = $orderDetail[0]['goods_name'];
-                    }
-                    // 是否是虚拟物品
-                    $goodsId = $orderDetail[0]['goods_id'];
-                    $goodsInfo = (new Goods())->field('type')->where('id', $goodsId)->find();
-                    if ($goodsInfo['type'] != 1) {
-                        $logisticsType = 3;
-                    }
-
-                    // 如果你选择了无需物流，按照自提处理
-                    if ($param['type'] == 2) {
-                        $logisticsType = 4;
-                    }
-
-                    $payOrderNo = (new OrderOriginal())->field('pay_order_no')->where('id', $orderInfo['original_id'])->find();
-                    $wechatShipping->uploadShipping($payInfo['wechat_pay_mchid'], $payOrderNo['pay_order_no'], $logisticsType, $userInfo['open_id'], [
-                        'express_company' => $param['delivery_code'],
-                        'tracking_no' => $param['delivery_no'],
-                        'item_desc' => $desc,
-                        'contact' => [
-                            'receiver_contact' => $addressInfo['phone'] ?? ''
-                        ]
-                    ]);
-                }
-            } catch (\Exception $e) {
-
-                Log::error('微信同步异常3:' . json_encode($res));
             }
 
             Db::commit();
@@ -867,7 +804,7 @@ $info['detail'] = $detailRows;
             $where[] = ['seller_id', '=', $param['seller_id']];
         }
 
-        // 订单来源（PC / H5 / miniapp），对账时按渠道分开看
+        // 订单来源（PC / 移动端 h5），对账时按渠道分开看
         if (!empty($param['source'])) {
             $where[] = ['source', '=', $param['source']];
         }

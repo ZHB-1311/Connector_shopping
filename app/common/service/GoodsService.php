@@ -1389,7 +1389,7 @@ class GoodsService
             }
         }
 
-        // 轮播原图（Nuxt 详情图廊、H5 图廊都直接用 slider_image）不走水印映射，
+        // 轮播原图（Nuxt 详情图廊直接用 slider_image）不走水印映射，
         // 这里补 ?v=mtime：换图后地址变化，绕开 30 天浏览器强缓存。
         // 必须放在 noPhoto 分支之后，避免 _nophotos 后缀拼到查询串后面。
         if (!empty($goodsDetail['slider_image']) && is_array($goodsDetail['slider_image'])) {

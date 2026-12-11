@@ -109,7 +109,7 @@ class CouponReceiveService
     /**
      * 获取我的可用的优惠券
      * @param array $param
-     * @param int $type 1:小程序 2:pc
+     * @param int $type 1:前台api 2:插件上下文
      * @return array
      */
     public function getMyCoupon(array $param, int $type = 1): array

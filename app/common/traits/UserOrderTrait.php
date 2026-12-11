@@ -33,7 +33,7 @@ trait UserOrderTrait
     {
         $payOrderNo = makeOrderNo('P');
         $config = getConfByType('base');
-        // 兼容两种入参：小程序/H5/PC 详情页传 'wechat_pay' 等类型名，
+        // 兼容两种入参：PC/移动端详情页传 'wechat_pay' 等类型名，
         // 订单列表页传数字 1/2/3；统一算出写库用的数字 ID 和策略用的类型名，
         // 否则 new PayProvider(数字) 匹配不到分支会导致 strategy 为 null。
         $payType2Id = config('pay.pay_type');
@@ -92,11 +92,11 @@ trait UserOrderTrait
                     $config['website_title'] . '合并订单共' .  $count . '件'
                     : $detailInfo[0]['goods_name'],
                 'user_id' => $userId,
-                'return_url' => $config['h5_domain'] . '/pages/order/order'
+                'return_url' => rtrim($config['h5_domain'], '/')
             ];
 
             $platform = $param['platform'] ?? '';
-            // 小程序分支内部按 'wechat_pay' 等字符串判断，同样要传类型名
+            // 支付策略按 'wechat_pay' 等类型名判断
             $res = $payProvider->payByPlatform($platform, $typeName, $payParam);
             // PC端需要显示支付金额
             if (empty($platform)) {

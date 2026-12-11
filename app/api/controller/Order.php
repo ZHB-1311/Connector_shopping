@@ -62,12 +62,4 @@ class Order extends Base
     {
         return json($orderService->getPayConfig($this->user['id']));
     }
-
-    /**
-     * 获取微信订单状态
-     */
-    public function getWechatOrder(OrderService $orderService)
-    {
-        return json($orderService->getWechatOrder(input('post.pay_order_no')));
-    }
 }

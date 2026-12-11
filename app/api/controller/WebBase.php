@@ -110,7 +110,7 @@ class WebBase extends BaseController
     }
 
     // antiScrape：用服务端签发的动态 token 代替写死的 pc；浏览器 token 绑定真实 IP+时效，
-    // SSR 用专属 'ssr' 标记（同源密钥签发，爬虫拿不到密钥无法伪造）。小程序 miniapp 直接放行（非浏览器来源）。
+    // SSR 用专属 'ssr' 标记（同源密钥签发，爬虫拿不到密钥无法伪造）。
     private function antiScrape(): void
     {
         // 开发通道命中就直接返回，后面的 token 校验不再执行
@@ -119,10 +119,6 @@ class WebBase extends BaseController
         }
         // 取头，兼容两种大小写写法
         $csrf = (string) (request()->header('x-csrf-token') ?: request()->header('X-CSRF-TOKEN') ?: '');
-        // 小程序端（H5/微信）仍走固定 miniapp，不动它的链路
-        if ($csrf === 'miniapp') {
-            return;
-        }
         // 不是合法签名 token 直接拒：curl 照抄 pc 这种固定串会在这里被挡
         if (!$this->validApiToken($csrf)) {
             exit(json_encode(['code' => 403, 'data' => [], 'msg' => 'forbidden'], JSON_UNESCAPED_UNICODE));

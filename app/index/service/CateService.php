@@ -2174,7 +2174,7 @@ class CateService
 
         // 只有 1 条且用户没勾筛选时直接跳产品页；合并态/筛选态留在列表（否则筛选结果只剩 1 条就"看不见列表"了）
         if ($count == 1 && !$hasFilter) {
-            // ty=1 是接口调用方（新版 PC 搜索页/H5），必须返回 JSON；不能 echo JS，否则前端 JSON 解析失败显示空列表
+            // ty=1 是接口调用方（新版 PC 搜索页），必须返回 JSON；不能 echo JS，否则前端 JSON 解析失败显示空列表
             return $this->quickHitResult((int) $goodsList[0]['id'], '', $ty);
         }
 

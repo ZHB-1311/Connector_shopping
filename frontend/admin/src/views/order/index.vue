@@ -294,7 +294,7 @@ const PAY_STATUS = { 1: '待支付', 2: '已支付', 3: '已退款', 4: '部分�
 // PAY_WAY：支付方式字典
 const PAY_WAY = { 1: '微信', 2: '支付宝', 3: '余额' }
 // ORDER_SOURCE：订单来源字典，对应 sp_order.source
-const ORDER_SOURCE = { PC: 'PC端', H5: 'H5', miniapp: '小程序' }
+const ORDER_SOURCE = { PC: 'PC端', H5: '移动端' }
 
 // QUICK_RANGES：下单时间快捷选项，value 在 dayRange 里按天数换算成起止日期
 const QUICK_RANGES = [

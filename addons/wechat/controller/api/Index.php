@@ -146,7 +146,7 @@ class Index extends BaseController
             return new News([
                 'title' => $info['title'],
                 'description' => $info['description'],
-                'url' => $config['h5_domain'] . '/#/pages/article/media?id=' . $info['id'],
+                'url' => $config['h5_domain'] . '/article/' . $info['id'],
                 'image' => $info['pic']
             ]);
         }

@@ -46,14 +46,6 @@ class Login extends BaseController
     }
 
     /**
-     * 根据微信登录
-     */
-    public function loginByWechat(LoginService $loginService)
-    {
-        return json($loginService->loginByWechat(input('post.')));
-    }
-
-    /**
      * 用户协议
      */
     public function agreement(UserAgreement $userAgreementModel)

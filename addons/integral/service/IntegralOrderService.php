@@ -185,7 +185,7 @@ class IntegralOrderService
                     'total_amount' => $orderPrice,
                     'subject' => '购买积分商品',
                     'user_id' => $userInfo['id'],
-                    'return_url' => $config['h5_domain'] . '/#/pages/integral/log'
+                    'return_url' => rtrim($config['h5_domain'], '/')
                 ];
 
                 $platform = $param['platform'] ?? '';

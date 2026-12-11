@@ -19,28 +19,11 @@ use app\common\service\UserSearchService;
 class IndexService
 {
     /**
-     * 获取首页数据
-     * @return array
-     */
-    public function getIndexData()
-    {
-        $diyData = getConfByType('diy');
-
-
-    //    print_r(json_decode($diyData['miniapp_home_diy'], true));
-
-        return dataReturn(0, 'success', [
-            'diyBg' => json_decode($diyData['miniapp_home_bg_diy'], true),
-            'diyData' => json_decode($diyData['miniapp_home_diy'], true)
-        ]);
-    }
-
-    /**
      * 搜索
      * @param array $param
      * @return array
      */
-    // search：小程序/H5 搜索接口，登录用户会把搜索词和「有无结果」标志写入 sp_user_search
+    // search：前台搜索接口，登录用户会把搜索词和「有无结果」标志写入 sp_user_search
     public function search(array $param)
     {
         $keyword = trim((string)($param['keywords'] ?? ''));

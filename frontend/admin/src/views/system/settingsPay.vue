@@ -19,7 +19,6 @@ const sections = [
       { key: 'wechat_pay_open', label: '是否开启', type: 'radio', valueType: 'number', options: onOff },
       { key: 'wechat_pay_appId', label: 'APP的AppID', width: 500 },
       { key: 'wechat_pay_app_id', label: '公众号AppID', width: 500 },
-      { key: 'wechat_miniapp_id', label: '小程序AppID', width: 500 },
       { key: 'wechat_pay_mchid', label: '商户ID(Mchid)', width: 500 },
       { key: 'wechat_pay_key', label: 'APIv2密钥(Key)', width: 500 },
       {

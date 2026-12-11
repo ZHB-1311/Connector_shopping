@@ -67,7 +67,7 @@ class WebSeckill extends WebBase
         $this->needLogin();
         // 取表单参数
         $param = input('post.');
-        // 平台标识（pc / h5 / miniapp）
+        // 平台标识（pc / h5，h5 为移动浏览器下单来源）
         $param['platform'] = (string) request()->header('x-csrf-token', '');
         // 秒杀订单必须有收货地址，提前拦一次给出可读文案（下游是 -3 收货地址异常）
         if (empty($param['address_id'])) {

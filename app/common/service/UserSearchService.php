@@ -53,7 +53,7 @@ class UserSearchService
 
     // record：把一次搜索写入 sp_user_search；同词已存在（uk_word 唯一索引命中）则搜索次数 num+1，
     // 并把用户ID/时间/有无结果刷新为本次（即行上展示的是最近一次搜索），新词才插新行；
-    // PC/小程序/H5 各搜索入口调用，$hasResult=1有结果/0无结果；写失败只记日志，绝不影响搜索接口
+    // PC/移动端各搜索入口调用，$hasResult=1有结果/0无结果；写失败只记日志，绝不影响搜索接口
     public static function record($word, int $hasResult = 0, $userId = null): void
     {
         // 去掉首尾空白，纯空白的词不记，避免唯一索引里塞一条空串

@@ -33,7 +33,6 @@ use think\Exception;
 use think\facade\Db;
 use think\facade\Log;
 use utils\SparkTools;
-use utils\WechatShipping;
 
 class OrderService
 {
@@ -53,7 +52,7 @@ class OrderService
         $keywords = $param['keywords'];
 
         $where[] = ['pid', '>=', 0];
-        // 小程序端 status = 0 表示待评价
+        // status = 0 表示待评价（兼容历史端入口）
         if ($status == 0) {
             $where[] = ['status', '=', 6];
             $where[] = ['user_comments', '=', 1];
@@ -471,7 +470,7 @@ class OrderService
                     $config['website_title'] . '合并订单共' .  $orderParam['calcParam']['total_num'] . '件'
                     : $orderParam['orderGoodsList'][0]['name'],
                 'user_id' => $userId,
-                'return_url' => $config['h5_domain'] . '/pages/order/order'
+                'return_url' => rtrim($config['h5_domain'], '/')
             ];
 
             $platform = $param['platform'] ?? '';
@@ -574,8 +573,7 @@ class OrderService
                     $config['website_title'] . '合并订单共' .  $orderParam['calcParam']['total_num'] . '件'
                     : $orderParam['orderGoodsList'][0]['name'],
                 'user_id' => $userId,
-                'return_url' => $config['h5_domain'] . '/pages/order/order',
-                //'platform'=>'h5'
+                'return_url' => rtrim($config['h5_domain'], '/')
             ];
 
             $platform = $param['platform'] ?? '';
@@ -780,15 +778,5 @@ class OrderService
 
         $userModel->where('id', $orderInfo['user_id'])->dec('integral', $integral)->update();
         return dataReturn(0);
-    }
-
-    /**
-     * 获取微信订单状态
-     * @param string $orderNo
-     * @return array
-     */
-    public function getWechatOrder(string $orderNo): array
-    {
-        return (new WechatShipping())->getOrderInfo($orderNo);
     }
 }

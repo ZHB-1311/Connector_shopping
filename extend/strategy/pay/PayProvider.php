@@ -42,12 +42,7 @@ class PayProvider
              return $this->getStrategy()->pay($payParam,$ty);
         }
 
-        // 微信小程序支付
-        if ($platform == 'miniapp' && $payWay == 'wechat_pay') {
-            return $this->getStrategy()->miniappPay($payParam);
-        }
-
-        // 小程序端支付
+        // 移动端支付
         if ($platform == 'h5') {
             return $this->getStrategy()->web($payParam);
         }

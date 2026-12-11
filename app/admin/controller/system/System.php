@@ -9,9 +9,9 @@
 // | Author: NickBai  <1902822973@qq.com>
 // +----------------------------------------------------------------------
 
-use app\admin\controller\Base;
 namespace app\admin\controller\system;
 
+use app\admin\controller\Base;
 use app\admin\service\CacheService;
 use app\admin\service\SystemService;
 use app\common\model\user\UserAgreement;
@@ -313,18 +313,6 @@ class System extends Base
         }
         return jsonReturn(0, $dry ? '统计完成' : '清理完成', $res);
     }
-
-    public function miniapp(SystemService $systemService)
-    {
-        if (request()->isPost()) {
-
-            $systemService->saveSystem(input('post.'));
-            return jsonReturn(0, '保存成功');
-        }
-
-        return jsonReturn(0, 'success', getConfByType('miniapp'));
-    }
-
 
     /**
      * 站内信模板

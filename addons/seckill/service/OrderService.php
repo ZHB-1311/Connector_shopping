@@ -259,7 +259,7 @@ class OrderService
                 'total_amount' => $orderCreateRes['data']['calcParam']['realPay'],
                 'subject' => $seckillActivityInfo['name'],
                 'user_id' => $userInfo['id'],
-                'return_url' => $config['h5_domain'] . '/pages/order/order'
+                'return_url' => rtrim($config['h5_domain'], '/')
             ];
 
             $platform = $param['platform'] ?? '';

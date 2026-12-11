@@ -18,21 +18,6 @@ use app\api\controller\Base;
 class Index extends Base
 {
     /**
-     * 获取海报二维码
-     */
-    public function getQrCode()
-    {
-        $param = input('post.');
-
-        try {
-            $agentService = new AgentService();
-            return json($agentService->getQrcode($param));
-        } catch (\Throwable $e) {
-            return json(dataReturn(-1, '分销功能未启用'));
-        }
-    }
-
-    /**
      * 获取分销基本信息
      */
     public function getAgentInfo()
@@ -81,15 +66,6 @@ class Index extends Base
             return json(dataReturn(-1, '分销功能未启用'));
         }
     }
- /**
-     * 获取个人推广码
-     */
-    public function getUserCode()
-    {
-        $agentService = new AgentService();
-        return json($agentService->getUserCode());
-    }
-
     /**
      * 推广订单
      */

@@ -234,7 +234,6 @@ Route::rule('system/store', 'system.System/store');
 Route::rule('system/cacheInfo', 'system.System/cacheInfo');
 Route::rule('system/clearCache', 'system.System/clearCache');
 Route::rule('system/clearCateCache', 'system.System/clearCateCache');
-Route::rule('system/miniapp', 'system.System/miniapp');
 Route::rule('system/temp', 'system.System/temp');
 Route::rule('system/testSms', 'system.System/testSms');
 Route::rule('menu/index', 'system.Menu/index');

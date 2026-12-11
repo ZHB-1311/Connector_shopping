@@ -26,10 +26,9 @@ class WechatPayImpl implements PayInterface
 
         
         $this->setConfig([
-            'appid' => empty($formatConfig['wechat_pay_appId']) ? $formatConfig['wechat_miniapp_id'] : $formatConfig['wechat_pay_appId'], // 兼容空值防止报错
-            'app_id' => empty($formatConfig['wechat_pay_app_id']) ? $formatConfig['wechat_miniapp_id'] : $formatConfig['wechat_pay_app_id'], // 兼容空值防止报错
+            'appid' => $formatConfig['wechat_pay_appId'],
+            'app_id' => $formatConfig['wechat_pay_app_id'],
             'mch_id' => $formatConfig['wechat_pay_mchid'],
-            'miniapp_id' => $formatConfig['wechat_miniapp_id'],
             'key' => $formatConfig['wechat_pay_key'],
             'notify_url' => $this->notifyUrl,
             'cert_client' => $formatConfig['wechat_pay_cert'],
@@ -93,18 +92,6 @@ class WechatPayImpl implements PayInterface
             'total_fee' => $param['total_amount'] * 100,
             'body' => mb_substr($param['subject'], 0, 30)
         ])->getContent();
-    }
-
-    public function miniappPay($param)
-    {
-        $userModel = new User();
-        $userInfo = $userModel->findOne(['id' => $param['user_id']])['data'];
-        return Pay::wechat($this->config)->miniapp([
-            'out_trade_no' => $param['out_trade_no'],
-            'total_fee' => $param['total_amount'] * 100,
-            'body' => mb_substr($param['subject'], 0, 30),
-            'openid' => $userInfo['open_id'],
-        ]);
     }
 
     public function refund($param)

@@ -13,11 +13,6 @@ namespace app\api\service;
 use app\admin\validate\LoginValidate;
 use app\api\validate\UserValidate;
 use app\common\model\user\User;
-use EasyWeChat\Factory;
-use EasyWeChat\Kernel\Exceptions\HttpException;
-use EasyWeChat\Kernel\Exceptions\InvalidArgumentException;
-use EasyWeChat\Kernel\Exceptions\InvalidConfigException;
-use EasyWeChat\Kernel\Exceptions\RuntimeException;
 use think\Exception;
 use think\exception\ValidateException;
 use think\facade\Db;
@@ -173,96 +168,6 @@ class LoginService
     }
 
     /**
-     * 微信授权登录
-     * @param array $param
-     * @return array
-     */
-    public function loginByWechat(array $param): array
-    {
-        $loginCode = (string)($param['login_code'] ?? '');
-        if ($loginCode === '') {
-            return dataReturn(-1, '缺少登录凭证');
-        }
-        $default = request()->domain() . '/statics/admin/default/image/avatar.png';
-        $avatar = (isset($param['avatar']) && !empty($param['avatar'])) ? $param['avatar'] : $default;
-        $miniapp = getConfByType('miniapp');
-
-        if (empty($miniapp['miniapp_app_id']) || empty($miniapp['miniapp_app_secret'])) {
-            return dataReturn(-11, '小程序配置未完成');
-        }
-
-        $config = [
-            'app_id' => $miniapp['miniapp_app_id'],
-            'secret' => $miniapp['miniapp_app_secret'],
-        ];
-
-        try {
-
-            $app = Factory::miniProgram($config);
-            $result = $app->auth->session($loginCode);
-        } catch (\Exception $e) {
-            return dataReturn(-11, '系统配置错误');
-        }
-
-        // 根据openid
-        if (!isset($result['openid'])) {
-            return dataReturn(-12, '系统错误');
-        }
-
-        $phone = '';
-        $nickName = '微信用户' . substr(time(), 0, 5);
-        $userModel = new User();
-        $userInfo = $userModel->findOne([
-            'open_id' => $result['openid']
-        ])['data'];
-
-        if (empty($userInfo)) {
-
-            // 用openid注册用户
-            $regParam = [
-                'code' => uniqid(),
-                'source_id' => 2, // 微信小程序
-                'group_id' => 4,
-                'open_id' => $result['openid'],
-                'nickname' => $nickName,
-                'phone' => $phone,
-                'avatar' => $avatar,
-                'password' => '',
-                'register_time' => now(),
-                'create_time' => now()
-            ];
-            $regUserData = $userModel->insertOne($regParam);
-
-            $userInfo = [
-                'id' => $regUserData['data'],
-                'nickname' => $nickName,
-                'avatar' => $avatar,
-            ];
-
-            // 触发注册后事件
-            $regParam['id'] = $regUserData['data'];
-            event('AfterReg', ['reg_param' => $param, 'user_param' => $regParam]);
-        } else {
-            if (empty($userInfo['open_id'])) {
-
-                $app = Factory::miniProgram($config);
-                $result = $app->auth->session($loginCode);
-                // 根据openid
-                if (!isset($result['openid'])) {
-                    return dataReturn(-1, '系统错误');
-                }
-
-                $userModel->where('id', $userInfo['id'])->update([
-                    'open_id' => $result['openid'],
-                    'update_time' => now()
-                ]);
-            }
-        }
-
-        return $this->finalLoginReturn($userInfo);
-    }
-
-    /**
      * 统一登陆返回
      * @param $userInfo
      * @return array
@@ -283,65 +188,5 @@ class LoginService
                 'avatar' => $userInfo['avatar'],
             ]
         ]);
-    }
-
-    /**
-     * 从微信拿手机号
-     * @param string $code
-     * @param array $appInfo
-     * @param $refresh int
-     * @return array|mixed 
-     */
-    public function getPhoneNumberFromWx(string $code, array $appInfo, int $refresh = 0)
-    {
-        try {
-            $app = Factory::miniProgram([
-                'app_id' => $appInfo['miniapp_app_id'],
-                'secret' => $appInfo['miniapp_app_secret']
-            ]);
-
-            // 拿手机号
-            $accessToken = $app->access_token;
-            if ($refresh == 0) {
-                $token = $accessToken->getToken(); // token 数组  token['access_token'] 字符串
-            } else {
-                $token = $accessToken->getToken(true); // 强刷token
-            }
-            $token = $token['access_token'];
-            $url = "https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=$token";
-
-            $curl = curl_init();
-            $httpSpan = \app\common\middleware\ZipkinTraceMiddleware::clientSpan('POST', $url);
-            curl_setopt($curl, CURLOPT_URL, $url);
-            curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-            curl_setopt($curl, CURLOPT_POST, true);
-            curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode(['code' => $code]));
-            curl_setopt($curl, CURLOPT_HTTPHEADER, \app\common\middleware\ZipkinTraceMiddleware::injectHeaderLines([
-                'Content-Type: application/json'
-            ], $httpSpan));
-            curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-            try {
-                $res = curl_exec($curl);
-            } finally {
-                $httpSpan->finish();
-                curl_close($curl);
-            }
-
-            $res = json_decode($res, true);
-            if (isset($res['errcode']) && $res['errcode'] == 40001) { // token过期
-
-                if ($refresh == 1) {
-                    return dataReturn(-1, '系统错误');
-                }
-
-                return $this->getPhoneNumberFromWx($code, $appInfo, 1);
-            }
-
-        } catch (\Exception $e) {
-            return [];
-        }
-
-        return $res;
     }
 }

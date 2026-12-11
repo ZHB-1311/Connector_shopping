@@ -77,7 +77,6 @@
         </el-form-item>
         <el-form-item v-if="form.position === 4" label="端">
           <el-select v-model="form.sub_position" style="width:100%">
-            <el-option label="小程序" :value="1" />
             <el-option label="PC" :value="2" />
           </el-select>
         </el-form-item>
