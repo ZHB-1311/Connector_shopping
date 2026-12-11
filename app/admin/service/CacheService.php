@@ -385,6 +385,8 @@ class CacheService
                 return;
             }
             self::clearDir($dir, $files, $bytes);
+            // 商品缓存子目录空了就删掉，避免留下大量空目录；下次访问会自动重建
+            @rmdir($dir);
         };
 
         foreach (array_keys($subs) as $sub) {
