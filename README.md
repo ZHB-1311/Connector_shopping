@@ -2,6 +2,16 @@
 
 基于 **ThinkPHP 8** 的多前台共用一套 MVC 的商城系统，支持平台后台、商户后台与 Web 前台，内置商品、订单、营销（优惠券/秒杀/积分）、商户入驻、内容期刊等完整业务模块。
 
+## 成品展示
+
+| 前台首页 | 前台分类筛选 |
+| --- | --- |
+| ![前台商城首页](docs/screenshots/front-home.png) | ![前台分类筛选页](docs/screenshots/front-cate-filter.png) |
+
+| 后台首页概览 | 后台新增商品 |
+| --- | --- |
+| ![后台首页概览](docs/screenshots/admin-dashboard.png) | ![后台新增商品页](docs/screenshots/admin-goods-add.png) |
+
 ## 技术栈
 
 | 层 | 技术 |
